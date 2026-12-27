@@ -22,107 +22,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type SecretUpdateMode int32
-
-const (
-	SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED SecretUpdateMode = 0
-	SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED   SecretUpdateMode = 1
-	SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE     SecretUpdateMode = 2
-	SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR       SecretUpdateMode = 3
-)
-
-// Enum value maps for SecretUpdateMode.
-var (
-	SecretUpdateMode_name = map[int32]string{
-		0: "SECRET_UPDATE_MODE_UNSPECIFIED",
-		1: "SECRET_UPDATE_MODE_UNCHANGED",
-		2: "SECRET_UPDATE_MODE_REPLACE",
-		3: "SECRET_UPDATE_MODE_CLEAR",
-	}
-	SecretUpdateMode_value = map[string]int32{
-		"SECRET_UPDATE_MODE_UNSPECIFIED": 0,
-		"SECRET_UPDATE_MODE_UNCHANGED":   1,
-		"SECRET_UPDATE_MODE_REPLACE":     2,
-		"SECRET_UPDATE_MODE_CLEAR":       3,
-	}
-)
-
-func (x SecretUpdateMode) Enum() *SecretUpdateMode {
-	p := new(SecretUpdateMode)
-	*p = x
-	return p
-}
-
-func (x SecretUpdateMode) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (SecretUpdateMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_admin_v1_email_proto_enumTypes[0].Descriptor()
-}
-
-func (SecretUpdateMode) Type() protoreflect.EnumType {
-	return &file_publira_admin_v1_email_proto_enumTypes[0]
-}
-
-func (x SecretUpdateMode) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use SecretUpdateMode.Descriptor instead.
-func (SecretUpdateMode) EnumDescriptor() ([]byte, []int) {
-	return file_publira_admin_v1_email_proto_rawDescGZIP(), []int{0}
-}
-
-type TestEmailRecipientType int32
-
-const (
-	TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED TestEmailRecipientType = 0
-	TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF        TestEmailRecipientType = 1
-	TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_CUSTOM      TestEmailRecipientType = 2
-)
-
-// Enum value maps for TestEmailRecipientType.
-var (
-	TestEmailRecipientType_name = map[int32]string{
-		0: "TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED",
-		1: "TEST_EMAIL_RECIPIENT_TYPE_SELF",
-		2: "TEST_EMAIL_RECIPIENT_TYPE_CUSTOM",
-	}
-	TestEmailRecipientType_value = map[string]int32{
-		"TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED": 0,
-		"TEST_EMAIL_RECIPIENT_TYPE_SELF":        1,
-		"TEST_EMAIL_RECIPIENT_TYPE_CUSTOM":      2,
-	}
-)
-
-func (x TestEmailRecipientType) Enum() *TestEmailRecipientType {
-	p := new(TestEmailRecipientType)
-	*p = x
-	return p
-}
-
-func (x TestEmailRecipientType) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (TestEmailRecipientType) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_admin_v1_email_proto_enumTypes[1].Descriptor()
-}
-
-func (TestEmailRecipientType) Type() protoreflect.EnumType {
-	return &file_publira_admin_v1_email_proto_enumTypes[1]
-}
-
-func (x TestEmailRecipientType) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use TestEmailRecipientType.Descriptor instead.
-func (TestEmailRecipientType) EnumDescriptor() ([]byte, []int) {
-	return file_publira_admin_v1_email_proto_rawDescGZIP(), []int{1}
-}
-
 type TenantEmailSettings struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
 	SmtpOverrideEnabled bool                   `protobuf:"varint,1,opt,name=smtp_override_enabled,json=smtpOverrideEnabled,proto3" json:"smtp_override_enabled,omitempty"`
@@ -352,7 +251,7 @@ type UpdateTenantEmailSettingsRequest struct {
 	// stored password, and only for the host, port, username, and encryption it
 	// was saved with; a save naming another one is refused with a violation of
 	// password until it states the password again or clears it.
-	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,6,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
+	PasswordUpdateMode v1.SecretUpdateMode `protobuf:"varint,6,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
 	// Stored encrypted. A replacement is refused with failed_precondition by a
 	// server started without the secret encryption keys.
 	Password string `protobuf:"bytes,7,opt,name=password,proto3" json:"password,omitempty"`
@@ -440,11 +339,11 @@ func (x *UpdateTenantEmailSettingsRequest) GetUsername() string {
 	return ""
 }
 
-func (x *UpdateTenantEmailSettingsRequest) GetPasswordUpdateMode() SecretUpdateMode {
+func (x *UpdateTenantEmailSettingsRequest) GetPasswordUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.PasswordUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *UpdateTenantEmailSettingsRequest) GetPassword() string {
@@ -625,13 +524,13 @@ func (x *GetTenantEmailSenderResponse) GetFromAddress() string {
 }
 
 type SendTenantSmtpTestEmailRequest struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	Tenant              *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	RecipientType       TestEmailRecipientType `protobuf:"varint,2,opt,name=recipient_type,json=recipientType,proto3,enum=publira.admin.v1.TestEmailRecipientType" json:"recipient_type,omitempty"`
-	RecipientEmail      string                 `protobuf:"bytes,3,opt,name=recipient_email,json=recipientEmail,proto3" json:"recipient_email,omitempty"`
-	SmtpOverrideEnabled bool                   `protobuf:"varint,4,opt,name=smtp_override_enabled,json=smtpOverrideEnabled,proto3" json:"smtp_override_enabled,omitempty"`
-	Host                string                 `protobuf:"bytes,5,opt,name=host,proto3" json:"host,omitempty"`
-	Port                int32                  `protobuf:"varint,6,opt,name=port,proto3" json:"port,omitempty"`
+	state               protoimpl.MessageState    `protogen:"open.v1"`
+	Tenant              *v1.TenantContext         `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	RecipientType       v1.TestEmailRecipientType `protobuf:"varint,2,opt,name=recipient_type,json=recipientType,proto3,enum=publira.types.v1.TestEmailRecipientType" json:"recipient_type,omitempty"`
+	RecipientEmail      string                    `protobuf:"bytes,3,opt,name=recipient_email,json=recipientEmail,proto3" json:"recipient_email,omitempty"`
+	SmtpOverrideEnabled bool                      `protobuf:"varint,4,opt,name=smtp_override_enabled,json=smtpOverrideEnabled,proto3" json:"smtp_override_enabled,omitempty"`
+	Host                string                    `protobuf:"bytes,5,opt,name=host,proto3" json:"host,omitempty"`
+	Port                int32                     `protobuf:"varint,6,opt,name=port,proto3" json:"port,omitempty"`
 	// Optional, as UpdateTenantEmailSettingsRequest.username is. With one, the
 	// test fails when the server offers no AUTH rather than sending without it.
 	Username string `protobuf:"bytes,7,opt,name=username,proto3" json:"username,omitempty"`
@@ -639,8 +538,8 @@ type SendTenantSmtpTestEmailRequest struct {
 	// stored password, and only to the host, port, username, and encryption it
 	// was saved with; a test naming another one is refused with a violation of
 	// password until it states its own.
-	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,8,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
-	Password           string           `protobuf:"bytes,9,opt,name=password,proto3" json:"password,omitempty"`
+	PasswordUpdateMode v1.SecretUpdateMode `protobuf:"varint,8,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
+	Password           string              `protobuf:"bytes,9,opt,name=password,proto3" json:"password,omitempty"`
 	// One of the values TenantEmailSettings.encryption lists. As in the save:
 	// none is refused beside a username with invalid_argument naming this field.
 	Encryption    string `protobuf:"bytes,10,opt,name=encryption,proto3" json:"encryption,omitempty"`
@@ -688,11 +587,11 @@ func (x *SendTenantSmtpTestEmailRequest) GetTenant() *v1.TenantContext {
 	return nil
 }
 
-func (x *SendTenantSmtpTestEmailRequest) GetRecipientType() TestEmailRecipientType {
+func (x *SendTenantSmtpTestEmailRequest) GetRecipientType() v1.TestEmailRecipientType {
 	if x != nil {
 		return x.RecipientType
 	}
-	return TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED
+	return v1.TestEmailRecipientType(0)
 }
 
 func (x *SendTenantSmtpTestEmailRequest) GetRecipientEmail() string {
@@ -730,11 +629,11 @@ func (x *SendTenantSmtpTestEmailRequest) GetUsername() string {
 	return ""
 }
 
-func (x *SendTenantSmtpTestEmailRequest) GetPasswordUpdateMode() SecretUpdateMode {
+func (x *SendTenantSmtpTestEmailRequest) GetPasswordUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.PasswordUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *SendTenantSmtpTestEmailRequest) GetPassword() string {
@@ -820,7 +719,7 @@ var File_publira_admin_v1_email_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_email_proto_rawDesc = "" +
 	"\n" +
-	"\x1cpublira/admin/v1/email.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"\xc7\x02\n" +
+	"\x1cpublira/admin/v1/email.proto\x12\x10publira.admin.v1\x1a\x1fpublira/types/v1/settings.proto\x1a\x1cpublira/types/v1/types.proto\"\xc7\x02\n" +
 	"\x13TenantEmailSettings\x122\n" +
 	"\x15smtp_override_enabled\x18\x01 \x01(\bR\x13smtpOverrideEnabled\x12\x12\n" +
 	"\x04host\x18\x02 \x01(\tR\x04host\x12\x12\n" +
@@ -845,7 +744,7 @@ const file_publira_admin_v1_email_proto_rawDesc = "" +
 	"\x04host\x18\x03 \x01(\tR\x04host\x12\x12\n" +
 	"\x04port\x18\x04 \x01(\x05R\x04port\x12\x1a\n" +
 	"\busername\x18\x05 \x01(\tR\busername\x12T\n" +
-	"\x14password_update_mode\x18\x06 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
+	"\x14password_update_mode\x18\x06 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
 	"\bpassword\x18\a \x01(\tR\bpassword\x12\x1e\n" +
 	"\n" +
 	"encryption\x18\b \x01(\tR\n" +
@@ -864,13 +763,13 @@ const file_publira_admin_v1_email_proto_rawDesc = "" +
 	"\ffrom_address\x18\x01 \x01(\tR\vfromAddress\"\xb8\x04\n" +
 	"\x1eSendTenantSmtpTestEmailRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12O\n" +
-	"\x0erecipient_type\x18\x02 \x01(\x0e2(.publira.admin.v1.TestEmailRecipientTypeR\rrecipientType\x12'\n" +
+	"\x0erecipient_type\x18\x02 \x01(\x0e2(.publira.types.v1.TestEmailRecipientTypeR\rrecipientType\x12'\n" +
 	"\x0frecipient_email\x18\x03 \x01(\tR\x0erecipientEmail\x122\n" +
 	"\x15smtp_override_enabled\x18\x04 \x01(\bR\x13smtpOverrideEnabled\x12\x12\n" +
 	"\x04host\x18\x05 \x01(\tR\x04host\x12\x12\n" +
 	"\x04port\x18\x06 \x01(\x05R\x04port\x12\x1a\n" +
 	"\busername\x18\a \x01(\tR\busername\x12T\n" +
-	"\x14password_update_mode\x18\b \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
+	"\x14password_update_mode\x18\b \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
 	"\bpassword\x18\t \x01(\tR\bpassword\x12\x1e\n" +
 	"\n" +
 	"encryption\x18\n" +
@@ -880,16 +779,7 @@ const file_publira_admin_v1_email_proto_rawDesc = "" +
 	"\ffrom_address\x18\f \x01(\tR\vfromAddress\x12\x19\n" +
 	"\breply_to\x18\r \x01(\tR\areplyTo\"J\n" +
 	"\x1fSendTenantSmtpTestEmailResponse\x12'\n" +
-	"\x0frecipient_email\x18\x01 \x01(\tR\x0erecipientEmail*\x96\x01\n" +
-	"\x10SecretUpdateMode\x12\"\n" +
-	"\x1eSECRET_UPDATE_MODE_UNSPECIFIED\x10\x00\x12 \n" +
-	"\x1cSECRET_UPDATE_MODE_UNCHANGED\x10\x01\x12\x1e\n" +
-	"\x1aSECRET_UPDATE_MODE_REPLACE\x10\x02\x12\x1c\n" +
-	"\x18SECRET_UPDATE_MODE_CLEAR\x10\x03*\x8d\x01\n" +
-	"\x16TestEmailRecipientType\x12)\n" +
-	"%TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED\x10\x00\x12\"\n" +
-	"\x1eTEST_EMAIL_RECIPIENT_TYPE_SELF\x10\x01\x12$\n" +
-	" TEST_EMAIL_RECIPIENT_TYPE_CUSTOM\x10\x022\x9f\x04\n" +
+	"\x0frecipient_email\x18\x01 \x01(\tR\x0erecipientEmail2\x9f\x04\n" +
 	"\x19AdminEmailSettingsService\x12}\n" +
 	"\x16GetTenantEmailSettings\x12/.publira.admin.v1.GetTenantEmailSettingsRequest\x1a0.publira.admin.v1.GetTenantEmailSettingsResponse\"\x00\x12\x86\x01\n" +
 	"\x19UpdateTenantEmailSettings\x122.publira.admin.v1.UpdateTenantEmailSettingsRequest\x1a3.publira.admin.v1.UpdateTenantEmailSettingsResponse\"\x00\x12w\n" +
@@ -908,40 +798,39 @@ func file_publira_admin_v1_email_proto_rawDescGZIP() []byte {
 	return file_publira_admin_v1_email_proto_rawDescData
 }
 
-var file_publira_admin_v1_email_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_publira_admin_v1_email_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_publira_admin_v1_email_proto_goTypes = []any{
-	(SecretUpdateMode)(0),                     // 0: publira.admin.v1.SecretUpdateMode
-	(TestEmailRecipientType)(0),               // 1: publira.admin.v1.TestEmailRecipientType
-	(*TenantEmailSettings)(nil),               // 2: publira.admin.v1.TenantEmailSettings
-	(*GetTenantEmailSettingsRequest)(nil),     // 3: publira.admin.v1.GetTenantEmailSettingsRequest
-	(*GetTenantEmailSettingsResponse)(nil),    // 4: publira.admin.v1.GetTenantEmailSettingsResponse
-	(*UpdateTenantEmailSettingsRequest)(nil),  // 5: publira.admin.v1.UpdateTenantEmailSettingsRequest
-	(*UpdateTenantEmailSettingsResponse)(nil), // 6: publira.admin.v1.UpdateTenantEmailSettingsResponse
-	(*GetTenantEmailSenderRequest)(nil),       // 7: publira.admin.v1.GetTenantEmailSenderRequest
-	(*GetTenantEmailSenderResponse)(nil),      // 8: publira.admin.v1.GetTenantEmailSenderResponse
-	(*SendTenantSmtpTestEmailRequest)(nil),    // 9: publira.admin.v1.SendTenantSmtpTestEmailRequest
-	(*SendTenantSmtpTestEmailResponse)(nil),   // 10: publira.admin.v1.SendTenantSmtpTestEmailResponse
-	(*v1.TenantContext)(nil),                  // 11: publira.types.v1.TenantContext
+	(*TenantEmailSettings)(nil),               // 0: publira.admin.v1.TenantEmailSettings
+	(*GetTenantEmailSettingsRequest)(nil),     // 1: publira.admin.v1.GetTenantEmailSettingsRequest
+	(*GetTenantEmailSettingsResponse)(nil),    // 2: publira.admin.v1.GetTenantEmailSettingsResponse
+	(*UpdateTenantEmailSettingsRequest)(nil),  // 3: publira.admin.v1.UpdateTenantEmailSettingsRequest
+	(*UpdateTenantEmailSettingsResponse)(nil), // 4: publira.admin.v1.UpdateTenantEmailSettingsResponse
+	(*GetTenantEmailSenderRequest)(nil),       // 5: publira.admin.v1.GetTenantEmailSenderRequest
+	(*GetTenantEmailSenderResponse)(nil),      // 6: publira.admin.v1.GetTenantEmailSenderResponse
+	(*SendTenantSmtpTestEmailRequest)(nil),    // 7: publira.admin.v1.SendTenantSmtpTestEmailRequest
+	(*SendTenantSmtpTestEmailResponse)(nil),   // 8: publira.admin.v1.SendTenantSmtpTestEmailResponse
+	(*v1.TenantContext)(nil),                  // 9: publira.types.v1.TenantContext
+	(v1.SecretUpdateMode)(0),                  // 10: publira.types.v1.SecretUpdateMode
+	(v1.TestEmailRecipientType)(0),            // 11: publira.types.v1.TestEmailRecipientType
 }
 var file_publira_admin_v1_email_proto_depIdxs = []int32{
-	11, // 0: publira.admin.v1.GetTenantEmailSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	2,  // 1: publira.admin.v1.GetTenantEmailSettingsResponse.settings:type_name -> publira.admin.v1.TenantEmailSettings
-	11, // 2: publira.admin.v1.UpdateTenantEmailSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	0,  // 3: publira.admin.v1.UpdateTenantEmailSettingsRequest.password_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
-	2,  // 4: publira.admin.v1.UpdateTenantEmailSettingsResponse.settings:type_name -> publira.admin.v1.TenantEmailSettings
-	11, // 5: publira.admin.v1.GetTenantEmailSenderRequest.tenant:type_name -> publira.types.v1.TenantContext
-	11, // 6: publira.admin.v1.SendTenantSmtpTestEmailRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,  // 7: publira.admin.v1.SendTenantSmtpTestEmailRequest.recipient_type:type_name -> publira.admin.v1.TestEmailRecipientType
-	0,  // 8: publira.admin.v1.SendTenantSmtpTestEmailRequest.password_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
-	3,  // 9: publira.admin.v1.AdminEmailSettingsService.GetTenantEmailSettings:input_type -> publira.admin.v1.GetTenantEmailSettingsRequest
-	5,  // 10: publira.admin.v1.AdminEmailSettingsService.UpdateTenantEmailSettings:input_type -> publira.admin.v1.UpdateTenantEmailSettingsRequest
-	7,  // 11: publira.admin.v1.AdminEmailSettingsService.GetTenantEmailSender:input_type -> publira.admin.v1.GetTenantEmailSenderRequest
-	9,  // 12: publira.admin.v1.AdminEmailSettingsService.SendTenantSmtpTestEmail:input_type -> publira.admin.v1.SendTenantSmtpTestEmailRequest
-	4,  // 13: publira.admin.v1.AdminEmailSettingsService.GetTenantEmailSettings:output_type -> publira.admin.v1.GetTenantEmailSettingsResponse
-	6,  // 14: publira.admin.v1.AdminEmailSettingsService.UpdateTenantEmailSettings:output_type -> publira.admin.v1.UpdateTenantEmailSettingsResponse
-	8,  // 15: publira.admin.v1.AdminEmailSettingsService.GetTenantEmailSender:output_type -> publira.admin.v1.GetTenantEmailSenderResponse
-	10, // 16: publira.admin.v1.AdminEmailSettingsService.SendTenantSmtpTestEmail:output_type -> publira.admin.v1.SendTenantSmtpTestEmailResponse
+	9,  // 0: publira.admin.v1.GetTenantEmailSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	0,  // 1: publira.admin.v1.GetTenantEmailSettingsResponse.settings:type_name -> publira.admin.v1.TenantEmailSettings
+	9,  // 2: publira.admin.v1.UpdateTenantEmailSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	10, // 3: publira.admin.v1.UpdateTenantEmailSettingsRequest.password_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	0,  // 4: publira.admin.v1.UpdateTenantEmailSettingsResponse.settings:type_name -> publira.admin.v1.TenantEmailSettings
+	9,  // 5: publira.admin.v1.GetTenantEmailSenderRequest.tenant:type_name -> publira.types.v1.TenantContext
+	9,  // 6: publira.admin.v1.SendTenantSmtpTestEmailRequest.tenant:type_name -> publira.types.v1.TenantContext
+	11, // 7: publira.admin.v1.SendTenantSmtpTestEmailRequest.recipient_type:type_name -> publira.types.v1.TestEmailRecipientType
+	10, // 8: publira.admin.v1.SendTenantSmtpTestEmailRequest.password_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	1,  // 9: publira.admin.v1.AdminEmailSettingsService.GetTenantEmailSettings:input_type -> publira.admin.v1.GetTenantEmailSettingsRequest
+	3,  // 10: publira.admin.v1.AdminEmailSettingsService.UpdateTenantEmailSettings:input_type -> publira.admin.v1.UpdateTenantEmailSettingsRequest
+	5,  // 11: publira.admin.v1.AdminEmailSettingsService.GetTenantEmailSender:input_type -> publira.admin.v1.GetTenantEmailSenderRequest
+	7,  // 12: publira.admin.v1.AdminEmailSettingsService.SendTenantSmtpTestEmail:input_type -> publira.admin.v1.SendTenantSmtpTestEmailRequest
+	2,  // 13: publira.admin.v1.AdminEmailSettingsService.GetTenantEmailSettings:output_type -> publira.admin.v1.GetTenantEmailSettingsResponse
+	4,  // 14: publira.admin.v1.AdminEmailSettingsService.UpdateTenantEmailSettings:output_type -> publira.admin.v1.UpdateTenantEmailSettingsResponse
+	6,  // 15: publira.admin.v1.AdminEmailSettingsService.GetTenantEmailSender:output_type -> publira.admin.v1.GetTenantEmailSenderResponse
+	8,  // 16: publira.admin.v1.AdminEmailSettingsService.SendTenantSmtpTestEmail:output_type -> publira.admin.v1.SendTenantSmtpTestEmailResponse
 	13, // [13:17] is the sub-list for method output_type
 	9,  // [9:13] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
@@ -960,14 +849,13 @@ func file_publira_admin_v1_email_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_email_proto_rawDesc), len(file_publira_admin_v1_email_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      0,
 			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_publira_admin_v1_email_proto_goTypes,
 		DependencyIndexes: file_publira_admin_v1_email_proto_depIdxs,
-		EnumInfos:         file_publira_admin_v1_email_proto_enumTypes,
 		MessageInfos:      file_publira_admin_v1_email_proto_msgTypes,
 	}.Build()
 	File_publira_admin_v1_email_proto = out.File

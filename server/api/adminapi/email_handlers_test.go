@@ -102,7 +102,7 @@ func TestSendTenantSmtpTestEmailRefusesWhenOverrideDisabled(t *testing.T) {
 	client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.SendTenantSmtpTestEmailRequest{
 		Tenant:              &publiratypesv1.TenantContext{TenantId: tenantID.String()},
-		RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+		RecipientType:       publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 		SmtpOverrideEnabled: false,
 	}
 	_, err = client.SendTenantSmtpTestEmail(testutil.WithBearer(context.Background(), sessionToken), req)
@@ -172,12 +172,12 @@ func TestSendTenantSmtpTestEmailKeepsTheSavedPasswordToItsServer(t *testing.T) {
 			client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			req := &publiraadminv1.SendTenantSmtpTestEmailRequest{
 				Tenant:              &publiratypesv1.TenantContext{TenantId: tenantID.String()},
-				RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+				RecipientType:       publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 				SmtpOverrideEnabled: true,
 				Host:                tc.host,
 				Port:                tc.port,
 				Username:            tc.username,
-				PasswordUpdateMode:  publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+				PasswordUpdateMode:  publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 				Encryption:          tc.encryption,
 				FromAddress:         "saved@example.com",
 			}
@@ -244,13 +244,13 @@ func TestSendTenantSmtpTestEmailNamesTheSender(t *testing.T) {
 			client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			req := &publiraadminv1.SendTenantSmtpTestEmailRequest{
 				Tenant:              &publiratypesv1.TenantContext{TenantId: tenantID.String()},
-				RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+				RecipientType:       publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 				SmtpOverrideEnabled: true,
 				Host:                "smtp.tenant.example",
 				Port:                587,
 				Username:            "tenant-mailer",
 				Password:            "smtp-password",
-				PasswordUpdateMode:  publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+				PasswordUpdateMode:  publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 				Encryption:          "starttls",
 				FromName:            tc.fromName,
 				FromAddress:         "tenant-mail@example.com",
@@ -272,11 +272,11 @@ func TestSendTenantSmtpTestEmailThroughARelayWithoutCredentials(t *testing.T) {
 	cases := []struct {
 		name     string
 		password string
-		mode     publiraadminv1.SecretUpdateMode
+		mode     publiratypesv1.SecretUpdateMode
 		wantSent bool
 	}{
-		{name: "no password", mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR, wantSent: true},
-		{name: "a password", password: "relay-password", mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE},
+		{name: "no password", mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR, wantSent: true},
+		{name: "a password", password: "relay-password", mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -310,7 +310,7 @@ func TestSendTenantSmtpTestEmailThroughARelayWithoutCredentials(t *testing.T) {
 			client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			req := &publiraadminv1.SendTenantSmtpTestEmailRequest{
 				Tenant:              &publiratypesv1.TenantContext{TenantId: tenantID.String()},
-				RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+				RecipientType:       publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 				SmtpOverrideEnabled: true,
 				Host:                "relay.tenant.example",
 				Port:                25,
@@ -391,11 +391,11 @@ func TestSendTenantSmtpTestEmailRunsOneAtATimePerTenant(t *testing.T) {
 	send := func() error {
 		_, err := client.SendTenantSmtpTestEmail(testutil.WithBearer(t.Context(), sessionToken), &publiraadminv1.SendTenantSmtpTestEmailRequest{
 			Tenant:              &publiratypesv1.TenantContext{TenantId: tenantID.String()},
-			RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+			RecipientType:       publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 			SmtpOverrideEnabled: true,
 			Host:                "smtp.tenant.example",
 			Port:                587,
-			PasswordUpdateMode:  publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR,
+			PasswordUpdateMode:  publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR,
 			Encryption:          "starttls",
 			FromAddress:         "tenant-mail@example.com",
 		})

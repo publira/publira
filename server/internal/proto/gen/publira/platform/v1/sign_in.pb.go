@@ -7,6 +7,7 @@
 package publiraplatformv1
 
 import (
+	v1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -321,7 +322,7 @@ type PlatformGoogleSignInClientUpdate struct {
 	// stored secret, and only for the client ID it was saved with; a save naming
 	// another one is refused with a violation of client_secret until it states
 	// the secret again or clears it.
-	ClientSecretUpdateMode SecretUpdateMode `protobuf:"varint,2,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
+	ClientSecretUpdateMode v1.SecretUpdateMode `protobuf:"varint,2,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
 	// Optional: verifying an ID token does not take it.
 	ClientSecret  string `protobuf:"bytes,3,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -365,11 +366,11 @@ func (x *PlatformGoogleSignInClientUpdate) GetClientId() string {
 	return ""
 }
 
-func (x *PlatformGoogleSignInClientUpdate) GetClientSecretUpdateMode() SecretUpdateMode {
+func (x *PlatformGoogleSignInClientUpdate) GetClientSecretUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.ClientSecretUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *PlatformGoogleSignInClientUpdate) GetClientSecret() string {
@@ -388,7 +389,7 @@ type PlatformMicrosoftSignInClientUpdate struct {
 	// after a change.
 	DirectoryId string `protobuf:"bytes,2,opt,name=directory_id,json=directoryId,proto3" json:"directory_id,omitempty"`
 	// As PlatformGoogleSignInClientUpdate.client_secret_update_mode.
-	ClientSecretUpdateMode SecretUpdateMode `protobuf:"varint,3,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
+	ClientSecretUpdateMode v1.SecretUpdateMode `protobuf:"varint,3,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
 	// Optional, as PlatformGoogleSignInClientUpdate.client_secret is.
 	ClientSecret  string `protobuf:"bytes,4,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -439,11 +440,11 @@ func (x *PlatformMicrosoftSignInClientUpdate) GetDirectoryId() string {
 	return ""
 }
 
-func (x *PlatformMicrosoftSignInClientUpdate) GetClientSecretUpdateMode() SecretUpdateMode {
+func (x *PlatformMicrosoftSignInClientUpdate) GetClientSecretUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.ClientSecretUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *PlatformMicrosoftSignInClientUpdate) GetClientSecret() string {
@@ -586,7 +587,7 @@ var File_publira_platform_v1_sign_in_proto protoreflect.FileDescriptor
 
 const file_publira_platform_v1_sign_in_proto_rawDesc = "" +
 	"\n" +
-	"!publira/platform/v1/sign_in.proto\x12\x13publira.platform.v1\x1a\x1fpublira/platform/v1/email.proto\"\x93\x01\n" +
+	"!publira/platform/v1/sign_in.proto\x12\x13publira.platform.v1\x1a\x1fpublira/types/v1/settings.proto\"\x93\x01\n" +
 	"\x1aPlatformGoogleSignInClient\x12\x1b\n" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12*\n" +
 	"\x11has_client_secret\x18\x02 \x01(\bR\x0fhasClientSecret\x12,\n" +
@@ -603,15 +604,15 @@ const file_publira_platform_v1_sign_in_proto_rawDesc = "" +
 	"\x19password_sign_in_disabled\x18\x04 \x01(\bR\x16passwordSignInDisabled\"\"\n" +
 	" GetPlatformSignInSettingsRequest\"l\n" +
 	"!GetPlatformSignInSettingsResponse\x12G\n" +
-	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSignInSettingsR\bsettings\"\xc6\x01\n" +
+	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSignInSettingsR\bsettings\"\xc3\x01\n" +
 	" PlatformGoogleSignInClientUpdate\x12\x1b\n" +
-	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12`\n" +
-	"\x19client_secret_update_mode\x18\x02 \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
-	"\rclient_secret\x18\x03 \x01(\tR\fclientSecret\"\xec\x01\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12]\n" +
+	"\x19client_secret_update_mode\x18\x02 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
+	"\rclient_secret\x18\x03 \x01(\tR\fclientSecret\"\xe9\x01\n" +
 	"#PlatformMicrosoftSignInClientUpdate\x12\x1b\n" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
-	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x12`\n" +
-	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
+	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x12]\n" +
+	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
 	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\xd7\x02\n" +
 	"#UpdatePlatformSignInSettingsRequest\x12M\n" +
 	"\x06google\x18\x01 \x01(\v25.publira.platform.v1.PlatformGoogleSignInClientUpdateR\x06google\x12V\n" +
@@ -648,14 +649,14 @@ var file_publira_platform_v1_sign_in_proto_goTypes = []any{
 	(*PlatformMicrosoftSignInClientUpdate)(nil),  // 6: publira.platform.v1.PlatformMicrosoftSignInClientUpdate
 	(*UpdatePlatformSignInSettingsRequest)(nil),  // 7: publira.platform.v1.UpdatePlatformSignInSettingsRequest
 	(*UpdatePlatformSignInSettingsResponse)(nil), // 8: publira.platform.v1.UpdatePlatformSignInSettingsResponse
-	(SecretUpdateMode)(0),                        // 9: publira.platform.v1.SecretUpdateMode
+	(v1.SecretUpdateMode)(0),                     // 9: publira.types.v1.SecretUpdateMode
 }
 var file_publira_platform_v1_sign_in_proto_depIdxs = []int32{
 	0,  // 0: publira.platform.v1.PlatformSignInSettings.google:type_name -> publira.platform.v1.PlatformGoogleSignInClient
 	1,  // 1: publira.platform.v1.PlatformSignInSettings.microsoft:type_name -> publira.platform.v1.PlatformMicrosoftSignInClient
 	2,  // 2: publira.platform.v1.GetPlatformSignInSettingsResponse.settings:type_name -> publira.platform.v1.PlatformSignInSettings
-	9,  // 3: publira.platform.v1.PlatformGoogleSignInClientUpdate.client_secret_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
-	9,  // 4: publira.platform.v1.PlatformMicrosoftSignInClientUpdate.client_secret_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
+	9,  // 3: publira.platform.v1.PlatformGoogleSignInClientUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	9,  // 4: publira.platform.v1.PlatformMicrosoftSignInClientUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
 	5,  // 5: publira.platform.v1.UpdatePlatformSignInSettingsRequest.google:type_name -> publira.platform.v1.PlatformGoogleSignInClientUpdate
 	6,  // 6: publira.platform.v1.UpdatePlatformSignInSettingsRequest.microsoft:type_name -> publira.platform.v1.PlatformMicrosoftSignInClientUpdate
 	2,  // 7: publira.platform.v1.UpdatePlatformSignInSettingsResponse.settings:type_name -> publira.platform.v1.PlatformSignInSettings
@@ -675,7 +676,6 @@ func file_publira_platform_v1_sign_in_proto_init() {
 	if File_publira_platform_v1_sign_in_proto != nil {
 		return
 	}
-	file_publira_platform_v1_email_proto_init()
 	file_publira_platform_v1_sign_in_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

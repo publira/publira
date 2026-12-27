@@ -7,6 +7,7 @@
 package publiraplatformv1
 
 import (
+	v1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -20,107 +21,6 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
-
-type SecretUpdateMode int32
-
-const (
-	SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED SecretUpdateMode = 0
-	SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED   SecretUpdateMode = 1
-	SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE     SecretUpdateMode = 2
-	SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR       SecretUpdateMode = 3
-)
-
-// Enum value maps for SecretUpdateMode.
-var (
-	SecretUpdateMode_name = map[int32]string{
-		0: "SECRET_UPDATE_MODE_UNSPECIFIED",
-		1: "SECRET_UPDATE_MODE_UNCHANGED",
-		2: "SECRET_UPDATE_MODE_REPLACE",
-		3: "SECRET_UPDATE_MODE_CLEAR",
-	}
-	SecretUpdateMode_value = map[string]int32{
-		"SECRET_UPDATE_MODE_UNSPECIFIED": 0,
-		"SECRET_UPDATE_MODE_UNCHANGED":   1,
-		"SECRET_UPDATE_MODE_REPLACE":     2,
-		"SECRET_UPDATE_MODE_CLEAR":       3,
-	}
-)
-
-func (x SecretUpdateMode) Enum() *SecretUpdateMode {
-	p := new(SecretUpdateMode)
-	*p = x
-	return p
-}
-
-func (x SecretUpdateMode) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (SecretUpdateMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_platform_v1_email_proto_enumTypes[0].Descriptor()
-}
-
-func (SecretUpdateMode) Type() protoreflect.EnumType {
-	return &file_publira_platform_v1_email_proto_enumTypes[0]
-}
-
-func (x SecretUpdateMode) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use SecretUpdateMode.Descriptor instead.
-func (SecretUpdateMode) EnumDescriptor() ([]byte, []int) {
-	return file_publira_platform_v1_email_proto_rawDescGZIP(), []int{0}
-}
-
-type TestEmailRecipientType int32
-
-const (
-	TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED TestEmailRecipientType = 0
-	TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF        TestEmailRecipientType = 1
-	TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_CUSTOM      TestEmailRecipientType = 2
-)
-
-// Enum value maps for TestEmailRecipientType.
-var (
-	TestEmailRecipientType_name = map[int32]string{
-		0: "TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED",
-		1: "TEST_EMAIL_RECIPIENT_TYPE_SELF",
-		2: "TEST_EMAIL_RECIPIENT_TYPE_CUSTOM",
-	}
-	TestEmailRecipientType_value = map[string]int32{
-		"TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED": 0,
-		"TEST_EMAIL_RECIPIENT_TYPE_SELF":        1,
-		"TEST_EMAIL_RECIPIENT_TYPE_CUSTOM":      2,
-	}
-)
-
-func (x TestEmailRecipientType) Enum() *TestEmailRecipientType {
-	p := new(TestEmailRecipientType)
-	*p = x
-	return p
-}
-
-func (x TestEmailRecipientType) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (TestEmailRecipientType) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_platform_v1_email_proto_enumTypes[1].Descriptor()
-}
-
-func (TestEmailRecipientType) Type() protoreflect.EnumType {
-	return &file_publira_platform_v1_email_proto_enumTypes[1]
-}
-
-func (x TestEmailRecipientType) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use TestEmailRecipientType.Descriptor instead.
-func (TestEmailRecipientType) EnumDescriptor() ([]byte, []int) {
-	return file_publira_platform_v1_email_proto_rawDescGZIP(), []int{1}
-}
 
 type PlatformEmailSettings struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
@@ -319,8 +219,8 @@ type UpdatePlatformEmailSettingsRequest struct {
 	// stored password, and only for the host, port, username, and encryption it
 	// was saved with; a save naming another one is refused with a violation of
 	// password until it states the password again or clears it.
-	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,4,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
-	Password           string           `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
+	PasswordUpdateMode v1.SecretUpdateMode `protobuf:"varint,4,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
+	Password           string              `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
 	// One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
 	// none is refused beside a username with invalid_argument naming this
 	// field, since the password would cross the network in clear; a relay that
@@ -389,11 +289,11 @@ func (x *UpdatePlatformEmailSettingsRequest) GetUsername() string {
 	return ""
 }
 
-func (x *UpdatePlatformEmailSettingsRequest) GetPasswordUpdateMode() SecretUpdateMode {
+func (x *UpdatePlatformEmailSettingsRequest) GetPasswordUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.PasswordUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *UpdatePlatformEmailSettingsRequest) GetPassword() string {
@@ -476,11 +376,11 @@ func (x *UpdatePlatformEmailSettingsResponse) GetSettings() *PlatformEmailSettin
 }
 
 type SendPlatformSmtpTestEmailRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	RecipientType  TestEmailRecipientType `protobuf:"varint,1,opt,name=recipient_type,json=recipientType,proto3,enum=publira.platform.v1.TestEmailRecipientType" json:"recipient_type,omitempty"`
-	RecipientEmail string                 `protobuf:"bytes,2,opt,name=recipient_email,json=recipientEmail,proto3" json:"recipient_email,omitempty"`
-	Host           string                 `protobuf:"bytes,3,opt,name=host,proto3" json:"host,omitempty"`
-	Port           int32                  `protobuf:"varint,4,opt,name=port,proto3" json:"port,omitempty"`
+	state          protoimpl.MessageState    `protogen:"open.v1"`
+	RecipientType  v1.TestEmailRecipientType `protobuf:"varint,1,opt,name=recipient_type,json=recipientType,proto3,enum=publira.types.v1.TestEmailRecipientType" json:"recipient_type,omitempty"`
+	RecipientEmail string                    `protobuf:"bytes,2,opt,name=recipient_email,json=recipientEmail,proto3" json:"recipient_email,omitempty"`
+	Host           string                    `protobuf:"bytes,3,opt,name=host,proto3" json:"host,omitempty"`
+	Port           int32                     `protobuf:"varint,4,opt,name=port,proto3" json:"port,omitempty"`
 	// Optional, as UpdatePlatformEmailSettingsRequest.username is. With one, the
 	// test fails when the server offers no AUTH rather than sending without it.
 	Username string `protobuf:"bytes,5,opt,name=username,proto3" json:"username,omitempty"`
@@ -488,8 +388,8 @@ type SendPlatformSmtpTestEmailRequest struct {
 	// stored password, and only to the host, port, username, and encryption it
 	// was saved with; a test naming another one is refused with a violation of
 	// password until it states its own.
-	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,6,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
-	Password           string           `protobuf:"bytes,7,opt,name=password,proto3" json:"password,omitempty"`
+	PasswordUpdateMode v1.SecretUpdateMode `protobuf:"varint,6,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
+	Password           string              `protobuf:"bytes,7,opt,name=password,proto3" json:"password,omitempty"`
 	// One of the values publira.admin.v1.TenantEmailSettings.encryption lists.
 	// As in the save: none is refused beside a username with invalid_argument
 	// naming this field.
@@ -530,11 +430,11 @@ func (*SendPlatformSmtpTestEmailRequest) Descriptor() ([]byte, []int) {
 	return file_publira_platform_v1_email_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *SendPlatformSmtpTestEmailRequest) GetRecipientType() TestEmailRecipientType {
+func (x *SendPlatformSmtpTestEmailRequest) GetRecipientType() v1.TestEmailRecipientType {
 	if x != nil {
 		return x.RecipientType
 	}
-	return TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED
+	return v1.TestEmailRecipientType(0)
 }
 
 func (x *SendPlatformSmtpTestEmailRequest) GetRecipientEmail() string {
@@ -565,11 +465,11 @@ func (x *SendPlatformSmtpTestEmailRequest) GetUsername() string {
 	return ""
 }
 
-func (x *SendPlatformSmtpTestEmailRequest) GetPasswordUpdateMode() SecretUpdateMode {
+func (x *SendPlatformSmtpTestEmailRequest) GetPasswordUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.PasswordUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *SendPlatformSmtpTestEmailRequest) GetPassword() string {
@@ -648,7 +548,7 @@ var File_publira_platform_v1_email_proto protoreflect.FileDescriptor
 
 const file_publira_platform_v1_email_proto_rawDesc = "" +
 	"\n" +
-	"\x1fpublira/platform/v1/email.proto\x12\x13publira.platform.v1\"\xf8\x01\n" +
+	"\x1fpublira/platform/v1/email.proto\x12\x13publira.platform.v1\x1a\x1fpublira/types/v1/settings.proto\"\xf8\x01\n" +
 	"\x15PlatformEmailSettings\x12\x12\n" +
 	"\x04host\x18\x01 \x01(\tR\x04host\x12\x12\n" +
 	"\x04port\x18\x02 \x01(\x05R\x04port\x12\x1a\n" +
@@ -662,12 +562,12 @@ const file_publira_platform_v1_email_proto_rawDesc = "" +
 	"\brevision\x18\b \x01(\x03R\brevision\"!\n" +
 	"\x1fGetPlatformEmailSettingsRequest\"j\n" +
 	" GetPlatformEmailSettingsResponse\x12F\n" +
-	"\bsettings\x18\x01 \x01(\v2*.publira.platform.v1.PlatformEmailSettingsR\bsettings\"\xe8\x02\n" +
+	"\bsettings\x18\x01 \x01(\v2*.publira.platform.v1.PlatformEmailSettingsR\bsettings\"\xe5\x02\n" +
 	"\"UpdatePlatformEmailSettingsRequest\x12\x12\n" +
 	"\x04host\x18\x01 \x01(\tR\x04host\x12\x12\n" +
 	"\x04port\x18\x02 \x01(\x05R\x04port\x12\x1a\n" +
-	"\busername\x18\x03 \x01(\tR\busername\x12W\n" +
-	"\x14password_update_mode\x18\x04 \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
+	"\busername\x18\x03 \x01(\tR\busername\x12T\n" +
+	"\x14password_update_mode\x18\x04 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
 	"\bpassword\x18\x05 \x01(\tR\bpassword\x12\x1e\n" +
 	"\n" +
 	"encryption\x18\x06 \x01(\tR\n" +
@@ -676,14 +576,14 @@ const file_publira_platform_v1_email_proto_rawDesc = "" +
 	"\breply_to\x18\b \x01(\tR\areplyTo\x12+\n" +
 	"\x11expected_revision\x18\t \x01(\x03R\x10expectedRevision\"m\n" +
 	"#UpdatePlatformEmailSettingsResponse\x12F\n" +
-	"\bsettings\x18\x01 \x01(\v2*.publira.platform.v1.PlatformEmailSettingsR\bsettings\"\xb6\x03\n" +
-	" SendPlatformSmtpTestEmailRequest\x12R\n" +
-	"\x0erecipient_type\x18\x01 \x01(\x0e2+.publira.platform.v1.TestEmailRecipientTypeR\rrecipientType\x12'\n" +
+	"\bsettings\x18\x01 \x01(\v2*.publira.platform.v1.PlatformEmailSettingsR\bsettings\"\xb0\x03\n" +
+	" SendPlatformSmtpTestEmailRequest\x12O\n" +
+	"\x0erecipient_type\x18\x01 \x01(\x0e2(.publira.types.v1.TestEmailRecipientTypeR\rrecipientType\x12'\n" +
 	"\x0frecipient_email\x18\x02 \x01(\tR\x0erecipientEmail\x12\x12\n" +
 	"\x04host\x18\x03 \x01(\tR\x04host\x12\x12\n" +
 	"\x04port\x18\x04 \x01(\x05R\x04port\x12\x1a\n" +
-	"\busername\x18\x05 \x01(\tR\busername\x12W\n" +
-	"\x14password_update_mode\x18\x06 \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
+	"\busername\x18\x05 \x01(\tR\busername\x12T\n" +
+	"\x14password_update_mode\x18\x06 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
 	"\bpassword\x18\a \x01(\tR\bpassword\x12\x1e\n" +
 	"\n" +
 	"encryption\x18\b \x01(\tR\n" +
@@ -692,16 +592,7 @@ const file_publira_platform_v1_email_proto_rawDesc = "" +
 	"\breply_to\x18\n" +
 	" \x01(\tR\areplyTo\"L\n" +
 	"!SendPlatformSmtpTestEmailResponse\x12'\n" +
-	"\x0frecipient_email\x18\x01 \x01(\tR\x0erecipientEmail*\x96\x01\n" +
-	"\x10SecretUpdateMode\x12\"\n" +
-	"\x1eSECRET_UPDATE_MODE_UNSPECIFIED\x10\x00\x12 \n" +
-	"\x1cSECRET_UPDATE_MODE_UNCHANGED\x10\x01\x12\x1e\n" +
-	"\x1aSECRET_UPDATE_MODE_REPLACE\x10\x02\x12\x1c\n" +
-	"\x18SECRET_UPDATE_MODE_CLEAR\x10\x03*\x8d\x01\n" +
-	"\x16TestEmailRecipientType\x12)\n" +
-	"%TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED\x10\x00\x12\"\n" +
-	"\x1eTEST_EMAIL_RECIPIENT_TYPE_SELF\x10\x01\x12$\n" +
-	" TEST_EMAIL_RECIPIENT_TYPE_CUSTOM\x10\x022\xce\x03\n" +
+	"\x0frecipient_email\x18\x01 \x01(\tR\x0erecipientEmail2\xce\x03\n" +
 	"\x1cPlatformEmailSettingsService\x12\x89\x01\n" +
 	"\x18GetPlatformEmailSettings\x124.publira.platform.v1.GetPlatformEmailSettingsRequest\x1a5.publira.platform.v1.GetPlatformEmailSettingsResponse\"\x00\x12\x92\x01\n" +
 	"\x1bUpdatePlatformEmailSettings\x127.publira.platform.v1.UpdatePlatformEmailSettingsRequest\x1a8.publira.platform.v1.UpdatePlatformEmailSettingsResponse\"\x00\x12\x8c\x01\n" +
@@ -719,31 +610,30 @@ func file_publira_platform_v1_email_proto_rawDescGZIP() []byte {
 	return file_publira_platform_v1_email_proto_rawDescData
 }
 
-var file_publira_platform_v1_email_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_publira_platform_v1_email_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_publira_platform_v1_email_proto_goTypes = []any{
-	(SecretUpdateMode)(0),                       // 0: publira.platform.v1.SecretUpdateMode
-	(TestEmailRecipientType)(0),                 // 1: publira.platform.v1.TestEmailRecipientType
-	(*PlatformEmailSettings)(nil),               // 2: publira.platform.v1.PlatformEmailSettings
-	(*GetPlatformEmailSettingsRequest)(nil),     // 3: publira.platform.v1.GetPlatformEmailSettingsRequest
-	(*GetPlatformEmailSettingsResponse)(nil),    // 4: publira.platform.v1.GetPlatformEmailSettingsResponse
-	(*UpdatePlatformEmailSettingsRequest)(nil),  // 5: publira.platform.v1.UpdatePlatformEmailSettingsRequest
-	(*UpdatePlatformEmailSettingsResponse)(nil), // 6: publira.platform.v1.UpdatePlatformEmailSettingsResponse
-	(*SendPlatformSmtpTestEmailRequest)(nil),    // 7: publira.platform.v1.SendPlatformSmtpTestEmailRequest
-	(*SendPlatformSmtpTestEmailResponse)(nil),   // 8: publira.platform.v1.SendPlatformSmtpTestEmailResponse
+	(*PlatformEmailSettings)(nil),               // 0: publira.platform.v1.PlatformEmailSettings
+	(*GetPlatformEmailSettingsRequest)(nil),     // 1: publira.platform.v1.GetPlatformEmailSettingsRequest
+	(*GetPlatformEmailSettingsResponse)(nil),    // 2: publira.platform.v1.GetPlatformEmailSettingsResponse
+	(*UpdatePlatformEmailSettingsRequest)(nil),  // 3: publira.platform.v1.UpdatePlatformEmailSettingsRequest
+	(*UpdatePlatformEmailSettingsResponse)(nil), // 4: publira.platform.v1.UpdatePlatformEmailSettingsResponse
+	(*SendPlatformSmtpTestEmailRequest)(nil),    // 5: publira.platform.v1.SendPlatformSmtpTestEmailRequest
+	(*SendPlatformSmtpTestEmailResponse)(nil),   // 6: publira.platform.v1.SendPlatformSmtpTestEmailResponse
+	(v1.SecretUpdateMode)(0),                    // 7: publira.types.v1.SecretUpdateMode
+	(v1.TestEmailRecipientType)(0),              // 8: publira.types.v1.TestEmailRecipientType
 }
 var file_publira_platform_v1_email_proto_depIdxs = []int32{
-	2, // 0: publira.platform.v1.GetPlatformEmailSettingsResponse.settings:type_name -> publira.platform.v1.PlatformEmailSettings
-	0, // 1: publira.platform.v1.UpdatePlatformEmailSettingsRequest.password_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
-	2, // 2: publira.platform.v1.UpdatePlatformEmailSettingsResponse.settings:type_name -> publira.platform.v1.PlatformEmailSettings
-	1, // 3: publira.platform.v1.SendPlatformSmtpTestEmailRequest.recipient_type:type_name -> publira.platform.v1.TestEmailRecipientType
-	0, // 4: publira.platform.v1.SendPlatformSmtpTestEmailRequest.password_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
-	3, // 5: publira.platform.v1.PlatformEmailSettingsService.GetPlatformEmailSettings:input_type -> publira.platform.v1.GetPlatformEmailSettingsRequest
-	5, // 6: publira.platform.v1.PlatformEmailSettingsService.UpdatePlatformEmailSettings:input_type -> publira.platform.v1.UpdatePlatformEmailSettingsRequest
-	7, // 7: publira.platform.v1.PlatformEmailSettingsService.SendPlatformSmtpTestEmail:input_type -> publira.platform.v1.SendPlatformSmtpTestEmailRequest
-	4, // 8: publira.platform.v1.PlatformEmailSettingsService.GetPlatformEmailSettings:output_type -> publira.platform.v1.GetPlatformEmailSettingsResponse
-	6, // 9: publira.platform.v1.PlatformEmailSettingsService.UpdatePlatformEmailSettings:output_type -> publira.platform.v1.UpdatePlatformEmailSettingsResponse
-	8, // 10: publira.platform.v1.PlatformEmailSettingsService.SendPlatformSmtpTestEmail:output_type -> publira.platform.v1.SendPlatformSmtpTestEmailResponse
+	0, // 0: publira.platform.v1.GetPlatformEmailSettingsResponse.settings:type_name -> publira.platform.v1.PlatformEmailSettings
+	7, // 1: publira.platform.v1.UpdatePlatformEmailSettingsRequest.password_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	0, // 2: publira.platform.v1.UpdatePlatformEmailSettingsResponse.settings:type_name -> publira.platform.v1.PlatformEmailSettings
+	8, // 3: publira.platform.v1.SendPlatformSmtpTestEmailRequest.recipient_type:type_name -> publira.types.v1.TestEmailRecipientType
+	7, // 4: publira.platform.v1.SendPlatformSmtpTestEmailRequest.password_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	1, // 5: publira.platform.v1.PlatformEmailSettingsService.GetPlatformEmailSettings:input_type -> publira.platform.v1.GetPlatformEmailSettingsRequest
+	3, // 6: publira.platform.v1.PlatformEmailSettingsService.UpdatePlatformEmailSettings:input_type -> publira.platform.v1.UpdatePlatformEmailSettingsRequest
+	5, // 7: publira.platform.v1.PlatformEmailSettingsService.SendPlatformSmtpTestEmail:input_type -> publira.platform.v1.SendPlatformSmtpTestEmailRequest
+	2, // 8: publira.platform.v1.PlatformEmailSettingsService.GetPlatformEmailSettings:output_type -> publira.platform.v1.GetPlatformEmailSettingsResponse
+	4, // 9: publira.platform.v1.PlatformEmailSettingsService.UpdatePlatformEmailSettings:output_type -> publira.platform.v1.UpdatePlatformEmailSettingsResponse
+	6, // 10: publira.platform.v1.PlatformEmailSettingsService.SendPlatformSmtpTestEmail:output_type -> publira.platform.v1.SendPlatformSmtpTestEmailResponse
 	8, // [8:11] is the sub-list for method output_type
 	5, // [5:8] is the sub-list for method input_type
 	5, // [5:5] is the sub-list for extension type_name
@@ -761,14 +651,13 @@ func file_publira_platform_v1_email_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_platform_v1_email_proto_rawDesc), len(file_publira_platform_v1_email_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      0,
 			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_publira_platform_v1_email_proto_goTypes,
 		DependencyIndexes: file_publira_platform_v1_email_proto_depIdxs,
-		EnumInfos:         file_publira_platform_v1_email_proto_enumTypes,
 		MessageInfos:      file_publira_platform_v1_email_proto_msgTypes,
 	}.Build()
 	File_publira_platform_v1_email_proto = out.File

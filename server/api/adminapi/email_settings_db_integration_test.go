@@ -10,6 +10,7 @@ import (
 
 	"github.com/publira/publira/server/internal/emailsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
@@ -17,7 +18,7 @@ import (
 
 // relayOverride is a tenant override naming a relay over STARTTLS, with the
 // credentials left to each case.
-func relayOverride(tenant adminDBTenant, username string, mode publiraadminv1.SecretUpdateMode, password string) *publiraadminv1.UpdateTenantEmailSettingsRequest {
+func relayOverride(tenant adminDBTenant, username string, mode publiratypesv1.SecretUpdateMode, password string) *publiraadminv1.UpdateTenantEmailSettingsRequest {
 	return &publiraadminv1.UpdateTenantEmailSettingsRequest{
 		Tenant:              tenant.tenantContext(),
 		SmtpOverrideEnabled: true,
@@ -57,9 +58,9 @@ func TestDBTenantSMTPOverrideSavesWithoutCredentials(t *testing.T) {
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 
-	for _, mode := range []publiraadminv1.SecretUpdateMode{
-		publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
-		publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR,
+	for _, mode := range []publiratypesv1.SecretUpdateMode{
+		publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR,
 	} {
 		resp, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "", mode, ""))
 		if err != nil {
@@ -79,18 +80,18 @@ func TestDBTenantSMTPOverrideRefusesAPasswordWithoutAUsername(t *testing.T) {
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 
-	_, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "relay-password"))
+	_, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "relay-password"))
 	assertRefusedOn(t, err, emailsettings.FieldUsername, emailsettings.ErrPasswordWithoutUsername)
 
-	if _, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password")); err != nil {
+	if _, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password")); err != nil {
 		t.Fatalf("UpdateTenantEmailSettings(with credentials): %v", err)
 	}
-	_, err = updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED, ""))
+	_, err = updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED, ""))
 	assertRefusedOn(t, err, emailsettings.FieldUsername, emailsettings.ErrPasswordWithoutUsername)
 
 	// Clearing the stored password is how saved credentials move to a relay
 	// that takes none.
-	resp, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR, ""))
+	resp, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR, ""))
 	if err != nil {
 		t.Fatalf("UpdateTenantEmailSettings(clear): %v", err)
 	}
@@ -109,7 +110,7 @@ func TestDBTenantSMTPOverrideRefusesAUsernameWithoutEncryption(t *testing.T) {
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 
 	for _, overrideEnabled := range []bool{true, false} {
-		req := relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password")
+		req := relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password")
 		req.SmtpOverrideEnabled = overrideEnabled
 		req.Encryption = "none"
 		_, err := updateDBTenantEmailSettings(env, tenant, req)
@@ -123,7 +124,7 @@ func TestDBTenantSMTPOverrideRefusesAUsernameWithoutEncryption(t *testing.T) {
 		t.Fatalf("saved settings = %v, want nothing saved", got.Settings)
 	}
 
-	relay := relayOverride(tenant, "", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR, "")
+	relay := relayOverride(tenant, "", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR, "")
 	relay.Encryption = "none"
 	if _, err := updateDBTenantEmailSettings(env, tenant, relay); err != nil {
 		t.Fatalf("UpdateTenantEmailSettings(a relay over none): %v", err)
@@ -137,7 +138,7 @@ func TestDBTenantSMTPOverrideRefusesAUsernameWithoutAPassword(t *testing.T) {
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 
-	_, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR, ""))
+	_, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR, ""))
 	assertRefusedOn(t, err, emailsettings.FieldPassword, emailsettings.ErrPasswordRequired)
 }
 
@@ -150,7 +151,7 @@ func TestDBTenantSMTPSaveOfAnotherServerKeepsTheStoredPassword(t *testing.T) {
 
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
-	saved, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password"))
+	saved, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password"))
 	if err != nil {
 		t.Fatalf("UpdateTenantEmailSettings(with credentials): %v", err)
 	}
@@ -165,9 +166,9 @@ func TestDBTenantSMTPSaveOfAnotherServerKeepsTheStoredPassword(t *testing.T) {
 		{name: "another encryption", change: func(r *publiraadminv1.UpdateTenantEmailSettingsRequest) { r.Encryption = "tls" }},
 	} {
 		for _, overrideEnabled := range []bool{true, false} {
-			for _, mode := range []publiraadminv1.SecretUpdateMode{
-				publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED,
-				publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+			for _, mode := range []publiratypesv1.SecretUpdateMode{
+				publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED,
+				publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 			} {
 				req := relayOverride(tenant, "mailer", mode, "")
 				req.SmtpOverrideEnabled = overrideEnabled
@@ -189,7 +190,7 @@ func TestDBTenantSMTPSaveOfAnotherServerKeepsTheStoredPassword(t *testing.T) {
 	}
 
 	// The password stated again goes with the server it is saved beside.
-	moved := relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password")
+	moved := relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password")
 	moved.Host = "relay.elsewhere.example"
 	resp, err := updateDBTenantEmailSettings(env, tenant, moved)
 	if err != nil {
@@ -227,14 +228,14 @@ func TestDBTenantSMTPSaveOverANewerOneIsRefused(t *testing.T) {
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 
-	first := relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "first-password")
+	first := relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "first-password")
 	first.ExpectedRevision = proto.Int64(0)
 	read, err := updateDBTenantEmailSettings(env, tenant, first)
 	if err != nil {
 		t.Fatalf("UpdateTenantEmailSettings(first): %v", err)
 	}
 
-	newer := relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "second-password")
+	newer := relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "second-password")
 	newer.ExpectedRevision = proto.Int64(read.Settings.Revision)
 	saved, err := updateDBTenantEmailSettings(env, tenant, newer)
 	if err != nil {
@@ -251,7 +252,7 @@ func TestDBTenantSMTPSaveOverANewerOneIsRefused(t *testing.T) {
 		{name: "the revision read before", revision: read.Settings.Revision},
 		{name: "no settings expected", revision: 0},
 	} {
-		stale := relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED, "")
+		stale := relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED, "")
 		stale.FromAddress = "stale@tenant.example.com"
 		stale.ExpectedRevision = proto.Int64(tc.revision)
 		_, err = updateDBTenantEmailSettings(env, tenant, stale)
@@ -266,7 +267,7 @@ func TestDBTenantSMTPSaveOverANewerOneIsRefused(t *testing.T) {
 
 	// The previous release's console states no revision, and its save is not
 	// checked.
-	unchecked := relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED, "")
+	unchecked := relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED, "")
 	unchecked.FromAddress = "unchecked@tenant.example.com"
 	if _, err := updateDBTenantEmailSettings(env, tenant, unchecked); err != nil {
 		t.Fatalf("UpdateTenantEmailSettings(no revision): %v", err)
@@ -287,7 +288,7 @@ func TestDBTenantSMTPSaveWithoutEncryptionKeysIsAFailedPrecondition(t *testing.T
 	})
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 
-	_, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password"))
+	_, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password"))
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("UpdateTenantEmailSettings = %v, want failed_precondition", err)
 	}
@@ -306,7 +307,7 @@ func TestDBTenantSMTPSaveWithTheOverrideOffKeepsTheStoredValues(t *testing.T) {
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 
-	full := relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password")
+	full := relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password")
 	full.FromName = "Tenant Mail"
 	full.ReplyTo = "reply@tenant.example.com"
 	saved, err := updateDBTenantEmailSettings(env, tenant, full)
@@ -316,7 +317,7 @@ func TestDBTenantSMTPSaveWithTheOverrideOffKeepsTheStoredValues(t *testing.T) {
 
 	off, err := updateDBTenantEmailSettings(env, tenant, &publiraadminv1.UpdateTenantEmailSettingsRequest{
 		Tenant:             tenant.tenantContext(),
-		PasswordUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 		ExpectedRevision:   proto.Int64(saved.Settings.Revision),
 	})
 	if err != nil {
@@ -330,7 +331,7 @@ func TestDBTenantSMTPSaveWithTheOverrideOffKeepsTheStoredValues(t *testing.T) {
 	}
 
 	cleared := proto.CloneOf(full)
-	cleared.PasswordUpdateMode = publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED
+	cleared.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED
 	cleared.Password = ""
 	cleared.ReplyTo = ""
 	cleared.ExpectedRevision = proto.Int64(off.Settings.Revision)
@@ -352,13 +353,13 @@ func TestDBTenantSMTPSaveThatChangesNothingWritesNothing(t *testing.T) {
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 
-	saved, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "mailer", publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password"))
+	saved, err := updateDBTenantEmailSettings(env, tenant, relayOverride(tenant, "mailer", publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, "mailer-password"))
 	if err != nil {
 		t.Fatalf("UpdateTenantEmailSettings: %v", err)
 	}
-	for _, mode := range []publiraadminv1.SecretUpdateMode{
-		publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
-		publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+	for _, mode := range []publiratypesv1.SecretUpdateMode{
+		publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 	} {
 		req := relayOverride(tenant, "mailer", mode, "mailer-password")
 		req.ExpectedRevision = proto.Int64(saved.Settings.Revision)

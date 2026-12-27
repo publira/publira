@@ -52,9 +52,18 @@ The public API, `publira.v1`, has callers that do not upgrade with the install: 
 
 ## A closed set of values is an enum
 
-A field whose value is one of a fixed set — a state, a kind, a role, a reason — is an enum, never a string whose values a comment lists. Adding a value to an enum is the change [Compatibility with the previous release](#compatibility-with-the-previous-release) asks a reader to weigh against what the newest release does with a value it does not know; adding one to a string is a change to the server alone that leaves `proto/` as it was, so nothing in the diff prompts that look. A set the API already has an enum for is that enum wherever it appears, in any namespace, so that one set is not spelled two ways: import the file that declares it rather than declaring another.
+A field whose value is one of a fixed set — a state, a kind, a role, a reason — is an enum, never a string whose values a comment lists. Adding a value to an enum is the change [Compatibility with the previous release](#compatibility-with-the-previous-release) asks a reader to weigh against what the newest release does with a value it does not know; adding one to a string is a change to the server alone that leaves `proto/` as it was, so nothing in the diff prompts that look. A set the API already has an enum for is that enum wherever it appears, in any namespace, so that one set is not spelled two ways: import the file that declares it rather than declaring another, and [move it to `publira.types.v1`](#a-type-two-apis-share-is-in-publiratypesv1) when that file belongs to one API and another needs it.
 
 A string that already holds such a set cannot become an enum in place, which would retype it. It is replaced as that section describes: the enum field is added beside it, named after its enum, the server sends both, and the string is marked `deprecated = true` with a comment naming the release that may remove it. Where a replacement is not worth it, the set's values are listed on one field, and every other field that holds the same set names that field instead of listing them again, so that a value is added in one place.
+
+## A type two APIs share is in `publira.types.v1`
+
+A message or an enum that two of `publira.v1`, `publira.admin.v1`, and `publira.platform.v1` send or read with the same fields or values is declared once, in `proto/publira/types/v1`, so that a field or a value added to it cannot be missed in a second copy. Two messages that only share a name, because each API shows its own view of the entity, are not such a type and stay in their packages: the `CoinPack` a tenant sells and the `CoinPack` a reader buys.
+
+What to do with a type that one API has already shipped, once a second one needs it, depends on its kind, because `scripts/check-proto-compat.sh` compares the two differently:
+
+- **An enum moves to `publira.types.v1`**, with its name, its value names, and its numbers unchanged. A field that takes it still reads and writes the same in binary and in JSON, and passes the check.
+- **A message stays in the package that declared it**, and the second API imports it from there, as `publira.admin.v1` does with the limits of `publira/platform/v1/policy.proto`. The check knows a field's message by its full name, package included, so a field whose message moves fails it. For the same reason, two copies of a message that a release already carries both stay, and a field added to one is added to the other.
 
 ## Naming a service, an RPC, a message, or a field
 

@@ -12,6 +12,7 @@ import (
 
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/signin/signintest"
@@ -49,7 +50,7 @@ func TestDBSignInSettingsAreStoredAndReadBackMasked(t *testing.T) {
 			ServicesId:           testSignInServicesID,
 			TeamId:               "TEAM123456",
 			KeyId:                "KEY1234567",
-			PrivateKeyUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+			PrivateKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 			PrivateKey:           keyPEM,
 		},
 		Google: &publiraadminv1.GoogleSignInSettingsUpdate{
@@ -108,7 +109,7 @@ func TestDBSignInSettingsSaveThatSendsTheKeyIsAudited(t *testing.T) {
 				ServicesId:           testSignInServicesID,
 				TeamId:               "TEAM123456",
 				KeyId:                "KEY1234567",
-				PrivateKeyUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+				PrivateKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 				PrivateKey:           keyPEM,
 			},
 		}
@@ -136,7 +137,7 @@ func TestDBMicrosoftSignInSettingsAreStoredAndKept(t *testing.T) {
 		Microsoft: &publiraadminv1.MicrosoftSignInSettingsUpdate{
 			Enabled:                true,
 			ClientId:               testSignInMicrosoftClientID,
-			ClientSecretUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+			ClientSecretUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 			ClientSecret:           secret,
 		},
 	})
@@ -181,7 +182,7 @@ func TestDBMicrosoftSignInSettingsNameTheRefusedField(t *testing.T) {
 	}{
 		{name: "enabled without a client", update: &publiraadminv1.MicrosoftSignInSettingsUpdate{Enabled: true}, field: "microsoft.client_id"},
 		{name: "a client that is not a UUID", update: &publiraadminv1.MicrosoftSignInSettingsUpdate{ClientId: "publira"}, field: "microsoft.client_id"},
-		{name: "a blank secret", update: &publiraadminv1.MicrosoftSignInSettingsUpdate{ClientSecretUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE}, field: "microsoft.client_secret"},
+		{name: "a blank secret", update: &publiraadminv1.MicrosoftSignInSettingsUpdate{ClientSecretUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE}, field: "microsoft.client_secret"},
 		{name: "an unknown update mode", update: &publiraadminv1.MicrosoftSignInSettingsUpdate{ClientSecretUpdateMode: 9}, field: "microsoft.client_secret_update_mode"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -212,7 +213,7 @@ func TestDBSignInSettingsRefuseAnEnabledProviderMissingWhatItNeeds(t *testing.T)
 		}},
 		{name: "a key that is not one", req: &publiraadminv1.UpdateTenantSignInSettingsRequest{
 			Apple: &publiraadminv1.AppleSignInSettingsUpdate{
-				PrivateKeyUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+				PrivateKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 				PrivateKey:           "not a key",
 			},
 		}},

@@ -2,8 +2,8 @@ syntax = "proto3";
 
 package publira.platform.v1;
 
-import "publira/platform/v1/email.proto";
 import "publira/types/v1/mail_event.proto";
+import "publira/types/v1/settings.proto";
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1";
 
@@ -24,7 +24,7 @@ message GetPlatformMailEventSettingsResponse {
 // it is.
 message MailEventCredentialFieldUpdate {
   string name = 1;
-  SecretUpdateMode mode = 2;
+  publira.types.v1.SecretUpdateMode mode = 2;
   // The new value; read only when mode is SECRET_UPDATE_MODE_REPLACE.
   string value = 3;
 }

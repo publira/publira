@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/paymentprovidertest/readbacktest"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -52,7 +53,7 @@ func newRefundFollowFixtureOf(t *testing.T, newFixture func(testing.TB) *readbac
 		Enabled:  true,
 		Currency: "JPY",
 		Fields: []*publiraadminv1.PaymentCredentialFieldUpdate{
-			{Name: readbacktest.FieldAPIKey, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: apiKey},
+			{Name: readbacktest.FieldAPIKey, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: apiKey},
 		},
 	}); err != nil {
 		t.Fatalf("save the provider's settings: %v", err)

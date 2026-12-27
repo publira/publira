@@ -3,8 +3,8 @@ syntax = "proto3";
 package publira.admin.v1;
 
 import "publira/admin/v1/coin.proto";
-import "publira/admin/v1/email.proto";
 import "publira/admin/v1/subscription_plan.proto";
+import "publira/types/v1/settings.proto";
 import "publira/types/v1/types.proto";
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
@@ -70,7 +70,7 @@ message PaymentCredentialFieldState {
 // it is.
 message PaymentCredentialFieldUpdate {
   string name = 1;
-  SecretUpdateMode mode = 2;
+  publira.types.v1.SecretUpdateMode mode = 2;
   // The new value; read only when mode is SECRET_UPDATE_MODE_REPLACE.
   string value = 3;
 }
@@ -216,7 +216,7 @@ message AppStorePaymentSettingsUpdate {
   // required while enabled; an empty value clears one.
   string issuer_id = 2;
   string key_id = 3;
-  SecretUpdateMode private_key_update_mode = 4;
+  publira.types.v1.SecretUpdateMode private_key_update_mode = 4;
   // The contents of the .p8 file App Store Connect issued, a PKCS #8 EC
   // private key in PEM form.
   string private_key = 5;
@@ -224,7 +224,7 @@ message AppStorePaymentSettingsUpdate {
 
 message GooglePlayPaymentSettingsUpdate {
   bool enabled = 1;
-  SecretUpdateMode service_account_key_update_mode = 2;
+  publira.types.v1.SecretUpdateMode service_account_key_update_mode = 2;
   // The JSON key file of a service account, as the Google Cloud console
   // downloads it.
   string service_account_key = 3;

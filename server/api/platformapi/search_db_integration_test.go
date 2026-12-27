@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/platformsearch"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -65,7 +66,7 @@ func searchUpdateRequest(revision int64) *publiraplatformv1.UpdatePlatformSearch
 		Engine:             publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 		Url:                "https://search.example.com",
 		Username:           "publira",
-		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		Password:           "the-search-password",
 		ExpectedRevision:   revision,
 	}
@@ -199,7 +200,7 @@ func TestDBTestPlatformSearchConnectionUsesTheStoredPassword(t *testing.T) {
 		Engine:             publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 		Url:                "https://search.example.com",
 		Username:           "publira",
-		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 	})
 	if err != nil {
 		t.Fatalf("TestPlatformSearchConnection: %v", err)
@@ -253,9 +254,9 @@ func TestDBTestPlatformSearchConnectionKeepsTheStoredPasswordToItsEngine(t *test
 			}
 			probe.asked = nil
 
-			for _, mode := range []publiraplatformv1.SecretUpdateMode{
-				publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED,
-				publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+			for _, mode := range []publiratypesv1.SecretUpdateMode{
+				publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED,
+				publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 			} {
 				_, err := client.TestPlatformSearchConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.TestPlatformSearchConnectionRequest{
 					Engine:             publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
@@ -277,7 +278,7 @@ func TestDBTestPlatformSearchConnectionKeepsTheStoredPasswordToItsEngine(t *test
 				Engine:             publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 				Url:                tc.url,
 				Username:           tc.username,
-				PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+				PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 				Password:           "a-password-of-its-own",
 			}); err != nil {
 				t.Fatalf("TestPlatformSearchConnection(replace): %v", err)
@@ -518,7 +519,7 @@ func TestDBPlatformAuditorCannotSaveOrTestTheSearchSettings(t *testing.T) {
 		Engine:             publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 		Url:                "https://search.example.com",
 		Username:           "publira",
-		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 	}); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("TestPlatformSearchConnection as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
 	}

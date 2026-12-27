@@ -493,7 +493,7 @@ func (x *GetTenantInboundEmailSettingsResponse) GetSettings() *TenantInboundEmai
 type InboundEmailCredentialFieldUpdate struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Mode  SecretUpdateMode       `protobuf:"varint,2,opt,name=mode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"mode,omitempty"`
+	Mode  v1.SecretUpdateMode    `protobuf:"varint,2,opt,name=mode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"mode,omitempty"`
 	// The new value; read only when mode is SECRET_UPDATE_MODE_REPLACE.
 	Value         string `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -537,11 +537,11 @@ func (x *InboundEmailCredentialFieldUpdate) GetName() string {
 	return ""
 }
 
-func (x *InboundEmailCredentialFieldUpdate) GetMode() SecretUpdateMode {
+func (x *InboundEmailCredentialFieldUpdate) GetMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.Mode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *InboundEmailCredentialFieldUpdate) GetValue() string {
@@ -680,7 +680,7 @@ var File_publira_admin_v1_inbound_email_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_inbound_email_proto_rawDesc = "" +
 	"\n" +
-	"$publira/admin/v1/inbound_email.proto\x12\x10publira.admin.v1\x1a\x1cpublira/admin/v1/email.proto\x1a\x1cpublira/types/v1/types.proto\"e\n" +
+	"$publira/admin/v1/inbound_email.proto\x12\x10publira.admin.v1\x1a\x1fpublira/types/v1/settings.proto\x1a\x1cpublira/types/v1/types.proto\"e\n" +
 	"\x1bInboundEmailCredentialField\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06secret\x18\x02 \x01(\bR\x06secret\x12\x1a\n" +
@@ -712,7 +712,7 @@ const file_publira_admin_v1_inbound_email_proto_rawDesc = "" +
 	"\bsettings\x18\x01 \x01(\v2,.publira.admin.v1.TenantInboundEmailSettingsR\bsettings\"\x85\x01\n" +
 	"!InboundEmailCredentialFieldUpdate\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x126\n" +
-	"\x04mode\x18\x02 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x04mode\x12\x14\n" +
+	"\x04mode\x18\x02 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x04mode\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\tR\x05value\"\xfd\x01\n" +
 	"'UpdateTenantInboundEmailSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1a\n" +
@@ -753,7 +753,7 @@ var file_publira_admin_v1_inbound_email_proto_goTypes = []any{
 	(*UpdateTenantInboundEmailSettingsRequest)(nil),  // 9: publira.admin.v1.UpdateTenantInboundEmailSettingsRequest
 	(*UpdateTenantInboundEmailSettingsResponse)(nil), // 10: publira.admin.v1.UpdateTenantInboundEmailSettingsResponse
 	(*v1.TenantContext)(nil),                         // 11: publira.types.v1.TenantContext
-	(SecretUpdateMode)(0),                            // 12: publira.admin.v1.SecretUpdateMode
+	(v1.SecretUpdateMode)(0),                         // 12: publira.types.v1.SecretUpdateMode
 }
 var file_publira_admin_v1_inbound_email_proto_depIdxs = []int32{
 	0,  // 0: publira.admin.v1.InboundEmailProvider.fields:type_name -> publira.admin.v1.InboundEmailCredentialField
@@ -762,7 +762,7 @@ var file_publira_admin_v1_inbound_email_proto_depIdxs = []int32{
 	4,  // 3: publira.admin.v1.TenantInboundEmailSettings.fields:type_name -> publira.admin.v1.InboundEmailCredentialFieldState
 	11, // 4: publira.admin.v1.GetTenantInboundEmailSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	5,  // 5: publira.admin.v1.GetTenantInboundEmailSettingsResponse.settings:type_name -> publira.admin.v1.TenantInboundEmailSettings
-	12, // 6: publira.admin.v1.InboundEmailCredentialFieldUpdate.mode:type_name -> publira.admin.v1.SecretUpdateMode
+	12, // 6: publira.admin.v1.InboundEmailCredentialFieldUpdate.mode:type_name -> publira.types.v1.SecretUpdateMode
 	11, // 7: publira.admin.v1.UpdateTenantInboundEmailSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	8,  // 8: publira.admin.v1.UpdateTenantInboundEmailSettingsRequest.fields:type_name -> publira.admin.v1.InboundEmailCredentialFieldUpdate
 	5,  // 9: publira.admin.v1.UpdateTenantInboundEmailSettingsResponse.settings:type_name -> publira.admin.v1.TenantInboundEmailSettings
@@ -784,7 +784,6 @@ func file_publira_admin_v1_inbound_email_proto_init() {
 	if File_publira_admin_v1_inbound_email_proto != nil {
 		return
 	}
-	file_publira_admin_v1_email_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

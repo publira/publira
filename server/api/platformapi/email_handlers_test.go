@@ -23,6 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/emailsettings"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
@@ -69,7 +70,7 @@ func emailUpdateRequest(revision int64) *publiraplatformv1.UpdatePlatformEmailSe
 		Host:               "smtp.example.com",
 		Port:               587,
 		Username:           "mailer",
-		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 		Encryption:         "starttls",
 		FromAddress:        "no-reply@example.com",
 		ReplyTo:            "reply@example.com",
@@ -163,7 +164,7 @@ func TestUpdatePlatformEmailSettingsCreatesTheRowForRevisionZero(t *testing.T) {
 	mock.ExpectCommit()
 
 	req := emailUpdateRequest(0)
-	req.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	req.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	req.Password = "new-secret"
 	resp, err := server.UpdatePlatformEmailSettings(newEmailSettingsActorContext(), req)
 	if err != nil {
@@ -185,7 +186,7 @@ func TestUpdatePlatformEmailSettingsRejectsARevisionWhenNoRowExists(t *testing.T
 	mock.ExpectRollback()
 
 	req := emailUpdateRequest(2)
-	req.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	req.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	req.Password = "new-secret"
 	_, err := server.UpdatePlatformEmailSettings(newEmailSettingsActorContext(), req)
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -204,7 +205,7 @@ func TestUpdatePlatformEmailSettingsReportsALostInsertRaceAsAConflict(t *testing
 	mock.ExpectRollback()
 
 	req := emailUpdateRequest(0)
-	req.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	req.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	req.Password = "new-secret"
 	_, err := server.UpdatePlatformEmailSettings(newEmailSettingsActorContext(), req)
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -223,7 +224,7 @@ func TestUpdatePlatformEmailSettingsWithoutSecretManagerIsAFailedPrecondition(t 
 	mock.ExpectRollback()
 
 	req := emailUpdateRequest(0)
-	req.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	req.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	req.Password = "new-secret"
 	_, err := server.UpdatePlatformEmailSettings(newEmailSettingsActorContext(), req)
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -250,7 +251,7 @@ func TestUpdatePlatformEmailSettingsEncryptorFailureIsInternal(t *testing.T) {
 	mock.ExpectRollback()
 
 	req := emailUpdateRequest(0)
-	req.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	req.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	req.Password = "new-secret"
 	_, err := server.UpdatePlatformEmailSettings(newEmailSettingsActorContext(), req)
 	if connect.CodeOf(err) != connect.CodeInternal {
@@ -271,11 +272,11 @@ func TestSendPlatformSmtpTestEmailDecryptionFailureIsInternal(t *testing.T) {
 			AddRow(true, "smtp.example.com", 587, "mailer", "enc:v1:k1:nonce:ciphertext", "starttls", "no-reply@example.com", "reply@example.com", now, now, 1))
 
 	_, err := server.SendPlatformSmtpTestEmail(newEmailSettingsActorContext(), &publiraplatformv1.SendPlatformSmtpTestEmailRequest{
-		RecipientType:      publiraplatformv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+		RecipientType:      publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 		Host:               "smtp.example.com",
 		Port:               587,
 		Username:           "mailer",
-		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 		Encryption:         "starttls",
 		FromAddress:        "no-reply@example.com",
 	})
@@ -315,11 +316,11 @@ func TestSendPlatformSmtpTestEmailWithoutSecretManagerIsAFailedPrecondition(t *t
 		Email:  "operator@example.com",
 	})
 	_, err := server.SendPlatformSmtpTestEmail(ctx, &publiraplatformv1.SendPlatformSmtpTestEmailRequest{
-		RecipientType:      publiraplatformv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+		RecipientType:      publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 		Host:               "smtp.example.com",
 		Port:               587,
 		Username:           "mailer",
-		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 		Encryption:         "starttls",
 		FromAddress:        "no-reply@example.com",
 	})
@@ -348,11 +349,11 @@ func TestSendPlatformSmtpTestEmailUsesRequestSettings(t *testing.T) {
 		Email:  "operator@example.com",
 	})
 	resp, err := server.SendPlatformSmtpTestEmail(ctx, &publiraplatformv1.SendPlatformSmtpTestEmailRequest{
-		RecipientType:      publiraplatformv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+		RecipientType:      publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 		Host:               "smtp.test.example",
 		Port:               465,
 		Username:           "test-user",
-		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		Password:           "new-secret",
 		Encryption:         "tls",
 		FromAddress:        "no-reply@test.example",
@@ -390,11 +391,11 @@ func TestSendPlatformSmtpTestEmailRefusesAUsernameWithoutEncryption(t *testing.T
 		Email:  "operator@example.com",
 	})
 	_, err := server.SendPlatformSmtpTestEmail(ctx, &publiraplatformv1.SendPlatformSmtpTestEmailRequest{
-		RecipientType:      publiraplatformv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+		RecipientType:      publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 		Host:               "smtp.internal.example",
 		Port:               25,
 		Username:           "mailer",
-		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		Password:           "relay-password",
 		Encryption:         "none",
 		FromAddress:        "no-reply@example.com",
@@ -435,7 +436,7 @@ func TestPlatformEmailSettingsRPCsNameTheRefusedField(t *testing.T) {
 		{name: "port out of range", field: "port", update: func(r *publiraplatformv1.UpdatePlatformEmailSettingsRequest) { r.Port = 70000 }},
 		{name: "a password with no username", field: "username", update: func(r *publiraplatformv1.UpdatePlatformEmailSettingsRequest) {
 			r.Username = ""
-			r.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+			r.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 			r.Password = "smtp-password"
 		}},
 		{name: "unknown encryption", field: "encryption", update: func(r *publiraplatformv1.UpdatePlatformEmailSettingsRequest) { r.Encryption = "ssl" }},
@@ -461,12 +462,12 @@ func TestPlatformEmailSettingsRPCsNameTheRefusedField(t *testing.T) {
 		server.tester = &smtpTesterStub{}
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformSMTPConfig)).WillReturnError(sql.ErrNoRows)
 		_, err := server.SendPlatformSmtpTestEmail(newEmailSettingsActorContext(), &publiraplatformv1.SendPlatformSmtpTestEmailRequest{
-			RecipientType:      publiraplatformv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
+			RecipientType:      publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
 			RecipientEmail:     "nobody",
 			Host:               "smtp.example.com",
 			Port:               587,
 			Username:           "mailer",
-			PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+			PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 			Password:           "new-secret",
 			Encryption:         "starttls",
 			FromAddress:        "no-reply@example.com",
@@ -488,11 +489,11 @@ func TestSendPlatformSmtpTestEmailReportsTheFailureReason(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "platform_smtp_test_email_sent", "smtp_config", "platform")
 
 	_, err := server.SendPlatformSmtpTestEmail(newEmailSettingsActorContext(), &publiraplatformv1.SendPlatformSmtpTestEmailRequest{
-		RecipientType:      publiraplatformv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+		RecipientType:      publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 		Host:               "smtp.example.com",
 		Port:               587,
 		Username:           "mailer",
-		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		PasswordUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		Password:           "wrong-secret",
 		Encryption:         "starttls",
 		FromAddress:        "no-reply@example.com",

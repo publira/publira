@@ -227,7 +227,7 @@ func (s *platformServer) Login(
 		auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "mfa_state_lookup_failed")
 		return nil, err
 	}
-	if challengeKind != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
+	if challengeKind != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
 		challenge, err := s.operatorMfaChallengeFor(ctx, platformUser, challengeKind)
 		if err != nil {
 			auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "mfa_challenge_issue_failed")

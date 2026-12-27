@@ -22,60 +22,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// What the account still owes before the login can finish.
-type MfaChallengeKind int32
-
-const (
-	MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED MfaChallengeKind = 0
-	// The account holds a second factor and owes an answer from one of them.
-	MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY MfaChallengeKind = 1
-	// The account holds no second factor and the tenant requires one of its
-	// role, so the only thing this challenge can complete is an enrollment: a
-	// TOTP authenticator or a passkey.
-	MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL MfaChallengeKind = 2
-)
-
-// Enum value maps for MfaChallengeKind.
-var (
-	MfaChallengeKind_name = map[int32]string{
-		0: "MFA_CHALLENGE_KIND_UNSPECIFIED",
-		1: "MFA_CHALLENGE_KIND_VERIFY",
-		2: "MFA_CHALLENGE_KIND_ENROLL",
-	}
-	MfaChallengeKind_value = map[string]int32{
-		"MFA_CHALLENGE_KIND_UNSPECIFIED": 0,
-		"MFA_CHALLENGE_KIND_VERIFY":      1,
-		"MFA_CHALLENGE_KIND_ENROLL":      2,
-	}
-)
-
-func (x MfaChallengeKind) Enum() *MfaChallengeKind {
-	p := new(MfaChallengeKind)
-	*p = x
-	return p
-}
-
-func (x MfaChallengeKind) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (MfaChallengeKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_admin_v1_auth_proto_enumTypes[0].Descriptor()
-}
-
-func (MfaChallengeKind) Type() protoreflect.EnumType {
-	return &file_publira_admin_v1_auth_proto_enumTypes[0]
-}
-
-func (x MfaChallengeKind) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use MfaChallengeKind.Descriptor instead.
-func (MfaChallengeKind) EnumDescriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{0}
-}
-
 // A kind of second factor an account can hold.
 type MfaMethod int32
 
@@ -113,11 +59,11 @@ func (x MfaMethod) String() string {
 }
 
 func (MfaMethod) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_admin_v1_auth_proto_enumTypes[1].Descriptor()
+	return file_publira_admin_v1_auth_proto_enumTypes[0].Descriptor()
 }
 
 func (MfaMethod) Type() protoreflect.EnumType {
-	return &file_publira_admin_v1_auth_proto_enumTypes[1]
+	return &file_publira_admin_v1_auth_proto_enumTypes[0]
 }
 
 func (x MfaMethod) Number() protoreflect.EnumNumber {
@@ -126,58 +72,7 @@ func (x MfaMethod) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MfaMethod.Descriptor instead.
 func (MfaMethod) EnumDescriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{1}
-}
-
-// A provider a member of staff signs in to the console with.
-type IdentityProvider int32
-
-const (
-	IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED IdentityProvider = 0
-	IdentityProvider_IDENTITY_PROVIDER_GOOGLE      IdentityProvider = 1
-	// Recognized by the tid and oid claims of its ID token.
-	IdentityProvider_IDENTITY_PROVIDER_MICROSOFT IdentityProvider = 2
-)
-
-// Enum value maps for IdentityProvider.
-var (
-	IdentityProvider_name = map[int32]string{
-		0: "IDENTITY_PROVIDER_UNSPECIFIED",
-		1: "IDENTITY_PROVIDER_GOOGLE",
-		2: "IDENTITY_PROVIDER_MICROSOFT",
-	}
-	IdentityProvider_value = map[string]int32{
-		"IDENTITY_PROVIDER_UNSPECIFIED": 0,
-		"IDENTITY_PROVIDER_GOOGLE":      1,
-		"IDENTITY_PROVIDER_MICROSOFT":   2,
-	}
-)
-
-func (x IdentityProvider) Enum() *IdentityProvider {
-	p := new(IdentityProvider)
-	*p = x
-	return p
-}
-
-func (x IdentityProvider) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (IdentityProvider) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_admin_v1_auth_proto_enumTypes[2].Descriptor()
-}
-
-func (IdentityProvider) Type() protoreflect.EnumType {
-	return &file_publira_admin_v1_auth_proto_enumTypes[2]
-}
-
-func (x IdentityProvider) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use IdentityProvider.Descriptor instead.
-func (IdentityProvider) EnumDescriptor() ([]byte, []int) {
-	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{2}
+	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{0}
 }
 
 type AdminAuthServiceLoginRequest struct {
@@ -329,7 +224,9 @@ type AdminAuthServiceMfaChallenge struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Token     string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
 	ExpiresAt string                 `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	Kind      MfaChallengeKind       `protobuf:"varint,3,opt,name=kind,proto3,enum=publira.admin.v1.MfaChallengeKind" json:"kind,omitempty"`
+	// Enroll when the tenant requires a second factor of the account's role. A
+	// TOTP authenticator or a passkey completes it.
+	Kind v1.MfaChallengeKind `protobuf:"varint,3,opt,name=kind,proto3,enum=publira.types.v1.MfaChallengeKind" json:"kind,omitempty"`
 	// The factors a verify challenge can be answered with, so the console
 	// offers those and no other. Empty for an enroll challenge. A recovery code
 	// answers VerifyMfa whichever of them the account holds.
@@ -382,11 +279,11 @@ func (x *AdminAuthServiceMfaChallenge) GetExpiresAt() string {
 	return ""
 }
 
-func (x *AdminAuthServiceMfaChallenge) GetKind() MfaChallengeKind {
+func (x *AdminAuthServiceMfaChallenge) GetKind() v1.MfaChallengeKind {
 	if x != nil {
 		return x.Kind
 	}
-	return MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED
+	return v1.MfaChallengeKind(0)
 }
 
 func (x *AdminAuthServiceMfaChallenge) GetMethods() []MfaMethod {
@@ -3787,7 +3684,7 @@ func (x *AdminAuthServiceReauthenticateResponse) GetStepUpToken() *v1.AccessToke
 // A fresh sign-in to a provider account.
 type AdminAuthServiceIdToken struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
-	Provider IdentityProvider       `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.admin.v1.IdentityProvider" json:"provider,omitempty"`
+	Provider v1.IdentityProvider    `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.types.v1.IdentityProvider" json:"provider,omitempty"`
 	// The ID token the provider issued to the client ListSignInProviders answers
 	// for it. A Microsoft token of another directory than the one answered there
 	// is refused as one that does not verify.
@@ -3829,11 +3726,11 @@ func (*AdminAuthServiceIdToken) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{62}
 }
 
-func (x *AdminAuthServiceIdToken) GetProvider() IdentityProvider {
+func (x *AdminAuthServiceIdToken) GetProvider() v1.IdentityProvider {
 	if x != nil {
 		return x.Provider
 	}
-	return IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
+	return v1.IdentityProvider(0)
 }
 
 func (x *AdminAuthServiceIdToken) GetIdToken() string {
@@ -3897,7 +3794,7 @@ func (x *AdminAuthServiceListSignInProvidersRequest) GetTenant() *v1.TenantConte
 // What the console begins a sign-in with, all of it public.
 type AdminAuthServiceSignInProvider struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
-	Provider IdentityProvider       `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.admin.v1.IdentityProvider" json:"provider,omitempty"`
+	Provider v1.IdentityProvider    `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.types.v1.IdentityProvider" json:"provider,omitempty"`
 	// The console-only client where the tenant registered one for the provider,
 	// and otherwise the one its readers sign in to the site with.
 	ClientId string `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
@@ -3939,11 +3836,11 @@ func (*AdminAuthServiceSignInProvider) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{64}
 }
 
-func (x *AdminAuthServiceSignInProvider) GetProvider() IdentityProvider {
+func (x *AdminAuthServiceSignInProvider) GetProvider() v1.IdentityProvider {
 	if x != nil {
 		return x.Provider
 	}
-	return IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
+	return v1.IdentityProvider(0)
 }
 
 func (x *AdminAuthServiceSignInProvider) GetClientId() string {
@@ -4123,7 +4020,7 @@ func (x *AdminAuthServiceLoginWithIdTokenResponse) GetAccessToken() *v1.AccessTo
 // A provider account linked to the signed-in member of staff.
 type AdminAuthServiceLinkedIdentity struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
-	Provider IdentityProvider       `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.admin.v1.IdentityProvider" json:"provider,omitempty"`
+	Provider v1.IdentityProvider    `protobuf:"varint,1,opt,name=provider,proto3,enum=publira.types.v1.IdentityProvider" json:"provider,omitempty"`
 	// The address the provider's token carried when the account was linked.
 	// Empty where it carried none, as a Microsoft account may have none.
 	Email string `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
@@ -4165,11 +4062,11 @@ func (*AdminAuthServiceLinkedIdentity) Descriptor() ([]byte, []int) {
 	return file_publira_admin_v1_auth_proto_rawDescGZIP(), []int{68}
 }
 
-func (x *AdminAuthServiceLinkedIdentity) GetProvider() IdentityProvider {
+func (x *AdminAuthServiceLinkedIdentity) GetProvider() v1.IdentityProvider {
 	if x != nil {
 		return x.Provider
 	}
-	return IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
+	return v1.IdentityProvider(0)
 }
 
 func (x *AdminAuthServiceLinkedIdentity) GetEmail() string {
@@ -4420,7 +4317,7 @@ var File_publira_admin_v1_auth_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_auth_proto_rawDesc = "" +
 	"\n" +
-	"\x1bpublira/admin/v1/auth.proto\x12\x10publira.admin.v1\x1a\x1cpublira/types/v1/types.proto\"\xac\x01\n" +
+	"\x1bpublira/admin/v1/auth.proto\x12\x10publira.admin.v1\x1a\x1bpublira/types/v1/auth.proto\x1a\x1cpublira/types/v1/types.proto\"\xac\x01\n" +
 	"\x1cAdminAuthServiceLoginRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1a\n" +
@@ -4435,7 +4332,7 @@ const file_publira_admin_v1_auth_proto_rawDesc = "" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1d\n" +
 	"\n" +
 	"expires_at\x18\x02 \x01(\tR\texpiresAt\x126\n" +
-	"\x04kind\x18\x03 \x01(\x0e2\".publira.admin.v1.MfaChallengeKindR\x04kind\x125\n" +
+	"\x04kind\x18\x03 \x01(\x0e2\".publira.types.v1.MfaChallengeKindR\x04kind\x125\n" +
 	"\amethods\x18\x04 \x03(\x0e2\x1b.publira.admin.v1.MfaMethodR\amethods\"\x98\x01\n" +
 	" AdminAuthServiceVerifyMfaRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12'\n" +
@@ -4640,13 +4537,13 @@ const file_publira_admin_v1_auth_proto_rawDesc = "" +
 	"&AdminAuthServiceReauthenticateResponse\x12A\n" +
 	"\rstep_up_token\x18\x01 \x01(\v2\x1d.publira.types.v1.AccessTokenR\vstepUpToken\"\x8a\x01\n" +
 	"\x17AdminAuthServiceIdToken\x12>\n" +
-	"\bprovider\x18\x01 \x01(\x0e2\".publira.admin.v1.IdentityProviderR\bprovider\x12\x19\n" +
+	"\bprovider\x18\x01 \x01(\x0e2\".publira.types.v1.IdentityProviderR\bprovider\x12\x19\n" +
 	"\bid_token\x18\x02 \x01(\tR\aidToken\x12\x14\n" +
 	"\x05nonce\x18\x03 \x01(\tR\x05nonce\"e\n" +
 	"*AdminAuthServiceListSignInProvidersRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"\xa0\x01\n" +
 	"\x1eAdminAuthServiceSignInProvider\x12>\n" +
-	"\bprovider\x18\x01 \x01(\x0e2\".publira.admin.v1.IdentityProviderR\bprovider\x12\x1b\n" +
+	"\bprovider\x18\x01 \x01(\x0e2\".publira.types.v1.IdentityProviderR\bprovider\x12\x1b\n" +
 	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12!\n" +
 	"\fdirectory_id\x18\x03 \x01(\tR\vdirectoryId\"\xb8\x01\n" +
 	"+AdminAuthServiceListSignInProvidersResponse\x12N\n" +
@@ -4659,7 +4556,7 @@ const file_publira_admin_v1_auth_proto_rawDesc = "" +
 	"\x04user\x18\x01 \x01(\v2\x16.publira.types.v1.UserR\x04user\x12@\n" +
 	"\faccess_token\x18\x02 \x01(\v2\x1d.publira.types.v1.AccessTokenR\vaccessToken\"\xa2\x01\n" +
 	"\x1eAdminAuthServiceLinkedIdentity\x12>\n" +
-	"\bprovider\x18\x01 \x01(\x0e2\".publira.admin.v1.IdentityProviderR\bprovider\x12\x14\n" +
+	"\bprovider\x18\x01 \x01(\x0e2\".publira.types.v1.IdentityProviderR\bprovider\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12*\n" +
 	"\x11console_linked_at\x18\x03 \x01(\tR\x0fconsoleLinkedAt\"b\n" +
 	"'AdminAuthServiceListMyIdentitiesRequest\x127\n" +
@@ -4676,19 +4573,11 @@ const file_publira_admin_v1_auth_proto_rawDesc = "" +
 	"\fconfirmation\x18\x04 \x01(\v2!.publira.admin.v1.MfaConfirmationR\fconfirmation\x12R\n" +
 	"\x0flinked_identity\x18\x05 \x01(\v2).publira.admin.v1.AdminAuthServiceIdTokenR\x0elinkedIdentity\"t\n" +
 	"$AdminAuthServiceLinkIdentityResponse\x12L\n" +
-	"\bidentity\x18\x01 \x01(\v20.publira.admin.v1.AdminAuthServiceLinkedIdentityR\bidentity*t\n" +
-	"\x10MfaChallengeKind\x12\"\n" +
-	"\x1eMFA_CHALLENGE_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
-	"\x19MFA_CHALLENGE_KIND_VERIFY\x10\x01\x12\x1d\n" +
-	"\x19MFA_CHALLENGE_KIND_ENROLL\x10\x02*T\n" +
+	"\bidentity\x18\x01 \x01(\v20.publira.admin.v1.AdminAuthServiceLinkedIdentityR\bidentity*T\n" +
 	"\tMfaMethod\x12\x1a\n" +
 	"\x16MFA_METHOD_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fMFA_METHOD_TOTP\x10\x01\x12\x16\n" +
-	"\x12MFA_METHOD_PASSKEY\x10\x02*t\n" +
-	"\x10IdentityProvider\x12!\n" +
-	"\x1dIDENTITY_PROVIDER_UNSPECIFIED\x10\x00\x12\x1c\n" +
-	"\x18IDENTITY_PROVIDER_GOOGLE\x10\x01\x12\x1f\n" +
-	"\x1bIDENTITY_PROVIDER_MICROSOFT\x10\x022\xa2%\n" +
+	"\x12MFA_METHOD_PASSKEY\x10\x022\xa2%\n" +
 	"\x10AdminAuthService\x12j\n" +
 	"\x05Login\x12..publira.admin.v1.AdminAuthServiceLoginRequest\x1a/.publira.admin.v1.AdminAuthServiceLoginResponse\"\x00\x12\x94\x01\n" +
 	"\x13ListSignInProviders\x12<.publira.admin.v1.AdminAuthServiceListSignInProvidersRequest\x1a=.publira.admin.v1.AdminAuthServiceListSignInProvidersResponse\"\x00\x12\x8b\x01\n" +
@@ -4737,229 +4626,229 @@ func file_publira_admin_v1_auth_proto_rawDescGZIP() []byte {
 	return file_publira_admin_v1_auth_proto_rawDescData
 }
 
-var file_publira_admin_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_publira_admin_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_publira_admin_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 73)
 var file_publira_admin_v1_auth_proto_goTypes = []any{
-	(MfaChallengeKind)(0),                                         // 0: publira.admin.v1.MfaChallengeKind
-	(MfaMethod)(0),                                                // 1: publira.admin.v1.MfaMethod
-	(IdentityProvider)(0),                                         // 2: publira.admin.v1.IdentityProvider
-	(*AdminAuthServiceLoginRequest)(nil),                          // 3: publira.admin.v1.AdminAuthServiceLoginRequest
-	(*AdminAuthServiceLoginResponse)(nil),                         // 4: publira.admin.v1.AdminAuthServiceLoginResponse
-	(*AdminAuthServiceMfaChallenge)(nil),                          // 5: publira.admin.v1.AdminAuthServiceMfaChallenge
-	(*AdminAuthServiceVerifyMfaRequest)(nil),                      // 6: publira.admin.v1.AdminAuthServiceVerifyMfaRequest
-	(*AdminAuthServiceVerifyMfaResponse)(nil),                     // 7: publira.admin.v1.AdminAuthServiceVerifyMfaResponse
-	(*AdminAuthServiceGetMfaStatusRequest)(nil),                   // 8: publira.admin.v1.AdminAuthServiceGetMfaStatusRequest
-	(*AdminAuthServiceGetMfaStatusResponse)(nil),                  // 9: publira.admin.v1.AdminAuthServiceGetMfaStatusResponse
-	(*MfaConfirmation)(nil),                                       // 10: publira.admin.v1.MfaConfirmation
-	(*AdminAuthServiceStartMfaEnrollmentRequest)(nil),             // 11: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest
-	(*AdminAuthServiceStartMfaEnrollmentResponse)(nil),            // 12: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentResponse
-	(*AdminAuthServiceConfirmMfaEnrollmentRequest)(nil),           // 13: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentRequest
-	(*AdminAuthServiceConfirmMfaEnrollmentResponse)(nil),          // 14: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse
-	(*AdminAuthServiceDisableMfaRequest)(nil),                     // 15: publira.admin.v1.AdminAuthServiceDisableMfaRequest
-	(*AdminAuthServiceDisableMfaResponse)(nil),                    // 16: publira.admin.v1.AdminAuthServiceDisableMfaResponse
-	(*AdminAuthServiceRegenerateMfaRecoveryCodesRequest)(nil),     // 17: publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest
-	(*AdminAuthServiceRegenerateMfaRecoveryCodesResponse)(nil),    // 18: publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesResponse
-	(*Passkey)(nil),                                               // 19: publira.admin.v1.Passkey
-	(*AdminAuthServiceBeginPasskeyRegistrationRequest)(nil),       // 20: publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest
-	(*AdminAuthServiceBeginPasskeyRegistrationResponse)(nil),      // 21: publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationResponse
-	(*AdminAuthServiceFinishPasskeyRegistrationRequest)(nil),      // 22: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest
-	(*AdminAuthServiceFinishPasskeyRegistrationResponse)(nil),     // 23: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse
-	(*AdminAuthServiceBeginPasskeyVerificationRequest)(nil),       // 24: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest
-	(*AdminAuthServiceBeginPasskeyVerificationResponse)(nil),      // 25: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationResponse
-	(*AdminAuthServiceFinishPasskeyVerificationRequest)(nil),      // 26: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest
-	(*AdminAuthServiceFinishPasskeyVerificationResponse)(nil),     // 27: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse
-	(*AdminAuthServiceBeginPasskeyConfirmationRequest)(nil),       // 28: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest
-	(*AdminAuthServiceBeginPasskeyConfirmationResponse)(nil),      // 29: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationResponse
-	(*AdminAuthServiceListPasskeysRequest)(nil),                   // 30: publira.admin.v1.AdminAuthServiceListPasskeysRequest
-	(*AdminAuthServiceListPasskeysResponse)(nil),                  // 31: publira.admin.v1.AdminAuthServiceListPasskeysResponse
-	(*AdminAuthServiceRenamePasskeyRequest)(nil),                  // 32: publira.admin.v1.AdminAuthServiceRenamePasskeyRequest
-	(*AdminAuthServiceRenamePasskeyResponse)(nil),                 // 33: publira.admin.v1.AdminAuthServiceRenamePasskeyResponse
-	(*AdminAuthServiceDeletePasskeyRequest)(nil),                  // 34: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest
-	(*AdminAuthServiceDeletePasskeyResponse)(nil),                 // 35: publira.admin.v1.AdminAuthServiceDeletePasskeyResponse
-	(*AdminAuthServiceLogoutRequest)(nil),                         // 36: publira.admin.v1.AdminAuthServiceLogoutRequest
-	(*AdminAuthServiceLogoutResponse)(nil),                        // 37: publira.admin.v1.AdminAuthServiceLogoutResponse
-	(*AdminAuthServiceRequestPasswordResetRequest)(nil),           // 38: publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest
-	(*AdminAuthServiceRequestPasswordResetResponse)(nil),          // 39: publira.admin.v1.AdminAuthServiceRequestPasswordResetResponse
-	(*AdminAuthServiceConfirmPasswordResetRequest)(nil),           // 40: publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest
-	(*AdminAuthServiceConfirmPasswordResetResponse)(nil),          // 41: publira.admin.v1.AdminAuthServiceConfirmPasswordResetResponse
-	(*AdminAuthServiceChangePasswordRequest)(nil),                 // 42: publira.admin.v1.AdminAuthServiceChangePasswordRequest
-	(*AdminAuthServiceChangePasswordResponse)(nil),                // 43: publira.admin.v1.AdminAuthServiceChangePasswordResponse
-	(*AdminAuthServiceGetMeRequest)(nil),                          // 44: publira.admin.v1.AdminAuthServiceGetMeRequest
-	(*AdminAuthServiceGetMeResponse)(nil),                         // 45: publira.admin.v1.AdminAuthServiceGetMeResponse
-	(*AdminAuthServiceGetTenantByDomainRequest)(nil),              // 46: publira.admin.v1.AdminAuthServiceGetTenantByDomainRequest
-	(*AdminAuthServiceGetTenantByDomainResponse)(nil),             // 47: publira.admin.v1.AdminAuthServiceGetTenantByDomainResponse
-	(*AdminAuthServiceGetTenantRequest)(nil),                      // 48: publira.admin.v1.AdminAuthServiceGetTenantRequest
-	(*AdminAuthServiceTenant)(nil),                                // 49: publira.admin.v1.AdminAuthServiceTenant
-	(*AdminAuthServiceGetTenantResponse)(nil),                     // 50: publira.admin.v1.AdminAuthServiceGetTenantResponse
-	(*AdminAuthServiceGetTenantConfigRequest)(nil),                // 51: publira.admin.v1.AdminAuthServiceGetTenantConfigRequest
-	(*AdminAuthServiceGetTenantConfigResponse)(nil),               // 52: publira.admin.v1.AdminAuthServiceGetTenantConfigResponse
-	(*AdminAuthServiceGetTenantAdminInvitationStateRequest)(nil),  // 53: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest
-	(*AdminAuthServiceGetTenantAdminInvitationStateResponse)(nil), // 54: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateResponse
-	(*AdminAuthServiceAcceptTenantAdminInvitationRequest)(nil),    // 55: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest
-	(*AdminAuthServiceAcceptTenantAdminInvitationResponse)(nil),   // 56: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationResponse
-	(*AdminAuthServiceUpdateTenantConfigRequest)(nil),             // 57: publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest
-	(*AdminAuthServiceUpdateTenantConfigResponse)(nil),            // 58: publira.admin.v1.AdminAuthServiceUpdateTenantConfigResponse
-	(*AdminAuthServiceRequestEmailChangeRequest)(nil),             // 59: publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest
-	(*AdminAuthServiceRequestEmailChangeResponse)(nil),            // 60: publira.admin.v1.AdminAuthServiceRequestEmailChangeResponse
-	(*AdminAuthServiceConfirmEmailChangeRequest)(nil),             // 61: publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest
-	(*AdminAuthServiceConfirmEmailChangeResponse)(nil),            // 62: publira.admin.v1.AdminAuthServiceConfirmEmailChangeResponse
-	(*AdminAuthServiceReauthenticateRequest)(nil),                 // 63: publira.admin.v1.AdminAuthServiceReauthenticateRequest
-	(*AdminAuthServiceReauthenticateResponse)(nil),                // 64: publira.admin.v1.AdminAuthServiceReauthenticateResponse
-	(*AdminAuthServiceIdToken)(nil),                               // 65: publira.admin.v1.AdminAuthServiceIdToken
-	(*AdminAuthServiceListSignInProvidersRequest)(nil),            // 66: publira.admin.v1.AdminAuthServiceListSignInProvidersRequest
-	(*AdminAuthServiceSignInProvider)(nil),                        // 67: publira.admin.v1.AdminAuthServiceSignInProvider
-	(*AdminAuthServiceListSignInProvidersResponse)(nil),           // 68: publira.admin.v1.AdminAuthServiceListSignInProvidersResponse
-	(*AdminAuthServiceLoginWithIdTokenRequest)(nil),               // 69: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest
-	(*AdminAuthServiceLoginWithIdTokenResponse)(nil),              // 70: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse
-	(*AdminAuthServiceLinkedIdentity)(nil),                        // 71: publira.admin.v1.AdminAuthServiceLinkedIdentity
-	(*AdminAuthServiceListMyIdentitiesRequest)(nil),               // 72: publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest
-	(*AdminAuthServiceListMyIdentitiesResponse)(nil),              // 73: publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse
-	(*AdminAuthServiceLinkIdentityRequest)(nil),                   // 74: publira.admin.v1.AdminAuthServiceLinkIdentityRequest
-	(*AdminAuthServiceLinkIdentityResponse)(nil),                  // 75: publira.admin.v1.AdminAuthServiceLinkIdentityResponse
-	(*v1.TenantContext)(nil),                                      // 76: publira.types.v1.TenantContext
-	(*v1.User)(nil),                                               // 77: publira.types.v1.User
-	(*v1.AccessToken)(nil),                                        // 78: publira.types.v1.AccessToken
-	(*v1.LoginDevice)(nil),                                        // 79: publira.types.v1.LoginDevice
+	(MfaMethod)(0),                                             // 0: publira.admin.v1.MfaMethod
+	(*AdminAuthServiceLoginRequest)(nil),                       // 1: publira.admin.v1.AdminAuthServiceLoginRequest
+	(*AdminAuthServiceLoginResponse)(nil),                      // 2: publira.admin.v1.AdminAuthServiceLoginResponse
+	(*AdminAuthServiceMfaChallenge)(nil),                       // 3: publira.admin.v1.AdminAuthServiceMfaChallenge
+	(*AdminAuthServiceVerifyMfaRequest)(nil),                   // 4: publira.admin.v1.AdminAuthServiceVerifyMfaRequest
+	(*AdminAuthServiceVerifyMfaResponse)(nil),                  // 5: publira.admin.v1.AdminAuthServiceVerifyMfaResponse
+	(*AdminAuthServiceGetMfaStatusRequest)(nil),                // 6: publira.admin.v1.AdminAuthServiceGetMfaStatusRequest
+	(*AdminAuthServiceGetMfaStatusResponse)(nil),               // 7: publira.admin.v1.AdminAuthServiceGetMfaStatusResponse
+	(*MfaConfirmation)(nil),                                    // 8: publira.admin.v1.MfaConfirmation
+	(*AdminAuthServiceStartMfaEnrollmentRequest)(nil),          // 9: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest
+	(*AdminAuthServiceStartMfaEnrollmentResponse)(nil),         // 10: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentResponse
+	(*AdminAuthServiceConfirmMfaEnrollmentRequest)(nil),        // 11: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentRequest
+	(*AdminAuthServiceConfirmMfaEnrollmentResponse)(nil),       // 12: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse
+	(*AdminAuthServiceDisableMfaRequest)(nil),                  // 13: publira.admin.v1.AdminAuthServiceDisableMfaRequest
+	(*AdminAuthServiceDisableMfaResponse)(nil),                 // 14: publira.admin.v1.AdminAuthServiceDisableMfaResponse
+	(*AdminAuthServiceRegenerateMfaRecoveryCodesRequest)(nil),  // 15: publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest
+	(*AdminAuthServiceRegenerateMfaRecoveryCodesResponse)(nil), // 16: publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesResponse
+	(*Passkey)(nil), // 17: publira.admin.v1.Passkey
+	(*AdminAuthServiceBeginPasskeyRegistrationRequest)(nil),       // 18: publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest
+	(*AdminAuthServiceBeginPasskeyRegistrationResponse)(nil),      // 19: publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationResponse
+	(*AdminAuthServiceFinishPasskeyRegistrationRequest)(nil),      // 20: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest
+	(*AdminAuthServiceFinishPasskeyRegistrationResponse)(nil),     // 21: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse
+	(*AdminAuthServiceBeginPasskeyVerificationRequest)(nil),       // 22: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest
+	(*AdminAuthServiceBeginPasskeyVerificationResponse)(nil),      // 23: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationResponse
+	(*AdminAuthServiceFinishPasskeyVerificationRequest)(nil),      // 24: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest
+	(*AdminAuthServiceFinishPasskeyVerificationResponse)(nil),     // 25: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse
+	(*AdminAuthServiceBeginPasskeyConfirmationRequest)(nil),       // 26: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest
+	(*AdminAuthServiceBeginPasskeyConfirmationResponse)(nil),      // 27: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationResponse
+	(*AdminAuthServiceListPasskeysRequest)(nil),                   // 28: publira.admin.v1.AdminAuthServiceListPasskeysRequest
+	(*AdminAuthServiceListPasskeysResponse)(nil),                  // 29: publira.admin.v1.AdminAuthServiceListPasskeysResponse
+	(*AdminAuthServiceRenamePasskeyRequest)(nil),                  // 30: publira.admin.v1.AdminAuthServiceRenamePasskeyRequest
+	(*AdminAuthServiceRenamePasskeyResponse)(nil),                 // 31: publira.admin.v1.AdminAuthServiceRenamePasskeyResponse
+	(*AdminAuthServiceDeletePasskeyRequest)(nil),                  // 32: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest
+	(*AdminAuthServiceDeletePasskeyResponse)(nil),                 // 33: publira.admin.v1.AdminAuthServiceDeletePasskeyResponse
+	(*AdminAuthServiceLogoutRequest)(nil),                         // 34: publira.admin.v1.AdminAuthServiceLogoutRequest
+	(*AdminAuthServiceLogoutResponse)(nil),                        // 35: publira.admin.v1.AdminAuthServiceLogoutResponse
+	(*AdminAuthServiceRequestPasswordResetRequest)(nil),           // 36: publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest
+	(*AdminAuthServiceRequestPasswordResetResponse)(nil),          // 37: publira.admin.v1.AdminAuthServiceRequestPasswordResetResponse
+	(*AdminAuthServiceConfirmPasswordResetRequest)(nil),           // 38: publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest
+	(*AdminAuthServiceConfirmPasswordResetResponse)(nil),          // 39: publira.admin.v1.AdminAuthServiceConfirmPasswordResetResponse
+	(*AdminAuthServiceChangePasswordRequest)(nil),                 // 40: publira.admin.v1.AdminAuthServiceChangePasswordRequest
+	(*AdminAuthServiceChangePasswordResponse)(nil),                // 41: publira.admin.v1.AdminAuthServiceChangePasswordResponse
+	(*AdminAuthServiceGetMeRequest)(nil),                          // 42: publira.admin.v1.AdminAuthServiceGetMeRequest
+	(*AdminAuthServiceGetMeResponse)(nil),                         // 43: publira.admin.v1.AdminAuthServiceGetMeResponse
+	(*AdminAuthServiceGetTenantByDomainRequest)(nil),              // 44: publira.admin.v1.AdminAuthServiceGetTenantByDomainRequest
+	(*AdminAuthServiceGetTenantByDomainResponse)(nil),             // 45: publira.admin.v1.AdminAuthServiceGetTenantByDomainResponse
+	(*AdminAuthServiceGetTenantRequest)(nil),                      // 46: publira.admin.v1.AdminAuthServiceGetTenantRequest
+	(*AdminAuthServiceTenant)(nil),                                // 47: publira.admin.v1.AdminAuthServiceTenant
+	(*AdminAuthServiceGetTenantResponse)(nil),                     // 48: publira.admin.v1.AdminAuthServiceGetTenantResponse
+	(*AdminAuthServiceGetTenantConfigRequest)(nil),                // 49: publira.admin.v1.AdminAuthServiceGetTenantConfigRequest
+	(*AdminAuthServiceGetTenantConfigResponse)(nil),               // 50: publira.admin.v1.AdminAuthServiceGetTenantConfigResponse
+	(*AdminAuthServiceGetTenantAdminInvitationStateRequest)(nil),  // 51: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest
+	(*AdminAuthServiceGetTenantAdminInvitationStateResponse)(nil), // 52: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateResponse
+	(*AdminAuthServiceAcceptTenantAdminInvitationRequest)(nil),    // 53: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest
+	(*AdminAuthServiceAcceptTenantAdminInvitationResponse)(nil),   // 54: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationResponse
+	(*AdminAuthServiceUpdateTenantConfigRequest)(nil),             // 55: publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest
+	(*AdminAuthServiceUpdateTenantConfigResponse)(nil),            // 56: publira.admin.v1.AdminAuthServiceUpdateTenantConfigResponse
+	(*AdminAuthServiceRequestEmailChangeRequest)(nil),             // 57: publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest
+	(*AdminAuthServiceRequestEmailChangeResponse)(nil),            // 58: publira.admin.v1.AdminAuthServiceRequestEmailChangeResponse
+	(*AdminAuthServiceConfirmEmailChangeRequest)(nil),             // 59: publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest
+	(*AdminAuthServiceConfirmEmailChangeResponse)(nil),            // 60: publira.admin.v1.AdminAuthServiceConfirmEmailChangeResponse
+	(*AdminAuthServiceReauthenticateRequest)(nil),                 // 61: publira.admin.v1.AdminAuthServiceReauthenticateRequest
+	(*AdminAuthServiceReauthenticateResponse)(nil),                // 62: publira.admin.v1.AdminAuthServiceReauthenticateResponse
+	(*AdminAuthServiceIdToken)(nil),                               // 63: publira.admin.v1.AdminAuthServiceIdToken
+	(*AdminAuthServiceListSignInProvidersRequest)(nil),            // 64: publira.admin.v1.AdminAuthServiceListSignInProvidersRequest
+	(*AdminAuthServiceSignInProvider)(nil),                        // 65: publira.admin.v1.AdminAuthServiceSignInProvider
+	(*AdminAuthServiceListSignInProvidersResponse)(nil),           // 66: publira.admin.v1.AdminAuthServiceListSignInProvidersResponse
+	(*AdminAuthServiceLoginWithIdTokenRequest)(nil),               // 67: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest
+	(*AdminAuthServiceLoginWithIdTokenResponse)(nil),              // 68: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse
+	(*AdminAuthServiceLinkedIdentity)(nil),                        // 69: publira.admin.v1.AdminAuthServiceLinkedIdentity
+	(*AdminAuthServiceListMyIdentitiesRequest)(nil),               // 70: publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest
+	(*AdminAuthServiceListMyIdentitiesResponse)(nil),              // 71: publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse
+	(*AdminAuthServiceLinkIdentityRequest)(nil),                   // 72: publira.admin.v1.AdminAuthServiceLinkIdentityRequest
+	(*AdminAuthServiceLinkIdentityResponse)(nil),                  // 73: publira.admin.v1.AdminAuthServiceLinkIdentityResponse
+	(*v1.TenantContext)(nil),                                      // 74: publira.types.v1.TenantContext
+	(*v1.User)(nil),                                               // 75: publira.types.v1.User
+	(*v1.AccessToken)(nil),                                        // 76: publira.types.v1.AccessToken
+	(*v1.LoginDevice)(nil),                                        // 77: publira.types.v1.LoginDevice
+	(v1.MfaChallengeKind)(0),                                      // 78: publira.types.v1.MfaChallengeKind
+	(v1.IdentityProvider)(0),                                      // 79: publira.types.v1.IdentityProvider
 }
 var file_publira_admin_v1_auth_proto_depIdxs = []int32{
-	76,  // 0: publira.admin.v1.AdminAuthServiceLoginRequest.tenant:type_name -> publira.types.v1.TenantContext
-	77,  // 1: publira.admin.v1.AdminAuthServiceLoginResponse.user:type_name -> publira.types.v1.User
-	78,  // 2: publira.admin.v1.AdminAuthServiceLoginResponse.access_token:type_name -> publira.types.v1.AccessToken
-	5,   // 3: publira.admin.v1.AdminAuthServiceLoginResponse.mfa_challenge:type_name -> publira.admin.v1.AdminAuthServiceMfaChallenge
-	79,  // 4: publira.admin.v1.AdminAuthServiceLoginResponse.device:type_name -> publira.types.v1.LoginDevice
-	0,   // 5: publira.admin.v1.AdminAuthServiceMfaChallenge.kind:type_name -> publira.admin.v1.MfaChallengeKind
-	1,   // 6: publira.admin.v1.AdminAuthServiceMfaChallenge.methods:type_name -> publira.admin.v1.MfaMethod
-	76,  // 7: publira.admin.v1.AdminAuthServiceVerifyMfaRequest.tenant:type_name -> publira.types.v1.TenantContext
-	77,  // 8: publira.admin.v1.AdminAuthServiceVerifyMfaResponse.user:type_name -> publira.types.v1.User
-	78,  // 9: publira.admin.v1.AdminAuthServiceVerifyMfaResponse.access_token:type_name -> publira.types.v1.AccessToken
-	76,  // 10: publira.admin.v1.AdminAuthServiceGetMfaStatusRequest.tenant:type_name -> publira.types.v1.TenantContext
-	1,   // 11: publira.admin.v1.AdminAuthServiceGetMfaStatusResponse.methods:type_name -> publira.admin.v1.MfaMethod
-	76,  // 12: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest.tenant:type_name -> publira.types.v1.TenantContext
-	10,  // 13: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
-	76,  // 14: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentRequest.tenant:type_name -> publira.types.v1.TenantContext
-	77,  // 15: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse.user:type_name -> publira.types.v1.User
-	78,  // 16: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse.access_token:type_name -> publira.types.v1.AccessToken
-	76,  // 17: publira.admin.v1.AdminAuthServiceDisableMfaRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 18: publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 19: publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 20: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	10,  // 21: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
-	19,  // 22: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.passkey:type_name -> publira.admin.v1.Passkey
-	77,  // 23: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.user:type_name -> publira.types.v1.User
-	78,  // 24: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.access_token:type_name -> publira.types.v1.AccessToken
-	76,  // 25: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 26: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	77,  // 27: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse.user:type_name -> publira.types.v1.User
-	78,  // 28: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse.access_token:type_name -> publira.types.v1.AccessToken
-	76,  // 29: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 30: publira.admin.v1.AdminAuthServiceListPasskeysRequest.tenant:type_name -> publira.types.v1.TenantContext
-	19,  // 31: publira.admin.v1.AdminAuthServiceListPasskeysResponse.passkeys:type_name -> publira.admin.v1.Passkey
-	76,  // 32: publira.admin.v1.AdminAuthServiceRenamePasskeyRequest.tenant:type_name -> publira.types.v1.TenantContext
-	19,  // 33: publira.admin.v1.AdminAuthServiceRenamePasskeyResponse.passkey:type_name -> publira.admin.v1.Passkey
-	76,  // 34: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest.tenant:type_name -> publira.types.v1.TenantContext
-	10,  // 35: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
-	76,  // 36: publira.admin.v1.AdminAuthServiceLogoutRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 37: publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 38: publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 39: publira.admin.v1.AdminAuthServiceChangePasswordRequest.tenant:type_name -> publira.types.v1.TenantContext
-	78,  // 40: publira.admin.v1.AdminAuthServiceChangePasswordResponse.access_token:type_name -> publira.types.v1.AccessToken
-	76,  // 41: publira.admin.v1.AdminAuthServiceGetMeRequest.tenant:type_name -> publira.types.v1.TenantContext
-	77,  // 42: publira.admin.v1.AdminAuthServiceGetMeResponse.user:type_name -> publira.types.v1.User
-	76,  // 43: publira.admin.v1.AdminAuthServiceGetTenantRequest.tenant:type_name -> publira.types.v1.TenantContext
-	49,  // 44: publira.admin.v1.AdminAuthServiceGetTenantResponse.tenant:type_name -> publira.admin.v1.AdminAuthServiceTenant
-	76,  // 45: publira.admin.v1.AdminAuthServiceGetTenantConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 46: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 47: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	65,  // 48: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
-	76,  // 49: publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 50: publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 51: publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest.tenant:type_name -> publira.types.v1.TenantContext
-	76,  // 52: publira.admin.v1.AdminAuthServiceReauthenticateRequest.tenant:type_name -> publira.types.v1.TenantContext
-	10,  // 53: publira.admin.v1.AdminAuthServiceReauthenticateRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
-	65,  // 54: publira.admin.v1.AdminAuthServiceReauthenticateRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
-	78,  // 55: publira.admin.v1.AdminAuthServiceReauthenticateResponse.step_up_token:type_name -> publira.types.v1.AccessToken
-	2,   // 56: publira.admin.v1.AdminAuthServiceIdToken.provider:type_name -> publira.admin.v1.IdentityProvider
-	76,  // 57: publira.admin.v1.AdminAuthServiceListSignInProvidersRequest.tenant:type_name -> publira.types.v1.TenantContext
-	2,   // 58: publira.admin.v1.AdminAuthServiceSignInProvider.provider:type_name -> publira.admin.v1.IdentityProvider
-	67,  // 59: publira.admin.v1.AdminAuthServiceListSignInProvidersResponse.providers:type_name -> publira.admin.v1.AdminAuthServiceSignInProvider
-	76,  // 60: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest.tenant:type_name -> publira.types.v1.TenantContext
-	65,  // 61: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
-	77,  // 62: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse.user:type_name -> publira.types.v1.User
-	78,  // 63: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse.access_token:type_name -> publira.types.v1.AccessToken
-	2,   // 64: publira.admin.v1.AdminAuthServiceLinkedIdentity.provider:type_name -> publira.admin.v1.IdentityProvider
-	76,  // 65: publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest.tenant:type_name -> publira.types.v1.TenantContext
-	71,  // 66: publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse.identities:type_name -> publira.admin.v1.AdminAuthServiceLinkedIdentity
-	76,  // 67: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.tenant:type_name -> publira.types.v1.TenantContext
-	65,  // 68: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
-	10,  // 69: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
-	65,  // 70: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.linked_identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
-	71,  // 71: publira.admin.v1.AdminAuthServiceLinkIdentityResponse.identity:type_name -> publira.admin.v1.AdminAuthServiceLinkedIdentity
-	3,   // 72: publira.admin.v1.AdminAuthService.Login:input_type -> publira.admin.v1.AdminAuthServiceLoginRequest
-	66,  // 73: publira.admin.v1.AdminAuthService.ListSignInProviders:input_type -> publira.admin.v1.AdminAuthServiceListSignInProvidersRequest
-	69,  // 74: publira.admin.v1.AdminAuthService.LoginWithIdToken:input_type -> publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest
-	72,  // 75: publira.admin.v1.AdminAuthService.ListMyIdentities:input_type -> publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest
-	74,  // 76: publira.admin.v1.AdminAuthService.LinkIdentity:input_type -> publira.admin.v1.AdminAuthServiceLinkIdentityRequest
-	36,  // 77: publira.admin.v1.AdminAuthService.Logout:input_type -> publira.admin.v1.AdminAuthServiceLogoutRequest
-	38,  // 78: publira.admin.v1.AdminAuthService.RequestPasswordReset:input_type -> publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest
-	40,  // 79: publira.admin.v1.AdminAuthService.ConfirmPasswordReset:input_type -> publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest
-	42,  // 80: publira.admin.v1.AdminAuthService.ChangePassword:input_type -> publira.admin.v1.AdminAuthServiceChangePasswordRequest
-	44,  // 81: publira.admin.v1.AdminAuthService.GetMe:input_type -> publira.admin.v1.AdminAuthServiceGetMeRequest
-	46,  // 82: publira.admin.v1.AdminAuthService.GetTenantByDomain:input_type -> publira.admin.v1.AdminAuthServiceGetTenantByDomainRequest
-	48,  // 83: publira.admin.v1.AdminAuthService.GetTenant:input_type -> publira.admin.v1.AdminAuthServiceGetTenantRequest
-	51,  // 84: publira.admin.v1.AdminAuthService.GetTenantConfig:input_type -> publira.admin.v1.AdminAuthServiceGetTenantConfigRequest
-	53,  // 85: publira.admin.v1.AdminAuthService.GetTenantAdminInvitationState:input_type -> publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest
-	55,  // 86: publira.admin.v1.AdminAuthService.AcceptTenantAdminInvitation:input_type -> publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest
-	57,  // 87: publira.admin.v1.AdminAuthService.UpdateTenantConfig:input_type -> publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest
-	59,  // 88: publira.admin.v1.AdminAuthService.RequestEmailChange:input_type -> publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest
-	61,  // 89: publira.admin.v1.AdminAuthService.ConfirmEmailChange:input_type -> publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest
-	6,   // 90: publira.admin.v1.AdminAuthService.VerifyMfa:input_type -> publira.admin.v1.AdminAuthServiceVerifyMfaRequest
-	8,   // 91: publira.admin.v1.AdminAuthService.GetMfaStatus:input_type -> publira.admin.v1.AdminAuthServiceGetMfaStatusRequest
-	11,  // 92: publira.admin.v1.AdminAuthService.StartMfaEnrollment:input_type -> publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest
-	13,  // 93: publira.admin.v1.AdminAuthService.ConfirmMfaEnrollment:input_type -> publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentRequest
-	15,  // 94: publira.admin.v1.AdminAuthService.DisableMfa:input_type -> publira.admin.v1.AdminAuthServiceDisableMfaRequest
-	17,  // 95: publira.admin.v1.AdminAuthService.RegenerateMfaRecoveryCodes:input_type -> publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest
-	20,  // 96: publira.admin.v1.AdminAuthService.BeginPasskeyRegistration:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest
-	22,  // 97: publira.admin.v1.AdminAuthService.FinishPasskeyRegistration:input_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest
-	24,  // 98: publira.admin.v1.AdminAuthService.BeginPasskeyVerification:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest
-	26,  // 99: publira.admin.v1.AdminAuthService.FinishPasskeyVerification:input_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest
-	28,  // 100: publira.admin.v1.AdminAuthService.BeginPasskeyConfirmation:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest
-	30,  // 101: publira.admin.v1.AdminAuthService.ListPasskeys:input_type -> publira.admin.v1.AdminAuthServiceListPasskeysRequest
-	32,  // 102: publira.admin.v1.AdminAuthService.RenamePasskey:input_type -> publira.admin.v1.AdminAuthServiceRenamePasskeyRequest
-	34,  // 103: publira.admin.v1.AdminAuthService.DeletePasskey:input_type -> publira.admin.v1.AdminAuthServiceDeletePasskeyRequest
-	63,  // 104: publira.admin.v1.AdminAuthService.Reauthenticate:input_type -> publira.admin.v1.AdminAuthServiceReauthenticateRequest
-	4,   // 105: publira.admin.v1.AdminAuthService.Login:output_type -> publira.admin.v1.AdminAuthServiceLoginResponse
-	68,  // 106: publira.admin.v1.AdminAuthService.ListSignInProviders:output_type -> publira.admin.v1.AdminAuthServiceListSignInProvidersResponse
-	70,  // 107: publira.admin.v1.AdminAuthService.LoginWithIdToken:output_type -> publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse
-	73,  // 108: publira.admin.v1.AdminAuthService.ListMyIdentities:output_type -> publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse
-	75,  // 109: publira.admin.v1.AdminAuthService.LinkIdentity:output_type -> publira.admin.v1.AdminAuthServiceLinkIdentityResponse
-	37,  // 110: publira.admin.v1.AdminAuthService.Logout:output_type -> publira.admin.v1.AdminAuthServiceLogoutResponse
-	39,  // 111: publira.admin.v1.AdminAuthService.RequestPasswordReset:output_type -> publira.admin.v1.AdminAuthServiceRequestPasswordResetResponse
-	41,  // 112: publira.admin.v1.AdminAuthService.ConfirmPasswordReset:output_type -> publira.admin.v1.AdminAuthServiceConfirmPasswordResetResponse
-	43,  // 113: publira.admin.v1.AdminAuthService.ChangePassword:output_type -> publira.admin.v1.AdminAuthServiceChangePasswordResponse
-	45,  // 114: publira.admin.v1.AdminAuthService.GetMe:output_type -> publira.admin.v1.AdminAuthServiceGetMeResponse
-	47,  // 115: publira.admin.v1.AdminAuthService.GetTenantByDomain:output_type -> publira.admin.v1.AdminAuthServiceGetTenantByDomainResponse
-	50,  // 116: publira.admin.v1.AdminAuthService.GetTenant:output_type -> publira.admin.v1.AdminAuthServiceGetTenantResponse
-	52,  // 117: publira.admin.v1.AdminAuthService.GetTenantConfig:output_type -> publira.admin.v1.AdminAuthServiceGetTenantConfigResponse
-	54,  // 118: publira.admin.v1.AdminAuthService.GetTenantAdminInvitationState:output_type -> publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateResponse
-	56,  // 119: publira.admin.v1.AdminAuthService.AcceptTenantAdminInvitation:output_type -> publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationResponse
-	58,  // 120: publira.admin.v1.AdminAuthService.UpdateTenantConfig:output_type -> publira.admin.v1.AdminAuthServiceUpdateTenantConfigResponse
-	60,  // 121: publira.admin.v1.AdminAuthService.RequestEmailChange:output_type -> publira.admin.v1.AdminAuthServiceRequestEmailChangeResponse
-	62,  // 122: publira.admin.v1.AdminAuthService.ConfirmEmailChange:output_type -> publira.admin.v1.AdminAuthServiceConfirmEmailChangeResponse
-	7,   // 123: publira.admin.v1.AdminAuthService.VerifyMfa:output_type -> publira.admin.v1.AdminAuthServiceVerifyMfaResponse
-	9,   // 124: publira.admin.v1.AdminAuthService.GetMfaStatus:output_type -> publira.admin.v1.AdminAuthServiceGetMfaStatusResponse
-	12,  // 125: publira.admin.v1.AdminAuthService.StartMfaEnrollment:output_type -> publira.admin.v1.AdminAuthServiceStartMfaEnrollmentResponse
-	14,  // 126: publira.admin.v1.AdminAuthService.ConfirmMfaEnrollment:output_type -> publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse
-	16,  // 127: publira.admin.v1.AdminAuthService.DisableMfa:output_type -> publira.admin.v1.AdminAuthServiceDisableMfaResponse
-	18,  // 128: publira.admin.v1.AdminAuthService.RegenerateMfaRecoveryCodes:output_type -> publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesResponse
-	21,  // 129: publira.admin.v1.AdminAuthService.BeginPasskeyRegistration:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationResponse
-	23,  // 130: publira.admin.v1.AdminAuthService.FinishPasskeyRegistration:output_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse
-	25,  // 131: publira.admin.v1.AdminAuthService.BeginPasskeyVerification:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationResponse
-	27,  // 132: publira.admin.v1.AdminAuthService.FinishPasskeyVerification:output_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse
-	29,  // 133: publira.admin.v1.AdminAuthService.BeginPasskeyConfirmation:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationResponse
-	31,  // 134: publira.admin.v1.AdminAuthService.ListPasskeys:output_type -> publira.admin.v1.AdminAuthServiceListPasskeysResponse
-	33,  // 135: publira.admin.v1.AdminAuthService.RenamePasskey:output_type -> publira.admin.v1.AdminAuthServiceRenamePasskeyResponse
-	35,  // 136: publira.admin.v1.AdminAuthService.DeletePasskey:output_type -> publira.admin.v1.AdminAuthServiceDeletePasskeyResponse
-	64,  // 137: publira.admin.v1.AdminAuthService.Reauthenticate:output_type -> publira.admin.v1.AdminAuthServiceReauthenticateResponse
+	74,  // 0: publira.admin.v1.AdminAuthServiceLoginRequest.tenant:type_name -> publira.types.v1.TenantContext
+	75,  // 1: publira.admin.v1.AdminAuthServiceLoginResponse.user:type_name -> publira.types.v1.User
+	76,  // 2: publira.admin.v1.AdminAuthServiceLoginResponse.access_token:type_name -> publira.types.v1.AccessToken
+	3,   // 3: publira.admin.v1.AdminAuthServiceLoginResponse.mfa_challenge:type_name -> publira.admin.v1.AdminAuthServiceMfaChallenge
+	77,  // 4: publira.admin.v1.AdminAuthServiceLoginResponse.device:type_name -> publira.types.v1.LoginDevice
+	78,  // 5: publira.admin.v1.AdminAuthServiceMfaChallenge.kind:type_name -> publira.types.v1.MfaChallengeKind
+	0,   // 6: publira.admin.v1.AdminAuthServiceMfaChallenge.methods:type_name -> publira.admin.v1.MfaMethod
+	74,  // 7: publira.admin.v1.AdminAuthServiceVerifyMfaRequest.tenant:type_name -> publira.types.v1.TenantContext
+	75,  // 8: publira.admin.v1.AdminAuthServiceVerifyMfaResponse.user:type_name -> publira.types.v1.User
+	76,  // 9: publira.admin.v1.AdminAuthServiceVerifyMfaResponse.access_token:type_name -> publira.types.v1.AccessToken
+	74,  // 10: publira.admin.v1.AdminAuthServiceGetMfaStatusRequest.tenant:type_name -> publira.types.v1.TenantContext
+	0,   // 11: publira.admin.v1.AdminAuthServiceGetMfaStatusResponse.methods:type_name -> publira.admin.v1.MfaMethod
+	74,  // 12: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest.tenant:type_name -> publira.types.v1.TenantContext
+	8,   // 13: publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
+	74,  // 14: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentRequest.tenant:type_name -> publira.types.v1.TenantContext
+	75,  // 15: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse.user:type_name -> publira.types.v1.User
+	76,  // 16: publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse.access_token:type_name -> publira.types.v1.AccessToken
+	74,  // 17: publira.admin.v1.AdminAuthServiceDisableMfaRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 18: publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 19: publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 20: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	8,   // 21: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
+	17,  // 22: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.passkey:type_name -> publira.admin.v1.Passkey
+	75,  // 23: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.user:type_name -> publira.types.v1.User
+	76,  // 24: publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse.access_token:type_name -> publira.types.v1.AccessToken
+	74,  // 25: publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 26: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	75,  // 27: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse.user:type_name -> publira.types.v1.User
+	76,  // 28: publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse.access_token:type_name -> publira.types.v1.AccessToken
+	74,  // 29: publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 30: publira.admin.v1.AdminAuthServiceListPasskeysRequest.tenant:type_name -> publira.types.v1.TenantContext
+	17,  // 31: publira.admin.v1.AdminAuthServiceListPasskeysResponse.passkeys:type_name -> publira.admin.v1.Passkey
+	74,  // 32: publira.admin.v1.AdminAuthServiceRenamePasskeyRequest.tenant:type_name -> publira.types.v1.TenantContext
+	17,  // 33: publira.admin.v1.AdminAuthServiceRenamePasskeyResponse.passkey:type_name -> publira.admin.v1.Passkey
+	74,  // 34: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest.tenant:type_name -> publira.types.v1.TenantContext
+	8,   // 35: publira.admin.v1.AdminAuthServiceDeletePasskeyRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
+	74,  // 36: publira.admin.v1.AdminAuthServiceLogoutRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 37: publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 38: publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 39: publira.admin.v1.AdminAuthServiceChangePasswordRequest.tenant:type_name -> publira.types.v1.TenantContext
+	76,  // 40: publira.admin.v1.AdminAuthServiceChangePasswordResponse.access_token:type_name -> publira.types.v1.AccessToken
+	74,  // 41: publira.admin.v1.AdminAuthServiceGetMeRequest.tenant:type_name -> publira.types.v1.TenantContext
+	75,  // 42: publira.admin.v1.AdminAuthServiceGetMeResponse.user:type_name -> publira.types.v1.User
+	74,  // 43: publira.admin.v1.AdminAuthServiceGetTenantRequest.tenant:type_name -> publira.types.v1.TenantContext
+	47,  // 44: publira.admin.v1.AdminAuthServiceGetTenantResponse.tenant:type_name -> publira.admin.v1.AdminAuthServiceTenant
+	74,  // 45: publira.admin.v1.AdminAuthServiceGetTenantConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 46: publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 47: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	63,  // 48: publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
+	74,  // 49: publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 50: publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 51: publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest.tenant:type_name -> publira.types.v1.TenantContext
+	74,  // 52: publira.admin.v1.AdminAuthServiceReauthenticateRequest.tenant:type_name -> publira.types.v1.TenantContext
+	8,   // 53: publira.admin.v1.AdminAuthServiceReauthenticateRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
+	63,  // 54: publira.admin.v1.AdminAuthServiceReauthenticateRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
+	76,  // 55: publira.admin.v1.AdminAuthServiceReauthenticateResponse.step_up_token:type_name -> publira.types.v1.AccessToken
+	79,  // 56: publira.admin.v1.AdminAuthServiceIdToken.provider:type_name -> publira.types.v1.IdentityProvider
+	74,  // 57: publira.admin.v1.AdminAuthServiceListSignInProvidersRequest.tenant:type_name -> publira.types.v1.TenantContext
+	79,  // 58: publira.admin.v1.AdminAuthServiceSignInProvider.provider:type_name -> publira.types.v1.IdentityProvider
+	65,  // 59: publira.admin.v1.AdminAuthServiceListSignInProvidersResponse.providers:type_name -> publira.admin.v1.AdminAuthServiceSignInProvider
+	74,  // 60: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest.tenant:type_name -> publira.types.v1.TenantContext
+	63,  // 61: publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
+	75,  // 62: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse.user:type_name -> publira.types.v1.User
+	76,  // 63: publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse.access_token:type_name -> publira.types.v1.AccessToken
+	79,  // 64: publira.admin.v1.AdminAuthServiceLinkedIdentity.provider:type_name -> publira.types.v1.IdentityProvider
+	74,  // 65: publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	69,  // 66: publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse.identities:type_name -> publira.admin.v1.AdminAuthServiceLinkedIdentity
+	74,  // 67: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.tenant:type_name -> publira.types.v1.TenantContext
+	63,  // 68: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
+	8,   // 69: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.confirmation:type_name -> publira.admin.v1.MfaConfirmation
+	63,  // 70: publira.admin.v1.AdminAuthServiceLinkIdentityRequest.linked_identity:type_name -> publira.admin.v1.AdminAuthServiceIdToken
+	69,  // 71: publira.admin.v1.AdminAuthServiceLinkIdentityResponse.identity:type_name -> publira.admin.v1.AdminAuthServiceLinkedIdentity
+	1,   // 72: publira.admin.v1.AdminAuthService.Login:input_type -> publira.admin.v1.AdminAuthServiceLoginRequest
+	64,  // 73: publira.admin.v1.AdminAuthService.ListSignInProviders:input_type -> publira.admin.v1.AdminAuthServiceListSignInProvidersRequest
+	67,  // 74: publira.admin.v1.AdminAuthService.LoginWithIdToken:input_type -> publira.admin.v1.AdminAuthServiceLoginWithIdTokenRequest
+	70,  // 75: publira.admin.v1.AdminAuthService.ListMyIdentities:input_type -> publira.admin.v1.AdminAuthServiceListMyIdentitiesRequest
+	72,  // 76: publira.admin.v1.AdminAuthService.LinkIdentity:input_type -> publira.admin.v1.AdminAuthServiceLinkIdentityRequest
+	34,  // 77: publira.admin.v1.AdminAuthService.Logout:input_type -> publira.admin.v1.AdminAuthServiceLogoutRequest
+	36,  // 78: publira.admin.v1.AdminAuthService.RequestPasswordReset:input_type -> publira.admin.v1.AdminAuthServiceRequestPasswordResetRequest
+	38,  // 79: publira.admin.v1.AdminAuthService.ConfirmPasswordReset:input_type -> publira.admin.v1.AdminAuthServiceConfirmPasswordResetRequest
+	40,  // 80: publira.admin.v1.AdminAuthService.ChangePassword:input_type -> publira.admin.v1.AdminAuthServiceChangePasswordRequest
+	42,  // 81: publira.admin.v1.AdminAuthService.GetMe:input_type -> publira.admin.v1.AdminAuthServiceGetMeRequest
+	44,  // 82: publira.admin.v1.AdminAuthService.GetTenantByDomain:input_type -> publira.admin.v1.AdminAuthServiceGetTenantByDomainRequest
+	46,  // 83: publira.admin.v1.AdminAuthService.GetTenant:input_type -> publira.admin.v1.AdminAuthServiceGetTenantRequest
+	49,  // 84: publira.admin.v1.AdminAuthService.GetTenantConfig:input_type -> publira.admin.v1.AdminAuthServiceGetTenantConfigRequest
+	51,  // 85: publira.admin.v1.AdminAuthService.GetTenantAdminInvitationState:input_type -> publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateRequest
+	53,  // 86: publira.admin.v1.AdminAuthService.AcceptTenantAdminInvitation:input_type -> publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationRequest
+	55,  // 87: publira.admin.v1.AdminAuthService.UpdateTenantConfig:input_type -> publira.admin.v1.AdminAuthServiceUpdateTenantConfigRequest
+	57,  // 88: publira.admin.v1.AdminAuthService.RequestEmailChange:input_type -> publira.admin.v1.AdminAuthServiceRequestEmailChangeRequest
+	59,  // 89: publira.admin.v1.AdminAuthService.ConfirmEmailChange:input_type -> publira.admin.v1.AdminAuthServiceConfirmEmailChangeRequest
+	4,   // 90: publira.admin.v1.AdminAuthService.VerifyMfa:input_type -> publira.admin.v1.AdminAuthServiceVerifyMfaRequest
+	6,   // 91: publira.admin.v1.AdminAuthService.GetMfaStatus:input_type -> publira.admin.v1.AdminAuthServiceGetMfaStatusRequest
+	9,   // 92: publira.admin.v1.AdminAuthService.StartMfaEnrollment:input_type -> publira.admin.v1.AdminAuthServiceStartMfaEnrollmentRequest
+	11,  // 93: publira.admin.v1.AdminAuthService.ConfirmMfaEnrollment:input_type -> publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentRequest
+	13,  // 94: publira.admin.v1.AdminAuthService.DisableMfa:input_type -> publira.admin.v1.AdminAuthServiceDisableMfaRequest
+	15,  // 95: publira.admin.v1.AdminAuthService.RegenerateMfaRecoveryCodes:input_type -> publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesRequest
+	18,  // 96: publira.admin.v1.AdminAuthService.BeginPasskeyRegistration:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationRequest
+	20,  // 97: publira.admin.v1.AdminAuthService.FinishPasskeyRegistration:input_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationRequest
+	22,  // 98: publira.admin.v1.AdminAuthService.BeginPasskeyVerification:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationRequest
+	24,  // 99: publira.admin.v1.AdminAuthService.FinishPasskeyVerification:input_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationRequest
+	26,  // 100: publira.admin.v1.AdminAuthService.BeginPasskeyConfirmation:input_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationRequest
+	28,  // 101: publira.admin.v1.AdminAuthService.ListPasskeys:input_type -> publira.admin.v1.AdminAuthServiceListPasskeysRequest
+	30,  // 102: publira.admin.v1.AdminAuthService.RenamePasskey:input_type -> publira.admin.v1.AdminAuthServiceRenamePasskeyRequest
+	32,  // 103: publira.admin.v1.AdminAuthService.DeletePasskey:input_type -> publira.admin.v1.AdminAuthServiceDeletePasskeyRequest
+	61,  // 104: publira.admin.v1.AdminAuthService.Reauthenticate:input_type -> publira.admin.v1.AdminAuthServiceReauthenticateRequest
+	2,   // 105: publira.admin.v1.AdminAuthService.Login:output_type -> publira.admin.v1.AdminAuthServiceLoginResponse
+	66,  // 106: publira.admin.v1.AdminAuthService.ListSignInProviders:output_type -> publira.admin.v1.AdminAuthServiceListSignInProvidersResponse
+	68,  // 107: publira.admin.v1.AdminAuthService.LoginWithIdToken:output_type -> publira.admin.v1.AdminAuthServiceLoginWithIdTokenResponse
+	71,  // 108: publira.admin.v1.AdminAuthService.ListMyIdentities:output_type -> publira.admin.v1.AdminAuthServiceListMyIdentitiesResponse
+	73,  // 109: publira.admin.v1.AdminAuthService.LinkIdentity:output_type -> publira.admin.v1.AdminAuthServiceLinkIdentityResponse
+	35,  // 110: publira.admin.v1.AdminAuthService.Logout:output_type -> publira.admin.v1.AdminAuthServiceLogoutResponse
+	37,  // 111: publira.admin.v1.AdminAuthService.RequestPasswordReset:output_type -> publira.admin.v1.AdminAuthServiceRequestPasswordResetResponse
+	39,  // 112: publira.admin.v1.AdminAuthService.ConfirmPasswordReset:output_type -> publira.admin.v1.AdminAuthServiceConfirmPasswordResetResponse
+	41,  // 113: publira.admin.v1.AdminAuthService.ChangePassword:output_type -> publira.admin.v1.AdminAuthServiceChangePasswordResponse
+	43,  // 114: publira.admin.v1.AdminAuthService.GetMe:output_type -> publira.admin.v1.AdminAuthServiceGetMeResponse
+	45,  // 115: publira.admin.v1.AdminAuthService.GetTenantByDomain:output_type -> publira.admin.v1.AdminAuthServiceGetTenantByDomainResponse
+	48,  // 116: publira.admin.v1.AdminAuthService.GetTenant:output_type -> publira.admin.v1.AdminAuthServiceGetTenantResponse
+	50,  // 117: publira.admin.v1.AdminAuthService.GetTenantConfig:output_type -> publira.admin.v1.AdminAuthServiceGetTenantConfigResponse
+	52,  // 118: publira.admin.v1.AdminAuthService.GetTenantAdminInvitationState:output_type -> publira.admin.v1.AdminAuthServiceGetTenantAdminInvitationStateResponse
+	54,  // 119: publira.admin.v1.AdminAuthService.AcceptTenantAdminInvitation:output_type -> publira.admin.v1.AdminAuthServiceAcceptTenantAdminInvitationResponse
+	56,  // 120: publira.admin.v1.AdminAuthService.UpdateTenantConfig:output_type -> publira.admin.v1.AdminAuthServiceUpdateTenantConfigResponse
+	58,  // 121: publira.admin.v1.AdminAuthService.RequestEmailChange:output_type -> publira.admin.v1.AdminAuthServiceRequestEmailChangeResponse
+	60,  // 122: publira.admin.v1.AdminAuthService.ConfirmEmailChange:output_type -> publira.admin.v1.AdminAuthServiceConfirmEmailChangeResponse
+	5,   // 123: publira.admin.v1.AdminAuthService.VerifyMfa:output_type -> publira.admin.v1.AdminAuthServiceVerifyMfaResponse
+	7,   // 124: publira.admin.v1.AdminAuthService.GetMfaStatus:output_type -> publira.admin.v1.AdminAuthServiceGetMfaStatusResponse
+	10,  // 125: publira.admin.v1.AdminAuthService.StartMfaEnrollment:output_type -> publira.admin.v1.AdminAuthServiceStartMfaEnrollmentResponse
+	12,  // 126: publira.admin.v1.AdminAuthService.ConfirmMfaEnrollment:output_type -> publira.admin.v1.AdminAuthServiceConfirmMfaEnrollmentResponse
+	14,  // 127: publira.admin.v1.AdminAuthService.DisableMfa:output_type -> publira.admin.v1.AdminAuthServiceDisableMfaResponse
+	16,  // 128: publira.admin.v1.AdminAuthService.RegenerateMfaRecoveryCodes:output_type -> publira.admin.v1.AdminAuthServiceRegenerateMfaRecoveryCodesResponse
+	19,  // 129: publira.admin.v1.AdminAuthService.BeginPasskeyRegistration:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyRegistrationResponse
+	21,  // 130: publira.admin.v1.AdminAuthService.FinishPasskeyRegistration:output_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyRegistrationResponse
+	23,  // 131: publira.admin.v1.AdminAuthService.BeginPasskeyVerification:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyVerificationResponse
+	25,  // 132: publira.admin.v1.AdminAuthService.FinishPasskeyVerification:output_type -> publira.admin.v1.AdminAuthServiceFinishPasskeyVerificationResponse
+	27,  // 133: publira.admin.v1.AdminAuthService.BeginPasskeyConfirmation:output_type -> publira.admin.v1.AdminAuthServiceBeginPasskeyConfirmationResponse
+	29,  // 134: publira.admin.v1.AdminAuthService.ListPasskeys:output_type -> publira.admin.v1.AdminAuthServiceListPasskeysResponse
+	31,  // 135: publira.admin.v1.AdminAuthService.RenamePasskey:output_type -> publira.admin.v1.AdminAuthServiceRenamePasskeyResponse
+	33,  // 136: publira.admin.v1.AdminAuthService.DeletePasskey:output_type -> publira.admin.v1.AdminAuthServiceDeletePasskeyResponse
+	62,  // 137: publira.admin.v1.AdminAuthService.Reauthenticate:output_type -> publira.admin.v1.AdminAuthServiceReauthenticateResponse
 	105, // [105:138] is the sub-list for method output_type
 	72,  // [72:105] is the sub-list for method input_type
 	72,  // [72:72] is the sub-list for extension type_name
@@ -4977,7 +4866,7 @@ func file_publira_admin_v1_auth_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_auth_proto_rawDesc), len(file_publira_admin_v1_auth_proto_rawDesc)),
-			NumEnums:      3,
+			NumEnums:      1,
 			NumMessages:   73,
 			NumExtensions: 0,
 			NumServices:   1,

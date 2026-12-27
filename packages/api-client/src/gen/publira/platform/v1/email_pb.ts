@@ -2,15 +2,17 @@
 // @generated from file publira/platform/v1/email.proto (package publira.platform.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { SecretUpdateMode, TestEmailRecipientType } from "../../types/v1/settings_pb";
+import { file_publira_types_v1_settings } from "../../types/v1/settings_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file publira/platform/v1/email.proto.
  */
 export const file_publira_platform_v1_email: GenFile = /*@__PURE__*/
-  fileDesc("Ch9wdWJsaXJhL3BsYXRmb3JtL3YxL2VtYWlsLnByb3RvEhNwdWJsaXJhLnBsYXRmb3JtLnYxIqkBChVQbGF0Zm9ybUVtYWlsU2V0dGluZ3MSDAoEaG9zdBgBIAEoCRIMCgRwb3J0GAIgASgFEhAKCHVzZXJuYW1lGAMgASgJEhIKCmVuY3J5cHRpb24YBCABKAkSFAoMZnJvbV9hZGRyZXNzGAUgASgJEhAKCHJlcGx5X3RvGAYgASgJEhQKDGhhc19wYXNzd29yZBgHIAEoCBIQCghyZXZpc2lvbhgIIAEoAyIhCh9HZXRQbGF0Zm9ybUVtYWlsU2V0dGluZ3NSZXF1ZXN0ImAKIEdldFBsYXRmb3JtRW1haWxTZXR0aW5nc1Jlc3BvbnNlEjwKCHNldHRpbmdzGAEgASgLMioucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUVtYWlsU2V0dGluZ3MigAIKIlVwZGF0ZVBsYXRmb3JtRW1haWxTZXR0aW5nc1JlcXVlc3QSDAoEaG9zdBgBIAEoCRIMCgRwb3J0GAIgASgFEhAKCHVzZXJuYW1lGAMgASgJEkMKFHBhc3N3b3JkX3VwZGF0ZV9tb2RlGAQgASgOMiUucHVibGlyYS5wbGF0Zm9ybS52MS5TZWNyZXRVcGRhdGVNb2RlEhAKCHBhc3N3b3JkGAUgASgJEhIKCmVuY3J5cHRpb24YBiABKAkSFAoMZnJvbV9hZGRyZXNzGAcgASgJEhAKCHJlcGx5X3RvGAggASgJEhkKEWV4cGVjdGVkX3JldmlzaW9uGAkgASgDImMKI1VwZGF0ZVBsYXRmb3JtRW1haWxTZXR0aW5nc1Jlc3BvbnNlEjwKCHNldHRpbmdzGAEgASgLMioucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUVtYWlsU2V0dGluZ3MiwQIKIFNlbmRQbGF0Zm9ybVNtdHBUZXN0RW1haWxSZXF1ZXN0EkMKDnJlY2lwaWVudF90eXBlGAEgASgOMisucHVibGlyYS5wbGF0Zm9ybS52MS5UZXN0RW1haWxSZWNpcGllbnRUeXBlEhcKD3JlY2lwaWVudF9lbWFpbBgCIAEoCRIMCgRob3N0GAMgASgJEgwKBHBvcnQYBCABKAUSEAoIdXNlcm5hbWUYBSABKAkSQwoUcGFzc3dvcmRfdXBkYXRlX21vZGUYBiABKA4yJS5wdWJsaXJhLnBsYXRmb3JtLnYxLlNlY3JldFVwZGF0ZU1vZGUSEAoIcGFzc3dvcmQYByABKAkSEgoKZW5jcnlwdGlvbhgIIAEoCRIUCgxmcm9tX2FkZHJlc3MYCSABKAkSEAoIcmVwbHlfdG8YCiABKAkiPAohU2VuZFBsYXRmb3JtU210cFRlc3RFbWFpbFJlc3BvbnNlEhcKD3JlY2lwaWVudF9lbWFpbBgBIAEoCSqWAQoQU2VjcmV0VXBkYXRlTW9kZRIiCh5TRUNSRVRfVVBEQVRFX01PREVfVU5TUEVDSUZJRUQQABIgChxTRUNSRVRfVVBEQVRFX01PREVfVU5DSEFOR0VEEAESHgoaU0VDUkVUX1VQREFURV9NT0RFX1JFUExBQ0UQAhIcChhTRUNSRVRfVVBEQVRFX01PREVfQ0xFQVIQAyqNAQoWVGVzdEVtYWlsUmVjaXBpZW50VHlwZRIpCiVURVNUX0VNQUlMX1JFQ0lQSUVOVF9UWVBFX1VOU1BFQ0lGSUVEEAASIgoeVEVTVF9FTUFJTF9SRUNJUElFTlRfVFlQRV9TRUxGEAESJAogVEVTVF9FTUFJTF9SRUNJUElFTlRfVFlQRV9DVVNUT00QAjLOAwocUGxhdGZvcm1FbWFpbFNldHRpbmdzU2VydmljZRKJAQoYR2V0UGxhdGZvcm1FbWFpbFNldHRpbmdzEjQucHVibGlyYS5wbGF0Zm9ybS52MS5HZXRQbGF0Zm9ybUVtYWlsU2V0dGluZ3NSZXF1ZXN0GjUucHVibGlyYS5wbGF0Zm9ybS52MS5HZXRQbGF0Zm9ybUVtYWlsU2V0dGluZ3NSZXNwb25zZSIAEpIBChtVcGRhdGVQbGF0Zm9ybUVtYWlsU2V0dGluZ3MSNy5wdWJsaXJhLnBsYXRmb3JtLnYxLlVwZGF0ZVBsYXRmb3JtRW1haWxTZXR0aW5nc1JlcXVlc3QaOC5wdWJsaXJhLnBsYXRmb3JtLnYxLlVwZGF0ZVBsYXRmb3JtRW1haWxTZXR0aW5nc1Jlc3BvbnNlIgASjAEKGVNlbmRQbGF0Zm9ybVNtdHBUZXN0RW1haWwSNS5wdWJsaXJhLnBsYXRmb3JtLnYxLlNlbmRQbGF0Zm9ybVNtdHBUZXN0RW1haWxSZXF1ZXN0GjYucHVibGlyYS5wbGF0Zm9ybS52MS5TZW5kUGxhdGZvcm1TbXRwVGVzdEVtYWlsUmVzcG9uc2UiAEJcWlpnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvcGxhdGZvcm0vdjE7cHVibGlyYXBsYXRmb3JtdjFiBnByb3RvMw");
+  fileDesc("Ch9wdWJsaXJhL3BsYXRmb3JtL3YxL2VtYWlsLnByb3RvEhNwdWJsaXJhLnBsYXRmb3JtLnYxIqkBChVQbGF0Zm9ybUVtYWlsU2V0dGluZ3MSDAoEaG9zdBgBIAEoCRIMCgRwb3J0GAIgASgFEhAKCHVzZXJuYW1lGAMgASgJEhIKCmVuY3J5cHRpb24YBCABKAkSFAoMZnJvbV9hZGRyZXNzGAUgASgJEhAKCHJlcGx5X3RvGAYgASgJEhQKDGhhc19wYXNzd29yZBgHIAEoCBIQCghyZXZpc2lvbhgIIAEoAyIhCh9HZXRQbGF0Zm9ybUVtYWlsU2V0dGluZ3NSZXF1ZXN0ImAKIEdldFBsYXRmb3JtRW1haWxTZXR0aW5nc1Jlc3BvbnNlEjwKCHNldHRpbmdzGAEgASgLMioucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUVtYWlsU2V0dGluZ3Mi/QEKIlVwZGF0ZVBsYXRmb3JtRW1haWxTZXR0aW5nc1JlcXVlc3QSDAoEaG9zdBgBIAEoCRIMCgRwb3J0GAIgASgFEhAKCHVzZXJuYW1lGAMgASgJEkAKFHBhc3N3b3JkX3VwZGF0ZV9tb2RlGAQgASgOMiIucHVibGlyYS50eXBlcy52MS5TZWNyZXRVcGRhdGVNb2RlEhAKCHBhc3N3b3JkGAUgASgJEhIKCmVuY3J5cHRpb24YBiABKAkSFAoMZnJvbV9hZGRyZXNzGAcgASgJEhAKCHJlcGx5X3RvGAggASgJEhkKEWV4cGVjdGVkX3JldmlzaW9uGAkgASgDImMKI1VwZGF0ZVBsYXRmb3JtRW1haWxTZXR0aW5nc1Jlc3BvbnNlEjwKCHNldHRpbmdzGAEgASgLMioucHVibGlyYS5wbGF0Zm9ybS52MS5QbGF0Zm9ybUVtYWlsU2V0dGluZ3MiuwIKIFNlbmRQbGF0Zm9ybVNtdHBUZXN0RW1haWxSZXF1ZXN0EkAKDnJlY2lwaWVudF90eXBlGAEgASgOMigucHVibGlyYS50eXBlcy52MS5UZXN0RW1haWxSZWNpcGllbnRUeXBlEhcKD3JlY2lwaWVudF9lbWFpbBgCIAEoCRIMCgRob3N0GAMgASgJEgwKBHBvcnQYBCABKAUSEAoIdXNlcm5hbWUYBSABKAkSQAoUcGFzc3dvcmRfdXBkYXRlX21vZGUYBiABKA4yIi5wdWJsaXJhLnR5cGVzLnYxLlNlY3JldFVwZGF0ZU1vZGUSEAoIcGFzc3dvcmQYByABKAkSEgoKZW5jcnlwdGlvbhgIIAEoCRIUCgxmcm9tX2FkZHJlc3MYCSABKAkSEAoIcmVwbHlfdG8YCiABKAkiPAohU2VuZFBsYXRmb3JtU210cFRlc3RFbWFpbFJlc3BvbnNlEhcKD3JlY2lwaWVudF9lbWFpbBgBIAEoCTLOAwocUGxhdGZvcm1FbWFpbFNldHRpbmdzU2VydmljZRKJAQoYR2V0UGxhdGZvcm1FbWFpbFNldHRpbmdzEjQucHVibGlyYS5wbGF0Zm9ybS52MS5HZXRQbGF0Zm9ybUVtYWlsU2V0dGluZ3NSZXF1ZXN0GjUucHVibGlyYS5wbGF0Zm9ybS52MS5HZXRQbGF0Zm9ybUVtYWlsU2V0dGluZ3NSZXNwb25zZSIAEpIBChtVcGRhdGVQbGF0Zm9ybUVtYWlsU2V0dGluZ3MSNy5wdWJsaXJhLnBsYXRmb3JtLnYxLlVwZGF0ZVBsYXRmb3JtRW1haWxTZXR0aW5nc1JlcXVlc3QaOC5wdWJsaXJhLnBsYXRmb3JtLnYxLlVwZGF0ZVBsYXRmb3JtRW1haWxTZXR0aW5nc1Jlc3BvbnNlIgASjAEKGVNlbmRQbGF0Zm9ybVNtdHBUZXN0RW1haWwSNS5wdWJsaXJhLnBsYXRmb3JtLnYxLlNlbmRQbGF0Zm9ybVNtdHBUZXN0RW1haWxSZXF1ZXN0GjYucHVibGlyYS5wbGF0Zm9ybS52MS5TZW5kUGxhdGZvcm1TbXRwVGVzdEVtYWlsUmVzcG9uc2UiAEJcWlpnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvcGxhdGZvcm0vdjE7cHVibGlyYXBsYXRmb3JtdjFiBnByb3RvMw", [file_publira_types_v1_settings]);
 
 /**
  * @generated from message publira.platform.v1.PlatformEmailSettings
@@ -130,7 +132,7 @@ export type UpdatePlatformEmailSettingsRequest = Message<"publira.platform.v1.Up
    * was saved with; a save naming another one is refused with a violation of
    * password until it states the password again or clears it.
    *
-   * @generated from field: publira.platform.v1.SecretUpdateMode password_update_mode = 4;
+   * @generated from field: publira.types.v1.SecretUpdateMode password_update_mode = 4;
    */
   passwordUpdateMode: SecretUpdateMode;
 
@@ -200,7 +202,7 @@ export const UpdatePlatformEmailSettingsResponseSchema: GenMessage<UpdatePlatfor
  */
 export type SendPlatformSmtpTestEmailRequest = Message<"publira.platform.v1.SendPlatformSmtpTestEmailRequest"> & {
   /**
-   * @generated from field: publira.platform.v1.TestEmailRecipientType recipient_type = 1;
+   * @generated from field: publira.types.v1.TestEmailRecipientType recipient_type = 1;
    */
   recipientType: TestEmailRecipientType;
 
@@ -233,7 +235,7 @@ export type SendPlatformSmtpTestEmailRequest = Message<"publira.platform.v1.Send
    * was saved with; a test naming another one is refused with a violation of
    * password until it states its own.
    *
-   * @generated from field: publira.platform.v1.SecretUpdateMode password_update_mode = 6;
+   * @generated from field: publira.types.v1.SecretUpdateMode password_update_mode = 6;
    */
   passwordUpdateMode: SecretUpdateMode;
 
@@ -285,63 +287,6 @@ export type SendPlatformSmtpTestEmailResponse = Message<"publira.platform.v1.Sen
  */
 export const SendPlatformSmtpTestEmailResponseSchema: GenMessage<SendPlatformSmtpTestEmailResponse> = /*@__PURE__*/
   messageDesc(file_publira_platform_v1_email, 6);
-
-/**
- * @generated from enum publira.platform.v1.SecretUpdateMode
- */
-export enum SecretUpdateMode {
-  /**
-   * @generated from enum value: SECRET_UPDATE_MODE_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: SECRET_UPDATE_MODE_UNCHANGED = 1;
-   */
-  UNCHANGED = 1,
-
-  /**
-   * @generated from enum value: SECRET_UPDATE_MODE_REPLACE = 2;
-   */
-  REPLACE = 2,
-
-  /**
-   * @generated from enum value: SECRET_UPDATE_MODE_CLEAR = 3;
-   */
-  CLEAR = 3,
-}
-
-/**
- * Describes the enum publira.platform.v1.SecretUpdateMode.
- */
-export const SecretUpdateModeSchema: GenEnum<SecretUpdateMode> = /*@__PURE__*/
-  enumDesc(file_publira_platform_v1_email, 0);
-
-/**
- * @generated from enum publira.platform.v1.TestEmailRecipientType
- */
-export enum TestEmailRecipientType {
-  /**
-   * @generated from enum value: TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: TEST_EMAIL_RECIPIENT_TYPE_SELF = 1;
-   */
-  SELF = 1,
-
-  /**
-   * @generated from enum value: TEST_EMAIL_RECIPIENT_TYPE_CUSTOM = 2;
-   */
-  CUSTOM = 2,
-}
-
-/**
- * Describes the enum publira.platform.v1.TestEmailRecipientType.
- */
-export const TestEmailRecipientTypeSchema: GenEnum<TestEmailRecipientType> = /*@__PURE__*/
-  enumDesc(file_publira_platform_v1_email, 1);
 
 /**
  * @generated from service publira.platform.v1.PlatformEmailSettingsService

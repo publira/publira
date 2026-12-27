@@ -48,8 +48,8 @@ func newSubscriptionPlanChangeAuditFixture(t *testing.T) *subscriptionPlanChange
 		Enabled:  true,
 		Currency: "JPY",
 		Fields: []*publiraadminv1.PaymentCredentialFieldUpdate{
-			{Name: stripe.FieldSecretKey, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: subscriptionPlanTestSecretKey},
-			{Name: stripe.FieldWebhookSecret, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "whsec_SubscriptionPlanAAAA"},
+			{Name: stripe.FieldSecretKey, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: subscriptionPlanTestSecretKey},
+			{Name: stripe.FieldWebhookSecret, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "whsec_SubscriptionPlanAAAA"},
 		},
 	}); err != nil {
 		t.Fatalf("save the Stripe settings: %v", err)

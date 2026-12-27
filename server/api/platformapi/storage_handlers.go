@@ -9,6 +9,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformstorage"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
@@ -80,9 +81,9 @@ type storageRequest interface {
 	GetForcePathStyle() bool
 	GetPublicBaseUrl() string
 	GetAccessKeyId() string
-	GetSecretAccessKeyUpdateMode() publiraplatformv1.SecretUpdateMode
+	GetSecretAccessKeyUpdateMode() publiratypesv1.SecretUpdateMode
 	GetSecretAccessKey() string
-	GetServiceAccountKeyUpdateMode() publiraplatformv1.SecretUpdateMode
+	GetServiceAccountKeyUpdateMode() publiratypesv1.SecretUpdateMode
 	GetServiceAccountKey() string
 }
 

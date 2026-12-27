@@ -10,6 +10,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/signin/signintest"
@@ -18,8 +19,8 @@ import (
 )
 
 const (
-	googleIdentity    = publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
-	microsoftIdentity = publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
+	googleIdentity    = publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
+	microsoftIdentity = publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
 
 	testConsoleGoogleClientID    = "123-console.apps.googleusercontent.com"
 	testConsoleMicrosoftClientID = "99999999-2222-3333-4444-555555555555"

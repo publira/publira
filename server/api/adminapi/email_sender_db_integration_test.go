@@ -9,6 +9,7 @@ import (
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -47,7 +48,7 @@ func saveTenantSMTP(t *testing.T, env *adminDBEnv, tenant adminDBTenant, overrid
 		Host:                "smtp.tenant.example.com",
 		Port:                587,
 		Username:            "tenant",
-		PasswordUpdateMode:  publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		PasswordUpdateMode:  publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		Password:            "tenant-password",
 		Encryption:          "starttls",
 		FromAddress:         fromAddress,

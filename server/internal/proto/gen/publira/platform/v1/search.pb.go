@@ -7,6 +7,7 @@
 package publiraplatformv1
 
 import (
+	v1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -770,8 +771,8 @@ type UpdatePlatformSearchSettingsRequest struct {
 	// stored password, and only for the url and the username it was saved with;
 	// a save naming another one is refused with a violation of password until it
 	// states the password again.
-	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,5,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
-	Password           string           `protobuf:"bytes,6,opt,name=password,proto3" json:"password,omitempty"`
+	PasswordUpdateMode v1.SecretUpdateMode `protobuf:"varint,5,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
+	Password           string              `protobuf:"bytes,6,opt,name=password,proto3" json:"password,omitempty"`
 	// Required: the revision the values in this request were derived from, as
 	// read from PlatformSearchSettings.revision. Zero states that no
 	// configuration is expected to exist yet. The write is refused with
@@ -861,11 +862,11 @@ func (x *UpdatePlatformSearchSettingsRequest) GetUsername() string {
 	return ""
 }
 
-func (x *UpdatePlatformSearchSettingsRequest) GetPasswordUpdateMode() SecretUpdateMode {
+func (x *UpdatePlatformSearchSettingsRequest) GetPasswordUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.PasswordUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *UpdatePlatformSearchSettingsRequest) GetPassword() string {
@@ -958,8 +959,8 @@ type TestPlatformSearchConnectionRequest struct {
 	// again. The stored password is sent only with the url and the username it
 	// was saved with; a test naming another one is refused with a violation of
 	// password until it states its own.
-	PasswordUpdateMode SecretUpdateMode `protobuf:"varint,4,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.platform.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
-	Password           string           `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
+	PasswordUpdateMode v1.SecretUpdateMode `protobuf:"varint,4,opt,name=password_update_mode,json=passwordUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"password_update_mode,omitempty"`
+	Password           string              `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1015,11 +1016,11 @@ func (x *TestPlatformSearchConnectionRequest) GetUsername() string {
 	return ""
 }
 
-func (x *TestPlatformSearchConnectionRequest) GetPasswordUpdateMode() SecretUpdateMode {
+func (x *TestPlatformSearchConnectionRequest) GetPasswordUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.PasswordUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *TestPlatformSearchConnectionRequest) GetPassword() string {
@@ -1134,7 +1135,7 @@ var File_publira_platform_v1_search_proto protoreflect.FileDescriptor
 
 const file_publira_platform_v1_search_proto_rawDesc = "" +
 	"\n" +
-	" publira/platform/v1/search.proto\x12\x13publira.platform.v1\x1a\x1fpublira/platform/v1/email.proto\"\xb4\x01\n" +
+	" publira/platform/v1/search.proto\x12\x13publira.platform.v1\x1a\x1fpublira/types/v1/settings.proto\"\xb4\x01\n" +
 	"\x15PlatformSearchServing\x12A\n" +
 	"\x06engine\x18\x01 \x01(\x0e2).publira.platform.v1.PlatformSearchEngineR\x06engine\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +
@@ -1168,13 +1169,13 @@ const file_publira_platform_v1_search_proto_rawDesc = "" +
 	"\x0flocale_analyses\x18\f \x03(\v21.publira.platform.v1.PlatformSearchLocaleAnalysisR\x0elocaleAnalyses\"\"\n" +
 	" GetPlatformSearchSettingsRequest\"l\n" +
 	"!GetPlatformSearchSettingsResponse\x12G\n" +
-	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSearchSettingsR\bsettings\"\xb5\x04\n" +
+	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSearchSettingsR\bsettings\"\xb2\x04\n" +
 	"#UpdatePlatformSearchSettingsRequest\x12A\n" +
 	"\x06engine\x18\x01 \x01(\x0e2).publira.platform.v1.PlatformSearchEngineR\x06engine\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +
 	"\x05index\x18\x03 \x01(\tR\x05index\x12\x1a\n" +
-	"\busername\x18\x04 \x01(\tR\busername\x12W\n" +
-	"\x14password_update_mode\x18\x05 \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
+	"\busername\x18\x04 \x01(\tR\busername\x12T\n" +
+	"\x14password_update_mode\x18\x05 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
 	"\bpassword\x18\x06 \x01(\tR\bpassword\x12+\n" +
 	"\x11expected_revision\x18\a \x01(\x03R\x10expectedRevision\x12g\n" +
 	"\x14analysis_update_mode\x18\b \x01(\x0e25.publira.platform.v1.PlatformSearchAnalysisUpdateModeR\x12analysisUpdateMode\x12\x1a\n" +
@@ -1182,12 +1183,12 @@ const file_publira_platform_v1_search_proto_rawDesc = "" +
 	"\x0flocale_analyses\x18\n" +
 	" \x03(\v27.publira.platform.v1.PlatformSearchLocaleAnalysisUpdateR\x0elocaleAnalyses\"o\n" +
 	"$UpdatePlatformSearchSettingsResponse\x12G\n" +
-	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSearchSettingsR\bsettings\"\x8b\x02\n" +
+	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSearchSettingsR\bsettings\"\x88\x02\n" +
 	"#TestPlatformSearchConnectionRequest\x12A\n" +
 	"\x06engine\x18\x01 \x01(\x0e2).publira.platform.v1.PlatformSearchEngineR\x06engine\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x1a\n" +
-	"\busername\x18\x03 \x01(\tR\busername\x12W\n" +
-	"\x14password_update_mode\x18\x04 \x01(\x0e2%.publira.platform.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
+	"\busername\x18\x03 \x01(\tR\busername\x12T\n" +
+	"\x14password_update_mode\x18\x04 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x12passwordUpdateMode\x12\x1a\n" +
 	"\bpassword\x18\x05 \x01(\tR\bpassword\"\x92\x02\n" +
 	"$TestPlatformSearchConnectionResponse\x12\x1c\n" +
 	"\tsucceeded\x18\x01 \x01(\bR\tsucceeded\x12\x16\n" +
@@ -1251,7 +1252,7 @@ var file_publira_platform_v1_search_proto_goTypes = []any{
 	(*UpdatePlatformSearchSettingsResponse)(nil), // 12: publira.platform.v1.UpdatePlatformSearchSettingsResponse
 	(*TestPlatformSearchConnectionRequest)(nil),  // 13: publira.platform.v1.TestPlatformSearchConnectionRequest
 	(*TestPlatformSearchConnectionResponse)(nil), // 14: publira.platform.v1.TestPlatformSearchConnectionResponse
-	(SecretUpdateMode)(0),                        // 15: publira.platform.v1.SecretUpdateMode
+	(v1.SecretUpdateMode)(0),                     // 15: publira.types.v1.SecretUpdateMode
 }
 var file_publira_platform_v1_search_proto_depIdxs = []int32{
 	0,  // 0: publira.platform.v1.PlatformSearchServing.engine:type_name -> publira.platform.v1.PlatformSearchEngine
@@ -1263,12 +1264,12 @@ var file_publira_platform_v1_search_proto_depIdxs = []int32{
 	6,  // 6: publira.platform.v1.PlatformSearchSettings.locale_analyses:type_name -> publira.platform.v1.PlatformSearchLocaleAnalysis
 	8,  // 7: publira.platform.v1.GetPlatformSearchSettingsResponse.settings:type_name -> publira.platform.v1.PlatformSearchSettings
 	0,  // 8: publira.platform.v1.UpdatePlatformSearchSettingsRequest.engine:type_name -> publira.platform.v1.PlatformSearchEngine
-	15, // 9: publira.platform.v1.UpdatePlatformSearchSettingsRequest.password_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
+	15, // 9: publira.platform.v1.UpdatePlatformSearchSettingsRequest.password_update_mode:type_name -> publira.types.v1.SecretUpdateMode
 	1,  // 10: publira.platform.v1.UpdatePlatformSearchSettingsRequest.analysis_update_mode:type_name -> publira.platform.v1.PlatformSearchAnalysisUpdateMode
 	7,  // 11: publira.platform.v1.UpdatePlatformSearchSettingsRequest.locale_analyses:type_name -> publira.platform.v1.PlatformSearchLocaleAnalysisUpdate
 	8,  // 12: publira.platform.v1.UpdatePlatformSearchSettingsResponse.settings:type_name -> publira.platform.v1.PlatformSearchSettings
 	0,  // 13: publira.platform.v1.TestPlatformSearchConnectionRequest.engine:type_name -> publira.platform.v1.PlatformSearchEngine
-	15, // 14: publira.platform.v1.TestPlatformSearchConnectionRequest.password_update_mode:type_name -> publira.platform.v1.SecretUpdateMode
+	15, // 14: publira.platform.v1.TestPlatformSearchConnectionRequest.password_update_mode:type_name -> publira.types.v1.SecretUpdateMode
 	9,  // 15: publira.platform.v1.PlatformSearchSettingsService.GetPlatformSearchSettings:input_type -> publira.platform.v1.GetPlatformSearchSettingsRequest
 	11, // 16: publira.platform.v1.PlatformSearchSettingsService.UpdatePlatformSearchSettings:input_type -> publira.platform.v1.UpdatePlatformSearchSettingsRequest
 	13, // 17: publira.platform.v1.PlatformSearchSettingsService.TestPlatformSearchConnection:input_type -> publira.platform.v1.TestPlatformSearchConnectionRequest
@@ -1287,7 +1288,6 @@ func file_publira_platform_v1_search_proto_init() {
 	if File_publira_platform_v1_search_proto != nil {
 		return
 	}
-	file_publira_platform_v1_email_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

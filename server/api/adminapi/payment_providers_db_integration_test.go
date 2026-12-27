@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -23,7 +24,7 @@ func providerFields(provider paymentprovider.Provider, credentials paymentprovid
 	for _, field := range provider.Declaration().Fields {
 		if value, ok := credentials[field.Name]; ok {
 			fields = append(fields, &publiraadminv1.PaymentCredentialFieldUpdate{
-				Name: field.Name, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: value,
+				Name: field.Name, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: value,
 			})
 		}
 	}

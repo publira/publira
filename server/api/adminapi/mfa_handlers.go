@@ -386,21 +386,21 @@ func (s *adminServer) mfaChallengeKindFor(
 	tenant dbmodels.Tenant,
 	user dbmodels.User,
 	role string,
-) (publiraadminv1.MfaChallengeKind, []publiraadminv1.MfaMethod, error) {
+) (publiratypesv1.MfaChallengeKind, []publiraadminv1.MfaMethod, error) {
 	acct := s.mfaAccount(mfaActor{Tenant: tenant, User: user, Role: role})
 	owed, factors, err := mfaflow.OwedAfterPassword(ctx, acct, func(ctx context.Context) (bool, error) {
 		return s.mfaRequiredForRole(ctx, role)
 	})
 	if err != nil {
-		return publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil, err
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil, err
 	}
 	switch owed {
 	case mfaflow.OwedVerification:
-		return publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY, mfaMethods(factors), nil
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY, mfaMethods(factors), nil
 	case mfaflow.OwedEnrollment:
-		return publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL, nil, nil
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL, nil, nil
 	default:
-		return publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil, nil
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil, nil
 	}
 }
 
@@ -409,11 +409,11 @@ func (s *adminServer) mfaChallengeFor(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
 	user dbmodels.User,
-	kind publiraadminv1.MfaChallengeKind,
+	kind publiratypesv1.MfaChallengeKind,
 	methods []publiraadminv1.MfaMethod,
 ) (*publiraadminv1.AdminAuthServiceMfaChallenge, error) {
 	audience := auth.AudienceAdminMFAVerify
-	if kind == publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if kind == publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		audience = auth.AudienceAdminMFAEnroll
 	}
 	if s.tokens == nil {

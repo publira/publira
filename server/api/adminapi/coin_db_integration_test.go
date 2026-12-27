@@ -20,6 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -73,8 +74,8 @@ func (f *coinFixture) takePayments(t *testing.T) {
 		Enabled:  true,
 		Currency: "JPY",
 		Fields: []*publiraadminv1.PaymentCredentialFieldUpdate{
-			{Name: stripe.FieldSecretKey, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "sk_test_51CoinSettingsAAAA"},
-			{Name: stripe.FieldWebhookSecret, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "whsec_CoinSettingsAAAA"},
+			{Name: stripe.FieldSecretKey, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "sk_test_51CoinSettingsAAAA"},
+			{Name: stripe.FieldWebhookSecret, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "whsec_CoinSettingsAAAA"},
 		},
 	}); err != nil {
 		t.Fatalf("save the Stripe settings: %v", err)

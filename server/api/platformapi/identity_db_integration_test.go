@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/platformsignin"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/signin/signintest"
@@ -22,8 +23,8 @@ import (
 )
 
 const (
-	googleIdentity    = publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
-	microsoftIdentity = publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
+	googleIdentity    = publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
+	microsoftIdentity = publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
 
 	consoleGoogleClientID    = "123456-console.apps.googleusercontent.com"
 	consoleMicrosoftClientID = "11111111-2222-3333-4444-555555555555"
@@ -96,7 +97,7 @@ func (e *identityEnv) microsoftToken(t *testing.T, clientID, directoryID, nonce 
 }
 
 // token is a sign-in to the provider account the tests link.
-func (e *identityEnv) token(t *testing.T, provider publiraplatformv1.IdentityProvider, nonce string) *publiraplatformv1.PlatformAuthServiceIdToken {
+func (e *identityEnv) token(t *testing.T, provider publiratypesv1.IdentityProvider, nonce string) *publiraplatformv1.PlatformAuthServiceIdToken {
 	t.Helper()
 	if provider == googleIdentity {
 		return e.googleToken(t, consoleGoogleClientID, "google-staff", nonce)
@@ -108,7 +109,7 @@ func (e *identityEnv) signIn(token *publiraplatformv1.PlatformAuthServiceIdToken
 	return e.auth.LoginWithIdToken(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginWithIdTokenRequest{Identity: token})
 }
 
-func (e *identityEnv) link(t *testing.T, provider publiraplatformv1.IdentityProvider) {
+func (e *identityEnv) link(t *testing.T, provider publiratypesv1.IdentityProvider) {
 	t.Helper()
 	if _, err := e.auth.LinkIdentity(e.session(), &publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
 		Identity: e.token(t, provider, "link "+provider.String()),
@@ -199,7 +200,7 @@ func TestDBLinkedOperatorSignsInWithEitherProvider(t *testing.T) {
 
 	env := newIdentityEnv(t)
 	requireOperatorMfa(t, env.pg)
-	for _, provider := range []publiraplatformv1.IdentityProvider{googleIdentity, microsoftIdentity} {
+	for _, provider := range []publiratypesv1.IdentityProvider{googleIdentity, microsoftIdentity} {
 		env.link(t, provider)
 
 		resp, err := env.signIn(env.token(t, provider, "sign in "+provider.String()))
@@ -296,7 +297,7 @@ func TestDBIdTokenSignInRefusesATokenThatIsNotThePlatforms(t *testing.T) {
 func TestDBNewOperatorSetsUpSignInWithAProvider(t *testing.T) {
 	t.Parallel()
 
-	for _, provider := range []publiraplatformv1.IdentityProvider{googleIdentity, microsoftIdentity} {
+	for _, provider := range []publiratypesv1.IdentityProvider{googleIdentity, microsoftIdentity} {
 		t.Run(provider.String(), func(t *testing.T) {
 			t.Parallel()
 
@@ -453,7 +454,7 @@ func TestDBUnlinkIdentity(t *testing.T) {
 	t.Parallel()
 
 	env := newIdentityEnv(t)
-	unlink := func(provider publiraplatformv1.IdentityProvider, password string) error {
+	unlink := func(provider publiratypesv1.IdentityProvider, password string) error {
 		_, err := env.auth.UnlinkIdentity(env.session(), &publiraplatformv1.PlatformAuthServiceUnlinkIdentityRequest{Provider: provider, Password: password})
 		return err
 	}
@@ -544,7 +545,7 @@ func TestDBPasswordSignInTurnedOffEndsPendingChallenges(t *testing.T) {
 	enroll := env.login(t, env.operator).MfaChallenge
 	secret, _ := env.enroll(t)
 	verify := env.login(t, env.operator).MfaChallenge
-	if enroll.GetKind() != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL || verify.GetKind() != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
+	if enroll.GetKind() != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL || verify.GetKind() != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
 		t.Fatalf("challenges = %v, %v, want one to enroll and one to verify", enroll.GetKind(), verify.GetKind())
 	}
 	env.setPasswordSignIn(t, true)
@@ -587,7 +588,7 @@ func TestDBPasswordSignInTurnedOffKeepsTheLastLink(t *testing.T) {
 	env.link(t, googleIdentity)
 	env.link(t, microsoftIdentity)
 	env.setPasswordSignIn(t, true)
-	unlink := func(provider publiraplatformv1.IdentityProvider) error {
+	unlink := func(provider publiratypesv1.IdentityProvider) error {
 		_, err := env.auth.UnlinkIdentity(env.session(), &publiraplatformv1.PlatformAuthServiceUnlinkIdentityRequest{Provider: provider, Password: testutil.SeededPassword})
 		return err
 	}

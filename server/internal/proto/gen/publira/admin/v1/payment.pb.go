@@ -361,7 +361,7 @@ func (x *PaymentCredentialFieldState) GetPublicValue() string {
 type PaymentCredentialFieldUpdate struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Mode  SecretUpdateMode       `protobuf:"varint,2,opt,name=mode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"mode,omitempty"`
+	Mode  v1.SecretUpdateMode    `protobuf:"varint,2,opt,name=mode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"mode,omitempty"`
 	// The new value; read only when mode is SECRET_UPDATE_MODE_REPLACE.
 	Value         string `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -405,11 +405,11 @@ func (x *PaymentCredentialFieldUpdate) GetName() string {
 	return ""
 }
 
-func (x *PaymentCredentialFieldUpdate) GetMode() SecretUpdateMode {
+func (x *PaymentCredentialFieldUpdate) GetMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.Mode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *PaymentCredentialFieldUpdate) GetValue() string {
@@ -1242,9 +1242,9 @@ type AppStorePaymentSettingsUpdate struct {
 	Enabled bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	// A UUID, and a ten-character key ID in capital letters and digits. Both are
 	// required while enabled; an empty value clears one.
-	IssuerId             string           `protobuf:"bytes,2,opt,name=issuer_id,json=issuerId,proto3" json:"issuer_id,omitempty"`
-	KeyId                string           `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	PrivateKeyUpdateMode SecretUpdateMode `protobuf:"varint,4,opt,name=private_key_update_mode,json=privateKeyUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"private_key_update_mode,omitempty"`
+	IssuerId             string              `protobuf:"bytes,2,opt,name=issuer_id,json=issuerId,proto3" json:"issuer_id,omitempty"`
+	KeyId                string              `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	PrivateKeyUpdateMode v1.SecretUpdateMode `protobuf:"varint,4,opt,name=private_key_update_mode,json=privateKeyUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"private_key_update_mode,omitempty"`
 	// The contents of the .p8 file App Store Connect issued, a PKCS #8 EC
 	// private key in PEM form.
 	PrivateKey    string `protobuf:"bytes,5,opt,name=private_key,json=privateKey,proto3" json:"private_key,omitempty"`
@@ -1303,11 +1303,11 @@ func (x *AppStorePaymentSettingsUpdate) GetKeyId() string {
 	return ""
 }
 
-func (x *AppStorePaymentSettingsUpdate) GetPrivateKeyUpdateMode() SecretUpdateMode {
+func (x *AppStorePaymentSettingsUpdate) GetPrivateKeyUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.PrivateKeyUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *AppStorePaymentSettingsUpdate) GetPrivateKey() string {
@@ -1320,7 +1320,7 @@ func (x *AppStorePaymentSettingsUpdate) GetPrivateKey() string {
 type GooglePlayPaymentSettingsUpdate struct {
 	state                       protoimpl.MessageState `protogen:"open.v1"`
 	Enabled                     bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	ServiceAccountKeyUpdateMode SecretUpdateMode       `protobuf:"varint,2,opt,name=service_account_key_update_mode,json=serviceAccountKeyUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"service_account_key_update_mode,omitempty"`
+	ServiceAccountKeyUpdateMode v1.SecretUpdateMode    `protobuf:"varint,2,opt,name=service_account_key_update_mode,json=serviceAccountKeyUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"service_account_key_update_mode,omitempty"`
 	// The JSON key file of a service account, as the Google Cloud console
 	// downloads it.
 	ServiceAccountKey string `protobuf:"bytes,3,opt,name=service_account_key,json=serviceAccountKey,proto3" json:"service_account_key,omitempty"`
@@ -1365,11 +1365,11 @@ func (x *GooglePlayPaymentSettingsUpdate) GetEnabled() bool {
 	return false
 }
 
-func (x *GooglePlayPaymentSettingsUpdate) GetServiceAccountKeyUpdateMode() SecretUpdateMode {
+func (x *GooglePlayPaymentSettingsUpdate) GetServiceAccountKeyUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.ServiceAccountKeyUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *GooglePlayPaymentSettingsUpdate) GetServiceAccountKey() string {
@@ -1706,7 +1706,7 @@ var File_publira_admin_v1_payment_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_payment_proto_rawDesc = "" +
 	"\n" +
-	"\x1epublira/admin/v1/payment.proto\x12\x10publira.admin.v1\x1a\x1bpublira/admin/v1/coin.proto\x1a\x1cpublira/admin/v1/email.proto\x1a(publira/admin/v1/subscription_plan.proto\x1a\x1cpublira/types/v1/types.proto\"x\n" +
+	"\x1epublira/admin/v1/payment.proto\x12\x10publira.admin.v1\x1a\x1bpublira/admin/v1/coin.proto\x1a(publira/admin/v1/subscription_plan.proto\x1a\x1fpublira/types/v1/settings.proto\x1a\x1cpublira/types/v1/types.proto\"x\n" +
 	"\x16PaymentCredentialField\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06secret\x18\x02 \x01(\bR\x06secret\x12\x16\n" +
@@ -1734,7 +1734,7 @@ const file_publira_admin_v1_payment_proto_rawDesc = "" +
 	"\fpublic_value\x18\x04 \x01(\tR\vpublicValue\"\x80\x01\n" +
 	"\x1cPaymentCredentialFieldUpdate\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x126\n" +
-	"\x04mode\x18\x02 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x04mode\x12\x14\n" +
+	"\x04mode\x18\x02 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x04mode\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\tR\x05value\"\xcc\x01\n" +
 	"\x1dTenantPaymentProviderSettings\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x18\n" +
@@ -1794,12 +1794,12 @@ const file_publira_admin_v1_payment_proto_rawDesc = "" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x1b\n" +
 	"\tissuer_id\x18\x02 \x01(\tR\bissuerId\x12\x15\n" +
 	"\x06key_id\x18\x03 \x01(\tR\x05keyId\x12Y\n" +
-	"\x17private_key_update_mode\x18\x04 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x14privateKeyUpdateMode\x12\x1f\n" +
+	"\x17private_key_update_mode\x18\x04 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x14privateKeyUpdateMode\x12\x1f\n" +
 	"\vprivate_key\x18\x05 \x01(\tR\n" +
 	"privateKey\"\xd5\x01\n" +
 	"\x1fGooglePlayPaymentSettingsUpdate\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12h\n" +
-	"\x1fservice_account_key_update_mode\x18\x02 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x1bserviceAccountKeyUpdateMode\x12.\n" +
+	"\x1fservice_account_key_update_mode\x18\x02 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x1bserviceAccountKeyUpdateMode\x12.\n" +
 	"\x13service_account_key\x18\x03 \x01(\tR\x11serviceAccountKey\"\xd6\x02\n" +
 	"'UpdateTenantStorePaymentSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12P\n" +
@@ -1871,7 +1871,7 @@ var file_publira_admin_v1_payment_proto_goTypes = []any{
 	(*ListTenantStoreProductsRequest)(nil),           // 23: publira.admin.v1.ListTenantStoreProductsRequest
 	(*ListTenantStoreProductsResponse)(nil),          // 24: publira.admin.v1.ListTenantStoreProductsResponse
 	(*v1.TenantContext)(nil),                         // 25: publira.types.v1.TenantContext
-	(SecretUpdateMode)(0),                            // 26: publira.admin.v1.SecretUpdateMode
+	(v1.SecretUpdateMode)(0),                         // 26: publira.types.v1.SecretUpdateMode
 	(v1.AppPurchaseRoute)(0),                         // 27: publira.types.v1.AppPurchaseRoute
 	(*CoinPack)(nil),                                 // 28: publira.admin.v1.CoinPack
 	(*AdminSubscriptionPlan)(nil),                    // 29: publira.admin.v1.AdminSubscriptionPlan
@@ -1880,7 +1880,7 @@ var file_publira_admin_v1_payment_proto_depIdxs = []int32{
 	0,  // 0: publira.admin.v1.PaymentProvider.fields:type_name -> publira.admin.v1.PaymentCredentialField
 	25, // 1: publira.admin.v1.ListPaymentProvidersRequest.tenant:type_name -> publira.types.v1.TenantContext
 	1,  // 2: publira.admin.v1.ListPaymentProvidersResponse.providers:type_name -> publira.admin.v1.PaymentProvider
-	26, // 3: publira.admin.v1.PaymentCredentialFieldUpdate.mode:type_name -> publira.admin.v1.SecretUpdateMode
+	26, // 3: publira.admin.v1.PaymentCredentialFieldUpdate.mode:type_name -> publira.types.v1.SecretUpdateMode
 	4,  // 4: publira.admin.v1.TenantPaymentProviderSettings.fields:type_name -> publira.admin.v1.PaymentCredentialFieldState
 	25, // 5: publira.admin.v1.ListTenantPaymentProvidersRequest.tenant:type_name -> publira.types.v1.TenantContext
 	6,  // 6: publira.admin.v1.ListTenantPaymentProvidersResponse.providers:type_name -> publira.admin.v1.TenantPaymentProviderSettings
@@ -1894,8 +1894,8 @@ var file_publira_admin_v1_payment_proto_depIdxs = []int32{
 	14, // 14: publira.admin.v1.TenantStorePaymentSettings.google_play:type_name -> publira.admin.v1.TenantGooglePlayPaymentSettings
 	25, // 15: publira.admin.v1.GetTenantStorePaymentSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	15, // 16: publira.admin.v1.GetTenantStorePaymentSettingsResponse.settings:type_name -> publira.admin.v1.TenantStorePaymentSettings
-	26, // 17: publira.admin.v1.AppStorePaymentSettingsUpdate.private_key_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
-	26, // 18: publira.admin.v1.GooglePlayPaymentSettingsUpdate.service_account_key_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
+	26, // 17: publira.admin.v1.AppStorePaymentSettingsUpdate.private_key_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	26, // 18: publira.admin.v1.GooglePlayPaymentSettingsUpdate.service_account_key_update_mode:type_name -> publira.types.v1.SecretUpdateMode
 	25, // 19: publira.admin.v1.UpdateTenantStorePaymentSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	27, // 20: publira.admin.v1.UpdateTenantStorePaymentSettingsRequest.app_purchase_route:type_name -> publira.types.v1.AppPurchaseRoute
 	18, // 21: publira.admin.v1.UpdateTenantStorePaymentSettingsRequest.app_store:type_name -> publira.admin.v1.AppStorePaymentSettingsUpdate
@@ -1932,7 +1932,6 @@ func file_publira_admin_v1_payment_proto_init() {
 		return
 	}
 	file_publira_admin_v1_coin_proto_init()
-	file_publira_admin_v1_email_proto_init()
 	file_publira_admin_v1_subscription_plan_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{

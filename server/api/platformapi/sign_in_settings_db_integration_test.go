@@ -11,6 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/platformsignin"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -19,7 +20,7 @@ func TestDBPlatformSignInSettings(t *testing.T) {
 	t.Parallel()
 
 	const (
-		replace = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+		replace = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 		secret  = "GOCSPX-abcdefghijklmnopqrstuvwxyz12"
 	)
 	env := newStepUpEnv(t)

@@ -349,18 +349,18 @@ func (s *platformServer) operatorMfaRequired(ctx context.Context) (bool, error) 
 func (s *platformServer) operatorMfaChallengeKindFor(
 	ctx context.Context,
 	user dbmodels.PlatformUser,
-) (publiraplatformv1.MfaChallengeKind, error) {
+) (publiratypesv1.MfaChallengeKind, error) {
 	owed, _, err := mfaflow.OwedAfterPassword(ctx, s.operatorMfaAccount(operatorMfaActor{User: user}), s.operatorMfaRequired)
 	if err != nil {
-		return publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, err
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, err
 	}
 	switch owed {
 	case mfaflow.OwedVerification:
-		return publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY, nil
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY, nil
 	case mfaflow.OwedEnrollment:
-		return publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL, nil
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL, nil
 	default:
-		return publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil
+		return publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil
 	}
 }
 
@@ -369,10 +369,10 @@ func (s *platformServer) operatorMfaChallengeKindFor(
 func (s *platformServer) operatorMfaChallengeFor(
 	ctx context.Context,
 	user dbmodels.PlatformUser,
-	kind publiraplatformv1.MfaChallengeKind,
+	kind publiratypesv1.MfaChallengeKind,
 ) (*publiraplatformv1.PlatformAuthServiceMfaChallenge, error) {
 	audience := auth.AudiencePlatformMFAVerify
-	if kind == publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if kind == publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		audience = auth.AudiencePlatformMFAEnroll
 	}
 	if s.tokens == nil {

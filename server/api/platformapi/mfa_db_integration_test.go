@@ -23,6 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
@@ -194,7 +195,7 @@ func TestDBOperatorLoginStopsAtAVerifyChallengeOnceTheFactorIsEnrolled(t *testin
 	if login.AccessToken != nil {
 		t.Fatal("Login issued an access token before the second factor was settled")
 	}
-	if login.MfaChallenge.GetKind() != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
+	if login.MfaChallenge.GetKind() != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
 		t.Fatalf("mfa challenge = %v, want a VERIFY challenge", login.MfaChallenge)
 	}
 
@@ -597,7 +598,7 @@ func TestDBOperatorLoginAsksForAnEnrollmentOnceTheCommandLineResetsARequiredFact
 	if login.AccessToken != nil {
 		t.Fatal("Login issued an access token to an operator that owes an enrollment")
 	}
-	if login.MfaChallenge.GetKind() != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if login.MfaChallenge.GetKind() != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		t.Fatalf("mfa challenge = %v, want an ENROLL challenge", login.MfaChallenge)
 	}
 }
@@ -657,7 +658,7 @@ func TestDBOperatorLoginForcesEnrollmentWhenTheFactorIsRequired(t *testing.T) {
 	if login.AccessToken != nil {
 		t.Fatal("Login issued an access token to an operator that owes an enrollment")
 	}
-	if login.MfaChallenge.GetKind() != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if login.MfaChallenge.GetKind() != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		t.Fatalf("mfa challenge = %v, want an ENROLL challenge", login.MfaChallenge)
 	}
 

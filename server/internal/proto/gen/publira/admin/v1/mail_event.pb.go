@@ -204,7 +204,7 @@ func (x *GetTenantMailEventSettingsResponse) GetSettings() *v1.MailEventSettings
 type MailEventCredentialFieldUpdate struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Mode  SecretUpdateMode       `protobuf:"varint,2,opt,name=mode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"mode,omitempty"`
+	Mode  v1.SecretUpdateMode    `protobuf:"varint,2,opt,name=mode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"mode,omitempty"`
 	// The new value; read only when mode is SECRET_UPDATE_MODE_REPLACE.
 	Value         string `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -248,11 +248,11 @@ func (x *MailEventCredentialFieldUpdate) GetName() string {
 	return ""
 }
 
-func (x *MailEventCredentialFieldUpdate) GetMode() SecretUpdateMode {
+func (x *MailEventCredentialFieldUpdate) GetMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.Mode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *MailEventCredentialFieldUpdate) GetValue() string {
@@ -391,7 +391,7 @@ var File_publira_admin_v1_mail_event_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_mail_event_proto_rawDesc = "" +
 	"\n" +
-	"!publira/admin/v1/mail_event.proto\x12\x10publira.admin.v1\x1a\x1cpublira/admin/v1/email.proto\x1a!publira/types/v1/mail_event.proto\x1a\x1cpublira/types/v1/types.proto\"X\n" +
+	"!publira/admin/v1/mail_event.proto\x12\x10publira.admin.v1\x1a!publira/types/v1/mail_event.proto\x1a\x1fpublira/types/v1/settings.proto\x1a\x1cpublira/types/v1/types.proto\"X\n" +
 	"\x1dListMailEventProvidersRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"c\n" +
 	"\x1eListMailEventProvidersResponse\x12A\n" +
@@ -402,7 +402,7 @@ const file_publira_admin_v1_mail_event_proto_rawDesc = "" +
 	"\bsettings\x18\x01 \x01(\v2#.publira.types.v1.MailEventSettingsR\bsettings\"\x82\x01\n" +
 	"\x1eMailEventCredentialFieldUpdate\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x126\n" +
-	"\x04mode\x18\x02 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x04mode\x12\x14\n" +
+	"\x04mode\x18\x02 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x04mode\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\tR\x05value\"\x8c\x02\n" +
 	"$UpdateTenantMailEventSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1a\n" +
@@ -441,14 +441,14 @@ var file_publira_admin_v1_mail_event_proto_goTypes = []any{
 	(*v1.TenantContext)(nil),                      // 7: publira.types.v1.TenantContext
 	(*v1.MailEventProvider)(nil),                  // 8: publira.types.v1.MailEventProvider
 	(*v1.MailEventSettings)(nil),                  // 9: publira.types.v1.MailEventSettings
-	(SecretUpdateMode)(0),                         // 10: publira.admin.v1.SecretUpdateMode
+	(v1.SecretUpdateMode)(0),                      // 10: publira.types.v1.SecretUpdateMode
 }
 var file_publira_admin_v1_mail_event_proto_depIdxs = []int32{
 	7,  // 0: publira.admin.v1.ListMailEventProvidersRequest.tenant:type_name -> publira.types.v1.TenantContext
 	8,  // 1: publira.admin.v1.ListMailEventProvidersResponse.providers:type_name -> publira.types.v1.MailEventProvider
 	7,  // 2: publira.admin.v1.GetTenantMailEventSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	9,  // 3: publira.admin.v1.GetTenantMailEventSettingsResponse.settings:type_name -> publira.types.v1.MailEventSettings
-	10, // 4: publira.admin.v1.MailEventCredentialFieldUpdate.mode:type_name -> publira.admin.v1.SecretUpdateMode
+	10, // 4: publira.admin.v1.MailEventCredentialFieldUpdate.mode:type_name -> publira.types.v1.SecretUpdateMode
 	7,  // 5: publira.admin.v1.UpdateTenantMailEventSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	4,  // 6: publira.admin.v1.UpdateTenantMailEventSettingsRequest.fields:type_name -> publira.admin.v1.MailEventCredentialFieldUpdate
 	9,  // 7: publira.admin.v1.UpdateTenantMailEventSettingsResponse.settings:type_name -> publira.types.v1.MailEventSettings
@@ -470,7 +470,6 @@ func file_publira_admin_v1_mail_event_proto_init() {
 	if File_publira_admin_v1_mail_event_proto != nil {
 		return
 	}
-	file_publira_admin_v1_email_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

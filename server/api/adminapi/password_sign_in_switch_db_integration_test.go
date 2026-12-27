@@ -10,6 +10,7 @@ import (
 	"github.com/publira/publira/server/internal/consolesignin"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/testutil"
@@ -202,7 +203,7 @@ func TestDBConsolePasswordSignInTurnedOffEndsPendingChallenges(t *testing.T) {
 	enroll := mfaLogin(t, env.adminDBEnv, env.tenant).MfaChallenge
 	secret, _ := enrollMfa(t, env.adminDBEnv, env.tenant)
 	verify := mfaLogin(t, env.adminDBEnv, env.tenant).MfaChallenge
-	if enroll.GetKind() != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL || verify.GetKind() != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
+	if enroll.GetKind() != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL || verify.GetKind() != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
 		t.Fatalf("challenges = %v, %v, want one to enroll and one to verify", enroll.GetKind(), verify.GetKind())
 	}
 	env.mustSetPasswordSignIn(t, true)

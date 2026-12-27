@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package publira.types.v1;
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/types/v1;publiratypesv1";
+
+// What a request does with a secret that is stored encrypted and that no read
+// answers with in full. SECRET_UPDATE_MODE_UNSPECIFIED is taken as
+// SECRET_UPDATE_MODE_UNCHANGED.
+enum SecretUpdateMode {
+  SECRET_UPDATE_MODE_UNSPECIFIED = 0;
+  SECRET_UPDATE_MODE_UNCHANGED = 1;
+  SECRET_UPDATE_MODE_REPLACE = 2;
+  SECRET_UPDATE_MODE_CLEAR = 3;
+}
+
+// Who a test of the email settings is sent to.
+enum TestEmailRecipientType {
+  TEST_EMAIL_RECIPIENT_TYPE_UNSPECIFIED = 0;
+  // The account that asks for the test.
+  TEST_EMAIL_RECIPIENT_TYPE_SELF = 1;
+  // The address the request names.
+  TEST_EMAIL_RECIPIENT_TYPE_CUSTOM = 2;
+}

@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/inboundprovider/ses"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -50,7 +51,7 @@ const inboundWebhookToken = "webhook-token-0123456789abcdefghij"
 func replaceInboundField(name, value string) *publiraadminv1.InboundEmailCredentialFieldUpdate {
 	return &publiraadminv1.InboundEmailCredentialFieldUpdate{
 		Name:  name,
-		Mode:  publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		Mode:  publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		Value: value,
 	}
 }

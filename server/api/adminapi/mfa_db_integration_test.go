@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	"github.com/publira/publira/server/internal/platformtenants"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantmembers"
@@ -209,7 +210,7 @@ func TestAdminLoginStopsAtAVerifyChallengeOnceTheFactorIsEnrolled(t *testing.T) 
 	if login.MfaChallenge == nil {
 		t.Fatal("Login returned no mfa challenge")
 	}
-	if login.MfaChallenge.Kind != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
+	if login.MfaChallenge.Kind != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
 		t.Fatalf("challenge kind = %v, want VERIFY", login.MfaChallenge.Kind)
 	}
 
@@ -841,7 +842,7 @@ func TestAdminLoginForcesEnrollmentWhenTheFactorIsRequired(t *testing.T) {
 	if login.AccessToken != nil {
 		t.Fatal("Login issued an access token to an account that owes an enrollment")
 	}
-	if login.MfaChallenge == nil || login.MfaChallenge.Kind != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if login.MfaChallenge == nil || login.MfaChallenge.Kind != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		t.Fatalf("mfa challenge = %v, want an ENROLL challenge", login.MfaChallenge)
 	}
 
@@ -1163,7 +1164,7 @@ func TestAdminLoginAsksForAnEnrollmentOnceAnOperatorResetsARequiredFactor(t *tes
 	if login.AccessToken != nil {
 		t.Fatal("Login issued an access token to an account that owes an enrollment")
 	}
-	if login.MfaChallenge == nil || login.MfaChallenge.Kind != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if login.MfaChallenge == nil || login.MfaChallenge.Kind != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		t.Fatalf("mfa challenge = %v, want an ENROLL challenge", login.MfaChallenge)
 	}
 }
