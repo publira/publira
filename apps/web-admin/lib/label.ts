@@ -114,8 +114,8 @@ const invalidArgumentMessage = async (
   const t = await getMessagesFor(locale);
 
   return mentionsImageRejection(cause)
-    ? t("admin.labels.image_invalid")
-    : t("errors.rpc.invalid-argument");
+    ? t("admin.labels.errors.image_invalid")
+    : t("errors.rpc.invalid_argument");
 };
 
 const mapErrorToMessage = async (
@@ -739,7 +739,7 @@ export const uploadLabelEyeCatchAspectImage = async (
         error,
         t("admin.labels.save_failed"),
         locale,
-        t("admin.eye_catch.aspect.eye_catch_required")
+        t("admin.eye_catch.aspect.errors.eye_catch_required")
       ),
       ok: false,
     };
@@ -758,17 +758,17 @@ const labelDeletionRefusals = (
   reference: LabelDeletionReference;
 }[] => [
   {
-    message: t("admin.labels.delete.refused.has_series"),
+    message: t("admin.labels.delete.errors.has_series"),
     reason: RPC_ERROR_REASON.labelHasSeries,
     reference: "series",
   },
   {
-    message: t("admin.labels.delete.refused.in_subscription_plan"),
+    message: t("admin.labels.delete.errors.in_subscription_plan"),
     reason: RPC_ERROR_REASON.labelInSubscriptionPlan,
     reference: "subscription_plans",
   },
   {
-    message: t("admin.labels.delete.refused.in_promotion_code"),
+    message: t("admin.labels.delete.errors.in_promotion_code"),
     reason: RPC_ERROR_REASON.labelInPromotionCode,
     reference: "promotion_codes",
   },
@@ -820,8 +820,8 @@ export const deleteLabel = async (
       message: rpcErrorMessage(error, t("admin.labels.delete.failed"), {
         locale,
         overrides: {
-          "not-found": t("admin.labels.delete.not_found"),
-          precondition: t("admin.labels.delete.refused.referenced"),
+          "not-found": t("admin.labels.delete.errors.not_found"),
+          precondition: t("admin.labels.delete.errors.referenced"),
         },
       }),
       ok: false,

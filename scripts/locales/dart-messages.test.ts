@@ -30,7 +30,7 @@ describe("dartIdentifier", () => {
   });
 
   it("keeps a shared namespace in the identifier", () => {
-    assert.equal(dartIdentifier("errors.rpc.not-found"), "errorsRpcNotFound");
+    assert.equal(dartIdentifier("errors.rpc.not_found"), "errorsRpcNotFound");
   });
 
   it("refuses a key that would shadow the class's own members or a reserved word", () => {

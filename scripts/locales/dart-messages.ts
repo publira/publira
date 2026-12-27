@@ -158,7 +158,7 @@ const camelCase = (segments: string[]): string =>
 
 /**
  * The member a key compiles into: `mobile.series.episode_count` is
- * `seriesEpisodeCount`, and `errors.rpc.not-found` keeps its namespace as
+ * `seriesEpisodeCount`, and `errors.rpc.not_found` keeps its namespace as
  * `errorsRpcNotFound`.
  */
 export const dartIdentifier = (key: string): string => {

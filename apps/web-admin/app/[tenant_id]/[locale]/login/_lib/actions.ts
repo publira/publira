@@ -88,7 +88,7 @@ export const loginAction = async (
       console.error("[web-admin] mfa challenge seal failed", error);
 
       return {
-        message: t("admin.auth.errors.login_processing_failed"),
+        message: t("admin.auth.login_processing_failed"),
         ok: false,
       };
     }
@@ -104,7 +104,7 @@ export const loginAction = async (
     console.error("[web-admin] login cookie seal failed", error);
 
     return {
-      message: t("admin.auth.errors.login_processing_failed"),
+      message: t("admin.auth.login_processing_failed"),
       ok: false,
     };
   }

@@ -126,22 +126,22 @@ const saveOverrides = async (
 
   const invalidArgument = (): string => {
     if (mentionsImageRejection(cause)) {
-      return t("admin.genres.image_invalid");
+      return t("admin.genres.errors.image_invalid");
     }
 
     // A form opened before a language was switched off saves into a language
     // the site no longer offers.
     if (rpcErrorHasFieldViolation(cause, "locale")) {
-      return t("admin.genres.locale_not_offered");
+      return t("admin.genres.errors.locale_not_offered");
     }
 
-    return t("admin.genres.name_invalid", {
+    return t("admin.genres.errors.name_invalid", {
       count: CATALOG_NAME_MAX_LENGTH,
     });
   };
 
   return {
-    conflict: t("admin.genres.name_taken"),
+    conflict: t("admin.genres.errors.name_taken"),
     "invalid-argument": invalidArgument(),
     precondition: mentionsStorageNotConfigured(cause)
       ? t("admin.errors.storage_not_configured")
@@ -555,7 +555,7 @@ export const reorderGenres = async (
         t("admin.genres.reorder_failed"),
         locale,
         {
-          precondition: t("admin.genres.reorder_conflict"),
+          precondition: t("admin.genres.errors.reorder_conflict"),
         }
       ),
       ok: false,
@@ -603,7 +603,7 @@ export const deleteGenre = async (
         t("admin.genres.delete_failed"),
         locale,
         {
-          precondition: t("admin.genres.delete_in_use"),
+          precondition: t("admin.genres.errors.delete_in_use"),
         }
       ),
       ok: false,
@@ -672,7 +672,7 @@ export const uploadGenreEyeCatchAspectImage = async (
         {
           precondition: mentionsStorageNotConfigured(error)
             ? t("admin.errors.storage_not_configured")
-            : t("admin.eye_catch.aspect.eye_catch_required"),
+            : t("admin.eye_catch.aspect.errors.eye_catch_required"),
         }
       ),
       ok: false,

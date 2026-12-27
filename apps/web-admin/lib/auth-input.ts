@@ -75,7 +75,7 @@ export const authTokenFormSchema = async (locale: Locale) => {
     .string()
     .trim()
     .refine((value) => AUTH_TOKEN_PATTERN.test(value), {
-      error: t("admin.auth.fields.invalid_token"),
+      error: t("admin.auth.fields.validation.invalid_token"),
     });
 };
 
@@ -84,23 +84,23 @@ export const inviteTokenFormSchema = async (locale: Locale) => {
 
   return z
     .string({
-      error: t("admin.auth.accept_invite.invalid_token"),
+      error: t("admin.auth.accept_invite.validation.invalid_token"),
     })
     .trim()
     .refine((value) => AUTH_TOKEN_PATTERN.test(value), {
-      error: t("admin.auth.accept_invite.invalid_token"),
+      error: t("admin.auth.accept_invite.validation.invalid_token"),
     });
 };
 
 export const emailFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("admin.auth.fields.email_required");
+  const required = t("admin.auth.fields.validation.email_required");
 
   return z
     .string({ error: required })
     .trim()
     .min(1, required)
-    .pipe(z.email(t("admin.auth.fields.email_invalid")));
+    .pipe(z.email(t("admin.auth.fields.validation.email_invalid")));
 };
 
 /**
@@ -140,13 +140,13 @@ export const passkeyNameFormSchema = async (locale: Locale) => {
     .string({ error: t("admin.settings.mfa.passkey_rename_failed") })
     .trim()
     .refine((value) => [...value].length <= PASSKEY_NAME_MAX_LENGTH, {
-      error: t("admin.settings.mfa.passkey_name_too_long"),
+      error: t("admin.settings.mfa.validation.passkey_name_too_long"),
     });
 };
 
 export const passwordFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("admin.auth.fields.password_required");
+  const required = t("admin.auth.fields.validation.password_required");
 
   return z.string({ error: required }).min(1, required).max(1024);
 };
@@ -160,17 +160,17 @@ export const passwordFormSchema = async (locale: Locale) => {
  */
 export const newPasswordFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("admin.auth.fields.password_required");
+  const required = t("admin.auth.fields.validation.password_required");
 
   return z
     .string({ error: required })
     .min(1, required)
     .refine((value) => !isPasswordTooShort(value), {
-      error: t("admin.auth.fields.password_too_short", {
+      error: t("admin.auth.fields.validation.password_too_short", {
         count: PASSWORD_MIN_LENGTH,
       }),
     })
     .refine((value) => !isPasswordTooLong(value), {
-      error: t("admin.auth.fields.password_too_long"),
+      error: t("admin.auth.fields.validation.password_too_long"),
     });
 };

@@ -77,7 +77,7 @@ export const closeRoyaltyStatementAction = async (
   if (preview.totals.payout !== payout) {
     refresh();
 
-    return { message: t("admin.royalties.payout_changed"), ok: false };
+    return { message: t("admin.royalties.errors.payout_changed"), ok: false };
   }
 
   const result = await withAdminSessionReauth(() =>

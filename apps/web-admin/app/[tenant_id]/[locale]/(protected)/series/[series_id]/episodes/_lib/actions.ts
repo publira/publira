@@ -572,7 +572,7 @@ export const bulkEditEpisodeCreditsAction = async (
     return {
       message:
         resolved.reason === "changed"
-          ? t("admin.series.episodes.credits.episodes_changed")
+          ? t("admin.series.episodes.credits.errors.episodes_changed")
           : t("admin.series.episodes.credits.validation.selection_required"),
       ok: false,
     };
@@ -582,9 +582,12 @@ export const bulkEditEpisodeCreditsAction = async (
 
   if (selected.length > MAX_BULK_EPISODE_CREDIT_EPISODES) {
     return {
-      message: t("admin.series.episodes.credits.selection_too_many", {
-        count: MAX_BULK_EPISODE_CREDIT_EPISODES,
-      }),
+      message: t(
+        "admin.series.episodes.credits.validation.selection_too_many",
+        {
+          count: MAX_BULK_EPISODE_CREDIT_EPISODES,
+        }
+      ),
       ok: false,
     };
   }
@@ -716,7 +719,9 @@ export const createSeriesFreeWindowsAction = async (
 
     if (covered.reason === "changed") {
       return {
-        message: t("admin.series.episodes.free_windows.episodes_changed"),
+        message: t(
+          "admin.series.episodes.free_windows.errors.episodes_changed"
+        ),
         ok: false,
       };
     }
@@ -725,7 +730,7 @@ export const createSeriesFreeWindowsAction = async (
       message:
         parsed.data.target === "selected"
           ? t("admin.series.episodes.free_windows.validation.selection_empty")
-          : t("admin.series.episodes.free_windows.no_episodes"),
+          : t("admin.series.episodes.free_windows.errors.no_episodes"),
       ok: false,
     };
   }
@@ -850,7 +855,7 @@ export const createSeriesCampaignPricesAction = async (
     return {
       message:
         resolved.reason === "changed"
-          ? t("admin.series.episodes.campaign_prices.episodes_changed")
+          ? t("admin.series.episodes.campaign_prices.errors.episodes_changed")
           : t(
               "admin.series.episodes.campaign_prices.validation.selection_empty"
             ),

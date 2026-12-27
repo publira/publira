@@ -138,7 +138,7 @@ export const beginPasskeyRegistrationAction = async (
         started,
         confirmation.data,
         t("storefront.settings.passkey_add_failed"),
-        { precondition: t("storefront.settings.passkey_limit") }
+        { precondition: t("storefront.settings.errors.passkey_limit") }
       ),
       ok: false,
     };
@@ -302,9 +302,11 @@ export const finishPasskeyRegistrationAction = async (
         {
           locale,
           overrides: {
-            conflict: t("storefront.settings.passkey_already_registered"),
+            conflict: t(
+              "storefront.settings.errors.passkey_already_registered"
+            ),
             "invalid-argument": t("storefront.settings.passkey_add_failed"),
-            precondition: t("storefront.settings.passkey_limit"),
+            precondition: t("storefront.settings.errors.passkey_limit"),
           },
         }
       ),
@@ -325,7 +327,7 @@ const namePasskeyFormSchema = async (locale: Locale) => {
     name: z
       .string()
       .trim()
-      .max(64, t("storefront.settings.passkey_name_too_long")),
+      .max(64, t("storefront.settings.validation.passkey_name_too_long")),
     passkeyId: publicIdSchema,
   });
 };
@@ -385,7 +387,7 @@ export const namePasskeyAction = async (
         {
           locale,
           overrides: {
-            "not-found": t("storefront.settings.passkey_not_found"),
+            "not-found": t("storefront.settings.errors.passkey_not_found"),
           },
         }
       ),
@@ -464,8 +466,8 @@ const removePasskey = async (
         confirmation.data,
         t("storefront.settings.passkey_remove_failed"),
         {
-          "not-found": t("storefront.settings.passkey_not_found"),
-          precondition: t("storefront.settings.passkey_last"),
+          "not-found": t("storefront.settings.errors.passkey_not_found"),
+          precondition: t("storefront.settings.errors.passkey_last"),
         }
       ),
       ok: false,

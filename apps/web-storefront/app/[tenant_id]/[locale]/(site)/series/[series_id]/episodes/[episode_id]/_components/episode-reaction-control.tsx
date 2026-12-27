@@ -65,7 +65,7 @@ export const EpisodeReactionControl = async ({
     return (
       <p className="max-w-sm text-center text-sm text-muted-foreground">
         <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-          <Message message="storefront.episode.reaction.reader_is_staff" />
+          <Message message="storefront.episode.reaction.errors.reader_is_staff" />
         </Suspense>
       </p>
     );

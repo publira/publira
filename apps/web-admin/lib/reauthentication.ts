@@ -159,7 +159,7 @@ export const withReauthentication = async <T>(
     ]);
 
     return {
-      message: t("admin.reauthentication.required"),
+      message: t("admin.reauthentication.errors.required"),
       ok: false,
       reauthentication: {
         ...(await readReauthenticationFactors(tenantId, sessionToken)),
@@ -232,7 +232,7 @@ export const reauthenticateAdmin = async (
   try {
     return (await earnStepUp(tenantId, input, sessionToken))
       ? { ok: true }
-      : { message: t("admin.reauthentication.errors.failed"), ok: false };
+      : { message: t("admin.reauthentication.failed"), ok: false };
   } catch (error) {
     // A refused code or passkey is `unauthenticated`, as a session that is
     // gone is, so the reason is read before anything signs the operator out.
@@ -256,11 +256,9 @@ export const reauthenticateAdmin = async (
     }
 
     return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.reauthentication.errors.failed"),
-        { locale }
-      ),
+      message: rpcErrorMessage(error, t("admin.reauthentication.failed"), {
+        locale,
+      }),
       ok: false,
     };
   }

@@ -48,7 +48,9 @@ const creatorCommonSchema = async (locale: Locale) => {
   return z.object({
     clearIconImage: flagOneFormSchema,
     iconImage: imageFile.optional(),
-    iconImageCrop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
+    iconImageCrop: optionalCropRectFormSchema(
+      t("admin.image_crop.validation.invalid")
+    ),
     name: requiredTrimmedString(
       t("admin.creators.validation.name_required"),
       CREATOR_NAME_MAX_LENGTH,
@@ -225,14 +227,14 @@ export const deleteCreatorAction = async (
     id,
     nameConfirmation,
     idMismatchMessage: t("admin.creators.validation.id_missing"),
-    nameMismatchMessage: t("admin.creators.delete.name_mismatch"),
+    nameMismatchMessage: t("admin.creators.delete.validation.name_mismatch"),
     read: async () => {
       const result = await getCreator({ publicId, tenantId }, locale);
 
       if (!result.ok) {
         return {
           message: result.notFound
-            ? t("admin.creators.delete.not_found")
+            ? t("admin.creators.delete.errors.not_found")
             : result.message,
           ok: false,
         };

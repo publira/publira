@@ -358,7 +358,7 @@ describe("theme-settings", () => {
     await expect(
       getTenantThemeSettings("TENANT001", "ja")
     ).resolves.toMatchObject({
-      message: t("errors.rpc.invalid-argument"),
+      message: t("errors.rpc.invalid_argument"),
       ok: false,
     });
   });
@@ -472,17 +472,17 @@ describe("theme-settings", () => {
       "missing palette",
       settingsFieldViolation("theme"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.theme.validation.palette_required"),
+        t("admin.settings.theme.errors.palette_required"),
     ],
     [
       "legacy color field violation",
       settingsFieldViolation("theme.background_color"),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
     ],
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
     ],
   ] as const)(
     "localizes a refused light theme save for %s",
@@ -703,7 +703,7 @@ describe("theme-settings", () => {
       "missing palette",
       settingsFieldViolation("dark_theme"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.theme.validation.palette_required"),
+        t("admin.settings.theme.errors.palette_required"),
     ],
   ] as const)(
     "localizes a refused dark palette save for %s",

@@ -638,7 +638,7 @@ const LinkedAccountsSection = async () => {
       </ul>
       {keepsLast ? (
         <p className="mt-2 text-xs text-muted-foreground">
-          {t("storefront.settings.linked_account_last")}
+          {t("storefront.settings.errors.linked_account_last")}
         </p>
       ) : null}
     </section>
@@ -983,7 +983,7 @@ const PasskeysSection = async () => {
       )}
       {keepsLast ? (
         <p className="mt-2 text-xs text-muted-foreground">
-          {t("storefront.settings.passkey_last")}
+          {t("storefront.settings.errors.passkey_last")}
         </p>
       ) : null}
       <div className="mt-4">

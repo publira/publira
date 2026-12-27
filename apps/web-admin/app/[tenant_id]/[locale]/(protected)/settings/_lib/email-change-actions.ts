@@ -19,8 +19,8 @@ import { refusedForm } from "#lib/refused-form";
 const emailChangeSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
-  const emailRequired = t("admin.auth.fields.email_required");
-  const passwordRequired = t("admin.auth.fields.password_required");
+  const emailRequired = t("admin.auth.fields.validation.email_required");
+  const passwordRequired = t("admin.auth.fields.validation.password_required");
   const email = z.string({ error: emailRequired }).trim().min(1, emailRequired);
 
   return z.object({

@@ -162,7 +162,9 @@ export const setReaderBirthDateAction = async (
   ]);
 
   const schema = readerSchema.extend({
-    birthDate: optionalPlainDate(t("admin.readers.birth_date_invalid")),
+    birthDate: optionalPlainDate(
+      t("admin.readers.validation.birth_date_invalid")
+    ),
   });
 
   const parsed = schema.safeParse(

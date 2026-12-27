@@ -41,20 +41,22 @@ const contactFormSchema = async (locale: Locale) => {
     body: z
       .string()
       .trim()
-      .min(1, { error: t("storefront.contact.body_required") })
+      .min(1, { error: t("storefront.contact.validation.body_required") })
       .refine((value) => codePoints(value) <= MAX_BODY_LENGTH, {
-        error: t("storefront.contact.body_too_long", { max: MAX_BODY_LENGTH }),
+        error: t("storefront.contact.validation.body_too_long", {
+          max: MAX_BODY_LENGTH,
+        }),
       }),
     locale: localeFormSchema,
     replyToEmail: email.refine(
       (value) => new TextEncoder().encode(value).length <= MAX_REPLY_TO_BYTES,
-      { error: t("storefront.contact.email_too_long") }
+      { error: t("storefront.contact.validation.email_too_long") }
     ),
     subject: z
       .string()
       .trim()
       .refine((value) => codePoints(value) <= MAX_SUBJECT_LENGTH, {
-        error: t("storefront.contact.subject_too_long", {
+        error: t("storefront.contact.validation.subject_too_long", {
           max: MAX_SUBJECT_LENGTH,
         }),
       }),

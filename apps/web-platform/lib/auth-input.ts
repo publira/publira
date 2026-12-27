@@ -77,24 +77,24 @@ export const authTokenFormSchema = async (locale: Locale) => {
     .string()
     .trim()
     .refine((value) => AUTH_TOKEN_PATTERN.test(value), {
-      error: t("platform.auth.fields.invalid_token"),
+      error: t("platform.auth.fields.validation.invalid_token"),
     });
 };
 
 export const emailFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("platform.auth.fields.email_required");
+  const required = t("platform.auth.fields.validation.email_required");
 
   return z
     .string({ error: required })
     .trim()
     .min(1, required)
-    .pipe(z.email(t("platform.auth.fields.email_invalid")));
+    .pipe(z.email(t("platform.auth.fields.validation.email_invalid")));
 };
 
 export const passwordFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("platform.auth.fields.password_required");
+  const required = t("platform.auth.fields.validation.password_required");
 
   return z.string({ error: required }).min(1, required).max(1024);
 };
@@ -108,18 +108,18 @@ export const passwordFormSchema = async (locale: Locale) => {
  */
 export const newPasswordFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("platform.auth.fields.password_required");
+  const required = t("platform.auth.fields.validation.password_required");
 
   return z
     .string({ error: required })
     .min(1, required)
     .refine((value) => !isPasswordTooShort(value), {
-      error: t("platform.auth.fields.password_too_short", {
+      error: t("platform.auth.fields.validation.password_too_short", {
         count: PASSWORD_MIN_LENGTH,
       }),
     })
     .refine((value) => !isPasswordTooLong(value), {
-      error: t("platform.auth.fields.password_too_long"),
+      error: t("platform.auth.fields.validation.password_too_long"),
     });
 };
 

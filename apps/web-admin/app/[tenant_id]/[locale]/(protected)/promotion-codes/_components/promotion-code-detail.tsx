@@ -83,7 +83,7 @@ export const PromotionCodeDetail = async ({
     return (
       <p className="text-sm text-muted-foreground">
         <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-          <Message message="admin.promotion_codes.not_found" />
+          <Message message="admin.promotion_codes.errors.not_found" />
         </Suspense>
       </p>
     );

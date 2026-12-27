@@ -182,7 +182,7 @@ const saveFailureMessage = async (
       RPC_FIELD_VIOLATION_REASON.credentialRequired
     )
   ) {
-    return t("platform.settings.mail_events.validation.credentials_required");
+    return t("platform.settings.mail_events.errors.credentials_required");
   }
 
   if (
@@ -192,14 +192,18 @@ const saveFailureMessage = async (
       RPC_FIELD_VIOLATION_REASON.credentialTooShort
     )
   ) {
-    return t("platform.settings.mail_events.validation.credentials_too_short");
+    return t("platform.settings.mail_events.errors.credentials_too_short");
   }
 
   return platformSettingsFailureMessage(
     cause,
     locale,
     t("platform.settings.mail_events.save_failed"),
-    { preconditionMessage: t("platform.settings.mail_events.save_conflict") }
+    {
+      preconditionMessage: t(
+        "platform.settings.mail_events.errors.save_conflict"
+      ),
+    }
   );
 };
 

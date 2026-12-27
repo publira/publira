@@ -543,7 +543,7 @@ export const refundPurchase = async (
       message: rpcErrorMessage(error, t("admin.purchases.refund_failed"), {
         locale,
         overrides: {
-          precondition: t("admin.purchases.refund_refused"),
+          precondition: t("admin.purchases.errors.refund_refused"),
         },
       }),
       ok: false,
@@ -603,7 +603,7 @@ export const refundPurchaseInPart = async (
 
     if (rpcErrorCode(error) === Code.Unimplemented) {
       return {
-        message: t("admin.purchases.refund_in_part_unavailable"),
+        message: t("admin.purchases.errors.refund_in_part_unavailable"),
         ok: false,
       };
     }
@@ -612,7 +612,7 @@ export const refundPurchaseInPart = async (
     // when the provider reports a refund made in its dashboard meanwhile.
     if (rpcErrorHasFieldViolation(error, "amount")) {
       return {
-        message: t("admin.purchases.validation.amount_over_left"),
+        message: t("admin.purchases.errors.amount_over_left"),
         ok: false,
       };
     }
@@ -623,7 +623,7 @@ export const refundPurchaseInPart = async (
       message: rpcErrorMessage(error, t("admin.purchases.refund_failed"), {
         locale,
         overrides: {
-          precondition: t("admin.purchases.refund_refused"),
+          precondition: t("admin.purchases.errors.refund_refused"),
         },
       }),
       ok: false,

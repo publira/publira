@@ -57,7 +57,7 @@ const resolveEndUserTarget = async (
   const t = await getMessagesFor(locale);
 
   const schema = z.object({
-    userId: requiredRecordId(t("platform.common.required")),
+    userId: requiredRecordId(t("platform.common.validation.required")),
   });
 
   const parsed = schema.safeParse(

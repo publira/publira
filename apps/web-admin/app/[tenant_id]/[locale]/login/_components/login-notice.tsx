@@ -25,21 +25,27 @@ export const LoginNoticeMessage = ({
     case "not_linked": {
       return passwordSignInDisabled ? (
         <Message
-          message="admin.auth.providers.not_linked_password_off"
+          message="admin.auth.providers.errors.not_linked_password_off"
           values={values}
         />
       ) : (
-        <Message message="admin.auth.providers.not_linked" values={values} />
+        <Message
+          message="admin.auth.providers.errors.not_linked"
+          values={values}
+        />
       );
     }
 
     case "rate_limited": {
-      return <Message message="errors.rpc.rate-limited" />;
+      return <Message message="errors.rpc.rate_limited" />;
     }
 
     case "unavailable": {
       return (
-        <Message message="admin.auth.providers.unavailable" values={values} />
+        <Message
+          message="admin.auth.providers.errors.unavailable"
+          values={values}
+        />
       );
     }
 

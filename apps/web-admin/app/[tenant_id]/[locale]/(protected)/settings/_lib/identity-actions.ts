@@ -134,7 +134,7 @@ export const linkIdentityAction = async (
   if (!password.success) {
     return {
       fieldErrors: {
-        password: t("admin.reauthentication.errors.password_required"),
+        password: t("admin.reauthentication.validation.password_required"),
       },
       message: t("errors.validation"),
       ok: false,

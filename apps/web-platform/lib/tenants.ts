@@ -479,7 +479,7 @@ export const suspendPlatformTenant = async (
     return {
       message: rpcErrorMessage(error, t("platform.tenants.suspend_failed"), {
         locale: resolvedLocale,
-        overrides: { "not-found": t("platform.tenants.not_found") },
+        overrides: { "not-found": t("platform.tenants.errors.not_found") },
       }),
       ok: false,
     };
@@ -519,8 +519,8 @@ export const resumePlatformTenant = async (
       message: rpcErrorMessage(error, t("platform.tenants.resume_failed"), {
         locale: resolvedLocale,
         overrides: {
-          "not-found": t("platform.tenants.not_found"),
-          precondition: t("platform.tenants.resume_deleting"),
+          "not-found": t("platform.tenants.errors.not_found"),
+          precondition: t("platform.tenants.errors.resume_deleting"),
         },
       }),
       ok: false,
@@ -567,7 +567,7 @@ export const deletePlatformTenant = async (
 
     if (rpcErrorHasFieldViolation(error, "name")) {
       return {
-        message: t("platform.tenants.delete_name_mismatch"),
+        message: t("platform.tenants.errors.delete_name_mismatch"),
         ok: false,
       };
     }
@@ -576,8 +576,8 @@ export const deletePlatformTenant = async (
       message: rpcErrorMessage(error, t("platform.tenants.delete_failed"), {
         locale: resolvedLocale,
         overrides: {
-          "not-found": t("platform.tenants.not_found"),
-          precondition: t("platform.tenants.delete_not_suspended"),
+          "not-found": t("platform.tenants.errors.not_found"),
+          precondition: t("platform.tenants.errors.delete_not_suspended"),
         },
       }),
       ok: false,
@@ -598,20 +598,20 @@ const duplicateDomainMessage = async (
   const t = await getMessagesFor(locale);
 
   if (rpcErrorHasFieldViolation(cause, "admin_domain")) {
-    return t("platform.tenants.admin_domain_taken");
+    return t("platform.tenants.errors.admin_domain_taken");
   }
 
   if (rpcErrorHasFieldViolation(cause, "image_domain")) {
-    return t("platform.tenants.image_domain_taken");
+    return t("platform.tenants.errors.image_domain_taken");
   }
 
   if (rpcErrorHasFieldViolation(cause, "domain")) {
-    return t("platform.tenants.domain_taken");
+    return t("platform.tenants.errors.domain_taken");
   }
 
   return kind === "create"
-    ? t("platform.tenants.duplicate_create")
-    : t("platform.tenants.duplicate_update");
+    ? t("platform.tenants.errors.duplicate_create")
+    : t("platform.tenants.errors.duplicate_update");
 };
 
 export const createPlatformTenant = async (
@@ -811,7 +811,7 @@ export const createPlatformTenantAdminInvitation = async (
 
   if (!tenantId.trim() || !email.trim()) {
     return {
-      message: t("platform.common.required"),
+      message: t("platform.common.validation.required"),
       ok: false,
     };
   }
@@ -845,7 +845,9 @@ export const createPlatformTenantAdminInvitation = async (
           locale: resolvedLocale,
           overrides: {
             // Email is the only free-form field on this call.
-            "invalid-argument": t("platform.tenants.invite_email_invalid"),
+            "invalid-argument": t(
+              "platform.tenants.errors.invite_email_invalid"
+            ),
           },
         }
       ),
@@ -874,7 +876,7 @@ export const resendPlatformTenantAdminInvitation = async (
 
   if (!tenantId.trim() || !invitationId.trim()) {
     return {
-      message: t("platform.common.required"),
+      message: t("platform.common.validation.required"),
       ok: false,
     };
   }
@@ -905,8 +907,10 @@ export const resendPlatformTenantAdminInvitation = async (
         {
           locale: resolvedLocale,
           overrides: {
-            "not-found": t("platform.tenants.invite_not_found"),
-            precondition: t("platform.tenants.resend_invite_precondition"),
+            "not-found": t("platform.tenants.errors.invite_not_found"),
+            precondition: t(
+              "platform.tenants.errors.resend_invite_precondition"
+            ),
           },
         }
       ),
@@ -935,7 +939,7 @@ export const cancelPlatformTenantAdminInvitation = async (
 
   if (!tenantId.trim() || !invitationId.trim()) {
     return {
-      message: t("platform.common.required"),
+      message: t("platform.common.validation.required"),
       ok: false,
     };
   }
@@ -966,8 +970,10 @@ export const cancelPlatformTenantAdminInvitation = async (
         {
           locale: resolvedLocale,
           overrides: {
-            "not-found": t("platform.tenants.invite_not_found"),
-            precondition: t("platform.tenants.cancel_invite_precondition"),
+            "not-found": t("platform.tenants.errors.invite_not_found"),
+            precondition: t(
+              "platform.tenants.errors.cancel_invite_precondition"
+            ),
           },
         }
       ),
@@ -1012,7 +1018,7 @@ export const updatePlatformTenant = async (
 
     if (!name) {
       return {
-        message: t("platform.tenants.name_required"),
+        message: t("platform.tenants.validation.name_required"),
         ok: false,
       };
     }
@@ -1023,7 +1029,7 @@ export const updatePlatformTenant = async (
 
     if (!domain) {
       return {
-        message: t("platform.tenants.domain_required"),
+        message: t("platform.tenants.validation.domain_required"),
         ok: false,
       };
     }
@@ -1058,7 +1064,7 @@ export const updatePlatformTenant = async (
         locale: resolvedLocale,
         overrides: {
           conflict,
-          "not-found": t("platform.tenants.not_found"),
+          "not-found": t("platform.tenants.errors.not_found"),
         },
       }),
       ok: false,
@@ -1076,11 +1082,11 @@ const addMemberPreconditionMessage = (
   t: PlatformMessageAccessor
 ): string | undefined => {
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.accountSuspended)) {
-    return t("platform.tenants.member_account_suspended");
+    return t("platform.tenants.errors.member_account_suspended");
   }
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.accountUnconfirmed)) {
-    return t("platform.tenants.member_account_unconfirmed");
+    return t("platform.tenants.errors.member_account_unconfirmed");
   }
 
   return undefined;
@@ -1096,7 +1102,7 @@ export const addPlatformTenantMember = async (
 
   if (!tenantId || !email || !role) {
     return {
-      message: t("platform.common.required"),
+      message: t("platform.common.validation.required"),
       ok: false,
     };
   }
@@ -1130,8 +1136,8 @@ export const addPlatformTenantMember = async (
       message: rpcErrorMessage(error, t("platform.tenants.add_member_failed"), {
         locale: resolvedLocale,
         overrides: {
-          conflict: t("platform.tenants.member_already_added"),
-          "not-found": t("platform.tenants.user_not_found"),
+          conflict: t("platform.tenants.errors.member_already_added"),
+          "not-found": t("platform.tenants.errors.user_not_found"),
           precondition: addMemberPreconditionMessage(error, t),
         },
       }),
@@ -1161,7 +1167,7 @@ export const updatePlatformTenantMemberRole = async (
 
   if (!tenantId.trim() || !userId.trim() || !role.trim()) {
     return {
-      message: t("platform.common.required"),
+      message: t("platform.common.validation.required"),
       ok: false,
     };
   }
@@ -1189,7 +1195,7 @@ export const updatePlatformTenantMemberRole = async (
         {
           locale: resolvedLocale,
           overrides: {
-            "not-found": t("platform.tenants.member_not_found"),
+            "not-found": t("platform.tenants.errors.member_not_found"),
           },
         }
       ),
@@ -1218,7 +1224,7 @@ export const removePlatformTenantMember = async (
 
   if (!tenantId.trim() || !userId.trim()) {
     return {
-      message: t("platform.common.required"),
+      message: t("platform.common.validation.required"),
       ok: false,
     };
   }
@@ -1244,7 +1250,7 @@ export const removePlatformTenantMember = async (
         {
           locale: resolvedLocale,
           overrides: {
-            "not-found": t("platform.tenants.member_not_found"),
+            "not-found": t("platform.tenants.errors.member_not_found"),
           },
         }
       ),

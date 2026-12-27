@@ -69,10 +69,13 @@ export const reauthenticateAction = async (
   if (!proof) {
     // A field the form does not show is not posted.
     if (!formData.has("password")) {
-      return { message: t("admin.auth.mfa.code_required"), ok: false };
+      return {
+        message: t("admin.auth.mfa.validation.code_required"),
+        ok: false,
+      };
     }
 
-    const required = t("admin.reauthentication.errors.password_required");
+    const required = t("admin.reauthentication.validation.password_required");
 
     return {
       fieldErrors: { password: required },

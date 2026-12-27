@@ -114,7 +114,7 @@ const mapCreateErrorToMessage = async (
     rpcErrorHasFieldViolation(cause, "starts_at") ||
     rpcErrorHasFieldViolation(cause, "ends_at")
   ) {
-    return t("admin.series.episodes.period.invalid");
+    return t("admin.series.episodes.period.validation.invalid");
   }
 
   if (rpcErrorHasFieldViolation(cause, "price")) {
@@ -122,18 +122,18 @@ const mapCreateErrorToMessage = async (
   }
 
   if (rpcErrorHasFieldViolation(cause, "currency")) {
-    return t("admin.price.currency_changed");
+    return t("admin.price.errors.currency_changed");
   }
 
   if (rpcErrorHasFieldViolation(cause, "episode_ids")) {
-    return t("admin.series.episodes.campaign_prices.episodes_changed");
+    return t("admin.series.episodes.campaign_prices.errors.episodes_changed");
   }
 
   return rpcErrorMessage(cause, messages.fallback, {
     locale,
     overrides: {
-      "not-found": t("admin.series.episodes.series_not_found"),
-      precondition: t("admin.series.episodes.campaign_prices.overlap"),
+      "not-found": t("admin.series.episodes.errors.series_not_found"),
+      precondition: t("admin.series.episodes.campaign_prices.errors.overlap"),
     },
   });
 };
@@ -280,7 +280,7 @@ export const createEpisodeCampaignPrice = async (
         {
           fallback: t("admin.series.episodes.campaign_prices.create_failed"),
           priceNotCheaper: t(
-            "admin.series.episodes.campaign_prices.validation.price_not_cheaper"
+            "admin.series.episodes.campaign_prices.errors.price_not_cheaper"
           ),
         },
         locale
@@ -347,7 +347,7 @@ export const createSeriesCampaignPrices = async (
         {
           fallback: t("admin.series.episodes.campaign_prices.bulk_failed"),
           priceNotCheaper: t(
-            "admin.series.episodes.campaign_prices.validation.bulk_price_not_cheaper"
+            "admin.series.episodes.campaign_prices.errors.bulk_price_not_cheaper"
           ),
         },
         locale

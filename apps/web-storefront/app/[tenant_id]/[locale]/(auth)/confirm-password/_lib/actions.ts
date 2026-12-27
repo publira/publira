@@ -40,7 +40,7 @@ const confirmPasswordFormSchema = async (locale: Locale) => {
       token,
     })
     .refine((value) => value.newPassword === value.confirmPassword, {
-      error: t("storefront.auth.errors.password_mismatch"),
+      error: t("storefront.auth.validation.password_mismatch"),
       path: ["confirmPassword"],
     });
 };
@@ -105,7 +105,7 @@ export const confirmPasswordAction = async (
         passwordRefusalMessage(
           t,
           confirmed.passwordRefusal,
-          t("storefront.auth.errors.reset_confirm_failed")
+          t("storefront.auth.reset_confirm_failed")
         )
       ),
       ok: false,

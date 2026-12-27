@@ -130,12 +130,12 @@ export const missingProofMessage = (
 ): ProofRefusal => {
   // A field the form does not show is not posted.
   if (formData.has("password")) {
-    const message = t("platform.reauthentication.errors.password_required");
+    const message = t("platform.reauthentication.validation.password_required");
 
     return { fieldErrors: { password: message }, message };
   }
 
-  const message = t("platform.auth.mfa.code_required");
+  const message = t("platform.auth.mfa.validation.code_required");
 
   return { fieldErrors: { code: message }, message };
 };

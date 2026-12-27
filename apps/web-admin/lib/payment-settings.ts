@@ -79,7 +79,7 @@ const paymentSaveRefusals = (t: AdminMessageAccessor) =>
   [
     secretEncryptionUnavailableCopy(t),
     {
-      message: t("admin.settings.payment.currency_locked"),
+      message: t("admin.settings.payment.errors.currency_locked"),
       reason: RPC_ERROR_REASON.tenantCurrencyLocked,
     },
     {
@@ -93,11 +93,11 @@ const paymentSaveRefusals = (t: AdminMessageAccessor) =>
     {
       field: "fields",
       fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
-      message: t("admin.settings.payment.validation.credentials_required"),
+      message: t("admin.settings.payment.errors.credentials_required"),
     },
     {
       field: "fields",
-      message: t("admin.settings.payment.validation.credentials_invalid"),
+      message: t("admin.settings.payment.errors.credentials_invalid"),
     },
   ] satisfies readonly SettingsRefusalCopy[];
 
@@ -106,7 +106,7 @@ const paymentRemoveRefusals = (t: AdminMessageAccessor) =>
     {
       disposition: "not-found",
       field: "provider",
-      message: t("admin.settings.payment.validation.provider_not_held"),
+      message: t("admin.settings.payment.errors.provider_not_held"),
     },
   ] satisfies readonly SettingsRefusalCopy[];
 

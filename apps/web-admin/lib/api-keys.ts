@@ -160,7 +160,7 @@ const createInvalidArgument = (
     return t("admin.settings.api_keys.validation.scopes_required");
   }
 
-  return t("admin.settings.api_keys.validation.invalid");
+  return t("admin.settings.api_keys.errors.invalid");
 };
 
 /**
@@ -209,7 +209,7 @@ export const revokeApiKey = (
     locale,
     failed: (t) => t("admin.settings.api_keys.revoke_failed"),
     overrides: (_, t) => ({
-      "not-found": t("admin.settings.api_keys.already_gone"),
+      "not-found": t("admin.settings.api_keys.errors.already_gone"),
     }),
     request: (options) =>
       apiClient.apiKeys.revokeApiKey(

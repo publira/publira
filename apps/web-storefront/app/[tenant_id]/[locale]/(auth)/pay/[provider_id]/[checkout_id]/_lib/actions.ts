@@ -57,7 +57,7 @@ export const completeBrowserCheckoutAction = async (
   );
 
   if (!parsed.success) {
-    return { message: t("storefront.pay.errors.complete_failed"), ok: false };
+    return { message: t("storefront.pay.complete_failed"), ok: false };
   }
 
   const { checkoutId, locale, paymentId, provider, tenantId } = parsed.data;
@@ -78,17 +78,13 @@ export const completeBrowserCheckoutAction = async (
     // A payment that is not the checkout's, or a second one of a checkout
     // already paid, is refused before anything captures it.
     return {
-      message: rpcErrorMessage(
-        error,
-        t("storefront.pay.errors.complete_failed"),
-        {
-          locale,
-          overrides: {
-            "invalid-argument": t("storefront.pay.errors.payment_refused"),
-            "not-found": t("storefront.pay.errors.payment_refused"),
-          },
-        }
-      ),
+      message: rpcErrorMessage(error, t("storefront.pay.complete_failed"), {
+        locale,
+        overrides: {
+          "invalid-argument": t("storefront.pay.errors.payment_refused"),
+          "not-found": t("storefront.pay.errors.payment_refused"),
+        },
+      }),
       ok: false,
     };
   }

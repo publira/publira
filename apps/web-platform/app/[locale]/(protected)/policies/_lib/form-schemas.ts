@@ -65,18 +65,24 @@ export const MIN_CONTENT_EVENT_DAYS = 30;
 type Translate = Awaited<ReturnType<typeof getMessagesFor>>;
 
 const limitSchema = (t: Translate, setting: string) =>
-  boundedIntFormSchema(t("platform.policy.limit_invalid", { setting }), {
-    max: MAX_LIMIT,
-    maxMessage: t("platform.policy.limit_too_large", { setting }),
-    min: 1,
-  });
+  boundedIntFormSchema(
+    t("platform.policy.validation.limit_invalid", { setting }),
+    {
+      max: MAX_LIMIT,
+      maxMessage: t("platform.policy.validation.limit_too_large", { setting }),
+      min: 1,
+    }
+  );
 
 const anonymousReadSchema = (t: Translate, setting: string, min: number) =>
   boundedIntFormSchema(
-    t("platform.policy.rate_limits.anonymous_read_invalid", { min, setting }),
+    t("platform.policy.rate_limits.validation.anonymous_read_invalid", {
+      min,
+      setting,
+    }),
     {
       max: MAX_LIMIT,
-      maxMessage: t("platform.policy.limit_too_large", { setting }),
+      maxMessage: t("platform.policy.validation.limit_too_large", { setting }),
       min,
     }
   );
@@ -126,7 +132,7 @@ export const securitySettingsFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   const listUrlInvalid = t(
-    "platform.policy.security.disposable_email_domains_url_invalid"
+    "platform.policy.security.validation.disposable_email_domains_url_invalid"
   );
 
   return z.object({
@@ -144,7 +150,9 @@ export const securitySettingsFormSchema = async (locale: Locale) => {
       (value) => value === "on",
       z.boolean()
     ),
-    revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+    revision: revisionFormSchema(
+      t("platform.policy.validation.revision_invalid")
+    ),
     tenantCoinsAllowed: z.preprocess((value) => value === "on", z.boolean()),
   });
 };
@@ -558,7 +566,9 @@ export const rateLimitsFormSchema = async (locale: Locale) => {
       pushDevicePerMinute: limitSchema(t, pushDevice),
       readingProgressPerDay: limitSchema(t, readingProgress),
       readingProgressPerMinute: limitSchema(t, readingProgress),
-      revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+      revision: revisionFormSchema(
+        t("platform.policy.validation.revision_invalid")
+      ),
       seriesRemainderCheckoutPerDay: limitSchema(t, seriesRemainderCheckout),
       seriesRemainderCheckoutPerMinute: limitSchema(t, seriesRemainderCheckout),
       storePurchaseConfirmationPerDay: limitSchema(t, storePurchase),
@@ -572,190 +582,196 @@ export const rateLimitsFormSchema = async (locale: Locale) => {
       refineWindowPairs([
         {
           day: "passwordVerificationPerDay",
-          message: t("platform.policy.day_below_minute", { setting: password }),
+          message: t("platform.policy.validation.day_below_minute", {
+            setting: password,
+          }),
           short: "passwordVerificationPerMinute",
         },
         {
           day: "mailPerAddressPerDay",
-          message: t("platform.policy.day_below_hour", { setting: perAddress }),
+          message: t("platform.policy.validation.day_below_hour", {
+            setting: perAddress,
+          }),
           short: "mailPerAddressPerHour",
         },
         {
           day: "mailPerSourcePerDay",
-          message: t("platform.policy.day_below_hour", { setting: perSource }),
+          message: t("platform.policy.validation.day_below_hour", {
+            setting: perSource,
+          }),
           short: "mailPerSourcePerHour",
         },
         {
           day: "storePurchaseConfirmationPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: storePurchase,
           }),
           short: "storePurchaseConfirmationPerMinute",
         },
         {
           day: "waitFreeTicketUsePerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: waitFreeTicketUse,
           }),
           short: "waitFreeTicketUsePerMinute",
         },
         {
           day: "loginAttemptsPerAccountPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: loginPerAccount,
           }),
           short: "loginAttemptsPerAccountPerMinute",
         },
         {
           day: "loginAttemptsPerSourcePerDay",
-          message: t("platform.policy.day_below_hour", {
+          message: t("platform.policy.validation.day_below_hour", {
             setting: loginPerSource,
           }),
           short: "loginAttemptsPerSourcePerHour",
         },
         {
           day: "legalPageAgreementPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: legalPageAgreement,
           }),
           short: "legalPageAgreementPerMinute",
         },
         {
           day: "identityLinkPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: identityLink,
           }),
           short: "identityLinkPerMinute",
         },
         {
           day: "iconChangePerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: iconChange,
           }),
           short: "iconChangePerMinute",
         },
         {
           day: "passkeyPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: passkey,
           }),
           short: "passkeyPerMinute",
         },
         {
           day: "pushDevicePerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: pushDevice,
           }),
           short: "pushDevicePerMinute",
         },
         {
           day: "followPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: follow,
           }),
           short: "followPerMinute",
         },
         {
           day: "profileUpdatePerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: profileUpdate,
           }),
           short: "profileUpdatePerMinute",
         },
         {
           day: "markAsReadPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: markAsRead,
           }),
           short: "markAsReadPerMinute",
         },
         {
           day: "readingProgressPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: readingProgress,
           }),
           short: "readingProgressPerMinute",
         },
         {
           day: "commentWithdrawalPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: commentWithdrawal,
           }),
           short: "commentWithdrawalPerMinute",
         },
         {
           day: "seriesRemainderCheckoutPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: seriesRemainderCheckout,
           }),
           short: "seriesRemainderCheckoutPerMinute",
         },
         {
           day: "subscriptionCheckoutPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: subscriptionCheckout,
           }),
           short: "subscriptionCheckoutPerMinute",
         },
         {
           day: "coinPaymentPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: coinPayment,
           }),
           short: "coinPaymentPerMinute",
         },
         {
           day: "purchaseCheckoutPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: purchaseCheckout,
           }),
           short: "purchaseCheckoutPerMinute",
         },
         {
           day: "promotionCodeAttemptPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: promotionCodeAttempt,
           }),
           short: "promotionCodeAttemptPerMinute",
         },
         {
           day: "dataExportPerDay",
-          message: t("platform.policy.day_below_hour", {
+          message: t("platform.policy.validation.day_below_hour", {
             setting: dataExport,
           }),
           short: "dataExportPerHour",
         },
         {
           day: "contentViewPerClientPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: contentViewPerClient,
           }),
           short: "contentViewPerClientPerMinute",
         },
         {
           day: "paymentWebhookPerClientPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: paymentWebhookPerClient,
           }),
           short: "paymentWebhookPerClientPerMinute",
         },
         {
           day: "inboundEmailRepliesPerMessagePerDay",
-          message: t("platform.policy.day_below_hour", {
+          message: t("platform.policy.validation.day_below_hour", {
             setting: inboundEmailRepliesPerMessage,
           }),
           short: "inboundEmailRepliesPerMessagePerHour",
         },
         {
           day: "inboundEmailRepliesPerTenantPerDay",
-          message: t("platform.policy.day_below_hour", {
+          message: t("platform.policy.validation.day_below_hour", {
             setting: inboundEmailRepliesPerTenant,
           }),
           short: "inboundEmailRepliesPerTenantPerHour",
         },
         {
           day: "apiKeyRequestPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: apiKeyRequest,
           }),
           short: "apiKeyRequestPerMinute",
@@ -837,14 +853,16 @@ export const communityLimitsFormSchema = async (locale: Locale) => {
       contactPerClientPerDay: limitSchema(t, perClient),
       contactPerClientPerHour: limitSchema(t, perClient),
       duplicateCommentWindowMinutes: boundedIntFormSchema(
-        t("platform.policy.community.duplicate_window_invalid"),
+        t("platform.policy.community.validation.duplicate_window_invalid"),
         { max: MAX_DUPLICATE_COMMENT_WINDOW_MINUTES, min: 1 }
       ),
       episodeRatingPerDay: limitSchema(t, episodeRating),
       episodeRatingPerMinute: limitSchema(t, episodeRating),
       notificationSettingsPerDay: limitSchema(t, notificationSettings),
       notificationSettingsPerMinute: limitSchema(t, notificationSettings),
-      revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+      revision: revisionFormSchema(
+        t("platform.policy.validation.revision_invalid")
+      ),
       viewerPreferencesPerDay: limitSchema(t, viewerPreferences),
       viewerPreferencesPerMinute: limitSchema(t, viewerPreferences),
     })
@@ -852,45 +870,49 @@ export const communityLimitsFormSchema = async (locale: Locale) => {
       refineWindowPairs([
         {
           day: "commentPostPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: commentPost,
           }),
           short: "commentPostPerMinute",
         },
         {
           day: "commentReportPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: commentReport,
           }),
           short: "commentReportPerMinute",
         },
         {
           day: "episodeRatingPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: episodeRating,
           }),
           short: "episodeRatingPerMinute",
         },
         {
           day: "contactPerAccountPerDay",
-          message: t("platform.policy.day_below_hour", { setting: perAccount }),
+          message: t("platform.policy.validation.day_below_hour", {
+            setting: perAccount,
+          }),
           short: "contactPerAccountPerHour",
         },
         {
           day: "contactPerClientPerDay",
-          message: t("platform.policy.day_below_hour", { setting: perClient }),
+          message: t("platform.policy.validation.day_below_hour", {
+            setting: perClient,
+          }),
           short: "contactPerClientPerHour",
         },
         {
           day: "viewerPreferencesPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: viewerPreferences,
           }),
           short: "viewerPreferencesPerMinute",
         },
         {
           day: "notificationSettingsPerDay",
-          message: t("platform.policy.day_below_minute", {
+          message: t("platform.policy.validation.day_below_minute", {
             setting: notificationSettings,
           }),
           short: "notificationSettingsPerMinute",
@@ -918,13 +940,13 @@ export const retentionDefaultsFormSchema = async (locale: Locale) => {
 
   const days = (setting: string) =>
     boundedIntFormSchema(
-      t("platform.policy.retention.days_invalid", { setting }),
+      t("platform.policy.retention.validation.days_invalid", { setting }),
       { max: MAX_RETENTION_DAYS, min: 1 }
     );
 
   return z.object({
     contentEventDays: boundedIntFormSchema(
-      t("platform.policy.retention.content_event_days_invalid", {
+      t("platform.policy.retention.validation.content_event_days_invalid", {
         setting: t("platform.policy.retention.content_event_label"),
       }),
       { max: MAX_RETENTION_DAYS, min: MIN_CONTENT_EVENT_DAYS }
@@ -932,7 +954,9 @@ export const retentionDefaultsFormSchema = async (locale: Locale) => {
     dailyRankingSnapshotDays: days(
       t("platform.policy.retention.daily_ranking_label")
     ),
-    revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+    revision: revisionFormSchema(
+      t("platform.policy.validation.revision_invalid")
+    ),
     weeklyRankingSnapshotDays: days(
       t("platform.policy.retention.weekly_ranking_label")
     ),

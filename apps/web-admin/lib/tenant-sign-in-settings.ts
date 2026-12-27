@@ -229,7 +229,7 @@ const refusedFieldErrors = (
 
   if (rpcErrorHasFieldViolation(cause, "apple.private_key")) {
     fieldErrors.privateKey = t(
-      "admin.settings.sign_in.validation.private_key_invalid"
+      "admin.settings.sign_in.errors.private_key_invalid"
     );
   }
 
@@ -275,7 +275,7 @@ export const updateTenantSignInSettings = (
       if (rpcErrorHasReason(error, RPC_ERROR_REASON.signInClientRequired)) {
         return {
           message: t(
-            "admin.settings.console_sign_in.password.last_site_client"
+            "admin.settings.console_sign_in.password.errors.last_site_client"
           ),
         };
       }

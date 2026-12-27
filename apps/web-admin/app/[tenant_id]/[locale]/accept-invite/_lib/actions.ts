@@ -40,7 +40,7 @@ const acceptInviteFormSchema = async (locale: Locale) => {
       if (!(value.name && value.password)) {
         ctx.addIssue({
           code: "custom",
-          message: t("admin.auth.errors.name_and_password_required"),
+          message: t("admin.auth.validation.name_and_password_required"),
         });
 
         return;
@@ -64,7 +64,7 @@ const acceptInviteFormSchema = async (locale: Locale) => {
       if (value.password !== value.confirmPassword) {
         ctx.addIssue({
           code: "custom",
-          message: t("admin.auth.accept_invite.password_mismatch"),
+          message: t("admin.auth.accept_invite.validation.password_mismatch"),
         });
       }
     });

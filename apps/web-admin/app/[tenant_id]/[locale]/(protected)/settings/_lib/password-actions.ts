@@ -27,11 +27,11 @@ const passwordChangeSchema = async (locale: Locale) => {
   return z
     .object({ confirmPassword, currentPassword, newPassword })
     .refine((value) => value.newPassword === value.confirmPassword, {
-      error: t("admin.auth.confirm_password.password_mismatch"),
+      error: t("admin.auth.confirm_password.validation.password_mismatch"),
       path: ["confirmPassword"],
     })
     .refine((value) => value.newPassword !== value.currentPassword, {
-      error: t("admin.settings.password_change.password_unchanged"),
+      error: t("admin.settings.password_change.validation.password_unchanged"),
       path: ["newPassword"],
     });
 };

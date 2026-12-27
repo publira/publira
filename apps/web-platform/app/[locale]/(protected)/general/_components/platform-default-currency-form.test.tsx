@@ -12,7 +12,7 @@ const messages = {
   "platform.settings.default_currency_empty": "No matching currencies.",
   "platform.settings.default_currency_help": "Search by name or code.",
   "platform.settings.default_currency_label": "Default currency",
-  "platform.settings.default_currency_locked":
+  "platform.settings.errors.default_currency_locked":
     "A tenant that sells in this currency has a purchase.",
   "platform.settings.default_currency_reload": "Reload first, then change it.",
   "platform.settings.default_currency_save": "Save default currency",

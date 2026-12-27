@@ -114,14 +114,14 @@ describe("changePlatformPasswordAction", () => {
 
   it("refuses what the API would before calling it, on the field at fault", async () => {
     const t = await getMessagesFor("en");
-    const required = t("platform.auth.fields.password_required");
+    const required = t("platform.auth.fields.validation.password_required");
 
     const cases = [
       [{ current_password: "" }, { currentPassword: required }],
       [
         { confirm_password: "short", new_password: "short" },
         {
-          newPassword: t("platform.auth.fields.password_too_short", {
+          newPassword: t("platform.auth.fields.validation.password_too_short", {
             count: PASSWORD_MIN_LENGTH,
           }),
         },
@@ -130,7 +130,7 @@ describe("changePlatformPasswordAction", () => {
         { confirm_password: "something-else" },
         {
           confirmPassword: t(
-            "platform.auth.confirm_password.password_mismatch"
+            "platform.auth.confirm_password.validation.password_mismatch"
           ),
         },
       ],
@@ -139,7 +139,11 @@ describe("changePlatformPasswordAction", () => {
           confirm_password: "current-password",
           new_password: "current-password",
         },
-        { newPassword: t("platform.settings.password_change_unchanged") },
+        {
+          newPassword: t(
+            "platform.settings.validation.password_change_unchanged"
+          ),
+        },
       ],
     ] as const;
 

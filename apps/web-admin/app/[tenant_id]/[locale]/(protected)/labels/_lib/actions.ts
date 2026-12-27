@@ -225,7 +225,7 @@ export const updateLabelEyeCatchAction = async (
   } = parsed.data;
 
   if (!(eyeCatchImage || clearEyeCatchImage)) {
-    return toFailure(t("admin.labels.eye_catch_choice_required"));
+    return toFailure(t("admin.labels.validation.eye_catch_choice_required"));
   }
 
   const upload = clearEyeCatchImage ? undefined : eyeCatchImage;
@@ -315,14 +315,14 @@ export const deleteLabelAction = async (
     id,
     nameConfirmation,
     idMismatchMessage: t("admin.labels.validation.id_missing"),
-    nameMismatchMessage: t("admin.labels.delete.name_mismatch"),
+    nameMismatchMessage: t("admin.labels.delete.validation.name_mismatch"),
     read: async () => {
       const result = await getLabelForTenant({ publicId, tenantId }, locale);
 
       if (!result.ok) {
         return {
           message: result.notFound
-            ? t("admin.labels.delete.not_found")
+            ? t("admin.labels.delete.errors.not_found")
             : result.message,
           ok: false,
         };

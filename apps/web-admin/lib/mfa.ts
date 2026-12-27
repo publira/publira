@@ -179,11 +179,11 @@ const mfaFailureCopy = (
 ): { fallback: string; precondition: string } =>
   requires === "disabled"
     ? {
-        fallback: t("admin.auth.mfa.errors.enroll_failed"),
+        fallback: t("admin.auth.mfa.enroll_failed"),
         precondition: t("admin.auth.mfa.errors.already_enabled"),
       }
     : {
-        fallback: t("admin.auth.mfa.errors.verify_failed"),
+        fallback: t("admin.auth.mfa.verify_failed"),
         precondition: t("admin.auth.mfa.errors.not_enabled"),
       };
 
@@ -249,7 +249,7 @@ const challengeMfaFailure = async (
   if (isChallengeOver(cause)) {
     return {
       challengeExpired: true,
-      message: t("admin.auth.mfa.expired"),
+      message: t("admin.auth.mfa.errors.expired"),
     };
   }
 
@@ -299,7 +299,10 @@ const challengePasskeyFailure = async (
   }
 
   if (isChallengeOver(cause)) {
-    return { challengeExpired: true, message: t("admin.auth.mfa.expired") };
+    return {
+      challengeExpired: true,
+      message: t("admin.auth.mfa.errors.expired"),
+    };
   }
 
   rethrowUnclassifiedRpcError(cause);
@@ -308,13 +311,13 @@ const challengePasskeyFailure = async (
     challengeExpired: false,
     message:
       ceremony === "verification"
-        ? rpcErrorMessage(cause, t("admin.auth.mfa.errors.passkey_failed"), {
+        ? rpcErrorMessage(cause, t("admin.auth.mfa.passkey_failed"), {
             locale,
             overrides: {
               precondition: t("admin.auth.mfa.errors.passkey_not_registered"),
             },
           })
-        : rpcErrorMessage(cause, t("admin.auth.mfa.errors.enroll_failed"), {
+        : rpcErrorMessage(cause, t("admin.auth.mfa.enroll_failed"), {
             locale,
             overrides: {
               conflict: t("admin.auth.mfa.errors.passkey_already_registered"),
@@ -375,10 +378,10 @@ const sessionPasskeyConfirmationFailureMessage = async (
   rethrowUnauthenticatedRpcError(cause);
   rethrowUnclassifiedRpcError(cause);
 
-  return rpcErrorMessage(cause, t("admin.auth.mfa.errors.passkey_failed"), {
+  return rpcErrorMessage(cause, t("admin.auth.mfa.passkey_failed"), {
     locale,
     overrides: {
-      precondition: t("admin.settings.mfa.regenerate_passkey_missing"),
+      precondition: t("admin.settings.mfa.errors.regenerate_passkey_missing"),
     },
   });
 };
@@ -523,7 +526,7 @@ export const verifyAdminMfa = async (
     if (!session) {
       return {
         challengeExpired: false,
-        message: t("admin.auth.mfa.errors.verify_failed"),
+        message: t("admin.auth.mfa.verify_failed"),
         ok: false,
       };
     }
@@ -575,7 +578,7 @@ export const startAdminMfaEnrollment = async (
     if (!(secret && otpauthUri)) {
       return {
         challengeExpired: false,
-        message: t("admin.auth.mfa.errors.enroll_failed"),
+        message: t("admin.auth.mfa.enroll_failed"),
         ok: false,
       };
     }
@@ -662,7 +665,10 @@ export const disableAdminMfa = async (
     if (rpcErrorHasReason(error, RPC_ERROR_REASON.mfaLastRequiredFactor)) {
       const t = await getMessagesFor(locale);
 
-      return { message: t("admin.settings.mfa.disable_required"), ok: false };
+      return {
+        message: t("admin.settings.mfa.errors.disable_required"),
+        ok: false,
+      };
     }
 
     return {
@@ -771,7 +777,7 @@ export const finishAdminPasskeyVerification = async (
     if (!session) {
       return {
         challengeExpired: false,
-        message: t("admin.auth.mfa.errors.passkey_failed"),
+        message: t("admin.auth.mfa.passkey_failed"),
         ok: false,
       };
     }
@@ -928,8 +934,10 @@ export const renameAdminPasskey = async (
         locale,
         t("admin.settings.mfa.passkey_rename_failed"),
         {
-          "invalid-argument": t("admin.settings.mfa.passkey_name_too_long"),
-          "not-found": t("admin.settings.mfa.passkey_not_found"),
+          "invalid-argument": t(
+            "admin.settings.mfa.validation.passkey_name_too_long"
+          ),
+          "not-found": t("admin.settings.mfa.validation.passkey_not_found"),
         }
       ),
       ok: false,
@@ -973,8 +981,8 @@ export const deleteAdminPasskey = async (
         locale,
         t("admin.settings.mfa.passkey_remove_failed"),
         {
-          "not-found": t("admin.settings.mfa.passkey_not_found"),
-          precondition: t("admin.settings.mfa.passkey_last_factor"),
+          "not-found": t("admin.settings.mfa.validation.passkey_not_found"),
+          precondition: t("admin.settings.mfa.errors.passkey_last_factor"),
         }
       ),
       ok: false,

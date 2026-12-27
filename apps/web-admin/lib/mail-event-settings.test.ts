@@ -128,7 +128,7 @@ describe("mail-event-settings", () => {
     await expect(
       getTenantMailEventSettings("TENANT001", "ja")
     ).resolves.toMatchObject({
-      message: t("errors.rpc.invalid-argument"),
+      message: t("errors.rpc.invalid_argument"),
       ok: false,
     });
   });
@@ -317,19 +317,19 @@ describe("mail-event-settings", () => {
       "missing credentials",
       settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.mail_events.validation.credentials_required"),
+        t("admin.settings.mail_events.errors.credentials_required"),
     ],
     [
       "short credentials",
       settingsFieldViolation("fields", "CREDENTIAL_TOO_SHORT"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.mail_events.validation.credentials_too_short"),
+        t("admin.settings.mail_events.errors.credentials_too_short"),
     ],
     [
       "invalid credentials",
       settingsFieldViolation("fields"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.mail_events.validation.credentials_invalid"),
+        t("admin.settings.mail_events.errors.credentials_invalid"),
     ],
     [
       "invalid provider",
@@ -341,7 +341,7 @@ describe("mail-event-settings", () => {
       "a revision another save moved past",
       settingsErrorInfo("TENANT_SETTINGS_CHANGED"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.mail_events.save_conflict"),
+        t("admin.settings.mail_events.errors.save_conflict"),
     ],
     [
       "unavailable encryption",
@@ -352,7 +352,7 @@ describe("mail-event-settings", () => {
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
     ],
     [
       "unstructured precondition",

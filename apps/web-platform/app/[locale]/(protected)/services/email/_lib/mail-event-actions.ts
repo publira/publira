@@ -38,7 +38,9 @@ export const updatePlatformMailEventSettingsAction = async (
       provider: requiredTrimmedString(
         t("platform.settings.mail_events.validation.provider_invalid")
       ),
-      revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+      revision: revisionFormSchema(
+        t("platform.policy.validation.revision_invalid")
+      ),
     })
     .safeParse(
       toFormDataInput(formData, {

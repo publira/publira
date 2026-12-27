@@ -98,20 +98,16 @@ const inboundEmailSaveRefusals = (t: AdminMessageAccessor) =>
     {
       field: "fields",
       fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
-      message: t(
-        "admin.settings.inbound_email.validation.credentials_required"
-      ),
+      message: t("admin.settings.inbound_email.errors.credentials_required"),
     },
     {
       field: "fields",
       fieldReason: RPC_FIELD_VIOLATION_REASON.credentialTooShort,
-      message: t(
-        "admin.settings.inbound_email.validation.credentials_too_short"
-      ),
+      message: t("admin.settings.inbound_email.errors.credentials_too_short"),
     },
     {
       field: "fields",
-      message: t("admin.settings.inbound_email.validation.credentials_invalid"),
+      message: t("admin.settings.inbound_email.errors.credentials_invalid"),
     },
   ] satisfies readonly SettingsRefusalCopy[];
 

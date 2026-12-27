@@ -397,8 +397,8 @@ const cannotTurnOnMessage = async (
   });
 
   return current.ok && !current.platformAllowsCoins
-    ? t("admin.coins.settings.not_allowed")
-    : t("admin.coins.settings.cannot_sell");
+    ? t("admin.coins.settings.errors.not_allowed")
+    : t("admin.coins.settings.errors.cannot_sell");
 };
 
 export const updateCoinSettings = (
@@ -425,7 +425,7 @@ export const updateCoinSettings = (
       if (rpcErrorHasFieldViolation(error, "currency")) {
         return {
           fieldErrors: {
-            coinUnitAmount: t("admin.price.currency_changed"),
+            coinUnitAmount: t("admin.price.errors.currency_changed"),
           },
           message: t("errors.validation"),
         };
@@ -454,7 +454,7 @@ export const updateCoinSettings = (
       ) {
         return {
           fieldErrors: {
-            enabled: t("admin.coins.settings.balances_outstanding", {
+            enabled: t("admin.coins.settings.errors.balances_outstanding", {
               ...coinName,
               count: readerCount ?? 0,
             }),
@@ -467,7 +467,7 @@ export const updateCoinSettings = (
         return {
           fieldErrors: {
             coinUnitAmount: t(
-              "admin.coins.settings.unit_amount_fixed",
+              "admin.coins.settings.errors.unit_amount_fixed",
               coinName
             ),
           },
@@ -517,12 +517,12 @@ const packRefusal = (
   t: AdminMessageAccessor
 ): { message: string } | undefined => {
   if (rpcErrorHasFieldViolation(cause, "pack.currency")) {
-    return { message: t("admin.price.currency_changed") };
+    return { message: t("admin.price.errors.currency_changed") };
   }
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.coinPackSold)) {
     return {
-      message: t("admin.coins.packs.validation.sold", { coin_name: coinName }),
+      message: t("admin.coins.packs.errors.sold", { coin_name: coinName }),
     };
   }
 
@@ -558,7 +558,7 @@ const packOverrides = (
 
   return {
     "invalid-argument": invalidArgument,
-    "not-found": t("admin.coins.packs.not_found"),
+    "not-found": t("admin.coins.packs.validation.not_found"),
   };
 };
 
@@ -659,7 +659,7 @@ export const reorderCoinPacks = (
     locale,
     failed: (t) => t("admin.coins.packs.reorder_failed"),
     overrides: (_, t) => ({
-      precondition: t("admin.coins.packs.reorder_changed"),
+      precondition: t("admin.coins.packs.errors.reorder_changed"),
     }),
     request: (options) =>
       apiClient.coins.reorderCoinPacks(
@@ -680,7 +680,9 @@ export const retireCoinPack = (
   requestSettings({
     locale,
     failed: (t) => t("admin.coins.packs.retire_failed"),
-    overrides: (_, t) => ({ "not-found": t("admin.coins.packs.not_found") }),
+    overrides: (_, t) => ({
+      "not-found": t("admin.coins.packs.validation.not_found"),
+    }),
     request: (options) =>
       apiClient.coins.retireCoinPack(
         { coinPackId: input.id, tenant: { tenantId: input.tenantId } },

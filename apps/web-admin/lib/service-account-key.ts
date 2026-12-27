@@ -39,7 +39,7 @@ export const checkServiceAccountKey = (
     new TextEncoder().encode(json).byteLength > MAX_SERVICE_ACCOUNT_KEY_BYTES
   ) {
     return {
-      message: t("admin.settings.service_account_key.too_large"),
+      message: t("admin.settings.service_account_key.validation.too_large"),
       ok: false,
     };
   }
@@ -50,7 +50,7 @@ export const checkServiceAccountKey = (
     key = JSON.parse(json);
   } catch {
     return {
-      message: t("admin.settings.service_account_key.not_json"),
+      message: t("admin.settings.service_account_key.validation.not_json"),
       ok: false,
     };
   }
@@ -58,7 +58,7 @@ export const checkServiceAccountKey = (
   // An array or a scalar is valid JSON, but not a key file at all.
   if (!z.object({}).safeParse(key).success) {
     return {
-      message: t("admin.settings.service_account_key.not_json"),
+      message: t("admin.settings.service_account_key.validation.not_json"),
       ok: false,
     };
   }
@@ -67,7 +67,9 @@ export const checkServiceAccountKey = (
 
   if (!parsed.success) {
     return {
-      message: t("admin.settings.service_account_key.not_service_account"),
+      message: t(
+        "admin.settings.service_account_key.validation.not_service_account"
+      ),
       ok: false,
     };
   }

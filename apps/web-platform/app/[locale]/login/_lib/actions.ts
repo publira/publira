@@ -72,7 +72,7 @@ export const loginAction = async (
     // not hold.
     switch (result.refusal) {
       case "rate-limited": {
-        return { message: t("errors.rpc.rate-limited"), ok: false };
+        return { message: t("errors.rpc.rate_limited"), ok: false };
       }
 
       case "password-off": {

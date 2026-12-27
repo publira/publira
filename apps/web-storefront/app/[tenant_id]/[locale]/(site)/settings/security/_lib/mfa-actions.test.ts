@@ -144,7 +144,7 @@ describe("two-step verification under Security", () => {
     });
 
     await expect(startMfaEnrollmentAction(null, form({}))).resolves.toEqual({
-      message: t("storefront.settings.mfa_set_up_in_console"),
+      message: t("storefront.settings.errors.mfa_set_up_in_console"),
       ok: false,
     });
   });
@@ -277,7 +277,7 @@ describe("two-step verification under Security", () => {
     await expect(
       disableMfaAction(null, form({ code: "123456", password: "wrong" }))
     ).resolves.toEqual({
-      message: t("storefront.settings.mfa_disable_wrong_password"),
+      message: t("storefront.settings.errors.mfa_disable_wrong_password"),
       ok: false,
     });
   });
@@ -298,7 +298,7 @@ describe("two-step verification under Security", () => {
     await expect(
       disableMfaAction(null, form({ code: "123456", password: "pw" }))
     ).resolves.toEqual({
-      message: t("storefront.settings.mfa_disable_in_console"),
+      message: t("storefront.settings.errors.mfa_disable_in_console"),
       ok: false,
     });
   });

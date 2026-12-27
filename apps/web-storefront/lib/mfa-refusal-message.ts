@@ -61,7 +61,7 @@ export const mfaRefusalMessage = (
     }
 
     case "rate_limited": {
-      return t("errors.rpc.rate-limited");
+      return t("errors.rpc.rate_limited");
     }
 
     case "invalid_code": {
@@ -95,13 +95,13 @@ export const mfaDisableRefusalMessage = (
     rpcErrorDisposition(refusal.error) === "invalid-argument" &&
     rpcErrorHasFieldViolation(refusal.error, "password")
   ) {
-    return t("storefront.settings.mfa_disable_wrong_password");
+    return t("storefront.settings.errors.mfa_disable_wrong_password");
   }
 
   if (
     rpcErrorHasReason(refusal.error, RPC_ERROR_REASON.mfaLastRequiredFactor)
   ) {
-    return t("storefront.settings.mfa_disable_in_console");
+    return t("storefront.settings.errors.mfa_disable_in_console");
   }
 
   return rpcErrorMessage(
@@ -114,7 +114,7 @@ export const mfaDisableRefusalMessage = (
           ? undefined
           : {
               "invalid-argument": t(
-                "storefront.settings.mfa_disable_unconfirmed"
+                "storefront.settings.errors.mfa_disable_unconfirmed"
               ),
             },
     }

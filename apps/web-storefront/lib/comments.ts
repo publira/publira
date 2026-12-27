@@ -483,7 +483,7 @@ export const postEpisodeComment = async (
           // to change the values, and what they need to hear is that the
           // comment is already there and that the same text can wait.
           overrides: {
-            conflict: t("storefront.episode.comments.post_duplicate"),
+            conflict: t("storefront.episode.comments.errors.post_duplicate"),
           },
         }
       ),

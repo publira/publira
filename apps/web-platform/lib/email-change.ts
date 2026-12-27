@@ -41,7 +41,7 @@ export const requestPlatformEmailChange = async (
 
   if (!normalizedCurrentEmail || !normalizedNewEmail || !currentPassword) {
     return {
-      message: t("platform.settings.email_change_fields_required"),
+      message: t("platform.settings.validation.email_change_fields_required"),
       ok: false,
     };
   }
@@ -68,12 +68,12 @@ export const requestPlatformEmailChange = async (
         {
           locale,
           overrides: {
-            conflict: t("platform.settings.email_in_use"),
+            conflict: t("platform.settings.errors.email_in_use"),
             "invalid-argument": rpcErrorHasFieldViolation(
               error,
               "current_password"
             )
-              ? t("platform.settings.wrong_password")
+              ? t("platform.settings.errors.wrong_password")
               : t("errors.validation"),
           },
         }

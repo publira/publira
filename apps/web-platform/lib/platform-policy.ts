@@ -460,7 +460,7 @@ const saveFailure = async (
   if (rpcErrorHasFieldViolation(cause, OPERATOR_MFA_REQUIREMENT_FIELD)) {
     return {
       message: t(
-        "platform.policy.security.mfa_required_for_platform_operator_unavailable"
+        "platform.policy.security.errors.mfa_required_for_platform_operator_unavailable"
       ),
       ok: false,
     };
@@ -486,9 +486,12 @@ const saveFailure = async (
   for (const [field, setting] of anonymousReadLimits) {
     if (rpcErrorHasFieldViolation(cause, field)) {
       return {
-        message: t("platform.policy.rate_limits.anonymous_read_below_edge", {
-          setting,
-        }),
+        message: t(
+          "platform.policy.rate_limits.errors.anonymous_read_below_edge",
+          {
+            setting,
+          }
+        ),
         ok: false,
       };
     }
@@ -498,8 +501,8 @@ const saveFailure = async (
     message: rpcErrorMessage(cause, t("platform.policy.save_failed"), {
       locale,
       overrides: {
-        "invalid-argument": t("platform.policy.save_invalid"),
-        precondition: t("platform.policy.save_conflict"),
+        "invalid-argument": t("platform.policy.errors.save_invalid"),
+        precondition: t("platform.policy.errors.save_conflict"),
       },
     }),
     ok: false,

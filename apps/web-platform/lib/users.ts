@@ -483,7 +483,7 @@ export const deletePlatformEndUser = async (
 
   if (!normalizedUserId) {
     return {
-      message: t("platform.users.invalid_id"),
+      message: t("platform.users.validation.invalid_id"),
       ok: false,
     };
   }

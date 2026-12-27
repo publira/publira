@@ -76,8 +76,8 @@ const nameOverrides = async (
   const t = await getMessagesFor(locale);
 
   return {
-    conflict: t("admin.creator_roles.name_taken"),
-    "invalid-argument": t("admin.creator_roles.name_invalid", {
+    conflict: t("admin.creator_roles.errors.name_taken"),
+    "invalid-argument": t("admin.creator_roles.errors.name_invalid", {
       count: CREATOR_ROLE_NAME_MAX_LENGTH,
     }),
   };
@@ -342,7 +342,7 @@ export const reorderCreatorRoles = async (
         t("admin.creator_roles.reorder_failed"),
         locale,
         {
-          precondition: t("admin.creator_roles.reorder_conflict"),
+          precondition: t("admin.creator_roles.errors.reorder_conflict"),
         }
       ),
       ok: false,
@@ -400,8 +400,8 @@ export const deleteCreatorRole = async (
         {
           precondition:
             creditCount === null
-              ? t("admin.creator_roles.delete_in_use_unknown")
-              : t("admin.creator_roles.delete_in_use", {
+              ? t("admin.creator_roles.errors.delete_in_use_unknown")
+              : t("admin.creator_roles.errors.delete_in_use", {
                   count: creditCount,
                 }),
         }

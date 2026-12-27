@@ -50,7 +50,7 @@ const continueSignUpFormSchema = async (locale: Locale) => {
       (value) =>
         value.agreedPageVersionIds.length === 0 || value.consent !== undefined,
       {
-        error: t("storefront.auth.errors.consent_required"),
+        error: t("storefront.auth.validation.consent_required"),
         path: ["consent"],
       }
     );
@@ -111,7 +111,7 @@ export const continueSignUpAction = async (
     return {
       message: rpcErrorMessage(
         consent.error,
-        t("storefront.auth.errors.signup_failed"),
+        t("storefront.auth.signup_failed"),
         { locale }
       ),
       ok: false,
@@ -154,7 +154,7 @@ export const continueSignUpAction = async (
       return {
         message: rpcErrorMessage(
           outcome.error,
-          t("storefront.auth.errors.signup_failed"),
+          t("storefront.auth.signup_failed"),
           { locale }
         ),
         ok: false,

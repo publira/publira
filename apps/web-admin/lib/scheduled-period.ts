@@ -40,7 +40,7 @@ export const toScheduledPeriod = async (
   if (!start) {
     return refusedField(
       "starts_at",
-      t("admin.series.episodes.period.starts_at_invalid"),
+      t("admin.series.episodes.period.validation.starts_at_invalid"),
       locale
     );
   }
@@ -51,7 +51,7 @@ export const toScheduledPeriod = async (
   if (!end) {
     return refusedField(
       "ends_at",
-      t("admin.series.episodes.period.ends_at_invalid"),
+      t("admin.series.episodes.period.validation.ends_at_invalid"),
       locale
     );
   }
@@ -62,7 +62,7 @@ export const toScheduledPeriod = async (
   ) {
     return refusedField(
       "ends_at",
-      t("admin.series.episodes.period.invalid"),
+      t("admin.series.episodes.period.validation.invalid"),
       locale
     );
   }

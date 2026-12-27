@@ -104,7 +104,7 @@ export const ReaderAccount = async ({
           {ownAccount ? (
             <ConsoleSection.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-96" />}>
-                <Message message="admin.readers.own_account" />
+                <Message message="admin.readers.errors.own_account" />
               </Suspense>
             </ConsoleSection.Description>
           ) : null}

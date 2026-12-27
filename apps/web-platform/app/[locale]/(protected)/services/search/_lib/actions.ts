@@ -152,11 +152,14 @@ export const updatePlatformSearchAnalysisAction = async (
   // the ones the editor was rendered beside: a newer save would otherwise be
   // restated under the old revision, which the API refuses anyway.
   if (current.settings.revision !== parsed.data.revision) {
-    return { message: t("platform.search.save_conflict"), ok: false };
+    return { message: t("platform.search.errors.save_conflict"), ok: false };
   }
 
   if (current.settings.engine === "sql") {
-    return { message: t("platform.search.analysis.sql_engine"), ok: false };
+    return {
+      message: t("platform.search.analysis.errors.sql_engine"),
+      ok: false,
+    };
   }
 
   const { settings } = current;
@@ -210,7 +213,7 @@ export const updatePlatformSearchAnalysisAction = async (
     return result.fieldErrors?.analysis
       ? {
           fieldErrors: result.fieldErrors,
-          message: t("platform.search.analysis.refused"),
+          message: t("platform.search.analysis.errors.refused"),
           ok: false,
         }
       : { message: result.message, ok: false };

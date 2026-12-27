@@ -27,7 +27,7 @@ const CoinsOutcome = ({ coinName, coins }: CoinsNoticeProps) => {
       >
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
           <Message
-            message="storefront.episode.coin_price_changed"
+            message="storefront.episode.errors.coin_price_changed"
             values={{ coin_name: coinName }}
           />
         </Suspense>
@@ -58,7 +58,7 @@ const CoinsOutcome = ({ coinName, coins }: CoinsNoticeProps) => {
         role="alert"
       >
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-          <Message message="storefront.coins.checkout_unavailable" />
+          <Message message="storefront.coins.errors.checkout_unavailable" />
         </Suspense>
       </p>
     );

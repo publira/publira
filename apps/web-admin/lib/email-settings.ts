@@ -93,45 +93,54 @@ const smtpPasswordServerChanged = (t: AdminMessageAccessor) =>
   ({
     field: "password",
     fieldReason: RPC_FIELD_VIOLATION_REASON.smtpPasswordServerChanged,
-    message: t("admin.settings.email.password_server_changed"),
+    message: t("admin.settings.email.errors.password_server_changed"),
   }) satisfies SettingsRefusalCopy;
 
 const smtpUsernameRequiresTLS = (t: AdminMessageAccessor) =>
   ({
     field: "encryption",
     fieldReason: RPC_FIELD_VIOLATION_REASON.smtpUsernameRequiresTLS,
-    message: t("admin.settings.email.username_requires_tls"),
+    message: t("admin.settings.email.errors.username_requires_tls"),
   }) satisfies SettingsRefusalCopy;
 
 const smtpSettingsRefusals = (t: AdminMessageAccessor) =>
   [
     secretEncryptionUnavailableCopy(t),
     {
-      message: t("admin.settings.email.save_conflict"),
+      message: t("admin.settings.email.errors.save_conflict"),
       reason: RPC_ERROR_REASON.tenantSettingsChanged,
     },
     smtpPasswordServerChanged(t),
     smtpUsernameRequiresTLS(t),
     {
       field: "username",
-      message: t("admin.settings.email.username_required_with_password"),
+      message: t("admin.settings.email.errors.username_required_with_password"),
     },
-    { field: "host", message: t("admin.settings.email.host_required") },
-    { field: "port", message: t("admin.settings.email.port_invalid") },
-    { field: "password", message: t("admin.settings.email.password_required") },
+    { field: "host", message: t("admin.settings.email.errors.host_required") },
+    {
+      field: "port",
+      message: t("admin.settings.email.validation.port_invalid"),
+    },
+    {
+      field: "password",
+      message: t("admin.settings.email.errors.password_required"),
+    },
     {
       field: "password_update_mode",
-      message: t("admin.settings.email.password_update_invalid"),
+      message: t("admin.settings.email.errors.password_update_invalid"),
     },
     {
       field: "encryption",
-      message: t("admin.settings.email.encryption_invalid"),
+      message: t("admin.settings.email.errors.encryption_invalid"),
     },
     {
       field: "from_address",
-      message: t("admin.settings.email.from_address_invalid"),
+      message: t("admin.settings.email.errors.from_address_invalid"),
     },
-    { field: "reply_to", message: t("admin.settings.email.reply_to_invalid") },
+    {
+      field: "reply_to",
+      message: t("admin.settings.email.errors.reply_to_invalid"),
+    },
     { field: "expected_revision", message: t("errors.validation") },
   ] satisfies readonly SettingsRefusalCopy[];
 
@@ -139,7 +148,7 @@ const smtpStoredPasswordRefusal = (t: AdminMessageAccessor) =>
   ({
     field: "password",
     fieldReason: RPC_FIELD_VIOLATION_REASON.smtpStoredPasswordUnavailable,
-    message: t("admin.settings.email.stored_password_unavailable"),
+    message: t("admin.settings.email.errors.stored_password_unavailable"),
   }) satisfies SettingsRefusalCopy;
 
 const smtpTestRefusals = (t: AdminMessageAccessor) =>
@@ -150,15 +159,15 @@ const smtpTestRefusals = (t: AdminMessageAccessor) =>
     {
       disposition: "precondition",
       field: "smtp_override_enabled",
-      message: t("admin.settings.email.test_override_required"),
+      message: t("admin.settings.email.errors.test_override_required"),
     },
     {
       field: "recipient_email",
-      message: t("admin.settings.email.test_recipient_invalid"),
+      message: t("admin.settings.email.errors.test_recipient_invalid"),
     },
     {
       field: "recipient_type",
-      message: t("admin.settings.email.test_recipient_invalid"),
+      message: t("admin.settings.email.errors.test_recipient_invalid"),
     },
   ] satisfies readonly SettingsRefusalCopy[];
 
@@ -288,7 +297,9 @@ export const updateTenantEmailSettings = (
       if (rpcErrorHasFieldViolation(error, "username")) {
         return {
           fieldErrors: {
-            username: t("admin.settings.email.username_required_with_password"),
+            username: t(
+              "admin.settings.email.errors.username_required_with_password"
+            ),
           },
           message: t("errors.validation"),
         };

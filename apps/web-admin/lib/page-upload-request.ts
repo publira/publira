@@ -170,7 +170,7 @@ export const handlePageUpload = async (
 
   if (!release) {
     return respond(
-      { message: t("admin.series.uploads_busy"), ok: false },
+      { message: t("admin.series.errors.uploads_busy"), ok: false },
       429,
       {
         "Retry-After": String(UPLOAD_RETRY_AFTER_SECONDS),

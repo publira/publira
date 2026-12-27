@@ -239,25 +239,23 @@ const refusedFieldErrors = (
 
   if (rpcErrorHasFieldViolation(cause, "app_store.issuer_id")) {
     fieldErrors.issuerId = t(
-      "admin.settings.store_payment.validation.issuer_id_invalid"
+      "admin.settings.store_payment.errors.issuer_id_invalid"
     );
   }
 
   if (rpcErrorHasFieldViolation(cause, "app_store.key_id")) {
-    fieldErrors.keyId = t(
-      "admin.settings.store_payment.validation.key_id_invalid"
-    );
+    fieldErrors.keyId = t("admin.settings.store_payment.errors.key_id_invalid");
   }
 
   if (rpcErrorHasFieldViolation(cause, "app_store.private_key")) {
     fieldErrors.privateKey = t(
-      "admin.settings.store_payment.validation.private_key_invalid"
+      "admin.settings.store_payment.errors.private_key_invalid"
     );
   }
 
   if (rpcErrorHasFieldViolation(cause, "google_play.service_account_key")) {
     fieldErrors.serviceAccountKey = t(
-      "admin.settings.store_payment.validation.service_account_key_invalid"
+      "admin.settings.store_payment.errors.service_account_key_invalid"
     );
   }
 
@@ -283,7 +281,7 @@ const outstandingSubscriptionsFieldErrors = (
 
     return {
       privateKey: t(
-        "admin.settings.store_payment.validation.app_store_subscriptions_outstanding",
+        "admin.settings.store_payment.errors.app_store_subscriptions_outstanding",
         { count: count ?? 0 }
       ),
     };
@@ -300,7 +298,7 @@ const outstandingSubscriptionsFieldErrors = (
 
     return {
       serviceAccountKey: t(
-        "admin.settings.store_payment.validation.google_play_subscriptions_outstanding",
+        "admin.settings.store_payment.errors.google_play_subscriptions_outstanding",
         { count: count ?? 0 }
       ),
     };
@@ -330,7 +328,7 @@ export const updateTenantStorePaymentSettings = (
         return {
           fieldErrors: {
             appPurchaseRoute: t(
-              "admin.settings.store_payment.validation.route_requires_ready_store"
+              "admin.settings.store_payment.errors.route_requires_ready_store"
             ),
           },
           message: t("errors.validation"),

@@ -431,9 +431,9 @@
     "rpc": {
       "conflict": "该数据已存在，无法保存。",
       "forbidden": "您没有执行此操作的权限。",
-      "invalid-argument": "提交的内容有误。",
-      "not-found": "找不到目标对象。",
-      "rate-limited": "短时间内的请求过多。请稍后再试。",
+      "invalid_argument": "提交的内容有误。",
+      "not_found": "找不到目标对象。",
+      "rate_limited": "短时间内的请求过多。请稍后再试。",
       "unauthenticated": "会话已失效。请重新登录。",
       "unavailable": "无法连接到服务器。请稍后再试。"
     },
@@ -534,7 +534,9 @@
         "webhook_endpoint": "Webhook端点"
       },
       "list_failed": "无法加载审计日志。请稍后再试。",
-      "filter_invalid": "某个筛选条件无效。请检查您输入的内容。",
+      "errors": {
+        "filter_invalid": "某个筛选条件无效。请检查您输入的内容。"
+      },
       "actor_list_failed": "无法加载可选择的操作者。请稍后再试。",
       "columns": {
         "created_at": "日期和时间",
@@ -560,8 +562,12 @@
       },
       "export": {
         "button": "下载CSV",
-        "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。",
-        "too_large": "此次下载超过{$max_rows :integer}条，无法放入一个文件。缩小期间或筛选条件后即可下载。"
+        "validation": {
+          "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。"
+        },
+        "errors": {
+          "too_large": "此次下载超过{$max_rows :integer}条，无法放入一个文件。缩小期间或筛选条件后即可下载。"
+        }
       },
       "actions": {
         "all": "全部",
@@ -897,7 +903,9 @@
       "deleted": "已删除公告。",
       "update_failed": "无法保存该公告。请稍后再试。",
       "updated": "已保存公告。",
-      "already_delivered": "该公告已经投放，无法再修改或删除。",
+      "errors": {
+        "already_delivered": "该公告已经投放，无法再修改或删除。"
+      },
       "audience": {
         "everyone": "所有人",
         "targeted": "{$count :integer}个条件"
@@ -954,13 +962,15 @@
       "created": "已创建活动横幅。",
       "updated": "已更新活动横幅。",
       "image_updated": "已更新横幅图片。",
-      "image_invalid": "请检查图片。请选择不超过10MB、至少1600x900px的JPEG、PNG或WebP图片后重试。",
-      "limit_reached": "活动横幅数量已达上限。请删除已结束的横幅后重试。",
+      "errors": {
+        "image_invalid": "请检查图片。请选择不超过10MB、至少1600x900px的JPEG、PNG或WebP图片后重试。",
+        "limit_reached": "活动横幅数量已达上限。请删除已结束的横幅后重试。",
+        "reorder_conflict": "横幅顺序已在其他地方被更改。请重新加载页面后重试。"
+      },
       "list_failed": "无法加载活动横幅。请稍后重试。",
       "save_failed": "无法保存活动横幅。请稍后重试。",
       "delete_failed": "无法删除活动横幅。请稍后重试。",
       "reorder_failed": "无法更改横幅顺序。请稍后重试。",
-      "reorder_conflict": "横幅顺序已在其他地方被更改。请重新加载页面后重试。",
       "form": {
         "image": "横幅图片",
         "image_description": "请选择不超过10MB、至少1600x900px的JPEG、PNG或WebP图片。它将成为网站和应用显示的横版 (16:9) 图片，比例不同时从中央裁切。",
@@ -1052,7 +1062,9 @@
       "reason_optional": "理由（可选）",
       "reason_required": "理由",
       "reason_placeholder": "例如：正文中含有个人信息",
-      "already_moved": "其他审核人员已处理这条评论。列表已更新为当前状态。",
+      "errors": {
+        "already_moved": "其他审核人员已处理这条评论。列表已更新为当前状态。"
+      },
       "list_failed": "无法加载评论。请稍后再试。",
       "count_failed": "无法统计等待审核的评论数量。请稍后再试。",
       "approve_failed": "无法通过该评论。请稍后再试。",
@@ -1098,7 +1110,9 @@
         "rejecting": "正在驳回…",
         "rejected": "该举报已驳回。",
         "resolve_failed": "无法记录处理结果。请稍后再试。",
-        "already_decided": "其他审核人员已处理这条举报。队列已更新为当前状态。"
+        "errors": {
+          "already_decided": "其他审核人员已处理这条举报。队列已更新为当前状态。"
+        }
       },
       "columns": {
         "status": "状态",
@@ -1125,26 +1139,30 @@
       "accept_invite": {
         "account_exists": "以已有账户接受邀请。接受后即可使用该邮箱地址登录。",
         "accepted": "此邀请已被接受。",
-        "canceled": "此邀请已被取消。",
+        "errors": {
+          "canceled": "此邀请已被取消。",
+          "expired_action": "此邀请链接已失效。",
+          "not_found": "找不到该邀请。",
+          "provider_already_linked": "受邀账户已关联了另一个{$provider}账户。请使用该账户接受邀请，或使用下方的表单。",
+          "provider_already_linked_password_off": "受邀账户已关联了另一个{$provider}账户。请使用该账户接受邀请。",
+          "provider_link_after_sign_in": "受邀账户启用了两步验证。请使用下方的表单接受邀请并登录，然后在“账户设置”中关联。",
+          "provider_link_after_sign_in_password_off": "受邀账户启用了两步验证，因此无法通过邀请关联其他账户。请让租户管理员移除其两步验证，然后重新打开邀请。"
+        },
         "email_invited": ".input {$role :string}\n.match $role\ntenant_editor {{{$email}已被邀请成为编辑。}}\ntenant_auditor {{{$email}已被邀请成为审计员。}}\n* {{{$email}已被邀请成为租户管理员。}}",
         "expired": "此邀请已失效。",
-        "expired_action": "此邀请链接已失效。",
-        "invalid_token": "找不到该邀请令牌。",
+        "validation": {
+          "invalid_token": "找不到该邀请令牌。",
+          "password_mismatch": "两次输入的密码不一致。"
+        },
         "name_label": "姓名",
         "name_placeholder": "张三",
-        "not_found": "找不到该邀请。",
         "password_confirm_label": "密码（确认）",
-        "password_mismatch": "两次输入的密码不一致。",
         "submit": "接受邀请",
         "title": "接受邀请",
         "to_login": "前往登录",
         "description": "接受邀请以访问该租户的管理控制台。",
         "provider_description": "您也可以不设置密码，直接使用已有的账户接受邀请。",
         "provider_description_existing": "您也可以使用以下账户接受邀请，之后即可用该账户登录此控制台。",
-        "provider_already_linked": "受邀账户已关联了另一个{$provider}账户。请使用该账户接受邀请，或使用下方的表单。",
-        "provider_already_linked_password_off": "受邀账户已关联了另一个{$provider}账户。请使用该账户接受邀请。",
-        "provider_link_after_sign_in": "受邀账户启用了两步验证。请使用下方的表单接受邀请并登录，然后在“账户设置”中关联。",
-        "provider_link_after_sign_in_password_off": "受邀账户启用了两步验证，因此无法通过邀请关联其他账户。请让租户管理员移除其两步验证，然后重新打开邀请。",
         "provider_only_description": "请使用以下任一账户接受邀请，之后即用该账户登录此控制台。此控制台不能使用密码登录。"
       },
       "confirm_email": {
@@ -1170,35 +1188,37 @@
         "failure_help": "请重新申请重设邮件以获取新的链接。",
         "invalid": "此重设链接无效。",
         "password_label": "新密码",
-        "password_mismatch": "两次输入的密码不一致。",
+        "validation": {
+          "password_mismatch": "两次输入的密码不一致。"
+        },
         "request_again": "发送重设邮件",
         "submit": "设置新密码",
         "title": "设置新密码",
         "to_login": "前往登录"
       },
       "errors": {
-        "accept_invite_failed": "无法接受该邀请。请稍后再试。",
         "login_failed": "邮箱地址或密码不正确。",
-        "login_processing_failed": "无法完成登录。请稍后再试。",
-        "name_and_password_required": "请输入姓名和密码。",
-        "new_password_required": "请输入新密码。",
-        "reset_confirm_failed": "无法重设您的密码。请稍后再试。",
         "reset_link_expired": "此重设链接已失效。请重新申请重设邮件。",
-        "reset_link_invalid": "此重设链接无效。请重新申请重设邮件。",
-        "reset_request_failed": "无法发送重设邮件。请稍后再试。",
         "reset_request_invalid_email": "请检查邮箱地址。",
         "password_sign_in_off": "此控制台的密码登录已关闭。请重新加载页面，然后通过Google或Microsoft继续。"
       },
+      "validation": {
+        "name_and_password_required": "请输入姓名和密码。",
+        "new_password_required": "请输入新密码。",
+        "reset_link_invalid": "此重设链接无效。请重新申请重设邮件。"
+      },
       "fields": {
-        "email_invalid": "请输入有效的邮箱地址。",
+        "validation": {
+          "email_invalid": "请输入有效的邮箱地址。",
+          "email_required": "请输入邮箱地址。",
+          "invalid_token": "此确认链接无效。",
+          "password_required": "请输入密码。",
+          "password_too_long": "密码过长，请输入更短的密码。",
+          "password_too_short": "请输入至少{$count :integer}个字符的密码。"
+        },
         "email_label": "邮箱地址",
-        "email_required": "请输入邮箱地址。",
-        "invalid_token": "此确认链接无效。",
         "password_label": "密码",
-        "password_required": "请输入密码。",
-        "password_requirement": "请输入至少{$count :integer}个字符。",
-        "password_too_long": "密码过长，请输入更短的密码。",
-        "password_too_short": "请输入至少{$count :integer}个字符的密码。"
+        "password_requirement": "请输入至少{$count :integer}个字符。"
       },
       "forgot_password": {
         "description": "我们会向此管理控制台登记的邮箱地址发送重设链接。",
@@ -1224,10 +1244,12 @@
         "continue": "通过{$provider}继续",
         "divider": "或",
         "failed": "无法确认您的{$provider}登录。请重试。",
-        "linked_elsewhere": "此{$provider}账户已关联到本站的另一个账户。请使用其他账户。",
-        "not_linked": "此{$provider}账户无法登录此控制台。如果您的账户有密码，请使用密码登录，然后在“账户设置”中关联该{$provider}账户。",
-        "not_linked_password_off": "此{$provider}账户无法登录此控制台。请使用已关联的账户登录，或请租户管理员重新邀请您，并使用此账户接受邀请。",
-        "unavailable": "目前无法使用{$provider}登录。"
+        "errors": {
+          "linked_elsewhere": "此{$provider}账户已关联到本站的另一个账户。请使用其他账户。",
+          "not_linked": "此{$provider}账户无法登录此控制台。如果您的账户有密码，请使用密码登录，然后在“账户设置”中关联该{$provider}账户。",
+          "not_linked_password_off": "此{$provider}账户无法登录此控制台。请使用已关联的账户登录，或请租户管理员重新邀请您，并使用此账户接受邀请。",
+          "unavailable": "目前无法使用{$provider}登录。"
+        }
       },
       "mfa": {
         "title": "两步验证",
@@ -1245,12 +1267,13 @@
         "code_help_totp_only": "请输入身份验证器应用显示的6位验证码。",
         "code_help_recovery_only": "请输入您注册通行密钥时保存的某个恢复码。",
         "code_placeholder": "123456",
-        "code_required": "请输入验证码。",
+        "validation": {
+          "code_required": "请输入验证码。"
+        },
         "verify_submit": "验证",
         "verify_submitting": "正在验证…",
         "back_to_login": "返回登录",
         "continue_to_console": "继续前往控制台",
-        "expired": "本次登录已过期。请重新登录。",
         "enroll_required_title": "设置两步验证",
         "enroll_required_description": "该租户要求管理员启用两步验证。请注册身份验证器应用或通行密钥以完成登录。",
         "enroll_start": "设置身份验证器应用",
@@ -1270,19 +1293,24 @@
         "errors": {
           "invalid_code": "验证码不正确。请检查身份验证器应用后重试。",
           "locked": "验证失败次数过多。请稍候再试。",
-          "verify_failed": "无法验证该验证码。请稍后再试。",
-          "enroll_failed": "无法设置两步验证。请稍后再试。",
           "not_enabled": "该账户尚未设置两步验证。",
           "already_enabled": "该账户已设置两步验证。",
           "passkey_unsupported": "此浏览器无法使用通行密钥。请改用其他方式验证。",
           "passkey_cancelled": "通行密钥请求已取消或超时。请重试。",
-          "passkey_failed": "无法使用该通行密钥。请重试，或改用其他方式验证。",
           "passkey_refused": "该通行密钥未被接受。请使用为此账户注册的通行密钥。",
           "passkey_not_registered": "此账户尚未注册通行密钥。请改为输入验证码。",
           "passkey_already_registered": "此通行密钥已注册到您的账户。",
-          "passkey_registration_refused": "无法注册该通行密钥。请重试。"
-        }
-      }
+          "passkey_registration_refused": "无法注册该通行密钥。请重试。",
+          "expired": "本次登录已过期。请重新登录。"
+        },
+        "verify_failed": "无法验证该验证码。请稍后再试。",
+        "enroll_failed": "无法设置两步验证。请稍后再试。",
+        "passkey_failed": "无法使用该通行密钥。请重试，或改用其他方式验证。"
+      },
+      "accept_invite_failed": "无法接受该邀请。请稍后再试。",
+      "login_processing_failed": "无法完成登录。请稍后再试。",
+      "reset_confirm_failed": "无法重设您的密码。请稍后再试。",
+      "reset_request_failed": "无法发送重设邮件。请稍后再试。"
     },
     "common": {
       "back_to_dashboard": "返回仪表盘",
@@ -1325,9 +1353,13 @@
       }
     },
     "price": {
-      "currency_changed": "打开此表单后，租户的货币已更改。请重新加载页面并重新输入价格。",
+      "errors": {
+        "currency_changed": "打开此表单后，租户的货币已更改。请重新加载页面并重新输入价格。"
+      },
       "currency_unavailable": "无法读取租户的货币，目前无法输入价格。",
-      "invalid": "价格必须不小于0，且小数位数不得超过该货币的位数。"
+      "validation": {
+        "invalid": "价格必须不小于0，且小数位数不得超过该货币的位数。"
+      }
     },
     "contact_messages": {
       "title": "咨询",
@@ -1536,8 +1568,10 @@
         "unlink_confirm_description": "该账户仍是读者账户，但不再记录为该作者本人。",
         "unlink_confirm_action": "解除关联",
         "unlinked": "已解除关联。",
-        "reader_not_active": "只能关联已验证电子邮件地址的有效读者。",
-        "limit_reached": "该账户可关联的作者数量已达上限。请先解除与其中一位作者的关联，然后重试。",
+        "errors": {
+          "reader_not_active": "只能关联已验证电子邮件地址的有效读者。",
+          "limit_reached": "该账户可关联的作者数量已达上限。请先解除与其中一位作者的关联，然后重试。"
+        },
         "link_failed": "无法关联该账户。请稍后再试。",
         "unlink_failed": "无法解除关联。请稍后再试。",
         "validation": {
@@ -1558,15 +1592,17 @@
         "pending": "正在删除…",
         "deleted": "已删除作者。",
         "failed": "无法删除作者。请稍后再试。",
-        "not_found": "该作者已被删除。请返回作者列表。",
-        "name_mismatch": "输入的姓名与本作者的姓名不一致。",
-        "view_credits": "查看署名",
-        "refused": {
+        "errors": {
+          "not_found": "该作者已被删除。请返回作者列表。",
           "credited": "在系列或章节中署名的作者无法删除。请先将其从本页署名中列出的所有系列和章节的作者中移除。",
           "on_royalty_statement": "已结算的版税明细中有该作者的行，因此无法删除。明细会按结算时的样子保留。",
           "has_linked_account": "已关联读者账户的作者无法删除。请先在本页的读者账户中解除所有账户的关联。",
           "referenced": "有需要保留的记录引用了本作者，因此无法删除。"
-        }
+        },
+        "validation": {
+          "name_mismatch": "输入的姓名与本作者的姓名不一致。"
+        },
+        "view_credits": "查看署名"
       }
     },
     "creator_roles": {
@@ -1602,15 +1638,17 @@
         "name_too_long": "角色名称请控制在{$count :integer}个字符以内。",
         "id_missing": "缺少要更新的角色ID。"
       },
-      "name_taken": "同名的角色已存在。",
-      "name_invalid": "请输入至多{$count :integer}个字符的角色名称。",
+      "errors": {
+        "name_taken": "同名的角色已存在。",
+        "name_invalid": "请输入至多{$count :integer}个字符的角色名称。",
+        "delete_in_use": "该角色仍被{$count :integer}条署名使用。请先重新指定署名，然后再删除。",
+        "delete_in_use_unknown": "仍有系列或章节以该角色署名。请先重新指定署名，然后再删除。",
+        "reorder_conflict": "角色顺序已在别处发生变化。请重新加载页面后再试。"
+      },
       "list_failed": "无法加载作者角色。请稍后再试。",
       "save_failed": "无法保存该角色。请稍后再试。",
       "delete_failed": "无法删除该角色。请稍后再试。",
-      "delete_in_use": "该角色仍被{$count :integer}条署名使用。请先重新指定署名，然后再删除。",
-      "delete_in_use_unknown": "仍有系列或章节以该角色署名。请先重新指定署名，然后再删除。",
-      "reorder_failed": "无法调整角色顺序。请稍后再试。",
-      "reorder_conflict": "角色顺序已在别处发生变化。请重新加载页面后再试。"
+      "reorder_failed": "无法调整角色顺序。请稍后再试。"
     },
     "dashboard": {
       "section_error": "无法显示仪表盘",
@@ -1702,17 +1740,21 @@
             "og": "不使用：横幅没有可分享的独立页面。"
           }
         },
-        "eye_catch_required": "请先登记封面图。封面图存在后才能单独替换各个比例。",
+        "errors": {
+          "eye_catch_required": "请先登记封面图。封面图存在后才能单独替换各个比例。"
+        },
         "select_aria": "为{$aspect}选择图片",
         "empty": "暂无图片",
         "minimum": "至少{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px",
         "upload": "替换",
         "uploading": "正在上传…",
         "uploaded": "该比例的图片已替换。",
-        "image_required": "请选择要上传的图片。",
-        "image_invalid": "请检查图片。该比例需要不超过10MB、尺寸至少为{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px的JPEG、PNG或WebP图片，请重新尝试。",
-        "crop_title": "调整{$aspect}图片的取景",
-        "variant_type_missing": "缺少图片比例。"
+        "validation": {
+          "image_required": "请选择要上传的图片。",
+          "image_invalid": "请检查图片。该比例需要不超过10MB、尺寸至少为{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px的JPEG、PNG或WebP图片，请重新尝试。",
+          "variant_type_missing": "缺少图片比例。"
+        },
+        "crop_title": "调整{$aspect}图片的取景"
       }
     },
     "image_crop": {
@@ -1725,7 +1767,9 @@
       "resize_top_right": "从右上角调整裁切框大小",
       "resize_bottom_left": "从左下角调整裁切框大小",
       "resize_bottom_right": "从右下角调整裁切框大小",
-      "invalid": "无法读取取景的区域。请重新选择图片并再次取景。"
+      "validation": {
+        "invalid": "无法读取取景的区域。请重新选择图片并再次取景。"
+      }
     },
     "genres": {
       "title": "题材",
@@ -1760,7 +1804,6 @@
       "deleting": "正在删除…",
       "deleted": "题材已删除。",
       "eye_catch_updated": "封面图已更新。",
-      "eye_catch_choice_required": "请选择图片，或选择删除。",
       "delete_confirm_title": "删除这个题材？",
       "delete_confirm_description": "{$name}将从题材列表中移除。仍有系列使用的题材无法删除。",
       "delete_confirm_action": "删除",
@@ -1780,18 +1823,21 @@
       "validation": {
         "name_required": "题材名称为必填项。",
         "name_too_long": "题材名称请控制在{$count :integer}个字符以内。",
-        "id_missing": "缺少要更新的题材ID。"
+        "id_missing": "缺少要更新的题材ID。",
+        "eye_catch_choice_required": "请选择图片，或选择删除。"
       },
-      "name_taken": "同名的题材已存在。",
-      "name_invalid": "请输入至多{$count :integer}个字符、且至少包含一个字母或数字的题材名称。",
-      "locale_not_offered": "此站点未提供该语言。请先在“语言”中将其加入提供的语言。",
-      "image_invalid": "请检查图片设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片，然后重试。",
+      "errors": {
+        "name_taken": "同名的题材已存在。",
+        "name_invalid": "请输入至多{$count :integer}个字符、且至少包含一个字母或数字的题材名称。",
+        "locale_not_offered": "此站点未提供该语言。请先在“语言”中将其加入提供的语言。",
+        "image_invalid": "请检查图片设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片，然后重试。",
+        "delete_in_use": "该题材已分配给一个或多个系列。请先将它从所有系列中移除，然后再删除。",
+        "reorder_conflict": "题材顺序已在别处发生变化。请重新加载页面后再试。"
+      },
       "list_failed": "无法加载题材。请稍后再试。",
       "save_failed": "无法保存该题材。请稍后再试。",
       "delete_failed": "无法删除该题材。请稍后再试。",
-      "delete_in_use": "该题材已分配给一个或多个系列。请先将它从所有系列中移除，然后再删除。",
-      "reorder_failed": "无法调整题材顺序。请稍后再试。",
-      "reorder_conflict": "题材顺序已在别处发生变化。请重新加载页面后再试。"
+      "reorder_failed": "无法调整题材顺序。请稍后再试。"
     },
     "help": {
       "link_label": "{#screen}此界面{/screen}的帮助（在新标签页中打开）"
@@ -1838,7 +1884,8 @@
       "validation": {
         "name_required": "书系名称为必填项。",
         "name_too_long": "书系名称请控制在{$count :integer}个字符以内。",
-        "id_missing": "缺少要更新的书系ID。"
+        "id_missing": "缺少要更新的书系ID。",
+        "eye_catch_choice_required": "请选择图片，或选择删除。"
       },
       "delete": {
         "title": "删除书系",
@@ -1852,25 +1899,28 @@
         "pending": "正在删除…",
         "deleted": "已删除书系。",
         "failed": "无法删除书系。请稍后再试。",
-        "not_found": "该书系已被删除。请返回书系列表。",
-        "name_mismatch": "输入的名称与本书系名称不一致。",
-        "view_series": "查看本书系的系列",
-        "view_subscription_plans": "查看订阅方案",
-        "view_promotion_codes": "查看优惠码",
-        "refused": {
+        "errors": {
+          "not_found": "该书系已被删除。请返回书系列表。",
           "has_series": "仍有系列归属的书系无法删除。请先将其全部系列移到其他书系。",
           "in_subscription_plan": "订阅方案的可阅读范围包含本书系，因此无法删除。请先将其从方案的可阅读范围中移除。",
           "in_promotion_code": "本书系有未删除或已被读者使用的优惠码，因此无法删除。请先删除无人使用的优惠码。",
           "referenced": "有需要保留的记录引用了本书系，因此无法删除。"
-        }
+        },
+        "validation": {
+          "name_mismatch": "输入的名称与本书系名称不一致。"
+        },
+        "view_series": "查看本书系的系列",
+        "view_subscription_plans": "查看订阅方案",
+        "view_promotion_codes": "查看优惠码"
       },
       "created": "书系已创建。",
       "updated": "书系已更新。",
       "eye_catch_updated": "封面图已更新。",
-      "eye_catch_choice_required": "请选择图片，或选择删除。",
       "list_failed": "无法加载书系。请稍后再试。",
       "save_failed": "无法保存该书系。请稍后再试。",
-      "image_invalid": "请检查图片设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片，然后重试。"
+      "errors": {
+        "image_invalid": "请检查图片设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片，然后重试。"
+      }
     },
     "members": {
       "title": "成员",
@@ -1883,8 +1933,16 @@
       "invite_sent": ".input {$role :string}\n.match $role\ntenant_editor {{已向{$email}发送编辑邀请。}}\ntenant_auditor {{已向{$email}发送审计员邀请。}}\n* {{已向{$email}发送租户管理员邀请。}}",
       "invite_granted": ".input {$role :string}\n.match $role\ntenant_editor {{{$email}在此租户中已有账户，已直接成为编辑。未发送邀请邮件。}}\ntenant_auditor {{{$email}在此租户中已有账户，已直接成为审计员。未发送邀请邮件。}}\n* {{{$email}在此租户中已有账户，已直接成为租户管理员。未发送邀请邮件。}}",
       "invite_failed": "无法发送邀请。请稍后再试。",
-      "invite_email_invalid": "请检查邮箱地址的格式。",
-      "invite_already_member": "{$email}已在此控制台中拥有角色。请在成员列表中变更其角色。",
+      "errors": {
+        "invite_already_member": "{$email}已在此控制台中拥有角色。请在成员列表中变更其角色。",
+        "last_admin_demote": "此成员是该租户最后一位租户管理员。请先将其他人设为租户管理员，再变更此角色。",
+        "last_admin_remove": "此成员是该租户最后一位租户管理员。请先将其他人设为租户管理员，再移除此成员。",
+        "member_not_found": "找不到该成员。请重新加载成员列表。",
+        "resend_precondition": "此邀请已无法重新发送。",
+        "cancel_precondition": "此邀请已无法取消。",
+        "invitation_not_found": "找不到该邀请。请重新加载邀请列表。",
+        "invitation_already_canceled": "此邀请已被取消。"
+      },
       "list_title": "成员",
       "list_description": "在此控制台中拥有角色的所有人。",
       "list_error": "无法显示成员",
@@ -1912,9 +1970,6 @@
       "role_submit": "变更角色",
       "role_updated": "角色已更新。",
       "role_update_failed": "无法变更角色。请稍后再试。",
-      "last_admin_demote": "此成员是该租户最后一位租户管理员。请先将其他人设为租户管理员，再变更此角色。",
-      "last_admin_remove": "此成员是该租户最后一位租户管理员。请先将其他人设为租户管理员，再移除此成员。",
-      "member_not_found": "找不到该成员。请重新加载成员列表。",
       "remove_action": "移除",
       "removing": "正在移除…",
       "remove_confirm_title": "移除此成员？",
@@ -1938,7 +1993,6 @@
       "resend_action": "重新发送",
       "resent": "已重新发送邀请。",
       "resend_failed": "无法重新发送邀请。请稍后再试。",
-      "resend_precondition": "此邀请已无法重新发送。",
       "cancel_action": "取消邀请",
       "canceling": "正在取消…",
       "cancel_confirm_title": "取消此邀请？",
@@ -1946,14 +2000,12 @@
       "cancel_confirm_action": "取消邀请",
       "canceled": "邀请已取消。",
       "cancel_failed": "无法取消邀请。请稍后再试。",
-      "cancel_precondition": "此邀请已无法取消。",
-      "invitation_not_found": "找不到该邀请。请重新加载邀请列表。",
-      "invitation_already_canceled": "此邀请已被取消。",
       "validation": {
         "member_missing": "无法识别成员。请重新加载页面。",
         "role_invalid": "请选择角色。",
         "invitation_missing": "无法识别邀请。请重新加载页面。",
-        "email_required": "请输入要邀请的邮箱地址。"
+        "email_required": "请输入要邀请的邮箱地址。",
+        "invite_email_invalid": "请检查邮箱地址的格式。"
       }
     },
     "nav": {
@@ -2083,13 +2135,15 @@
       "unpublished": "页面已从公开站点下架。",
       "rolled_back": "已回滚到所选版本。",
       "list_failed": "无法加载该页面。请稍后再试。",
-      "limit_reached": "页面数量已达上限。请删除不再需要的页面后重试。",
+      "errors": {
+        "limit_reached": "页面数量已达上限。请删除不再需要的页面后重试。",
+        "slug_conflict": "已存在相同slug的页面。请换一个slug。",
+        "slug_invalid": "slug必须为空，或以 / 开头并且只包含小写字母、数字和连字符。",
+        "slug_reserved": "该slug的路径已留给站点的登录、注册、邮件中的链接或账户设置。请换一个slug。",
+        "slug_unreachable": "该路径由站点自身作为语言切换、API或健康检查来响应，无法显示页面。请换一个slug。",
+        "not_found": "找不到该页面或版本。请重新加载页面。"
+      },
       "save_failed": "无法保存该页面。请稍后再试。",
-      "slug_conflict": "已存在相同slug的页面。请换一个slug。",
-      "slug_invalid": "slug必须为空，或以 / 开头并且只包含小写字母、数字和连字符。",
-      "slug_reserved": "该slug的路径已留给站点的登录、注册、邮件中的链接或账户设置。请换一个slug。",
-      "slug_unreachable": "该路径由站点自身作为语言切换、API或健康检查来响应，无法显示页面。请换一个slug。",
-      "not_found": "找不到该页面或版本。请重新加载页面。",
       "workspace": {
         "slug_description": "公开URL。它会影响公开链接，因此为只读。",
         "title": "标题",
@@ -2149,15 +2203,17 @@
         "adding": "正在添加…",
         "added": "翻译已添加。",
         "add_failed": "无法添加翻译。请稍后再试。",
-        "already_exists": "此页面已有该语言的翻译。请重新加载页面。",
+        "errors": {
+          "already_exists": "此页面已有该语言的翻译。请重新加载页面。",
+          "last_translation": "页面至少需要保留一个翻译，因此无法删除最后一个翻译。"
+        },
         "delete_action": "删除此翻译",
         "deleting": "正在删除…",
         "delete_confirm_title": "要删除{$language}翻译吗？",
         "delete_confirm_description": "其标题和正文的所有版本都将被删除，{$language}站点的读者将看到此页面的其他语言版本。此操作无法撤销。",
         "delete_confirm_action": "删除",
         "deleted": "翻译已删除。",
-        "delete_failed": "无法删除翻译。请稍后再试。",
-        "last_translation": "页面至少需要保留一个翻译，因此无法删除最后一个翻译。"
+        "delete_failed": "无法删除翻译。请稍后再试。"
       },
       "delete": {
         "title": "删除页面",
@@ -2172,16 +2228,18 @@
         "pending": "正在删除…",
         "deleted": "已删除页面。",
         "failed": "无法删除页面。请稍后再试。",
-        "not_found": "该页面已被删除。请返回页面列表。",
-        "slug_mismatch": "输入的slug与本页面的slug不一致。",
-        "open_published": "打开已发布的翻译",
-        "open_legal_pages": "打开服务条款与隐私政策",
-        "refused": {
+        "errors": {
+          "not_found": "该页面已被删除。请返回页面列表。",
           "published": "已发布的页面无法删除。请先取消发布所有已发布的翻译。",
           "legal_page": "被指定为服务条款或隐私政策的页面无法删除。请先在设置中指定其他页面，或取消指定。",
           "agreed_to": "读者已同意本页面的某个版本，因此无法删除。读者同意的内容会作为记录保留。",
           "kept": "有需要保留的记录引用了本页面，因此无法删除。"
-        }
+        },
+        "validation": {
+          "slug_mismatch": "输入的slug与本页面的slug不一致。"
+        },
+        "open_published": "打开已发布的翻译",
+        "open_legal_pages": "打开服务条款与隐私政策"
       }
     },
     "readers": {
@@ -2250,12 +2308,15 @@
       "mfa_remove_confirm_action": "移除",
       "mfa_removed": "已移除两步验证。",
       "mfa_remove_failed": "无法移除两步验证。请稍后重试。",
-      "mfa_remove_not_set_up": "该读者已不再使用两步验证。请重新加载页面，查看账户的当前状态。",
-      "mfa_remove_own_account": "这是您当前登录的账户，因此无法在此移除其两步验证。",
+      "errors": {
+        "mfa_remove_not_set_up": "该读者已不再使用两步验证。请重新加载页面，查看账户的当前状态。",
+        "mfa_remove_own_account": "这是您当前登录的账户，因此无法在此移除其两步验证。",
+        "own_account": "这是您当前登录的账户，因此无法在此暂停或删除。",
+        "last_tenant_admin": "此账户是该租户最后一位有效的租户管理员。请先将其他人设为租户管理员，再暂停或删除此账户。"
+      },
       "birth_date_confirm_title": "要更改{$name}的出生日期吗？",
       "birth_date_confirm_description": "从该读者下次阅读起，能否阅读有年龄限制的作品将按新的出生日期判断。清空日期即可取消登记。",
       "birth_date_confirm_action": "保存",
-      "birth_date_invalid": "请输入过去的日期作为出生日期。",
       "birth_date_failed": "无法更新出生日期。请稍后重试。",
       "comments_title": "评论",
       "comments_description": "按从新到旧显示该读者写下的评论，包括本人已删除的评论。",
@@ -2312,10 +2373,9 @@
       "delete_confirm_description": "账户将以与读者自行注销相同的方式删除。此操作无法撤销。",
       "delete_confirm_action": "删除",
       "delete_failed": "无法删除该读者。请稍后重试。",
-      "own_account": "这是您当前登录的账户，因此无法在此暂停或删除。",
-      "last_tenant_admin": "此账户是该租户最后一位有效的租户管理员。请先将其他人设为租户管理员，再暂停或删除此账户。",
       "validation": {
-        "target_missing": "无法确定要操作的读者。请刷新页面后重试。"
+        "target_missing": "无法确定要操作的读者。请刷新页面后重试。",
+        "birth_date_invalid": "请输入过去的日期作为出生日期。"
       }
     },
     "reader_picker": {
@@ -2442,11 +2502,15 @@
         "creators_share_field_label": "作者{$position :integer}的分成",
         "creators_share_summary": "作者{$creators} · 出版方{$publisher}",
         "creators_share_over": "分成合计为{$share}，超出100% 共{$excess}。请降低后再保存。",
-        "creators_share_invalid": "请以0到100的百分比输入每项分成，最多保留两位小数。",
+        "validation": {
+          "creators_share_invalid": "请以0到100的百分比输入每项分成，最多保留两位小数。"
+        },
         "creators_share_description": "每位作者旁的百分比是其在一章销售额中的分成。分成以外的部分归出版方所有。",
         "creators_share_admin_only": "只有租户管理员才能变更分成。您添加的作者分成为0%，已有分成的作者将保持不变。",
-        "creators_limit": "署名的作者数量超过上限。请移除一部分后重新保存。",
-        "creators_share_refused": "只有租户管理员才能变更作者的分成，而按此内容保存会改变分成：打开此页面后分成已被变更。请重新加载页面后再试。",
+        "errors": {
+          "creators_limit": "署名的作者数量超过上限。请移除一部分后重新保存。",
+          "creators_share_refused": "只有租户管理员才能变更作者的分成，而按此内容保存会改变分成：打开此页面后分成已被变更。请重新加载页面后再试。"
+        },
         "status": "连载状态",
         "status_description": "表示是否仍会更新新章节。会显示在系列页面上。",
         "schedule": "更新周期",
@@ -2508,18 +2572,21 @@
         "spread_start_invalid": "跨页起始页请填写1或以上的整数。",
         "availability_invalid": "请选择显示位置。",
         "purchase_availability_invalid": "请选择系列的销售位置，或沿用租户设置。",
-        "revision_invalid": "请重新加载页面后再次更改。"
+        "revision_invalid": "请重新加载页面后再次更改。",
+        "eye_catch_choice_required": "请选择图片，或选择删除。"
       },
       "created": "系列已创建。",
       "updated": "系列已更新。",
       "eye_catch_updated": "封面图已更新。",
-      "eye_catch_choice_required": "请选择图片，或选择删除。",
       "list_failed": "无法加载系列。请稍后再试。",
       "save_failed": "无法保存该系列。请稍后再试。",
-      "changed": "此页面打开期间，该系列已在其他地方更改，因此您的更改未保存。请重新加载页面后再次更改。",
-      "image_invalid": "请检查图片设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片，然后重试。",
-      "input_invalid": "请检查您输入的内容。确认标题、书系、作者等必填项后重试。",
-      "not_found": "找不到该系列。请重新加载页面后再试。",
+      "errors": {
+        "changed": "此页面打开期间，该系列已在其他地方更改，因此您的更改未保存。请重新加载页面后再次更改。",
+        "image_invalid": "请检查图片设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片，然后重试。",
+        "input_invalid": "请检查您输入的内容。确认标题、书系、作者等必填项后重试。",
+        "not_found": "找不到该系列。请重新加载页面后再试。",
+        "uploads_busy": "正在处理其他上传，因此未能受理此次上传。请稍候再重新发送。"
+      },
       "episodes": {
         "title": "章节",
         "context": "{$series} › {$episode}",
@@ -2541,8 +2608,12 @@
           "update": "更新封面图",
           "submitting": "正在提交…",
           "updated": "封面图已更新。",
-          "choice_required": "请选择图片，或选择删除。",
-          "image_invalid": "请检查图片设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片，然后重试。",
+          "validation": {
+            "choice_required": "请选择图片，或选择删除。"
+          },
+          "errors": {
+            "image_invalid": "请检查图片设置。请选择不超过10MB、尺寸至少为2400x3200px的JPEG、PNG或WebP图片，然后重试。"
+          },
           "failed": "无法保存封面图。请稍后再试。",
           "error": "无法加载该章节的封面图。"
         },
@@ -2580,7 +2651,18 @@
         "image_alt": "第{$index :integer}页",
         "image_reorder_action": "调整第{$position :integer}页的顺序",
         "image_list_error": "无法显示页面图片",
-        "page_not_found": "找不到该页面。请重新加载页面后再试。",
+        "errors": {
+          "page_not_found": "找不到该页面。请重新加载页面后再试。",
+          "image_reorder_conflict": "页面已在其他地方被更改，因此未能保存新的顺序。列表已更新为当前顺序。",
+          "reorder_conflict": "章节已在其他地方被更改，因此未能保存新的顺序。列表已更新为当前顺序。",
+          "reorder_too_many": "该系列的章节过多，无法更新顺序。请稍后再试。",
+          "series_not_found": "找不到该系列。请重新加载页面后再试。",
+          "epub_invalid": "无法解析该ePub。请选择完整的ePub（.epub）文件。",
+          "epub_spine_invalid": "该ePub的内容引用不一致。请检查spine和manifest的引用。",
+          "page_limit": "添加这些图片后，页数将超过单个章节的上限。请减少图片或删除不再需要的页面，然后重试。",
+          "archive_path_invalid": "压缩包中包含无效路径。不能使用向上遍历的路径或绝对路径。",
+          "spread_start_past_last_page": "跨页不能从章节最后一页之后开始。请指定该章节中的一页。"
+        },
         "image_delete": {
           "action": "删除",
           "label": "删除第{$position :integer}页",
@@ -2602,8 +2684,12 @@
           "pending": "正在替换…",
           "replaced": "页面已替换。",
           "failed": "无法替换页面。请稍后再试。",
-          "invalid": "无法使用该图片。请选择不超过20MB的JPEG、PNG、GIF或WebP图片。",
-          "too_large": "图片超过20MB。请选择更小的图片。",
+          "errors": {
+            "invalid": "无法使用该图片。请选择不超过20MB的JPEG、PNG、GIF或WebP图片。"
+          },
+          "validation": {
+            "too_large": "图片超过20MB。请选择更小的图片。"
+          },
           "interrupted": "发送过程中连接中断，页面可能已被替换。再次替换前，请先检查已登记的页面图片。"
         },
         "rename": {
@@ -2652,14 +2738,6 @@
         "image_list_failed": "无法加载页面图片。请稍后再试。",
         "reorder_failed": "无法更新章节顺序。请稍后再试。",
         "image_reorder_failed": "无法更新页面图片顺序。请稍后再试。",
-        "image_reorder_conflict": "页面已在其他地方被更改，因此未能保存新的顺序。列表已更新为当前顺序。",
-        "reorder_conflict": "章节已在其他地方被更改，因此未能保存新的顺序。列表已更新为当前顺序。",
-        "reorder_too_many": "该系列的章节过多，无法更新顺序。请稍后再试。",
-        "series_not_found": "找不到该系列。请重新加载页面后再试。",
-        "epub_invalid": "无法解析该ePub。请选择完整的ePub（.epub）文件。",
-        "epub_spine_invalid": "该ePub的内容引用不一致。请检查spine和manifest的引用。",
-        "page_limit": "添加这些图片后，页数将超过单个章节的上限。请减少图片或删除不再需要的页面，然后重试。",
-        "archive_path_invalid": "压缩包中包含无效路径。不能使用向上遍历的路径或绝对路径。",
         "pages": {
           "image": "页面图片",
           "zip": "ZIP文件",
@@ -2727,7 +2805,6 @@
           "upload_too_large": "超出了一次可添加的容量。请将每次上传控制在128MB以内，或分多次添加。",
           "reading_direction_invalid": "请选择阅读方向，或沿用系列设置。",
           "spread_start_invalid": "跨页起始页请填写1或以上的整数。",
-          "spread_start_past_last_page": "跨页不能从章节最后一页之后开始。请指定该章节中的一页。",
           "availability_invalid": "请选择显示位置，或沿用系列设置。",
           "purchase_availability_invalid": "请选择章节的销售位置，或沿用系列设置。",
           "image_missing": "缺少页面ID。",
@@ -2799,8 +2876,14 @@
           "selection_search": "筛选章节",
           "selection_no_match": "没有匹配的章节。",
           "selection_count": "已选择{$count :integer}章。",
-          "selection_too_many": "一次最多只能覆盖{$count :integer}章。",
-          "episodes_changed": "所选的某一章已不在本系列中。请刷新页面后重试。",
+          "errors": {
+            "episodes_changed": "所选的某一章已不在本系列中。请刷新页面后重试。",
+            "duplicate": "所选的部分章节已经以该角色署了替换目标作者。请更改替换目标或选择。",
+            "limit_reached": "所选的部分章节署名数量已达上限，因此未更改任何章节。请减少这些章节的署名，或更改选择。",
+            "share_over_limit": "按此分成，所选部分章节的分成合计将超过100%。请更改分成或选择。",
+            "set_share_admin_only": "只有租户管理员才能变更分成。",
+            "paid_credit_admin_only": "该作者在所选章节中至少有一章有分成。只有租户管理员才能替换或移除有分成的署名。请将这些章节从选择中移除，或请租户管理员处理。"
+          },
           "selection_select_visible": "全选列出的章节",
           "selection_clear": "清除选择",
           "episode_option": "{$title} ({$id})",
@@ -2822,18 +2905,14 @@
           "episodes_empty": "该系列还没有章节。",
           "episodes_retry": "重试",
           "apply_failed": "无法更新署名。请稍后再试。",
-          "duplicate": "所选的部分章节已经以该角色署了替换目标作者。请更改替换目标或选择。",
-          "limit_reached": "所选的部分章节署名数量已达上限，因此未更改任何章节。请减少这些章节的署名，或更改选择。",
-          "share_over_limit": "按此分成，所选部分章节的分成合计将超过100%。请更改分成或选择。",
-          "set_share_admin_only": "只有租户管理员才能变更分成。",
-          "paid_credit_admin_only": "该作者在所选章节中至少有一章有分成。只有租户管理员才能替换或移除有分成的署名。请将这些章节从选择中移除，或请租户管理员处理。",
           "published_admin_only": "所选内容中包含已发布的章节。在要求审核的租户中，只有租户管理员才能更改已发布章节的署名。请将已发布的章节从选择中移除，或请租户管理员处理。",
           "validation": {
             "operation_required": "请选择一项操作。",
             "credit_required": "请选择作者和角色。",
             "selection_required": "请至少选择一章。",
             "replace_same": "替换目标必须是不同的作者或角色。",
-            "share_invalid": "请以0到100的百分比输入每项分成，最多保留两位小数。"
+            "share_invalid": "请以0到100的百分比输入每项分成，最多保留两位小数。",
+            "selection_too_many": "一次最多只能覆盖{$count :integer}章。"
           }
         },
         "surface_select": {
@@ -2862,9 +2941,11 @@
           "failed": "无法更新章节的销售位置。请稍后再试。"
         },
         "period": {
-          "starts_at_invalid": "请输入开始时间。",
-          "ends_at_invalid": "请输入结束时间。",
-          "invalid": "请输入晚于开始时间且尚未到来的结束时间。"
+          "validation": {
+            "starts_at_invalid": "请输入开始时间。",
+            "ends_at_invalid": "请输入结束时间。",
+            "invalid": "请输入晚于开始时间且尚未到来的结束时间。"
+          }
         },
         "free_windows": {
           "title": "免费阅读期",
@@ -2892,9 +2973,12 @@
           "list_failed": "无法加载免费阅读期。请稍后重试。",
           "create_failed": "无法添加免费阅读期。请稍后重试。",
           "delete_failed": "无法删除免费阅读期。请稍后重试。",
-          "already_deleted": "此免费阅读期已被删除。",
-          "overlap": "该时段与已安排的免费阅读期重叠。请选择其他时段，或删除已有的阅读期。",
-          "episodes_changed": "所选的某一章已不在本系列中。请刷新页面后重试。",
+          "errors": {
+            "already_deleted": "此免费阅读期已被删除。",
+            "overlap": "该时段与已安排的免费阅读期重叠。请选择其他时段，或删除已有的阅读期。",
+            "episodes_changed": "所选的某一章已不在本系列中。请刷新页面后重试。",
+            "no_episodes": "本系列还没有任何章节。"
+          },
           "bulk_action": "免费阅读期",
           "bulk_title": "添加免费阅读期",
           "bulk_description": "让本系列的各章节在同一时段内免费阅读。只要与其中任何一章已安排的阅读期重叠，就不会为任何一章添加。",
@@ -2909,7 +2993,6 @@
           "bulk_submit": "添加",
           "bulk_created": "已为{$count :integer}章添加免费阅读期。",
           "bulk_failed": "无法添加免费阅读期。请稍后重试。",
-          "no_episodes": "本系列还没有任何章节。",
           "validation": {
             "target_invalid": "请选择要免费开放的章节。",
             "selection_empty": "请在列表中至少选择一章。",
@@ -2941,13 +3024,17 @@
           "delete_confirm_description": "如果活动已经开始，本章会立即恢复原价。已按活动价格完成的购买保持不变。",
           "delete_confirm_action": "删除",
           "deleted": "已删除活动价格。",
-          "already_deleted": "此活动价格已被删除。",
+          "errors": {
+            "already_deleted": "此活动价格已被删除。",
+            "overlap": "该时段与已安排的活动价格重叠。请选择其他时段，或删除已有的活动价格。",
+            "episodes_changed": "所选的某一章已不在本系列中。请刷新页面后重试。",
+            "price_not_cheaper": "活动价格必须低于本章的价格。",
+            "bulk_price_not_cheaper": "活动价格必须低于所选各章节的价格。免费章节不能设置活动价格。"
+          },
           "list_error": "无法显示活动价格",
           "list_failed": "无法加载活动价格。请稍后重试。",
           "create_failed": "无法添加活动价格。请稍后重试。",
           "delete_failed": "无法删除活动价格。请稍后重试。",
-          "overlap": "该时段与已安排的活动价格重叠。请选择其他时段，或删除已有的活动价格。",
-          "episodes_changed": "所选的某一章已不在本系列中。请刷新页面后重试。",
           "bulk_action": "活动价格",
           "bulk_title": "添加活动价格",
           "bulk_description": "让列表中选择的各章节在同一时段内以同一价格出售。只要活动价格不低于其中任何一章的价格，或与任何一章已安排的活动重叠，就不会为任何一章添加。",
@@ -2959,8 +3046,6 @@
           "bulk_failed": "无法添加活动价格。请稍后重试。",
           "validation": {
             "price_invalid": "活动价格必须大于0，且小数位数不得超过该货币的位数。",
-            "price_not_cheaper": "活动价格必须低于本章的价格。",
-            "bulk_price_not_cheaper": "活动价格必须低于所选各章节的价格。免费章节不能设置活动价格。",
             "selection_empty": "请在列表中至少选择一章。",
             "selection_too_many": "一次最多可为{$count :integer}章设置活动价格。",
             "campaign_price_missing": "未指定要删除的活动价格。"
@@ -2971,17 +3056,21 @@
           "not_added": "此章节尚无{$language}标题，因此{$language}网站和应用的读者会看到其他语言版本。输入标题即可添加。",
           "add_action": "添加翻译",
           "adding": "正在添加…",
-          "locale_invalid": "请选择支持的语言。",
-          "locale_not_offered": "此站点未提供该语言。请先在设置中将其加入提供的语言。",
+          "validation": {
+            "locale_invalid": "请选择支持的语言。"
+          },
+          "errors": {
+            "locale_not_offered": "此站点未提供该语言。请先在设置中将其加入提供的语言。",
+            "not_found": "此翻译已被删除。请重新加载页面。",
+            "last_translation": "章节至少需要保留一个翻译，因此无法删除最后一个翻译。"
+          },
           "delete_action": "删除此翻译",
           "deleting": "正在删除…",
           "delete_confirm_title": "要删除{$language}标题吗？",
           "delete_confirm_description": "{$language}网站和应用的读者将看到此章节的其他语言版本。此操作无法撤销。",
           "delete_confirm_action": "删除",
           "deleted": "翻译已删除。",
-          "delete_failed": "无法删除翻译。请稍后再试。",
-          "not_found": "此翻译已被删除。请重新加载页面。",
-          "last_translation": "章节至少需要保留一个翻译，因此无法删除最后一个翻译。"
+          "delete_failed": "无法删除翻译。请稍后再试。"
         },
         "review": {
           "title": "审核",
@@ -3014,8 +3103,10 @@
           "submit_failed": "无法提交审核。请稍后再试。",
           "approve_failed": "无法批准章节。请稍后再试。",
           "return_failed": "无法退回章节。请稍后再试。",
-          "state_changed": "打开页面后，此章节的审核状态已发生变化。请重新加载页面查看当前状态。",
-          "episode_not_found": "找不到该章节。请重新加载页面后再试。",
+          "errors": {
+            "state_changed": "打开页面后，此章节的审核状态已发生变化。请重新加载页面查看当前状态。",
+            "episode_not_found": "找不到该章节。请重新加载页面后再试。"
+          },
           "validation": {
             "comment_required": "退回前请在评语中写明需要修改的地方。",
             "comment_too_long": "评语请控制在2,000个字符以内。",
@@ -3035,11 +3126,8 @@
           "pending": "正在删除…",
           "deleted": "已删除章节。",
           "failed": "无法删除章节。请稍后再试。",
-          "not_found": "该章节已被删除。请返回章节列表。",
-          "title_mismatch": "输入的标题与本章标题不一致。",
-          "view_purchases": "查看本章的购买记录",
-          "view_access_tickets": "查看本章的阅读券",
-          "refused": {
+          "errors": {
+            "not_found": "该章节已被删除。请返回章节列表。",
             "purchased": "本章已有购买、租借或打赏，或已随卷或打包优惠被购买，因此无法删除。请改为在网站上停止发布。",
             "store_purchased": "本章已在App Store或Google Play中被购买，因此无法删除。请改为在网站上停止发布。",
             "payment_pending": "本章仍有可能完成的付款，因此无法删除。请改为在网站上停止发布。",
@@ -3049,7 +3137,12 @@
             "promotion_code_redeemed": "本章的优惠码已被使用，因此无法删除。请改为在网站上停止发布。",
             "in_published_volume": "本章所在的卷曾经出售过，因此无法删除。请改为在网站上停止发布。",
             "referenced": "有需要保留的记录引用了本章，因此无法删除。请改为在网站上停止发布。"
-          }
+          },
+          "validation": {
+            "title_mismatch": "输入的标题与本章标题不一致。"
+          },
+          "view_purchases": "查看本章的购买记录",
+          "view_access_tickets": "查看本章的阅读券"
         }
       },
       "status": {
@@ -3063,7 +3156,6 @@
         "r18": "R18"
       },
       "tags_unavailable": "无法加载正在使用的标签。仍可直接输入标签名称。",
-      "uploads_busy": "正在处理其他上传，因此未能受理此次上传。请稍候再重新发送。",
       "availability": {
         "all": "网页和应用",
         "web": "仅网页",
@@ -3115,17 +3207,21 @@
       "translations": {
         "title_language": "以{$language}填写，简介也是如此。其他字段由所有语言共用。",
         "not_added": "此系列尚无{$language}标题，因此{$language}站点的读者会看到其他语言版本。输入标题和简介，然后选择“更新系列”即可添加。",
-        "locale_invalid": "请选择支持的语言。",
-        "locale_not_offered": "此站点未提供该语言。请先在设置中将其加入提供的语言。",
+        "validation": {
+          "locale_invalid": "请选择支持的语言。"
+        },
+        "errors": {
+          "locale_not_offered": "此站点未提供该语言。请先在设置中将其加入提供的语言。",
+          "not_found": "此翻译已被删除。请重新加载页面。",
+          "last_translation": "系列至少需要保留一个翻译，因此无法删除最后一个翻译。"
+        },
         "delete_action": "删除此翻译",
         "deleting": "正在删除…",
         "delete_confirm_title": "要删除{$language}标题和简介吗？",
         "delete_confirm_description": "{$language}站点的读者将看到此系列的其他语言版本。此操作无法撤销。",
         "delete_confirm_action": "删除",
         "deleted": "翻译已删除。",
-        "delete_failed": "无法删除翻译。请稍后再试。",
-        "not_found": "此翻译已被删除。请重新加载页面。",
-        "last_translation": "系列至少需要保留一个翻译，因此无法删除最后一个翻译。"
+        "delete_failed": "无法删除翻译。请稍后再试。"
       },
       "delete": {
         "title": "删除系列",
@@ -3139,20 +3235,22 @@
         "pending": "正在删除…",
         "deleted": "已删除系列。",
         "failed": "无法删除系列。请稍后再试。",
-        "not_found": "该系列已被删除。请返回系列列表。",
-        "title_mismatch": "输入的标题与本系列标题不一致。",
-        "screen_mismatch": "此页面已与该系列不一致。请重新加载页面后重试。",
-        "view_episodes": "查看本系列的章节",
-        "view_volumes": "查看本系列的卷",
-        "view_subscription_plans": "查看订阅方案",
-        "view_promotion_codes": "查看优惠码",
-        "refused": {
+        "errors": {
+          "not_found": "该系列已被删除。请返回系列列表。",
           "has_episodes": "有章节的系列无法删除。请先删除其全部章节，或改为在网站上停止发布本系列。",
           "has_volumes": "本系列有卷，而卷无法删除，因此本系列也无法删除。请改为在网站上停止发布本系列。",
           "in_subscription_plan": "订阅方案的可阅读范围包含本系列，因此无法删除。请先将其从方案的可阅读范围中移除，或改为在网站上停止发布本系列。",
           "in_promotion_code": "本系列有未删除或已被读者使用的优惠码，因此无法删除。请先删除无人使用的优惠码，或改为在网站上停止发布本系列。",
           "referenced": "有需要保留的记录引用了本系列，因此无法删除。请改为在网站上停止发布。"
-        }
+        },
+        "validation": {
+          "title_mismatch": "输入的标题与本系列标题不一致。",
+          "screen_mismatch": "此页面已与该系列不一致。请重新加载页面后重试。"
+        },
+        "view_episodes": "查看本系列的章节",
+        "view_volumes": "查看本系列的卷",
+        "view_subscription_plans": "查看订阅方案",
+        "view_promotion_codes": "查看优惠码"
       },
       "volumes": {
         "title": "卷",
@@ -3179,13 +3277,15 @@
         "detail_error": "无法显示卷",
         "created": "已创建卷。",
         "updated": "已更新卷。",
-        "not_found": "找不到此卷。请重新加载页面后重试。",
-        "series_not_found": "找不到此系列。",
-        "limit_reached": "此系列的卷数已达上限。",
+        "errors": {
+          "not_found": "找不到此卷。请重新加载页面后重试。",
+          "series_not_found": "找不到此系列。",
+          "limit_reached": "此系列的卷数已达上限。",
+          "reorder_conflict": "卷的顺序已在其他地方被更改，因此未能保存新的顺序。列表已更新为当前顺序。"
+        },
         "list_failed": "无法加载卷。请稍后重试。",
         "save_failed": "无法保存卷。请稍后重试。",
         "reorder_failed": "无法更改卷的顺序。请稍后重试。",
-        "reorder_conflict": "卷的顺序已在其他地方被更改，因此未能保存新的顺序。列表已更新为当前顺序。",
         "form": {
           "create_title": "创建卷",
           "create_description": "新建的卷不含章节，也不会销售。请在创建后打开的页面中添加章节并开始销售。",
@@ -3222,8 +3322,12 @@
           "save": "保存章节",
           "saved": "已保存章节。",
           "save_failed": "无法保存章节。请稍后重试。",
-          "invalid": "章节必须属于此系列，且每个只能指定一次。请重新加载页面后重试。",
-          "conflict": "其中某个章节已被其他卷收录，或从曾经销售过的卷中移除了章节。请重新加载页面后重试。",
+          "validation": {
+            "invalid": "章节必须属于此系列，且每个只能指定一次。请重新加载页面后重试。"
+          },
+          "errors": {
+            "conflict": "其中某个章节已被其他卷收录，或从曾经销售过的卷中移除了章节。请重新加载页面后重试。"
+          },
           "load_error": "无法显示系列的章节"
         },
         "cover": {
@@ -3232,9 +3336,13 @@
           "update": "更新封面图",
           "updated": "已更新封面图。",
           "deleted": "已删除封面图。",
-          "choice_required": "请选择图片，或选择删除当前图片。",
+          "validation": {
+            "choice_required": "请选择图片，或选择删除当前图片。"
+          },
           "failed": "无法保存封面图。请稍后重试。",
-          "image_invalid": "请检查图片。请选择不超过10MB、至少2400x3200px的JPEG、PNG或WebP图片后重试。"
+          "errors": {
+            "image_invalid": "请检查图片。请选择不超过10MB、至少2400x3200px的JPEG、PNG或WebP图片后重试。"
+          }
         },
         "bookstore_links": {
           "title": "书店链接",
@@ -3246,14 +3354,14 @@
           "reorder": "调整{$name}的顺序",
           "remove": "删除{$name}",
           "add": "添加链接",
-          "limit": "每卷最多可添加{$max :integer}个书店链接。",
           "save": "保存书店链接",
           "saved": "已保存书店链接。",
           "save_failed": "无法保存书店链接。请稍后重试。",
-          "invalid": "无法读取书店链接。请重新加载页面后重试。",
           "validation": {
             "label_invalid": "请为链接{$number :integer}输入1至{$max :integer}个字符的标签。",
-            "url_invalid": "请为链接{$number :integer}输入以https://开头、不超过{$max :integer}个字符的URL。"
+            "url_invalid": "请为链接{$number :integer}输入以https://开头、不超过{$max :integer}个字符的URL。",
+            "limit": "每卷最多可添加{$max :integer}个书店链接。",
+            "invalid": "无法读取书店链接。请重新加载页面后重试。"
           }
         },
         "sale": {
@@ -3265,7 +3373,9 @@
           "unpublish": "停止销售",
           "published": "已开始销售此卷。",
           "unpublished": "已停止销售此卷。",
-          "no_episodes": "开始销售前，请先为卷添加章节。",
+          "errors": {
+            "no_episodes": "开始销售前，请先为卷添加章节。"
+          },
           "failed": "无法更改卷的销售状态。请稍后重试。"
         }
       },
@@ -3275,31 +3385,9 @@
         "description_series": "将ZIP中的章节添加到此系列。ZIP根目录的publira-import.json清单必须通过ID指定此系列。",
         "file_label": "ZIP文件",
         "file_help": "每个ZIP最大256MB、最多200个章节，每章节最多1000页，每页最大20MB。",
-        "file_required": "请选择要导入的ZIP文件。",
-        "too_large": "超出了一次可导入的容量。请将每个ZIP控制在256MB以内，或分成多个ZIP导入。",
-        "checking": "正在检查ZIP…",
-        "problems_heading": "无法导入此ZIP。未创建任何内容。",
-        "ready_new": ".input {$count :integer}\n.match $count\n* {{可以创建系列“{$title}”及其{$count}个章节。}}",
-        "ready_existing": ".input {$count :integer}\n.match $count\n* {{可以向系列{$id}添加{$count}个章节。}}",
-        "submit": "导入",
-        "submitting": "正在导入，请保持此窗口打开。",
-        "close": "关闭",
-        "refused": "无法导入此ZIP。",
-        "failed": "无法导入ZIP。请稍后重试。",
-        "interrupted": "导入过程中连接中断，部分内容可能已完成。再次导入前，请检查系列的章节。",
-        "finished": ".input {$count :integer}\n.match $count\n* {{已导入{$count}个章节。}}",
-        "stopped": "导入在失败的章节处停止。其之前的章节已创建。要继续，请从清单中移除已完成的章节，然后重新导入。",
-        "episode_failed": "无法添加此章节。",
-        "open_series": "打开系列的章节",
-        "result": {
-          "column_episode": "章节",
-          "column_pages": "页数",
-          "column_outcome": "结果",
-          "imported": "已导入",
-          "failed": "失败",
-          "not_started": "未开始"
-        },
-        "problem": {
+        "validation": {
+          "file_required": "请选择要导入的ZIP文件。",
+          "too_large": "超出了一次可导入的容量。请将每个ZIP控制在256MB以内，或分成多个ZIP导入。",
           "zip_invalid": "无法将该文件作为ZIP读取。",
           "manifest_missing": "ZIP根目录中没有publira-import.json。",
           "manifest_duplicated": "ZIP中有多个publira-import.json。",
@@ -3323,6 +3411,30 @@
           "page_not_image": "{$episode}：{$path}不是JPEG、PNG、GIF或WebP图片。",
           "page_too_large": "{$episode}：{$path}超过20MB。",
           "page_unreadable": "{$episode}：{$path}为空，或使用了无法读取的压缩方式。"
+        },
+        "checking": "正在检查ZIP…",
+        "problems_heading": "无法导入此ZIP。未创建任何内容。",
+        "ready_new": ".input {$count :integer}\n.match $count\n* {{可以创建系列“{$title}”及其{$count}个章节。}}",
+        "ready_existing": ".input {$count :integer}\n.match $count\n* {{可以向系列{$id}添加{$count}个章节。}}",
+        "submit": "导入",
+        "submitting": "正在导入，请保持此窗口打开。",
+        "close": "关闭",
+        "errors": {
+          "refused": "无法导入此ZIP。"
+        },
+        "failed": "无法导入ZIP。请稍后重试。",
+        "interrupted": "导入过程中连接中断，部分内容可能已完成。再次导入前，请检查系列的章节。",
+        "finished": ".input {$count :integer}\n.match $count\n* {{已导入{$count}个章节。}}",
+        "stopped": "导入在失败的章节处停止。其之前的章节已创建。要继续，请从清单中移除已完成的章节，然后重新导入。",
+        "episode_failed": "无法添加此章节。",
+        "open_series": "打开系列的章节",
+        "result": {
+          "column_episode": "章节",
+          "column_pages": "页数",
+          "column_outcome": "结果",
+          "imported": "已导入",
+          "failed": "失败",
+          "not_started": "未开始"
         }
       }
     },
@@ -3524,7 +3636,9 @@
           "hex_color": "请以 #RRGGBB的形式输入颜色。",
           "contrast": "{$background}与{$foreground}的对比度至少需要达到{$minimum :number}:1（当前为{$actual :number minimumFractionDigits=2 maximumFractionDigits=2}:1）。",
           "contrast_summary": "请检查这些颜色组合，以保证文字清晰可读。",
-          "font_family": "请仅输入以逗号分隔的字体系列名称。",
+          "font_family": "请仅输入以逗号分隔的字体系列名称。"
+        },
+        "errors": {
           "palette_required": "请输入主题配色。"
         }
       },
@@ -3545,9 +3659,11 @@
       },
       "tabs_aria": "设置页面",
       "image": {
-        "file_required": "请选择图片文件。",
-        "too_large": "图片大小不得超过10MB。",
-        "unsupported_type": "请选择JPEG、PNG或WebP图片。"
+        "validation": {
+          "file_required": "请选择图片文件。",
+          "too_large": "图片大小不得超过10MB。",
+          "unsupported_type": "请选择JPEG、PNG或WebP图片。"
+        }
       },
       "site": {
         "title": "公开站点展示",
@@ -3565,7 +3681,9 @@
         "saved": "设置已保存。",
         "load_failed": "无法加载设置。请稍后再试。",
         "save_failed": "无法保存设置。请稍后再试。",
-        "locale_not_offered": "此站点未提供该语言。请先在“语言”中将其加入提供的语言。"
+        "validation": {
+          "locale_not_offered": "此站点未提供该语言。请先在“语言”中将其加入提供的语言。"
+        }
       },
       "timezone": {
         "title": "时区",
@@ -3709,7 +3827,9 @@
         "load_failed": "无法加载服务条款与隐私政策。请稍后再试。",
         "save_failed": "无法保存服务条款与隐私政策。请稍后再试。",
         "validation": {
-          "page_invalid": "请从列表中选择页面。",
+          "page_invalid": "请从列表中选择页面。"
+        },
+        "errors": {
           "terms_unavailable": "选为服务条款的页面未发布。请重新加载页面后再选择。",
           "privacy_unavailable": "选为隐私政策的页面未发布。请重新加载页面后再选择。"
         }
@@ -3729,12 +3849,14 @@
         "saved": "不接受的电子邮件地址已保存。",
         "load_failed": "无法加载不接受的电子邮件地址。请稍后再试。",
         "save_failed": "无法保存不接受的电子邮件地址。请稍后再试。",
-        "conflict": "此页面打开期间，邮件拒绝设置已在其他地方更改。请重新加载页面后重试。",
+        "errors": {
+          "conflict": "此页面打开期间，邮件拒绝设置已在其他地方更改。请重新加载页面后重试。",
+          "entries_refused": "请检查列表。每栏只能填写一个电子邮件地址或域名，最多可列出{$max :integer}个。"
+        },
         "load_error_hint": "此时保存会覆盖已保存的设置，请先重新加载页面，然后再修改。",
         "validation": {
           "entry_invalid": "“{$entry}”既不是电子邮件地址也不是域名。",
-          "too_many": "地址和域名最多可列出{$max :integer}个。",
-          "entries_refused": "请检查列表。每栏只能填写一个电子邮件地址或域名，最多可列出{$max :integer}个。"
+          "too_many": "地址和域名最多可列出{$max :integer}个。"
         }
       },
       "sign_up": {
@@ -3788,15 +3910,17 @@
         "saved": "爬虫排除规则已保存。",
         "load_failed": "无法加载爬虫排除规则。请稍后再试。",
         "save_failed": "无法保存爬虫排除规则。请稍后再试。",
-        "conflict": "此页面打开期间，爬虫排除设置已在其他地方更改。请重新加载页面后重试。",
+        "errors": {
+          "conflict": "此页面打开期间，爬虫排除设置已在其他地方更改。请重新加载页面后重试。",
+          "path_refused": "无法排除“{$path}”。请检查路径后重新保存。",
+          "crawler_refused": "{$crawler}已无法排除。请重新加载页面后再选择。"
+        },
         "load_error_hint": "此时保存会覆盖已保存的设置，请先重新加载页面，然后再修改。",
         "validation": {
           "path_invalid": "“{$path}”不是路径。请以/开头，且不要包含空格、*、$、?和#。",
           "path_too_long": "“{$path}”太长。路径最多{$max :integer}字节。",
           "path_reserved": "无法排除“{$path}”，因为爬虫需要robots.txt和站点地图来读取网站。",
-          "path_refused": "无法排除“{$path}”。请检查路径后重新保存。",
-          "too_many": "路径最多{$max :integer}个。",
-          "crawler_refused": "{$crawler}已无法排除。请重新加载页面后再选择。"
+          "too_many": "路径最多{$max :integer}个。"
         }
       },
       "site_verification": {
@@ -3838,7 +3962,9 @@
           "legal_name_too_long": "开票名称最多{$max :integer}个字符。",
           "legal_name_control": "开票名称不能包含换行等控制字符。",
           "registration_number_too_long": "登记编号最多{$max :integer}个字符。",
-          "registration_number_whitespace": "登记编号不能包含空格或换行。",
+          "registration_number_whitespace": "登记编号不能包含空格或换行。"
+        },
+        "errors": {
           "refused": "此值未被接受。请检查后重新保存。"
         }
       },
@@ -3854,7 +3980,9 @@
         "submit": "保存图标",
         "saved": "图标已保存。",
         "deleted": "图标已删除。",
-        "rejected": "无法读取该图片。请选择尺寸至少为32×32px的JPEG、PNG或WebP图片。",
+        "errors": {
+          "rejected": "无法读取该图片。请选择尺寸至少为32×32px的JPEG、PNG或WebP图片。"
+        },
         "upload_failed": "无法上传图标。请稍后再试。",
         "delete_failed": "无法删除图标。请稍后再试。"
       },
@@ -3870,7 +3998,9 @@
         "submit": "保存徽标",
         "saved": "徽标已保存。",
         "deleted": "徽标已删除。",
-        "rejected": "无法读取该图片。请选择每边至少32px的JPEG、PNG或WebP图片。",
+        "errors": {
+          "rejected": "无法读取该图片。请选择每边至少32px的JPEG、PNG或WebP图片。"
+        },
         "upload_failed": "无法上传徽标。请稍后再试。",
         "delete_failed": "无法删除徽标。请稍后再试。"
       },
@@ -3886,7 +4016,9 @@
         "submit": "保存登录页面图片",
         "saved": "登录页面图片已保存。",
         "deleted": "登录页面图片已删除。",
-        "rejected": "无法读取该图片。请选择短边至少512px的JPEG、PNG或WebP图片。",
+        "errors": {
+          "rejected": "无法读取该图片。请选择短边至少512px的JPEG、PNG或WebP图片。"
+        },
         "upload_failed": "无法上传登录页面图片。请稍后再试。",
         "delete_failed": "无法删除登录页面图片。请稍后再试。"
       },
@@ -3937,9 +4069,13 @@
         "delete_description": "标志及其已同意指南的记录将被删除。",
         "saved": "标志已上传。",
         "deleted": "标志已删除。",
-        "rejected": "无法读取该图片。请选择JPEG、PNG或WebP图片。",
-        "terms_required": "上传标志前，请先同意所有者的指南。",
-        "kind_invalid": "无法上传此标志。",
+        "errors": {
+          "rejected": "无法读取该图片。请选择JPEG、PNG或WebP图片。"
+        },
+        "validation": {
+          "terms_required": "上传标志前，请先同意所有者的指南。",
+          "kind_invalid": "无法上传此标志。"
+        },
         "load_failed": "无法加载品牌标志。请稍后再试。",
         "upload_failed": "无法上传标志。请稍后再试。",
         "delete_failed": "无法删除标志。请稍后再试。"
@@ -3952,11 +4088,26 @@
         "override_description": "关闭时，邮件将使用平台的默认SMTP设置发送，且无法进行连接测试。",
         "host": "主机",
         "port": "端口",
-        "port_invalid": "请输入1到65535之间的整数端口号。",
+        "validation": {
+          "port_invalid": "请输入1到65535之间的整数端口号。"
+        },
         "username": "用户名",
         "username_description": "如果中继服务器不需要凭据，请留空。留空时将不经身份验证发送邮件。",
-        "username_required_with_password": "使用密码时需要填写用户名。请输入用户名；如需不经身份验证发送，请删除密码。",
-        "username_requires_tls": "要使用用户名进行身份验证，请将加密方式设为TLS或STARTTLS：选择“无”时，密码将以未加密的形式发送。如需不经身份验证发送，请清空用户名。",
+        "errors": {
+          "username_required_with_password": "使用密码时需要填写用户名。请输入用户名；如需不经身份验证发送，请删除密码。",
+          "username_requires_tls": "要使用用户名进行身份验证，请将加密方式设为TLS或STARTTLS：选择“无”时，密码将以未加密的形式发送。如需不经身份验证发送，请清空用户名。",
+          "password_server_changed": "已保存的密码只在服务器仍是保存时的服务器时才会保留。要保存其他主机、端口、用户名或加密方式，请选择“变更”并重新输入密码。",
+          "save_conflict": "此页面打开期间，发件设置已在别处被更改，因此未保存。请重新加载页面后再次输入。",
+          "host_required": "请输入SMTP主机。",
+          "password_required": "请输入SMTP密码。",
+          "password_update_invalid": "请选择保留、更改或删除SMTP密码。",
+          "stored_password_unavailable": "无法读取已保存的SMTP密码。请选择更改并重新输入密码。",
+          "encryption_invalid": "请选择TLS、STARTTLS或不加密作为SMTP加密方式。",
+          "from_address_invalid": "请输入不含显示名称的有效发件人邮箱地址。",
+          "reply_to_invalid": "请输入不含显示名称的有效回复地址。",
+          "test_recipient_invalid": "请输入有效的SMTP测试收件人邮箱地址。",
+          "test_override_required": "请先启用租户自己的SMTP设置，再运行连接测试。"
+        },
         "password": "密码",
         "password_change": "变更",
         "password_change_cancel": "取消变更",
@@ -3964,7 +4115,6 @@
         "password_removed": "保存后将被删除。",
         "password_remove_cancel": "取消删除",
         "password_replace_description": "保持留空并保存时，已保存的密码保持不变。要删除它，请取消变更后选择“删除”。",
-        "password_server_changed": "已保存的密码只在服务器仍是保存时的服务器时才会保留。要保存其他主机、端口、用户名或加密方式，请选择“变更”并重新输入密码。",
         "encryption": "加密方式",
         "encryption_none": "无",
         "from_name": "发件人名称（可选）",
@@ -3983,17 +4133,7 @@
         "close": "关闭",
         "saved": "邮件设置已保存。",
         "failed": "请求失败。请稍后再试。",
-        "save_conflict": "此页面打开期间，发件设置已在别处被更改，因此未保存。请重新加载页面后再次输入。",
-        "sender_load_failed": "无法加载邮件发件人。请稍后再试。",
-        "host_required": "请输入SMTP主机。",
-        "password_required": "请输入SMTP密码。",
-        "password_update_invalid": "请选择保留、更改或删除SMTP密码。",
-        "stored_password_unavailable": "无法读取已保存的SMTP密码。请选择更改并重新输入密码。",
-        "encryption_invalid": "请选择TLS、STARTTLS或不加密作为SMTP加密方式。",
-        "from_address_invalid": "请输入不含显示名称的有效发件人邮箱地址。",
-        "reply_to_invalid": "请输入不含显示名称的有效回复地址。",
-        "test_recipient_invalid": "请输入有效的SMTP测试收件人邮箱地址。",
-        "test_override_required": "请先启用租户自己的SMTP设置，再运行连接测试。"
+        "sender_load_failed": "无法加载邮件发件人。请稍后再试。"
       },
       "inbound_email": {
         "title": "收件",
@@ -4086,7 +4226,9 @@
           "domain_invalid": "请输入域名，例如reply.example.com。",
           "domain_required": "要开启收件，请输入收件域名。",
           "field_required": "要开启收件，请输入此值。",
-          "provider_invalid": "请选择收件服务商。",
+          "provider_invalid": "请选择收件服务商。"
+        },
+        "errors": {
           "credentials_required": "请输入入站邮件服务商要求的凭据。",
           "credentials_invalid": "请检查入站邮件服务商凭据后重试。",
           "credentials_too_short": "请输入符合入站邮件服务商最短长度要求的凭据。"
@@ -4136,7 +4278,12 @@
         "saved": "退信与垃圾邮件举报设置已保存。",
         "load_failed": "无法加载退信与垃圾邮件举报设置。请稍后再试。",
         "save_failed": "无法保存退信与垃圾邮件举报设置。请稍后再试。",
-        "save_conflict": "此页面打开期间，退信与垃圾邮件举报设置已在别处被更改，因此未保存。请重新加载页面后再次输入。",
+        "errors": {
+          "save_conflict": "此页面打开期间，退信与垃圾邮件举报设置已在别处被更改，因此未保存。请重新加载页面后再次输入。",
+          "credentials_required": "请输入邮件服务商要求的凭据。",
+          "credentials_invalid": "请检查邮件服务商凭据后重试。",
+          "credentials_too_short": "请输入符合邮件服务商最短长度要求的凭据。"
+        },
         "status": {
           "disabled": "已停用",
           "disabled_description": "设置已保存，但处于关闭状态，收到的报告会被忽略。",
@@ -4149,10 +4296,7 @@
         },
         "validation": {
           "field_required": "要接收报告，请输入此值。",
-          "provider_invalid": "请选择邮件服务商。",
-          "credentials_required": "请输入邮件服务商要求的凭据。",
-          "credentials_invalid": "请检查邮件服务商凭据后重试。",
-          "credentials_too_short": "请输入符合邮件服务商最短长度要求的凭据。"
+          "provider_invalid": "请选择邮件服务商。"
         }
       },
       "email_change": {
@@ -4165,11 +4309,15 @@
         "submitting": "正在发送…",
         "submit": "发送确认邮件",
         "requested": "确认邮件已发送至当前邮箱地址和新邮箱地址。请打开两个链接完成变更。",
-        "all_fields_required": "请填写所有字段。",
-        "email_taken": "该邮箱地址已被使用。",
-        "email_disposable_domain": "该租户不接受一次性邮箱服务的地址。请使用其他邮箱地址。",
-        "email_refused": "该租户不接受此邮箱地址。请使用其他邮箱地址。",
-        "password_incorrect": "密码不正确。",
+        "validation": {
+          "all_fields_required": "请填写所有字段。"
+        },
+        "errors": {
+          "email_taken": "该邮箱地址已被使用。",
+          "email_disposable_domain": "该租户不接受一次性邮箱服务的地址。请使用其他邮箱地址。",
+          "email_refused": "该租户不接受此邮箱地址。请使用其他邮箱地址。",
+          "password_incorrect": "密码不正确。"
+        },
         "failed": "无法申请邮箱地址变更。请稍后再试。",
         "needs_password": "更改邮箱地址需要输入密码，但您的账户没有密码。请先设置密码。"
       },
@@ -4182,8 +4330,12 @@
         "submitting": "正在变更…",
         "submit": "变更密码",
         "changed": "您的密码已变更。您其他设备上的登录已退出。",
-        "password_incorrect": "密码不正确。",
-        "password_unchanged": "请输入与当前密码不同的新密码。",
+        "errors": {
+          "password_incorrect": "密码不正确。"
+        },
+        "validation": {
+          "password_unchanged": "请输入与当前密码不同的新密码。"
+        },
         "failed": "无法变更您的密码。请稍后再试。",
         "needs_password": "您的账户没有可变更的密码。设置密码后，也可以用密码登录。"
       },
@@ -4203,10 +4355,12 @@
         "confirmation_help_totp": "关联账户时还需要进行两步验证。请输入身份验证器应用显示的6位验证码，或您的某个恢复码。",
         "confirmation_help_totp_or_passkey": "关联账户时还需要进行两步验证。请输入身份验证器应用显示的6位验证码或恢复码，或者留空以使用您的一个通行密钥进行确认。",
         "confirmation_help_passkey": "关联账户时还需要进行两步验证。请留空以使用您的一个通行密钥进行确认；如果您已无法使用通行密钥，请输入恢复码。",
-        "link_expired": "操作超时，未关联任何账户。请重新开始。",
+        "errors": {
+          "link_expired": "操作超时，未关联任何账户。请重新开始。",
+          "already_linked": "您的账户已关联了另一个{$provider}账户。如需关联其他账户，请先在网站的账户设置中解除关联。",
+          "unconfirmed": "无法确认身份。请使用已可登录此控制台的账户登录。"
+        },
         "linked": "已关联{$provider}账户。现在也可以使用{$provider}登录。",
-        "already_linked": "您的账户已关联了另一个{$provider}账户。如需关联其他账户，请先在网站的账户设置中解除关联。",
-        "unconfirmed": "无法确认身份。请使用已可登录此控制台的账户登录。",
         "failed": "无法关联账户。请稍后重试。"
       },
       "mfa": {
@@ -4228,14 +4382,17 @@
         "regenerate_done": "新的恢复码已发放。",
         "regenerate_passkey_description": "无论是否使用过，您持有的所有恢复码都会被替换。请使用您的一个通行密钥进行确认。",
         "regenerate_passkey_submit": "使用通行密钥重新生成",
-        "regenerate_passkey_missing": "您的账户已不再注册任何通行密钥。请重新加载页面。",
+        "errors": {
+          "regenerate_passkey_missing": "您的账户已不再注册任何通行密钥。请重新加载页面。",
+          "disable_required": "该租户要求管理员启用两步验证，因此当身份验证器应用是您唯一的两步验证方式时，无法将其关闭。请先添加通行密钥。",
+          "passkey_last_factor": "这是您账户上最后一个两步验证方式，而该租户要求管理员启用两步验证。请先添加其他通行密钥或设置身份验证器应用，再移除它。"
+        },
         "disable_title": "关闭两步验证",
         "disable_description": "请输入身份验证器应用当前显示的验证码，或您的某个恢复码。",
         "disable_description_with_passkeys": "将移除身份验证器应用，两步验证仍由您的通行密钥保持开启。请输入身份验证器应用当前显示的验证码，或您的某个恢复码。",
         "disable_submit": "关闭",
         "disable_submitting": "正在关闭…",
         "disable_done": "已移除身份验证器应用。",
-        "disable_required": "该租户要求管理员启用两步验证，因此当身份验证器应用是您唯一的两步验证方式时，无法将其关闭。请先添加通行密钥。",
         "load_failed": "无法读取两步验证的状态。",
         "passkeys_title": "通行密钥",
         "passkeys_description": "使用设备的屏幕锁、密码管理器或安全密钥确认登录，无需输入验证码。",
@@ -4250,7 +4407,10 @@
         "passkey_name_title": "为通行密钥命名",
         "passkey_name_description": "以保存它的设备或密码管理器命名，便于区分您的通行密钥。",
         "passkey_name_label": "名称",
-        "passkey_name_too_long": "名称不能超过64个字符。",
+        "validation": {
+          "passkey_name_too_long": "名称不能超过64个字符。",
+          "passkey_not_found": "该通行密钥已不再注册到您的账户。"
+        },
         "passkey_name_submit": "保存",
         "passkey_name_submitting": "正在保存…",
         "passkey_name_skip": "跳过",
@@ -4264,8 +4424,6 @@
         "passkey_remove_confirm_action": "移除",
         "passkey_removed": "已移除通行密钥。",
         "passkey_remove_failed": "无法移除通行密钥。请稍后再试。",
-        "passkey_last_factor": "这是您账户上最后一个两步验证方式，而该租户要求管理员启用两步验证。请先添加其他通行密钥或设置身份验证器应用，再移除它。",
-        "passkey_not_found": "该通行密钥已不再注册到您的账户。",
         "confirmation_help_totp": "更改两步验证方式时，需要使用您已有的方式进行确认。请输入身份验证器应用显示的6位验证码，或您的某个恢复码。",
         "confirmation_help_totp_or_passkey": "更改两步验证方式时，需要使用您已有的方式进行确认。请输入身份验证器应用显示的6位验证码或恢复码，或者留空以使用您的一个通行密钥进行确认。",
         "confirmation_help_passkey": "更改两步验证方式时，需要使用您已有的方式进行确认。请留空以使用您的一个通行密钥进行确认；如果您已无法使用通行密钥，请输入恢复码。"
@@ -4346,13 +4504,15 @@
         "validation": {
           "field_required": "要启用支付，请输入此值。",
           "provider_invalid": "请选择支付服务商。",
-          "currency_invalid": "请选择服务商支持收费的货币。",
+          "currency_invalid": "请选择服务商支持收费的货币。"
+        },
+        "errors": {
           "credentials_required": "请输入支付服务商要求的凭据。",
           "credentials_invalid": "请检查支付服务商凭据后重试。",
-          "provider_not_held": "此租户已不再登记此支付服务商。"
+          "provider_not_held": "此租户已不再登记此支付服务商。",
+          "currency_locked": "此租户已有购买记录，因此无法更改货币。所有价格和销售额均以此货币计。"
         },
         "currency": "货币",
-        "currency_locked": "此租户已有购买记录，因此无法更改货币。所有价格和销售额均以此货币计。",
         "providers_description": "读者在网站上付款所用的支付服务商。每个服务商各自保存凭据。密钥为只写：再次进入时，您只能看到它的状态和掩码，看不到具体的值。",
         "providers_unset": "尚未添加任何支付服务商，因此读者无法购买付费章节。",
         "add_title": "添加服务商",
@@ -4470,16 +4630,18 @@
         "save_failed": "无法保存应用内购买设置。请稍后重试。",
         "validation": {
           "route_invalid": "请选择应用的销售方式。",
-          "route_requires_ready_store": "只有当App Store或Google Play可用（已启用、有密钥，并已在“应用链接”中设置应用）后，应用才能通过商店销售。",
           "issuer_id_required": "请输入Issuer ID。",
-          "issuer_id_invalid": "请输入App Store Connect显示的Issuer ID（UUID）。",
           "key_id_required": "请输入密钥ID。",
-          "key_id_invalid": "请输入App Store Connect显示的密钥ID（10位大写字母和数字）。",
           "private_key_required": "请选择或粘贴私钥。",
-          "private_key_invalid": "该私钥不是App Store Connect签发的 .p8文件。",
           "service_account_key_required": "请选择或粘贴服务账户密钥。",
+          "key_too_large": "内容过大，不可能是密钥。"
+        },
+        "errors": {
+          "route_requires_ready_store": "只有当App Store或Google Play可用（已启用、有密钥，并已在“应用链接”中设置应用）后，应用才能通过商店销售。",
+          "issuer_id_invalid": "请输入App Store Connect显示的Issuer ID（UUID）。",
+          "key_id_invalid": "请输入App Store Connect显示的密钥ID（10位大写字母和数字）。",
+          "private_key_invalid": "该私钥不是App Store Connect签发的 .p8文件。",
           "service_account_key_invalid": "这不是服务账户的JSON密钥文件。",
-          "key_too_large": "内容过大，不可能是密钥。",
           "app_store_subscriptions_outstanding": "通过App Store售出的{$count :integer}个订阅仍在扣费，其续订、取消和退款都要用此密钥读取，因此无法删除密钥。如要停止通过App Store销售，请关闭“使用App Store”，待这些订阅结束后再删除密钥。",
           "google_play_subscriptions_outstanding": "通过Google Play售出的{$count :integer}个订阅仍在扣费，其续订、取消和退款都要用此密钥读取，因此无法删除密钥。如要停止通过Google Play销售，请关闭“使用Google Play”，待这些订阅结束后再删除密钥。"
         }
@@ -4499,13 +4661,15 @@
         "saved": "打赏设置已保存。",
         "save_failed": "无法保存打赏设置。请稍后再试。",
         "currency_unavailable": "无法读取租户的货币，因此目前无法输入打赏金额。",
-        "currency_changed": "打开此表单后，租户的货币已更改。请重新加载页面并重新输入打赏金额。",
+        "errors": {
+          "currency_changed": "打开此表单后，租户的货币已更改。请重新加载页面并重新输入打赏金额。",
+          "amounts_refused": "请检查打赏金额。最多可输入{$max :integer}个大于0且不重复的金额，接受打赏期间至少需要一个。"
+        },
         "validation": {
           "amount_invalid": "请将每个打赏金额输入为大于0的金额。“{$amount}”不是有效金额。",
           "amount_duplicate": "打赏金额中“{$amount}”输入了不止一次。",
           "too_many": "打赏金额最多可输入{$max :integer}个。",
-          "amounts_required": "要接受打赏，请至少输入一个打赏金额。",
-          "amounts_refused": "请检查打赏金额。最多可输入{$max :integer}个大于0且不重复的金额，接受打赏期间至少需要一个。"
+          "amounts_required": "要接受打赏，请至少输入一个打赏金额。"
         }
       },
       "store_products": {
@@ -4553,18 +4717,22 @@
         "load_failed": "无法加载移动推送设置。请稍后再试。",
         "save_failed": "无法保存Firebase凭据。请稍后再试。",
         "delete_failed": "无法删除Firebase凭据。请稍后再试。",
-        "encryption_unavailable": "API服务器没有用于保护服务账户密钥的加密密钥，因此无法保存。请设置PUBLIRA_SECRET_ENCRYPTION_KEYS并重启API服务器。",
+        "errors": {
+          "encryption_unavailable": "API服务器没有用于保护服务账户密钥的加密密钥，因此无法保存。请设置PUBLIRA_SECRET_ENCRYPTION_KEYS并重启API服务器。",
+          "key_invalid": "无法使用该服务账户密钥。请在Firebase控制台的“项目设置”→“服务账户”中生成新的私钥并上传。"
+        },
         "validation": {
           "project_id_required": "请输入Firebase项目ID。",
           "file_required": "请选择服务账户密钥文件。",
-          "project_mismatch": "该密钥属于Firebase项目“{$key}”，而不是“{$entered}”。请上传构建移动应用所用项目的密钥，或更正项目ID。",
-          "key_invalid": "无法使用该服务账户密钥。请在Firebase控制台的“项目设置”→“服务账户”中生成新的私钥并上传。"
+          "project_mismatch": "该密钥属于Firebase项目“{$key}”，而不是“{$entered}”。请上传构建移动应用所用项目的密钥，或更正项目ID。"
         }
       },
       "service_account_key": {
-        "too_large": "内容太大，不是服务账户密钥。请使用为该服务账户下载的JSON密钥文件。",
-        "not_json": "内容不是JSON。请使用为该服务账户下载的JSON密钥文件。",
-        "not_service_account": "内容不是服务账户密钥。请使用为该服务账户下载的JSON密钥文件。"
+        "validation": {
+          "too_large": "内容太大，不是服务账户密钥。请使用为该服务账户下载的JSON密钥文件。",
+          "not_json": "内容不是JSON。请使用为该服务账户下载的JSON密钥文件。",
+          "not_service_account": "内容不是服务账户密钥。请使用为该服务账户下载的JSON密钥文件。"
+        }
       },
       "api_keys": {
         "title": "API密钥",
@@ -4618,13 +4786,15 @@
         "revoked": "API密钥已吊销。",
         "create_failed": "无法创建API密钥。请稍后重试。",
         "revoke_failed": "无法吊销API密钥。请稍后重试。",
-        "already_gone": "此API密钥已不存在。请刷新页面查看当前列表。",
-        "id_missing": "无法识别API密钥。请刷新页面后重试。",
+        "errors": {
+          "already_gone": "此API密钥已不存在。请刷新页面查看当前列表。",
+          "invalid": "请检查名称和范围后重试。"
+        },
         "validation": {
           "name_required": "请输入密钥名称。",
           "name_length": "名称须为1至100个字符。",
           "scopes_required": "请至少选择一个范围。",
-          "invalid": "请检查名称和范围后重试。"
+          "id_missing": "无法识别API密钥。请刷新页面后重试。"
         }
       },
       "webhooks": {
@@ -4693,21 +4863,23 @@
         "delete_confirm_description": "它将不再收到任何内容，其发送记录也会一并删除。",
         "delete_confirm_action": "删除端点",
         "deleted": "端点已删除。",
-        "limit_reached": "该租户已有上限数量的{$count :integer}个端点。要添加新端点，请先删除一个。",
-        "encryption_unavailable": "API服务器没有用于保护签名密钥的加密密钥，因此无法保存端点。请设置PUBLIRA_SECRET_ENCRYPTION_KEYS并重启API服务器。",
+        "errors": {
+          "limit_reached": "该租户已有上限数量的{$count :integer}个端点。要添加新端点，请先删除一个。",
+          "encryption_unavailable": "API服务器没有用于保护签名密钥的加密密钥，因此无法保存端点。请设置PUBLIRA_SECRET_ENCRYPTION_KEYS并重启API服务器。",
+          "already_gone": "此端点已不存在。请刷新页面查看当前列表。"
+        },
         "create_failed": "无法添加端点。请稍后重试。",
         "save_failed": "无法保存端点。请稍后重试。",
         "rotate_failed": "无法重新生成签名密钥。请稍后重试。",
         "delete_failed": "无法删除端点。请稍后重试。",
         "test_failed": "无法发送测试事件。请稍后重试。",
-        "already_gone": "此端点已不存在。请刷新页面查看当前列表。",
-        "id_missing": "无法识别端点。请刷新页面后重试。",
         "validation": {
           "url_required": "请输入端点的URL。",
           "url_length": "URL不得超过2048个字符。",
           "url_https": "请输入带有主机名、且不含用户名、密码或片段的https URL。",
           "events_required": "请至少选择一个事件。",
-          "invalid": "请检查URL和事件后重试。"
+          "invalid": "请检查URL和事件后重试。",
+          "id_missing": "无法识别端点。请刷新页面后重试。"
         },
         "deliveries": {
           "title": "发送记录",
@@ -4739,9 +4911,13 @@
           "resending": "正在重新发送…",
           "resent": "已重新加入发送队列。",
           "resend_failed": "无法重新发送。请稍后重试。",
-          "not_dead": "只有已放弃的发送才能重新发送。请刷新页面查看当前状态。",
-          "already_gone": "此发送记录已不存在。请刷新页面查看当前列表。",
-          "id_missing": "无法识别发送记录。请刷新页面后重试。",
+          "errors": {
+            "not_dead": "只有已放弃的发送才能重新发送。请刷新页面查看当前状态。",
+            "already_gone": "此发送记录已不存在。请刷新页面查看当前列表。"
+          },
+          "validation": {
+            "id_missing": "无法识别发送记录。请刷新页面后重试。"
+          },
           "empty_title": "还没有发送记录",
           "empty_description": "有事件要发送给端点，或发送测试事件后，会显示在这里。",
           "empty_filtered_title": "没有符合此筛选条件的发送记录",
@@ -4774,9 +4950,11 @@
           "fingerprints_count": "请输入1至{$max :integer}个SHA-256证书指纹，每行一个。",
           "fingerprint_invalid": "不是SHA-256证书指纹：{$fingerprint}。请以冒号分隔的32个十六进制字节（AA:BB:…）输入。",
           "fingerprint_duplicate": "同一证书指纹输入了两次：{$fingerprint}",
-          "fingerprint_refused": "证书指纹未被接受：{$fingerprint}。请将每个指纹以冒号分隔的32个十六进制字节输入，且只输入一次。",
           "team_id_invalid": "请按ABCDE12345的形式，以10个字母和数字输入Team ID。",
-          "bundle_identifier_invalid": "请按com.example.reader的形式，以点分隔的两个或更多由字母、数字和连字符组成的部分输入Bundle ID。",
+          "bundle_identifier_invalid": "请按com.example.reader的形式，以点分隔的两个或更多由字母、数字和连字符组成的部分输入Bundle ID。"
+        },
+        "errors": {
+          "fingerprint_refused": "证书指纹未被接受：{$fingerprint}。请将每个指纹以冒号分隔的32个十六进制字节输入，且只输入一次。",
           "app_store_subscriptions_outstanding": "通过App Store售出的{$count :integer}个订阅仍在扣费，其续订、取消和退款都按此iOS应用读取，因此在这些订阅结束前，无法移除该应用，也无法更改其Bundle ID。如要停止通过App Store销售，请在“支付方式”中关闭“使用App Store”。",
           "google_play_subscriptions_outstanding": "通过Google Play售出的{$count :integer}个订阅仍在扣费，其续订、取消和退款都按此Android应用读取，因此在这些订阅结束前，无法移除该应用，也无法更改其应用ID。如要停止通过Google Play销售，请在“支付方式”中关闭“使用Google Play”。"
         }
@@ -4871,13 +5049,15 @@
           "key_id_required": "要提供通过Apple登录，请输入密钥ID。",
           "key_id_invalid": "请按2X9R4HXF34的形式，以10位大写字母和数字输入密钥ID。",
           "private_key_required": "要提供通过Apple登录，请选择或粘贴私钥。",
-          "private_key_invalid": "该密钥未被接受。请选择Apple Developer账户为通过Apple登录签发的 .p8文件。",
           "key_too_large": "内容过大，不可能是密钥。",
           "client_id_invalid": "请输入Google Cloud控制台显示的、以 .apps.googleusercontent.com结尾的客户端ID。",
           "client_id_required": "要提供通过Google登录，请至少输入一个客户端ID。",
           "microsoft_client_id_invalid": "请输入Microsoft Entra管理中心显示的应用程序（客户端）ID，例如11111111-2222-3333-4444-555555555555。",
           "microsoft_client_id_required": "要提供通过Microsoft登录，请输入应用程序（客户端）ID。",
           "client_secret_too_large": "内容过大，不可能是客户端密码。"
+        },
+        "errors": {
+          "private_key_invalid": "该密钥未被接受。请选择Apple Developer账户为通过Apple登录签发的 .p8文件。"
         }
       },
       "console_sign_in": {
@@ -4898,7 +5078,10 @@
         "microsoft_client_id_description": "专供此控制台使用的应用注册的“概述”中显示的应用程序（客户端）ID，可在Microsoft Entra管理中心中查看。",
         "directory_id": "目录（租户）ID",
         "directory_id_description": "同一“概述”中显示的目录（租户）ID。只有此目录中的账户才能登录控制台。关联了其他目录账户的成员需要重新关联。",
-        "directory_id_invalid": "请输入Microsoft Entra管理中心显示的目录（租户）ID，例如66666666-7777-8888-9999-000000000000。",
+        "validation": {
+          "directory_id_invalid": "请输入Microsoft Entra管理中心显示的目录（租户）ID，例如66666666-7777-8888-9999-000000000000。",
+          "revision_invalid": "请重新加载页面后再保存。"
+        },
         "submit": "保存客户端",
         "saved": "客户端已保存。",
         "removed": "客户端已移除。",
@@ -4908,8 +5091,9 @@
         "remove_description_password_off": "控制台将改用读者使用的{$provider}客户端。如果没有该客户端，成员将无法再使用{$provider}登录此控制台。由于密码登录已关闭，未为此控制台关联另一提供商账户的成员将完全无法登录。",
         "load_failed": "无法加载控制台的登录设置。请稍后重试。",
         "save_failed": "无法保存控制台的登录设置。请稍后重试。",
-        "save_conflict": "此页面打开期间，设置已在别处被更改，因此未保存。请重新加载页面后重试。",
-        "revision_invalid": "请重新加载页面后再保存。",
+        "errors": {
+          "save_conflict": "此页面打开期间，设置已在别处被更改，因此未保存。请重新加载页面后重试。"
+        },
         "password": {
           "title": "此控制台的密码登录",
           "description": "设置成员是否可以使用邮箱地址和密码登录此控制台。关闭期间，只能使用已为此控制台关联的Google或Microsoft账户登录。网站的登录方式不受影响。",
@@ -4919,9 +5103,11 @@
           "turn_on": "开启",
           "turn_off_title": "要关闭密码登录吗？",
           "turn_off_description": "未为此控制台关联Google或Microsoft账户的成员在重新开启之前将无法登录。关闭前，请确认您自己可以使用关联账户登录。已登录的成员不会被退出登录。",
-          "client_required": "如需关闭，请先设置此控制台使用的Google或Microsoft客户端。没有客户端时关闭，将没有人能够登录。",
-          "last_client": "此控制台的密码登录已关闭，因此无法移除最后一个客户端。请先开启密码登录。",
-          "last_site_client": "控制台的密码登录已关闭，成员只能通过此处设置的Google或Microsoft客户端登录。请先开启密码登录，或为控制台注册专用客户端。"
+          "errors": {
+            "client_required": "如需关闭，请先设置此控制台使用的Google或Microsoft客户端。没有客户端时关闭，将没有人能够登录。",
+            "last_client": "此控制台的密码登录已关闭，因此无法移除最后一个客户端。请先开启密码登录。",
+            "last_site_client": "控制台的密码登录已关闭，成员只能通过此处设置的Google或Microsoft客户端登录。请先开启密码登录，或为控制台注册专用客户端。"
+          }
         }
       },
       "google_tag": {
@@ -5037,8 +5223,12 @@
       "policy_description": "管理该租户的社区限制以及记录的保留期限。",
       "policy": {
         "use_platform_default": "使用平台默认值",
-        "save_conflict": "在此页面打开期间，该设置已在别处被更改。请重新加载页面后再次输入。",
-        "revision_invalid": "请重新加载页面后再次输入。",
+        "errors": {
+          "save_conflict": "在此页面打开期间，该设置已在别处被更改。请重新加载页面后再次输入。"
+        },
+        "validation": {
+          "revision_invalid": "请重新加载页面后再次输入。"
+        },
         "community": {
           "title": "社区限制",
           "description": "读者发表评论、举报、评分或联系您的频率。每项限制以平台值为起点，只能设得更严格。",
@@ -5074,14 +5264,14 @@
           "load_failed": "无法加载社区限制。请稍后重试。",
           "save_failed": "无法保存社区限制。请稍后重试。",
           "load_error_hint": "此时保存会覆盖已保存的限制。请先重新加载页面再进行更改。",
-          "too_loose": "{$setting}不能比平台上限更宽松。请输入不低于旁边所示平台上限的严格程度的值。",
           "validation": {
             "limit_invalid": "请为{$setting}输入不小于1的整数。",
             "limit_too_large": "请为{$setting}输入更小的数值。",
             "day_below_minute": "{$setting}的每天上限不能低于每分钟上限。",
             "day_below_hour": "{$setting}的每天上限不能低于每小时上限。",
             "incomplete": "请为{$setting}输入两个值，或使用平台默认值。",
-            "window_invalid": "重复评论判定时间请输入1至10080的整数。"
+            "window_invalid": "重复评论判定时间请输入1至10080的整数。",
+            "too_loose": "{$setting}不能比平台上限更宽松。请输入不低于旁边所示平台上限的严格程度的值。"
           }
         },
         "retention": {
@@ -5155,8 +5345,11 @@
           "uploading": "正在添加…",
           "uploaded": "预设头像已添加。",
           "upload_failed": "无法添加预设头像。请稍后再试。",
-          "rejected": "无法读取该图片。请选择尺寸至少为128×128px的JPEG、PNG或WebP图片。",
-          "limit_reached": "预设头像已达到上限{$limit :integer}个。如需添加，请先删除一个。",
+          "errors": {
+            "rejected": "无法读取该图片。请选择尺寸至少为128×128px的JPEG、PNG或WebP图片。",
+            "limit_reached": "预设头像已达到上限{$limit :integer}个。如需添加，请先删除一个。",
+            "already_deleted": "此预设头像已被删除。请重新加载页面查看最新列表。"
+          },
           "load_failed": "无法加载预设头像。请稍后再试。",
           "delete": "删除",
           "deleting": "正在删除…",
@@ -5165,7 +5358,6 @@
           "delete_confirm_action": "删除",
           "deleted": "预设头像已删除。",
           "delete_failed": "无法删除预设头像。请稍后再试。",
-          "already_deleted": "此预设头像已被删除。请重新加载页面查看最新列表。",
           "validation": {
             "id_missing": "无法识别该预设头像。请重新加载页面后再试。"
           }
@@ -5289,12 +5481,14 @@
       "revoke_confirm_action": "撤销",
       "revoke_confirm_description": "已撤销的阅读券将无法再打开对应章节。如需再次授予同一用户阅读权限，请在撤销后重新发放一张。",
       "issued": "阅读券已发放。",
-      "existing_active": "同一用户与章节已有一张有效的阅读券。其有效期和备注未作更改。如需更改，请先在列表中撤销它，然后重新发放一张。",
-      "existing_expired": "同一用户与章节的已过期阅读券尚未撤销。请先在列表中撤销它，然后再设置新的有效期。",
-      "existing_ticket": "无法为同一用户与章节重复发放阅读券。请查看列表。",
-      "user_not_found": "找不到该用户。",
-      "episode_not_found": "找不到该章节。",
-      "user_not_active": "该用户当前不是启用状态。",
+      "errors": {
+        "existing_active": "同一用户与章节已有一张有效的阅读券。其有效期和备注未作更改。如需更改，请先在列表中撤销它，然后重新发放一张。",
+        "existing_expired": "同一用户与章节的已过期阅读券尚未撤销。请先在列表中撤销它，然后再设置新的有效期。",
+        "existing_ticket": "无法为同一用户与章节重复发放阅读券。请查看列表。",
+        "user_not_found": "找不到该用户。",
+        "episode_not_found": "找不到该章节。",
+        "user_not_active": "该用户当前不是启用状态。"
+      },
       "list_failed": "无法加载阅读券。请稍后再试。",
       "issue_failed": "无法发放该阅读券。请稍后再试。",
       "revoke_failed": "无法撤销该阅读券。请稍后再试。",
@@ -5356,7 +5550,9 @@
         "reset": "重置",
         "covered": "{$start} - {$end}，按租户时区（{$time_zone}）的日历日统计。",
         "reversed": "期间的开始日期晚于结束日期。请选择不晚于结束日期的开始日期。",
-        "too_long": "期间最长为366天。请选择更短的期间。"
+        "validation": {
+          "too_long": "期间最长为366天。请选择更短的期间。"
+        }
       },
       "revenue": {
         "title": "销售额",
@@ -5512,7 +5708,9 @@
       },
       "export": {
         "button": "下载CSV",
-        "too_large": "此次下载超过{$max_rows :integer}行，无法放入一个文件。缩小期间后即可下载。"
+        "errors": {
+          "too_large": "此次下载超过{$max_rows :integer}行，无法放入一个文件。缩小期间后即可下载。"
+        }
       }
     },
     "royalties": {
@@ -5520,9 +5718,11 @@
       "page_description": "按月查看应付给每位作者的金额，将该月结算为明细，并回顾已结算的明细。",
       "load_failed": "无法加载版税。请稍后再试。",
       "close_failed": "无法结算该月。请稍后再试。",
-      "already_closed": "该月已经结算。",
-      "not_over": "该月尚未结束，无法结算。",
-      "payout_changed": "显示确认后金额发生了变化，因此未结算该月。请查看当前金额后再次结算。",
+      "errors": {
+        "already_closed": "该月已经结算。",
+        "not_over": "该月尚未结束，无法结算。",
+        "payout_changed": "显示确认后金额发生了变化，因此未结算该月。请查看当前金额后再次结算。"
+      },
       "statements_link": "已结算明细",
       "open_month_link": "未结算月份",
       "close_settings_link": "结算设置",
@@ -5634,9 +5834,11 @@
         "row_label": "下载{$period}的CSV",
         "provisional_button": "暂定CSV",
         "provisional_note": "金额在该月结算前可能会变化。最终金额的CSV可在已结算明细中下载。",
-        "provisional_too_large": "该月的明细超过{$max_rows :integer}行，无法放入一个文件，因此不能下载为CSV。请在本页查看明细行。",
-        "provisional_unavailable": "API服务器尚未升级到支持导出未结算月份的版本，因此未能下载。请在升级完成后重试。",
-        "too_large": "此明细超过{$max_rows :integer}行，无法放入一个文件，因此不能下载为CSV。请在本页查看明细行。"
+        "errors": {
+          "provisional_too_large": "该月的明细超过{$max_rows :integer}行，无法放入一个文件，因此不能下载为CSV。请在本页查看明细行。",
+          "provisional_unavailable": "API服务器尚未升级到支持导出未结算月份的版本，因此未能下载。请在升级完成后重试。",
+          "too_large": "此明细超过{$max_rows :integer}行，无法放入一个文件，因此不能下载为CSV。请在本页查看明细行。"
+        }
       }
     },
     "purchases": {
@@ -5654,7 +5856,6 @@
       "empty_description": "读者购买章节、卷、系列的剩余章节或代币包后会显示在这里。如果设置了筛选条件，请尝试减少条件。",
       "pagination_aria": "购买记录分页",
       "pagination_description": "每页最多显示{$count :integer}条，按时间从新到旧排列。",
-      "period_invalid": "时间段的结束日期早于开始日期。请将结束日期设为开始日期当天或之后。",
       "view_aria": "查看{$reader}对{$item}的购买",
       "reader_deleted": "已删除的账户",
       "series_bundle": "剩余的{$count :integer}章",
@@ -5697,8 +5898,12 @@
       "export": {
         "button": "下载CSV",
         "period_only": "文件包含该期间内的所有购买和退款，不应用其他筛选条件。",
-        "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。",
-        "too_large": "该期间的购买和退款超过{$max_rows :integer}条，无法放入一个文件。缩小期间后即可下载。"
+        "validation": {
+          "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。"
+        },
+        "errors": {
+          "too_large": "该期间的购买和退款超过{$max_rows :integer}条，无法放入一个文件。缩小期间后即可下载。"
+        }
       },
       "expires_at": "可阅读至",
       "expires_never": "无期限",
@@ -5735,26 +5940,31 @@
       "refund_amount_description": "最多可退还剩余的{$amount}。",
       "refund_amount_waiting_description": "{$amount}的退款正在等待支付服务处理。在支付服务报告之前，只能以相同金额重新申请。",
       "refund_amount_note": {
-        "invalid": "请输入大于零且不超过剩余可退金额的金额。",
+        "validation": {
+          "invalid": "请输入大于零且不超过剩余可退金额的金额。"
+        },
         "closes": "退还全部金额后，读者将立即无法阅读所购买的内容。",
         "stays_open": "读者仍可阅读所购买的内容。"
       },
       "refund_requested_amount": "已申请退款金额",
       "refund_in_part_pending": "已申请退还部分价款，读者仍可阅读所购买的内容。支付服务报告后，该金额会计入已退金额。如果申请未送达支付服务，请以相同金额再次退款。",
       "refund_requested_toast": "已申请退款{$amount}。",
-      "refund_in_part_unavailable": "API服务器尚未升级到支持部分退款的版本，因此未进行任何退款。请退还剩余的全部金额，或在升级完成后重试。",
+      "errors": {
+        "refund_in_part_unavailable": "API服务器尚未升级到支持部分退款的版本，因此未进行任何退款。请退还剩余的全部金额，或在升级完成后重试。",
+        "refund_refused": "无法为这次购买退款。支付服务拒绝了退款，或这次购买已无法从控制台退款。",
+        "amount_over_left": "金额超过了当前剩余可退金额。请重新打开这次购买，查看剩余金额。"
+      },
       "reason": "理由",
       "reason_description": "将与退款一同记录在审计日志中。",
       "reason_placeholder": "例如：读者误将同一章节购买了两次",
       "refunded": "已申请退款。",
       "refund_failed": "无法为这次购买退款。请稍后再试。",
-      "refund_refused": "无法为这次购买退款。支付服务拒绝了退款，或这次购买已无法从控制台退款。",
       "validation": {
         "refund_target": "要退款的购买记录无效。",
         "reason_required": "请输入退款理由。",
         "reason_too_long": "理由请控制在1,000个字符以内。",
         "amount_invalid": "退款金额须大于零且不超过剩余可退金额。",
-        "amount_over_left": "金额超过了当前剩余可退金额。请重新打开这次购买，查看剩余金额。"
+        "period_invalid": "时间段的结束日期早于开始日期。请将结束日期设为开始日期当天或之后。"
       }
     },
     "promotion_codes": {
@@ -5771,7 +5981,12 @@
       "close": "关闭",
       "detail_error": "无法显示该优惠码",
       "detail_failed": "无法加载该优惠码。请稍后再试。",
-      "not_found": "未找到该优惠码。它可能已被删除。",
+      "errors": {
+        "not_found": "未找到该优惠码。它可能已被删除。",
+        "code_in_use": "已有另一个优惠码使用了相同的拼写。请换一个优惠码。",
+        "discount_invalid": "优惠超出范围。请输入1到100之间的比例，或大于零的金额。",
+        "currency_changed": "打开本页后租户的货币已发生变化。请重新加载页面并重新输入金额。"
+      },
       "currency_unavailable": "无法读取租户的货币，因此目前无法创建优惠码。请稍后再试。",
       "empty_title": "暂无优惠码。",
       "empty_description": "创建优惠码并提供给读者。读者购买章节或卷时输入即可使用。",
@@ -5895,12 +6110,9 @@
       "validation": {
         "code_missing": "无法识别该优惠码。请重新加载页面后重试。",
         "code_invalid": "请输入1到32个字母和数字，不含空格或符号。",
-        "code_in_use": "已有另一个优惠码使用了相同的拼写。请换一个优惠码。",
         "discount_kind_required": "请选择“按比例优惠”或“按金额优惠”。",
         "percent_invalid": "请输入1到100之间的整数。",
         "amount_invalid": "请输入大于零的金额，小数位数不得超过该货币的位数。",
-        "discount_invalid": "优惠超出范围。请输入1到100之间的比例，或大于零的金额。",
-        "currency_changed": "打开本页后租户的货币已发生变化。请重新加载页面并重新输入金额。",
         "target_kind_required": "请选择优惠码的适用对象。",
         "target_missing": "请选择优惠码的适用对象。已删除的书系、系列、卷或章节无法选择。",
         "series_missing": "请先选择系列。",
@@ -5917,8 +6129,10 @@
       "reconciling": "正在开始…",
       "started": "已开始对账。完成后结果会显示在下方列表中。",
       "start_failed": "无法开始对账。请稍后重试。",
-      "no_source": "没有可用于对账的支付服务商或应用商店。请先在支付方式中进行设置。",
-      "limit_reached": "等待对账的期间已达上限5个。请在其中一个完成后再开始。",
+      "errors": {
+        "no_source": "没有可用于对账的支付服务商或应用商店。请先在支付方式中进行设置。",
+        "limit_reached": "等待对账的期间已达上限5个。请在其中一个完成后再开始。"
+      },
       "list_error": "无法显示对账",
       "list_failed": "无法加载对账。请稍后重试。",
       "refresh_stopped": "列表已停止自动刷新。",
@@ -5934,12 +6148,16 @@
         "description": "选择要对账的日期。日期为租户时区（{$time_zone}）的日历日，结束日期最晚为今天。",
         "from": "开始",
         "to": "结束",
-        "start_required": "请选择期间的开始日期。",
-        "end_required": "请选择期间的结束日期。",
-        "reversed": "期间的开始日期晚于结束日期。请选择不晚于结束日期的开始日期。",
-        "too_long": "期间最长为366天。请选择更短的期间。",
-        "future": "按租户时区计算，期间的结束日期晚于今天。请选择不晚于今天的结束日期。",
-        "too_early": "期间的开始日期最早为今天的10年前。请选择更晚的开始日期。"
+        "validation": {
+          "start_required": "请选择期间的开始日期。",
+          "end_required": "请选择期间的结束日期。",
+          "reversed": "期间的开始日期晚于结束日期。请选择不晚于结束日期的开始日期。",
+          "too_long": "期间最长为366天。请选择更短的期间。"
+        },
+        "errors": {
+          "future": "按租户时区计算，期间的结束日期晚于今天。请选择不晚于今天的结束日期。",
+          "too_early": "期间的开始日期最早为今天的10年前。请选择更晚的开始日期。"
+        }
       },
       "columns": {
         "source": "对账对象",
@@ -5980,7 +6198,9 @@
         "summary": "付款{$records :integer}条，购买{$purchases :integer}条，已匹配{$matched :integer}条，待核查{$findings :integer}条",
         "list_error": "无法显示对账结果",
         "list_failed": "无法加载对账结果。请稍后重试。",
-        "not_found": "未找到此对账。对同一期间重新对账后会替换旧记录，请从列表中打开新的对账。",
+        "errors": {
+          "not_found": "未找到此对账。对同一期间重新对账后会替换旧记录，请从列表中打开新的对账。"
+        },
         "kind_aria": "按类型筛选",
         "mode_aria": "按模式筛选",
         "every_kind": "全部",
@@ -6044,10 +6264,12 @@
         "saved": "代币设置已保存。",
         "save_failed": "无法保存代币设置。请稍后重试。",
         "locales_unavailable": "无法加载网站提供的语言。请稍后重试。",
-        "not_allowed": "平台不允许租户发行代币，因此无法开启代币。",
-        "cannot_sell": "在可以出售代币包的支付服务或应用商店就绪之前，无法开启代币。请先在“支付方式”中完成设置。",
-        "balances_outstanding": "仍有{$count :integer}位读者持有未过期的{$coin_name}，因此无法关闭代币。请改为取消勾选“出售代币包”并保存，待这些{$coin_name}过期后再关闭代币。",
-        "unit_amount_fixed": "已经发放过{$coin_name}，所有余额均按此价值计算，因此无法再更改。",
+        "errors": {
+          "not_allowed": "平台不允许租户发行代币，因此无法开启代币。",
+          "cannot_sell": "在可以出售代币包的支付服务或应用商店就绪之前，无法开启代币。请先在“支付方式”中完成设置。",
+          "balances_outstanding": "仍有{$count :integer}位读者持有未过期的{$coin_name}，因此无法关闭代币。请改为取消勾选“出售代币包”并保存，待这些{$coin_name}过期后再关闭代币。",
+          "unit_amount_fixed": "已经发放过{$coin_name}，所有余额均按此价值计算，因此无法再更改。"
+        },
         "validation": {
           "default_name_required": "请输入{$language}的名称。",
           "name_invalid": "请输入1至{$count :integer}个字符的名称。",
@@ -6089,7 +6311,10 @@
         "retire_failed": "无法停售代币包。请稍后重试。",
         "reorder_action": "调整{$pack}的顺序",
         "reorder_failed": "无法更改代币包的顺序。请稍后重试。",
-        "reorder_changed": "代币包已在别处被更改。请重新加载页面后重试。",
+        "errors": {
+          "reorder_changed": "代币包已在别处被更改。请重新加载页面后重试。",
+          "sold": "这个代币包已经售出，因此其{$coin_name}、赠送数量和价格无法再更改。"
+        },
         "list_failed": "无法加载代币包。请稍后重试。",
         "list_error": "无法显示代币包",
         "empty_title": "还没有代币包",
@@ -6100,14 +6325,13 @@
           "off_sale": "未出售"
         },
         "sold_note": "这个代币包已经售出，因此其{$coin_name}、赠送数量和价格保持购买时的样子。",
-        "not_found": "这个代币包已不存在。请重新加载页面。",
         "validation": {
           "coins_invalid": "请将每包{$coin_name}输入为1或以上的整数。",
           "bonus_coins_invalid": "请将赠送{$coin_name}输入为0或以上的整数。",
           "total_too_large": "{$coin_name}与赠送数量合计对一个代币包来说太多了。",
           "price_invalid": "请输入大于0的价格，小数位数不得超过该货币的位数。",
-          "sold": "这个代币包已经售出，因此其{$coin_name}、赠送数量和价格无法再更改。",
-          "limit": "最多可以提供{$count :integer}个代币包。请先停售一个再添加。"
+          "limit": "最多可以提供{$count :integer}个代币包。请先停售一个再添加。",
+          "not_found": "这个代币包已不存在。请重新加载页面。"
         }
       }
     },
@@ -6129,10 +6353,18 @@
       "detail_error": "无法显示订阅方案",
       "save_failed": "无法保存订阅方案。请稍后重试。",
       "delete_failed": "无法删除订阅方案。请稍后重试。",
-      "delete_in_use": "已有读者订阅过此方案，它将作为付费记录保留。请改为取消发布。",
-      "limit_reached": "本网站的订阅方案已达到上限20个。请删除一个无人订阅的方案后重试。",
-      "stripe_not_ready": "订阅方案通过Stripe销售。请在“支付 › 支付方式”中选择Stripe，启用支付并保存后重试。",
-      "price_in_use": "此Price已被其他方案使用。请在Stripe中为此方案新建一个Price。",
+      "errors": {
+        "delete_in_use": "已有读者订阅过此方案，它将作为付费记录保留。请改为取消发布。",
+        "limit_reached": "本网站的订阅方案已达到上限20个。请删除一个无人订阅的方案后重试。",
+        "stripe_not_ready": "订阅方案通过Stripe销售。请在“支付 › 支付方式”中选择Stripe，启用支付并保存后重试。",
+        "price_in_use": "此Price已被其他方案使用。请在Stripe中为此方案新建一个Price。",
+        "price_invalid": "租户的Stripe账户中没有此ID的有效定期Price（以租户货币每期收取固定金额）。请检查ID，以及该Price是否以租户货币每期收取相同金额。",
+        "app_store_product_id_invalid": "App Store商品ID只能包含字母、数字、下划线和句点。",
+        "app_store_product_id_in_use": "此App Store商品已被其他方案使用。请在App Store Connect中为此方案创建一个订阅。",
+        "google_play_product_id_invalid": "Google Play商品ID只能包含小写字母、数字、下划线和句点，且须以小写字母或数字开头。",
+        "google_play_product_id_in_use": "此Google Play商品已被其他方案使用。请在Play Console中为此方案创建一个订阅。",
+        "targets_invalid": "所选的部分书系或系列已不存在。请重新加载页面后再选择。"
+      },
       "empty_title": "还没有订阅方案。",
       "empty_description": "通过“新建方案”创建第一个方案。",
       "columns": {
@@ -6210,24 +6442,17 @@
         "name_too_long": "名称不能超过100个字符。",
         "description_too_long": "说明不能超过2000个字符。",
         "price_required": "请输入Stripe Price ID。",
-        "price_invalid": "租户的Stripe账户中没有此ID的有效定期Price（以租户货币每期收取固定金额）。请检查ID，以及该Price是否以租户货币每期收取相同金额。",
         "app_store_product_id_too_long": "App Store商品ID不能超过100个字符。",
-        "app_store_product_id_invalid": "App Store商品ID只能包含字母、数字、下划线和句点。",
-        "app_store_product_id_in_use": "此App Store商品已被其他方案使用。请在App Store Connect中为此方案创建一个订阅。",
         "google_play_product_id_too_long": "Google Play商品ID不能超过100个字符。",
-        "google_play_product_id_invalid": "Google Play商品ID只能包含小写字母、数字、下划线和句点，且须以小写字母或数字开头。",
-        "google_play_product_id_in_use": "此Google Play商品已被其他方案使用。请在Play Console中为此方案创建一个订阅。",
         "scope_required": "请选择可阅读的范围。",
         "labels_required": "请至少选择一个书系。",
         "series_required": "请至少选择一个系列。",
-        "targets_too_many": "一个方案最多可选择100个书系或系列。",
-        "targets_invalid": "所选的部分书系或系列已不存在。请重新加载页面后再选择。"
+        "targets_too_many": "一个方案最多可选择100个书系或系列。"
       }
     },
     "reauthentication": {
       "title": "确认身份",
       "description": "即使已登录，这类更改也需要再次确认身份，以免他人借用您的会话进行更改。",
-      "required": "此更改需要先确认身份。",
       "password_label": "密码",
       "code_label": "或身份验证器应用中的验证码",
       "code_description": "将密码留空即可改用验证码确认。也可以使用恢复码。",
@@ -6235,9 +6460,11 @@
       "submit": "继续",
       "submitting": "正在确认…",
       "errors": {
-        "password_required": "请输入密码。",
         "invalid_password": "密码不正确。",
-        "failed": "无法确认身份。请重试。"
+        "required": "此更改需要先确认身份。"
+      },
+      "validation": {
+        "password_required": "请输入密码。"
       },
       "code_only_label": "身份验证器应用中的验证码",
       "code_only_description": "也可以使用恢复码。",
@@ -6250,7 +6477,8 @@
       "window": {
         "confirmed": "身份已确认。请关闭此窗口并返回控制台。",
         "unconfirmed": "身份未确认。请关闭此窗口，并在控制台中重试。"
-      }
+      },
+      "failed": "无法确认身份。请重试。"
     },
     "translations": {
       "tabs_label": "语言",
@@ -6311,40 +6539,38 @@
       },
       "errors": {
         "consent_changed": "需要同意的页面已更新。请阅读后重新同意。",
-        "consent_required": "要创建账户，请同意所列页面。",
         "email_disposable_domain": "本站不接受一次性邮箱服务的地址。请使用其他电子邮件地址。",
         "email_refused": "本站不接受此电子邮件地址。请使用其他电子邮件地址。",
         "login_failed": "邮箱地址或密码不正确。",
         "account_suspended": "此账户已被暂停，无法登录。",
         "account_suspended_contact": "详情请联系本站点的运营者。",
-        "passkey_cancelled": "通行密钥请求已取消或超时。请重试，或使用邮箱地址和密码登录。",
-        "passkey_failed": "无法使用此通行密钥登录。请重试，或使用邮箱地址和密码登录。",
+        "passkey_cancelled": "通行密钥请求已取消或超时。请重试，或使用邮箱地址和密码登录。"
+      },
+      "validation": {
+        "consent_required": "要创建账户，请同意所列页面。",
         "name_required": "请输入显示名称。",
         "name_too_long": "显示名称请控制在100个字符以内。",
         "password_confirm_required": "请再次输入密码进行确认。",
         "password_confirm_too_long": "确认密码请控制在1024个字符以内。",
         "password_mismatch": "两次输入的密码不一致。",
-        "resend_verification_failed": "无法发送确认邮件。请检查您输入的内容。",
-        "reset_confirm_failed": "无法重设您的密码。链接可能已失效或无效。",
-        "reset_request_failed": "无法发送重设邮件。请检查您输入的内容。",
-        "signup_failed": "无法创建您的账户。请检查您输入的内容。",
-        "agreement_required": "请同意列出的页面后继续。",
-        "agreement_failed": "无法记录您的同意。请重试。"
+        "agreement_required": "请同意列出的页面后继续。"
       },
       "fields": {
-        "birth_date_invalid": "请以过去的日期填写出生日期。",
+        "validation": {
+          "birth_date_invalid": "请以过去的日期填写出生日期。",
+          "email_invalid": "请输入有效的邮箱地址。",
+          "email_required": "请输入邮箱地址。",
+          "invalid_token": "此确认链接无效。",
+          "password_required": "请输入密码。",
+          "password_too_long": "密码过长，请输入更短的密码。",
+          "password_too_short": "请输入至少{$count :integer}个字符的密码。",
+          "tenant_missing": "找不到租户ID。"
+        },
         "check_spam": "如果没有收到邮件，请查看垃圾邮件文件夹。",
-        "email_invalid": "请输入有效的邮箱地址。",
         "email_label": "邮箱地址",
-        "email_required": "请输入邮箱地址。",
-        "invalid_token": "此确认链接无效。",
         "password_label": "密码",
-        "password_required": "请输入密码。",
         "password_requirement": "请输入至少{$count :integer}个字符。",
-        "password_too_long": "密码过长，请输入更短的密码。",
-        "password_too_short": "请输入至少{$count :integer}个字符的密码。",
         "sent_to": "发送至：{$email}",
-        "tenant_missing": "找不到租户ID。",
         "to_login": "返回登录"
       },
       "login": {
@@ -6378,7 +6604,9 @@
         "title": "重设邮件已发送"
       },
       "sign_up_closed": {
-        "default_message": "本站目前不接受新账户注册。",
+        "errors": {
+          "default_message": "本站目前不接受新账户注册。"
+        },
         "title": "暂停注册"
       },
       "signup": {
@@ -6411,10 +6639,10 @@
         "divider": "或",
         "errors": {
           "expired": "登录已超时。请重新开始。",
-          "failed": "无法登录。请重试。",
           "refused": "此账户无法在此登录。请使用邮箱地址登录。",
           "unavailable": "此登录方式目前不可用。"
-        }
+        },
+        "failed": "无法登录。请重试。"
       },
       "two_step": {
         "title": "两步验证",
@@ -6423,17 +6651,19 @@
         "code_label": "验证码",
         "recovery_code_label": "恢复码",
         "code_placeholder": "123456",
-        "code_required": "请输入验证码。",
+        "validation": {
+          "code_required": "请输入验证码。"
+        },
         "submit": "验证",
         "submitting": "正在验证…",
         "use_recovery_code": "使用恢复码",
         "use_authenticator": "使用身份验证器应用",
-        "expired": "本次登录已过期。请重新登录。",
         "errors": {
           "invalid_code": "验证码不正确。请检查身份验证器应用后重试。",
           "invalid_recovery_code": "恢复码不正确，或已被使用。",
           "invalid_code_or_recovery_code": "验证码不正确。请输入身份验证器应用当前显示的验证码，或一个未使用的恢复码。",
-          "locked": "验证失败次数过多。请稍候再试。"
+          "locked": "验证失败次数过多。请稍候再试。",
+          "expired": "本次登录已过期。请重新登录。"
         }
       },
       "verify": {
@@ -6452,7 +6682,13 @@
         "submitting": "正在提交…",
         "decline": "如果不同意，您可以退出登录或注销账户。",
         "delete_account": "注销账户"
-      }
+      },
+      "passkey_failed": "无法使用此通行密钥登录。请重试，或使用邮箱地址和密码登录。",
+      "resend_verification_failed": "无法发送确认邮件。请检查您输入的内容。",
+      "reset_confirm_failed": "无法重设您的密码。链接可能已失效或无效。",
+      "reset_request_failed": "无法发送重设邮件。请检查您输入的内容。",
+      "signup_failed": "无法创建您的账户。请检查您输入的内容。",
+      "agreement_failed": "无法记录您的同意。请重试。"
     },
     "common": {
       "age_rating_r15": "R15",
@@ -6523,17 +6759,22 @@
       "checkout_success": "感谢您的购买。付款确认后将为您增加{$coin_name}。",
       "checkout_cancelled": "购买已取消，未产生任何扣款。",
       "checkout_error": "无法开始购买。请稍后再试。",
-      "checkout_unavailable": "该套餐已停止销售。请查看在售套餐后再试。"
+      "errors": {
+        "checkout_unavailable": "该套餐已停止销售。请查看在售套餐后再试。"
+      }
     },
     "contact": {
       "back_to_top": "返回首页",
       "body_label": "留言内容",
-      "body_required": "请输入留言内容。",
-      "body_too_long": "留言内容不能超过{$max :integer}个字符。",
+      "validation": {
+        "body_required": "请输入留言内容。",
+        "body_too_long": "留言内容不能超过{$max :integer}个字符。",
+        "email_too_long": "邮箱地址过长。",
+        "subject_too_long": "主题不能超过{$max :integer}个字符。"
+      },
       "description": "向本站点的运营者发送消息。回复将发送到您填写的邮箱地址。",
       "email_help": "回复将发送到此地址。",
       "email_label": "您的邮箱地址",
-      "email_too_long": "邮箱地址过长。",
       "heading": "联系我们",
       "sent_description": "感谢您联系{$site}。回复将发送到您填写的邮箱地址。",
       "sent_heading": "您的消息已发送",
@@ -6542,9 +6783,10 @@
       "sent_reference_label": "咨询编号",
       "sent_title": "已发送",
       "subject_label": "主题（可选）",
-      "subject_too_long": "主题不能超过{$max :integer}个字符。",
       "submit": "发送",
-      "submit_duplicate": "您刚刚已发送过这条消息。相同的内容需过一段时间才能再次发送。",
+      "errors": {
+        "submit_duplicate": "您刚刚已发送过这条消息。相同的内容需过一段时间才能再次发送。"
+      },
       "submit_failed": "无法发送您的消息。请重试。",
       "submitting": "正在发送…",
       "title": "联系我们"
@@ -6591,8 +6833,12 @@
         "awaiting_approval": "等待审核",
         "body_label": "您的评论",
         "body_placeholder": "分享您对这一章的感想",
-        "body_required": "请先输入内容再发表。",
-        "body_too_long": "评论最多{$max :integer}个字符。",
+        "validation": {
+          "body_required": "请先输入内容再发表。",
+          "body_too_long": "评论最多{$max :integer}个字符。",
+          "report_note_too_long": "补充说明最多{$max :integer}个字符。",
+          "report_reason_required": "请选择举报原因。"
+        },
         "creator_badge": "作者",
         "delete": "删除",
         "delete_aria": "删除您在{$date}发表的评论",
@@ -6606,7 +6852,9 @@
         "own_failed": "无法加载您自己的评论。请稍后再试。",
         "page_empty": "本页没有评论。",
         "pagination_aria": "评论分页",
-        "post_duplicate": "您刚刚已发表过这条评论。相同的内容需过一段时间才能再次发表。",
+        "errors": {
+          "post_duplicate": "您刚刚已发表过这条评论。相同的内容需过一段时间才能再次发表。"
+        },
         "post_failed": "无法发表评论。请稍后再试。",
         "posted": "您的评论已发表。",
         "posted_awaiting_approval": "您的评论已提交审核。审核通过后会显示在这里。",
@@ -6618,11 +6866,9 @@
         "report_failed": "无法提交举报。请稍后再试。",
         "report_note_label": "补充说明",
         "report_note_placeholder": "选填。请描述这条评论有什么问题。",
-        "report_note_too_long": "补充说明最多{$max :integer}个字符。",
         "report_reason_abuse": "辱骂或骚扰",
         "report_reason_label": "您举报这条评论的原因是什么？",
         "report_reason_other": "其他原因",
-        "report_reason_required": "请选择举报原因。",
         "report_reason_spam": "垃圾信息或广告",
         "report_reason_spoiler": "剧透",
         "report_title": "举报这条评论？",
@@ -6696,8 +6942,10 @@
         "max_aria": "您已回应此章节",
         "press_aria": "回应此章节",
         "press_progress_aria": "回应此章节，{$score :integer} / {$max :integer}",
-        "reader_credited": "您无法回应自己作为作者的章节。",
-        "reader_is_staff": "您拥有工作人员角色期间无法回应章节，工作人员的阅读不计入读者看到的评价。",
+        "errors": {
+          "reader_credited": "您无法回应自己作为作者的章节。",
+          "reader_is_staff": "您拥有工作人员角色期间无法回应章节，工作人员的阅读不计入读者看到的评价。"
+        },
         "status_error": "无法显示您的回应",
         "status_failed": "无法加载您的回应。请稍后再试。"
       },
@@ -6736,7 +6984,9 @@
       "wait_free_error": "无法使用免费券。请稍后再试。",
       "coin_pack_success": "感谢您的购买。付款确认后将为您增加{$coin_name}，之后即可用于支付本章。",
       "coin_pack_cancelled": "购买已取消，未产生任何扣款。",
-      "coin_price_changed": "本章的{$coin_name}价格已变更。请确认新价格后再试。",
+      "errors": {
+        "coin_price_changed": "本章的{$coin_name}价格已变更。请确认新价格后再试。"
+      },
       "coin_pay_error": "无法使用{$coin_name}支付。请稍后再试。",
       "checkout_paid": "支付金额",
       "checkout_paid_error": "无法显示支付金额",
@@ -6895,7 +7145,9 @@
       "billed_through_app_store": "通过App Store结算。",
       "billed_through_google_play": "通过Google Play结算。",
       "subscription_success": "感谢您的订阅。付款确认后，您的方案会显示在这里。",
-      "billing_unavailable": "本站目前无法管理付款。",
+      "errors": {
+        "billing_unavailable": "本站目前无法管理付款。"
+      },
       "billing_error": "无法打开付款管理。请稍后再试。",
       "to_coins": "购买{$coin_name}并查看记录"
     },
@@ -7050,7 +7302,9 @@
       "to_my_page": "在我的页面查看",
       "not_selling": "本站目前无法接受订阅。",
       "checkout_cancelled": "订阅已取消，未产生任何扣款。",
-      "checkout_unavailable": "此方案目前无法订阅。请选择其他方案，或稍后再试。",
+      "errors": {
+        "checkout_unavailable": "此方案目前无法订阅。请选择其他方案，或稍后再试。"
+      },
       "checkout_error": "无法开始订阅。请稍后再试。",
       "billing": {
         "day": ".input {$count :integer}\n.match $count\n1 {{每天{$price}}}\n* {{每{$count}天{$price}}}",
@@ -7226,7 +7480,32 @@
       "birth_date_help": "本站点在打开有年龄限制的作品前会核对年龄。登记后无法更改。",
       "birth_date_label": "出生日期",
       "birth_date_set_help": "出生日期无法更改。",
-      "browser_notifications_denied": "本站的通知已关闭。请在浏览器设置中开启。",
+      "errors": {
+        "browser_notifications_denied": "本站的通知已关闭。请在浏览器设置中开启。",
+        "confirm_unconfirmed": "无法确认您的登录。请重试。",
+        "confirm_wrong_password": "密码不正确。",
+        "data_export_gone": "这份数据已无法下载。请重新申请。",
+        "data_export_in_progress": "您的数据已在准备中。准备好后会通知您。",
+        "data_export_storage_unavailable": "此网站目前无法准备您的数据。如果问题持续，请联系网站。",
+        "delete_last_tenant_admin": "此账户是本站最后一位租户管理员，因此无法删除。请先将其他成员设为租户管理员。",
+        "icon_not_allowed": "此网站已不再允许这样更改头像。请重新加载页面。",
+        "icon_preset_unavailable": "此头像已无法选择。请重新加载页面并选择其他头像。",
+        "icon_refused": "此图片无法用作头像。请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。",
+        "icon_storage_unavailable": "此网站目前无法上传头像。如果问题持续，请联系网站。",
+        "linked_account_last": "您的账户没有密码，也没有通行密钥，因此无法解除最后一个关联的账户。",
+        "linked_account_link_already_linked": "您的账户已关联了一个{$provider}账户。如需关联其他账户，请先解除现有关联。",
+        "linked_account_link_another_account": "此{$provider}账户已关联到本站的另一个账户。请先在该账户中解除关联。",
+        "linked_account_link_unverified": "无法确认您的{$provider}登录。请重试。",
+        "mfa_disable_unconfirmed": "无法确认您的登录。请重试。",
+        "mfa_disable_wrong_password": "密码不正确。",
+        "mfa_set_up_in_console": "此账户使用通行密钥登录租户的控制台，请在控制台的账户设置中设置两步验证。",
+        "mfa_disable_in_console": "该租户要求管理员启用两步验证，请在控制台的账户设置中关闭两步验证。",
+        "passkey_already_registered": "此通行密钥已注册到您的账户。",
+        "passkey_confirm_none": "您的账户没有注册通行密钥。请使用其他方式确认。",
+        "passkey_last": "您的账户没有密码，也没有关联的账户，因此无法移除最后一个通行密钥。",
+        "passkey_limit": "您的账户中的通行密钥已达到上限。请先移除一个再添加。",
+        "passkey_not_found": "该通行密钥已不再注册到您的账户。"
+      },
       "browser_notifications_error": "无法显示浏览器通知设置",
       "browser_notifications_failed": "无法开启通知。请重试。",
       "browser_notifications_heading": "浏览器通知",
@@ -7235,26 +7514,21 @@
       "browser_notifications_off_failed": "无法关闭通知。请重试。",
       "cancel": "取消",
       "confirm_no_method": "您的关联账户目前都无法登录此网站。请先设置密码。",
-      "confirm_unconfirmed": "无法确认您的登录。请重试。",
       "confirm_with_passkey": "使用通行密钥确认",
       "confirm_with_provider": "使用{$provider}确认",
       "confirm_without_password": "您的账户没有密码。请使用通行密钥或关联账户确认。",
-      "confirm_wrong_password": "密码不正确。",
       "current_password_label": "当前密码",
       "data_export_description": "以ZIP文件获取此网站保存的您的数据，包括个人资料、购买记录、关注和评论等。准备需要一些时间，准备好后会通过通知和邮件告诉您。",
       "data_export_download": "下载您的数据",
       "data_export_error": "无法显示数据下载",
       "data_export_failed": "上次申请的数据未能准备好。请重新申请。",
-      "data_export_gone": "这份数据已无法下载。请重新申请。",
       "data_export_heading": "下载您的数据",
-      "data_export_in_progress": "您的数据已在准备中。准备好后会通知您。",
       "data_export_pending": "正在准备您的数据。可以下载时会通过通知和邮件告诉您。",
       "data_export_ready": "您的数据已准备好。您可以在{$date}之前下载，之后将被删除。",
       "data_export_request": "申请数据",
       "data_export_request_again": "重新申请",
       "data_export_request_failed": "无法申请您的数据。请稍后再试。",
       "data_export_requested": "已收到您的申请。可以下载时会通知您。",
-      "data_export_storage_unavailable": "此网站目前无法准备您的数据。如果问题持续，请联系网站。",
       "delete_confirm_description": "请输入当前密码以注销您的账户。",
       "delete_confirm_title": "确认注销账户",
       "delete_confirm_with_passkey": "您的账户没有密码。请使用通行密钥或关联的账户确认。",
@@ -7272,7 +7546,6 @@
       "delete_error": "无法显示注销账户的操作",
       "delete_failed": "无法注销您的账户。请检查您输入的内容。",
       "delete_heading": "注销账户",
-      "delete_last_tenant_admin": "此账户是本站最后一位租户管理员，因此无法删除。请先将其他成员设为租户管理员。",
       "delete_no_provider": "与您关联的账户目前都无法在本站登录。如需注销账户，请联系本站。",
       "delete_open": "注销账户",
       "delete_submit": "注销我的账户",
@@ -7314,12 +7587,9 @@
       "icon_alt": "您的头像",
       "icon_help": "请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。图片将从中心裁剪为正方形。",
       "icon_label": "头像",
-      "icon_not_allowed": "此网站已不再允许这样更改头像。请重新加载页面。",
       "icon_preset_help": "请从此网站提供的头像中选择一个。",
       "icon_preset_option": "头像{$number :integer}",
-      "icon_preset_unavailable": "此头像已无法选择。请重新加载页面并选择其他头像。",
       "icon_presets_label": "可选择的头像",
-      "icon_refused": "此图片无法用作头像。请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。",
       "icon_remove": "删除头像",
       "icon_remove_failed": "无法删除您的头像。请稍后再试。",
       "icon_removed": "您的头像已删除。",
@@ -7327,21 +7597,23 @@
       "icon_replace": "更换头像",
       "icon_select_failed": "无法更新您的头像。请稍后再试。",
       "icon_selected": "您的头像已更新。",
-      "icon_storage_unavailable": "此网站目前无法上传头像。如果问题持续，请联系网站。",
-      "icon_too_large": "图片超过10MB。请选择更小的图片。",
-      "icon_too_small": "图片小于128x128px。请选择更大的图片。",
-      "icon_unsupported": "无法使用此文件。请选择JPEG、PNG或WebP图片。",
+      "validation": {
+        "icon_too_large": "图片超过10MB。请选择更小的图片。",
+        "icon_too_small": "图片小于128x128px。请选择更大的图片。",
+        "icon_unsupported": "无法使用此文件。请选择JPEG、PNG或WebP图片。",
+        "name_required": "请输入显示名称。",
+        "name_too_long": "显示名称请控制在100个字符以内。",
+        "notification_preferences_invalid": "该通知设置的值无效。",
+        "passkey_name_too_long": "名称不能超过64个字符。",
+        "password_unchanged": "请输入与当前密码不同的新密码。"
+      },
       "icon_upload": "上传头像",
       "icon_upload_failed": "无法更新您的头像。请稍后再试。",
       "icon_uploaded": "您的头像已更新。",
       "icon_uploading": "正在上传…",
-      "linked_account_last": "您的账户没有密码，也没有通行密钥，因此无法解除最后一个关联的账户。",
       "linked_account_link": "关联",
-      "linked_account_link_already_linked": "您的账户已关联了一个{$provider}账户。如需关联其他账户，请先解除现有关联。",
-      "linked_account_link_another_account": "此{$provider}账户已关联到本站的另一个账户。请先在该账户中解除关联。",
       "linked_account_link_aria": "关联{$provider}",
       "linked_account_link_failed": "无法关联账户。请稍后重试。",
-      "linked_account_link_unverified": "无法确认您的{$provider}登录。请重试。",
       "linked_account_linked": "已关联{$provider}账户。现在也可以使用{$provider}登录。",
       "linked_account_linked_at": "关联于{$date}",
       "linked_account_not_linked": "未关联",
@@ -7364,12 +7636,10 @@
       "mfa_disable_failed": "无法关闭两步验证。请稍后再试。",
       "mfa_disable_heading": "关闭两步验证",
       "mfa_disable_no_confirmation": "与您关联的账户目前都无法在本站登录。如需关闭两步验证，请先设置密码。",
-      "mfa_disable_unconfirmed": "无法确认您的登录。请重试。",
       "mfa_disable_with_apple": "通过Apple关闭",
       "mfa_disable_with_google": "通过Google关闭",
       "mfa_disable_with_microsoft": "通过Microsoft关闭",
       "mfa_disable_with_passkey": "使用通行密钥关闭",
-      "mfa_disable_wrong_password": "密码不正确。",
       "mfa_disabled": "两步验证现已关闭。",
       "mfa_disabling": "正在关闭…",
       "mfa_enable": "开启",
@@ -7394,15 +7664,11 @@
       "mfa_secret_copy": "复制设置密钥",
       "mfa_secret_help": "如果无法扫描二维码，请在身份验证器应用中手动输入此密钥。",
       "mfa_secret_label": "设置密钥",
-      "mfa_set_up_in_console": "此账户使用通行密钥登录租户的控制台，请在控制台的账户设置中设置两步验证。",
-      "mfa_disable_in_console": "该租户要求管理员启用两步验证，请在控制台的账户设置中关闭两步验证。",
       "mfa_status_disabled": "两步验证已关闭。",
       "mfa_status_enabled": "两步验证已于{$date}开启。",
       "name_help": "此名称会显示在您的个人资料上。",
       "name_label": "显示名称",
       "name_placeholder": "请输入显示名称",
-      "name_required": "请输入显示名称。",
-      "name_too_long": "显示名称请控制在100个字符以内。",
       "notification_category_announcements": "公告",
       "notification_category_comments": "我的评论",
       "notification_category_followed_creators": "关注的作者的新章节",
@@ -7415,7 +7681,6 @@
       "notification_preferences_error": "无法显示通知设置",
       "notification_preferences_heading": "通知设置",
       "notification_preferences_help": "选择哪些通知通过哪种方式送达。点击某一行或某一列的标题，可将其全部开启；已全部开启时则全部关闭。",
-      "notification_preferences_invalid": "该通知设置的值无效。",
       "notification_preferences_update_failed": "无法更新您的通知设置。请稍后再试。",
       "notification_preferences_updated": "您的通知设置已更新。",
       "passkey_add": "添加通行密钥",
@@ -7426,21 +7691,15 @@
       "passkey_add_resume_description": "已确认您的登录。创建通行密钥即可完成添加。",
       "passkey_added": "已添加通行密钥。现在可以使用它登录。",
       "passkey_added_at": "添加于{$date}",
-      "passkey_already_registered": "此通行密钥已注册到您的账户。",
       "passkey_confirm_cancelled": "通行密钥请求已取消或超时。请重试。",
       "passkey_confirm_failed": "无法使用通行密钥确认。请重试。",
-      "passkey_confirm_none": "您的账户没有注册通行密钥。请使用其他方式确认。",
-      "passkey_last": "您的账户没有密码，也没有关联的账户，因此无法移除最后一个通行密钥。",
       "passkey_last_used_at": "上次使用于{$date}",
-      "passkey_limit": "您的账户中的通行密钥已达到上限。请先移除一个再添加。",
       "passkey_name_description": "以保存它的设备或密码管理器命名，便于区分您的通行密钥。",
       "passkey_name_failed": "无法保存名称。请稍后重试。",
       "passkey_name_label": "通行密钥名称",
       "passkey_name_skip": "跳过",
       "passkey_name_submitting": "正在保存…",
-      "passkey_name_too_long": "名称不能超过64个字符。",
       "passkey_never_used": "尚未使用",
-      "passkey_not_found": "该通行密钥已不再注册到您的账户。",
       "passkey_remove": "移除",
       "passkey_remove_aria": "移除{$name}",
       "passkey_remove_confirm_description": "请输入当前密码以删除{$name}。",
@@ -7464,7 +7723,6 @@
       "password_set_description": "您的账户没有密码。请申请重设密码邮件，并通过邮件中的链接设置密码，之后也可以使用邮箱地址登录。",
       "password_set_heading": "设置密码",
       "password_set_link": "申请重设密码邮件",
-      "password_unchanged": "请输入与当前密码不同的新密码。",
       "profile_error": "无法显示个人资料",
       "profile_heading": "个人资料",
       "profile_update_failed": "无法更新您的个人资料。请稍后再试。",
@@ -7547,13 +7805,15 @@
       "applied": "已使用优惠码{$code}。",
       "list_price": "优惠前价格",
       "code": "优惠码{$code}",
-      "invalid": "此优惠码无效。",
-      "expired": "此优惠码已过期。",
-      "exhausted": "此优惠码的使用次数已达上限。",
-      "already_redeemed": "您已使用过此优惠码。",
-      "not_applicable_episode": "此优惠码不适用于本章。",
-      "not_applicable_volumes": "此优惠码不适用于这些卷。",
-      "rate_limited": "输入优惠码的次数过多，请稍后再试。",
+      "errors": {
+        "invalid": "此优惠码无效。",
+        "expired": "此优惠码已过期。",
+        "exhausted": "此优惠码的使用次数已达上限。",
+        "already_redeemed": "您已使用过此优惠码。",
+        "not_applicable_episode": "此优惠码不适用于本章。",
+        "not_applicable_volumes": "此优惠码不适用于这些卷。",
+        "rate_limited": "输入优惠码的次数过多，请稍后再试。"
+      },
       "error": "无法验证优惠码，请重试。"
     },
     "payment_provider": {
@@ -7583,16 +7843,18 @@
       "load_failed": "无法打开付款。请重新加载页面后再试。",
       "to_home": "返回首页",
       "errors": {
+        "script_unavailable": "无法打开付款页面。请重新加载页面后再试。",
+        "payment_refused": "此付款无法用于此购买，因此未收取款项。请重新开始购买。"
+      },
+      "validation": {
         "family_name_required": "请输入姓。",
         "given_name_required": "请输入名。",
         "postal_code_invalid": "请输入7位数字的邮政编码，例如123-4567。",
         "prefecture_required": "请输入都道府县。",
         "city_required": "请输入市区町村。",
-        "address_line_required": "请输入详细地址。",
-        "script_unavailable": "无法打开付款页面。请重新加载页面后再试。",
-        "payment_refused": "此付款无法用于此购买，因此未收取款项。请重新开始购买。",
-        "complete_failed": "尚未能确认您的付款。请按按钮再次确认。"
-      }
+        "address_line_required": "请输入详细地址。"
+      },
+      "complete_failed": "尚未能确认您的付款。请按按钮再次确认。"
     }
   },
   "mobile": {
@@ -8680,13 +8942,17 @@
     "policy": {
       "load_failed": "无法加载策略设置。请重新加载页面后重试。",
       "save_failed": "无法保存策略设置。请稍后重试。",
-      "save_invalid": "请检查策略的值后重试。",
-      "save_conflict": "其他运营人员已更改这些设置，因此未保存。请重新加载页面后重试。",
-      "revision_invalid": "保存前请重新加载页面。",
-      "limit_invalid": "请为{$setting}输入不小于1的整数。",
-      "limit_too_large": "请为{$setting}输入更小的数值。",
-      "day_below_minute": "{$setting}的每天上限不能低于每分钟上限。",
-      "day_below_hour": "{$setting}的每天上限不能低于每小时上限。",
+      "errors": {
+        "save_invalid": "请检查策略的值后重试。",
+        "save_conflict": "其他运营人员已更改这些设置，因此未保存。请重新加载页面后重试。"
+      },
+      "validation": {
+        "revision_invalid": "保存前请重新加载页面。",
+        "limit_invalid": "请为{$setting}输入不小于1的整数。",
+        "limit_too_large": "请为{$setting}输入更小的数值。",
+        "day_below_minute": "{$setting}的每天上限不能低于每分钟上限。",
+        "day_below_hour": "{$setting}的每天上限不能低于每小时上限。"
+      },
       "security": {
         "page_title": "安全策略",
         "heading": "安全策略",
@@ -8695,12 +8961,16 @@
         "description": "这些设置用于保护运营人员和租户的账户。更改无需重启即可生效。可重复操作的次数在“速率限制”中设置。",
         "mfa_required": "要求租户管理员使用多因素认证",
         "mfa_required_for_platform_operator": "要求平台控制台的所有运营人员使用两步验证",
-        "mfa_required_for_platform_operator_unavailable": "在服务器能够加密身份验证器的密钥之前，无法要求运营人员使用两步验证。请先为publira server设置PUBLIRA_SECRET_ENCRYPTION_KEYS。",
+        "errors": {
+          "mfa_required_for_platform_operator_unavailable": "在服务器能够加密身份验证器的密钥之前，无法要求运营人员使用两步验证。请先为publira server设置PUBLIRA_SECRET_ENCRYPTION_KEYS。"
+        },
         "tenant_coins_allowed": "允许租户发行代币",
         "tenant_coins_allowed_help": "允许各租户销售读者预先购买、用于该租户章节的代币。在租户自行启用代币之前，读者看不到任何变化。",
         "disposable_email_domains_url": "一次性邮件域名列表URL",
         "disposable_email_domains_url_help": "每行一个域名的列表，每小时重新读取一次。留空则不使用列表。",
-        "disposable_email_domains_url_invalid": "请为一次性邮件域名列表输入http或https URL，或留空。",
+        "validation": {
+          "disposable_email_domains_url_invalid": "请为一次性邮件域名列表输入http或https URL，或留空。"
+        },
         "save": "保存安全策略",
         "saved": "已保存安全策略。"
       },
@@ -8785,8 +9055,12 @@
           "anonymous_read_search": "作品搜索",
           "anonymous_read_images": "图片"
         },
-        "anonymous_read_invalid": "请为{$setting}输入不小于{$min :integer}的整数，即边缘在10秒内从单个客户端接受的请求数。",
-        "anonymous_read_below_edge": "{$setting}的上限小于边缘在10秒内从单个客户端接受的请求数，因此未保存。请输入更大的值。",
+        "validation": {
+          "anonymous_read_invalid": "请为{$setting}输入不小于{$min :integer}的整数，即边缘在10秒内从单个客户端接受的请求数。"
+        },
+        "errors": {
+          "anonymous_read_below_edge": "{$setting}的上限小于边缘在10秒内从单个客户端接受的请求数，因此未保存。请输入更大的值。"
+        },
         "save": "保存速率限制",
         "saved": "已保存速率限制。"
       },
@@ -8819,7 +9093,9 @@
         "notification_settings_per_minute": "每分钟通知设置更新数",
         "notification_settings_per_day": "每天通知设置更新数",
         "duplicate_window": "重复评论判定时间（分钟）",
-        "duplicate_window_invalid": "重复评论判定时间请输入1至10080的整数。",
+        "validation": {
+          "duplicate_window_invalid": "重复评论判定时间请输入1至10080的整数。"
+        },
         "save": "保存社区限制",
         "saved": "已保存社区限制。"
       },
@@ -8834,8 +9110,10 @@
         "daily_ranking_label": "每日排行榜快照（天）",
         "weekly_ranking_label": "每周排行榜快照（天）",
         "withdrawn_comment_label": "已撤回评论（天）",
-        "days_invalid": "请为{$setting}输入1至36500之间的整数天数。",
-        "content_event_days_invalid": "请为{$setting}输入30至36500之间的整数天数。推荐和统计基于这些事件生成，因此至少保留30天。",
+        "validation": {
+          "days_invalid": "请为{$setting}输入1至36500之间的整数天数。",
+          "content_event_days_invalid": "请为{$setting}输入30至36500之间的整数天数。推荐和统计基于这些事件生成，因此至少保留30天。"
+        },
         "save": "保存保留期限默认值",
         "saved": "已保存保留期限默认值。"
       }
@@ -8910,8 +9188,12 @@
       "empty_filtered": "没有符合这些筛选条件的审计日志。",
       "export": {
         "button": "下载CSV",
-        "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。",
-        "too_large": "此次下载超过{$max_rows :integer}条，无法放入一个文件。缩小期间或筛选条件后即可下载。"
+        "validation": {
+          "period_invalid": "可下载为CSV的期间最长366天，且开始日期不晚于结束日期。缩小期间后即可下载。"
+        },
+        "errors": {
+          "too_large": "此次下载超过{$max_rows :integer}条，无法放入一个文件。缩小期间或筛选条件后即可下载。"
+        }
       },
       "heading": "审计日志",
       "list_failed": "无法加载审计日志。请稍后再试。",
@@ -8964,7 +9246,9 @@
         "failure_help": "请重新申请重设邮件以获取新的链接。",
         "invalid": "此重设链接无效。",
         "password_label": "新密码",
-        "password_mismatch": "两次输入的密码不一致。",
+        "validation": {
+          "password_mismatch": "两次输入的密码不一致。"
+        },
         "request_again": "发送重设邮件",
         "submit": "设置新密码",
         "title": "设置新密码",
@@ -8974,27 +9258,28 @@
         "provider_only_title": "设置账户"
       },
       "errors": {
-        "new_password_required": "请输入新密码。",
-        "reset_confirm_failed": "无法重设您的密码。请稍后再试。",
         "reset_link_expired": "此重设链接已失效。请重新申请重设邮件。",
-        "reset_link_invalid": "此重设链接无效。请重新申请重设邮件。",
-        "reset_request_failed": "无法发送重设邮件。请稍后再试。",
         "reset_request_invalid_email": "请检查邮箱地址。",
         "setup_already_completed": "初始设置已完成。请从登录页面登录。",
         "setup_currency_locked": "以已保存的默认货币销售的租户产生了购买，因此无法更改货币。请重新加载页面后再试。",
-        "setup_failed": "初始设置失败。请稍后再试。",
         "password_sign_in_off": "此控制台的密码登录已关闭。请重新加载页面，然后通过Google或Microsoft继续。"
       },
+      "validation": {
+        "new_password_required": "请输入新密码。",
+        "reset_link_invalid": "此重设链接无效。请重新申请重设邮件。"
+      },
       "fields": {
-        "email_invalid": "请输入有效的邮箱地址。",
+        "validation": {
+          "email_invalid": "请输入有效的邮箱地址。",
+          "email_required": "请输入邮箱地址。",
+          "invalid_token": "此确认链接无效。",
+          "password_required": "请输入密码。",
+          "password_too_long": "密码过长，请输入更短的密码。",
+          "password_too_short": "请输入至少{$count :integer}个字符的密码。"
+        },
         "email_label": "邮箱地址",
-        "email_required": "请输入邮箱地址。",
-        "invalid_token": "此确认链接无效。",
         "password_label": "密码",
-        "password_required": "请输入密码。",
-        "password_requirement": "请输入至少{$count :integer}个字符。",
-        "password_too_long": "密码过长，请输入更短的密码。",
-        "password_too_short": "请输入至少{$count :integer}个字符的密码。"
+        "password_requirement": "请输入至少{$count :integer}个字符。"
       },
       "login": {
         "eyebrow": "平台控制台登录",
@@ -9011,10 +9296,12 @@
         "continue": "通过{$provider}继续",
         "divider": "或",
         "failed": "无法确认您的{$provider}登录。请重试。",
-        "linked_elsewhere": "此{$provider}账户已关联到另一位运营人员。请使用其他账户。",
-        "not_linked": "此{$provider}账户无法登录此控制台。请使用其他方式登录，然后在“账户”中关联该账户。",
-        "set_up": "您的账户已准备就绪。请使用{$provider}登录。",
-        "unavailable": "目前无法使用{$provider}登录。"
+        "errors": {
+          "linked_elsewhere": "此{$provider}账户已关联到另一位运营人员。请使用其他账户。",
+          "not_linked": "此{$provider}账户无法登录此控制台。请使用其他方式登录，然后在“账户”中关联该账户。",
+          "unavailable": "目前无法使用{$provider}登录。"
+        },
+        "set_up": "您的账户已准备就绪。请使用{$provider}登录。"
       },
       "mfa": {
         "title": "两步验证",
@@ -9023,12 +9310,13 @@
         "code_help": "请输入身份验证器应用显示的6位验证码。也可以使用您的某个恢复码。",
         "code_help_totp_only": "请输入身份验证器应用显示的6位验证码。",
         "code_placeholder": "123456",
-        "code_required": "请输入验证码。",
+        "validation": {
+          "code_required": "请输入验证码。"
+        },
         "verify_submit": "验证",
         "verify_submitting": "正在验证…",
         "back_to_login": "返回登录",
         "continue_to_console": "继续前往平台控制台",
-        "expired": "本次登录已过期。请重新登录。",
         "enroll_required_title": "设置两步验证",
         "enroll_required_description": "该平台要求所有运营人员启用两步验证。请注册身份验证器应用以完成登录。",
         "enroll_start": "开始设置",
@@ -9047,11 +9335,12 @@
         "errors": {
           "invalid_code": "验证码不正确。请检查身份验证器应用后重试。",
           "locked": "验证码错误次数过多。请稍候再试。",
-          "verify_failed": "无法验证该验证码。请稍后再试。",
-          "enroll_failed": "无法设置两步验证。请稍后再试。",
           "not_enabled": "该账户尚未设置两步验证。",
-          "already_enabled": "该账户已设置两步验证。"
-        }
+          "already_enabled": "该账户已设置两步验证。",
+          "expired": "本次登录已过期。请重新登录。"
+        },
+        "verify_failed": "无法验证该验证码。请稍后再试。",
+        "enroll_failed": "无法设置两步验证。请稍后再试。"
       },
       "reset_password": {
         "description": "我们会向您注册的邮箱地址发送重设链接。",
@@ -9070,7 +9359,14 @@
       "setup": {
         "api_unavailable": "无法连接API服务器。请确认它正在运行，然后重试。",
         "confirm_password_label": "密码（确认）",
-        "currency_required": "请选择货币。",
+        "validation": {
+          "currency_required": "请选择货币。",
+          "locale_required": "请选择语言。",
+          "name_required": "请填写所有字段。",
+          "password_mismatch": "密码与确认密码不一致。",
+          "timezone_invalid": "请选择有效的时区。",
+          "timezone_required": "请选择时区。"
+        },
         "default_currency_empty": "没有匹配的货币。",
         "default_currency_help": "在租户管理员于支付设置中选择货币之前，各租户以此货币销售，价格也以此货币输入和显示。此类租户产生购买后将无法更改。",
         "default_currency_label": "默认货币",
@@ -9085,16 +9381,14 @@
         "default_timezone_label": "默认时区",
         "description": "创建第一个管理员账户。",
         "help_links_load_failed": "无法读取已保存的帮助链接设置，因此初始设置将保持其不变。登录后请在常规设置中更改。",
-        "locale_required": "请选择语言。",
         "name_label": "姓名",
         "name_placeholder": "张三",
-        "name_required": "请填写所有字段。",
-        "password_mismatch": "密码与确认密码不一致。",
         "submit": "创建管理员",
-        "timezone_invalid": "请选择有效的时区。",
-        "timezone_required": "请选择时区。",
         "title": "初始设置"
-      }
+      },
+      "reset_confirm_failed": "无法重设您的密码。请稍后再试。",
+      "reset_request_failed": "无法发送重设邮件。请稍后再试。",
+      "setup_failed": "初始设置失败。请稍后再试。"
     },
     "common": {
       "account_status": {
@@ -9114,7 +9408,6 @@
       "error_id": "错误ID：",
       "filter": "筛选",
       "generic_failed": "请求失败。请稍后再试。",
-      "secret_encryption_unavailable": "API服务器无法使用PUBLIRA_SECRET_ENCRYPTION_KEYS，因此不能加密或解密已保存的密钥。请配置密钥并重启API服务器。",
       "invitation_status": {
         "accepted": "已接受",
         "canceled": "已取消",
@@ -9125,7 +9418,9 @@
       "next": "下一页",
       "operator_only": "只有运营人员或超级管理员才能变更此内容。您只有只读权限。",
       "previous": "上一页",
-      "required": "请填写必填项。",
+      "validation": {
+        "required": "请填写必填项。"
+      },
       "retry": "重试",
       "retry_later": "请稍后再试。",
       "role": "角色",
@@ -9184,7 +9479,8 @@
       "console_description": "请稍后再试。如果问题持续出现，请携带错误ID联系管理员。",
       "console_title": "无法显示此页面",
       "root_description": "无法加载平台控制台。请稍后再试。",
-      "root_title": "无法显示平台控制台"
+      "root_title": "无法显示平台控制台",
+      "secret_encryption_unavailable": "API服务器无法使用PUBLIRA_SECRET_ENCRYPTION_KEYS，因此不能加密或解密已保存的密钥。请配置密钥并重启API服务器。"
     },
     "nav": {
       "audit_label": "审计日志",
@@ -9220,9 +9516,15 @@
       "add_super_admin_only": "只有超级管理员才能添加运营人员。",
       "add_title": "添加运营人员",
       "cancel": "取消",
-      "cannot_change_own_role": "无法变更自己的角色。",
-      "cannot_suspend_self": "无法暂停自己的账户。",
-      "cannot_deactivate_self": "无法永久停用自己的账户。",
+      "errors": {
+        "cannot_change_own_role": "无法变更自己的角色。",
+        "cannot_suspend_self": "无法暂停自己的账户。",
+        "cannot_deactivate_self": "无法永久停用自己的账户。",
+        "deactivate_already_inactive": "此账户已经是未启用状态。请重新加载页面以查看其当前状态。",
+        "email_taken": "该邮箱地址已被注册。",
+        "resume_not_suspended": "只能重新启用已暂停的账户。请重新加载页面以查看其当前状态。",
+        "suspend_not_active": "只能暂停已启用的账户。请重新加载页面以查看其当前状态。"
+      },
       "cannot_change_role": "只有超级管理员可以变更角色。",
       "change_role": "变更角色",
       "change_role_description": "变更该运营人员的角色。",
@@ -9235,11 +9537,9 @@
       "deactivate_action": "永久停用",
       "deactivate_description": "永久停用的账户将无法再次使用，且此操作无法撤销。",
       "deactivate_title": "永久停用此账户？",
-      "deactivate_already_inactive": "此账户已经是未启用状态。请重新加载页面以查看其当前状态。",
       "detail_description": "查看该运营人员，变更其角色或停用账户。",
       "detail_metadata": "运营人员",
       "detail_title": "运营人员：{$name}",
-      "email_taken": "该邮箱地址已被注册。",
       "empty": "尚未添加任何运营人员。请通过“添加运营人员”进行添加。",
       "get_failed": "无法加载该运营人员。请稍后再试。",
       "info_description": "账户信息与当前状态。",
@@ -9249,18 +9549,18 @@
       "load_one_failed": "无法显示该运营人员",
       "page_description": "列出平台运营人员，查看角色，并启用或暂停账户。",
       "pagination_aria": "运营人员列表分页",
-      "required_all": "姓名、邮箱和角色均为必填项。",
+      "validation": {
+        "required_all": "姓名、邮箱和角色均为必填项。"
+      },
       "resume": "重新启用",
       "resume_action": "重新启用",
       "resume_description": "重新启用该运营人员，之后他们可以再次登录。",
       "resume_title": "重新启用此账户？",
-      "resume_not_suspended": "只能重新启用已暂停的账户。请重新加载页面以查看其当前状态。",
       "role_updated": "角色已更新。",
       "suspend": "暂停",
       "suspend_action": "暂停",
       "suspend_description": "暂停期间他们将无法登录。之后可以重新启用。",
       "suspend_title": "暂停此账户？",
-      "suspend_not_active": "只能暂停已启用的账户。请重新加载页面以查看其当前状态。",
       "title": "运营人员"
     },
     "notifications": {
@@ -9310,15 +9610,32 @@
       "account_description": "管理当前登录的运营人员账户。",
       "account_heading": "账户",
       "account_title": "账户",
-      "currency_invalid": "API无法识别此货币。请选择其他货币。",
-      "currency_required": "请选择货币。",
-      "currency_save_conflict": "打开此页面后，平台设置已被修改，或以默认货币销售的租户产生了购买，因此未保存任何内容。请重新加载页面后再试。",
+      "errors": {
+        "currency_invalid": "API无法识别此货币。请选择其他货币。",
+        "currency_save_conflict": "打开此页面后，平台设置已被修改，或以默认货币销售的租户产生了购买，因此未保存任何内容。请重新加载页面后再试。",
+        "default_currency_locked": "以此货币销售的租户已有购买记录，因此无法更改默认货币。该租户的所有价格和销售额均以此货币计。",
+        "email_in_use": "该邮箱地址已被使用。",
+        "password_server_changed": "已保存的密码只在服务器仍是保存时的服务器时才会保留。要保存其他主机、端口、用户名或加密方式，请选择“变更”并重新输入密码。",
+        "save_conflict": "其他会话已修改平台设置，因此未保存任何内容。请重新加载页面后再试。",
+        "username_required_with_password": "使用密码时需要填写用户名。请输入用户名；如需不经身份验证发送，请删除密码。",
+        "username_requires_tls": "要使用用户名进行身份验证，请将加密方式设为TLS或STARTTLS：选择“无”时，密码将以未加密的形式发送。如需不经身份验证发送，请清空用户名。",
+        "wrong_password": "密码不正确。"
+      },
+      "validation": {
+        "currency_required": "请选择货币。",
+        "email_change_fields_required": "请填写所有字段。",
+        "encryption_required": "请选择加密方式。",
+        "locale_required": "请选择语言。",
+        "password_change_unchanged": "请输入与当前密码不同的新密码。",
+        "port_invalid": "请输入1到65535之间的整数端口号。",
+        "timezone_invalid": "请选择有效的时区。",
+        "timezone_required": "请选择时区。"
+      },
       "currency_save_failed": "无法保存默认货币。请稍后再试。",
       "default_currency_description": "在租户管理员保存自己的支付设置之前，该租户用于销售的货币。该租户的价格以此货币输入和显示。",
       "default_currency_empty": "没有匹配的货币。",
       "default_currency_help": "可按货币名称或ISO 4217代码（例如CNY）搜索。已保存支付设置的租户保留其中保存的货币。",
       "default_currency_label": "默认货币",
-      "default_currency_locked": "以此货币销售的租户已有购买记录，因此无法更改默认货币。该租户的所有价格和销售额均以此货币计。",
       "default_currency_placeholder": "搜索货币",
       "default_currency_reload": "保存会覆盖当前设置。请先重新加载页面，然后再修改。",
       "default_currency_save": "保存默认货币",
@@ -9344,7 +9661,6 @@
       "email_change_current": "当前邮箱地址",
       "email_change_description": "变更运营人员账户的邮箱地址。当前邮箱地址和新邮箱地址都需要确认此变更。",
       "email_change_failed": "无法申请邮箱地址变更。请稍后再试。",
-      "email_change_fields_required": "请填写所有字段。",
       "email_change_new": "新的邮箱地址",
       "email_change_password": "当前密码",
       "email_change_password_help": "出于安全考虑，请输入您的密码。",
@@ -9352,11 +9668,9 @@
       "email_change_success": "确认邮件已发送至当前邮箱地址和新邮箱地址。请打开两个链接完成变更。",
       "email_change_title": "变更邮箱地址",
       "email_heading": "邮件发送",
-      "email_in_use": "该邮箱地址已被使用。",
       "email_page_description": "管理平台默认的SMTP设置。",
       "email_title": "邮件发送",
       "encryption_none": "无",
-      "encryption_required": "请选择加密方式。",
       "from_address": "发件人地址",
       "general_heading": "常规设置",
       "general_page_description": "管理适用于整个平台的默认值。",
@@ -9371,7 +9685,6 @@
       "host": "主机",
       "load_failed": "无法加载平台设置。请稍后再试。",
       "section_error": "无法显示设置",
-      "locale_required": "请选择语言。",
       "locale_save_failed": "无法保存默认语言。请稍后再试。",
       "mail_events": {
         "title": "退信与垃圾邮件举报",
@@ -9419,7 +9732,11 @@
         "saved": "退信与垃圾邮件举报设置已保存。",
         "load_failed": "无法加载退信与垃圾邮件举报设置。请稍后再试。",
         "save_failed": "无法保存退信与垃圾邮件举报设置。请稍后再试。",
-        "save_conflict": "其他运营人员已更改退信与垃圾邮件举报设置，因此未保存。请重新加载页面后重试。",
+        "errors": {
+          "save_conflict": "其他运营人员已更改退信与垃圾邮件举报设置，因此未保存。请重新加载页面后重试。",
+          "credentials_required": "请输入邮件服务商要求的凭据。",
+          "credentials_too_short": "请输入符合邮件服务商最短长度要求的凭据。"
+        },
         "status": {
           "disabled": "已停用",
           "disabled_description": "设置已保存，但收到报告后不做任何处理。",
@@ -9432,9 +9749,7 @@
         },
         "validation": {
           "field_required": "要启用，请输入此值。",
-          "provider_invalid": "请选择邮件服务商。",
-          "credentials_required": "请输入邮件服务商要求的凭据。",
-          "credentials_too_short": "请输入符合邮件服务商最短长度要求的凭据。"
+          "provider_invalid": "请选择邮件服务商。"
         }
       },
       "mfa": {
@@ -9456,7 +9771,9 @@
         "disable_submit": "关闭",
         "disable_submitting": "正在关闭…",
         "disable_done": "两步验证已关闭。",
-        "disable_required": "在该平台要求启用两步验证期间，无法关闭两步验证。",
+        "errors": {
+          "disable_required": "在该平台要求启用两步验证期间，无法关闭两步验证。"
+        },
         "load_failed": "无法读取两步验证的状态。"
       },
       "linked": {
@@ -9470,16 +9787,18 @@
         "link_title": "关联{$provider}账户",
         "link_description": "要关联{$email}，请先确认身份。关联后即可使用该账户登录此控制台。",
         "link_description_no_email": "要关联刚刚登录的{$provider}账户，请先确认身份。关联后即可使用该账户登录此控制台。",
-        "link_expired": "操作超时，未关联任何账户。请重新开始。",
+        "errors": {
+          "link_expired": "操作超时，未关联任何账户。请重新开始。",
+          "already_linked": "您的账户已关联了一个{$provider}账户。如需关联其他账户，请先解除现有关联。",
+          "last_method": "这是您唯一可用于登录的账户，因此无法解除关联。如需解除，请先关联其他账户；如果密码登录已开启，也可以先设置密码。",
+          "unconfirmed": "无法确认身份。请使用已关联的账户登录。"
+        },
         "linked": "已关联{$provider}账户。现在也可以使用{$provider}登录。",
-        "already_linked": "您的账户已关联了一个{$provider}账户。如需关联其他账户，请先解除现有关联。",
         "unlink": "解除关联",
         "unlink_aria": "解除与{$provider}的关联",
         "unlink_title": "要解除与{$provider}的关联吗？",
         "unlink_description": "要解除与{$provider}账户的关联，请先确认身份。解除后将无法再使用该账户登录此控制台。",
         "unlinked": "已解除与{$provider}账户的关联。",
-        "last_method": "这是您唯一可用于登录的账户，因此无法解除关联。如需解除，请先关联其他账户；如果密码登录已开启，也可以先设置密码。",
-        "unconfirmed": "无法确认身份。请使用已关联的账户登录。",
         "failed": "无法更改关联账户。请稍后重试。"
       },
       "password": "密码",
@@ -9492,17 +9811,13 @@
       "password_change_submit": "变更密码",
       "password_change_success": "您的密码已变更。您其他设备上的登录已退出。",
       "password_change_title": "变更密码",
-      "password_change_unchanged": "请输入与当前密码不同的新密码。",
       "password_remove": "删除",
       "password_remove_cancel": "取消删除",
       "password_removed": "保存后将被删除。",
       "password_replace_help": "保持留空并保存时，已保存的密码保持不变。要删除它，请撤销变更后选择“删除”。",
-      "password_server_changed": "已保存的密码只在服务器仍是保存时的服务器时才会保留。要保存其他主机、端口、用户名或加密方式，请选择“变更”并重新输入密码。",
       "password_undo": "撤销变更",
       "port": "端口",
-      "port_invalid": "请输入1到65535之间的整数端口号。",
       "reply_to": "回复地址（可选）",
-      "save_conflict": "其他会话已修改平台设置，因此未保存任何内容。请重新加载页面后再试。",
       "smtp_card_description": "管理平台默认的SMTP设置。连接测试与保存是相互独立的操作。",
       "smtp_card_title": "邮件设置",
       "smtp_encryption": "加密方式",
@@ -9516,30 +9831,27 @@
       "smtp_test_submit": "发送测试邮件",
       "smtp_test_success": "测试邮件已发送（至{$email}）。",
       "smtp_test_title": "SMTP连接测试",
-      "timezone_invalid": "请选择有效的时区。",
-      "timezone_required": "请选择时区。",
       "timezone_save_failed": "无法保存默认时区。请稍后再试。",
       "username": "用户名",
       "username_help": "如果中继服务器不需要凭据，请留空。留空时将不经身份验证发送邮件。",
-      "username_required_with_password": "使用密码时需要填写用户名。请输入用户名；如需不经身份验证发送，请删除密码。",
-      "username_requires_tls": "要使用用户名进行身份验证，请将加密方式设为TLS或STARTTLS：选择“无”时，密码将以未加密的形式发送。如需不经身份验证发送，请清空用户名。",
-      "wrong_password": "密码不正确。",
       "password_change_needs_password": "您的账户没有可变更的密码。设置密码后，也可以用密码登录。",
       "email_change_needs_password": "更改邮箱地址需要输入密码，但您的账户没有密码。请先设置密码。",
       "set_password_link": "设置密码"
     },
     "help_links": {
       "custom_base_url_help": "绝对HTTP或HTTPS URL（例如https://docs.example.com），或此主机上的路径（例如/help）。不能包含用户名、密码、查询或片段。",
-      "custom_base_url_invalid": "请输入绝对HTTP或HTTPS URL，或此主机上的路径（例如/help），且不包含用户名、密码、查询或片段。",
+      "validation": {
+        "custom_base_url_invalid": "请输入绝对HTTP或HTTPS URL，或此主机上的路径（例如/help），且不包含用户名、密码、查询或片段。",
+        "custom_base_url_required": "请输入文档基础地址。",
+        "mode_required": "请选择帮助链接的目标。"
+      },
       "custom_base_url_label": "文档基础地址",
-      "custom_base_url_required": "请输入文档基础地址。",
       "custom_description": "链接到您自己托管的文档，例如分支版本的文档。",
       "custom_label": "自定义URL",
       "disabled_description": "不显示帮助链接。",
       "disabled_label": "禁用",
       "link_label": "{#screen}此界面{/screen}的帮助（在新标签页中打开）",
       "mode_legend": "帮助链接",
-      "mode_required": "请选择帮助链接的目标。",
       "official_description": "链接到Publira的官方文档。",
       "official_label": "官方文档"
     },
@@ -9569,7 +9881,26 @@
       "admin_domain_preview_current": "未设置管理域名时，将使用{$domain}。",
       "admin_domain_preview_prefix": "未设置管理域名时，管理控制台将在公开域名前加上{$domain}。",
       "admin_domain_preview_set": "管理控制台将使用{$domain}。",
-      "admin_domain_taken": "该管理域名已被使用。",
+      "errors": {
+        "admin_domain_taken": "该管理域名已被使用。",
+        "cancel_invite_precondition": "此邀请无法取消。",
+        "domain_taken": "该域名已被使用。",
+        "duplicate_create": "该数据已存在，无法创建。",
+        "duplicate_update": "该数据已存在，无法更新。",
+        "image_domain_taken": "该图片主机已被使用。",
+        "invite_email_invalid": "请检查邮箱地址的格式。",
+        "invite_not_found": "找不到该邀请。",
+        "member_already_added": "该用户已经是成员。",
+        "member_account_suspended": "该账号已暂停，无法授予角色。",
+        "member_account_unconfirmed": "该账号的邮箱地址或密码尚未被证实属于地址的所有者，无法直接授予角色。注册后没有重置过密码的账号也属于这种情况。请改为邀请该地址。",
+        "member_not_found": "找不到该成员。",
+        "not_found": "找不到该租户。",
+        "resend_invite_precondition": "此邀请无法重新发送。",
+        "resume_deleting": "该租户正在删除中，因此无法恢复。",
+        "delete_name_mismatch": "与租户名称不一致。请按显示的内容准确输入。",
+        "delete_not_suspended": "只能删除已暂停的租户。请先暂停它。",
+        "user_not_found": "没有找到使用该邮箱地址的用户。"
+      },
       "all_statuses": "全部状态",
       "basic_description": "管理租户的显示名称和当前状态。",
       "basic_title": "基本信息",
@@ -9578,7 +9909,6 @@
       "cancel_invite_description": "此邀请链接将失效，无法再被接受。",
       "cancel_invite_failed": "无法取消该邀请。请稍后再试。",
       "cancel_invite_pending": "正在取消…",
-      "cancel_invite_precondition": "此邀请无法取消。",
       "cancel_invite_success": "邀请已取消。",
       "cancel_invite_title": "取消此邀请？",
       "caution_cache": "由于各应用的代理缓存，设置变更最多需要5分钟才会生效。",
@@ -9600,10 +9930,16 @@
       "default_locale": "默认语言",
       "default_locale_help": "该租户的控制台和站点启动时使用的语言。其管理员之后可以在租户管理控制台中变更。",
       "default_locale_placeholder": "请选择语言",
-      "default_locale_not_offered": "默认语言必须是提供的语言之一。",
+      "validation": {
+        "default_locale_not_offered": "默认语言必须是提供的语言之一。",
+        "supported_locales_invalid": "请从列表中选择提供的语言。",
+        "domain_required": "域名为必填项。",
+        "locale_required": "请选择默认语言。",
+        "name_required": "租户名称为必填项。",
+        "delete_name_required": "请输入租户名称。"
+      },
       "supported_locales": "提供的语言",
       "supported_locales_help": "租户站点向读者提供的语言，默认语言是其中之一。其管理员之后可以在租户管理控制台中更改。",
-      "supported_locales_invalid": "请从列表中选择提供的语言。",
       "delete_member": "移除",
       "delete_member_action": "移除",
       "delete_member_description": "被移除的成员将失去该租户的访问权限。之后可以重新添加。",
@@ -9613,12 +9949,8 @@
       "detail_description": "管理该租户的基本信息和域名设置。",
       "detail_title": "租户：{$name}",
       "domain": "域名",
-      "domain_required": "域名为必填项。",
       "domain_settings_description": "查看该租户的域名设置。",
       "domain_settings_title": "域名设置",
-      "domain_taken": "该域名已被使用。",
-      "duplicate_create": "该数据已存在，无法创建。",
-      "duplicate_update": "该数据已存在，无法更新。",
       "empty": "尚未登记任何租户。",
       "empty_filtered": "没有符合这些筛选条件的租户。",
       "existing_admin_added": "已将该已有用户设为租户管理员。",
@@ -9628,7 +9960,6 @@
       "image_domain_preview_current": "未设置图片主机时，公开站点的图片通过{$domain}提供。",
       "image_domain_preview_default": "未设置图片主机时，公开站点的图片通过租户的域名提供。",
       "image_domain_preview_set": "公开站点的图片将通过{$domain}提供。",
-      "image_domain_taken": "该图片主机已被使用。",
       "initial_admin_emails": "初始管理员邮箱（可选，可填写多个）",
       "invitations_description": "查看、重新发送或取消已发出的邀请。已接受的邀请会保留一周。",
       "invitations_empty": "暂无邀请。",
@@ -9643,13 +9974,10 @@
       "invite_admin_pending": "正在邀请…",
       "invite_admin_title": "邀请租户管理员",
       "invite_create_failed": "无法创建该邀请。请稍后再试。",
-      "invite_email_invalid": "请检查邮箱地址的格式。",
-      "invite_not_found": "找不到该邀请。",
       "invite_sent": "邀请邮件已发送。",
       "list_failed": "无法加载租户。请稍后再试。",
       "load_failed": "无法显示租户",
       "load_one_failed": "无法显示该租户",
-      "locale_required": "请选择默认语言。",
       "members_columns_actions": "操作",
       "members_columns_created": "加入时间",
       "members_columns_email": "邮箱",
@@ -9665,18 +9993,12 @@
       "members_list_description": "该租户的成员。",
       "members_list_failed": "无法加载成员。请稍后再试。",
       "members_list_title": "成员",
-      "member_already_added": "该用户已经是成员。",
-      "member_account_suspended": "该账号已暂停，无法授予角色。",
-      "member_account_unconfirmed": "该账号的邮箱地址或密码尚未被证实属于地址的所有者，无法直接授予角色。注册后没有重置过密码的账号也属于这种情况。请改为邀请该地址。",
-      "member_not_found": "找不到该成员。",
       "member_role_update_failed": "无法变更角色。请稍后再试。",
       "members_load_failed": "无法显示成员管理",
       "members_nav": "成员",
       "members_pagination_aria": "租户成员分页",
       "members_title": "成员：{$name}",
       "name": "租户名称",
-      "name_required": "租户名称为必填项。",
-      "not_found": "找不到该租户。",
       "new_role": "新角色",
       "new_tenant": "创建租户",
       "page_description": "运营人员查看租户状态并打开详情的起点。",
@@ -9684,11 +10006,9 @@
       "remove_member_failed": "无法移除该成员。请稍后再试。",
       "resend_invite": "重新发送",
       "resend_invite_failed": "无法重新发送邀请邮件。请稍后再试。",
-      "resend_invite_precondition": "此邀请无法重新发送。",
       "resend_invite_success": "邀请邮件已重新发送。",
       "resume": "恢复",
       "resume_failed": "无法恢复租户。请稍后再试。",
-      "resume_deleting": "该租户正在删除中，因此无法恢复。",
       "delete": "删除租户",
       "delete_title": "要删除“{$name}”吗？",
       "delete_description": "Publira为该租户保存的所有内容都将被清除：系列、章节、图片、读者及其购买记录和代币、工作人员、设置，以及租户自己的审计日志。之后它的主机名将不再属于任何租户。此操作无法撤销。",
@@ -9697,9 +10017,6 @@
       "delete_action": "删除",
       "delete_pending": "正在删除…",
       "delete_requested": "该租户即将被删除。",
-      "delete_name_required": "请输入租户名称。",
-      "delete_name_mismatch": "与租户名称不一致。请按显示的内容准确输入。",
-      "delete_not_suspended": "只能删除已暂停的租户。请先暂停它。",
       "delete_failed": "无法删除租户。请稍后再试。",
       "deleting_notice_title": "该租户正在删除",
       "deleting_notice": "publira worker清除完成后，它将从租户列表中消失。在此之前，此页面上的任何内容都无法更改。",
@@ -9715,8 +10032,7 @@
       "suspend_failed": "无法暂停租户。请稍后再试。",
       "title": "租户",
       "update_audit": "查看审计日志",
-      "update_failed": "无法更新。请稍后再试。",
-      "user_not_found": "没有找到使用该邮箱地址的用户。"
+      "update_failed": "无法更新。请稍后再试。"
     },
     "users": {
       "affiliated_description": "该用户所属的租户。",
@@ -9740,7 +10056,9 @@
       "get_failed": "无法加载该用户。请稍后再试。",
       "info_description": "注册信息与当前状态。",
       "info_title": "基本信息",
-      "invalid_id": "该用户ID无效。",
+      "validation": {
+        "invalid_id": "该用户ID无效。"
+      },
       "list_failed": "无法加载用户。请稍后再试。",
       "load_failed": "无法显示用户",
       "load_one_failed": "无法显示该用户",
@@ -9786,7 +10104,9 @@
       "save": "保存存储设置",
       "saved": "已保存存储设置。",
       "save_failed": "无法保存存储设置。请稍后重试。",
-      "save_conflict": "其他运营人员已更改存储设置，因此未保存。请重新加载页面后重试。",
+      "errors": {
+        "save_conflict": "其他运营人员已更改存储设置，因此未保存。请重新加载页面后重试。"
+      },
       "form": {
         "backend_legend": "存储服务",
         "backend_s3": "兼容S3的存储",
@@ -9794,29 +10114,31 @@
         "backend_gcs_description": "通过Cloud Storage自身的API、使用Google服务账户访问的Cloud Storage存储桶。",
         "bucket": "存储桶",
         "bucket_help": "与服务商页面上显示的完全一致的存储桶名称。",
-        "bucket_required": "请输入存储桶名称。",
-        "bucket_invalid": "存储桶名称应为3到63个小写字母、数字、点和连字符，并以小写字母或数字开头和结尾。",
-        "bucket_invalid_gcs": "Cloud Storage存储桶名称应为3到63个小写字母、数字、连字符、下划线和点，并以小写字母或数字开头和结尾。用点分隔时，每一部分不超过63个字符，整体最多可达222个字符。",
+        "validation": {
+          "bucket_required": "请输入存储桶名称。",
+          "bucket_invalid": "存储桶名称应为3到63个小写字母、数字、点和连字符，并以小写字母或数字开头和结尾。",
+          "bucket_invalid_gcs": "Cloud Storage存储桶名称应为3到63个小写字母、数字、连字符、下划线和点，并以小写字母或数字开头和结尾。用点分隔时，每一部分不超过63个字符，整体最多可达222个字符。",
+          "region_required": "请输入区域。",
+          "region_invalid": "区域中不能包含空格。",
+          "public_base_url_invalid": "请输入以http:// 或https:// 开头、且不含用户名、密码、查询或片段的公开基础URL。",
+          "endpoint_invalid": "请输入以http:// 或https:// 开头、且不含用户名、密码、查询或片段的端点。",
+          "access_key_id_required": "请输入访问密钥ID。",
+          "secret_access_key_required": "请输入秘密访问密钥。",
+          "service_account_key_required": "请选择服务账户的JSON密钥文件。",
+          "service_account_key_too_large": "文件太大，不是服务账户密钥。请选择为该服务账户下载的JSON密钥文件。",
+          "service_account_key_not_json": "文件不是JSON。请选择为该服务账户下载的JSON密钥文件。",
+          "service_account_key_not_service_account": "文件不是服务账户密钥。请选择为该服务账户下载的JSON密钥文件。"
+        },
         "region": "区域",
         "region_help": "存储桶所在的区域，例如us-east-1。如果服务商不使用区域，请输入其推荐的值；通常us-east-1即可。",
-        "region_required": "请输入区域。",
-        "region_invalid": "区域中不能包含空格。",
         "public_base_url": "公开基础URL（可选）",
         "public_base_url_help": "仅在图片直接由存储或其前端的CDN提供时填写，否则请留空。",
-        "public_base_url_invalid": "请输入以http:// 或https:// 开头、且不含用户名、密码、查询或片段的公开基础URL。",
         "advanced_legend": "兼容S3的服务商选项",
         "advanced_help": "Amazon S3的存储桶无需更改这些选项。Cloudflare R2、MinIO等其他兼容S3的服务商会在其配置说明中注明应填写的值。",
         "endpoint": "端点",
         "endpoint_help": "服务商S3 API的地址，例如https://s3.example.com。使用Amazon S3时请留空。",
-        "endpoint_invalid": "请输入以http:// 或https:// 开头、且不含用户名、密码、查询或片段的端点。",
         "force_path_style": "使用路径样式访问",
-        "force_path_style_help": "服务商要求时请开启。大多数自托管存储需要开启，Amazon S3则不需要。",
-        "access_key_id_required": "请输入访问密钥ID。",
-        "secret_access_key_required": "请输入秘密访问密钥。",
-        "service_account_key_required": "请选择服务账户的JSON密钥文件。",
-        "service_account_key_too_large": "文件太大，不是服务账户密钥。请选择为该服务账户下载的JSON密钥文件。",
-        "service_account_key_not_json": "文件不是JSON。请选择为该服务账户下载的JSON密钥文件。",
-        "service_account_key_not_service_account": "文件不是服务账户密钥。请选择为该服务账户下载的JSON密钥文件。"
+        "force_path_style_help": "服务商要求时请开启。大多数自托管存储需要开启，Amazon S3则不需要。"
       },
       "credentials": {
         "legend": "凭证",
@@ -9892,7 +10214,9 @@
       "saved": "已保存搜索设置。",
       "saved_building": "已保存搜索设置。正在构建索引，准备就绪后搜索将切换到新引擎。",
       "save_failed": "无法保存搜索设置。请稍后重试。",
-      "save_conflict": "其他运营人员已更改搜索设置，因此未保存。请重新加载页面后重试。",
+      "errors": {
+        "save_conflict": "其他运营人员已更改搜索设置，因此未保存。请重新加载页面后重试。"
+      },
       "status": {
         "title": "搜索状态",
         "description": "店面搜索当前使用的引擎。",
@@ -9910,20 +10234,22 @@
       },
       "form": {
         "engine_legend": "引擎",
-        "engine_required": "请选择搜索引擎。",
+        "validation": {
+          "engine_required": "请选择搜索引擎。",
+          "url_required": "请输入引擎的URL。",
+          "url_invalid": "请输入以http://或https://开头、且不含用户名或密码的URL。",
+          "index_invalid": "索引别名只能使用小写字母、数字、连字符、下划线和点，且不能以连字符、下划线或加号开头。",
+          "username_required": "请输入用户名。",
+          "password_required": "请输入密码。",
+          "credentials_need_https": "用户名和密码只能发送到https://的URL。"
+        },
         "engine_sql_description": "内置。在数据库中查找标题或名称部分匹配的结果，无需其他任何组件。",
         "engine_opensearch_description": "按相关度排序，并可通过部分文字找到以汉字、假名或韩文书写的标题，引擎无需安装插件。为某种语言设置使用其插件的文本分析后，该语言将按该分析进行搜索。",
         "engine_elasticsearch_description": "在Elasticsearch上执行与OpenSearch相同的搜索。",
         "url": "URL",
         "url_help": "引擎的地址，例如https://search.example.com:9200。请勿在其中包含用户名或密码。",
-        "url_required": "请输入引擎的URL。",
-        "url_invalid": "请输入以http://或https://开头、且不含用户名或密码的URL。",
         "index": "索引别名（可选）",
-        "index_help": "用于访问目录索引的名称。留空则使用publira-catalog。多个环境共用一个集群时，请为每个环境指定不同的别名。",
-        "index_invalid": "索引别名只能使用小写字母、数字、连字符、下划线和点，且不能以连字符、下划线或加号开头。",
-        "username_required": "请输入用户名。",
-        "password_required": "请输入密码。",
-        "credentials_need_https": "用户名和密码只能发送到https://的URL。"
+        "index_help": "用于访问目录索引的名称。留空则使用publira-catalog。多个环境共用一个集群时，请为每个环境指定不同的别名。"
       },
       "credentials": {
         "legend": "身份验证",
@@ -9935,7 +10261,9 @@
         "password": "密码",
         "password_stored": "已保存（隐藏）",
         "password_stored_help": "URL不变时保存其他更改，已保存的密码会保持不变。要改用其他URL或以其他账户登录，请同时替换用户名和密码。",
-        "password_url_changed": "已保存的密码只在URL仍是保存时的URL时才会保留。要保存其他URL，请选择“替换凭证”并重新输入用户名和密码。",
+        "errors": {
+          "password_url_changed": "已保存的密码只在URL仍是保存时的URL时才会保留。要保存其他URL，请选择“替换凭证”并重新输入用户名和密码。"
+        },
         "password_help": "请输入此用户名的密码。",
         "password_replace_help": "已保存的密码只能与已保存的用户名一起使用，因此替换凭证会同时替换两者，密码不能留空。要继续使用已保存的凭证，请选择“保留已保存的凭证”。",
         "replace": "替换凭证",
@@ -9996,14 +10324,18 @@
         "use_shared_confirm": "使用共享定义并重新构建",
         "saved": "已保存文本分析。",
         "saved_building": "已保存文本分析。正在使用此定义构建新索引，准备就绪后搜索将切换到新索引。",
-        "refused": "定义未保存。请修改后重新保存。",
-        "required": "请输入定义，或恢复默认。",
-        "locale_required": "请输入此语言的定义。",
-        "too_large": "定义超过了64 KiB。",
-        "not_object": "请将定义输入为以 \\{ 开头、以 \\} 结尾的一个JSON对象。",
-        "intent_invalid": "请选择保存定义还是恢复默认。",
-        "locale_invalid": "请选择目录建有索引的语言。",
-        "sql_engine": "PostgreSQL没有索引，因此没有可保存的文本分析。请先保存OpenSearch或Elasticsearch。"
+        "errors": {
+          "refused": "定义未保存。请修改后重新保存。",
+          "sql_engine": "PostgreSQL没有索引，因此没有可保存的文本分析。请先保存OpenSearch或Elasticsearch。"
+        },
+        "validation": {
+          "required": "请输入定义，或恢复默认。",
+          "locale_required": "请输入此语言的定义。",
+          "too_large": "定义超过了64 KiB。",
+          "not_object": "请将定义输入为以 \\{ 开头、以 \\} 结尾的一个JSON对象。",
+          "intent_invalid": "请选择保存定义还是恢复默认。",
+          "locale_invalid": "请选择目录建有索引的语言。"
+        }
       }
     },
     "webpush": {
@@ -10015,16 +10347,20 @@
       "configured": "Web Push已配置。读者可以在店面开启浏览器通知。",
       "unconfigured": "尚未配置Web Push。在此保存联系方式之前，店面不会提供浏览器通知，也不会发送任何通知。",
       "load_failed": "无法加载Web Push设置。请重新加载页面后重试。",
-      "encryption_unavailable": "API服务器没有用于保护私钥的加密密钥，因此无法设置Web Push。请设置PUBLIRA_SECRET_ENCRYPTION_KEYS，重启API服务器，然后重新加载此页面。",
+      "errors": {
+        "encryption_unavailable": "API服务器没有用于保护私钥的加密密钥，因此无法设置Web Push。请设置PUBLIRA_SECRET_ENCRYPTION_KEYS，重启API服务器，然后重新加载此页面。",
+        "save_conflict": "其他运营人员已更改Web Push设置，因此未保存。请重新加载页面后重试。"
+      },
       "save": "保存Web Push设置",
       "saved": "已保存Web Push设置。",
       "save_failed": "无法保存Web Push设置。请稍后重试。",
-      "save_conflict": "其他运营人员已更改Web Push设置，因此未保存。请重新加载页面后重试。",
       "form": {
         "subject": "联系方式（VAPID subject）",
         "subject_help": "向浏览器投递通知的推送服务会在此安装发送的通知出现问题时通过它联系您。请以mailto:push@example.com的形式输入电子邮件地址，或输入联系页面的https:// URL。",
-        "subject_required": "请输入供推送服务使用的联系方式。",
-        "subject_invalid": "请输入包含一个电子邮件地址的mailto: URI（例如mailto:push@example.com），或https:// URL（例如https://example.com/contact）。"
+        "validation": {
+          "subject_required": "请输入供推送服务使用的联系方式。",
+          "subject_invalid": "请输入包含一个电子邮件地址的mailto: URI（例如mailto:push@example.com），或https:// URL（例如https://example.com/contact）。"
+        }
       }
     },
     "sign_in": {
@@ -10043,21 +10379,27 @@
       "remove_description_password_off": "运营人员将无法再使用{$provider}登录此控制台。由于密码登录已关闭，未关联另一提供商账户的运营人员将完全无法登录。",
       "load_failed": "无法加载登录设置。请重新加载页面后重试。",
       "save_failed": "无法保存登录设置。请稍后重试。",
-      "save_conflict": "其他运营人员已更改登录设置，因此未保存。请重新加载页面后重试。",
+      "errors": {
+        "save_conflict": "其他运营人员已更改登录设置，因此未保存。请重新加载页面后重试。"
+      },
       "google": {
         "callback_url_description": "请在Google Cloud控制台中，将此地址添加到类型为“Web应用”的OAuth客户端的“已获授权的重定向URI”。Google只会将运营人员送回其中列出的地址。",
         "client_id": "客户端ID",
         "client_id_description": "该OAuth客户端的客户端ID。",
-        "client_id_invalid": "请输入Google Cloud控制台显示的、以 .apps.googleusercontent.com结尾的客户端ID。"
+        "validation": {
+          "client_id_invalid": "请输入Google Cloud控制台显示的、以 .apps.googleusercontent.com结尾的客户端ID。"
+        }
       },
       "microsoft": {
         "callback_url_description": "请在Microsoft Entra管理中心中，将此地址添加到应用注册的“身份验证”下Web平台的“重定向URI”，并在“隐式授权和混合流”中选中“ID令牌”。Microsoft只会将运营人员送回其中列出的地址。",
         "client_id": "应用程序（客户端）ID",
         "client_id_description": "Microsoft Entra管理中心中应用注册的“概述”所显示的应用程序（客户端）ID。",
-        "client_id_invalid": "请输入Microsoft Entra管理中心显示的应用程序（客户端）ID，例如11111111-2222-3333-4444-555555555555。",
+        "validation": {
+          "client_id_invalid": "请输入Microsoft Entra管理中心显示的应用程序（客户端）ID，例如11111111-2222-3333-4444-555555555555。",
+          "directory_id_invalid": "请输入Microsoft Entra管理中心显示的目录（租户）ID，例如66666666-7777-8888-9999-000000000000。"
+        },
         "directory_id": "目录（租户）ID",
-        "directory_id_description": "同一“概述”中显示的目录（租户）ID。只有此目录中的账户才能登录。更改后，关联了其他目录账户的运营人员需要重新关联。",
-        "directory_id_invalid": "请输入Microsoft Entra管理中心显示的目录（租户）ID，例如66666666-7777-8888-9999-000000000000。"
+        "directory_id_description": "同一“概述”中显示的目录（租户）ID。只有此目录中的账户才能登录。更改后，关联了其他目录账户的运营人员需要重新关联。"
       },
       "password": {
         "title": "密码登录",
@@ -10068,8 +10410,10 @@
         "turn_on": "开启",
         "turn_off_title": "要关闭密码登录吗？",
         "turn_off_description": "未关联Google或Microsoft账户的运营人员在重新开启之前将无法登录。关闭前，请确认您自己可以使用关联账户登录。已登录的运营人员不会被退出登录。",
-        "client_required": "如需关闭，请先注册Google或Microsoft客户端。没有客户端时关闭，将没有人能够登录。",
-        "last_client": "密码登录已关闭，因此无法移除最后一个客户端。请先开启密码登录。"
+        "errors": {
+          "client_required": "如需关闭，请先注册Google或Microsoft客户端。没有客户端时关闭，将没有人能够登录。",
+          "last_client": "密码登录已关闭，因此无法移除最后一个客户端。请先开启密码登录。"
+        }
       }
     },
     "configuration": {
@@ -10133,16 +10477,17 @@
     "reauthentication": {
       "title": "确认身份",
       "description": "即使已登录，这类更改也需要再次确认身份，以免他人借用您的会话进行更改。",
-      "required": "此更改需要先确认身份。",
       "password_label": "密码",
       "code_label": "或身份验证器应用中的验证码",
       "code_description": "将密码留空即可改用验证码确认。也可以使用恢复码。",
       "submit": "继续",
       "submitting": "正在确认…",
       "errors": {
-        "password_required": "请输入密码。",
         "invalid_password": "密码不正确。",
-        "failed": "无法确认身份。请重试。"
+        "required": "此更改需要先确认身份。"
+      },
+      "validation": {
+        "password_required": "请输入密码。"
       },
       "code_only_label": "身份验证器应用中的验证码",
       "code_only_description": "也可以使用恢复码。",
@@ -10155,7 +10500,8 @@
       "window": {
         "confirmed": "身份已确认。请关闭此窗口并返回控制台。",
         "unconfirmed": "身份未确认。请关闭此窗口，并在控制台中重试。"
-      }
+      },
+      "failed": "无法确认身份。请重试。"
     }
   }
 }

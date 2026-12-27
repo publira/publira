@@ -26,7 +26,7 @@ const MyOutcome = ({ billing, subscription }: MyNoticeSearchParams) => {
         role="alert"
       >
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-          <Message message="storefront.my.billing_unavailable" />
+          <Message message="storefront.my.errors.billing_unavailable" />
         </Suspense>
       </p>
     );

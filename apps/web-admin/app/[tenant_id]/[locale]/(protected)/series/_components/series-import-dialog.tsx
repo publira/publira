@@ -91,7 +91,7 @@ const SeriesImportForm = ({
     if (file.size > SERIES_IMPORT_MAX_BYTES) {
       setStep({
         kind: "refused",
-        problems: [t("admin.series.import.too_large")],
+        problems: [t("admin.series.import.validation.too_large")],
       });
 
       return;
@@ -141,7 +141,7 @@ const SeriesImportForm = ({
     if (response.status === 413) {
       return {
         kind: "failed",
-        message: t("admin.series.import.too_large"),
+        message: t("admin.series.import.validation.too_large"),
       };
     }
 

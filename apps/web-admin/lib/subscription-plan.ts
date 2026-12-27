@@ -168,7 +168,7 @@ const saveOverrides = async (
 
   const invalidArgument = (): string => {
     if (rpcErrorHasFieldViolation(cause, "plan.stripe_price_id")) {
-      return t("admin.subscription_plans.validation.price_invalid");
+      return t("admin.subscription_plans.errors.price_invalid");
     }
 
     // The form refuses an empty name before it is sent, so a refused name
@@ -186,21 +186,21 @@ const saveOverrides = async (
       rpcErrorHasFieldViolation(cause, "plan.label_ids") ||
       rpcErrorHasFieldViolation(cause, "plan.series_ids")
     ) {
-      return t("admin.subscription_plans.validation.targets_invalid");
+      return t("admin.subscription_plans.errors.targets_invalid");
     }
 
     return t("errors.validation");
   };
 
   return {
-    conflict: t("admin.subscription_plans.price_in_use"),
+    conflict: t("admin.subscription_plans.errors.price_in_use"),
     "invalid-argument": invalidArgument(),
     precondition: rpcErrorHasReason(
       cause,
       RPC_ERROR_REASON.subscriptionPlanLimit
     )
-      ? t("admin.subscription_plans.limit_reached")
-      : t("admin.subscription_plans.stripe_not_ready"),
+      ? t("admin.subscription_plans.errors.limit_reached")
+      : t("admin.subscription_plans.errors.stripe_not_ready"),
   };
 };
 
@@ -226,14 +226,14 @@ const refusedStoreProductFieldErrors = async (
 
   if (rpcErrorHasFieldViolation(cause, "plan.app_store_product_id")) {
     fieldErrors.appStoreProductId = inUse
-      ? t("admin.subscription_plans.validation.app_store_product_id_in_use")
-      : t("admin.subscription_plans.validation.app_store_product_id_invalid");
+      ? t("admin.subscription_plans.errors.app_store_product_id_in_use")
+      : t("admin.subscription_plans.errors.app_store_product_id_invalid");
   }
 
   if (rpcErrorHasFieldViolation(cause, "plan.google_play_product_id")) {
     fieldErrors.googlePlayProductId = inUse
-      ? t("admin.subscription_plans.validation.google_play_product_id_in_use")
-      : t("admin.subscription_plans.validation.google_play_product_id_invalid");
+      ? t("admin.subscription_plans.errors.google_play_product_id_in_use")
+      : t("admin.subscription_plans.errors.google_play_product_id_invalid");
   }
 
   return Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined;
@@ -589,7 +589,7 @@ export const deleteSubscriptionPlan = async (
               error,
               RPC_ERROR_REASON.subscriptionPlanInUse
             )
-              ? t("admin.subscription_plans.delete_in_use")
+              ? t("admin.subscription_plans.errors.delete_in_use")
               : undefined,
           },
         }

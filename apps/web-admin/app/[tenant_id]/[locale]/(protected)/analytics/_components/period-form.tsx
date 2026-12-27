@@ -84,7 +84,7 @@ export const PeriodForm = ({
           {period.reason === "reversed" ? (
             <Message message="admin.analytics.period.reversed" />
           ) : (
-            <Message message="admin.analytics.period.too_long" />
+            <Message message="admin.analytics.period.validation.too_long" />
           )}
         </Suspense>
       </FormMessage>

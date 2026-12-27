@@ -53,7 +53,7 @@ const parseCode = async (
   const code = mfaCodeFormSchema.safeParse(formData.get("code"));
 
   if (!code.success) {
-    return { message: t("platform.auth.mfa.code_required") };
+    return { message: t("platform.auth.mfa.validation.code_required") };
   }
 
   return { code: code.data };

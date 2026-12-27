@@ -28,15 +28,19 @@ const AccountNoticeText = ({
 }) => {
   switch (notice) {
     case "birth_date_invalid": {
-      return <Message message="storefront.auth.fields.birth_date_invalid" />;
+      return (
+        <Message message="storefront.auth.fields.validation.birth_date_invalid" />
+      );
     }
 
     case "data_export_gone": {
-      return <Message message="storefront.settings.data_export_gone" />;
+      return <Message message="storefront.settings.errors.data_export_gone" />;
     }
 
     case "data_export_in_progress": {
-      return <Message message="storefront.settings.data_export_in_progress" />;
+      return (
+        <Message message="storefront.settings.errors.data_export_in_progress" />
+      );
     }
 
     case "data_export_request_failed": {
@@ -51,7 +55,7 @@ const AccountNoticeText = ({
 
     case "data_export_storage_unavailable": {
       return (
-        <Message message="storefront.settings.data_export_storage_unavailable" />
+        <Message message="storefront.settings.errors.data_export_storage_unavailable" />
       );
     }
 
@@ -60,15 +64,17 @@ const AccountNoticeText = ({
     }
 
     case "delete_last_tenant_admin": {
-      return <Message message="storefront.settings.delete_last_tenant_admin" />;
+      return (
+        <Message message="storefront.settings.errors.delete_last_tenant_admin" />
+      );
     }
 
     case "name_required": {
-      return <Message message="storefront.settings.name_required" />;
+      return <Message message="storefront.settings.validation.name_required" />;
     }
 
     case "name_too_long": {
-      return <Message message="storefront.settings.name_too_long" />;
+      return <Message message="storefront.settings.validation.name_too_long" />;
     }
 
     case "profile_update_failed": {
@@ -94,7 +100,7 @@ const NotificationNoticeText = ({
   switch (notice) {
     case "notification_preferences_invalid": {
       return (
-        <Message message="storefront.settings.notification_preferences_invalid" />
+        <Message message="storefront.settings.validation.notification_preferences_invalid" />
       );
     }
 
@@ -124,7 +130,9 @@ const CredentialNoticeText = ({
 }) => {
   switch (notice) {
     case "confirm_wrong_password": {
-      return <Message message="storefront.settings.confirm_wrong_password" />;
+      return (
+        <Message message="storefront.settings.errors.confirm_wrong_password" />
+      );
     }
 
     case "email_change_failed": {
@@ -142,7 +150,9 @@ const CredentialNoticeText = ({
     }
 
     case "email_invalid": {
-      return <Message message="storefront.auth.fields.email_invalid" />;
+      return (
+        <Message message="storefront.auth.fields.validation.email_invalid" />
+      );
     }
 
     case "email_refused": {
@@ -150,7 +160,9 @@ const CredentialNoticeText = ({
     }
 
     case "email_required": {
-      return <Message message="storefront.auth.fields.email_required" />;
+      return (
+        <Message message="storefront.auth.fields.validation.email_required" />
+      );
     }
 
     case "password_change_failed": {
@@ -162,28 +174,34 @@ const CredentialNoticeText = ({
     }
 
     case "password_mismatch": {
-      return <Message message="storefront.auth.errors.password_mismatch" />;
+      return <Message message="storefront.auth.validation.password_mismatch" />;
     }
 
     case "password_required": {
-      return <Message message="storefront.auth.fields.password_required" />;
+      return (
+        <Message message="storefront.auth.fields.validation.password_required" />
+      );
     }
 
     case "password_too_long": {
-      return <Message message="storefront.auth.fields.password_too_long" />;
+      return (
+        <Message message="storefront.auth.fields.validation.password_too_long" />
+      );
     }
 
     case "password_too_short": {
       return (
         <Message
-          message="storefront.auth.fields.password_too_short"
+          message="storefront.auth.fields.validation.password_too_short"
           values={{ count: PASSWORD_MIN_LENGTH }}
         />
       );
     }
 
     case "password_unchanged": {
-      return <Message message="storefront.settings.password_unchanged" />;
+      return (
+        <Message message="storefront.settings.validation.password_unchanged" />
+      );
     }
 
     default: {
@@ -202,13 +220,15 @@ const LinkedAccountNoticeText = ({
 }) => {
   switch (notice) {
     case "linked_account_last": {
-      return <Message message="storefront.settings.linked_account_last" />;
+      return (
+        <Message message="storefront.settings.errors.linked_account_last" />
+      );
     }
 
     case "linked_account_link_already_linked": {
       return provider ? (
         <Message
-          message="storefront.settings.linked_account_link_already_linked"
+          message="storefront.settings.errors.linked_account_link_already_linked"
           values={{ provider: SIGN_IN_PROVIDER_NAMES[provider] }}
         />
       ) : null;
@@ -217,7 +237,7 @@ const LinkedAccountNoticeText = ({
     case "linked_account_link_another_account": {
       return provider ? (
         <Message
-          message="storefront.settings.linked_account_link_another_account"
+          message="storefront.settings.errors.linked_account_link_another_account"
           values={{ provider: SIGN_IN_PROVIDER_NAMES[provider] }}
         />
       ) : null;
@@ -232,7 +252,7 @@ const LinkedAccountNoticeText = ({
     case "linked_account_link_unverified": {
       return provider ? (
         <Message
-          message="storefront.settings.linked_account_link_unverified"
+          message="storefront.settings.errors.linked_account_link_unverified"
           values={{ provider: SIGN_IN_PROVIDER_NAMES[provider] }}
         />
       ) : null;
@@ -275,7 +295,9 @@ const FactorNoticeText = ({
 }) => {
   switch (notice) {
     case "confirm_unconfirmed": {
-      return <Message message="storefront.settings.confirm_unconfirmed" />;
+      return (
+        <Message message="storefront.settings.errors.confirm_unconfirmed" />
+      );
     }
 
     case "mfa_disable_failed": {
@@ -283,11 +305,15 @@ const FactorNoticeText = ({
     }
 
     case "mfa_disable_in_console": {
-      return <Message message="storefront.settings.mfa_disable_in_console" />;
+      return (
+        <Message message="storefront.settings.errors.mfa_disable_in_console" />
+      );
     }
 
     case "mfa_disable_unconfirmed": {
-      return <Message message="storefront.settings.mfa_disable_unconfirmed" />;
+      return (
+        <Message message="storefront.settings.errors.mfa_disable_unconfirmed" />
+      );
     }
 
     case "mfa_disabled": {
@@ -309,15 +335,15 @@ const FactorNoticeText = ({
     }
 
     case "passkey_last": {
-      return <Message message="storefront.settings.passkey_last" />;
+      return <Message message="storefront.settings.errors.passkey_last" />;
     }
 
     case "passkey_limit": {
-      return <Message message="storefront.settings.passkey_limit" />;
+      return <Message message="storefront.settings.errors.passkey_limit" />;
     }
 
     case "passkey_not_found": {
-      return <Message message="storefront.settings.passkey_not_found" />;
+      return <Message message="storefront.settings.errors.passkey_not_found" />;
     }
 
     case "passkey_remove_failed": {

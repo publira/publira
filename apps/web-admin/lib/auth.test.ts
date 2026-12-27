@@ -333,7 +333,7 @@ describe("loginAdmin", () => {
     const t = await getMessagesFor("en");
 
     await expect(loginAdmin(...credentials, "en", "")).resolves.toEqual({
-      message: t("errors.rpc.rate-limited"),
+      message: t("errors.rpc.rate_limited"),
       ok: false,
     });
   });

@@ -340,14 +340,14 @@ const changePasswordFormSchema = async (locale: Locale) => {
         locale: localeFormSchema,
       })
       .refine((value) => value.newPassword === value.confirmPassword, {
-        error: t("storefront.auth.errors.password_mismatch"),
+        error: t("storefront.auth.validation.password_mismatch"),
         path: ["confirmPassword"],
       })
       // The API refuses this too, on the same grounds. Checking it here is what
       // gives the reader the reason: whatever the RPC rejects comes back as the
       // one message this form has for a refused submission.
       .refine((value) => value.newPassword !== value.currentPassword, {
-        error: t("storefront.settings.password_unchanged"),
+        error: t("storefront.settings.validation.password_unchanged"),
         path: ["newPassword"],
       })
   );
@@ -586,7 +586,7 @@ const unlinkIdentity = async (
         result,
         confirmation,
         t("storefront.settings.linked_account_unlink_failed"),
-        { precondition: t("storefront.settings.linked_account_last") }
+        { precondition: t("storefront.settings.errors.linked_account_last") }
       ),
       ok: false,
     };

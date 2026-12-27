@@ -66,13 +66,13 @@ export const parseTenantPrice = async (
 
   if (formCurrency !== currency) {
     return {
-      message: t("admin.price.currency_changed"),
+      message: t("admin.price.errors.currency_changed"),
       ok: false,
       reason: "currency",
     };
   }
 
-  const message = invalidMessage ?? t("admin.price.invalid");
+  const message = invalidMessage ?? t("admin.price.validation.invalid");
 
   const parsed = priceFormSchema(currency, message).safeParse(raw);
 

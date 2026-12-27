@@ -44,7 +44,7 @@ const CoinsOutcome = ({
         role="alert"
       >
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-          <Message message="storefront.coins.checkout_unavailable" />
+          <Message message="storefront.coins.errors.checkout_unavailable" />
         </Suspense>
       </p>
     );

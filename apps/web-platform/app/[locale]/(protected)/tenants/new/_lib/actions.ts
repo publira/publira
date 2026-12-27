@@ -42,20 +42,24 @@ const createTenantFormSchema = async (locale: Locale) => {
     .object({
       adminDomain: optionalTrimmedString(),
       defaultLocale: z.enum(getLocales(), {
-        error: t("platform.tenants.locale_required"),
+        error: t("platform.tenants.validation.locale_required"),
       }),
-      domain: requiredTrimmedString(t("platform.tenants.domain_required")),
+      domain: requiredTrimmedString(
+        t("platform.tenants.validation.domain_required")
+      ),
       imageDomain: optionalTrimmedString(),
       initialAdminEmails: commaOrNewlineStringListFormSchema,
-      name: requiredTrimmedString(t("platform.tenants.name_required")),
+      name: requiredTrimmedString(
+        t("platform.tenants.validation.name_required")
+      ),
       supportedLocales: z.array(
         z.enum(getLocales(), {
-          error: t("platform.tenants.supported_locales_invalid"),
+          error: t("platform.tenants.validation.supported_locales_invalid"),
         })
       ),
     })
     .refine((value) => value.supportedLocales.includes(value.defaultLocale), {
-      error: t("platform.tenants.default_locale_not_offered"),
+      error: t("platform.tenants.validation.default_locale_not_offered"),
       path: ["supportedLocales"],
     });
 };

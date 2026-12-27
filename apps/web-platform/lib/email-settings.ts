@@ -114,7 +114,7 @@ const parseErrorMessage = async (
 
   return platformSettingsFailureMessage(cause, locale, genericErrorMessage, {
     fields: settingsFields,
-    preconditionMessage: t("platform.settings.save_conflict"),
+    preconditionMessage: t("platform.settings.errors.save_conflict"),
   });
 };
 
@@ -251,7 +251,9 @@ export const updatePlatformEmailSettings = async (
     if (rpcErrorHasFieldViolation(error, "username")) {
       return {
         fieldErrors: {
-          username: t("platform.settings.username_required_with_password"),
+          username: t(
+            "platform.settings.errors.username_required_with_password"
+          ),
         },
         message: t("errors.validation"),
         ok: false,
@@ -263,7 +265,7 @@ export const updatePlatformEmailSettings = async (
     if (rpcErrorHasFieldViolation(error, "encryption")) {
       return {
         fieldErrors: {
-          encryption: t("platform.settings.username_requires_tls"),
+          encryption: t("platform.settings.errors.username_requires_tls"),
         },
         message: t("errors.validation"),
         ok: false,
@@ -279,7 +281,7 @@ export const updatePlatformEmailSettings = async (
     ) {
       return {
         fieldErrors: {
-          password: t("platform.settings.password_server_changed"),
+          password: t("platform.settings.errors.password_server_changed"),
         },
         message: t("errors.validation"),
         ok: false,
@@ -334,7 +336,7 @@ export const sendPlatformSmtpTestEmail = async (
     // message.
     if (rpcErrorHasFieldViolation(error, "encryption")) {
       return {
-        message: t("platform.settings.username_requires_tls"),
+        message: t("platform.settings.errors.username_requires_tls"),
         ok: false,
       };
     }

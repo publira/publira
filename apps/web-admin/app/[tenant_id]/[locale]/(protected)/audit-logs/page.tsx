@@ -282,7 +282,7 @@ const AuditLogsContent = async ({
           ) : (
             <p className="max-w-xs text-sm text-muted-foreground">
               <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
-                <Message message="admin.audit.export.period_invalid" />
+                <Message message="admin.audit.export.validation.period_invalid" />
               </Suspense>
             </p>
           )}
@@ -291,7 +291,7 @@ const AuditLogsContent = async ({
           <FormMessage variant="destructive">
             <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
               <Message
-                message="admin.audit.export.too_large"
+                message="admin.audit.export.errors.too_large"
                 values={{ max_rows: exportTooLarge }}
               />
             </Suspense>

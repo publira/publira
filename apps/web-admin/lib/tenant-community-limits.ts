@@ -345,7 +345,7 @@ export const updateTenantCommunityLimitSettings = async (
     const t = await getMessagesFor(locale);
 
     return {
-      message: t("admin.settings.policy.community.too_loose", {
+      message: t("admin.settings.policy.community.validation.too_loose", {
         setting: communityLimitName(looser, t),
       }),
       ok: false,
@@ -356,7 +356,7 @@ export const updateTenantCommunityLimitSettings = async (
     locale,
     failed: saveFailed,
     overrides: (_, t) => ({
-      precondition: t("admin.settings.policy.save_conflict"),
+      precondition: t("admin.settings.policy.errors.save_conflict"),
     }),
     request: (options) =>
       apiClient.tenantSettings.updateTenantCommunityLimitSettings(

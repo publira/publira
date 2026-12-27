@@ -105,7 +105,9 @@ export const updateEpisodeEyeCatchAction = async (
     }
   } else {
     if (!eyeCatchImage) {
-      return toFailure(t("admin.series.episodes.eye_catch.choice_required"));
+      return toFailure(
+        t("admin.series.episodes.eye_catch.validation.choice_required")
+      );
     }
 
     const result = await withAdminSessionReauth(async () => {

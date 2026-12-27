@@ -112,18 +112,18 @@ const mapCreateErrorToMessage = async (
     rpcErrorHasFieldViolation(cause, "starts_at") ||
     rpcErrorHasFieldViolation(cause, "ends_at")
   ) {
-    return t("admin.series.episodes.period.invalid");
+    return t("admin.series.episodes.period.validation.invalid");
   }
 
   if (rpcErrorHasFieldViolation(cause, "episode_ids")) {
-    return t("admin.series.episodes.free_windows.episodes_changed");
+    return t("admin.series.episodes.free_windows.errors.episodes_changed");
   }
 
   return rpcErrorMessage(cause, fallback, {
     locale,
     overrides: {
-      "not-found": t("admin.series.episodes.series_not_found"),
-      precondition: t("admin.series.episodes.free_windows.overlap"),
+      "not-found": t("admin.series.episodes.errors.series_not_found"),
+      precondition: t("admin.series.episodes.free_windows.errors.overlap"),
     },
   });
 };

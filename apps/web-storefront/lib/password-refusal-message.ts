@@ -17,13 +17,13 @@ export const passwordRefusalMessage = (
 ): string => {
   switch (refusal) {
     case "too_short": {
-      return t("storefront.auth.fields.password_too_short", {
+      return t("storefront.auth.fields.validation.password_too_short", {
         count: PASSWORD_MIN_LENGTH,
       });
     }
 
     case "too_long": {
-      return t("storefront.auth.fields.password_too_long");
+      return t("storefront.auth.fields.validation.password_too_long");
     }
 
     default: {

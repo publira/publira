@@ -169,7 +169,7 @@ const RefundAmountNote = () => {
   const value = readAmount(amount, bounds);
 
   if (value === null) {
-    return t("admin.purchases.refund_amount_note.invalid");
+    return t("admin.purchases.refund_amount_note.validation.invalid");
   }
 
   if (value === bounds.left) {

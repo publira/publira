@@ -162,7 +162,7 @@ const refusedField = (
   if (path !== undefined) {
     return {
       field: "excludedPaths",
-      message: t("admin.settings.crawlers.validation.path_refused", { path }),
+      message: t("admin.settings.crawlers.errors.path_refused", { path }),
     };
   }
 
@@ -173,7 +173,7 @@ const refusedField = (
   if (crawler !== undefined) {
     return {
       field: "excludedUserAgents",
-      message: t("admin.settings.crawlers.validation.crawler_refused", {
+      message: t("admin.settings.crawlers.errors.crawler_refused", {
         crawler,
       }),
     };
@@ -196,7 +196,7 @@ export const updateTenantCrawlerSettings = (
     refused: (error, t) => {
       if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
         return {
-          message: t("admin.settings.crawlers.conflict"),
+          message: t("admin.settings.crawlers.errors.conflict"),
         };
       }
 

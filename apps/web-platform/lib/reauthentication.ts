@@ -114,7 +114,7 @@ const reauthenticationRequired = async (
   ]);
 
   return {
-    message: t("platform.reauthentication.required"),
+    message: t("platform.reauthentication.errors.required"),
     ok: false,
     reauthentication: await getOperatorProofOptions(accessToken),
   };
@@ -208,7 +208,7 @@ export const reauthenticatePlatform = async (
     return (await earnStepUp(proof, accessToken))
       ? { ok: true }
       : {
-          message: t("platform.reauthentication.errors.failed"),
+          message: t("platform.reauthentication.failed"),
           ok: false,
         };
   } catch (error) {
@@ -222,11 +222,9 @@ export const reauthenticatePlatform = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: rpcErrorMessage(
-        error,
-        t("platform.reauthentication.errors.failed"),
-        { locale }
-      ),
+      message: rpcErrorMessage(error, t("platform.reauthentication.failed"), {
+        locale,
+      }),
       ok: false,
     };
   }

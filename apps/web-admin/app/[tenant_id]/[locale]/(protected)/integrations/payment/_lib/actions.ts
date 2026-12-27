@@ -429,7 +429,7 @@ export const updateTenantTipSettingsAction = async (
 
   if (amountsCurrency !== currency) {
     return {
-      message: t("admin.settings.tips.currency_changed"),
+      message: t("admin.settings.tips.errors.currency_changed"),
       ok: false,
     };
   }
@@ -486,7 +486,7 @@ const tenantStorePaymentSettingsSchema = async (locale: Locale) => {
       keyId: optionalSecretSchema.transform((value) => value.trim()),
       privateKey: secretKeySchema(keyTooLarge),
       serviceAccountKey: secretKeySchema(
-        t("admin.settings.service_account_key.too_large"),
+        t("admin.settings.service_account_key.validation.too_large"),
         MAX_SERVICE_ACCOUNT_KEY_BYTES
       ),
     })

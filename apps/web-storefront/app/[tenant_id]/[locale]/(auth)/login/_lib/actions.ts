@@ -169,8 +169,8 @@ const passkeyRefusalMessage = (
   refusal: PasskeyLoginRefusal
 ): string =>
   refusal === "rate-limited"
-    ? t("errors.rpc.rate-limited")
-    : t("storefront.auth.errors.passkey_failed");
+    ? t("errors.rpc.rate_limited")
+    : t("storefront.auth.passkey_failed");
 
 /**
  * The first half of a sign-in with a passkey. The browser asks the
@@ -188,7 +188,7 @@ export const beginPasskeyLoginAction = async (
   );
 
   if (!tenantId.success) {
-    return { message: t("storefront.auth.errors.passkey_failed"), ok: false };
+    return { message: t("storefront.auth.passkey_failed"), ok: false };
   }
 
   const result = await beginPasskeyLoginPublic(tenantId.data);
@@ -229,7 +229,7 @@ export const finishPasskeyLoginAction = async (
   );
 
   if (!parsed.success) {
-    return { message: t("storefront.auth.errors.passkey_failed"), ok: false };
+    return { message: t("storefront.auth.passkey_failed"), ok: false };
   }
 
   const { credential, locale, returnTo: returnToPath, tenantId } = parsed.data;

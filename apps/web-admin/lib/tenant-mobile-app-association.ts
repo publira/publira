@@ -140,7 +140,7 @@ const refusedFieldMessage = (
   );
 
   if (refused !== undefined) {
-    return t("admin.settings.app_links.validation.fingerprint_refused", {
+    return t("admin.settings.app_links.errors.fingerprint_refused", {
       fingerprint: refused,
     });
   }
@@ -174,7 +174,7 @@ const outstandingSubscriptionsMessage = (
     );
 
     return t(
-      "admin.settings.app_links.validation.app_store_subscriptions_outstanding",
+      "admin.settings.app_links.errors.app_store_subscriptions_outstanding",
       { count: count ?? 0 }
     );
   }
@@ -189,7 +189,7 @@ const outstandingSubscriptionsMessage = (
     );
 
     return t(
-      "admin.settings.app_links.validation.google_play_subscriptions_outstanding",
+      "admin.settings.app_links.errors.google_play_subscriptions_outstanding",
       { count: count ?? 0 }
     );
   }

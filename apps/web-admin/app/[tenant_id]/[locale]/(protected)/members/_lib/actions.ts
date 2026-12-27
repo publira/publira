@@ -66,7 +66,7 @@ const inviteSchema = async (locale: Locale) => {
   return z.object({
     email: requiredTrimmedString(
       t("admin.members.validation.email_required")
-    ).pipe(z.email(t("admin.members.invite_email_invalid"))),
+    ).pipe(z.email(t("admin.members.validation.invite_email_invalid"))),
     role: z.enum(TENANT_MEMBER_ROLES, {
       error: t("admin.members.validation.role_invalid"),
     }),

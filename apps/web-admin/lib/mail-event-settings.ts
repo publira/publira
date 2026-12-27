@@ -71,7 +71,7 @@ const mailEventSaveRefusals = (t: AdminMessageAccessor) =>
   [
     secretEncryptionUnavailableCopy(t),
     {
-      message: t("admin.settings.mail_events.save_conflict"),
+      message: t("admin.settings.mail_events.errors.save_conflict"),
       reason: RPC_ERROR_REASON.tenantSettingsChanged,
     },
     {
@@ -81,16 +81,16 @@ const mailEventSaveRefusals = (t: AdminMessageAccessor) =>
     {
       field: "fields",
       fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
-      message: t("admin.settings.mail_events.validation.credentials_required"),
+      message: t("admin.settings.mail_events.errors.credentials_required"),
     },
     {
       field: "fields",
       fieldReason: RPC_FIELD_VIOLATION_REASON.credentialTooShort,
-      message: t("admin.settings.mail_events.validation.credentials_too_short"),
+      message: t("admin.settings.mail_events.errors.credentials_too_short"),
     },
     {
       field: "fields",
-      message: t("admin.settings.mail_events.validation.credentials_invalid"),
+      message: t("admin.settings.mail_events.errors.credentials_invalid"),
     },
     { field: "expected_revision", message: t("errors.validation") },
   ] satisfies readonly SettingsRefusalCopy[];

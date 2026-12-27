@@ -660,14 +660,17 @@ export const deletePageAction = async (
   if (!target.ok) {
     return {
       message: target.notFound
-        ? t("admin.pages.delete.not_found")
+        ? t("admin.pages.delete.errors.not_found")
         : target.message,
       ok: false,
     };
   }
 
   if (!isPageSlugConfirmed(slugConfirmation, target.page.slug)) {
-    return { message: t("admin.pages.delete.slug_mismatch"), ok: false };
+    return {
+      message: t("admin.pages.delete.validation.slug_mismatch"),
+      ok: false,
+    };
   }
 
   const result = await withAdminSessionReauth(() =>

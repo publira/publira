@@ -74,7 +74,7 @@ export const submitContactMessage = async (
         // wording asks them to change the values, and what they need to hear
         // is that the message has already reached the staff.
         overrides: {
-          conflict: t("storefront.contact.submit_duplicate"),
+          conflict: t("storefront.contact.errors.submit_duplicate"),
         },
       }),
       ok: false,

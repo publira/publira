@@ -486,7 +486,7 @@ const refusedFieldErrors = async (
   const t = await getMessagesFor(locale);
 
   if (disposition === "conflict") {
-    return { code: t("admin.promotion_codes.validation.code_in_use") };
+    return { code: t("admin.promotion_codes.errors.code_in_use") };
   }
 
   if (disposition !== "invalid-argument" && disposition !== "precondition") {
@@ -496,8 +496,8 @@ const refusedFieldErrors = async (
   const messages: Record<(typeof fieldViolations)[number][1], string> = {
     code: t("admin.promotion_codes.validation.code_invalid"),
     discount_value: rpcErrorHasFieldViolation(cause, "currency")
-      ? t("admin.promotion_codes.validation.currency_changed")
-      : t("admin.promotion_codes.validation.discount_invalid"),
+      ? t("admin.promotion_codes.errors.currency_changed")
+      : t("admin.promotion_codes.errors.discount_invalid"),
     ends_at: t("admin.promotion_codes.validation.ends_before_starts"),
     max_redemptions: t("admin.promotion_codes.validation.limit_invalid"),
     max_redemptions_per_reader: t(
@@ -534,7 +534,7 @@ const saveFailure = async (
   return {
     message: rpcErrorMessage(cause, t("admin.promotion_codes.save_failed"), {
       locale,
-      overrides: { "not-found": t("admin.promotion_codes.not_found") },
+      overrides: { "not-found": t("admin.promotion_codes.errors.not_found") },
     }),
     ok: false,
   };
@@ -675,7 +675,9 @@ export const setPromotionCodePaused = async (
         t("admin.promotion_codes.change_failed"),
         {
           locale,
-          overrides: { "not-found": t("admin.promotion_codes.not_found") },
+          overrides: {
+            "not-found": t("admin.promotion_codes.errors.not_found"),
+          },
         }
       ),
       ok: false,
@@ -717,7 +719,9 @@ export const deletePromotionCode = async (
         t("admin.promotion_codes.delete_failed"),
         {
           locale,
-          overrides: { "not-found": t("admin.promotion_codes.not_found") },
+          overrides: {
+            "not-found": t("admin.promotion_codes.errors.not_found"),
+          },
         }
       ),
       ok: false,

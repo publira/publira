@@ -90,7 +90,7 @@ const ceremonyFailureMessage = (
   }
 
   if (name === "InvalidStateError") {
-    return t("storefront.settings.passkey_already_registered");
+    return t("storefront.settings.errors.passkey_already_registered");
   }
 
   return t("storefront.settings.passkey_add_failed");

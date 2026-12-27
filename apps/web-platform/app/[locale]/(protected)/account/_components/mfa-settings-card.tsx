@@ -151,7 +151,7 @@ const MfaDisableRequired = () => (
     </p>
     <p className="text-xs text-muted-foreground">
       <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-        <Message message="platform.settings.mfa.disable_required" />
+        <Message message="platform.settings.mfa.errors.disable_required" />
       </Suspense>
     </p>
   </div>

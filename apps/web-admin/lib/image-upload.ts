@@ -26,9 +26,9 @@ export const imageUploadFileSchema = async (locale: Locale) => {
     contentTypes: IMAGE_UPLOAD_CONTENT_TYPES,
     maxBytes: IMAGE_UPLOAD_MAX_BYTES,
     messages: {
-      required: t("admin.settings.image.file_required"),
-      tooLarge: t("admin.settings.image.too_large"),
-      unsupportedType: t("admin.settings.image.unsupported_type"),
+      required: t("admin.settings.image.validation.file_required"),
+      tooLarge: t("admin.settings.image.validation.too_large"),
+      unsupportedType: t("admin.settings.image.validation.unsupported_type"),
     },
   });
 };

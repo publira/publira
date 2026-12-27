@@ -119,13 +119,13 @@ export const authTokenFormSchema = async (locale: Locale) => {
     .string()
     .trim()
     .refine((value) => AUTH_TOKEN_PATTERN.test(value), {
-      error: t("storefront.auth.fields.invalid_token"),
+      error: t("storefront.auth.fields.validation.invalid_token"),
     });
 };
 
 export const tenantIdFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const missing = t("storefront.auth.fields.tenant_missing");
+  const missing = t("storefront.auth.fields.validation.tenant_missing");
 
   return z
     .string({ error: missing })
@@ -135,13 +135,13 @@ export const tenantIdFormSchema = async (locale: Locale) => {
 
 export const emailFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("storefront.auth.fields.email_required");
+  const required = t("storefront.auth.fields.validation.email_required");
 
   return z
     .string({ error: required })
     .trim()
     .min(1, required)
-    .pipe(z.email(t("storefront.auth.fields.email_invalid")));
+    .pipe(z.email(t("storefront.auth.fields.validation.email_invalid")));
 };
 
 /** Matches `oldestPlausibleAge` in `server/internal/ageverification`. */
@@ -154,7 +154,7 @@ const OLDEST_PLAUSIBLE_AGE = 130;
  */
 export const birthDateFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const invalid = t("storefront.auth.fields.birth_date_invalid");
+  const invalid = t("storefront.auth.fields.validation.birth_date_invalid");
   const latestToday = Temporal.Now.plainDateISO("UTC").add({ days: 1 });
 
   return z.preprocess(
@@ -180,7 +180,7 @@ export const birthDateFormSchema = async (locale: Locale) => {
 
 export const passwordFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("storefront.auth.fields.password_required");
+  const required = t("storefront.auth.fields.validation.password_required");
 
   return z.string({ error: required }).min(1, required).max(1024);
 };
@@ -194,19 +194,19 @@ export const passwordFormSchema = async (locale: Locale) => {
  */
 export const newPasswordFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("storefront.auth.fields.password_required");
+  const required = t("storefront.auth.fields.validation.password_required");
 
   return z
     .string({ error: required })
     .min(1, required)
     .refine((value) => !isPasswordTooShort(value), {
-      error: t("storefront.auth.fields.password_too_short", {
+      error: t("storefront.auth.fields.validation.password_too_short", {
         count: PASSWORD_MIN_LENGTH,
       }),
       params: { passwordRefusal: "too_short" },
     })
     .refine((value) => !isPasswordTooLong(value), {
-      error: t("storefront.auth.fields.password_too_long"),
+      error: t("storefront.auth.fields.validation.password_too_long"),
       params: { passwordRefusal: "too_long" },
     });
 };

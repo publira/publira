@@ -124,6 +124,24 @@ Top-level keys are separated by reader. Copy appearing in only one app belongs u
 
 Within an app namespace, separate keys by screen (or a cohesive area). Promote copy to that area's shared section (such as `platform.auth.fields`) only when multiple screens use it.
 
+Every key segment is snake_case. That includes `errors.rpc.*`: a disposition of `@publira/api-client` is hyphenated (`not-found`), and `@publira/i18n/catalog` maps it to its key (`errors.rpc.not_found`).
+
+### Validation and refusal copy
+
+The copy that says why a submission did not go through is a child of the screen or area it belongs to, `validation` or `errors`, by who refused it:
+
+| Place | Copy | Example |
+| --- | --- | --- |
+| `<screen>.validation.*` | What the app's own check of the submitted values says: a zod schema's message, or an equivalent check in a component, a Server Action, or a Route Handler | `admin.genres.validation.name_required` |
+| `<screen>.errors.*` | Why the request was refused although the values passed that check: the server's answer, worded by its disposition, its reason, or the field it names, or the browser's refusal, such as a cancelled passkey prompt | `admin.genres.errors.name_taken` |
+
+- A message that both the app's check and the server's refusal show goes under `validation`.
+- A message that words a refusal goes under one of the two even when the screen also shows it before anything is submitted, for example beside a disabled control.
+- The fallback for a request that failed for no reason the screen can name (`save_failed`, `list_failed`) is neither. It stays beside the other copy of its operation.
+- The state a screen or a record is in (an expired invitation, a page that was not found) and the result a screen reports (the steps of a connection test) are not refusals either, and stay beside the copy they belong to.
+
+The app's own top-level `errors` (`admin.errors`, `platform.errors`, `storefront.errors`) holds its error pages and the refusals that any of its screens can meet.
+
 ### TypeScript (`@publira/i18n`)
 
 ```ts

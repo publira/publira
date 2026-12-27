@@ -75,7 +75,7 @@ export const searchFormSchema = async (locale: Locale) => {
         z.enum(["basic", "none"])
       ),
       engine: z.enum(searchEngines, {
-        error: t("platform.search.form.engine_required"),
+        error: t("platform.search.form.validation.engine_required"),
       }),
       index: optionalTrimmedString(200),
       password: z.preprocess(
@@ -89,7 +89,9 @@ export const searchFormSchema = async (locale: Locale) => {
             : SECRET_UPDATE_MODE_UNCHANGED,
         z.number()
       ),
-      revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+      revision: revisionFormSchema(
+        t("platform.policy.validation.revision_invalid")
+      ),
       url: optionalTrimmedString(2048),
       username: optionalTrimmedString(255),
     })
@@ -101,13 +103,13 @@ export const searchFormSchema = async (locale: Locale) => {
       if (!value.url) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.search.form.url_required"),
+          message: t("platform.search.form.validation.url_required"),
           path: ["url"],
         });
       } else if (!isEngineUrl(value.url)) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.search.form.url_invalid"),
+          message: t("platform.search.form.validation.url_invalid"),
           path: ["url"],
         });
       }
@@ -115,7 +117,7 @@ export const searchFormSchema = async (locale: Locale) => {
       if (!isIndexAlias(value.index)) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.search.form.index_invalid"),
+          message: t("platform.search.form.validation.index_invalid"),
           path: ["index"],
         });
       }
@@ -127,7 +129,7 @@ export const searchFormSchema = async (locale: Locale) => {
       if (!value.username) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.search.form.username_required"),
+          message: t("platform.search.form.validation.username_required"),
           path: ["username"],
         });
       }
@@ -138,7 +140,7 @@ export const searchFormSchema = async (locale: Locale) => {
       ) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.search.form.password_required"),
+          message: t("platform.search.form.validation.password_required"),
           path: ["password"],
         });
       }
@@ -146,7 +148,7 @@ export const searchFormSchema = async (locale: Locale) => {
       if (isEngineUrl(value.url) && new URL(value.url).protocol !== "https:") {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.search.form.credentials_need_https"),
+          message: t("platform.search.form.validation.credentials_need_https"),
           path: ["url"],
         });
       }
@@ -266,7 +268,9 @@ export const searchAnalysisFormSchema = async (locale: Locale) => {
             if (!code) {
               ctx.addIssue({
                 code: "custom",
-                message: t("platform.search.analysis.locale_invalid"),
+                message: t(
+                  "platform.search.analysis.validation.locale_invalid"
+                ),
               });
 
               return z.NEVER;
@@ -277,9 +281,11 @@ export const searchAnalysisFormSchema = async (locale: Locale) => {
           .optional()
       ),
       intent: z.enum(["replace", "default", "shared"], {
-        error: t("platform.search.analysis.intent_invalid"),
+        error: t("platform.search.analysis.validation.intent_invalid"),
       }),
-      revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+      revision: revisionFormSchema(
+        t("platform.policy.validation.revision_invalid")
+      ),
     })
     .transform((value, ctx) => {
       // The default replaces the shared definition, and the shared one
@@ -290,7 +296,7 @@ export const searchAnalysisFormSchema = async (locale: Locale) => {
       ) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.search.analysis.intent_invalid"),
+          message: t("platform.search.analysis.validation.intent_invalid"),
           path: ["intent"],
         });
 
@@ -305,8 +311,8 @@ export const searchAnalysisFormSchema = async (locale: Locale) => {
         ctx.addIssue({
           code: "custom",
           message: value.analysisLocale
-            ? t("platform.search.analysis.locale_required")
-            : t("platform.search.analysis.required"),
+            ? t("platform.search.analysis.validation.locale_required")
+            : t("platform.search.analysis.validation.required"),
           path: ["analysis"],
         });
 
@@ -316,7 +322,7 @@ export const searchAnalysisFormSchema = async (locale: Locale) => {
       if (!isJsonObject(value.analysis)) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.search.analysis.not_object"),
+          message: t("platform.search.analysis.validation.not_object"),
           path: ["analysis"],
         });
 
@@ -330,7 +336,7 @@ export const searchAnalysisFormSchema = async (locale: Locale) => {
       ) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.search.analysis.too_large"),
+          message: t("platform.search.analysis.validation.too_large"),
           path: ["analysis"],
         });
 

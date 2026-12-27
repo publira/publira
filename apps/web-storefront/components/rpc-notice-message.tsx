@@ -17,15 +17,15 @@ export const RpcNoticeMessage = ({ notice }: { notice: RpcNotice }) => {
     }
 
     case "invalid_argument": {
-      return <Message message="errors.rpc.invalid-argument" />;
+      return <Message message="errors.rpc.invalid_argument" />;
     }
 
     case "not_found": {
-      return <Message message="errors.rpc.not-found" />;
+      return <Message message="errors.rpc.not_found" />;
     }
 
     case "rate_limited": {
-      return <Message message="errors.rpc.rate-limited" />;
+      return <Message message="errors.rpc.rate_limited" />;
     }
 
     case "unauthenticated": {

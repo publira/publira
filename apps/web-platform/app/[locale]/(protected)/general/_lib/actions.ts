@@ -47,7 +47,7 @@ const loadActionCatalog = async () => {
  */
 const platformDefaultTimezoneSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("platform.settings.timezone_required");
+  const required = t("platform.settings.validation.timezone_required");
 
   return z.object({
     defaultTimezone: z
@@ -55,7 +55,7 @@ const platformDefaultTimezoneSchema = async (locale: Locale) => {
       .trim()
       .min(1, required)
       .refine(isValidTimeZone, {
-        error: t("platform.settings.timezone_invalid"),
+        error: t("platform.settings.validation.timezone_invalid"),
       }),
   });
 };
@@ -70,7 +70,7 @@ const platformDefaultLocaleSchema = async (locale: Locale) => {
 
   return z.object({
     defaultLocale: z.enum(getLocales(), {
-      error: t("platform.settings.locale_required"),
+      error: t("platform.settings.validation.locale_required"),
     }),
   });
 };
@@ -82,7 +82,7 @@ const platformDefaultLocaleSchema = async (locale: Locale) => {
  */
 const platformDefaultCurrencySchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const required = t("platform.settings.currency_required");
+  const required = t("platform.settings.validation.currency_required");
 
   return z.object({
     defaultCurrency: z
@@ -239,7 +239,7 @@ export const updatePlatformHelpLinkPolicyAction = async (
   // not build, and there is nothing to save.
   if (parsed.data === undefined) {
     return {
-      message: t("platform.help_links.mode_required"),
+      message: t("platform.help_links.validation.mode_required"),
       ok: false,
     };
   }

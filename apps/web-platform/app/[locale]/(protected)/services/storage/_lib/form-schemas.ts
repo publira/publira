@@ -138,7 +138,7 @@ export const storageFormSchema = async (locale: Locale) => {
       ),
       bucket: z.preprocess(
         (value) => (isFormText(value) ? value.trim() : ""),
-        z.string().min(1, t("platform.storage.form.bucket_required"))
+        z.string().min(1, t("platform.storage.form.validation.bucket_required"))
       ),
       credentialMode: z.preprocess(
         (value) =>
@@ -149,18 +149,20 @@ export const storageFormSchema = async (locale: Locale) => {
       ),
       endpoint: optionalTrimmedString(2048).refine(
         isStoreUrl,
-        t("platform.storage.form.endpoint_invalid")
+        t("platform.storage.form.validation.endpoint_invalid")
       ),
       forcePathStyle: z.preprocess((value) => value === "on", z.boolean()),
       publicBaseUrl: optionalTrimmedString(2048).refine(
         isStoreUrl,
-        t("platform.storage.form.public_base_url_invalid")
+        t("platform.storage.form.validation.public_base_url_invalid")
       ),
       region: z.preprocess(
         (value) => (isFormText(value) ? value.trim() : ""),
         z.string()
       ),
-      revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+      revision: revisionFormSchema(
+        t("platform.policy.validation.revision_invalid")
+      ),
       secretAccessKey: z.preprocess(
         (value) => (isFormText(value) ? value.trim() : ""),
         z.string()
@@ -170,7 +172,7 @@ export const storageFormSchema = async (locale: Locale) => {
         .custom<File>((value) => value instanceof File)
         .refine(
           (file) => file.size <= MAX_SERVICE_ACCOUNT_KEY_BYTES,
-          t("platform.storage.form.service_account_key_too_large")
+          t("platform.storage.form.validation.service_account_key_too_large")
         )
         .optional(),
       serviceAccountKeyUpdateMode: updateModeSchema,
@@ -182,8 +184,8 @@ export const storageFormSchema = async (locale: Locale) => {
         ctx.addIssue({
           code: "custom",
           message: gcs
-            ? t("platform.storage.form.bucket_invalid_gcs")
-            : t("platform.storage.form.bucket_invalid"),
+            ? t("platform.storage.form.validation.bucket_invalid_gcs")
+            : t("platform.storage.form.validation.bucket_invalid"),
           path: ["bucket"],
         });
       }
@@ -196,7 +198,9 @@ export const storageFormSchema = async (locale: Locale) => {
         ) {
           ctx.addIssue({
             code: "custom",
-            message: t("platform.storage.form.service_account_key_required"),
+            message: t(
+              "platform.storage.form.validation.service_account_key_required"
+            ),
             path: ["serviceAccountKeyFile"],
           });
         }
@@ -207,13 +211,13 @@ export const storageFormSchema = async (locale: Locale) => {
       if (!value.region) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.storage.form.region_required"),
+          message: t("platform.storage.form.validation.region_required"),
           path: ["region"],
         });
       } else if (/\s/u.test(value.region)) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.storage.form.region_invalid"),
+          message: t("platform.storage.form.validation.region_invalid"),
           path: ["region"],
         });
       }
@@ -225,7 +229,7 @@ export const storageFormSchema = async (locale: Locale) => {
       if (!value.accessKeyId) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.storage.form.access_key_id_required"),
+          message: t("platform.storage.form.validation.access_key_id_required"),
           path: ["accessKeyId"],
         });
       }
@@ -236,7 +240,9 @@ export const storageFormSchema = async (locale: Locale) => {
       ) {
         ctx.addIssue({
           code: "custom",
-          message: t("platform.storage.form.secret_access_key_required"),
+          message: t(
+            "platform.storage.form.validation.secret_access_key_required"
+          ),
           path: ["secretAccessKey"],
         });
       }
@@ -319,7 +325,9 @@ export const readServiceAccountKey = async (
     parsed = JSON.parse(key);
   } catch {
     return {
-      message: t("platform.storage.form.service_account_key_not_json"),
+      message: t(
+        "platform.storage.form.validation.service_account_key_not_json"
+      ),
       ok: false,
     };
   }
@@ -327,7 +335,7 @@ export const readServiceAccountKey = async (
   if (!serviceAccountKeySchema.safeParse(parsed).success) {
     return {
       message: t(
-        "platform.storage.form.service_account_key_not_service_account"
+        "platform.storage.form.validation.service_account_key_not_service_account"
       ),
       ok: false,
     };

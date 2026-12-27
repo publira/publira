@@ -32,15 +32,15 @@ const fileProblemMessage = (
 ): string => {
   switch (problem) {
     case "too-large": {
-      return t("storefront.settings.icon_too_large");
+      return t("storefront.settings.validation.icon_too_large");
     }
 
     case "too-small": {
-      return t("storefront.settings.icon_too_small");
+      return t("storefront.settings.validation.icon_too_small");
     }
 
     case "unsupported": {
-      return t("storefront.settings.icon_unsupported");
+      return t("storefront.settings.validation.icon_unsupported");
     }
 
     default: {

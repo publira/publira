@@ -76,7 +76,7 @@ const parseCode = async (
   const parsed = mfaCodeFormSchema.safeParse(formData.get("code"));
 
   if (!parsed.success) {
-    return { message: t("admin.auth.mfa.code_required") };
+    return { message: t("admin.auth.mfa.validation.code_required") };
   }
 
   return { code: parsed.data };
@@ -98,7 +98,7 @@ const parseCredential = async (
   );
 
   if (!parsed.success) {
-    return { message: t("admin.auth.mfa.errors.passkey_failed") };
+    return { message: t("admin.auth.mfa.passkey_failed") };
   }
 
   return { credentialJson: parsed.data };
@@ -184,7 +184,7 @@ export const verifyMfaAction = async (
 
   if (!stored) {
     return {
-      message: t("admin.auth.errors.login_processing_failed"),
+      message: t("admin.auth.login_processing_failed"),
       ok: false,
     };
   }
@@ -268,7 +268,7 @@ export const finishPasskeyVerificationAction = async (
 
   if (!stored) {
     return {
-      message: t("admin.auth.errors.login_processing_failed"),
+      message: t("admin.auth.login_processing_failed"),
       ok: false,
     };
   }

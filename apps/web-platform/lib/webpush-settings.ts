@@ -95,7 +95,7 @@ const getPlatformWebPushSettingsForSession = async (
         overrides: {
           // While no key pair is stored, the read is refused when the API has
           // no key to seal the first save's private half with.
-          precondition: t("platform.webpush.encryption_unavailable"),
+          precondition: t("platform.webpush.errors.encryption_unavailable"),
         },
       }),
       ok: false,
@@ -153,8 +153,10 @@ export const updatePlatformWebPushSubject = async (
       message: rpcErrorMessage(error, t("platform.webpush.save_failed"), {
         locale,
         overrides: {
-          "invalid-argument": t("platform.webpush.form.subject_invalid"),
-          precondition: t("platform.webpush.save_conflict"),
+          "invalid-argument": t(
+            "platform.webpush.form.validation.subject_invalid"
+          ),
+          precondition: t("platform.webpush.errors.save_conflict"),
         },
       }),
       ok: false,

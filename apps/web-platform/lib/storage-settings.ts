@@ -284,7 +284,7 @@ const writeFailure = async (
   return {
     message: await platformSettingsFailureMessage(cause, locale, fallback, {
       fields: settingsFields,
-      preconditionMessage: t("platform.storage.save_conflict"),
+      preconditionMessage: t("platform.storage.errors.save_conflict"),
     }),
     ok: false,
   };

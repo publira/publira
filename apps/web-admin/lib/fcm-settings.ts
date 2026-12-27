@@ -105,10 +105,10 @@ export const saveTenantFcmCredentials = (
     locale,
     failed: (t) => t("admin.settings.mobile_push.save_failed"),
     overrides: (_, t) => ({
-      "invalid-argument": t(
-        "admin.settings.mobile_push.validation.key_invalid"
+      "invalid-argument": t("admin.settings.mobile_push.errors.key_invalid"),
+      precondition: t(
+        "admin.settings.mobile_push.errors.encryption_unavailable"
       ),
-      precondition: t("admin.settings.mobile_push.encryption_unavailable"),
     }),
     request: (options) =>
       apiClient.fcmSettings.saveTenantFcmCredentials(

@@ -570,7 +570,7 @@ export const updateAnnouncement = async (
       message: rpcErrorMessage(error, t("admin.announcements.update_failed"), {
         locale,
         overrides: {
-          precondition: t("admin.announcements.already_delivered"),
+          precondition: t("admin.announcements.errors.already_delivered"),
         },
       }),
       ok: false,
@@ -613,7 +613,7 @@ export const deleteAnnouncement = async (
       message: rpcErrorMessage(error, t("admin.announcements.delete_failed"), {
         locale,
         overrides: {
-          precondition: t("admin.announcements.already_delivered"),
+          precondition: t("admin.announcements.errors.already_delivered"),
         },
       }),
       ok: false,

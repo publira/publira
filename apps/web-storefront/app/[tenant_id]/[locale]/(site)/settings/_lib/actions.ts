@@ -38,7 +38,7 @@ const updateProfileFormSchema = async (locale: Locale) => {
     tenantIdFormSchema(locale),
   ]);
 
-  const nameRequired = t("storefront.settings.name_required");
+  const nameRequired = t("storefront.settings.validation.name_required");
 
   return z.object({
     birthDate,
@@ -48,7 +48,7 @@ const updateProfileFormSchema = async (locale: Locale) => {
       .string({ error: nameRequired })
       .trim()
       .min(1, nameRequired)
-      .max(100, t("storefront.settings.name_too_long")),
+      .max(100, t("storefront.settings.validation.name_too_long")),
   });
 };
 
@@ -129,11 +129,11 @@ const deletionRefusalMessage = (
 ): string => {
   switch (refusal) {
     case "last_tenant_admin": {
-      return t("storefront.settings.delete_last_tenant_admin");
+      return t("storefront.settings.errors.delete_last_tenant_admin");
     }
 
     case "wrong_password": {
-      return t("storefront.settings.confirm_wrong_password");
+      return t("storefront.settings.errors.confirm_wrong_password");
     }
 
     default: {

@@ -46,7 +46,7 @@ const importSeries = async (
   );
 
   if (!parsed.success || !parsed.data.archive) {
-    return refuse(t("admin.series.import.file_required"), 400);
+    return refuse(t("admin.series.import.validation.file_required"), 400);
   }
 
   const { archive, seriesPublicId } = parsed.data;
@@ -63,7 +63,7 @@ const importSeries = async (
   if (!check.ok) {
     return respond(
       {
-        message: t("admin.series.import.refused"),
+        message: t("admin.series.import.errors.refused"),
         ok: false,
         problems: check.problems.map((problem) =>
           seriesImportProblemText(t, problem)
@@ -92,7 +92,9 @@ const importSeries = async (
 
   if (!started.ok) {
     return refuse(
-      "message" in started ? started.message : t("admin.series.not_found"),
+      "message" in started
+        ? started.message
+        : t("admin.series.errors.not_found"),
       422
     );
   }
@@ -163,7 +165,7 @@ export const POST = (request: NextRequest) =>
     request,
     {
       maxBytes: SERIES_IMPORT_MAX_BYTES,
-      tooLarge: (t) => t("admin.series.import.too_large"),
+      tooLarge: (t) => t("admin.series.import.validation.too_large"),
       unreadable: (t) => t("admin.series.import.failed"),
     },
     (form) => importSeries(request, form)

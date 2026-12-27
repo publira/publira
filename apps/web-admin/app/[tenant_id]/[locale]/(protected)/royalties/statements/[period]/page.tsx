@@ -211,7 +211,7 @@ const StatementContent = async ({
           <FormMessage variant="destructive">
             <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
               <Message
-                message="admin.royalties.export.too_large"
+                message="admin.royalties.export.errors.too_large"
                 values={{ max_rows: exportTooLarge }}
               />
             </Suspense>

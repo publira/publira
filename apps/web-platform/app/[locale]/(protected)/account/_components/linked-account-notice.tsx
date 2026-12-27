@@ -20,18 +20,18 @@ const NoticeSentence = ({
     case "already_linked": {
       return (
         <Message
-          message="platform.settings.linked.already_linked"
+          message="platform.settings.linked.errors.already_linked"
           values={values}
         />
       );
     }
 
     case "last_method": {
-      return <Message message="platform.settings.linked.last_method" />;
+      return <Message message="platform.settings.linked.errors.last_method" />;
     }
 
     case "link_expired": {
-      return <Message message="platform.settings.linked.link_expired" />;
+      return <Message message="platform.settings.linked.errors.link_expired" />;
     }
 
     case "linked": {
@@ -43,27 +43,27 @@ const NoticeSentence = ({
     case "linked_elsewhere": {
       return (
         <Message
-          message="platform.auth.providers.linked_elsewhere"
+          message="platform.auth.providers.errors.linked_elsewhere"
           values={values}
         />
       );
     }
 
     case "rate_limited": {
-      return <Message message="errors.rpc.rate-limited" />;
+      return <Message message="errors.rpc.rate_limited" />;
     }
 
     case "unavailable": {
       return (
         <Message
-          message="platform.auth.providers.unavailable"
+          message="platform.auth.providers.errors.unavailable"
           values={values}
         />
       );
     }
 
     case "unconfirmed": {
-      return <Message message="platform.settings.linked.unconfirmed" />;
+      return <Message message="platform.settings.linked.errors.unconfirmed" />;
     }
 
     case "unlinked": {

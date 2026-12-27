@@ -202,7 +202,7 @@ const uploadPreconditionMessage = (
   }
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.readerIconPresetLimit)) {
-    return t("admin.settings.reader_icons.presets.limit_reached", {
+    return t("admin.settings.reader_icons.presets.errors.limit_reached", {
       limit: READER_ICON_PRESET_LIMIT,
     });
   }
@@ -227,7 +227,7 @@ export const uploadReaderIconPreset = (
       "invalid-argument":
         mentionsIconRejection(error) ||
         rpcErrorHasFieldViolation(error, "icon_crop")
-          ? t("admin.settings.reader_icons.presets.rejected")
+          ? t("admin.settings.reader_icons.presets.errors.rejected")
           : undefined,
       precondition: uploadPreconditionMessage(error, t),
     }),
@@ -251,7 +251,9 @@ export const deleteReaderIconPreset = (
     locale,
     failed: (t) => t("admin.settings.reader_icons.presets.delete_failed"),
     overrides: (_, t) => ({
-      "not-found": t("admin.settings.reader_icons.presets.already_deleted"),
+      "not-found": t(
+        "admin.settings.reader_icons.presets.errors.already_deleted"
+      ),
     }),
     request: (options) =>
       apiClient.tenantSettings.deleteReaderIconPreset(

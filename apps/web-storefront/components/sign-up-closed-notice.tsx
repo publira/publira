@@ -22,7 +22,7 @@ export const SignUpClosedNotice = ({ message }: { message?: string }) => (
       <AuthScreen.Text>
         {message ?? (
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <Message message="storefront.auth.sign_up_closed.default_message" />
+            <Message message="storefront.auth.sign_up_closed.errors.default_message" />
           </Suspense>
         )}
       </AuthScreen.Text>

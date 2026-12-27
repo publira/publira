@@ -156,7 +156,7 @@ const saveOverrides = async (
 
   const invalidArgument = (): string => {
     if (rpcErrorHasFieldViolation(cause, "currency")) {
-      return t("admin.price.currency_changed");
+      return t("admin.price.errors.currency_changed");
     }
 
     if (rpcErrorHasFieldViolation(cause, "title")) {
@@ -172,7 +172,7 @@ const saveOverrides = async (
 
   return {
     "invalid-argument": invalidArgument(),
-    "not-found": t("admin.series.volumes.not_found"),
+    "not-found": t("admin.series.volumes.errors.not_found"),
   };
 };
 
@@ -216,7 +216,9 @@ const listVolumesForSession = async (
     return {
       message: rpcErrorMessage(error, t("admin.series.volumes.list_failed"), {
         locale,
-        overrides: { "not-found": t("admin.series.volumes.series_not_found") },
+        overrides: {
+          "not-found": t("admin.series.volumes.errors.series_not_found"),
+        },
       }),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -367,8 +369,8 @@ export const createVolume = (
 
         return {
           ...(await saveOverrides(error, locale)),
-          "not-found": t("admin.series.volumes.series_not_found"),
-          precondition: t("admin.series.volumes.limit_reached"),
+          "not-found": t("admin.series.volumes.errors.series_not_found"),
+          precondition: t("admin.series.volumes.errors.limit_reached"),
         };
       },
     }
@@ -426,8 +428,8 @@ export const publishVolume = (
         const t = await getMessagesFor(locale);
 
         return {
-          "not-found": t("admin.series.volumes.not_found"),
-          precondition: t("admin.series.volumes.sale.no_episodes"),
+          "not-found": t("admin.series.volumes.errors.not_found"),
+          precondition: t("admin.series.volumes.sale.errors.no_episodes"),
         };
       },
     }
@@ -462,9 +464,11 @@ export const setVolumeEpisodes = (
         const t = await getMessagesFor(locale);
 
         return {
-          "invalid-argument": t("admin.series.volumes.episodes.invalid"),
-          "not-found": t("admin.series.volumes.not_found"),
-          precondition: t("admin.series.volumes.episodes.conflict"),
+          "invalid-argument": t(
+            "admin.series.volumes.episodes.validation.invalid"
+          ),
+          "not-found": t("admin.series.volumes.errors.not_found"),
+          precondition: t("admin.series.volumes.episodes.errors.conflict"),
         };
       },
     }
@@ -545,11 +549,11 @@ export const setVolumeBookstoreLinks = (
             cause,
             "bookstore_links"
           )
-            ? t("admin.series.volumes.bookstore_links.limit", {
+            ? t("admin.series.volumes.bookstore_links.validation.limit", {
                 max: MAX_VOLUME_BOOKSTORE_LINKS,
               })
             : undefined,
-          "not-found": t("admin.series.volumes.not_found"),
+          "not-found": t("admin.series.volumes.errors.not_found"),
         };
       },
     }
@@ -610,8 +614,8 @@ export const reorderVolumes = async (
         {
           locale,
           overrides: {
-            "not-found": t("admin.series.volumes.series_not_found"),
-            precondition: t("admin.series.volumes.reorder_conflict"),
+            "not-found": t("admin.series.volumes.errors.series_not_found"),
+            precondition: t("admin.series.volumes.errors.reorder_conflict"),
           },
         }
       ),
@@ -628,8 +632,8 @@ const coverOverrides = async (
   const t = await getMessagesFor(locale);
 
   return {
-    "invalid-argument": t("admin.series.volumes.cover.image_invalid"),
-    "not-found": t("admin.series.volumes.not_found"),
+    "invalid-argument": t("admin.series.volumes.cover.errors.image_invalid"),
+    "not-found": t("admin.series.volumes.errors.not_found"),
     precondition: mentionsStorageNotConfigured(cause)
       ? t("admin.errors.storage_not_configured")
       : undefined,

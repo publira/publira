@@ -156,9 +156,9 @@ const invitationStateOverride = async (
   const t = await getMessagesFor(locale);
 
   return {
-    "not-found": t("admin.members.invitation_not_found"),
+    "not-found": t("admin.members.errors.invitation_not_found"),
     precondition: rpcErrorHasReason(cause, RPC_ERROR_REASON.invitationCanceled)
-      ? t("admin.members.invitation_already_canceled")
+      ? t("admin.members.errors.invitation_already_canceled")
       : fallback,
   };
 };
@@ -336,10 +336,10 @@ export const updateTenantMemberRole = async (
       message: rpcErrorMessage(error, t("admin.members.role_update_failed"), {
         locale,
         overrides: {
-          "not-found": t("admin.members.member_not_found"),
+          "not-found": t("admin.members.errors.member_not_found"),
           precondition: lastAdminOverride(
             error,
-            t("admin.members.last_admin_demote")
+            t("admin.members.errors.last_admin_demote")
           ),
         },
       }),
@@ -382,10 +382,10 @@ export const removeTenantMember = async (
       message: rpcErrorMessage(error, t("admin.members.remove_failed"), {
         locale,
         overrides: {
-          "not-found": t("admin.members.member_not_found"),
+          "not-found": t("admin.members.errors.member_not_found"),
           precondition: lastAdminOverride(
             error,
-            t("admin.members.last_admin_remove")
+            t("admin.members.errors.last_admin_remove")
           ),
         },
       }),
@@ -433,10 +433,12 @@ export const createTenantAdminInvitation = async (
           // Only a role other than tenant_admin is refused this way: the
           // address's user already holds a role, and changing it is the
           // member list's.
-          conflict: t("admin.members.invite_already_member", {
+          conflict: t("admin.members.errors.invite_already_member", {
             email: input.email,
           }),
-          "invalid-argument": t("admin.members.invite_email_invalid"),
+          "invalid-argument": t(
+            "admin.members.validation.invite_email_invalid"
+          ),
         },
       }),
       ok: false,
@@ -477,7 +479,7 @@ export const resendTenantAdminInvitation = async (
         overrides: await invitationStateOverride(
           error,
           locale,
-          t("admin.members.resend_precondition")
+          t("admin.members.errors.resend_precondition")
         ),
       }),
       ok: false,
@@ -518,7 +520,7 @@ export const cancelTenantAdminInvitation = async (
         overrides: await invitationStateOverride(
           error,
           locale,
-          t("admin.members.cancel_precondition")
+          t("admin.members.errors.cancel_precondition")
         ),
       }),
       ok: false,

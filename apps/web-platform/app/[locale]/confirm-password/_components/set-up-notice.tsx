@@ -17,20 +17,20 @@ export const SetUpNoticeMessage = ({
     case "linked_elsewhere": {
       return (
         <Message
-          message="platform.auth.providers.linked_elsewhere"
+          message="platform.auth.providers.errors.linked_elsewhere"
           values={values}
         />
       );
     }
 
     case "rate_limited": {
-      return <Message message="errors.rpc.rate-limited" />;
+      return <Message message="errors.rpc.rate_limited" />;
     }
 
     case "unavailable": {
       return (
         <Message
-          message="platform.auth.providers.unavailable"
+          message="platform.auth.providers.errors.unavailable"
           values={values}
         />
       );

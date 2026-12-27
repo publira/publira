@@ -49,7 +49,7 @@ const ceremonyFailureMessage = (
     return t("storefront.auth.errors.passkey_cancelled");
   }
 
-  return t("storefront.auth.errors.passkey_failed");
+  return t("storefront.auth.passkey_failed");
 };
 
 const PasskeySignInForm = ({ children }: { children: ReactNode }) => {

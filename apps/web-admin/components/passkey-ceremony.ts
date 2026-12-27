@@ -52,7 +52,7 @@ const ceremonyFailureMessage = (
     return t("admin.auth.mfa.errors.passkey_already_registered");
   }
 
-  return t("admin.auth.mfa.errors.passkey_failed");
+  return t("admin.auth.mfa.passkey_failed");
 };
 
 /**

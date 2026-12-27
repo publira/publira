@@ -27,7 +27,9 @@ const updateNotificationSettingsFormSchema = async (locale: Locale) => {
   // field is a switch that is off.
   const switchSchema = z
     .literal("on", {
-      error: t("storefront.settings.notification_preferences_invalid"),
+      error: t(
+        "storefront.settings.validation.notification_preferences_invalid"
+      ),
     })
     .optional()
     .transform((value) => value === "on");

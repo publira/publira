@@ -208,43 +208,43 @@ describe("sendTenantSmtpTestEmail", () => {
         Code.FailedPrecondition
       ),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.email.test_override_required"),
+        t("admin.settings.email.errors.test_override_required"),
     ],
     [
       "invalid recipient",
       settingsFieldViolation("recipient_email"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.email.test_recipient_invalid"),
+        t("admin.settings.email.errors.test_recipient_invalid"),
     ],
     [
       "invalid recipient type",
       settingsFieldViolation("recipient_type"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.email.test_recipient_invalid"),
+        t("admin.settings.email.errors.test_recipient_invalid"),
     ],
     [
       "unreadable stored password",
       settingsFieldViolation("password", "SMTP_STORED_PASSWORD_UNAVAILABLE"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.email.stored_password_unavailable"),
+        t("admin.settings.email.errors.stored_password_unavailable"),
     ],
     [
       "saved password for another server",
       settingsFieldViolation("password", "SMTP_PASSWORD_SERVER_CHANGED"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.email.password_server_changed"),
+        t("admin.settings.email.errors.password_server_changed"),
     ],
     [
       "username with unencrypted transport",
       settingsFieldViolation("encryption", "SMTP_USERNAME_REQUIRES_TLS"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.email.username_requires_tls"),
+        t("admin.settings.email.errors.username_requires_tls"),
     ],
     [
       "password without a username",
       settingsFieldViolation("username"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.email.username_required_with_password"),
+        t("admin.settings.email.errors.username_required_with_password"),
     ],
   ] as const)(
     "localizes a refused connection test for %s",
@@ -328,7 +328,7 @@ describe("updateTenantEmailSettings", () => {
         "ja"
       )
     ).resolves.toEqual({
-      message: t("admin.settings.email.password_required"),
+      message: t("admin.settings.email.errors.password_required"),
       ok: false,
     });
   });
@@ -381,39 +381,44 @@ describe("updateTenantEmailSettings", () => {
     [
       "stale settings",
       settingsErrorInfo("TENANT_SETTINGS_CHANGED"),
-      (t: AdminMessageAccessor) => t("admin.settings.email.save_conflict"),
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.errors.save_conflict"),
     ],
     [
       "missing host",
       settingsFieldViolation("host"),
-      (t: AdminMessageAccessor) => t("admin.settings.email.host_required"),
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.errors.host_required"),
     ],
     [
       "invalid port",
       settingsFieldViolation("port"),
-      (t: AdminMessageAccessor) => t("admin.settings.email.port_invalid"),
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.validation.port_invalid"),
     ],
     [
       "invalid encryption",
       settingsFieldViolation("encryption"),
-      (t: AdminMessageAccessor) => t("admin.settings.email.encryption_invalid"),
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.errors.encryption_invalid"),
     ],
     [
       "invalid from address",
       settingsFieldViolation("from_address"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.email.from_address_invalid"),
+        t("admin.settings.email.errors.from_address_invalid"),
     ],
     [
       "invalid reply-to address",
       settingsFieldViolation("reply_to"),
-      (t: AdminMessageAccessor) => t("admin.settings.email.reply_to_invalid"),
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.errors.reply_to_invalid"),
     ],
     [
       "invalid password update mode",
       settingsFieldViolation("password_update_mode"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.email.password_update_invalid"),
+        t("admin.settings.email.errors.password_update_invalid"),
     ],
     [
       "invalid expected revision",
@@ -423,7 +428,7 @@ describe("updateTenantEmailSettings", () => {
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
     ],
     [
       "unstructured precondition",
@@ -455,7 +460,7 @@ describe("getTenantEmailSettings", () => {
     await expect(
       getTenantEmailSettings("TENANT001", "ja")
     ).resolves.toMatchObject({
-      message: t("errors.rpc.invalid-argument"),
+      message: t("errors.rpc.invalid_argument"),
       ok: false,
     });
   });

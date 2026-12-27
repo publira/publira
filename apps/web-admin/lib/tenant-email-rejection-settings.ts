@@ -127,7 +127,7 @@ export const updateTenantEmailRejectionSettings = (
     failed: (t) => t("admin.settings.email_rejection.save_failed"),
     refused: (error, t) => {
       if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
-        const message = t("admin.settings.email_rejection.conflict");
+        const message = t("admin.settings.email_rejection.errors.conflict");
 
         return { message };
       }
@@ -137,7 +137,7 @@ export const updateTenantEmailRejectionSettings = (
       // that stands, and it does not say which line it refused.
       if (rpcErrorHasFieldViolation(error, "settings.entries")) {
         const entriesError = t(
-          "admin.settings.email_rejection.validation.entries_refused",
+          "admin.settings.email_rejection.errors.entries_refused",
           { max: MAX_EMAIL_REJECTION_ENTRIES }
         );
 

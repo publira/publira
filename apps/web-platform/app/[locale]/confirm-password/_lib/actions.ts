@@ -38,7 +38,7 @@ const confirmPasswordFormSchema = async (locale: Locale) => {
   return z
     .object({ confirmPassword, password, token })
     .refine((value) => value.password === value.confirmPassword, {
-      error: t("platform.auth.confirm_password.password_mismatch"),
+      error: t("platform.auth.confirm_password.validation.password_mismatch"),
       path: ["confirmPassword"],
     });
 };

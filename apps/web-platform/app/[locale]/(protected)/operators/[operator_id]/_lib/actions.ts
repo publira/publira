@@ -43,7 +43,7 @@ type OperatorTarget = Pick<PlatformOperatorSummary, "id" | "publicId">;
 
 const operatorTargetSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const message = t("platform.common.required");
+  const message = t("platform.common.validation.required");
 
   return z.object({
     id: requiredRecordId(message),
@@ -74,7 +74,7 @@ const updateOperatorRoleFormSchema = async (locale: Locale) => {
     operatorTargetSchema(locale),
   ]);
 
-  const required = t("platform.common.required");
+  const required = t("platform.common.validation.required");
 
   return target.extend({
     role: z.enum(
@@ -124,7 +124,7 @@ export const updateOperatorRoleAction = async (
 
   if (me.publicId === publicId) {
     return {
-      message: t("platform.operators.cannot_change_own_role"),
+      message: t("platform.operators.errors.cannot_change_own_role"),
       ok: false,
     };
   }
@@ -212,7 +212,7 @@ export const suspendOperatorAction = async (
   const locale = await getPlatformLocale();
 
   const resolved = await resolveStatusChangeTarget(formData, locale, (t) =>
-    t("platform.operators.cannot_suspend_self")
+    t("platform.operators.errors.cannot_suspend_self")
   );
 
   if (!resolved.ok) {
@@ -268,7 +268,7 @@ export const deactivateOperatorAction = async (
   const locale = await getPlatformLocale();
 
   const resolved = await resolveStatusChangeTarget(formData, locale, (t) =>
-    t("platform.operators.cannot_deactivate_self")
+    t("platform.operators.errors.cannot_deactivate_self")
   );
 
   if (!resolved.ok) {

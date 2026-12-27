@@ -89,7 +89,7 @@ export const PurchaseFilterForm = async ({
         ) : (
           <p className="max-w-xs text-sm text-muted-foreground">
             <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
-              <Message message="admin.purchases.export.period_invalid" />
+              <Message message="admin.purchases.export.validation.period_invalid" />
             </Suspense>
           </p>
         )}
@@ -98,7 +98,7 @@ export const PurchaseFilterForm = async ({
         <FormMessage variant="destructive">
           <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
             <Message
-              message="admin.purchases.export.too_large"
+              message="admin.purchases.export.errors.too_large"
               values={{ max_rows: exportTooLarge }}
             />
           </Suspense>

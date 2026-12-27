@@ -58,7 +58,7 @@ const WebhookEndpointCreateForm = async ({
         <FormMessage variant="warning">
           <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
             <Message
-              message="admin.settings.webhooks.limit_reached"
+              message="admin.settings.webhooks.errors.limit_reached"
               values={{ count: MAX_WEBHOOK_ENDPOINTS }}
             />
           </Suspense>

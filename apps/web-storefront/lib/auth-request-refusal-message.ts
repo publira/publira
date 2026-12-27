@@ -15,7 +15,7 @@ export const authRequestRefusalMessage = (
 ): string => {
   switch (refusal) {
     case "rate-limited": {
-      return t("errors.rpc.rate-limited");
+      return t("errors.rpc.rate_limited");
     }
 
     case "unavailable": {

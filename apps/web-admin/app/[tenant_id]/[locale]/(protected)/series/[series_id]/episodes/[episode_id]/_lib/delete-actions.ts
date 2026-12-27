@@ -84,7 +84,9 @@ export const deleteEpisodeAction = async (
     id: episodeId,
     idMismatchMessage: t("admin.series.episodes.validation.episode_missing"),
     nameConfirmation: titleConfirmation,
-    nameMismatchMessage: t("admin.series.episodes.delete.title_mismatch"),
+    nameMismatchMessage: t(
+      "admin.series.episodes.delete.validation.title_mismatch"
+    ),
     read: async () => {
       const result = await getEpisodeForTenant(
         { publicId: episodePublicId, seriesPublicId, tenantId },

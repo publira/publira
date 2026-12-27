@@ -190,7 +190,7 @@ describe("verifyMfaAction", () => {
 
     const { verifyMfaAction } = await import("./actions");
     await expect(verifyMfaAction(null, codeForm("  "))).resolves.toEqual({
-      message: t("platform.auth.mfa.code_required"),
+      message: t("platform.auth.mfa.validation.code_required"),
       ok: false,
     });
     expect(mockVerifyPlatformMfa).not.toHaveBeenCalled();
@@ -360,7 +360,7 @@ describe("enrollment Actions", () => {
     await expect(
       confirmMfaEnrollmentAction(null, codeForm("  "))
     ).resolves.toEqual({
-      message: t("platform.auth.mfa.code_required"),
+      message: t("platform.auth.mfa.validation.code_required"),
       ok: false,
     });
     expect(mockConfirmPlatformMfaEnrollment).not.toHaveBeenCalled();

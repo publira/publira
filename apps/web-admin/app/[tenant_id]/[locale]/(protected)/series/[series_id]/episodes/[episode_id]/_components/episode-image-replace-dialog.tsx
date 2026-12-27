@@ -38,7 +38,7 @@ const EpisodeImageReplaceForm = ({
     interrupted: t("admin.series.episodes.image_replace.interrupted"),
     maxBytes: EPISODE_PAGE_IMAGE_MAX_BYTES,
     path: EPISODE_PAGE_REPLACE_PATH,
-    tooLarge: t("admin.series.episodes.image_replace.too_large"),
+    tooLarge: t("admin.series.episodes.image_replace.validation.too_large"),
   });
 
   return (

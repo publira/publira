@@ -88,14 +88,14 @@ const missingTargetMessage = async (
   const t = await getMessagesFor(locale);
 
   if (rpcErrorHasFieldViolation(cause, "user_id")) {
-    return t("admin.access_tickets.user_not_found");
+    return t("admin.access_tickets.errors.user_not_found");
   }
 
   if (rpcErrorHasFieldViolation(cause, "episode_id")) {
-    return t("admin.access_tickets.episode_not_found");
+    return t("admin.access_tickets.errors.episode_not_found");
   }
 
-  return t("errors.rpc.not-found");
+  return t("errors.rpc.not_found");
 };
 
 const mapErrorMessage = async (
@@ -109,7 +109,7 @@ const mapErrorMessage = async (
     locale,
     overrides: {
       "not-found": await missingTargetMessage(cause, locale),
-      precondition: t("admin.access_tickets.user_not_active"),
+      precondition: t("admin.access_tickets.errors.user_not_active"),
     },
   });
 };
