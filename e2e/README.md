@@ -59,7 +59,7 @@ This always tears down app processes and compose volumes, including on failure o
 | `pnpm e2e:tracing` | The full lifecycle with every process tracing into a Jaeger of the stack's own, running the `tracing` group alone; see [Trace propagation](#trace-propagation). |
 | `pnpm e2e:restore` | Build, then back the seeded stack up and restore it into empty services as the backup runbook says, running the `restore` group on the restore; see [Backup and restore](#backup-and-restore). |
 | `pnpm smoke:upgrade` | Upgrade a Compose install of the newest release to the images `pnpm verify:docker:full` built, running the `upgrade` group at every step; see [Rolling upgrade](#rolling-upgrade). |
-| `pnpm test:e2e:lib` | Verify `PUBLIRA_E2E_RUN_DIR` isolation and compose-project locks (no Docker required; also run by `pnpm e2e`). |
+| `pnpm test:e2e:lib` | Verify `PUBLIRA_E2E_RUN_DIR` isolation, compose-project locks, and the retry of the image pulls (no Docker required; also run by `pnpm e2e`). |
 | `pnpm down:e2e` | Stop applications and remove compose resources, including volumes. |
 
 To keep a local stack while iterating:
