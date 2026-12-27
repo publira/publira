@@ -8245,7 +8245,7 @@
     "tip": {
       "button": "Tip the Authors",
       "sheet_title": "Tip the Authors",
-      "sheet_authors": "To {$authors}",
+      "sheet_creators": "To {$creators}",
       "sheet_description": "A tip goes to the Authors credited on this episode. It does not open anything to read.",
       "thanks": "Thank you for your tip. It goes to the Authors of this episode.",
       "pending": "We are confirming your tip. It is recorded once the store settles the payment.",

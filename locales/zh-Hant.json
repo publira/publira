@@ -8245,7 +8245,7 @@
     "tip": {
       "button": "打賞作者",
       "sheet_title": "打賞作者",
-      "sheet_authors": "致{$authors}",
+      "sheet_creators": "致{$creators}",
       "sheet_description": "打賞將送達本章節署名的作者。打賞不會解鎖任何可閱讀的內容。",
       "thanks": "感謝您的打賞。打賞將送達本章節的作者。",
       "pending": "我們正在確認您的打賞付款。商店完成付款後即會記錄。",
