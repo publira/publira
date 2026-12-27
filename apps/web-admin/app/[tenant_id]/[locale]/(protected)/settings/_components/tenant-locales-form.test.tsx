@@ -37,7 +37,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh }),
 }));
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/locales-actions", () => ({
   updateTenantLocalesAction: (_state: ActionForm.State, formData: FormData) => {
     save.formData = formData;
 

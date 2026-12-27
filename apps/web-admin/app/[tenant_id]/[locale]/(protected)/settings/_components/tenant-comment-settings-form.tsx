@@ -12,7 +12,7 @@ import { StoredFields } from "#components/stored-fields";
 import type { TenantCommentSettings } from "#lib/tenant-comment-settings";
 import { MAX_TENANT_COMMENT_AUTO_HIDE_REPORT_THRESHOLD } from "#lib/tenant-comment-settings-shared";
 
-import { updateTenantCommentSettingsAction } from "../_lib/actions";
+import { updateTenantCommentSettingsAction } from "../_lib/comment-settings-actions";
 
 interface TenantCommentSettingsFormProps {
   canEdit: boolean;

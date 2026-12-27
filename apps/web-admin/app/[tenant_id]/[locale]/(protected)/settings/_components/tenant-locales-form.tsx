@@ -8,7 +8,7 @@ import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 import type { TenantLocales } from "#lib/tenant-locales";
 
-import { updateTenantLocalesAction } from "../_lib/actions";
+import { updateTenantLocalesAction } from "../_lib/locales-actions";
 import { DefaultLocaleSavedRefresh } from "./default-locale-saved-refresh";
 import { TenantLocalesFields } from "./tenant-locales-fields";
 

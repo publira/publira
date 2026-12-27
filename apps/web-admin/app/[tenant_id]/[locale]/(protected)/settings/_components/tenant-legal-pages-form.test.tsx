@@ -17,7 +17,7 @@ import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider"
 
 import { TenantLegalPagesForm } from "./tenant-legal-pages-form";
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/legal-pages-actions", () => ({
   updateTenantLegalPagesAction: vi.fn(),
 }));
 

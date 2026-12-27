@@ -31,7 +31,7 @@ const { save } = vi.hoisted(() => {
   return { save: submission };
 });
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/age-verification-actions", () => ({
   updateTenantAgeVerificationAction: (
     _state: ActionForm.State,
     formData: FormData

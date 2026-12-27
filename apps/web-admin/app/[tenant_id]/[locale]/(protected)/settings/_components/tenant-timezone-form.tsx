@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 
-import { updateTenantTimezoneAction } from "../_lib/actions";
+import { updateTenantTimezoneAction } from "../_lib/timezone-actions";
 import { TenantTimezoneCombobox } from "./tenant-timezone-combobox";
 
 interface TenantTimezoneFormProps {

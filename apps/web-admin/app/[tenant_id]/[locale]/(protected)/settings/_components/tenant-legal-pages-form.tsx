@@ -11,7 +11,7 @@ import { StoredFields } from "#components/stored-fields";
 import { TENANT_LEGAL_PAGES_SECTION_ID } from "#lib/tenant-legal-pages-shared";
 import type { TenantLegalPages } from "#lib/tenant-legal-pages-shared";
 
-import { updateTenantLegalPagesAction } from "../_lib/actions";
+import { updateTenantLegalPagesAction } from "../_lib/legal-pages-actions";
 import * as LegalPage from "./tenant-legal-page-picker";
 
 interface TenantLegalPagesFormProps {

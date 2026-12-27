@@ -18,7 +18,7 @@ import {
   MAX_INVOICE_REGISTRATION_NUMBER_LENGTH,
 } from "#lib/tenant-tax-settings-shared";
 
-import { updateTenantTaxSettingsAction } from "../_lib/actions";
+import { updateTenantTaxSettingsAction } from "../_lib/tax-settings-actions";
 
 interface TenantTaxSettingsFormProps {
   canEdit: boolean;

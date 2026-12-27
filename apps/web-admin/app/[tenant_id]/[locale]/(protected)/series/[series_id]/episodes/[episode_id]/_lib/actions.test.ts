@@ -223,10 +223,27 @@ const deleteImageFormData = (imageId: string) => {
   return formData;
 };
 
+const importActions = async () => ({
+  ...(await import("./availability-actions")),
+  ...(await import("./campaign-price-actions")),
+  ...(await import("./credits-actions")),
+  ...(await import("./delete-actions")),
+  ...(await import("./eye-catch-actions")),
+  ...(await import("./free-window-actions")),
+  ...(await import("./image-actions")),
+  ...(await import("./layout-actions")),
+  ...(await import("./pricing-actions")),
+  ...(await import("./review-actions")),
+  ...(await import("./schedule-actions")),
+  ...(await import("./title-actions")),
+});
+
+type Actions = Awaited<ReturnType<typeof importActions>>;
+
 // Evaluating the Actions' module graph for the first time takes far longer than
 // any test's own work, so it is paid here rather than inside one test's timeout.
 beforeAll(async () => {
-  await import("./actions");
+  await importActions();
 });
 
 describe("episode actions", () => {
@@ -250,7 +267,7 @@ describe("episode actions", () => {
   it("updating the layout sends the page the episode states as an index", async () => {
     mockUpdateEpisodeLayout.mockResolvedValueOnce({ ok: true });
 
-    const { updateEpisodeLayoutAction } = await import("./actions");
+    const { updateEpisodeLayoutAction } = await import("./layout-actions");
     await updateEpisodeLayoutAction(
       null,
       layoutFormData({
@@ -283,7 +300,7 @@ describe("episode actions", () => {
   it("updating the layout sends no override for values that follow the series", async () => {
     mockUpdateEpisodeLayout.mockResolvedValueOnce({ ok: true });
 
-    const { updateEpisodeLayoutAction } = await import("./actions");
+    const { updateEpisodeLayoutAction } = await import("./layout-actions");
     await updateEpisodeLayoutAction(
       null,
       layoutFormData({
@@ -305,7 +322,7 @@ describe("episode actions", () => {
   });
 
   it("updating the layout refuses a direction the form could not have offered", async () => {
-    const { updateEpisodeLayoutAction } = await import("./actions");
+    const { updateEpisodeLayoutAction } = await import("./layout-actions");
 
     const result = await updateEpisodeLayoutAction(
       null,
@@ -328,7 +345,7 @@ describe("episode actions", () => {
   it.each(["", "0", "2.5"])(
     "updating the layout refuses %j as the page spreads start at",
     async (page) => {
-      const { updateEpisodeLayoutAction } = await import("./actions");
+      const { updateEpisodeLayoutAction } = await import("./layout-actions");
 
       const result = await updateEpisodeLayoutAction(
         null,
@@ -358,7 +375,7 @@ describe("episode actions", () => {
       ok: false,
     });
 
-    const { updateEpisodeLayoutAction } = await import("./actions");
+    const { updateEpisodeLayoutAction } = await import("./layout-actions");
 
     const result = await updateEpisodeLayoutAction(
       null,
@@ -383,7 +400,9 @@ describe("episode actions", () => {
       ok: true,
     });
 
-    const { updateEpisodeAvailabilityAction } = await import("./actions");
+    const { updateEpisodeAvailabilityAction } =
+      await import("./availability-actions");
+
     await updateEpisodeAvailabilityAction(
       null,
       layoutFormData({ availability: "app" })
@@ -414,7 +433,9 @@ describe("episode actions", () => {
       ok: true,
     });
 
-    const { updateEpisodeAvailabilityAction } = await import("./actions");
+    const { updateEpisodeAvailabilityAction } =
+      await import("./availability-actions");
+
     await updateEpisodeAvailabilityAction(
       null,
       layoutFormData({ availability: "" })
@@ -427,7 +448,8 @@ describe("episode actions", () => {
   });
 
   it("updating the availability refuses surfaces the form could not have offered", async () => {
-    const { updateEpisodeAvailabilityAction } = await import("./actions");
+    const { updateEpisodeAvailabilityAction } =
+      await import("./availability-actions");
 
     const result = await updateEpisodeAvailabilityAction(
       null,
@@ -448,7 +470,8 @@ describe("episode actions", () => {
       ok: false,
     });
 
-    const { updateEpisodeAvailabilityAction } = await import("./actions");
+    const { updateEpisodeAvailabilityAction } =
+      await import("./availability-actions");
 
     const result = await updateEpisodeAvailabilityAction(
       null,
@@ -470,7 +493,7 @@ describe("episode actions", () => {
     });
 
     const { updateEpisodePurchaseAvailabilityAction } =
-      await import("./actions");
+      await import("./availability-actions");
 
     await updateEpisodePurchaseAvailabilityAction(
       null,
@@ -503,7 +526,7 @@ describe("episode actions", () => {
     });
 
     const { updateEpisodePurchaseAvailabilityAction } =
-      await import("./actions");
+      await import("./availability-actions");
 
     await updateEpisodePurchaseAvailabilityAction(
       null,
@@ -518,7 +541,7 @@ describe("episode actions", () => {
 
   it("updating where it is sold refuses a value the form could not have offered", async () => {
     const { updateEpisodePurchaseAvailabilityAction } =
-      await import("./actions");
+      await import("./availability-actions");
 
     const result = await updateEpisodePurchaseAvailabilityAction(
       null,
@@ -540,7 +563,7 @@ describe("episode actions", () => {
     });
 
     const { updateEpisodePurchaseAvailabilityAction } =
-      await import("./actions");
+      await import("./availability-actions");
 
     const result = await updateEpisodePurchaseAvailabilityAction(
       null,
@@ -556,7 +579,7 @@ describe("episode actions", () => {
   });
 
   it("updating the publish schedule is refused when the tenant ID is missing", async () => {
-    const { updateEpisodeScheduleAction } = await import("./actions");
+    const { updateEpisodeScheduleAction } = await import("./schedule-actions");
     const formData = new FormData();
     formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("episode_public_id", "SeedEPSDAAA1");
@@ -571,7 +594,7 @@ describe("episode actions", () => {
   });
 
   it("updating the publish schedule returns an error when publish_at is malformed", async () => {
-    const { updateEpisodeScheduleAction } = await import("./actions");
+    const { updateEpisodeScheduleAction } = await import("./schedule-actions");
     const formData = new FormData();
     formData.set("tenant_id", TENANT_ID);
     formData.set("series_public_id", "SeedSERSAAA1");
@@ -591,7 +614,7 @@ describe("episode actions", () => {
   it("updating the publish schedule calls the API and then redirects on success", async () => {
     mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({ ok: true });
 
-    const { updateEpisodeScheduleAction } = await import("./actions");
+    const { updateEpisodeScheduleAction } = await import("./schedule-actions");
     const formData = new FormData();
     formData.set("tenant_id", TENANT_ID);
     formData.set("series_public_id", "SeedSERSAAA1");
@@ -625,7 +648,7 @@ describe("episode actions", () => {
     mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
     mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({ ok: true });
 
-    const { updateEpisodeScheduleAction } = await import("./actions");
+    const { updateEpisodeScheduleAction } = await import("./schedule-actions");
     const formData = new FormData();
     formData.set("tenant_id", TENANT_ID);
     formData.set("series_public_id", "SeedSERSAAA1");
@@ -654,7 +677,7 @@ describe("episode actions", () => {
   it("updating the publish schedule sends a time that has passed to the API", async () => {
     mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({ ok: true });
 
-    const { updateEpisodeScheduleAction } = await import("./actions");
+    const { updateEpisodeScheduleAction } = await import("./schedule-actions");
     const formData = new FormData();
     formData.set("tenant_id", TENANT_ID);
     formData.set("series_public_id", "SeedSERSAAA1");
@@ -678,7 +701,7 @@ describe("episode actions", () => {
   });
 
   it("updating the publish schedule rejects a date-only publish_at as malformed", async () => {
-    const { updateEpisodeScheduleAction } = await import("./actions");
+    const { updateEpisodeScheduleAction } = await import("./schedule-actions");
     const formData = new FormData();
     formData.set("tenant_id", TENANT_ID);
     formData.set("series_public_id", "SeedSERSAAA1");
@@ -701,7 +724,7 @@ describe("episode actions", () => {
   ];
 
   it("reordering images refuses an order holding something other than an image id", async () => {
-    const { reorderEpisodeImagesAction } = await import("./actions");
+    const { reorderEpisodeImagesAction } = await import("./image-actions");
     const formData = new FormData();
     formData.set("tenant_id", TENANT_ID);
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
@@ -718,7 +741,7 @@ describe("episode actions", () => {
   });
 
   it("reordering images returns an error for invalid ordered_image_ids", async () => {
-    const { reorderEpisodeImagesAction } = await import("./actions");
+    const { reorderEpisodeImagesAction } = await import("./image-actions");
     const formData = new FormData();
     formData.set("tenant_id", TENANT_ID);
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
@@ -736,7 +759,7 @@ describe("episode actions", () => {
   it("reordering images reflects the result of the reorder API on success", async () => {
     mockReorderEpisodeImages.mockResolvedValueOnce({ ok: true });
 
-    const { reorderEpisodeImagesAction } = await import("./actions");
+    const { reorderEpisodeImagesAction } = await import("./image-actions");
     const formData = new FormData();
     formData.set("tenant_id", TENANT_ID);
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
@@ -775,7 +798,7 @@ describe("episode actions", () => {
         ok: false,
       });
 
-      const { reorderEpisodeImagesAction } = await import("./actions");
+      const { reorderEpisodeImagesAction } = await import("./image-actions");
       const formData = new FormData();
       formData.set("tenant_id", TENANT_ID);
       formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
@@ -792,7 +815,7 @@ describe("episode actions", () => {
   it("replacing the credits clears the episode's tags before it redirects", async () => {
     mockReplaceEpisodeCredits.mockResolvedValueOnce({ ok: true });
 
-    const { replaceEpisodeCreditsAction } = await import("./actions");
+    const { replaceEpisodeCreditsAction } = await import("./credits-actions");
     await replaceEpisodeCreditsAction(
       { message: "", ok: false },
       layoutFormData({ creator_credits: "[]" })
@@ -819,7 +842,7 @@ describe("episode actions", () => {
     it("submits the episode and redirects back to it", async () => {
       mockSubmitEpisodeForReview.mockResolvedValueOnce({ ok: true });
 
-      const { submitEpisodeForReviewAction } = await import("./actions");
+      const { submitEpisodeForReviewAction } = await import("./review-actions");
 
       await submitEpisodeForReviewAction(null, layoutFormData({}));
 
@@ -851,7 +874,7 @@ describe("episode actions", () => {
         ok: false,
       });
 
-      const { submitEpisodeForReviewAction } = await import("./actions");
+      const { submitEpisodeForReviewAction } = await import("./review-actions");
 
       const result = await submitEpisodeForReviewAction(
         null,
@@ -868,7 +891,7 @@ describe("episode actions", () => {
     it("approves with the comment written beside it", async () => {
       mockApproveEpisode.mockResolvedValueOnce({ ok: true });
 
-      const { decideEpisodeReviewAction } = await import("./actions");
+      const { decideEpisodeReviewAction } = await import("./review-actions");
 
       await decideEpisodeReviewAction(
         null,
@@ -898,7 +921,7 @@ describe("episode actions", () => {
     it("approves without a comment", async () => {
       mockApproveEpisode.mockResolvedValueOnce({ ok: true });
 
-      const { decideEpisodeReviewAction } = await import("./actions");
+      const { decideEpisodeReviewAction } = await import("./review-actions");
 
       await decideEpisodeReviewAction(
         null,
@@ -914,7 +937,7 @@ describe("episode actions", () => {
     it("returns with what to fix", async () => {
       mockReturnEpisode.mockResolvedValueOnce({ ok: true });
 
-      const { decideEpisodeReviewAction } = await import("./actions");
+      const { decideEpisodeReviewAction } = await import("./review-actions");
 
       await decideEpisodeReviewAction(
         null,
@@ -936,7 +959,7 @@ describe("episode actions", () => {
     });
 
     it("refuses a return that says nothing, beside the comment", async () => {
-      const { decideEpisodeReviewAction } = await import("./actions");
+      const { decideEpisodeReviewAction } = await import("./review-actions");
 
       const result = await decideEpisodeReviewAction(
         null,
@@ -955,7 +978,7 @@ describe("episode actions", () => {
     });
 
     it("refuses a submission that names no decision", async () => {
-      const { decideEpisodeReviewAction } = await import("./actions");
+      const { decideEpisodeReviewAction } = await import("./review-actions");
 
       const result = await decideEpisodeReviewAction(
         null,
@@ -980,7 +1003,9 @@ describe("episode actions", () => {
       const start = startsAt();
       const end = endsAt();
 
-      const { createEpisodeFreeWindowAction } = await import("./actions");
+      const { createEpisodeFreeWindowAction } =
+        await import("./free-window-actions");
+
       await createEpisodeFreeWindowAction(
         null,
         layoutFormData({ ends_at: end, starts_at: start })
@@ -1004,7 +1029,8 @@ describe("episode actions", () => {
     });
 
     it("refuses a period that ends before it starts without calling the API", async () => {
-      const { createEpisodeFreeWindowAction } = await import("./actions");
+      const { createEpisodeFreeWindowAction } =
+        await import("./free-window-actions");
 
       const result = await createEpisodeFreeWindowAction(
         null,
@@ -1028,7 +1054,8 @@ describe("episode actions", () => {
         ok: false,
       });
 
-      const { createEpisodeFreeWindowAction } = await import("./actions");
+      const { createEpisodeFreeWindowAction } =
+        await import("./free-window-actions");
 
       const result = await createEpisodeFreeWindowAction(
         null,
@@ -1050,7 +1077,9 @@ describe("episode actions", () => {
       const start = startsAt();
       const end = endsAt();
 
-      const { createEpisodeCampaignPriceAction } = await import("./actions");
+      const { createEpisodeCampaignPriceAction } =
+        await import("./campaign-price-actions");
+
       await createEpisodeCampaignPriceAction(
         null,
         campaignFormData({ ends_at: end, starts_at: start })
@@ -1080,7 +1109,8 @@ describe("episode actions", () => {
       ["a price of zero", "0"],
       ["a price with more decimal places than the currency has", "300.5"],
     ])("refuses %s without calling the API", async (_name, price) => {
-      const { createEpisodeCampaignPriceAction } = await import("./actions");
+      const { createEpisodeCampaignPriceAction } =
+        await import("./campaign-price-actions");
 
       const result = await createEpisodeCampaignPriceAction(
         null,
@@ -1099,7 +1129,8 @@ describe("episode actions", () => {
     });
 
     it("refuses a price typed in a currency the tenant no longer sells in", async () => {
-      const { createEpisodeCampaignPriceAction } = await import("./actions");
+      const { createEpisodeCampaignPriceAction } =
+        await import("./campaign-price-actions");
 
       const result = await createEpisodeCampaignPriceAction(
         null,
@@ -1111,7 +1142,8 @@ describe("episode actions", () => {
     });
 
     it("refuses a period that ends before it starts without calling the API", async () => {
-      const { createEpisodeCampaignPriceAction } = await import("./actions");
+      const { createEpisodeCampaignPriceAction } =
+        await import("./campaign-price-actions");
 
       const result = await createEpisodeCampaignPriceAction(
         null,
@@ -1135,7 +1167,8 @@ describe("episode actions", () => {
         ok: false,
       });
 
-      const { createEpisodeCampaignPriceAction } = await import("./actions");
+      const { createEpisodeCampaignPriceAction } =
+        await import("./campaign-price-actions");
 
       const result = await createEpisodeCampaignPriceAction(
         null,
@@ -1155,7 +1188,7 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { updateEpisodeTitleAction } = await import("./actions");
+      const { updateEpisodeTitleAction } = await import("./title-actions");
       await updateEpisodeTitleAction(
         null,
         layoutFormData({ title: "  Episode 1 — Morning  " })
@@ -1188,7 +1221,7 @@ describe("episode actions", () => {
     });
 
     it("refuses a title of nothing but white space", async () => {
-      const { updateEpisodeTitleAction } = await import("./actions");
+      const { updateEpisodeTitleAction } = await import("./title-actions");
 
       const result = await updateEpisodeTitleAction(
         null,
@@ -1205,7 +1238,7 @@ describe("episode actions", () => {
         ok: false,
       });
 
-      const { updateEpisodeTitleAction } = await import("./actions");
+      const { updateEpisodeTitleAction } = await import("./title-actions");
 
       const result = await updateEpisodeTitleAction(
         null,
@@ -1226,7 +1259,7 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { updateEpisodeTitleAction } = await import("./actions");
+      const { updateEpisodeTitleAction } = await import("./title-actions");
       await updateEpisodeTitleAction(
         null,
         layoutFormData({
@@ -1250,7 +1283,7 @@ describe("episode actions", () => {
     });
 
     it("refuses a language this build serves no catalog for", async () => {
-      const { updateEpisodeTitleAction } = await import("./actions");
+      const { updateEpisodeTitleAction } = await import("./title-actions");
 
       const result = await updateEpisodeTitleAction(
         null,
@@ -1269,7 +1302,9 @@ describe("episode actions", () => {
     it("deletes the translation, clears every read that shows the title, and opens the episode on another", async () => {
       mockDeleteEpisodeTranslation.mockResolvedValueOnce({ ok: true });
 
-      const { deleteEpisodeTranslationAction } = await import("./actions");
+      const { deleteEpisodeTranslationAction } =
+        await import("./title-actions");
+
       await deleteEpisodeTranslationAction(
         null,
         layoutFormData({ translation_locale: "en" })
@@ -1307,7 +1342,8 @@ describe("episode actions", () => {
         ok: false,
       });
 
-      const { deleteEpisodeTranslationAction } = await import("./actions");
+      const { deleteEpisodeTranslationAction } =
+        await import("./title-actions");
 
       const result = await deleteEpisodeTranslationAction(
         null,
@@ -1324,7 +1360,8 @@ describe("episode actions", () => {
     });
 
     it("refuses a delete that names no language", async () => {
-      const { deleteEpisodeTranslationAction } = await import("./actions");
+      const { deleteEpisodeTranslationAction } =
+        await import("./title-actions");
 
       const result = await deleteEpisodeTranslationAction(
         null,
@@ -1346,7 +1383,7 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { updateEpisodePricingAction } = await import("./actions");
+      const { updateEpisodePricingAction } = await import("./pricing-actions");
       await updateEpisodePricingAction(
         null,
         layoutFormData({
@@ -1386,7 +1423,7 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { updateEpisodePricingAction } = await import("./actions");
+      const { updateEpisodePricingAction } = await import("./pricing-actions");
       await updateEpisodePricingAction(
         null,
         layoutFormData({
@@ -1410,7 +1447,7 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { updateEpisodePricingAction } = await import("./actions");
+      const { updateEpisodePricingAction } = await import("./pricing-actions");
       await updateEpisodePricingAction(
         null,
         layoutFormData({
@@ -1434,7 +1471,7 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { updateEpisodePricingAction } = await import("./actions");
+      const { updateEpisodePricingAction } = await import("./pricing-actions");
       await updateEpisodePricingAction(
         null,
         layoutFormData({
@@ -1452,7 +1489,7 @@ describe("episode actions", () => {
     });
 
     it("refuses a negative preview page count in words that name the field", async () => {
-      const { updateEpisodePricingAction } = await import("./actions");
+      const { updateEpisodePricingAction } = await import("./pricing-actions");
 
       const result = await updateEpisodePricingAction(
         null,
@@ -1483,7 +1520,7 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { updateEpisodePricingAction } = await import("./actions");
+      const { updateEpisodePricingAction } = await import("./pricing-actions");
       await updateEpisodePricingAction(
         null,
         layoutFormData({
@@ -1562,7 +1599,8 @@ describe("episode actions", () => {
     ])(
       "refuses %s",
       async (_case, field, price, rentalPrice, rentalPeriodHours, message) => {
-        const { updateEpisodePricingAction } = await import("./actions");
+        const { updateEpisodePricingAction } =
+          await import("./pricing-actions");
 
         const result = await updateEpisodePricingAction(
           null,
@@ -1618,7 +1656,8 @@ describe("episode actions", () => {
     ])(
       "refuses %s",
       async (_case, field, price, readingPeriodHours, message) => {
-        const { updateEpisodePricingAction } = await import("./actions");
+        const { updateEpisodePricingAction } =
+          await import("./pricing-actions");
 
         const result = await updateEpisodePricingAction(
           null,
@@ -1641,7 +1680,7 @@ describe("episode actions", () => {
     // The form was opened while the tenant sold in another currency, so the
     // number in it is an amount of that currency.
     it("refuses a price typed in the currency the tenant sold in before", async () => {
-      const { updateEpisodePricingAction } = await import("./actions");
+      const { updateEpisodePricingAction } = await import("./pricing-actions");
 
       const result = await updateEpisodePricingAction(
         null,
@@ -1667,7 +1706,7 @@ describe("episode actions", () => {
         ok: false,
       });
 
-      const { updateEpisodePricingAction } = await import("./actions");
+      const { updateEpisodePricingAction } = await import("./pricing-actions");
 
       const result = await updateEpisodePricingAction(
         null,
@@ -1692,7 +1731,7 @@ describe("episode actions", () => {
     it("deletes the page and clears the episode's tags", async () => {
       mockDeleteEpisodeImage.mockResolvedValueOnce({ images: [], ok: true });
 
-      const { deleteEpisodeImageAction } = await import("./actions");
+      const { deleteEpisodeImageAction } = await import("./image-actions");
 
       const result = await deleteEpisodeImageAction(
         null,
@@ -1723,7 +1762,7 @@ describe("episode actions", () => {
         ok: false,
       });
 
-      const { deleteEpisodeImageAction } = await import("./actions");
+      const { deleteEpisodeImageAction } = await import("./image-actions");
 
       const result = await deleteEpisodeImageAction(
         null,
@@ -1739,7 +1778,7 @@ describe("episode actions", () => {
     });
 
     it("refuses a page id that is not one", async () => {
-      const { deleteEpisodeImageAction } = await import("./actions");
+      const { deleteEpisodeImageAction } = await import("./image-actions");
 
       const result = await deleteEpisodeImageAction(
         null,
@@ -1758,7 +1797,8 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { deleteEpisodeFreeWindowAction } = await import("./actions");
+      const { deleteEpisodeFreeWindowAction } =
+        await import("./free-window-actions");
 
       const result = await deleteEpisodeFreeWindowAction(
         null,
@@ -1787,7 +1827,8 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { deleteEpisodeFreeWindowAction } = await import("./actions");
+      const { deleteEpisodeFreeWindowAction } =
+        await import("./free-window-actions");
 
       const result = await deleteEpisodeFreeWindowAction(
         null,
@@ -1809,7 +1850,8 @@ describe("episode actions", () => {
         ok: false,
       });
 
-      const { deleteEpisodeFreeWindowAction } = await import("./actions");
+      const { deleteEpisodeFreeWindowAction } =
+        await import("./free-window-actions");
 
       const result = await deleteEpisodeFreeWindowAction(
         null,
@@ -1824,7 +1866,8 @@ describe("episode actions", () => {
     });
 
     it("refuses a window id that is not one", async () => {
-      const { deleteEpisodeFreeWindowAction } = await import("./actions");
+      const { deleteEpisodeFreeWindowAction } =
+        await import("./free-window-actions");
 
       const result = await deleteEpisodeFreeWindowAction(
         null,
@@ -1843,7 +1886,8 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { deleteEpisodeCampaignPriceAction } = await import("./actions");
+      const { deleteEpisodeCampaignPriceAction } =
+        await import("./campaign-price-actions");
 
       const result = await deleteEpisodeCampaignPriceAction(
         null,
@@ -1869,7 +1913,8 @@ describe("episode actions", () => {
         ok: true,
       });
 
-      const { deleteEpisodeCampaignPriceAction } = await import("./actions");
+      const { deleteEpisodeCampaignPriceAction } =
+        await import("./campaign-price-actions");
 
       const result = await deleteEpisodeCampaignPriceAction(
         null,
@@ -1891,7 +1936,8 @@ describe("episode actions", () => {
         ok: false,
       });
 
-      const { deleteEpisodeCampaignPriceAction } = await import("./actions");
+      const { deleteEpisodeCampaignPriceAction } =
+        await import("./campaign-price-actions");
 
       const result = await deleteEpisodeCampaignPriceAction(
         null,
@@ -1906,7 +1952,8 @@ describe("episode actions", () => {
     });
 
     it("refuses a campaign id that is not one", async () => {
-      const { deleteEpisodeCampaignPriceAction } = await import("./actions");
+      const { deleteEpisodeCampaignPriceAction } =
+        await import("./campaign-price-actions");
 
       const result = await deleteEpisodeCampaignPriceAction(
         null,
@@ -1970,7 +2017,9 @@ describe("episode eye-catch actions", () => {
         },
         ok: true,
       });
-      const { updateEpisodeEyeCatchAction } = await import("./actions");
+
+      const { updateEpisodeEyeCatchAction } =
+        await import("./eye-catch-actions");
 
       const result = await updateEpisodeEyeCatchAction(
         null,
@@ -2004,7 +2053,9 @@ describe("episode eye-catch actions", () => {
         episode: { eyeCatchImageUpdatedAt: "", eyeCatchImageVariants: [] },
         ok: true,
       });
-      const { updateEpisodeEyeCatchAction } = await import("./actions");
+
+      const { updateEpisodeEyeCatchAction } =
+        await import("./eye-catch-actions");
 
       const result = await updateEpisodeEyeCatchAction(
         null,
@@ -2023,7 +2074,8 @@ describe("episode eye-catch actions", () => {
     });
 
     it("asks for an image or the delete toggle when neither was given", async () => {
-      const { updateEpisodeEyeCatchAction } = await import("./actions");
+      const { updateEpisodeEyeCatchAction } =
+        await import("./eye-catch-actions");
 
       const result = await updateEpisodeEyeCatchAction(
         null,
@@ -2047,7 +2099,9 @@ describe("episode eye-catch actions", () => {
         },
         ok: true,
       });
-      const { updateEpisodeEyeCatchAction } = await import("./actions");
+
+      const { updateEpisodeEyeCatchAction } =
+        await import("./eye-catch-actions");
 
       const result = await updateEpisodeEyeCatchAction(
         null,
@@ -2075,7 +2129,9 @@ describe("episode eye-catch actions", () => {
         },
         ok: true,
       });
-      const { updateEpisodeEyeCatchAction } = await import("./actions");
+
+      const { updateEpisodeEyeCatchAction } =
+        await import("./eye-catch-actions");
 
       const result = await updateEpisodeEyeCatchAction(
         null,
@@ -2094,7 +2150,9 @@ describe("episode eye-catch actions", () => {
         message: "Could not save the cover image. Please try again later.",
         ok: false,
       });
-      const { updateEpisodeEyeCatchAction } = await import("./actions");
+
+      const { updateEpisodeEyeCatchAction } =
+        await import("./eye-catch-actions");
 
       const result = await updateEpisodeEyeCatchAction(
         null,
@@ -2109,7 +2167,9 @@ describe("episode eye-catch actions", () => {
     });
 
     it("refuses an episode id that is not one", async () => {
-      const { updateEpisodeEyeCatchAction } = await import("./actions");
+      const { updateEpisodeEyeCatchAction } =
+        await import("./eye-catch-actions");
+
       const formData = eyeCatchFormData({ eye_catch_image: image() });
       formData.set("episode_id", "SeedEPSDAAA1");
 
@@ -2128,7 +2188,7 @@ describe("episode eye-catch actions", () => {
       });
 
       const { uploadEpisodeEyeCatchAspectImageAction } =
-        await import("./actions");
+        await import("./eye-catch-actions");
 
       const result = await uploadEpisodeEyeCatchAspectImageAction(
         null,
@@ -2165,7 +2225,7 @@ describe("episode eye-catch actions", () => {
       });
 
       const { uploadEpisodeEyeCatchAspectImageAction } =
-        await import("./actions");
+        await import("./eye-catch-actions");
 
       const result = await uploadEpisodeEyeCatchAspectImageAction(
         null,
@@ -2185,7 +2245,7 @@ describe("episode eye-catch actions", () => {
 
     it("asks for an image when none was picked", async () => {
       const { uploadEpisodeEyeCatchAspectImageAction } =
-        await import("./actions");
+        await import("./eye-catch-actions");
 
       const result = await uploadEpisodeEyeCatchAspectImageAction(
         null,
@@ -2204,7 +2264,7 @@ describe("episode eye-catch actions", () => {
       {
         name: "updateEpisodeEyeCatchAction",
         api: mockUploadEpisodeEyeCatchImage,
-        run: async (actions: typeof import("./actions"), file: File) =>
+        run: async (actions: Actions, file: File) =>
           await actions.updateEpisodeEyeCatchAction(
             null,
             eyeCatchFormData({
@@ -2216,7 +2276,7 @@ describe("episode eye-catch actions", () => {
       {
         name: "uploadEpisodeEyeCatchAspectImageAction",
         api: mockUploadEpisodeEyeCatchAspectImage,
-        run: async (actions: typeof import("./actions"), file: File) =>
+        run: async (actions: Actions, file: File) =>
           await actions.uploadEpisodeEyeCatchAspectImageAction(
             null,
             eyeCatchFormData({ aspect_image: file, variant_type: "landscape" })
@@ -2230,7 +2290,7 @@ describe("episode eye-catch actions", () => {
         const file = oversizedImage();
         const arrayBuffer = vi.spyOn(file, "arrayBuffer");
 
-        const result = await run(await import("./actions"), file);
+        const result = await run(await importActions(), file);
 
         expect(result).toMatchObject({
           message: "The image must be 10MB or smaller.",
@@ -2248,7 +2308,7 @@ describe("episode eye-catch actions", () => {
           type: "image/svg+xml",
         });
 
-        const result = await run(await import("./actions"), file);
+        const result = await run(await importActions(), file);
 
         expect(result).toMatchObject({
           message: "Select a JPEG, PNG, or WebP image.",
@@ -2265,7 +2325,7 @@ describe("episode eye-catch actions", () => {
         const file = image();
         const arrayBuffer = vi.spyOn(file, "arrayBuffer");
 
-        await upload.run(await import("./actions"), file);
+        await upload.run(await importActions(), file);
 
         expect(arrayBuffer).toHaveBeenCalledOnce();
         expect(arrayBuffer.mock.invocationCallOrder[0]).toBeGreaterThan(
@@ -2286,7 +2346,7 @@ describe("renewEpisodePreviewUrlsAction", () => {
     mockRenewEpisodeImageUrls.mockResolvedValueOnce({
       IMG001: "/images/episodes/IMG001?t=fresh",
     });
-    const { renewEpisodePreviewUrlsAction } = await import("./actions");
+    const { renewEpisodePreviewUrlsAction } = await import("./image-actions");
 
     await expect(
       renewEpisodePreviewUrlsAction(
@@ -2304,7 +2364,7 @@ describe("renewEpisodePreviewUrlsAction", () => {
   it("reads no URL for an operator the tenant turns away", async () => {
     const loginRedirect = new Error("NEXT_REDIRECT");
     mockVerifyAdminSession.mockRejectedValueOnce(loginRedirect);
-    const { renewEpisodePreviewUrlsAction } = await import("./actions");
+    const { renewEpisodePreviewUrlsAction } = await import("./image-actions");
 
     await expect(
       renewEpisodePreviewUrlsAction(
@@ -2317,7 +2377,7 @@ describe("renewEpisodePreviewUrlsAction", () => {
   });
 
   it("answers no URL for an episode ID that is not one", async () => {
-    const { renewEpisodePreviewUrlsAction } = await import("./actions");
+    const { renewEpisodePreviewUrlsAction } = await import("./image-actions");
 
     await expect(
       renewEpisodePreviewUrlsAction(TENANT_ID, "SeedEPSDAAA1")
@@ -2327,7 +2387,7 @@ describe("renewEpisodePreviewUrlsAction", () => {
 
   it("answers no URL when the pages could not be read", async () => {
     mockRenewEpisodeImageUrls.mockImplementationOnce(() => Promise.resolve());
-    const { renewEpisodePreviewUrlsAction } = await import("./actions");
+    const { renewEpisodePreviewUrlsAction } = await import("./image-actions");
 
     await expect(
       renewEpisodePreviewUrlsAction(
@@ -2359,7 +2419,7 @@ describe("deleteEpisodeAction", () => {
   });
 
   it("refuses a title that is not the episode's without calling the API", async () => {
-    const { deleteEpisodeAction } = await import("./actions");
+    const { deleteEpisodeAction } = await import("./delete-actions");
 
     const result = await deleteEpisodeAction(
       null,
@@ -2381,7 +2441,7 @@ describe("deleteEpisodeAction", () => {
       reference: "purchases",
     });
 
-    const { deleteEpisodeAction } = await import("./actions");
+    const { deleteEpisodeAction } = await import("./delete-actions");
 
     const result = await deleteEpisodeAction(
       null,
@@ -2400,7 +2460,7 @@ describe("deleteEpisodeAction", () => {
   it("deletes the episode and names it to the series' episode list", async () => {
     mockDeleteEpisode.mockResolvedValueOnce({ ok: true });
 
-    const { deleteEpisodeAction } = await import("./actions");
+    const { deleteEpisodeAction } = await import("./delete-actions");
     await deleteEpisodeAction(null, deleteEpisodeFormData("Chapter 1"));
 
     expect(mockDeleteEpisode).toHaveBeenCalledWith(
@@ -2522,7 +2582,7 @@ describe("a write the request may not make", () => {
   ] as const;
 
   const run = async (name: (typeof writes)[number]) => {
-    const actions = await import("./actions");
+    const actions = await importActions();
 
     return name === "reorderEpisodeImagesAction"
       ? await actions.reorderEpisodeImagesAction(everyFieldFormData())
@@ -2557,7 +2617,7 @@ describe("a write the request may not make", () => {
 
   it("updateEpisodeEyeCatchAction clearing the image goes to sign-in for a request without a session", async () => {
     await endSessionOnce(mockGetAccessToken, mockRedirect);
-    const { updateEpisodeEyeCatchAction } = await import("./actions");
+    const { updateEpisodeEyeCatchAction } = await import("./eye-catch-actions");
     const formData = everyFieldFormData();
     formData.set("clear_eye_catch_image", "1");
 
@@ -2623,7 +2683,7 @@ describe("a write whose URL does not name the episode its ID addresses", () => {
   describe.each(reads)("when $read", ({ answer, message }) => {
     it.each(episodeTargetWrites)("%s is refused", async (name) => {
       mockGetEpisode.mockResolvedValue(answer);
-      const actions = await import("./actions");
+      const actions = await importActions();
 
       const result = await actions[name](null, everyFieldFormData());
 
@@ -2658,7 +2718,7 @@ describe("an operator the tenant turns away", () => {
   it.each(episodeTargetWrites)(
     "%s reads and writes nothing for the tenant",
     async (name) => {
-      const actions = await import("./actions");
+      const actions = await importActions();
 
       await expect(actions[name](null, everyFieldFormData())).rejects.toBe(
         loginRedirect

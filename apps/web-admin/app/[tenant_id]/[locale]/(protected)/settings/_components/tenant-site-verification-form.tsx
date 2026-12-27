@@ -8,7 +8,7 @@ import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 import type { TenantSiteVerification } from "#lib/tenant-site-verification";
 
-import { updateTenantSiteVerificationAction } from "../_lib/actions";
+import { updateTenantSiteVerificationAction } from "../_lib/site-verification-actions";
 import { TenantSiteVerificationFields } from "./tenant-site-verification-fields";
 
 interface TenantSiteVerificationFormProps {

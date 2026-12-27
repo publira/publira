@@ -33,7 +33,7 @@ const { save } = vi.hoisted(() => {
   return { save: submission };
 });
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/tax-settings-actions", () => ({
   updateTenantTaxSettingsAction: (
     _state: TenantTaxSettingsActionState,
     formData: FormData

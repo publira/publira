@@ -9,7 +9,7 @@ import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 
-import { updateTenantEpisodeReviewSettingsAction } from "../_lib/actions";
+import { updateTenantEpisodeReviewSettingsAction } from "../_lib/episode-review-settings-actions";
 import * as EpisodeReviewSwitch from "./episode-review-switch";
 
 const FORM_ID = "tenant-episode-review-settings-form";

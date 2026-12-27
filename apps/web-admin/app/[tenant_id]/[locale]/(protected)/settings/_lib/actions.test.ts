@@ -186,10 +186,29 @@ const textFormData = (values: Record<string, string>): FormData => {
   return formData;
 };
 
+const importActions = async () => ({
+  ...(await import("./age-verification-actions")),
+  ...(await import("./comment-settings-actions")),
+  ...(await import("./crawler-settings-actions")),
+  ...(await import("./creator-page-settings-actions")),
+  ...(await import("./email-change-actions")),
+  ...(await import("./email-rejection-actions")),
+  ...(await import("./episode-review-settings-actions")),
+  ...(await import("./legal-pages-actions")),
+  ...(await import("./locales-actions")),
+  ...(await import("./sign-up-settings-actions")),
+  ...(await import("./site-settings-actions")),
+  ...(await import("./site-verification-actions")),
+  ...(await import("./tax-settings-actions")),
+  ...(await import("./timezone-actions")),
+});
+
+type Actions = Awaited<ReturnType<typeof importActions>>;
+
 // Evaluating the Actions' module graph for the first time takes far longer than
 // any test's own work, so it is paid here rather than inside one test's timeout.
 beforeAll(async () => {
-  await import("./actions");
+  await importActions();
 });
 
 describe("updateTenantTimezoneAction", () => {
@@ -207,7 +226,7 @@ describe("updateTenantTimezoneAction", () => {
       timezone: "America/Los_Angeles",
     });
 
-    const { updateTenantTimezoneAction } = await import("./actions");
+    const { updateTenantTimezoneAction } = await import("./timezone-actions");
 
     const result = await updateTenantTimezoneAction(
       null,
@@ -237,7 +256,7 @@ describe("updateTenantTimezoneAction", () => {
       timezone: "Asia/Calcutta",
     });
 
-    const { updateTenantTimezoneAction } = await import("./actions");
+    const { updateTenantTimezoneAction } = await import("./timezone-actions");
 
     const result = await updateTenantTimezoneAction(
       null,
@@ -268,7 +287,7 @@ describe("updateTenantTimezoneAction", () => {
     },
     { label: "an offset notation", timezone: "+09:00" },
   ])("rejects $label without calling the API", async ({ timezone }) => {
-    const { updateTenantTimezoneAction } = await import("./actions");
+    const { updateTenantTimezoneAction } = await import("./timezone-actions");
 
     const result = await updateTenantTimezoneAction(
       null,
@@ -284,7 +303,7 @@ describe("updateTenantTimezoneAction", () => {
   });
 
   it("asks for a choice when the form is submitted with nothing selected", async () => {
-    const { updateTenantTimezoneAction } = await import("./actions");
+    const { updateTenantTimezoneAction } = await import("./timezone-actions");
 
     const result = await updateTenantTimezoneAction(
       null,
@@ -299,7 +318,7 @@ describe("updateTenantTimezoneAction", () => {
   });
 
   it("does not save when the tenant id is missing", async () => {
-    const { updateTenantTimezoneAction } = await import("./actions");
+    const { updateTenantTimezoneAction } = await import("./timezone-actions");
 
     await expect(
       updateTenantTimezoneAction(null, textFormData({ timezone: "UTC" }))
@@ -313,7 +332,7 @@ describe("updateTenantTimezoneAction", () => {
       ok: false,
     });
 
-    const { updateTenantTimezoneAction } = await import("./actions");
+    const { updateTenantTimezoneAction } = await import("./timezone-actions");
 
     const result = await updateTenantTimezoneAction(
       null,
@@ -365,7 +384,7 @@ describe("updateTenantLocalesAction", () => {
       supportedLocales: ["ja", "en"],
     });
 
-    const { updateTenantLocalesAction } = await import("./actions");
+    const { updateTenantLocalesAction } = await import("./locales-actions");
 
     const result = await updateTenantLocalesAction(
       null,
@@ -407,7 +426,7 @@ describe("updateTenantLocalesAction", () => {
   ])(
     "rejects $label as the default without calling the API",
     async ({ locale }) => {
-      const { updateTenantLocalesAction } = await import("./actions");
+      const { updateTenantLocalesAction } = await import("./locales-actions");
 
       const result = await updateTenantLocalesAction(
         null,
@@ -433,7 +452,7 @@ describe("updateTenantLocalesAction", () => {
   );
 
   it("rejects an offered language this build does not serve", async () => {
-    const { updateTenantLocalesAction } = await import("./actions");
+    const { updateTenantLocalesAction } = await import("./locales-actions");
 
     const result = await updateTenantLocalesAction(
       null,
@@ -461,7 +480,7 @@ describe("updateTenantLocalesAction", () => {
     { label: "a set that leaves the default out", supportedLocales: ["ja"] },
     { label: "an empty set", supportedLocales: [] },
   ])("refuses $label", async ({ supportedLocales }) => {
-    const { updateTenantLocalesAction } = await import("./actions");
+    const { updateTenantLocalesAction } = await import("./locales-actions");
 
     const result = await updateTenantLocalesAction(
       null,
@@ -486,7 +505,7 @@ describe("updateTenantLocalesAction", () => {
   });
 
   it("does not save when the tenant id is missing", async () => {
-    const { updateTenantLocalesAction } = await import("./actions");
+    const { updateTenantLocalesAction } = await import("./locales-actions");
 
     await expect(
       updateTenantLocalesAction(
@@ -504,7 +523,7 @@ describe("updateTenantLocalesAction", () => {
       ok: false,
     });
 
-    const { updateTenantLocalesAction } = await import("./actions");
+    const { updateTenantLocalesAction } = await import("./locales-actions");
 
     const result = await updateTenantLocalesAction(
       null,
@@ -551,7 +570,8 @@ describe("updateSiteSettingsAction", () => {
       },
     });
 
-    const { updateSiteSettingsAction } = await import("./actions");
+    const { updateSiteSettingsAction } =
+      await import("./site-settings-actions");
 
     const result = await updateSiteSettingsAction(
       null,
@@ -582,7 +602,8 @@ describe("updateSiteSettingsAction", () => {
       },
     });
 
-    const { updateSiteSettingsAction } = await import("./actions");
+    const { updateSiteSettingsAction } =
+      await import("./site-settings-actions");
 
     await updateSiteSettingsAction(
       null,
@@ -613,7 +634,8 @@ describe("updateSiteSettingsAction", () => {
       settings: { copyrightText: "", siteDescription: "", siteTagline: "" },
     });
 
-    const { updateSiteSettingsAction } = await import("./actions");
+    const { updateSiteSettingsAction } =
+      await import("./site-settings-actions");
 
     await updateSiteSettingsAction(
       null,
@@ -627,7 +649,8 @@ describe("updateSiteSettingsAction", () => {
   });
 
   it("refuses a language this build does not serve without calling the API", async () => {
-    const { updateSiteSettingsAction } = await import("./actions");
+    const { updateSiteSettingsAction } =
+      await import("./site-settings-actions");
 
     const result = await updateSiteSettingsAction(
       null,
@@ -652,7 +675,8 @@ describe("updateSiteSettingsAction", () => {
       ok: false,
     });
 
-    const { updateSiteSettingsAction } = await import("./actions");
+    const { updateSiteSettingsAction } =
+      await import("./site-settings-actions");
 
     await updateSiteSettingsAction(
       null,
@@ -666,7 +690,9 @@ describe("updateSiteSettingsAction", () => {
     const formData = siteSettingsFormData();
     formData.set("site_tagline", new File(["A tagline"], "tagline.txt"));
 
-    const { updateSiteSettingsAction } = await import("./actions");
+    const { updateSiteSettingsAction } =
+      await import("./site-settings-actions");
+
     const result = await updateSiteSettingsAction(null, formData);
 
     expect(result).toEqual({
@@ -695,7 +721,8 @@ describe("updateTenantLegalPagesAction", () => {
       pages: {},
     });
 
-    const { updateTenantLegalPagesAction } = await import("./actions");
+    const { updateTenantLegalPagesAction } =
+      await import("./legal-pages-actions");
 
     const result = await updateTenantLegalPagesAction(
       null,
@@ -720,7 +747,8 @@ describe("updateTenantLegalPagesAction", () => {
   });
 
   it("refuses a form that leaves a nomination out rather than clearing it", async () => {
-    const { updateTenantLegalPagesAction } = await import("./actions");
+    const { updateTenantLegalPagesAction } =
+      await import("./legal-pages-actions");
 
     const result = await updateTenantLegalPagesAction(
       null,
@@ -736,7 +764,8 @@ describe("updateTenantLegalPagesAction", () => {
   });
 
   it("refuses a value that is not a page id without calling the API", async () => {
-    const { updateTenantLegalPagesAction } = await import("./actions");
+    const { updateTenantLegalPagesAction } =
+      await import("./legal-pages-actions");
 
     const result = await updateTenantLegalPagesAction(
       null,
@@ -763,7 +792,8 @@ describe("updateTenantLegalPagesAction", () => {
       ok: false,
     });
 
-    const { updateTenantLegalPagesAction } = await import("./actions");
+    const { updateTenantLegalPagesAction } =
+      await import("./legal-pages-actions");
 
     const result = await updateTenantLegalPagesAction(
       null,
@@ -824,7 +854,8 @@ describe("updateTenantEmailRejectionAction", () => {
 
     mockUpdateTenantEmailRejectionSettings.mockResolvedValueOnce(saved);
 
-    const { updateTenantEmailRejectionAction } = await import("./actions");
+    const { updateTenantEmailRejectionAction } =
+      await import("./email-rejection-actions");
 
     const result = await updateTenantEmailRejectionAction(
       null,
@@ -859,7 +890,8 @@ describe("updateTenantEmailRejectionAction", () => {
       settings: { entries: [], rejectDisposableDomains: false },
     });
 
-    const { updateTenantEmailRejectionAction } = await import("./actions");
+    const { updateTenantEmailRejectionAction } =
+      await import("./email-rejection-actions");
 
     await updateTenantEmailRejectionAction(null, emailRejectionFormData([""]));
 
@@ -875,7 +907,8 @@ describe("updateTenantEmailRejectionAction", () => {
   });
 
   it("names the entry it refuses without calling the API", async () => {
-    const { updateTenantEmailRejectionAction } = await import("./actions");
+    const { updateTenantEmailRejectionAction } =
+      await import("./email-rejection-actions");
 
     const result = await updateTenantEmailRejectionAction(
       null,
@@ -898,7 +931,8 @@ describe("updateTenantEmailRejectionAction", () => {
   ])(
     "refuses a tenant id that is %s without calling the API",
     async (_, tenantId) => {
-      const { updateTenantEmailRejectionAction } = await import("./actions");
+      const { updateTenantEmailRejectionAction } =
+        await import("./email-rejection-actions");
 
       await expect(
         updateTenantEmailRejectionAction(
@@ -920,7 +954,8 @@ describe("updateTenantEmailRejectionAction", () => {
       ok: false,
     });
 
-    const { updateTenantEmailRejectionAction } = await import("./actions");
+    const { updateTenantEmailRejectionAction } =
+      await import("./email-rejection-actions");
 
     const result = await updateTenantEmailRejectionAction(
       null,
@@ -944,7 +979,9 @@ describe("updateTenantEmailRejectionAction", () => {
       ok: false,
     });
 
-    const { updateTenantEmailRejectionAction } = await import("./actions");
+    const { updateTenantEmailRejectionAction } =
+      await import("./email-rejection-actions");
+
     await expect(
       updateTenantEmailRejectionAction(
         null,
@@ -999,7 +1036,8 @@ describe("updateTenantCrawlerSettingsAction", () => {
       settings,
     });
 
-    const { updateTenantCrawlerSettingsAction } = await import("./actions");
+    const { updateTenantCrawlerSettingsAction } =
+      await import("./crawler-settings-actions");
 
     const result = await updateTenantCrawlerSettingsAction(
       null,
@@ -1030,7 +1068,8 @@ describe("updateTenantCrawlerSettingsAction", () => {
       settings: { excludedPaths: [], excludedUserAgents: [] },
     });
 
-    const { updateTenantCrawlerSettingsAction } = await import("./actions");
+    const { updateTenantCrawlerSettingsAction } =
+      await import("./crawler-settings-actions");
 
     await updateTenantCrawlerSettingsAction(null, crawlerFormData([], [""]));
 
@@ -1057,7 +1096,8 @@ describe("updateTenantCrawlerSettingsAction", () => {
   ])(
     "names the path %s it refuses without calling the API",
     async (path, message) => {
-      const { updateTenantCrawlerSettingsAction } = await import("./actions");
+      const { updateTenantCrawlerSettingsAction } =
+        await import("./crawler-settings-actions");
 
       const result = await updateTenantCrawlerSettingsAction(
         null,
@@ -1077,7 +1117,8 @@ describe("updateTenantCrawlerSettingsAction", () => {
   it("refuses more paths than the server keeps without calling the API", async () => {
     const paths = Array.from({ length: 101 }, (_, index) => `/p${index}`);
 
-    const { updateTenantCrawlerSettingsAction } = await import("./actions");
+    const { updateTenantCrawlerSettingsAction } =
+      await import("./crawler-settings-actions");
 
     const result = await updateTenantCrawlerSettingsAction(
       null,
@@ -1098,7 +1139,8 @@ describe("updateTenantCrawlerSettingsAction", () => {
   ])(
     "refuses a tenant id that is %s without calling the API",
     async (_, tenantId) => {
-      const { updateTenantCrawlerSettingsAction } = await import("./actions");
+      const { updateTenantCrawlerSettingsAction } =
+        await import("./crawler-settings-actions");
 
       await expect(
         updateTenantCrawlerSettingsAction(
@@ -1120,7 +1162,8 @@ describe("updateTenantCrawlerSettingsAction", () => {
       ok: false,
     });
 
-    const { updateTenantCrawlerSettingsAction } = await import("./actions");
+    const { updateTenantCrawlerSettingsAction } =
+      await import("./crawler-settings-actions");
 
     const result = await updateTenantCrawlerSettingsAction(
       null,
@@ -1144,7 +1187,9 @@ describe("updateTenantCrawlerSettingsAction", () => {
       ok: false,
     });
 
-    const { updateTenantCrawlerSettingsAction } = await import("./actions");
+    const { updateTenantCrawlerSettingsAction } =
+      await import("./crawler-settings-actions");
+
     await expect(
       updateTenantCrawlerSettingsAction(
         null,
@@ -1177,7 +1222,8 @@ describe("updateTenantSignUpSettingsAction", () => {
       settings,
     });
 
-    const { updateTenantSignUpSettingsAction } = await import("./actions");
+    const { updateTenantSignUpSettingsAction } =
+      await import("./sign-up-settings-actions");
 
     const result = await updateTenantSignUpSettingsAction(
       null,
@@ -1212,7 +1258,8 @@ describe("updateTenantSignUpSettingsAction", () => {
       settings,
     });
 
-    const { updateTenantSignUpSettingsAction } = await import("./actions");
+    const { updateTenantSignUpSettingsAction } =
+      await import("./sign-up-settings-actions");
 
     const result = await updateTenantSignUpSettingsAction(
       null,
@@ -1241,7 +1288,8 @@ describe("updateTenantSignUpSettingsAction", () => {
       settings: { closedMessage: "🌸".repeat(1000), signUpOpen: false },
     });
 
-    const { updateTenantSignUpSettingsAction } = await import("./actions");
+    const { updateTenantSignUpSettingsAction } =
+      await import("./sign-up-settings-actions");
 
     const result = await updateTenantSignUpSettingsAction(
       null,
@@ -1255,7 +1303,8 @@ describe("updateTenantSignUpSettingsAction", () => {
   });
 
   it("refuses a message over the bound beside the field without saving", async () => {
-    const { updateTenantSignUpSettingsAction } = await import("./actions");
+    const { updateTenantSignUpSettingsAction } =
+      await import("./sign-up-settings-actions");
 
     const result = await updateTenantSignUpSettingsAction(
       null,
@@ -1280,7 +1329,8 @@ describe("updateTenantSignUpSettingsAction", () => {
       ok: false,
     });
 
-    const { updateTenantSignUpSettingsAction } = await import("./actions");
+    const { updateTenantSignUpSettingsAction } =
+      await import("./sign-up-settings-actions");
 
     const result = await updateTenantSignUpSettingsAction(
       null,
@@ -1325,7 +1375,8 @@ describe("updateTenantSiteVerificationAction", () => {
       siteVerification,
     });
 
-    const { updateTenantSiteVerificationAction } = await import("./actions");
+    const { updateTenantSiteVerificationAction } =
+      await import("./site-verification-actions");
 
     const result = await updateTenantSiteVerificationAction(
       null,
@@ -1358,7 +1409,8 @@ describe("updateTenantSiteVerificationAction", () => {
       siteVerification: { bing: "", google: "" },
     });
 
-    const { updateTenantSiteVerificationAction } = await import("./actions");
+    const { updateTenantSiteVerificationAction } =
+      await import("./site-verification-actions");
 
     await updateTenantSiteVerificationAction(
       null,
@@ -1393,7 +1445,8 @@ describe("updateTenantSiteVerificationAction", () => {
   ])(
     "names the field holding %s without calling the API",
     async (_, google, bing, fieldErrors) => {
-      const { updateTenantSiteVerificationAction } = await import("./actions");
+      const { updateTenantSiteVerificationAction } =
+        await import("./site-verification-actions");
 
       const result = await updateTenantSiteVerificationAction(
         null,
@@ -1416,7 +1469,8 @@ describe("updateTenantSiteVerificationAction", () => {
   ])(
     "refuses a tenant id that is %s without calling the API",
     async (_, tenantId) => {
-      const { updateTenantSiteVerificationAction } = await import("./actions");
+      const { updateTenantSiteVerificationAction } =
+        await import("./site-verification-actions");
 
       await expect(
         updateTenantSiteVerificationAction(
@@ -1438,7 +1492,8 @@ describe("updateTenantSiteVerificationAction", () => {
       ok: false,
     });
 
-    const { updateTenantSiteVerificationAction } = await import("./actions");
+    const { updateTenantSiteVerificationAction } =
+      await import("./site-verification-actions");
 
     const result = await updateTenantSiteVerificationAction(
       null,
@@ -1489,7 +1544,8 @@ describe("updateTenantCreatorPageSettingsAction", () => {
       ok: true,
     });
 
-    const { updateTenantCreatorPageSettingsAction } = await import("./actions");
+    const { updateTenantCreatorPageSettingsAction } =
+      await import("./creator-page-settings-actions");
 
     const result = await updateTenantCreatorPageSettingsAction(
       null,
@@ -1521,7 +1577,7 @@ describe("updateTenantCreatorPageSettingsAction", () => {
     "refuses a tenant id that is %s without calling the API",
     async (_, tenantId) => {
       const { updateTenantCreatorPageSettingsAction } =
-        await import("./actions");
+        await import("./creator-page-settings-actions");
 
       await expect(
         updateTenantCreatorPageSettingsAction(
@@ -1569,7 +1625,7 @@ describe("updateTenantEpisodeReviewSettingsAction", () => {
       });
 
       const { updateTenantEpisodeReviewSettingsAction } =
-        await import("./actions");
+        await import("./episode-review-settings-actions");
 
       const result = await updateTenantEpisodeReviewSettingsAction(
         null,
@@ -1602,7 +1658,7 @@ describe("updateTenantEpisodeReviewSettingsAction", () => {
     });
 
     const { updateTenantEpisodeReviewSettingsAction } =
-      await import("./actions");
+      await import("./episode-review-settings-actions");
 
     const result = await updateTenantEpisodeReviewSettingsAction(
       null,
@@ -1618,7 +1674,7 @@ describe("updateTenantEpisodeReviewSettingsAction", () => {
 
   it("refuses a tenant id that is not one without calling the API", async () => {
     const { updateTenantEpisodeReviewSettingsAction } =
-      await import("./actions");
+      await import("./episode-review-settings-actions");
 
     await expect(
       updateTenantEpisodeReviewSettingsAction(
@@ -1662,7 +1718,8 @@ describe("updateTenantTaxSettingsAction", () => {
   it("reads the rates into basis points, trims the name and the number, then revalidates the tag", async () => {
     mockUpdateTenantTaxSettings.mockResolvedValueOnce({ ok: true });
 
-    const { updateTenantTaxSettingsAction } = await import("./actions");
+    const { updateTenantTaxSettingsAction } =
+      await import("./tax-settings-actions");
 
     const result = await updateTenantTaxSettingsAction(
       null,
@@ -1696,7 +1753,8 @@ describe("updateTenantTaxSettingsAction", () => {
   it("sends empty fields as no rate and no invoice details", async () => {
     mockUpdateTenantTaxSettings.mockResolvedValueOnce({ ok: true });
 
-    const { updateTenantTaxSettingsAction } = await import("./actions");
+    const { updateTenantTaxSettingsAction } =
+      await import("./tax-settings-actions");
 
     await updateTenantTaxSettingsAction(null, taxFormData({}));
 
@@ -1745,7 +1803,8 @@ describe("updateTenantTaxSettingsAction", () => {
   ])(
     "refuses %s on its field without calling the API",
     async (_, values, fieldErrors) => {
-      const { updateTenantTaxSettingsAction } = await import("./actions");
+      const { updateTenantTaxSettingsAction } =
+        await import("./tax-settings-actions");
 
       const result = await updateTenantTaxSettingsAction(
         null,
@@ -1765,7 +1824,8 @@ describe("updateTenantTaxSettingsAction", () => {
       ok: false,
     });
 
-    const { updateTenantTaxSettingsAction } = await import("./actions");
+    const { updateTenantTaxSettingsAction } =
+      await import("./tax-settings-actions");
 
     await expect(
       updateTenantTaxSettingsAction(
@@ -1800,7 +1860,7 @@ describe("requestEmailChangeAction", () => {
   it("asks for the change with the addresses trimmed and the password as typed", async () => {
     mockRequestAdminEmailChange.mockResolvedValueOnce({ ok: true });
 
-    const { requestEmailChangeAction } = await import("./actions");
+    const { requestEmailChangeAction } = await import("./email-change-actions");
 
     const result = await requestEmailChangeAction(
       null,
@@ -1826,7 +1886,7 @@ describe("requestEmailChangeAction", () => {
     ["current_password", "Enter your password."],
     ["new_email", "Enter your email address."],
   ])("refuses a form with %s left blank", async (name, message) => {
-    const { requestEmailChangeAction } = await import("./actions");
+    const { requestEmailChangeAction } = await import("./email-change-actions");
 
     const result = await requestEmailChangeAction(
       null,
@@ -1894,7 +1954,7 @@ describe.each([
   ] as const)(
     "is refused by %s before anything is sent",
     async (name, write, formData) => {
-      const actions = await import("./actions");
+      const actions = await importActions();
 
       formData.set("tenant_id", tenantId);
 
@@ -1939,7 +1999,7 @@ describe("a write the request may not make", () => {
   const writes = [
     [
       "updateSiteSettingsAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateSiteSettingsAction(
           null,
           textFormData({
@@ -1952,7 +2012,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantTimezoneAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantTimezoneAction(
           null,
           textFormData({
@@ -1963,7 +2023,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantLocalesAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantLocalesAction(
           null,
           localesFormData({
@@ -1975,7 +2035,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantCommentSettingsAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantCommentSettingsAction(
           null,
           textFormData({
@@ -1987,7 +2047,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantEpisodeReviewSettingsAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantEpisodeReviewSettingsAction(
           null,
           episodeReviewFormData("on")
@@ -1995,7 +2055,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantCreatorPageSettingsAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantCreatorPageSettingsAction(
           null,
           creatorPageFormData({ sales: "on" })
@@ -2003,7 +2063,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantAgeVerificationAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantAgeVerificationAction(
           null,
           textFormData({ age_verification: "r18", tenant_id: TENANT_ID })
@@ -2011,7 +2071,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantLegalPagesAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantLegalPagesAction(
           null,
           textFormData({
@@ -2023,7 +2083,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantEmailRejectionAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantEmailRejectionAction(
           null,
           emailRejectionFormData(["refused.example"], "on")
@@ -2031,7 +2091,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantCrawlerSettingsAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantCrawlerSettingsAction(
           null,
           crawlerFormData(["GPTBot"], ["/drafts"])
@@ -2039,7 +2099,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantSiteVerificationAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantSiteVerificationAction(
           null,
           siteVerificationFormData("abc-DEF_123", "0123ABCD")
@@ -2047,7 +2107,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantSignUpSettingsAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantSignUpSettingsAction(
           null,
           textFormData({
@@ -2058,7 +2118,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "updateTenantTaxSettingsAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.updateTenantTaxSettingsAction(
           null,
           taxFormData({ tax_rate: "10", withholding_rate: "10.21" })
@@ -2066,7 +2126,7 @@ describe("a write the request may not make", () => {
     ],
     [
       "requestEmailChangeAction",
-      async (actions: typeof import("./actions")) =>
+      async (actions: Actions) =>
         await actions.requestEmailChangeAction(
           null,
           textFormData({
@@ -2086,7 +2146,7 @@ describe("a write the request may not make", () => {
         new Error("cross-origin request")
       );
 
-      await expect(run(await import("./actions"))).rejects.toThrow(
+      await expect(run(await importActions())).rejects.toThrow(
         "cross-origin request"
       );
 
@@ -2099,7 +2159,7 @@ describe("a write the request may not make", () => {
     async (_name, run) => {
       await endSessionOnce(mockGetAccessToken);
 
-      await expectSignInRedirect(run(await import("./actions")));
+      await expectSignInRedirect(run(await importActions()));
 
       expectNothingSent();
     }
