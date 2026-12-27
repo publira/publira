@@ -10,16 +10,16 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { eyeCatchAspectImageInvalidMessage } from "#components/eye-catch/aspects";
 import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
+import { uploadAspectImage } from "#components/eye-catch/upload-aspect-image";
 import { accessTicketsCacheTag } from "#lib/access-ticket";
 import { getActionContext } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { deleteConfirmedRecord } from "#lib/confirmed-deletion";
-import { CROP_RECT_FIELD } from "#lib/crop-rect";
 import { assertSameOrigin } from "#lib/csrf";
 import { tenantDashboardCacheTag } from "#lib/dashboard";
 import { episodeFreeWindowsCacheTag } from "#lib/episode-free-window";
+import { unconfirmedImageMessage } from "#lib/eye-catch-image";
 import {
   boundedIntFormSchema,
   checkboxOnFormSchema,
@@ -27,7 +27,6 @@ import {
   flagOneFormSchema,
   isFormText,
   nonNegativeIntFormSchema,
-  optionalCropRectFormSchema,
   optionalTrimmedString,
   recordIdListFormSchema,
   requiredPublicId,
@@ -36,7 +35,7 @@ import {
   spreadStartPageFormSchema,
   trimmedStringListFormSchema,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema } from "#lib/image-upload";
+import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { MAX_INT32 } from "#lib/int32";
 import { getMessagesFor } from "#lib/messages";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
@@ -262,20 +261,6 @@ const toFailure = (message: string): SeriesMutationFailure => ({
   ok: false,
 });
 
-const toEyeCatchImage = async (file: File | undefined) => {
-  if (!file) {
-    return {
-      eyeCatchImageContentType: undefined,
-      eyeCatchImageData: undefined,
-    };
-  }
-
-  return {
-    eyeCatchImageContentType: file.type,
-    eyeCatchImageData: new Uint8Array(await file.arrayBuffer()),
-  };
-};
-
 const resolvePublishedAt = async (
   publishedAtRaw: string,
   tenantId: string,
@@ -328,15 +313,19 @@ export const createSeriesAction = async (
     return schedule;
   }
 
-  const result = await withAdminSessionReauth(async () =>
-    createSeries(
+  const result = await withAdminSessionReauth(async () => {
+    const { eyeCatchImage } = parsed.data;
+    const image = eyeCatchImage && (await readImageUpload(eyeCatchImage));
+
+    return createSeries(
       {
-        ...(await toEyeCatchImage(parsed.data.eyeCatchImage)),
         ageRating: parsed.data.ageRating,
         availability: parsed.data.availability,
         bundleDiscountPercent: parsed.data.bundleDiscountPercent,
         commentMode: parsed.data.commentMode,
         creatorCredits: parsed.data.creatorCredits,
+        eyeCatchImageContentType: image?.contentType,
+        eyeCatchImageData: image?.data,
         genreIds: parsed.data.genreIds,
         isPublished: schedule.publishedAt.length > 0,
         labelId: parsed.data.labelId,
@@ -350,12 +339,12 @@ export const createSeriesAction = async (
         status: parsed.data.status,
         synopsis: parsed.data.synopsis,
         tagNames: parsed.data.tagNames,
-        tenantId,
         title: parsed.data.title,
+        tenantId,
       },
       locale
-    )
-  );
+    );
+  });
 
   if (!result.ok) {
     return toFailure(result.message);
@@ -398,16 +387,20 @@ export const updateSeriesAction = async (
     return schedule;
   }
 
-  const result = await withAdminSessionReauth(async () =>
-    updateSeries(
+  const result = await withAdminSessionReauth(async () => {
+    const { eyeCatchImage } = parsed.data;
+    const image = eyeCatchImage && (await readImageUpload(eyeCatchImage));
+
+    return updateSeries(
       {
-        ...(await toEyeCatchImage(parsed.data.eyeCatchImage)),
         ageRating: parsed.data.ageRating,
         availability: parsed.data.availability,
         bundleDiscountPercent: parsed.data.bundleDiscountPercent,
         commentMode: parsed.data.commentMode,
         creatorCredits: parsed.data.creatorCredits,
         expectedRevision: parsed.data.expectedRevision,
+        eyeCatchImageContentType: image?.contentType,
+        eyeCatchImageData: image?.data,
         genreIds: parsed.data.genreIds,
         id: parsed.data.id,
         isPublished: schedule.publishedAt.length > 0,
@@ -422,13 +415,13 @@ export const updateSeriesAction = async (
         status: parsed.data.status,
         synopsis: parsed.data.synopsis,
         tagNames: parsed.data.tagNames,
-        tenantId,
         title: parsed.data.title,
         translationLocale: parsed.data.translationLocale,
+        tenantId,
       },
       locale
-    )
-  );
+    );
+  });
 
   if (!result.ok) {
     if (result.changed) {
@@ -509,12 +502,7 @@ export const updateSeriesEyeCatchAction = async (
   const result = await withAdminSessionReauth(async () =>
     saveSeriesEyeCatchImage(
       {
-        image: upload
-          ? {
-              contentType: upload.type,
-              data: new Uint8Array(await upload.arrayBuffer()),
-            }
-          : null,
+        image: upload ? await readImageUpload(upload) : null,
         id,
         publicId,
         tenantId,
@@ -527,21 +515,24 @@ export const updateSeriesEyeCatchAction = async (
     return toFailure(result.message);
   }
 
-  // The series is saved whatever the checks below say about its image, so its
-  // reads drop what they hold before either of them can return.
+  // The series is saved whatever the check below says about its image, so its
+  // reads drop what they hold before the check can return.
   updateTag(seriesCacheTag(tenantId, result.series.publicId));
   updateTag(seriesListCacheTag(tenantId));
 
-  if (upload && (result.series.eyeCatchImageVariants?.length ?? 0) === 0) {
-    return toFailure(t("admin.series.eye_catch_variants_missing"));
-  }
-
-  if (
+  const unconfirmed =
     upload &&
-    currentEyeCatchImageUpdatedAt.length > 0 &&
-    result.series.eyeCatchImageUpdatedAt === currentEyeCatchImageUpdatedAt
-  ) {
-    return toFailure(t("admin.series.eye_catch_upload_not_reflected"));
+    unconfirmedImageMessage(
+      t,
+      {
+        updatedAt: result.series.eyeCatchImageUpdatedAt,
+        variants: result.series.eyeCatchImageVariants,
+      },
+      currentEyeCatchImageUpdatedAt
+    );
+
+  if (unconfirmed) {
+    return toFailure(unconfirmed);
   }
 
   return {
@@ -713,88 +704,26 @@ export const deleteSeriesAction = async (
   redirect("/series?deleted=1");
 };
 
-const eyeCatchAspectSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-
-  return z.object({
-    crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
-    id: requiredRecordId(t("admin.series.validation.id_missing")),
-    variantType: requiredTrimmedString(
-      t("admin.eye_catch.aspect.variant_type_missing")
-    ),
-  });
-};
-
-const eyeCatchAspectFormFields = {
-  crop: { kind: "value", name: CROP_RECT_FIELD },
-  id: { kind: "value", name: "series_id" },
-  variantType: { kind: "value", name: "variant_type" },
-} as const;
-
-const toAspectFailure = (message: string): EyeCatchAspectActionState => ({
-  message,
-  ok: false,
-});
-
 export const uploadSeriesEyeCatchAspectImageAction = async (
   _prevState: EyeCatchAspectActionState,
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
-  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, schema, imageFile] = await Promise.all([
-    getMessagesFor(locale),
-    eyeCatchAspectSchema(locale),
-    imageUploadFileSchema(locale),
-  ]);
+  return uploadAspectImage(formData, {
+    idField: "series_id",
+    idMissingMessage: (t) => t("admin.series.validation.id_missing"),
+    upload: async (input, locale) => {
+      const result = await uploadSeriesEyeCatchAspectImage(input, locale);
 
-  const parsed = schema.extend({ aspectImage: imageFile.optional() }).safeParse(
-    toFormDataInput(formData, {
-      ...eyeCatchAspectFormFields,
-      aspectImage: { kind: "file", name: "aspect_image" },
-    })
-  );
+      if (result.ok) {
+        updateTag(seriesCacheTag(input.tenantId, result.series.publicId));
+        updateTag(seriesListCacheTag(input.tenantId));
+      }
 
-  if (!parsed.success) {
-    return toAspectFailure(toFormErrorMessage(parsed.error, { locale }));
-  }
-
-  const { aspectImage, crop, id, variantType } = parsed.data;
-
-  if (!aspectImage) {
-    return toAspectFailure(t("admin.eye_catch.aspect.image_required"));
-  }
-
-  const result = await withAdminSessionReauth(async () =>
-    uploadSeriesEyeCatchAspectImage(
-      {
-        imageContentType: aspectImage.type,
-        imageData: new Uint8Array(await aspectImage.arrayBuffer()),
-        crop,
-        id,
-        tenantId,
-        variantType,
-      },
-      locale
-    )
-  );
-
-  if (!result.ok) {
-    return toAspectFailure(
-      "imageRejected" in result
-        ? eyeCatchAspectImageInvalidMessage(t, variantType)
-        : result.message
-    );
-  }
-
-  updateTag(seriesCacheTag(tenantId, result.series.publicId));
-  updateTag(seriesListCacheTag(tenantId));
-
-  return {
-    message: t("admin.eye_catch.aspect.uploaded"),
-    ok: true,
-  };
+      return result;
+    },
+  });
 };
 
 const waitFreeSettingsSchema = async (locale: Locale) => {

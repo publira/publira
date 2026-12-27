@@ -10,15 +10,12 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import type { ReorderResult } from "#lib/reorder-form";
 
-import type {
-  CreatorRoleListItem,
-  CreatorRoleReorderResult,
-} from "../creator-role-types";
+import type { CreatorRoleListItem } from "../creator-role-types";
 import { CreatorRoleList } from "./creator-role-list";
 
-const reorder =
-  vi.fn<(formData: FormData) => Promise<CreatorRoleReorderResult>>();
+const reorder = vi.fn<(formData: FormData) => Promise<ReorderResult>>();
 
 /**
  * The shape of a drop, as much of it as `move` reads: which row was picked up
@@ -218,14 +215,10 @@ describe("CreatorRoleList", () => {
     await waitFor(() => {
       expect(reorder).toHaveBeenCalledTimes(1);
     });
-    expect(submittedOrder("creator_role_ids")).toEqual([
-      "ROLE002",
-      "ROLE001",
-      "ROLE003",
-    ]);
+    expect(submittedOrder("ids")).toEqual(["ROLE002", "ROLE001", "ROLE003"]);
     // The order the rows were rendered from. The API refuses the write when
     // this no longer matches what the tenant's roles are in.
-    expect(submittedOrder("expected_creator_role_ids")).toEqual([
+    expect(submittedOrder("expected_ids")).toEqual([
       "ROLE001",
       "ROLE002",
       "ROLE003",
@@ -250,7 +243,7 @@ describe("CreatorRoleList", () => {
 
   it("moves the row as soon as the drop lands", async () => {
     // Never resolved: the assertion is about the window the write is open in.
-    const pending = Promise.withResolvers<CreatorRoleReorderResult>();
+    const pending = Promise.withResolvers<ReorderResult>();
     reorder.mockReturnValue(pending.promise);
 
     await renderList(

@@ -15,9 +15,3 @@ export interface GenreListItem {
   eyeCatchImageUpdatedAt: string;
   eyeCatchImageVariants: EyeCatchVariantItem[];
 }
-
-/** Result of a reorder, which the list submits rather than a form. */
-export interface GenreReorderResult {
-  ok: boolean;
-  message?: string;
-}

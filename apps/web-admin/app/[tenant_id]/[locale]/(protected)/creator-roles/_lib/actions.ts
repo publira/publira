@@ -21,8 +21,7 @@ import { assertSameOrigin } from "#lib/csrf";
 import { requiredRecordId, requiredTrimmedString } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import { parseReorderForm } from "#lib/reorder-form";
-
-import type { CreatorRoleReorderResult } from "../creator-role-types";
+import type { ReorderResult } from "#lib/reorder-form";
 
 const nameSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -178,19 +177,18 @@ export const deleteCreatorRoleAction = async (
 
 export const reorderCreatorRolesAction = async (
   formData: FormData
-): Promise<CreatorRoleReorderResult> => {
+): Promise<ReorderResult> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
-  const parsed = parseReorderForm(formData, {
-    expectedIdsField: "expected_creator_role_ids",
-    failedMessage: t("admin.creator_roles.reorder_failed"),
-    idsField: "creator_role_ids",
-  });
+  const parsed = parseReorderForm(
+    formData,
+    t("admin.creator_roles.reorder_failed")
+  );
 
   if (!parsed.ok) {
-    return { message: parsed.message, ok: false };
+    return parsed;
   }
 
   const result = await withAdminSessionReauth(() =>

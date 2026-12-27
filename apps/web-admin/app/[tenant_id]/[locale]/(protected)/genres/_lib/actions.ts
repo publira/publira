@@ -8,17 +8,16 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { eyeCatchAspectImageInvalidMessage } from "#components/eye-catch/aspects";
 import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
+import { uploadAspectImage } from "#components/eye-catch/upload-aspect-image";
 import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { CATALOG_NAME_MAX_LENGTH } from "#lib/catalog-name";
-import { CROP_RECT_FIELD } from "#lib/crop-rect";
 import { assertSameOrigin } from "#lib/csrf";
+import { unconfirmedImageMessage } from "#lib/eye-catch-image";
 import {
   flagOneFormSchema,
   isFormText,
-  optionalCropRectFormSchema,
   optionalTrimmedString,
   requiredRecordId,
   requiredTrimmedString,
@@ -32,11 +31,11 @@ import {
   updateGenre,
   uploadGenreEyeCatchAspectImage,
 } from "#lib/genre";
-import { imageUploadFileSchema } from "#lib/image-upload";
+import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import { parseReorderForm } from "#lib/reorder-form";
+import type { ReorderResult } from "#lib/reorder-form";
 
-import type { GenreReorderResult } from "../genre-types";
 import {
   DEFAULT_LOCALE_FIELD,
   nameField,
@@ -162,22 +161,6 @@ const genreEyeCatchSchema = async (locale: Locale) => {
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
     eyeCatchImage: imageFile.optional(),
     id: await idSchema(locale),
-  });
-};
-
-const genreEyeCatchAspectSchema = async (locale: Locale) => {
-  const [t, imageFile] = await Promise.all([
-    getMessagesFor(locale),
-    imageUploadFileSchema(locale),
-  ]);
-
-  return z.object({
-    aspectImage: imageFile.optional(),
-    crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
-    id: await idSchema(locale),
-    variantType: requiredTrimmedString(
-      t("admin.eye_catch.aspect.variant_type_missing")
-    ),
   });
 };
 
@@ -349,19 +332,15 @@ export const deleteGenreAction = async (
 
 export const reorderGenresAction = async (
   formData: FormData
-): Promise<GenreReorderResult> => {
+): Promise<ReorderResult> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
-  const parsed = parseReorderForm(formData, {
-    expectedIdsField: "expected_genre_ids",
-    failedMessage: t("admin.genres.reorder_failed"),
-    idsField: "genre_ids",
-  });
+  const parsed = parseReorderForm(formData, t("admin.genres.reorder_failed"));
 
   if (!parsed.ok) {
-    return { message: parsed.message, ok: false };
+    return parsed;
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -421,50 +400,44 @@ export const updateGenreEyeCatchAction = async (
     return { message: t("admin.genres.eye_catch_choice_required"), ok: false };
   }
 
-  const result = await withAdminSessionReauth(async () =>
-    updateGenre(
+  const upload = clearEyeCatchImage ? undefined : eyeCatchImage;
+
+  const result = await withAdminSessionReauth(async () => {
+    const image = upload && (await readImageUpload(upload));
+
+    return updateGenre(
       {
-        eyeCatchImageContentType: eyeCatchImage?.type,
-        eyeCatchImageData: eyeCatchImage
-          ? new Uint8Array(await eyeCatchImage.arrayBuffer())
-          : undefined,
+        eyeCatchImageContentType: image?.contentType,
+        eyeCatchImageData: image?.data,
         clearEyeCatchImage,
         id,
         tenantId,
       },
       locale
-    )
-  );
+    );
+  });
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  // The genre is saved whatever the checks below say about its image, so the
-  // list drops what it holds before either of them can return.
+  // The genre is saved whatever the check below says about its image, so the
+  // list drops what it holds before the check can return.
   updateTag(genresCacheTag(tenantId));
 
-  if (
-    eyeCatchImage &&
-    !clearEyeCatchImage &&
-    result.genre.eyeCatchImageVariants.length === 0
-  ) {
-    return {
-      message: t("admin.genres.eye_catch_variants_missing"),
-      ok: false,
-    };
-  }
+  const unconfirmed =
+    upload &&
+    unconfirmedImageMessage(
+      t,
+      {
+        updatedAt: result.genre.eyeCatchImageUpdatedAt,
+        variants: result.genre.eyeCatchImageVariants,
+      },
+      currentEyeCatchImageUpdatedAt
+    );
 
-  if (
-    eyeCatchImage &&
-    !clearEyeCatchImage &&
-    currentEyeCatchImageUpdatedAt.length > 0 &&
-    result.genre.eyeCatchImageUpdatedAt === currentEyeCatchImageUpdatedAt
-  ) {
-    return {
-      message: t("admin.genres.eye_catch_upload_not_reflected"),
-      ok: false,
-    };
+  if (unconfirmed) {
+    return { message: unconfirmed, ok: false };
   }
 
   return { message: t("admin.genres.eye_catch_updated"), ok: true };
@@ -475,66 +448,18 @@ export const uploadGenreEyeCatchAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
-  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    genreEyeCatchAspectSchema(locale),
-  ]);
+  return uploadAspectImage(formData, {
+    idField: "genre_id",
+    idMissingMessage: (t) => t("admin.genres.validation.id_missing"),
+    upload: async (input, locale) => {
+      const result = await uploadGenreEyeCatchAspectImage(input, locale);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      ...rowFormFields,
-      aspectImage: { kind: "file", name: "aspect_image" },
-      crop: { kind: "value", name: CROP_RECT_FIELD },
-      variantType: { kind: "value", name: "variant_type" },
-    })
-  );
+      if (result.ok) {
+        updateTag(genresCacheTag(input.tenantId));
+      }
 
-  if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
-  }
-
-  const { aspectImage, crop, id, variantType } = parsed.data;
-
-  if (!aspectImage) {
-    return {
-      message: t("admin.eye_catch.aspect.image_required"),
-      ok: false,
-    };
-  }
-
-  const result = await withAdminSessionReauth(async () =>
-    uploadGenreEyeCatchAspectImage(
-      {
-        imageContentType: aspectImage.type,
-        imageData: new Uint8Array(await aspectImage.arrayBuffer()),
-        crop,
-        id,
-        tenantId,
-        variantType,
-      },
-      locale
-    )
-  );
-
-  if (!result.ok) {
-    return {
-      message:
-        "imageRejected" in result
-          ? eyeCatchAspectImageInvalidMessage(t, variantType)
-          : result.message,
-      ok: false,
-    };
-  }
-
-  updateTag(genresCacheTag(tenantId));
-
-  return {
-    message: t("admin.eye_catch.aspect.uploaded"),
-    ok: true,
-  };
+      return result;
+    },
+  });
 };

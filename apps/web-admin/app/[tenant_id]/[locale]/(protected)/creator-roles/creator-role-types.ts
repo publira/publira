@@ -12,9 +12,3 @@ export interface CreatorRoleListItem {
  * is the copy already on screen and the list needs no string resolved for it.
  */
 export const CREATOR_ROLE_LIST_TITLE_ID = "creator-role-list-title";
-
-/** Result of a reorder, which the list submits rather than a form. */
-export interface CreatorRoleReorderResult {
-  ok: boolean;
-  message?: string;
-}

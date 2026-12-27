@@ -10,13 +10,12 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { eyeCatchAspectImageInvalidMessage } from "#components/eye-catch/aspects";
 import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
+import { uploadAspectImage } from "#components/eye-catch/upload-aspect-image";
 import { accessTicketsCacheTag } from "#lib/access-ticket";
 import { getActionContext } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { deleteConfirmedRecord } from "#lib/confirmed-deletion";
-import { CROP_RECT_FIELD } from "#lib/crop-rect";
 import { assertSameOrigin } from "#lib/csrf";
 import { tenantDashboardCacheTag } from "#lib/dashboard";
 import {
@@ -56,19 +55,19 @@ import {
   returnEpisode,
   submitEpisodeForReview,
 } from "#lib/episode-review";
+import { unconfirmedImageMessage } from "#lib/eye-catch-image";
 import {
   creatorCreditListFormSchema,
   flagOneFormSchema,
   jsonRecordIdArrayFormSchema,
   nonNegativeIntFormSchema,
-  optionalCropRectFormSchema,
   optionalTrimmedString,
   requiredPublicId,
   requiredRecordId,
   requiredTrimmedString,
   spreadStartPageFormSchema,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema } from "#lib/image-upload";
+import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import {
   parseCampaignPrice,
@@ -1190,6 +1189,8 @@ export const updateEpisodeEyeCatchAction = async (
     eyeCatchImage,
   } = parsed.data;
 
+  let unconfirmed: string | undefined;
+
   if (clearEyeCatchImage) {
     const result = await withAdminSessionReauth(() =>
       deleteEpisodeEyeCatchImage({ episodeId, tenantId }, locale)
@@ -1203,38 +1204,42 @@ export const updateEpisodeEyeCatchAction = async (
       return toFailure(t("admin.series.episodes.eye_catch.choice_required"));
     }
 
-    const result = await withAdminSessionReauth(async () =>
-      uploadEpisodeEyeCatchImage(
+    const result = await withAdminSessionReauth(async () => {
+      const image = await readImageUpload(eyeCatchImage);
+
+      return uploadEpisodeEyeCatchImage(
         {
-          imageContentType: eyeCatchImage.type,
-          imageData: new Uint8Array(await eyeCatchImage.arrayBuffer()),
+          imageContentType: image.contentType,
+          imageData: image.data,
           episodeId,
           tenantId,
         },
         locale
-      )
-    );
+      );
+    });
 
     if (!result.ok) {
       return toFailure(result.message);
     }
 
-    if (result.episode.eyeCatchImageVariants.length === 0) {
-      return toFailure(t("admin.series.episodes.eye_catch.variants_missing"));
-    }
-
-    if (
-      currentEyeCatchImageUpdatedAt.length > 0 &&
-      result.episode.eyeCatchImageUpdatedAt === currentEyeCatchImageUpdatedAt
-    ) {
-      return toFailure(
-        t("admin.series.episodes.eye_catch.upload_not_reflected")
-      );
-    }
+    unconfirmed = unconfirmedImageMessage(
+      t,
+      {
+        updatedAt: result.episode.eyeCatchImageUpdatedAt,
+        variants: result.episode.eyeCatchImageVariants,
+      },
+      currentEyeCatchImageUpdatedAt
+    );
   }
 
+  // The episode is saved whatever the check above says about its image, so its
+  // reads drop what they hold either way.
   updateTag(episodesCacheTag(tenantId));
   updateTag(episodeCacheTag(tenantId, episodeId));
+
+  if (unconfirmed) {
+    return toFailure(unconfirmed);
+  }
 
   return {
     message: t("admin.series.episodes.eye_catch.updated"),
@@ -1247,70 +1252,25 @@ export const uploadEpisodeEyeCatchAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
-  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, base, imageFile] = await Promise.all([
-    getMessagesFor(locale),
-    eyeCatchTargetSchema(locale),
-    imageUploadFileSchema(locale),
-  ]);
+  return uploadAspectImage(formData, {
+    idField: "episode_id",
+    idMissingMessage: (t) =>
+      t("admin.series.episodes.validation.episode_missing"),
+    upload: async ({ id: episodeId, ...input }, locale) => {
+      const result = await uploadEpisodeEyeCatchAspectImage(
+        { ...input, episodeId },
+        locale
+      );
 
-  const parsed = base
-    .extend({
-      aspectImage: imageFile.optional(),
-      crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
-      variantType: requiredTrimmedString(
-        t("admin.eye_catch.aspect.variant_type_missing")
-      ),
-    })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...eyeCatchTargetFormFields,
-        aspectImage: { kind: "file", name: "aspect_image" },
-        crop: { kind: "value", name: CROP_RECT_FIELD },
-        variantType: { kind: "value", name: "variant_type" },
-      })
-    );
+      if (result.ok) {
+        updateTag(episodesCacheTag(input.tenantId));
+        updateTag(episodeCacheTag(input.tenantId, episodeId));
+      }
 
-  if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
-  }
-
-  const { aspectImage, crop, episodeId, variantType } = parsed.data;
-
-  if (!aspectImage) {
-    return toFailure(t("admin.eye_catch.aspect.image_required"));
-  }
-
-  const result = await withAdminSessionReauth(async () =>
-    uploadEpisodeEyeCatchAspectImage(
-      {
-        imageContentType: aspectImage.type,
-        imageData: new Uint8Array(await aspectImage.arrayBuffer()),
-        crop,
-        episodeId,
-        tenantId,
-        variantType,
-      },
-      locale
-    )
-  );
-
-  if (!result.ok) {
-    return toFailure(
-      "imageRejected" in result
-        ? eyeCatchAspectImageInvalidMessage(t, variantType)
-        : result.message
-    );
-  }
-
-  updateTag(episodesCacheTag(tenantId));
-  updateTag(episodeCacheTag(tenantId, episodeId));
-
-  return {
-    message: t("admin.eye_catch.aspect.uploaded"),
-    ok: true,
-  };
+      return result;
+    },
+  });
 };
 
 export const reorderEpisodeImagesAction = async (

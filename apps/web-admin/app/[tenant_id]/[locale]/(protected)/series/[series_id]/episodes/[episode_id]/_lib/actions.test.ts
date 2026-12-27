@@ -2023,7 +2023,7 @@ describe("episode eye-catch actions", () => {
       expect(mockUpdateTag).not.toHaveBeenCalled();
     });
 
-    it("reports an upload whose timestamp did not move as not applied", async () => {
+    it("reports an upload whose timestamp did not move as not applied, and reads the episode again", async () => {
       mockUploadEpisodeEyeCatchImage.mockResolvedValueOnce({
         episode: {
           eyeCatchImageUpdatedAt: "2026-01-01T00:00:00Z",
@@ -2046,7 +2046,9 @@ describe("episode eye-catch actions", () => {
           "The upload has not been applied. Select the image again and try again.",
         ok: false,
       });
-      expect(mockUpdateTag).not.toHaveBeenCalled();
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:episodes:${episodeId}`
+      );
     });
 
     it("reports an upload that came back with no variants", async () => {
