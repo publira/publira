@@ -5,7 +5,6 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -48,9 +47,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
   return { title: t("admin.settings.account_title") };
 };
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 const MfaSectionSkeleton = () => (
   <div className="grid gap-4">

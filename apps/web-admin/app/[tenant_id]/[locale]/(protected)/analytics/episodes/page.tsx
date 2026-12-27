@@ -12,7 +12,6 @@ import {
   formatPercent,
   formatPlainDate,
 } from "@publira/utils";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -42,9 +41,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
   return { title: t("admin.analytics.episodes.title") };
 };
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 /**
  * The rate as the console words it. `null` is not zero: no member opened the

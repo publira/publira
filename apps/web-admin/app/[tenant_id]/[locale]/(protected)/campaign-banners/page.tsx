@@ -2,7 +2,6 @@ import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -28,9 +27,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
   return { title: t("admin.campaign_banners.title") };
 };
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 const CampaignBannerManagerData = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);

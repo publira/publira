@@ -12,7 +12,6 @@ import {
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatCount, formatPlainDate, formatPrice } from "@publira/utils";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import { searchParamEnum } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -78,9 +77,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
       : t("admin.not_found.title"),
   };
 };
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 type RevenueColumn =
   | "date"
