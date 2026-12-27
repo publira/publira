@@ -14,7 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/readguard"
@@ -70,7 +70,7 @@ func from(client string) context.Context {
 
 func (c readGuardedClients) search(ctx context.Context) error {
 	_, err := c.catalog.SearchPublishedSeries(ctx, &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: uuid.NewString()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: uuid.NewString()},
 		Query:  "seed",
 	})
 	return err

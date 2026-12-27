@@ -11,7 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/ageverification"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -23,7 +23,7 @@ import (
 
 type adminReaderConsole struct {
 	client publiraadminv1connect.AdminUserServiceClient
-	tenant *publirattypesv1.TenantContext
+	tenant *publiratypesv1.TenantContext
 	token  string
 }
 
@@ -34,7 +34,7 @@ func (e *publicDBEnv) openAdminReaderConsole(t *testing.T, tenant testutil.Tenan
 	console := e.openAdminConsole(t, tenant, staff)
 	return adminReaderConsole{
 		client: publiraadminv1connect.NewAdminUserServiceClient(connect.NewClient(connecthttp.NewTransport(console.server.Client(), console.server.URL))),
-		tenant: &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		tenant: &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		token:  console.token,
 	}
 }

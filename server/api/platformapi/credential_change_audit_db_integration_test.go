@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -45,15 +45,15 @@ func (e *changeAuditEnv) seedEmailChangeLinks(t *testing.T, operator testutil.Pl
 }
 
 func (e *changeAuditEnv) confirmResetLink(token string) error {
-	_, err := e.mfa.auth.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+	_, err := e.mfa.auth.ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       token,
 		NewPassword: "a-brand-new-password",
 	})
 	return err
 }
 
-func (e *changeAuditEnv) confirmEmailChangeLink(token string) (*publirasplatformv1.PlatformAuthServiceConfirmEmailChangeResponse, error) {
-	return e.mfa.auth.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: token})
+func (e *changeAuditEnv) confirmEmailChangeLink(token string) (*publiraplatformv1.PlatformAuthServiceConfirmEmailChangeResponse, error) {
+	return e.mfa.auth.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: token})
 }
 
 // wantCredentialChangeEntries fails the test unless platform_audit_logs holds
@@ -130,7 +130,7 @@ func TestDBPlatformChangesFromAMailedLinkRollBackWhenTheirEntryCannotBeWritten(t
 		t.Errorf("ConfirmEmailChange code = %v, want internal (err=%v)", connect.CodeOf(err), err)
 	}
 
-	if _, err := env.mfa.auth.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{Email: operator.Email, Password: testutil.SeededPassword}); err != nil {
+	if _, err := env.mfa.auth.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{Email: operator.Email, Password: testutil.SeededPassword}); err != nil {
 		t.Errorf("Login with the address and the password from before the refused changes: %v", err)
 	}
 	if got := countRows(t, env.pg, "SELECT count(*) FROM platform_user_password_reset_tokens WHERE platform_user_id = $1 AND completed_at IS NULL", operator.ID); got != 1 {

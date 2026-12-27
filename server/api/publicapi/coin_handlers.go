@@ -18,7 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentrecord"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -133,7 +133,7 @@ func coinPriceOf(price, unitAmount int32) int32 {
 // prices it already carries, while the tenant offers coins. The permanent
 // copy is priced at its campaign price while a campaign is open, as a
 // checkout charges it.
-func setEpisodeCoinPrices(episode *publirattypesv1.Episode, offer coinOffer) {
+func setEpisodeCoinPrices(episode *publiratypesv1.Episode, offer coinOffer) {
 	if !offer.offered || episode.Price <= 0 {
 		return
 	}
@@ -373,14 +373,14 @@ func coinTransactionFromRow(row coinTransactionPageRow) (*publirav1.CoinTransact
 	// A spend stays in the history whatever surface reads it, so the entries
 	// still add up to the balance; one the surface may not show is not named.
 	if row.episodeID.Valid && row.episodeShown {
-		item.Episode = &publirattypesv1.Episode{
+		item.Episode = &publiratypesv1.Episode{
 			Id:         row.episodeID.UUID.String(),
 			PublicId:   row.episodePublicID,
 			Title:      row.episodeTitle,
 			Locale:     row.episodeLocale,
 			OrderIndex: row.episodeOrderIndex,
 		}
-		item.Series = &publirattypesv1.Series{
+		item.Series = &publiratypesv1.Series{
 			Id:       row.seriesID.UUID.String(),
 			PublicId: row.seriesPublicID,
 			Title:    row.seriesTitle,

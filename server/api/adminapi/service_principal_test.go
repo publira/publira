@@ -9,7 +9,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -19,11 +19,11 @@ func serviceContext(t *testing.T) context.Context {
 	t.Helper()
 
 	tenant := dbmodels.Tenant{ID: uuid.Must(uuid.NewV7()), PublicID: "TENANTA"}
-	build := rpcmiddleware.BuildAdminSessionContext(func(context.Context, *publirattypesv1.TenantContext, *connect.Header) (rpcmiddleware.SessionContext, error) {
+	build := rpcmiddleware.BuildAdminSessionContext(func(context.Context, *publiratypesv1.TenantContext, *connect.Header) (rpcmiddleware.SessionContext, error) {
 		return rpcmiddleware.SessionContext{Tenant: tenant, Service: true}, nil
 	})
 	ctx, err := build(t.Context(), connect.Spec{}, &publiraadminv1.ListGenresRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 	})
 	if err != nil {
 		t.Fatalf("build service context: %v", err)
@@ -47,7 +47,7 @@ func TestServicePrincipalFailsClosedWhereAPersonIsNeeded(t *testing.T) {
 		}
 	})
 	t.Run("an admin media token", func(t *testing.T) {
-		images := []*publirattypesv1.EpisodeImage{{ImageUrl: "/images/episode.webp"}}
+		images := []*publiratypesv1.EpisodeImage{{ImageUrl: "/images/episode.webp"}}
 		err := s.attachAdminMediaToken(serviceContext(t), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), images)
 		if connect.CodeOf(err) != connect.CodePermissionDenied {
 			t.Fatalf("attachAdminMediaToken code = %v, want %v", connect.CodeOf(err), connect.CodePermissionDenied)

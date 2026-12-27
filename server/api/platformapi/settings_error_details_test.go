@@ -14,7 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/platformconfig"
 	"github.com/publira/publira/server/internal/platformsearch"
 	"github.com/publira/publira/server/internal/platformstorage"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 )
@@ -80,7 +80,7 @@ func TestUpdatePlatformStorageSettingsReportsUnavailableSecretEncryption(t *test
 	gcsRequest, _ := cloudStorageUpdateRequest(t, 0)
 	tests := []struct {
 		name    string
-		request *publirasplatformv1.UpdatePlatformStorageSettingsRequest
+		request *publiraplatformv1.UpdatePlatformStorageSettingsRequest
 	}{
 		{name: "S3 access key", request: storageUpdateRequest(0)},
 		{name: "GCS service account key", request: gcsRequest},

@@ -14,7 +14,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
@@ -219,7 +219,7 @@ func (s *adminServer) tenantBrandMarks(ctx context.Context, tenantID uuid.UUID) 
 	for _, row := range rows {
 		imageIDs = append(imageIDs, row.ImageID.UUID)
 	}
-	variantsByImageID := map[uuid.UUID][]*publirattypesv1.TenantImageVariant{}
+	variantsByImageID := map[uuid.UUID][]*publiratypesv1.TenantImageVariant{}
 	if len(imageIDs) > 0 {
 		variantRows, err := queries.ListTenantImageVariantsByImageIDs(ctx, dbmodels.ListTenantImageVariantsByImageIDsParams{TenantID: tenantID, ImageIds: imageIDs})
 		if err != nil {

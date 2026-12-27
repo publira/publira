@@ -22,7 +22,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/secretcrypto"
@@ -290,7 +290,7 @@ func TestGetTenantIncludesTheme(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -355,7 +355,7 @@ func TestGetTenantReadsTheSiteCopyInTheReadersLocale(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Locale: "en",
 	})
 	if err != nil {
@@ -399,7 +399,7 @@ func TestGetTenantAnswersTheTaxRateAndTheInvoiceDetails(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -439,7 +439,7 @@ func TestGetTenantStatesNoRateAfterAChangeToNone(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -458,7 +458,7 @@ func TestGetTenantRefusesAnUnsupportedLocale(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Locale: "xx",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -483,7 +483,7 @@ func TestGetTenantFailsWhenTheSiteCopyCannotBeRead(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("GetTenant code = %v, want internal", connect.CodeOf(err))
@@ -540,7 +540,7 @@ func TestGetTenantIncludesBrandingImageVariants(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -620,7 +620,7 @@ func TestGetTenantAnswersNoThemeWithoutAThemeRow(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -668,7 +668,7 @@ func TestGetTenantAnswersTheBrandMarksWithoutWhoAcceptedThem(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -677,7 +677,7 @@ func TestGetTenantAnswersTheBrandMarksWithoutWhoAcceptedThem(t *testing.T) {
 		t.Fatalf("brand_marks = %v, want the App Store badge alone", resp.BrandMarks)
 	}
 	mark := resp.BrandMarks[0]
-	if mark.Kind != publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE {
+	if mark.Kind != publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE {
 		t.Fatalf("kind = %s, want APP_STORE_BADGE", mark.Kind)
 	}
 	if mark.TermsUrl != "https://example.com/badge-guidelines" || mark.TermsAcceptedAt != acceptedAt.Format(time.RFC3339) {
@@ -764,7 +764,7 @@ func TestGetTenantFailsWhenTheBrandingCannotBeRead(t *testing.T) {
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 			_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if connect.CodeOf(err) != connect.CodeInternal {
 				t.Fatalf("GetTenant error = %v, want CodeInternal", err)
@@ -805,7 +805,7 @@ func TestGetTenantReturnsConfiguredTimezone(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -843,7 +843,7 @@ func TestGetTenantFallsBackToDefaultTimezone(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -881,7 +881,7 @@ func TestGetTenantReturnsConfiguredDefaultLocale(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -917,7 +917,7 @@ func TestGetTenantFailsOnAnUnusableStoredLocale(t *testing.T) {
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if connect.CodeOf(err) != connect.CodeInternal {
 				t.Fatalf("GetTenant code = %v, want internal (err=%v)", connect.CodeOf(err), err)
@@ -953,7 +953,7 @@ func TestGetTenantReportsWhetherPaymentsCanBeAccepted(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -997,7 +997,7 @@ func TestGetTenantDoesNotAcceptPaymentsWithUndecryptableSettings(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -1015,11 +1015,11 @@ func TestGetTenantReportsTheTenantCommentMode(t *testing.T) {
 	cases := []struct {
 		name string
 		mode string
-		want publirattypesv1.CommentMode
+		want publiratypesv1.CommentMode
 	}{
-		{name: "disabled", mode: "disabled", want: publirattypesv1.CommentMode_COMMENT_MODE_DISABLED},
-		{name: "immediate", mode: "immediate", want: publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE},
-		{name: "approval required", mode: "approval_required", want: publirattypesv1.CommentMode_COMMENT_MODE_APPROVAL_REQUIRED},
+		{name: "disabled", mode: "disabled", want: publiratypesv1.CommentMode_COMMENT_MODE_DISABLED},
+		{name: "immediate", mode: "immediate", want: publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE},
+		{name: "approval required", mode: "approval_required", want: publiratypesv1.CommentMode_COMMENT_MODE_APPROVAL_REQUIRED},
 	}
 
 	for _, tc := range cases {
@@ -1045,7 +1045,7 @@ func TestGetTenantReportsTheTenantCommentMode(t *testing.T) {
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if err != nil {
 				t.Fatalf("GetTenant: %v", err)
@@ -1085,18 +1085,18 @@ func TestGetTenantReportsTheConfigDefaultsWithoutAConfigRow(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
 	}
-	if resp.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_DISABLED {
+	if resp.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_DISABLED {
 		t.Fatalf("comment_mode = %v, want COMMENT_MODE_DISABLED", resp.CommentMode)
 	}
-	if resp.AgeVerification != publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE {
+	if resp.AgeVerification != publiratypesv1.AgeVerification_AGE_VERIFICATION_NONE {
 		t.Fatalf("age_verification = %v, want AGE_VERIFICATION_NONE", resp.AgeVerification)
 	}
-	if resp.AppPurchaseRoute != publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT {
+	if resp.AppPurchaseRoute != publiratypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT {
 		t.Fatalf("app_purchase_route = %v, want APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT", resp.AppPurchaseRoute)
 	}
 	if resp.CreatorPagesEnabled {
@@ -1121,7 +1121,7 @@ func TestGetTenantFailsWhenTheConfigCannotBeRead(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("GetTenant error = %v, want CodeInternal", err)
@@ -1145,7 +1145,7 @@ func TestGetTenantFailsOnAnUnsupportedCommentMode(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("GetTenant error = %v, want CodeInternal", err)
@@ -1197,11 +1197,11 @@ func TestGetTenantReportsTheTenantAgeVerification(t *testing.T) {
 	cases := []struct {
 		name   string
 		stored string
-		want   publirattypesv1.AgeVerification
+		want   publiratypesv1.AgeVerification
 	}{
-		{name: "none", stored: ageverification.None, want: publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE},
-		{name: "r18", stored: ageverification.R18, want: publirattypesv1.AgeVerification_AGE_VERIFICATION_R18},
-		{name: "r15 and r18", stored: ageverification.R15AndR18, want: publirattypesv1.AgeVerification_AGE_VERIFICATION_R15_AND_R18},
+		{name: "none", stored: ageverification.None, want: publiratypesv1.AgeVerification_AGE_VERIFICATION_NONE},
+		{name: "r18", stored: ageverification.R18, want: publiratypesv1.AgeVerification_AGE_VERIFICATION_R18},
+		{name: "r15 and r18", stored: ageverification.R15AndR18, want: publiratypesv1.AgeVerification_AGE_VERIFICATION_R15_AND_R18},
 	}
 
 	for _, tc := range cases {
@@ -1227,7 +1227,7 @@ func TestGetTenantReportsTheTenantAgeVerification(t *testing.T) {
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if err != nil {
 				t.Fatalf("GetTenant: %v", err)
@@ -1251,7 +1251,7 @@ func TestGetTenantFailsOnAnUnsupportedAgeVerification(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("GetTenant error = %v, want CodeInternal", err)
@@ -1266,11 +1266,11 @@ func TestGetTenantReportsTheAppPurchaseRoute(t *testing.T) {
 	cases := []struct {
 		name   string
 		stored string
-		want   publirattypesv1.AppPurchaseRoute
+		want   publiratypesv1.AppPurchaseRoute
 	}{
-		{name: "no config row", want: publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT},
-		{name: "external checkout", stored: "external_checkout", want: publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT},
-		{name: "store", stored: "store", want: publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE},
+		{name: "no config row", want: publiratypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT},
+		{name: "external checkout", stored: "external_checkout", want: publiratypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT},
+		{name: "store", stored: "store", want: publiratypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE},
 	}
 
 	for _, tc := range cases {
@@ -1290,7 +1290,7 @@ func TestGetTenantReportsTheAppPurchaseRoute(t *testing.T) {
 			expectNoTaxRate(mock, tenantID)
 			expectPaymentsUnavailable(mock, tenantID)
 			expectNoPromotionCodes(mock, tenantID)
-			if tc.want == publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE {
+			if tc.want == publiratypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE {
 				expectStoresNotReady(mock, tenantID, now)
 			}
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantThemeByTenantID)).
@@ -1305,7 +1305,7 @@ func TestGetTenantReportsTheAppPurchaseRoute(t *testing.T) {
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if err != nil {
 				t.Fatalf("GetTenant: %v", err)
@@ -1331,7 +1331,7 @@ func TestGetTenantFailsOnAnUnsupportedAppPurchaseRoute(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("GetTenant error = %v, want CodeInternal", err)
@@ -1414,7 +1414,7 @@ func TestGetTenantLeavesOutAStoreWhoseKeyDoesNotDecrypt(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	resp, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
@@ -1500,7 +1500,7 @@ func TestGetTenantFailsWhenThePaymentSettingsCannotBeRead(t *testing.T) {
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 			_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if connect.CodeOf(err) != connect.CodeInternal {
 				t.Fatalf("GetTenant error = %v, want CodeInternal", err)
@@ -1536,7 +1536,7 @@ func TestGetTenantFailsWhenTheWebPushKeyCannotBeRead(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("GetTenant error = %v, want CodeInternal", err)

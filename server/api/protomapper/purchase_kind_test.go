@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/publira/publira/server/internal/paymentprovider"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 func TestPurchaseKindRoundTripsEveryKind(t *testing.T) {
@@ -45,24 +45,24 @@ func TestPurchaseKindFromStoredFailsOnAValueItDoesNotKnow(t *testing.T) {
 }
 
 func TestPurchaseKindFromRequestReadsUnspecifiedAsThePermanentCopy(t *testing.T) {
-	kind, err := PurchaseKindFromRequest(publirattypesv1.PurchaseKind_PURCHASE_KIND_UNSPECIFIED)
+	kind, err := PurchaseKindFromRequest(publiratypesv1.PurchaseKind_PURCHASE_KIND_UNSPECIFIED)
 	if err != nil || kind != paymentprovider.KindPurchase {
 		t.Fatalf("PurchaseKindFromRequest(unspecified) = (%q, %v), want %q", kind, err, paymentprovider.KindPurchase)
 	}
-	if _, err := PurchaseKindFromRequest(publirattypesv1.PurchaseKind(99)); !errors.Is(err, ErrUnknownPurchaseKind) {
+	if _, err := PurchaseKindFromRequest(publiratypesv1.PurchaseKind(99)); !errors.Is(err, ErrUnknownPurchaseKind) {
 		t.Fatalf("err = %v, want ErrUnknownPurchaseKind", err)
 	}
 }
 
 func TestPurchaseKindFromStoredAnswersATip(t *testing.T) {
 	kind, err := PurchaseKindFromStored(string(paymentprovider.KindTip))
-	if err != nil || kind != publirattypesv1.PurchaseKind_PURCHASE_KIND_TIP {
+	if err != nil || kind != publiratypesv1.PurchaseKind_PURCHASE_KIND_TIP {
 		t.Fatalf("PurchaseKindFromStored(tip) = (%s, %v), want PURCHASE_KIND_TIP", kind, err)
 	}
 }
 
 func TestPurchaseKindFromRequestRefusesATip(t *testing.T) {
-	if _, err := PurchaseKindFromRequest(publirattypesv1.PurchaseKind_PURCHASE_KIND_TIP); !errors.Is(err, ErrUnknownPurchaseKind) {
+	if _, err := PurchaseKindFromRequest(publiratypesv1.PurchaseKind_PURCHASE_KIND_TIP); !errors.Is(err, ErrUnknownPurchaseKind) {
 		t.Fatalf("err = %v, want ErrUnknownPurchaseKind", err)
 	}
 }

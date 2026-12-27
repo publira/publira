@@ -8,21 +8,21 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformsignin"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/signin"
 )
 
-func platformSignInSettingsToProto(config dbmodels.PlatformSignInConfig) *publirasplatformv1.PlatformSignInSettings {
-	return &publirasplatformv1.PlatformSignInSettings{
-		Google: &publirasplatformv1.PlatformGoogleSignInClient{
+func platformSignInSettingsToProto(config dbmodels.PlatformSignInConfig) *publiraplatformv1.PlatformSignInSettings {
+	return &publiraplatformv1.PlatformSignInSettings{
+		Google: &publiraplatformv1.PlatformGoogleSignInClient{
 			ClientId:         config.GoogleClientID.String,
 			HasClientSecret:  config.GoogleClientSecretEncrypted.Valid,
 			ClientSecretHint: config.GoogleClientSecretHint.String,
 		},
-		Microsoft: &publirasplatformv1.PlatformMicrosoftSignInClient{
+		Microsoft: &publiraplatformv1.PlatformMicrosoftSignInClient{
 			ClientId:         config.MicrosoftClientID.String,
 			DirectoryId:      config.MicrosoftDirectoryID.String,
 			HasClientSecret:  config.MicrosoftClientSecretEncrypted.Valid,
@@ -50,19 +50,19 @@ func (s *platformServer) signInSettingsError(ctx context.Context, err error) err
 
 func (s *platformServer) GetPlatformSignInSettings(
 	ctx context.Context,
-	_ *publirasplatformv1.GetPlatformSignInSettingsRequest,
-) (*publirasplatformv1.GetPlatformSignInSettingsResponse, error) {
+	_ *publiraplatformv1.GetPlatformSignInSettingsRequest,
+) (*publiraplatformv1.GetPlatformSignInSettingsResponse, error) {
 	config, err := platformsignin.Get(ctx, s.queriesFor(ctx))
 	if err != nil {
 		return nil, s.signInSettingsError(ctx, err)
 	}
-	return &publirasplatformv1.GetPlatformSignInSettingsResponse{Settings: platformSignInSettingsToProto(config)}, nil
+	return &publiraplatformv1.GetPlatformSignInSettingsResponse{Settings: platformSignInSettingsToProto(config)}, nil
 }
 
 func (s *platformServer) UpdatePlatformSignInSettings(
 	ctx context.Context,
-	req *publirasplatformv1.UpdatePlatformSignInSettingsRequest,
-) (*publirasplatformv1.UpdatePlatformSignInSettingsResponse, error) {
+	req *publiraplatformv1.UpdatePlatformSignInSettingsRequest,
+) (*publiraplatformv1.UpdatePlatformSignInSettingsResponse, error) {
 	actor, err := s.auditActor(ctx)
 	if err != nil {
 		return nil, err
@@ -90,5 +90,5 @@ func (s *platformServer) UpdatePlatformSignInSettings(
 	if err != nil {
 		return nil, s.signInSettingsError(ctx, err)
 	}
-	return &publirasplatformv1.UpdatePlatformSignInSettingsResponse{Settings: platformSignInSettingsToProto(saved)}, nil
+	return &publiraplatformv1.UpdatePlatformSignInSettingsResponse{Settings: platformSignInSettingsToProto(saved)}, nil
 }

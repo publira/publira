@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -17,7 +17,7 @@ import (
 type vocabularyChangeAuditFixture struct {
 	env        *adminDBEnv
 	admin      adminDBTenant
-	roles      []*publirattypesv1.CreatorRole
+	roles      []*publiratypesv1.CreatorRole
 	renamed    testutil.Genre
 	translated testutil.Genre
 	unused     testutil.Genre

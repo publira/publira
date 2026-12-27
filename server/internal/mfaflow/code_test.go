@@ -15,7 +15,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/mfa"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 )
@@ -161,12 +161,12 @@ func (a *fakeAccount) ChallengeSpent(context.Context, dbmodels.Querier) (bool, e
 	return a.challengeUsed, nil
 }
 func (a *fakeAccount) CanIssueSession() bool { return true }
-func (a *fakeAccount) IssueSession(context.Context) (*publirattypesv1.User, *publirattypesv1.AccessToken, error) {
+func (a *fakeAccount) IssueSession(context.Context) (*publiratypesv1.User, *publiratypesv1.AccessToken, error) {
 	if a.issueSessionErr != nil {
 		return nil, nil, a.issueSessionErr
 	}
 	a.sessionsIssued++
-	return &publirattypesv1.User{}, &publirattypesv1.AccessToken{Token: "session"}, nil
+	return &publiratypesv1.User{}, &publiratypesv1.AccessToken{Token: "session"}, nil
 }
 func (a *fakeAccount) Encryptor() secretcrypto.SecretManager { return plainEncryptor{} }
 func (a *fakeAccount) SecretBinding() secretcrypto.Binding {

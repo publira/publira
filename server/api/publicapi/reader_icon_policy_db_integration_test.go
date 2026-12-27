@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
@@ -50,7 +50,7 @@ func (e *publicDBEnv) seedReaderIconPreset(t *testing.T, tenant testutil.Tenant)
 	return presetID.String()
 }
 
-func (e *publicDBEnv) selectMyIcon(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser, presetID string) (*publirattypesv1.User, error) {
+func (e *publicDBEnv) selectMyIcon(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser, presetID string) (*publiratypesv1.User, error) {
 	t.Helper()
 
 	res, err := e.authClient().SelectMyIcon(testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader)), &publirav1.SelectMyIconRequest{
@@ -92,14 +92,14 @@ func TestDBEachReaderIconPolicyAcceptsExactlyItsIconOperations(t *testing.T) {
 
 	for _, tc := range []struct {
 		stored        string
-		policy        publirattypesv1.ReaderIconPolicy
+		policy        publiratypesv1.ReaderIconPolicy
 		upload        bool
 		selectPreset  bool
 		listedPresets int
 	}{
-		{usericon.PolicyUpload, publirattypesv1.ReaderIconPolicy_READER_ICON_POLICY_UPLOAD, true, false, 0},
-		{usericon.PolicyPreset, publirattypesv1.ReaderIconPolicy_READER_ICON_POLICY_PRESET, false, true, 1},
-		{usericon.PolicyDisabled, publirattypesv1.ReaderIconPolicy_READER_ICON_POLICY_DISABLED, false, false, 0},
+		{usericon.PolicyUpload, publiratypesv1.ReaderIconPolicy_READER_ICON_POLICY_UPLOAD, true, false, 0},
+		{usericon.PolicyPreset, publiratypesv1.ReaderIconPolicy_READER_ICON_POLICY_PRESET, false, true, 1},
+		{usericon.PolicyDisabled, publiratypesv1.ReaderIconPolicy_READER_ICON_POLICY_DISABLED, false, false, 0},
 	} {
 		t.Run(tc.stored, func(t *testing.T) {
 			prefix := "RIP" + strings.ToUpper(tc.stored[:3])

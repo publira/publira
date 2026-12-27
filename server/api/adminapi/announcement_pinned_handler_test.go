@@ -18,7 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -57,7 +57,7 @@ func TestCreateAnnouncementPinnedStoresTheWindow(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAnnouncementServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateAnnouncementRequest{
-		Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:       &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Translations: []*publiraadminv1.AnnouncementTranslation{{Title: "Maintenance", Body: "Body"}},
 		Pinned:       true,
 		PinnedUntil:  until.Format(time.RFC3339),
@@ -100,7 +100,7 @@ func TestCreateAnnouncementRefusesAPinItCannotShow(t *testing.T) {
 			client, mock, sessionToken := newAnnouncementClient(t, tenantID, actorID, now)
 
 			req := &publiraadminv1.CreateAnnouncementRequest{
-				Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:       &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Translations: []*publiraadminv1.AnnouncementTranslation{{Title: "Maintenance", Body: "Body"}},
 				Pinned:       true,
 				PinnedUntil:  test.pinnedUntil,
@@ -131,7 +131,7 @@ func TestUnpinAnnouncementClearsTheFlag(t *testing.T) {
 	mock.ExpectCommit()
 
 	req := &publiraadminv1.UnpinAnnouncementRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		AnnouncementId: announcementID.String(),
 	}
 
@@ -158,7 +158,7 @@ func TestUnpinAnnouncementReportsAMissingRow(t *testing.T) {
 	mock.ExpectRollback()
 
 	req := &publiraadminv1.UnpinAnnouncementRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		AnnouncementId: announcementID.String(),
 	}
 

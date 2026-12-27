@@ -14,7 +14,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/secretcrypto"
@@ -224,7 +224,7 @@ func (s *adminServer) CreateWebhookEndpoint(
 func (s *adminServer) changeWebhookEndpoint(
 	ctx context.Context,
 	session rpcmiddleware.SessionContext,
-	tenantContext *publirattypesv1.TenantContext,
+	tenantContext *publiratypesv1.TenantContext,
 	rawID string,
 	change func(txCtx context.Context, queries *dbmodels.Queries, current dbmodels.TenantWebhookEndpoint) (dbmodels.TenantWebhookEndpoint, string, error),
 ) (dbmodels.TenantWebhookEndpoint, error) {

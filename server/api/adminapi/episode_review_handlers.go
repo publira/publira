@@ -21,7 +21,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publishepisodes"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -45,30 +45,30 @@ const (
 	episodeReviewReturned = "returned"
 )
 
-func episodeReviewStateFromStored(stored string) (publirattypesv1.EpisodeReviewState, error) {
+func episodeReviewStateFromStored(stored string) (publiratypesv1.EpisodeReviewState, error) {
 	switch stored {
 	case episodeReviewInReview:
-		return publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW, nil
+		return publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW, nil
 	case episodeReviewApproved:
-		return publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED, nil
+		return publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED, nil
 	case episodeReviewReturned:
-		return publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED, nil
+		return publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED, nil
 	default:
-		return publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED, fmt.Errorf("unknown episode review state %q", stored)
+		return publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED, fmt.Errorf("unknown episode review state %q", stored)
 	}
 }
 
 // episodeReviewStateFilter is the stored state ListEpisodes narrows to, and
 // the empty string for no filter.
-func episodeReviewStateFilter(state publirattypesv1.EpisodeReviewState) (string, error) {
+func episodeReviewStateFilter(state publiratypesv1.EpisodeReviewState) (string, error) {
 	switch state {
-	case publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED:
+	case publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED:
 		return "", nil
-	case publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW:
+	case publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW:
 		return episodeReviewInReview, nil
-	case publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED:
+	case publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED:
 		return episodeReviewApproved, nil
-	case publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED:
+	case publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED:
 		return episodeReviewReturned, nil
 	default:
 		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("review_state is not a known state"), "review_state")
@@ -93,7 +93,7 @@ func episodeReviewComment(comment string, required bool) (sql.NullString, error)
 
 // fillEpisodeDetails puts onto each episode what a console answer carries of
 // it beyond its own row: its eye-catch, and where it stands in review.
-func (s *adminServer) fillEpisodeDetails(ctx context.Context, tenantID uuid.UUID, episodes ...*publirattypesv1.Episode) error {
+func (s *adminServer) fillEpisodeDetails(ctx context.Context, tenantID uuid.UUID, episodes ...*publiratypesv1.Episode) error {
 	if err := s.fillEpisodeEyeCatches(ctx, tenantID, episodes...); err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func (s *adminServer) fillEpisodeDetails(ctx context.Context, tenantID uuid.UUID
 
 // fillEpisodeReviews sets Episode.review on each episode a round was ever
 // opened for, from its latest round.
-func (s *adminServer) fillEpisodeReviews(ctx context.Context, tenantID uuid.UUID, episodes ...*publirattypesv1.Episode) error {
+func (s *adminServer) fillEpisodeReviews(ctx context.Context, tenantID uuid.UUID, episodes ...*publiratypesv1.Episode) error {
 	if len(episodes) == 0 {
 		return nil
 	}
@@ -117,13 +117,13 @@ func (s *adminServer) fillEpisodeReviews(ctx context.Context, tenantID uuid.UUID
 	if err != nil {
 		return s.internalDBError(ctx, "failed to list episode reviews", err, "tenant_id", tenantID.String())
 	}
-	reviews := make(map[string]*publirattypesv1.EpisodeReview, len(rows))
+	reviews := make(map[string]*publiratypesv1.EpisodeReview, len(rows))
 	for _, row := range rows {
 		state, err := episodeReviewStateFromStored(row.ReviewState)
 		if err != nil {
 			return s.internalError(ctx, "episode holds a review state this build does not know", err, "tenant_id", tenantID.String(), "episode_id", row.EpisodeID.String())
 		}
-		reviews[row.EpisodeID.String()] = &publirattypesv1.EpisodeReview{
+		reviews[row.EpisodeID.String()] = &publiratypesv1.EpisodeReview{
 			State:       state,
 			SubmittedAt: apitime.Format(row.SubmittedAt),
 			DecidedAt:   formatOptionalTime(row.DecidedAt),
@@ -138,7 +138,7 @@ func (s *adminServer) fillEpisodeReviews(ctx context.Context, tenantID uuid.UUID
 
 // consoleEpisode answers one episode in the shape the console's episode writes
 // respond with.
-func (s *adminServer) consoleEpisode(ctx context.Context, tenantID, episodeID uuid.UUID) (*publirattypesv1.Episode, error) {
+func (s *adminServer) consoleEpisode(ctx context.Context, tenantID, episodeID uuid.UUID) (*publiratypesv1.Episode, error) {
 	row, err := s.queriesFor(ctx).GetEpisodeByIDForTenant(ctx, dbmodels.GetEpisodeByIDForTenantParams{TenantID: tenantID, ID: episodeID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -549,7 +549,7 @@ func (s *adminServer) ListEpisodeReviews(
 	}
 	rounds := make([]*publiraadminv1.EpisodeReviewRound, 0, len(rows))
 	for _, row := range rows {
-		state := publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW
+		state := publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW
 		if row.Decision.Valid {
 			state, err = episodeReviewStateFromStored(row.Decision.String)
 			if err != nil {

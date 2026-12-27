@@ -22,7 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 	"github.com/publira/publira/server/internal/testutil"
@@ -177,7 +177,7 @@ func (e *publicDBEnv) hideComment(t *testing.T, tenant testutil.Tenant, staff te
 
 	console := e.openAdminCommentConsole(t, tenant, staff)
 	req := &publiraadminv1.HideCommentRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		CommentId: e.commentID(t, tenant, publicID),
 		Reason:    "Removed for this test.",
 	}

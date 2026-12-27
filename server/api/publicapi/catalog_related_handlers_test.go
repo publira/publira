@@ -16,7 +16,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 )
@@ -96,7 +96,7 @@ func TestCatalogListRelatedSeriesLeadsWithTheScoredRows(t *testing.T) {
 	resp, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{
 		Limit:    3,
 		SeriesId: subjectID.String(),
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListRelatedSeries: %v", err)
@@ -130,7 +130,7 @@ func TestCatalogListRelatedSeriesDefaultsToTheStripSize(t *testing.T) {
 
 	resp, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{
 		SeriesId: subjectID.String(),
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListRelatedSeries: %v", err)
@@ -184,7 +184,7 @@ func TestCatalogListRelatedSeriesPagesOnTheScoreAndTheRank(t *testing.T) {
 	resp, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{
 		Limit:    1,
 		SeriesId: subjectID.String(),
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:    token,
 	})
 	if err != nil {
@@ -223,7 +223,7 @@ func TestCatalogListRelatedSeriesRejectsATokenFromAnotherSeries(t *testing.T) {
 
 	_, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{
 		SeriesId: subjectID.String(),
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:    token,
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -246,7 +246,7 @@ func TestCatalogListRelatedSeriesIsNotFoundWithoutAPublishedSubject(t *testing.T
 
 	_, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{
 		SeriesId: subjectID.String(),
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("error = %v, want not_found", err)
@@ -261,7 +261,7 @@ func TestCatalogListRelatedSeriesRequiresASeries(t *testing.T) {
 	expectTenantScope(mock, tenantID, time.Now())
 
 	_, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("error = %v, want invalid_argument", err)
@@ -298,7 +298,7 @@ func TestCatalogListRelatedSeriesRecoversFromAnEmptyPage(t *testing.T) {
 	resp, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{
 		Limit:    1,
 		SeriesId: subjectID.String(),
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:    token,
 	})
 	if err != nil {

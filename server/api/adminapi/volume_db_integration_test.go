@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -260,7 +260,7 @@ func TestDBSetVolumeEpisodesKeepsEachEpisodeInOneVolumeAndWhatWasOnSale(t *testi
 	}
 }
 
-func (v volumeEnv) setBookstoreLinks(volumeID string, links ...*publirattypesv1.BookstoreLink) (*publiraadminv1.AdminVolume, error) {
+func (v volumeEnv) setBookstoreLinks(volumeID string, links ...*publiratypesv1.BookstoreLink) (*publiraadminv1.AdminVolume, error) {
 	res, err := v.env.seriesClient().SetVolumeBookstoreLinks(v.ctx(), &publiraadminv1.SetVolumeBookstoreLinksRequest{
 		Tenant:         v.tenant.tenantContext(),
 		VolumeId:       volumeID,
@@ -274,7 +274,7 @@ func (v volumeEnv) setBookstoreLinks(volumeID string, links ...*publirattypesv1.
 
 // bookstoreLinkStrings renders links as label=url, in their order, so a
 // comparison reads both fields at once.
-func bookstoreLinkStrings(links []*publirattypesv1.BookstoreLink) []string {
+func bookstoreLinkStrings(links []*publiratypesv1.BookstoreLink) []string {
 	values := make([]string, 0, len(links))
 	for _, link := range links {
 		values = append(values, link.GetLabel()+"="+link.GetUrl())
@@ -292,8 +292,8 @@ func TestDBSetVolumeBookstoreLinksReplacesTheListInOrder(t *testing.T) {
 	volume := v.create(t, "Volume 1", 900)
 
 	set, err := v.setBookstoreLinks(volume.Id,
-		&publirattypesv1.BookstoreLink{Label: "  Kinokuniya  ", Url: " https://example.com/kinokuniya/volume-1 "},
-		&publirattypesv1.BookstoreLink{Label: "Amazon", Url: "https://example.com/amazon/volume-1"},
+		&publiratypesv1.BookstoreLink{Label: "  Kinokuniya  ", Url: " https://example.com/kinokuniya/volume-1 "},
+		&publiratypesv1.BookstoreLink{Label: "Amazon", Url: "https://example.com/amazon/volume-1"},
 	)
 	if err != nil {
 		t.Fatalf("SetVolumeBookstoreLinks: %v", err)
@@ -339,27 +339,27 @@ func TestDBSetVolumeBookstoreLinksRefusesWhatALinkCannotBe(t *testing.T) {
 
 	v := newVolumeEnv(t)
 	volume := v.create(t, "Volume 1", 900)
-	kept := &publirattypesv1.BookstoreLink{Label: "Amazon", Url: "https://example.com/amazon/volume-1"}
+	kept := &publiratypesv1.BookstoreLink{Label: "Amazon", Url: "https://example.com/amazon/volume-1"}
 	if _, err := v.setBookstoreLinks(volume.Id, kept); err != nil {
 		t.Fatalf("SetVolumeBookstoreLinks: %v", err)
 	}
 
-	eleven := make([]*publirattypesv1.BookstoreLink, 0, 11)
+	eleven := make([]*publiratypesv1.BookstoreLink, 0, 11)
 	for range 11 {
-		eleven = append(eleven, &publirattypesv1.BookstoreLink{Label: "Store", Url: "https://example.com/store"})
+		eleven = append(eleven, &publiratypesv1.BookstoreLink{Label: "Store", Url: "https://example.com/store"})
 	}
 	for name, test := range map[string]struct {
-		links []*publirattypesv1.BookstoreLink
+		links []*publiratypesv1.BookstoreLink
 		field string
 	}{
 		"an eleventh link":         {eleven, "bookstore_links"},
-		"an http URL":              {[]*publirattypesv1.BookstoreLink{kept, {Label: "Store", Url: "http://example.com/store"}}, "bookstore_links[1].url"},
-		"an HTTPS URL in capitals": {[]*publirattypesv1.BookstoreLink{{Label: "Store", Url: "HTTPS://example.com/store"}}, "bookstore_links[0].url"},
-		"a URL with no host":       {[]*publirattypesv1.BookstoreLink{{Label: "Store", Url: "https:///store"}}, "bookstore_links[0].url"},
-		"a URL with only a port":   {[]*publirattypesv1.BookstoreLink{{Label: "Store", Url: "https://:443/store"}}, "bookstore_links[0].url"},
-		"a URL of 2049 characters": {[]*publirattypesv1.BookstoreLink{{Label: "Store", Url: "https://example.com/" + strings.Repeat("a", 2029)}}, "bookstore_links[0].url"},
-		"a label of 51 characters": {[]*publirattypesv1.BookstoreLink{{Label: strings.Repeat("a", 51), Url: "https://example.com/store"}}, "bookstore_links[0].label"},
-		"no label":                 {[]*publirattypesv1.BookstoreLink{{Label: "  ", Url: "https://example.com/store"}}, "bookstore_links[0].label"},
+		"an http URL":              {[]*publiratypesv1.BookstoreLink{kept, {Label: "Store", Url: "http://example.com/store"}}, "bookstore_links[1].url"},
+		"an HTTPS URL in capitals": {[]*publiratypesv1.BookstoreLink{{Label: "Store", Url: "HTTPS://example.com/store"}}, "bookstore_links[0].url"},
+		"a URL with no host":       {[]*publiratypesv1.BookstoreLink{{Label: "Store", Url: "https:///store"}}, "bookstore_links[0].url"},
+		"a URL with only a port":   {[]*publiratypesv1.BookstoreLink{{Label: "Store", Url: "https://:443/store"}}, "bookstore_links[0].url"},
+		"a URL of 2049 characters": {[]*publiratypesv1.BookstoreLink{{Label: "Store", Url: "https://example.com/" + strings.Repeat("a", 2029)}}, "bookstore_links[0].url"},
+		"a label of 51 characters": {[]*publiratypesv1.BookstoreLink{{Label: strings.Repeat("a", 51), Url: "https://example.com/store"}}, "bookstore_links[0].label"},
+		"no label":                 {[]*publiratypesv1.BookstoreLink{{Label: "  ", Url: "https://example.com/store"}}, "bookstore_links[0].label"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := v.setBookstoreLinks(volume.Id, test.links...)
@@ -371,7 +371,7 @@ func TestDBSetVolumeBookstoreLinksRefusesWhatALinkCannotBe(t *testing.T) {
 	}
 
 	listed := v.list(t)
-	if len(listed) != 1 || !slices.Equal(bookstoreLinkStrings(listed[0].BookstoreLinks), bookstoreLinkStrings([]*publirattypesv1.BookstoreLink{kept})) {
+	if len(listed) != 1 || !slices.Equal(bookstoreLinkStrings(listed[0].BookstoreLinks), bookstoreLinkStrings([]*publiratypesv1.BookstoreLink{kept})) {
 		t.Fatalf("listed volumes = %+v, want the link it had", listed)
 	}
 }
@@ -495,7 +495,7 @@ func TestDBVolumeWritesRefuseAnotherTenantsVolume(t *testing.T) {
 	if _, err := v.setEpisodes(volume.Id, v.episodes[:2]...); err != nil {
 		t.Fatalf("SetVolumeEpisodes: %v", err)
 	}
-	if _, err := v.setBookstoreLinks(volume.Id, &publirattypesv1.BookstoreLink{Label: "Amazon", Url: "https://example.com/amazon/volume-1"}); err != nil {
+	if _, err := v.setBookstoreLinks(volume.Id, &publiratypesv1.BookstoreLink{Label: "Amazon", Url: "https://example.com/amazon/volume-1"}); err != nil {
 		t.Fatalf("SetVolumeBookstoreLinks: %v", err)
 	}
 	if _, err := v.env.seriesClient().UploadVolumeCoverImage(v.ctx(), &publiraadminv1.UploadVolumeCoverImageRequest{
@@ -543,7 +543,7 @@ func TestDBVolumeWritesRefuseAnotherTenantsVolume(t *testing.T) {
 			_, err := client.SetVolumeBookstoreLinks(ctx, &publiraadminv1.SetVolumeBookstoreLinksRequest{
 				Tenant:         other.tenantContext(),
 				VolumeId:       volume.Id,
-				BookstoreLinks: []*publirattypesv1.BookstoreLink{{Label: "Elsewhere", Url: "https://attacker.example.com/volume-1"}},
+				BookstoreLinks: []*publiratypesv1.BookstoreLink{{Label: "Elsewhere", Url: "https://attacker.example.com/volume-1"}},
 			})
 			return err
 		},

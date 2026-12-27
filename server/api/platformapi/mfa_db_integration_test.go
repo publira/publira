@@ -21,8 +21,8 @@ import (
 	"github.com/publira/publira/server/internal/mfa"
 	"github.com/publira/publira/server/internal/platformoperators"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
@@ -37,7 +37,7 @@ type operatorMfaEnv struct {
 	pg       *testutil.PostgresEnv
 	db       *sql.DB
 	operator testutil.PlatformOperator
-	auth     publirasplatformv1connect.PlatformAuthServiceClient
+	auth     publiraplatformv1connect.PlatformAuthServiceClient
 }
 
 func newOperatorMfaEnv(t *testing.T) *operatorMfaEnv {
@@ -53,7 +53,7 @@ func newOperatorMfaEnv(t *testing.T) *operatorMfaEnv {
 		pg:       pg,
 		db:       db,
 		operator: pg.SeedPlatformOperator(t, "PLATMFA0001", "operator@example.com", "MFA Operator"),
-		auth:     publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL))),
+		auth:     publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL))),
 	}
 }
 
@@ -61,10 +61,10 @@ func (e *operatorMfaEnv) session() context.Context {
 	return testutil.WithBearer(context.Background(), issueDBIntegrationToken(e.operator))
 }
 
-func (e *operatorMfaEnv) login(t *testing.T, operator testutil.PlatformOperator) *publirasplatformv1.PlatformAuthServiceLoginResponse {
+func (e *operatorMfaEnv) login(t *testing.T, operator testutil.PlatformOperator) *publiraplatformv1.PlatformAuthServiceLoginResponse {
 	t.Helper()
 
-	resp, err := e.auth.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	resp, err := e.auth.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    operator.Email,
 		Password: testutil.SeededPassword,
 	})
@@ -80,14 +80,14 @@ func (e *operatorMfaEnv) login(t *testing.T, operator testutil.PlatformOperator)
 func (e *operatorMfaEnv) enroll(t *testing.T) (string, []string) {
 	t.Helper()
 
-	started, err := e.auth.StartMfaEnrollment(e.session(), &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{})
+	started, err := e.auth.StartMfaEnrollment(e.session(), &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{})
 	if err != nil {
 		t.Fatalf("StartMfaEnrollment: %v", err)
 	}
 	if started.Secret == "" || started.OtpauthUri == "" {
 		t.Fatalf("StartMfaEnrollment returned secret=%q otpauth_uri=%q", started.Secret, started.OtpauthUri)
 	}
-	confirmed, err := e.auth.ConfirmMfaEnrollment(e.session(), &publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{
+	confirmed, err := e.auth.ConfirmMfaEnrollment(e.session(), &publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{
 		Code: operatorMfaCode(t, started.Secret, 0),
 	})
 	if err != nil {
@@ -194,17 +194,17 @@ func TestDBOperatorLoginStopsAtAVerifyChallengeOnceTheFactorIsEnrolled(t *testin
 	if login.AccessToken != nil {
 		t.Fatal("Login issued an access token before the second factor was settled")
 	}
-	if login.MfaChallenge.GetKind() != publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
+	if login.MfaChallenge.GetKind() != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
 		t.Fatalf("mfa challenge = %v, want a VERIFY challenge", login.MfaChallenge)
 	}
 
 	// A challenge stands for half a sign-in. Nothing that authorizes on a
 	// session may accept it, or the second factor would be optional.
-	if _, err := env.auth.GetMe(testutil.WithBearer(context.Background(), login.MfaChallenge.Token), &publirasplatformv1.PlatformAuthServiceGetMeRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	if _, err := env.auth.GetMe(testutil.WithBearer(context.Background(), login.MfaChallenge.Token), &publiraplatformv1.PlatformAuthServiceGetMeRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetMe with a challenge token = %v, want unauthenticated", err)
 	}
 
-	verified, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{
+	verified, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{
 		ChallengeToken: login.MfaChallenge.Token,
 		Code:           operatorMfaCode(t, secret, 1),
 	})
@@ -214,7 +214,7 @@ func TestDBOperatorLoginStopsAtAVerifyChallengeOnceTheFactorIsEnrolled(t *testin
 	if verified.RecoveryCodeUsed || verified.RemainingRecoveryCodes != mfa.RecoveryCodeCount {
 		t.Fatalf("VerifyMfa = recovery_code_used %v, remaining %d; want false, %d", verified.RecoveryCodeUsed, verified.RemainingRecoveryCodes, mfa.RecoveryCodeCount)
 	}
-	me, err := env.auth.GetMe(testutil.WithBearer(context.Background(), verified.AccessToken.GetToken()), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+	me, err := env.auth.GetMe(testutil.WithBearer(context.Background(), verified.AccessToken.GetToken()), &publiraplatformv1.PlatformAuthServiceGetMeRequest{})
 	if err != nil {
 		t.Fatalf("GetMe with the token VerifyMfa issued: %v", err)
 	}
@@ -224,7 +224,7 @@ func TestDBOperatorLoginStopsAtAVerifyChallengeOnceTheFactorIsEnrolled(t *testin
 
 	// The challenge bought one session; presenting it again buys none, even
 	// with a code that is good on its own.
-	_, err = env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{
+	_, err = env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{
 		ChallengeToken: login.MfaChallenge.Token,
 		Code:           codes[0],
 	})
@@ -245,7 +245,7 @@ func TestDBOperatorMfaRefusesAnAdminChallenge(t *testing.T) {
 	if err != nil {
 		t.Fatalf("IssueMFAChallengeToken: %v", err)
 	}
-	_, err = env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{
+	_, err = env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{
 		ChallengeToken: adminChallenge,
 		Code:           "000000",
 	})
@@ -261,7 +261,7 @@ func TestDBOperatorMfaSpendsARecoveryCodeOnce(t *testing.T) {
 	_, codes := env.enroll(t)
 
 	first := env.login(t, env.operator)
-	verified, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{
+	verified, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{
 		ChallengeToken: first.MfaChallenge.Token,
 		Code:           codes[0],
 	})
@@ -273,7 +273,7 @@ func TestDBOperatorMfaSpendsARecoveryCodeOnce(t *testing.T) {
 	}
 
 	second := env.login(t, env.operator)
-	_, err = env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{
+	_, err = env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{
 		ChallengeToken: second.MfaChallenge.Token,
 		Code:           codes[0],
 	})
@@ -290,11 +290,11 @@ func TestDBOperatorMfaRefusesAReplayedCode(t *testing.T) {
 	code := operatorMfaCode(t, secret, 1)
 
 	first := env.login(t, env.operator)
-	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: first.MfaChallenge.Token, Code: code}); err != nil {
+	if _, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: first.MfaChallenge.Token, Code: code}); err != nil {
 		t.Fatalf("VerifyMfa: %v", err)
 	}
 	second := env.login(t, env.operator)
-	_, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: second.MfaChallenge.Token, Code: code})
+	_, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: second.MfaChallenge.Token, Code: code})
 	if mfaErrorReason(t, err) != rpcerrors.ReasonMfaInvalidCode {
 		t.Fatalf("VerifyMfa with a replayed code = %v, want %s", err, rpcerrors.ReasonMfaInvalidCode)
 	}
@@ -314,7 +314,7 @@ func TestDBOperatorMfaAcceptsAConcurrentlyPresentedCodeOnce(t *testing.T) {
 	errs := make([]error, len(challenges))
 	for i, challenge := range challenges {
 		wg.Go(func() {
-			_, errs[i] = env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: code})
+			_, errs[i] = env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: code})
 		})
 	}
 	wg.Wait()
@@ -339,13 +339,13 @@ func TestDBOperatorMfaLocksAfterRepeatedFailures(t *testing.T) {
 	login := env.login(t, env.operator)
 	var err error
 	for range mfa.MaxFailedAttempts {
-		_, err = env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: "000000"})
+		_, err = env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: "000000"})
 	}
 	if mfaErrorReason(t, err) != rpcerrors.ReasonMfaLocked {
 		t.Fatalf("attempt %d = %v, want %s", mfa.MaxFailedAttempts, err, rpcerrors.ReasonMfaLocked)
 	}
 	// The lock holds against a right code as well.
-	_, err = env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: operatorMfaCode(t, secret, 1)})
+	_, err = env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: operatorMfaCode(t, secret, 1)})
 	if mfaErrorReason(t, err) != rpcerrors.ReasonMfaLocked {
 		t.Fatalf("a right code while locked = %v, want %s", err, rpcerrors.ReasonMfaLocked)
 	}
@@ -365,14 +365,14 @@ func TestDBOperatorMfaForgetsFailuresOnAnAcceptedCodeAndANewEnrollment(t *testin
 	}
 	start := func() {
 		t.Helper()
-		if _, err := env.auth.StartMfaEnrollment(env.session(), &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{}); err != nil {
+		if _, err := env.auth.StartMfaEnrollment(env.session(), &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{}); err != nil {
 			t.Fatalf("StartMfaEnrollment: %v", err)
 		}
 	}
 
 	start()
 	for range mfa.MaxFailedAttempts {
-		if _, err := env.auth.ConfirmMfaEnrollment(env.session(), &publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{Code: "000000"}); err == nil {
+		if _, err := env.auth.ConfirmMfaEnrollment(env.session(), &publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{Code: "000000"}); err == nil {
 			t.Fatal("ConfirmMfaEnrollment accepted a wrong code")
 		}
 	}
@@ -384,14 +384,14 @@ func TestDBOperatorMfaForgetsFailuresOnAnAcceptedCodeAndANewEnrollment(t *testin
 	challenge := env.login(t, env.operator).MfaChallenge.Token
 	refuse := func() {
 		t.Helper()
-		_, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: "000000"})
+		_, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: "000000"})
 		if mfaErrorReason(t, err) != rpcerrors.ReasonMfaInvalidCode {
 			t.Fatalf("VerifyMfa with a wrong code = %v, want %s", err, rpcerrors.ReasonMfaInvalidCode)
 		}
 	}
 	refuse()
 	assertFailures("a wrong code", 1, false)
-	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: operatorMfaCode(t, secret, 1)}); err != nil {
+	if _, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: operatorMfaCode(t, secret, 1)}); err != nil {
 		t.Fatalf("VerifyMfa: %v", err)
 	}
 	assertFailures("an accepted code", 0, false)
@@ -399,7 +399,7 @@ func TestDBOperatorMfaForgetsFailuresOnAnAcceptedCodeAndANewEnrollment(t *testin
 	challenge = env.login(t, env.operator).MfaChallenge.Token
 	refuse()
 	assertFailures("another wrong code", 1, false)
-	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: codes[0]}); err != nil {
+	if _, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: codes[0]}); err != nil {
 		t.Fatalf("VerifyMfa with a recovery code: %v", err)
 	}
 	assertFailures("an accepted recovery code", 0, false)
@@ -432,7 +432,7 @@ func TestDBOperatorMfaChecksNoMoreConcurrentCodesThanTheLimit(t *testing.T) {
 	errs := make([]error, attempts)
 	for i := range attempts {
 		wg.Go(func() {
-			_, errs[i] = env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: guess})
+			_, errs[i] = env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: guess})
 		})
 	}
 	wg.Wait()
@@ -466,12 +466,12 @@ func TestDBOperatorMfaRegenerateReplacesEveryRecoveryCode(t *testing.T) {
 	secret, codes := env.enroll(t)
 
 	// Only the authenticator may ask for a new batch.
-	_, err := env.auth.RegenerateMfaRecoveryCodes(env.session(), &publirasplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest{Code: codes[0]})
+	_, err := env.auth.RegenerateMfaRecoveryCodes(env.session(), &publiraplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest{Code: codes[0]})
 	if mfaErrorReason(t, err) != rpcerrors.ReasonMfaInvalidCode {
 		t.Fatalf("RegenerateMfaRecoveryCodes with a recovery code = %v, want %s", err, rpcerrors.ReasonMfaInvalidCode)
 	}
 
-	regenerated, err := env.auth.RegenerateMfaRecoveryCodes(env.session(), &publirasplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest{Code: operatorMfaCode(t, secret, 1)})
+	regenerated, err := env.auth.RegenerateMfaRecoveryCodes(env.session(), &publiraplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest{Code: operatorMfaCode(t, secret, 1)})
 	if err != nil {
 		t.Fatalf("RegenerateMfaRecoveryCodes: %v", err)
 	}
@@ -479,11 +479,11 @@ func TestDBOperatorMfaRegenerateReplacesEveryRecoveryCode(t *testing.T) {
 		t.Fatalf("regenerated codes = %d, want %d", len(regenerated.RecoveryCodes), mfa.RecoveryCodeCount)
 	}
 	login := env.login(t, env.operator)
-	_, err = env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: codes[1]})
+	_, err = env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: codes[1]})
 	if mfaErrorReason(t, err) != rpcerrors.ReasonMfaInvalidCode {
 		t.Fatalf("VerifyMfa with a replaced recovery code = %v, want %s", err, rpcerrors.ReasonMfaInvalidCode)
 	}
-	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: regenerated.RecoveryCodes[0]}); err != nil {
+	if _, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: regenerated.RecoveryCodes[0]}); err != nil {
 		t.Fatalf("VerifyMfa with a regenerated recovery code: %v", err)
 	}
 }
@@ -496,7 +496,7 @@ func TestDBOperatorMfaDisableRemovesTheFactorAndItsRecoveryCodes(t *testing.T) {
 
 	// A recovery code may take the factor off: an operator whose
 	// authenticator is gone has to be able to enroll a new one.
-	if _, err := env.auth.DisableMfa(env.session(), &publirasplatformv1.PlatformAuthServiceDisableMfaRequest{Code: codes[0]}); err != nil {
+	if _, err := env.auth.DisableMfa(env.session(), &publiraplatformv1.PlatformAuthServiceDisableMfaRequest{Code: codes[0]}); err != nil {
 		t.Fatalf("DisableMfa with a recovery code: %v", err)
 	}
 	if got := countRows(t, env.pg, "SELECT count(*) FROM platform_user_mfa_totp WHERE platform_user_id = $1", env.operator.ID); got != 0 {
@@ -520,7 +520,7 @@ func TestDBOperatorMfaDisableKeepsAFactorThePolicyRequires(t *testing.T) {
 	requireOperatorMfa(t, env.pg)
 
 	for _, code := range []string{operatorMfaCode(t, secret, 0), codes[0]} {
-		_, err := env.auth.DisableMfa(env.session(), &publirasplatformv1.PlatformAuthServiceDisableMfaRequest{Code: code})
+		_, err := env.auth.DisableMfa(env.session(), &publiraplatformv1.PlatformAuthServiceDisableMfaRequest{Code: code})
 		if connect.CodeOf(err) != connect.CodeFailedPrecondition || mfaErrorReason(t, err) != rpcerrors.ReasonMfaLastRequiredFactor {
 			t.Fatalf("DisableMfa while required = %v, want failed_precondition with %s", err, rpcerrors.ReasonMfaLastRequiredFactor)
 		}
@@ -597,7 +597,7 @@ func TestDBOperatorLoginAsksForAnEnrollmentOnceTheCommandLineResetsARequiredFact
 	if login.AccessToken != nil {
 		t.Fatal("Login issued an access token to an operator that owes an enrollment")
 	}
-	if login.MfaChallenge.GetKind() != publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if login.MfaChallenge.GetKind() != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		t.Fatalf("mfa challenge = %v, want an ENROLL challenge", login.MfaChallenge)
 	}
 }
@@ -608,7 +608,7 @@ func TestDBOperatorMfaStartRefusesToReplaceAConfirmedFactor(t *testing.T) {
 	env := newOperatorMfaEnv(t)
 	env.enroll(t)
 
-	_, err := env.auth.StartMfaEnrollment(env.session(), &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{})
+	_, err := env.auth.StartMfaEnrollment(env.session(), &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("StartMfaEnrollment over a confirmed factor = %v, want failed_precondition", err)
 	}
@@ -619,7 +619,7 @@ func TestDBOperatorMfaStatusReportsTheEnrollmentAndThePolicy(t *testing.T) {
 
 	env := newOperatorMfaEnv(t)
 
-	before, err := env.auth.GetMfaStatus(env.session(), &publirasplatformv1.PlatformAuthServiceGetMfaStatusRequest{})
+	before, err := env.auth.GetMfaStatus(env.session(), &publiraplatformv1.PlatformAuthServiceGetMfaStatusRequest{})
 	if err != nil {
 		t.Fatalf("GetMfaStatus: %v", err)
 	}
@@ -629,12 +629,12 @@ func TestDBOperatorMfaStatusReportsTheEnrollmentAndThePolicy(t *testing.T) {
 
 	_, codes := env.enroll(t)
 	login := env.login(t, env.operator)
-	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: codes[0]}); err != nil {
+	if _, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: codes[0]}); err != nil {
 		t.Fatalf("VerifyMfa: %v", err)
 	}
 	requireOperatorMfa(t, env.pg)
 
-	after, err := env.auth.GetMfaStatus(env.session(), &publirasplatformv1.PlatformAuthServiceGetMfaStatusRequest{})
+	after, err := env.auth.GetMfaStatus(env.session(), &publiraplatformv1.PlatformAuthServiceGetMfaStatusRequest{})
 	if err != nil {
 		t.Fatalf("GetMfaStatus: %v", err)
 	}
@@ -657,20 +657,20 @@ func TestDBOperatorLoginForcesEnrollmentWhenTheFactorIsRequired(t *testing.T) {
 	if login.AccessToken != nil {
 		t.Fatal("Login issued an access token to an operator that owes an enrollment")
 	}
-	if login.MfaChallenge.GetKind() != publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if login.MfaChallenge.GetKind() != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		t.Fatalf("mfa challenge = %v, want an ENROLL challenge", login.MfaChallenge)
 	}
 
 	// An enroll challenge answers no verification.
-	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: "000000"}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	if _, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: "000000"}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("VerifyMfa with an enroll challenge = %v, want unauthenticated", err)
 	}
 
-	started, err := env.auth.StartMfaEnrollment(context.Background(), &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: login.MfaChallenge.Token})
+	started, err := env.auth.StartMfaEnrollment(context.Background(), &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: login.MfaChallenge.Token})
 	if err != nil {
 		t.Fatalf("StartMfaEnrollment with an enroll challenge: %v", err)
 	}
-	confirmed, err := env.auth.ConfirmMfaEnrollment(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{
+	confirmed, err := env.auth.ConfirmMfaEnrollment(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{
 		ChallengeToken: login.MfaChallenge.Token,
 		Code:           operatorMfaCode(t, started.Secret, 0),
 	})
@@ -680,7 +680,7 @@ func TestDBOperatorLoginForcesEnrollmentWhenTheFactorIsRequired(t *testing.T) {
 	if confirmed.AccessToken.GetToken() == "" || len(confirmed.RecoveryCodes) != mfa.RecoveryCodeCount {
 		t.Fatalf("ConfirmMfaEnrollment = %v, want a session and %d recovery codes", confirmed, mfa.RecoveryCodeCount)
 	}
-	me, err := env.auth.GetMe(testutil.WithBearer(context.Background(), confirmed.AccessToken.Token), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+	me, err := env.auth.GetMe(testutil.WithBearer(context.Background(), confirmed.AccessToken.Token), &publiraplatformv1.PlatformAuthServiceGetMeRequest{})
 	if err != nil {
 		t.Fatalf("GetMe with the token ConfirmMfaEnrollment issued: %v", err)
 	}
@@ -689,7 +689,7 @@ func TestDBOperatorLoginForcesEnrollmentWhenTheFactorIsRequired(t *testing.T) {
 	}
 
 	// The same token cannot enroll the operator a second time.
-	if _, err := env.auth.StartMfaEnrollment(context.Background(), &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: login.MfaChallenge.Token}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := env.auth.StartMfaEnrollment(context.Background(), &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: login.MfaChallenge.Token}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("StartMfaEnrollment with a used enroll challenge = %v, want failed_precondition", err)
 	}
 }
@@ -705,18 +705,18 @@ func TestDBOperatorMfaEnrollChallengeBuysOneSession(t *testing.T) {
 	requireOperatorMfa(t, env.pg)
 
 	login := env.login(t, env.operator)
-	started, err := env.auth.StartMfaEnrollment(context.Background(), &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: login.MfaChallenge.Token})
+	started, err := env.auth.StartMfaEnrollment(context.Background(), &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: login.MfaChallenge.Token})
 	if err != nil {
 		t.Fatalf("StartMfaEnrollment with an enroll challenge: %v", err)
 	}
 
 	codes := []string{operatorMfaCode(t, started.Secret, 0), operatorMfaCode(t, started.Secret, 1)}
 	var wg sync.WaitGroup
-	responses := make([]*publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse, len(codes))
+	responses := make([]*publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse, len(codes))
 	errs := make([]error, len(codes))
 	for i, code := range codes {
 		wg.Go(func() {
-			responses[i], errs[i] = env.auth.ConfirmMfaEnrollment(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{
+			responses[i], errs[i] = env.auth.ConfirmMfaEnrollment(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{
 				ChallengeToken: login.MfaChallenge.Token,
 				Code:           code,
 			})
@@ -724,7 +724,7 @@ func TestDBOperatorMfaEnrollChallengeBuysOneSession(t *testing.T) {
 	}
 	wg.Wait()
 
-	var session *publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse
+	var session *publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse
 	for i, err := range errs {
 		if err != nil {
 			continue
@@ -745,11 +745,11 @@ func TestDBOperatorMfaEnrollChallengeBuysOneSession(t *testing.T) {
 	// command line instead, which leaves the challenge's credentials version
 	// as it was.
 	resetMfaAsCommandLine(t, env)
-	restarted, err := env.auth.StartMfaEnrollment(context.Background(), &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: login.MfaChallenge.Token})
+	restarted, err := env.auth.StartMfaEnrollment(context.Background(), &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: login.MfaChallenge.Token})
 	if err != nil {
 		t.Fatalf("StartMfaEnrollment with the spent enroll challenge: %v", err)
 	}
-	_, err = env.auth.ConfirmMfaEnrollment(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{
+	_, err = env.auth.ConfirmMfaEnrollment(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{
 		ChallengeToken: login.MfaChallenge.Token,
 		Code:           operatorMfaCode(t, restarted.Secret, 0),
 	})
@@ -769,23 +769,23 @@ func TestDBOperatorMfaConfirmsAConcurrentEnrollmentOnce(t *testing.T) {
 	t.Parallel()
 
 	env := newOperatorMfaEnv(t)
-	started, err := env.auth.StartMfaEnrollment(env.session(), &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{})
+	started, err := env.auth.StartMfaEnrollment(env.session(), &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{})
 	if err != nil {
 		t.Fatalf("StartMfaEnrollment: %v", err)
 	}
 
 	codes := []string{operatorMfaCode(t, started.Secret, 0), operatorMfaCode(t, started.Secret, 1)}
 	var wg sync.WaitGroup
-	responses := make([]*publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse, len(codes))
+	responses := make([]*publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse, len(codes))
 	errs := make([]error, len(codes))
 	for i, code := range codes {
 		wg.Go(func() {
-			responses[i], errs[i] = env.auth.ConfirmMfaEnrollment(env.session(), &publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{Code: code})
+			responses[i], errs[i] = env.auth.ConfirmMfaEnrollment(env.session(), &publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{Code: code})
 		})
 	}
 	wg.Wait()
 
-	var confirmed *publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse
+	var confirmed *publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse
 	for i, err := range errs {
 		if err != nil {
 			continue
@@ -800,7 +800,7 @@ func TestDBOperatorMfaConfirmsAConcurrentEnrollmentOnce(t *testing.T) {
 	}
 
 	login := env.login(t, env.operator)
-	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: confirmed.RecoveryCodes[0]}); err != nil {
+	if _, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: confirmed.RecoveryCodes[0]}); err != nil {
 		t.Fatalf("VerifyMfa with a recovery code the confirmation handed out: %v", err)
 	}
 }
@@ -839,7 +839,7 @@ func TestDBOperatorMfaChallengeRefusals(t *testing.T) {
 			}
 
 			refusals := audit.Count("platform_mfa_verify", "failure", "invalid_challenge")
-			resp, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{
+			resp, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{
 				ChallengeToken: challenge,
 				Code:           operatorMfaCode(t, secret, 1),
 			})
@@ -863,18 +863,18 @@ func TestDBOperatorMfaWritesThePlatformAuditLog(t *testing.T) {
 	secret, codes := env.enroll(t)
 
 	login := env.login(t, env.operator)
-	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: codes[0]}); err != nil {
+	if _, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: login.MfaChallenge.Token, Code: codes[0]}); err != nil {
 		t.Fatalf("VerifyMfa: %v", err)
 	}
 	failed := env.login(t, env.operator)
-	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: failed.MfaChallenge.Token, Code: "000000"}); err == nil {
+	if _, err := env.auth.VerifyMfa(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: failed.MfaChallenge.Token, Code: "000000"}); err == nil {
 		t.Fatal("VerifyMfa accepted a wrong code")
 	}
-	regenerated, err := env.auth.RegenerateMfaRecoveryCodes(env.session(), &publirasplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest{Code: operatorMfaCode(t, secret, 1)})
+	regenerated, err := env.auth.RegenerateMfaRecoveryCodes(env.session(), &publiraplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest{Code: operatorMfaCode(t, secret, 1)})
 	if err != nil {
 		t.Fatalf("RegenerateMfaRecoveryCodes: %v", err)
 	}
-	if _, err := env.auth.DisableMfa(env.session(), &publirasplatformv1.PlatformAuthServiceDisableMfaRequest{Code: regenerated.RecoveryCodes[0]}); err != nil {
+	if _, err := env.auth.DisableMfa(env.session(), &publiraplatformv1.PlatformAuthServiceDisableMfaRequest{Code: regenerated.RecoveryCodes[0]}); err != nil {
 		t.Fatalf("DisableMfa: %v", err)
 	}
 

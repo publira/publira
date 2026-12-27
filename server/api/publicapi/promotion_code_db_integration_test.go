@@ -26,7 +26,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -205,7 +205,7 @@ func episodeSaleOf(id uuid.UUID) *publirav1.PromotionCodeSale {
 }
 
 func rentalSaleOf(id uuid.UUID) *publirav1.PromotionCodeSale {
-	return &publirav1.PromotionCodeSale{EpisodeId: id.String(), Kind: publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL}
+	return &publirav1.PromotionCodeSale{EpisodeId: id.String(), Kind: publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL}
 }
 
 func volumeSaleOf(id uuid.UUID) *publirav1.PromotionCodeSale {
@@ -451,7 +451,7 @@ func TestDBPreviewPromotionCodeBoundsTheSales(t *testing.T) {
 		{name: "no sale"},
 		{name: "one sale too many", sales: append(most, volumeSaleOf(env.volume.ID))},
 		{name: "an episode and a volume in one sale", sales: []*publirav1.PromotionCodeSale{{EpisodeId: env.episode.ID.String(), VolumeId: env.volume.ID.String()}}},
-		{name: "the rental of a volume", sales: []*publirav1.PromotionCodeSale{{VolumeId: env.volume.ID.String(), Kind: publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL}}},
+		{name: "the rental of a volume", sales: []*publirav1.PromotionCodeSale{{VolumeId: env.volume.ID.String(), Kind: publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL}}},
 		{name: "a sale naming nothing", sales: []*publirav1.PromotionCodeSale{{}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -880,7 +880,7 @@ func TestDBAnUnpaidCheckoutCountsTowardTheReadersPromotionCodeLimit(t *testing.T
 	_, err := env.client.StartEpisodeCheckout(env.ctx(), &publirav1.StartEpisodeCheckoutRequest{
 		Tenant:        tenantContext(env.tenant),
 		EpisodeId:     env.episode.ID.String(),
-		Kind:          publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL,
+		Kind:          publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL,
 		PromotionCode: "ONCE",
 	})
 	assertPromotionCodeRefusal(t, "the rental of the held episode", err, rpcerrors.ReasonPromotionCodeAlreadyRedeemed)
@@ -1100,7 +1100,7 @@ func TestDBCheckoutsStartedAtOnceHoldAPromotionCodeWithinTheReadersLimit(t *test
 			return err
 		},
 		func() error {
-			_, err := env.client.StartEpisodeCheckout(env.ctx(), &publirav1.StartEpisodeCheckoutRequest{Tenant: tenantContext(env.tenant), EpisodeId: env.episode.ID.String(), Kind: publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, PromotionCode: "ONCE"})
+			_, err := env.client.StartEpisodeCheckout(env.ctx(), &publirav1.StartEpisodeCheckoutRequest{Tenant: tenantContext(env.tenant), EpisodeId: env.episode.ID.String(), Kind: publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, PromotionCode: "ONCE"})
 			return err
 		},
 		func() error {

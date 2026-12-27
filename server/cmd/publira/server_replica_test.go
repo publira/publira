@@ -16,7 +16,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/sqldb"
@@ -45,7 +45,7 @@ func TestServerReadsTheStorefrontReplica(t *testing.T) {
 	pg.WaitForReplay(t)
 	catalog := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, base+"/rpc")))
 	if _, err := catalog.SearchPublishedSeries(t.Context(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		Query:  "Harbor",
 	}); err != nil {
 		t.Fatalf("SearchPublishedSeries: %v", err)

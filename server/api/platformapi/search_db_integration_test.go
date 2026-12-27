@@ -13,8 +13,8 @@ import (
 	"github.com/publira/publira/server/internal/catalogsearch/opensearchbackend"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformsearch"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -42,7 +42,7 @@ func completeOpenSearch() opensearchbackend.Probe {
 }
 
 func newSearchClient(t *testing.T, probe *recordingProbe) (
-	publirasplatformv1connect.PlatformSearchSettingsServiceClient,
+	publiraplatformv1connect.PlatformSearchSettingsServiceClient,
 	*testutil.PostgresEnv,
 	testutil.PlatformOperator,
 ) {
@@ -57,25 +57,25 @@ func newSearchClient(t *testing.T, probe *recordingProbe) (
 	t.Cleanup(ts.Close)
 
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	return publirasplatformv1connect.NewPlatformSearchSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL))), pg, operator
+	return publiraplatformv1connect.NewPlatformSearchSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL))), pg, operator
 }
 
-func searchUpdateRequest(revision int64) *publirasplatformv1.UpdatePlatformSearchSettingsRequest {
-	return &publirasplatformv1.UpdatePlatformSearchSettingsRequest{
-		Engine:             publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
+func searchUpdateRequest(revision int64) *publiraplatformv1.UpdatePlatformSearchSettingsRequest {
+	return &publiraplatformv1.UpdatePlatformSearchSettingsRequest{
+		Engine:             publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 		Url:                "https://search.example.com",
 		Username:           "publira",
-		PasswordUpdateMode: publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		Password:           "the-search-password",
 		ExpectedRevision:   revision,
 	}
 }
 
 func updateSearchSettings(
-	client publirasplatformv1connect.PlatformSearchSettingsServiceClient,
+	client publiraplatformv1connect.PlatformSearchSettingsServiceClient,
 	operator testutil.PlatformOperator,
-	req *publirasplatformv1.UpdatePlatformSearchSettingsRequest,
-) (*publirasplatformv1.PlatformSearchSettings, error) {
+	req *publiraplatformv1.UpdatePlatformSearchSettingsRequest,
+) (*publiraplatformv1.PlatformSearchSettings, error) {
 	resp, err := client.UpdatePlatformSearchSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), req)
 	if err != nil {
 		return nil, err
@@ -90,16 +90,16 @@ func TestDBGetPlatformSearchSettingsAnswersTheSQLEngine(t *testing.T) {
 
 	client, _, operator := newSearchClient(t, &recordingProbe{probe: completeOpenSearch()})
 
-	resp, err := client.GetPlatformSearchSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSearchSettingsRequest{})
+	resp, err := client.GetPlatformSearchSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSearchSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSearchSettings: %v", err)
 	}
 	settings := resp.GetSettings()
-	if settings.GetRevision() != 0 || settings.GetEngine() != publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_SQL {
+	if settings.GetRevision() != 0 || settings.GetEngine() != publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_SQL {
 		t.Fatalf("settings = %+v, want sql at revision zero", settings)
 	}
-	if settings.GetServing().GetEngine() != publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_SQL ||
-		settings.GetBuildState() != publirasplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_SERVING {
+	if settings.GetServing().GetEngine() != publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_SQL ||
+		settings.GetBuildState() != publiraplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_SERVING {
 		t.Fatalf("settings = %+v, want the search serving from sql", settings)
 	}
 }
@@ -119,8 +119,8 @@ func TestDBUpdatePlatformSearchSettingsSavesAndReportsTheBuildDue(t *testing.T) 
 	if saved.GetRevision() != 1 || saved.GetIndex() != opensearchbackend.DefaultIndex || !saved.GetHasPassword() {
 		t.Fatalf("saved = %+v, want revision 1 on the default alias with a password", saved)
 	}
-	if saved.GetBuildState() != publirasplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_BUILDING ||
-		saved.GetServing().GetEngine() != publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_SQL {
+	if saved.GetBuildState() != publiraplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_BUILDING ||
+		saved.GetServing().GetEngine() != publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_SQL {
 		t.Fatalf("saved = %+v, want a build due and the search still on sql", saved)
 	}
 
@@ -142,12 +142,12 @@ func TestDBUpdatePlatformSearchSettingsSavesAndReportsTheBuildDue(t *testing.T) 
 	}); err != nil {
 		t.Fatalf("record a failed build: %v", err)
 	}
-	resp, err := client.GetPlatformSearchSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSearchSettingsRequest{})
+	resp, err := client.GetPlatformSearchSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSearchSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSearchSettings: %v", err)
 	}
 	got := resp.GetSettings()
-	if got.GetBuildState() != publirasplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_FAILED ||
+	if got.GetBuildState() != publiraplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_FAILED ||
 		!strings.Contains(got.GetBuildFailure().GetError(), "kuromoji_tokenizer") || got.GetBuildFailure().GetFailedAt() == "" {
 		t.Fatalf("settings = %+v, want the failed build reported", got)
 	}
@@ -161,7 +161,7 @@ func TestDBUpdatePlatformSearchSettingsRefusesAnUnknownEngineAndAStaleRevision(t
 	client, _, operator := newSearchClient(t, &recordingProbe{probe: completeOpenSearch()})
 
 	unknown := searchUpdateRequest(0)
-	unknown.Engine = publirasplatformv1.PlatformSearchEngine(99)
+	unknown.Engine = publiraplatformv1.PlatformSearchEngine(99)
 	_, err := updateSearchSettings(client, operator, unknown)
 	assertFieldViolation(t, err, platformsearch.FieldEngine)
 	if !strings.Contains(err.Error(), "sql, opensearch, elasticsearch") {
@@ -195,11 +195,11 @@ func TestDBTestPlatformSearchConnectionUsesTheStoredPassword(t *testing.T) {
 		t.Fatalf("UpdatePlatformSearchSettings: %v", err)
 	}
 
-	resp, err := client.TestPlatformSearchConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.TestPlatformSearchConnectionRequest{
-		Engine:             publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
+	resp, err := client.TestPlatformSearchConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.TestPlatformSearchConnectionRequest{
+		Engine:             publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 		Url:                "https://search.example.com",
 		Username:           "publira",
-		PasswordUpdateMode: publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 	})
 	if err != nil {
 		t.Fatalf("TestPlatformSearchConnection: %v", err)
@@ -214,8 +214,8 @@ func TestDBTestPlatformSearchConnectionUsesTheStoredPassword(t *testing.T) {
 	// An engine that will not list its plugins to this user is still the
 	// engine it said it was.
 	probe.probe.Plugins, probe.probe.PluginsListed = nil, false
-	resp, err = client.TestPlatformSearchConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.TestPlatformSearchConnectionRequest{
-		Engine: publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
+	resp, err = client.TestPlatformSearchConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.TestPlatformSearchConnectionRequest{
+		Engine: publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 		Url:    "http://search.example.com",
 	})
 	if err != nil {
@@ -253,12 +253,12 @@ func TestDBTestPlatformSearchConnectionKeepsTheStoredPasswordToItsEngine(t *test
 			}
 			probe.asked = nil
 
-			for _, mode := range []publirasplatformv1.SecretUpdateMode{
-				publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED,
-				publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+			for _, mode := range []publiraplatformv1.SecretUpdateMode{
+				publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED,
+				publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 			} {
-				_, err := client.TestPlatformSearchConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.TestPlatformSearchConnectionRequest{
-					Engine:             publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
+				_, err := client.TestPlatformSearchConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.TestPlatformSearchConnectionRequest{
+					Engine:             publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 					Url:                tc.url,
 					Username:           tc.username,
 					PasswordUpdateMode: mode,
@@ -273,11 +273,11 @@ func TestDBTestPlatformSearchConnectionKeepsTheStoredPasswordToItsEngine(t *test
 			}
 
 			// The same destination with its password stated is tested.
-			if _, err := client.TestPlatformSearchConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.TestPlatformSearchConnectionRequest{
-				Engine:             publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
+			if _, err := client.TestPlatformSearchConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.TestPlatformSearchConnectionRequest{
+				Engine:             publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 				Url:                tc.url,
 				Username:           tc.username,
-				PasswordUpdateMode: publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+				PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 				Password:           "a-password-of-its-own",
 			}); err != nil {
 				t.Fatalf("TestPlatformSearchConnection(replace): %v", err)
@@ -309,13 +309,13 @@ func TestDBUpdatePlatformSearchSettingsSavesElasticsearch(t *testing.T) {
 	client, _, operator := newSearchClient(t, &recordingProbe{probe: completeOpenSearch()})
 
 	req := searchUpdateRequest(0)
-	req.Engine = publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_ELASTICSEARCH
+	req.Engine = publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_ELASTICSEARCH
 	saved, err := updateSearchSettings(client, operator, req)
 	if err != nil {
 		t.Fatalf("UpdatePlatformSearchSettings: %v", err)
 	}
-	if saved.GetEngine() != publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_ELASTICSEARCH ||
-		saved.GetBuildState() != publirasplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_BUILDING {
+	if saved.GetEngine() != publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_ELASTICSEARCH ||
+		saved.GetBuildState() != publiraplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_BUILDING {
 		t.Fatalf("saved = %+v, want elasticsearch with its build due", saved)
 	}
 }
@@ -328,9 +328,9 @@ func TestDBUpdatePlatformSearchSettingsSavesAndRefusesAnAnalysis(t *testing.T) {
 	client, pg, operator := newSearchClient(t, &recordingProbe{probe: completeOpenSearch()})
 	engine := testutil.StartOpenSearch(t)
 
-	get := func() *publirasplatformv1.PlatformSearchSettings {
+	get := func() *publiraplatformv1.PlatformSearchSettings {
 		t.Helper()
-		resp, err := client.GetPlatformSearchSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSearchSettingsRequest{})
+		resp, err := client.GetPlatformSearchSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSearchSettingsRequest{})
 		if err != nil {
 			t.Fatalf("GetPlatformSearchSettings: %v", err)
 		}
@@ -341,9 +341,9 @@ func TestDBUpdatePlatformSearchSettingsSavesAndRefusesAnAnalysis(t *testing.T) {
 	}
 
 	alias := "catalog-api-test-" + strings.ToLower(t.Name())
-	request := func(revision int64) *publirasplatformv1.UpdatePlatformSearchSettingsRequest {
-		return &publirasplatformv1.UpdatePlatformSearchSettingsRequest{
-			Engine:           publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
+	request := func(revision int64) *publiraplatformv1.UpdatePlatformSearchSettingsRequest {
+		return &publiraplatformv1.UpdatePlatformSearchSettingsRequest{
+			Engine:           publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 			Url:              engine.URL,
 			Index:            alias,
 			ExpectedRevision: revision,
@@ -363,7 +363,7 @@ func TestDBUpdatePlatformSearchSettingsSavesAndRefusesAnAnalysis(t *testing.T) {
 		"not JSON":              `{`,
 	} {
 		req := request(saved.GetRevision())
-		req.AnalysisUpdateMode = publirasplatformv1.PlatformSearchAnalysisUpdateMode_PLATFORM_SEARCH_ANALYSIS_UPDATE_MODE_REPLACE
+		req.AnalysisUpdateMode = publiraplatformv1.PlatformSearchAnalysisUpdateMode_PLATFORM_SEARCH_ANALYSIS_UPDATE_MODE_REPLACE
 		req.Analysis = analysis
 		_, err := updateSearchSettings(client, operator, req)
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -377,7 +377,7 @@ func TestDBUpdatePlatformSearchSettingsSavesAndRefusesAnAnalysis(t *testing.T) {
 
 	analysis := `{"analyzer":{"written_form":{"type":"standard"},"alternate_form":{"type":"standard"}},"normalizer":{"exact_match":{"type":"custom","filter":["lowercase"]}}}`
 	req := request(saved.GetRevision())
-	req.AnalysisUpdateMode = publirasplatformv1.PlatformSearchAnalysisUpdateMode_PLATFORM_SEARCH_ANALYSIS_UPDATE_MODE_REPLACE
+	req.AnalysisUpdateMode = publiraplatformv1.PlatformSearchAnalysisUpdateMode_PLATFORM_SEARCH_ANALYSIS_UPDATE_MODE_REPLACE
 	req.Analysis = analysis
 	replaced, err := updateSearchSettings(client, operator, req)
 	if err != nil {
@@ -400,7 +400,7 @@ func TestDBUpdatePlatformSearchSettingsSavesAndRefusesAnAnalysis(t *testing.T) {
 	}
 
 	req = request(kept.GetRevision())
-	req.AnalysisUpdateMode = publirasplatformv1.PlatformSearchAnalysisUpdateMode_PLATFORM_SEARCH_ANALYSIS_UPDATE_MODE_DEFAULT
+	req.AnalysisUpdateMode = publiraplatformv1.PlatformSearchAnalysisUpdateMode_PLATFORM_SEARCH_ANALYSIS_UPDATE_MODE_DEFAULT
 	reset, err := updateSearchSettings(client, operator, req)
 	if err != nil {
 		t.Fatalf("UpdatePlatformSearchSettings back to the default: %v", err)
@@ -418,19 +418,19 @@ func TestDBUpdatePlatformSearchSettingsSavesAndRefusesALanguagesAnalysis(t *test
 	engine := testutil.StartOpenSearch(t)
 
 	alias := "catalog-api-test-" + strings.ToLower(t.Name())
-	request := func(revision int64, updates ...*publirasplatformv1.PlatformSearchLocaleAnalysisUpdate) *publirasplatformv1.UpdatePlatformSearchSettingsRequest {
-		return &publirasplatformv1.UpdatePlatformSearchSettingsRequest{
-			Engine:           publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
+	request := func(revision int64, updates ...*publiraplatformv1.PlatformSearchLocaleAnalysisUpdate) *publiraplatformv1.UpdatePlatformSearchSettingsRequest {
+		return &publiraplatformv1.UpdatePlatformSearchSettingsRequest{
+			Engine:           publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 			Url:              engine.URL,
 			Index:            alias,
 			ExpectedRevision: revision,
 			LocaleAnalyses:   updates,
 		}
 	}
-	replace := func(locale, analysis string) *publirasplatformv1.PlatformSearchLocaleAnalysisUpdate {
-		return &publirasplatformv1.PlatformSearchLocaleAnalysisUpdate{
+	replace := func(locale, analysis string) *publiraplatformv1.PlatformSearchLocaleAnalysisUpdate {
+		return &publiraplatformv1.PlatformSearchLocaleAnalysisUpdate{
 			Locale:   locale,
-			Mode:     publirasplatformv1.PlatformSearchLocaleAnalysisUpdateMode_PLATFORM_SEARCH_LOCALE_ANALYSIS_UPDATE_MODE_REPLACE,
+			Mode:     publiraplatformv1.PlatformSearchLocaleAnalysisUpdateMode_PLATFORM_SEARCH_LOCALE_ANALYSIS_UPDATE_MODE_REPLACE,
 			Analysis: analysis,
 		}
 	}
@@ -460,7 +460,7 @@ func TestDBUpdatePlatformSearchSettingsSavesAndRefusesALanguagesAnalysis(t *test
 	if len(own) != 1 || own[0].GetLocale() != "en" || !strings.Contains(own[0].GetAnalysis(), `"standard"`) {
 		t.Fatalf("locale analyses = %v, want en's own", own)
 	}
-	if !replaced.GetDefaultAnalysis() || replaced.GetBuildState() != publirasplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_BUILDING {
+	if !replaced.GetDefaultAnalysis() || replaced.GetBuildState() != publiraplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_BUILDING {
 		t.Fatalf("replaced = %+v, want the default shared analysis and a build due", replaced)
 	}
 
@@ -474,9 +474,9 @@ func TestDBUpdatePlatformSearchSettingsSavesAndRefusesALanguagesAnalysis(t *test
 		t.Fatalf("kept = %+v, want revision %d and en's analysis", kept, replaced.GetRevision())
 	}
 
-	shared, err := updateSearchSettings(client, operator, request(kept.GetRevision(), &publirasplatformv1.PlatformSearchLocaleAnalysisUpdate{
+	shared, err := updateSearchSettings(client, operator, request(kept.GetRevision(), &publiraplatformv1.PlatformSearchLocaleAnalysisUpdate{
 		Locale: "en",
-		Mode:   publirasplatformv1.PlatformSearchLocaleAnalysisUpdateMode_PLATFORM_SEARCH_LOCALE_ANALYSIS_UPDATE_MODE_SHARED,
+		Mode:   publiraplatformv1.PlatformSearchLocaleAnalysisUpdateMode_PLATFORM_SEARCH_LOCALE_ANALYSIS_UPDATE_MODE_SHARED,
 	}))
 	if err != nil {
 		t.Fatalf("UpdatePlatformSearchSettings back to the shared analysis: %v", err)
@@ -502,7 +502,7 @@ func TestDBPlatformAuditorCannotSaveOrTestTheSearchSettings(t *testing.T) {
 	auditor := pg.SeedPlatformAuditor(t, "PLATAUDIT01", "auditor@example.com", "Platform Auditor")
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor))
 
-	read, err := client.GetPlatformSearchSettings(ctx, &publirasplatformv1.GetPlatformSearchSettingsRequest{})
+	read, err := client.GetPlatformSearchSettings(ctx, &publiraplatformv1.GetPlatformSearchSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSearchSettings as the auditor: %v", err)
 	}
@@ -514,16 +514,16 @@ func TestDBPlatformAuditorCannotSaveOrTestTheSearchSettings(t *testing.T) {
 	if _, err := updateSearchSettings(client, auditor, change); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("UpdatePlatformSearchSettings as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
 	}
-	if _, err := client.TestPlatformSearchConnection(ctx, &publirasplatformv1.TestPlatformSearchConnectionRequest{
-		Engine:             publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
+	if _, err := client.TestPlatformSearchConnection(ctx, &publiraplatformv1.TestPlatformSearchConnectionRequest{
+		Engine:             publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
 		Url:                "https://search.example.com",
 		Username:           "publira",
-		PasswordUpdateMode: publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		PasswordUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 	}); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("TestPlatformSearchConnection as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
 	}
 
-	after, err := client.GetPlatformSearchSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSearchSettingsRequest{})
+	after, err := client.GetPlatformSearchSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSearchSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSearchSettings: %v", err)
 	}

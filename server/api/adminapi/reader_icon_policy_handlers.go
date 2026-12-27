@@ -13,7 +13,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/usericon"
@@ -218,7 +218,7 @@ func (s *adminServer) UploadReaderIconPreset(
 		return nil, s.readerIconPresetError(ctx, err, tenant.ID)
 	}
 
-	var preset *publirattypesv1.ReaderIconPreset
+	var preset *publiratypesv1.ReaderIconPreset
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		queries := s.queriesFor(txCtx)
 		// Serializes the uploads of one tenant, so two of them cannot both

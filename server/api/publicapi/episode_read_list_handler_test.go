@@ -15,7 +15,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -79,7 +79,7 @@ func TestEpisodeReadListReturnsTheReadersOwnHistory(t *testing.T) {
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	responseCtx, responseCall := testutil.NewClientContext(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())))
 	response, err := client.ListMyEpisodeReads(responseCtx, &publirav1.ListMyEpisodeReadsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListMyEpisodeReads: %v", err)
@@ -136,7 +136,7 @@ func TestEpisodeReadListForwardPageReturnsNeighborTokens(t *testing.T) {
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	response, err := client.ListMyEpisodeReads(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListMyEpisodeReadsRequest{
 		Limit:  2,
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:  onWeb(pagination.EncodeTimeUUID(pagination.Forward, cursorAt, cursorID)),
 	})
 	if err != nil {
@@ -181,7 +181,7 @@ func TestEpisodeReadListBackwardPageReturnsDisplayOrderAndNeighborTokens(t *test
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	response, err := client.ListMyEpisodeReads(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListMyEpisodeReadsRequest{
 		Limit:  2,
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:  onWeb(pagination.EncodeTimeUUID(pagination.Backward, cursorAt, cursorID)),
 	})
 	if err != nil {
@@ -254,7 +254,7 @@ func TestEpisodeReadListEmptyPagesReturnRecoveryTokens(t *testing.T) {
 			client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			response, err := client.ListMyEpisodeReads(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListMyEpisodeReadsRequest{
 				Limit:  2,
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Token:  token,
 			})
 			if err != nil {
@@ -288,7 +288,7 @@ func TestEpisodeReadListRejectsInvalidToken(t *testing.T) {
 
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListMyEpisodeReads(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListMyEpisodeReadsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:  "not-a-token",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -305,7 +305,7 @@ func TestEpisodeReadListRequiresSignIn(t *testing.T) {
 
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListMyEpisodeReads(context.Background(), &publirav1.ListMyEpisodeReadsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("ListMyEpisodeReads code = %v, want %v", connect.CodeOf(err), connect.CodeUnauthenticated)

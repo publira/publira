@@ -17,7 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantlock"
@@ -85,7 +85,7 @@ func TestListTenantsFirstPageReportsNextToken(t *testing.T) {
 			ids[2], "TENANT003", "Acme Three", now.Add(-2*time.Minute),
 		))
 
-	resp, err := server.ListTenants(context.Background(), &publirasplatformv1.ListTenantsRequest{
+	resp, err := server.ListTenants(context.Background(), &publiraplatformv1.ListTenantsRequest{
 		Limit:  2,
 		Name:   " Acme ",
 		Status: " active ",
@@ -125,7 +125,7 @@ func TestListTenantsFollowsNextToken(t *testing.T) {
 			sqlmock.NewRows(tenantTestColumns()), uuid.Must(uuid.NewV7()), "TENANT003", "Third", now.Add(-2*time.Minute),
 		))
 
-	resp, err := server.ListTenants(context.Background(), &publirasplatformv1.ListTenantsRequest{
+	resp, err := server.ListTenants(context.Background(), &publiraplatformv1.ListTenantsRequest{
 		Limit: 2,
 		Token: pagination.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
 	})
@@ -157,7 +157,7 @@ func TestListTenantsFollowsPreviousTokenBackwards(t *testing.T) {
 			uuid.Must(uuid.NewV7()), "TENANT001", "Newer", now.Add(-time.Minute),
 		))
 
-	resp, err := server.ListTenants(context.Background(), &publirasplatformv1.ListTenantsRequest{
+	resp, err := server.ListTenants(context.Background(), &publiraplatformv1.ListTenantsRequest{
 		Limit: 2,
 		Token: pagination.EncodeTimeUUID(pagination.Backward, boundaryAt, boundaryID),
 	})
@@ -200,7 +200,7 @@ func TestListTenantsEmptyPageReturnsOneRecoveryToken(t *testing.T) {
 				).
 				WillReturnRows(sqlmock.NewRows(tenantTestColumns()))
 
-			resp, err := server.ListTenants(context.Background(), &publirasplatformv1.ListTenantsRequest{
+			resp, err := server.ListTenants(context.Background(), &publiraplatformv1.ListTenantsRequest{
 				Token: pagination.EncodeTimeUUID(test.direction, now, boundaryID),
 			})
 			if err != nil {
@@ -234,7 +234,7 @@ func TestListTenantsEmptyRecoveryPageDropsBothTokens(t *testing.T) {
 		).
 		WillReturnRows(sqlmock.NewRows(tenantTestColumns()))
 
-	resp, err := server.ListTenants(context.Background(), &publirasplatformv1.ListTenantsRequest{
+	resp, err := server.ListTenants(context.Background(), &publiraplatformv1.ListTenantsRequest{
 		Token: pagination.EncodeTimeUUIDRecovery(pagination.Forward, now, boundaryID),
 	})
 	if err != nil {
@@ -253,27 +253,27 @@ func TestListTenantsRejectsAnotherFiltersToken(t *testing.T) {
 
 	tests := map[string]struct {
 		token string
-		req   *publirasplatformv1.ListTenantsRequest
+		req   *publiraplatformv1.ListTenantsRequest
 	}{
 		"another status": {
 			token: active.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListTenantsRequest{Status: "suspended"},
+			req:   &publiraplatformv1.ListTenantsRequest{Status: "suspended"},
 		},
 		"a filter added": {
 			token: active.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListTenantsRequest{Name: "Acme", Status: tenantstatus.Active},
+			req:   &publiraplatformv1.ListTenantsRequest{Name: "Acme", Status: tenantstatus.Active},
 		},
 		"a filter removed": {
 			token: active.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListTenantsRequest{},
+			req:   &publiraplatformv1.ListTenantsRequest{},
 		},
 		"an unfiltered token": {
 			token: pagination.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListTenantsRequest{Status: tenantstatus.Active},
+			req:   &publiraplatformv1.ListTenantsRequest{Status: tenantstatus.Active},
 		},
 		"a recovery token": {
 			token: active.EncodeTimeUUIDRecovery(pagination.Backward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListTenantsRequest{Status: "suspended"},
+			req:   &publiraplatformv1.ListTenantsRequest{Status: "suspended"},
 		},
 	}
 	for name, tt := range tests {
@@ -298,7 +298,7 @@ func TestListTenantsRejectsInvalidToken(t *testing.T) {
 
 	for _, token := range tests {
 		server, mock := newOperatorHandlerTestServer(t)
-		_, err := server.ListTenants(context.Background(), &publirasplatformv1.ListTenantsRequest{Token: token})
+		_, err := server.ListTenants(context.Background(), &publiraplatformv1.ListTenantsRequest{Token: token})
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatalf("ListTenants code = %v, want invalid_argument", connect.CodeOf(err))
 		}
@@ -316,7 +316,7 @@ func TestListTenantsDatabaseErrorIsHidden(t *testing.T) {
 		).
 		WillReturnError(errors.New(`pq: relation "tenants" does not exist`))
 
-	_, err := server.ListTenants(context.Background(), &publirasplatformv1.ListTenantsRequest{})
+	_, err := server.ListTenants(context.Background(), &publiraplatformv1.ListTenantsRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("ListTenants code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
 	}
@@ -344,7 +344,7 @@ func TestListTenantMembersSuccess(t *testing.T) {
 			AddRow(member1ID, "USER000001", "Alice", "alice@example.com", "tenant_admin", "active", now).
 			AddRow(member2ID, "USER000002", "Bob", "bob@example.com", "tenant_editor", "active", now))
 
-	resp, err := server.ListTenantMembers(context.Background(), &publirasplatformv1.ListTenantMembersRequest{TenantId: tenantID.String()})
+	resp, err := server.ListTenantMembers(context.Background(), &publiraplatformv1.ListTenantMembersRequest{TenantId: tenantID.String()})
 	if err != nil {
 		t.Fatalf("ListTenantMembers: %v", err)
 	}
@@ -371,7 +371,7 @@ func TestListTenantMembersRejectsAnotherTenantsToken(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
-			_, err := server.ListTenantMembers(context.Background(), &publirasplatformv1.ListTenantMembersRequest{
+			_, err := server.ListTenantMembers(context.Background(), &publiraplatformv1.ListTenantMembersRequest{
 				TenantId: testTenantID,
 				Token:    token,
 			})
@@ -397,7 +397,7 @@ func TestListTenantMembersEmptyList(t *testing.T) {
 		WithArgs(tenantID, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(sqlmock.NewRows(tenantMemberColumns()))
 
-	resp, err := server.ListTenantMembers(context.Background(), &publirasplatformv1.ListTenantMembersRequest{TenantId: tenantID.String()})
+	resp, err := server.ListTenantMembers(context.Background(), &publiraplatformv1.ListTenantMembersRequest{TenantId: tenantID.String()})
 	if err != nil {
 		t.Fatalf("ListTenantMembers: %v", err)
 	}
@@ -414,7 +414,7 @@ func TestListTenantMembersTenantNotFound(t *testing.T) {
 		WithArgs(uuid.MustParse(testTenantID)).
 		WillReturnError(sql.ErrNoRows)
 
-	_, err := server.ListTenantMembers(context.Background(), &publirasplatformv1.ListTenantMembersRequest{TenantId: testTenantID})
+	_, err := server.ListTenantMembers(context.Background(), &publiraplatformv1.ListTenantMembersRequest{TenantId: testTenantID})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("ListTenantMembers code = %v, want not_found", connect.CodeOf(err))
 	}
@@ -481,7 +481,7 @@ func TestAddTenantMemberSuccess(t *testing.T) {
 	expectTenantMemberAuditLogInsert(mock, operatorID, tenantID, "tenant_member_added", targetUserID)
 	mock.ExpectCommit()
 
-	resp, err := server.AddTenantMember(newOperatorActorContext(operatorID), &publirasplatformv1.AddTenantMemberRequest{
+	resp, err := server.AddTenantMember(newOperatorActorContext(operatorID), &publiraplatformv1.AddTenantMemberRequest{
 		TenantId: tenantID.String(),
 		UserId:   targetUserID.String(),
 		Role:     "tenant_admin",
@@ -528,7 +528,7 @@ func TestAddTenantMemberByEmailSuccess(t *testing.T) {
 	expectTenantMemberAuditLogInsert(mock, operatorID, tenantID, "tenant_member_added", targetUserID)
 	mock.ExpectCommit()
 
-	resp, err := server.AddTenantMember(newOperatorActorContext(operatorID), &publirasplatformv1.AddTenantMemberRequest{
+	resp, err := server.AddTenantMember(newOperatorActorContext(operatorID), &publiraplatformv1.AddTenantMemberRequest{
 		TenantId: tenantID.String(),
 		Email:    "alice@example.com",
 		Role:     "tenant_admin",
@@ -557,51 +557,51 @@ func TestPlatformTenantRPCsRefuseATenantIDOneWay(t *testing.T) {
 		call func(ctx context.Context, s *platformServer, tenantID string) error
 	}{
 		{name: "SuspendTenant", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.SuspendTenant(ctx, &publirasplatformv1.SuspendTenantRequest{TenantId: tenantID})
+			_, err := s.SuspendTenant(ctx, &publiraplatformv1.SuspendTenantRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "ResumeTenant", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.ResumeTenant(ctx, &publirasplatformv1.ResumeTenantRequest{TenantId: tenantID})
+			_, err := s.ResumeTenant(ctx, &publiraplatformv1.ResumeTenantRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "DeleteTenant", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.DeleteTenant(ctx, &publirasplatformv1.DeleteTenantRequest{TenantId: tenantID})
+			_, err := s.DeleteTenant(ctx, &publiraplatformv1.DeleteTenantRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "UpdateTenant", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{TenantId: tenantID})
+			_, err := s.UpdateTenant(ctx, &publiraplatformv1.UpdateTenantRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "ListTenantMembers", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.ListTenantMembers(ctx, &publirasplatformv1.ListTenantMembersRequest{TenantId: tenantID})
+			_, err := s.ListTenantMembers(ctx, &publiraplatformv1.ListTenantMembersRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "AddTenantMember", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.AddTenantMember(ctx, &publirasplatformv1.AddTenantMemberRequest{TenantId: tenantID})
+			_, err := s.AddTenantMember(ctx, &publiraplatformv1.AddTenantMemberRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "UpdateTenantMemberRole", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.UpdateTenantMemberRole(ctx, &publirasplatformv1.UpdateTenantMemberRoleRequest{TenantId: tenantID})
+			_, err := s.UpdateTenantMemberRole(ctx, &publiraplatformv1.UpdateTenantMemberRoleRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "RemoveTenantMember", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.RemoveTenantMember(ctx, &publirasplatformv1.RemoveTenantMemberRequest{TenantId: tenantID})
+			_, err := s.RemoveTenantMember(ctx, &publiraplatformv1.RemoveTenantMemberRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "ListTenantAdminInvitations", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.ListTenantAdminInvitations(ctx, &publirasplatformv1.ListTenantAdminInvitationsRequest{TenantId: tenantID})
+			_, err := s.ListTenantAdminInvitations(ctx, &publiraplatformv1.ListTenantAdminInvitationsRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "CreateTenantAdminInvitation", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.CreateTenantAdminInvitation(ctx, &publirasplatformv1.CreateTenantAdminInvitationRequest{TenantId: tenantID})
+			_, err := s.CreateTenantAdminInvitation(ctx, &publiraplatformv1.CreateTenantAdminInvitationRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "ResendTenantAdminInvitation", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.ResendTenantAdminInvitation(ctx, &publirasplatformv1.ResendTenantAdminInvitationRequest{TenantId: tenantID})
+			_, err := s.ResendTenantAdminInvitation(ctx, &publiraplatformv1.ResendTenantAdminInvitationRequest{TenantId: tenantID})
 			return err
 		}},
 		{name: "CancelTenantAdminInvitation", call: func(ctx context.Context, s *platformServer, tenantID string) error {
-			_, err := s.CancelTenantAdminInvitation(ctx, &publirasplatformv1.CancelTenantAdminInvitationRequest{TenantId: tenantID})
+			_, err := s.CancelTenantAdminInvitation(ctx, &publiraplatformv1.CancelTenantAdminInvitationRequest{TenantId: tenantID})
 			return err
 		}},
 	} {
@@ -631,17 +631,17 @@ func TestPlatformTenantRPCsRefuseATenantIDOneWay(t *testing.T) {
 func TestAddTenantMemberRefusesNamingTheUserByUserID(t *testing.T) {
 	tests := []struct {
 		name    string
-		req     *publirasplatformv1.AddTenantMemberRequest
+		req     *publiraplatformv1.AddTenantMemberRequest
 		message string
 	}{
 		{
 			name:    "neither user_id nor email",
-			req:     &publirasplatformv1.AddTenantMemberRequest{TenantId: testTenantID, Role: "tenant_admin"},
+			req:     &publiraplatformv1.AddTenantMemberRequest{TenantId: testTenantID, Role: "tenant_admin"},
 			message: "user_id or email is required",
 		},
 		{
 			name: "both user_id and email",
-			req: &publirasplatformv1.AddTenantMemberRequest{
+			req: &publiraplatformv1.AddTenantMemberRequest{
 				TenantId: testTenantID,
 				UserId:   uuid.Must(uuid.NewV7()).String(),
 				Email:    "alice@example.com",
@@ -674,7 +674,7 @@ func TestAddTenantMemberTenantNotFound(t *testing.T) {
 		WithArgs(uuid.MustParse(testTenantID)).
 		WillReturnError(sql.ErrNoRows)
 
-	_, err := server.AddTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publirasplatformv1.AddTenantMemberRequest{
+	_, err := server.AddTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publiraplatformv1.AddTenantMemberRequest{
 		TenantId: testTenantID,
 		UserId:   testUserID,
 		Role:     "tenant_admin",
@@ -701,7 +701,7 @@ func TestAddTenantMemberUserNotFound(t *testing.T) {
 		WillReturnError(sql.ErrNoRows)
 	mock.ExpectRollback()
 
-	_, err := server.AddTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publirasplatformv1.AddTenantMemberRequest{
+	_, err := server.AddTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publiraplatformv1.AddTenantMemberRequest{
 		TenantId: tenantID.String(),
 		UserId:   testUserID,
 		Role:     "tenant_admin",
@@ -734,7 +734,7 @@ func TestAddTenantMemberAlreadyExists(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
 	mock.ExpectRollback()
 
-	_, err := server.AddTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publirasplatformv1.AddTenantMemberRequest{
+	_, err := server.AddTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publiraplatformv1.AddTenantMemberRequest{
 		TenantId: tenantID.String(),
 		UserId:   targetUserID.String(),
 		Role:     "tenant_admin",
@@ -790,7 +790,7 @@ func TestAddTenantMemberRefusesAnAccountItWouldNotGrantTo(t *testing.T) {
 					AddRow(targetUserID, "USER000001", "alice@example.com", "hashed", "Alice", now, tt.status, tenantID, verifiedAt, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 			mock.ExpectRollback()
 
-			_, err := server.AddTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publirasplatformv1.AddTenantMemberRequest{
+			_, err := server.AddTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publiraplatformv1.AddTenantMemberRequest{
 				TenantId: tenantID.String(),
 				UserId:   targetUserID.String(),
 				Role:     "tenant_admin",
@@ -835,7 +835,7 @@ func TestUpdateTenantMemberRoleSuccess(t *testing.T) {
 	expectTenantMemberAuditLogInsert(mock, operatorID, tenantID, "tenant_member_role_updated", targetUserID)
 	mock.ExpectCommit()
 
-	resp, err := server.UpdateTenantMemberRole(newOperatorActorContext(operatorID), &publirasplatformv1.UpdateTenantMemberRoleRequest{
+	resp, err := server.UpdateTenantMemberRole(newOperatorActorContext(operatorID), &publiraplatformv1.UpdateTenantMemberRoleRequest{
 		TenantId: tenantID.String(),
 		UserId:   targetUserID.String(),
 		Role:     "tenant_editor",
@@ -871,7 +871,7 @@ func TestUpdateTenantMemberRoleMemberNotFound(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"role"}))
 	mock.ExpectRollback()
 
-	_, err := server.UpdateTenantMemberRole(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publirasplatformv1.UpdateTenantMemberRoleRequest{
+	_, err := server.UpdateTenantMemberRole(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publiraplatformv1.UpdateTenantMemberRoleRequest{
 		TenantId: tenantID.String(),
 		UserId:   targetUserID.String(),
 		Role:     "tenant_editor",
@@ -909,7 +909,7 @@ func TestRemoveTenantMemberSuccess(t *testing.T) {
 	expectTenantMemberAuditLogInsert(mock, operatorID, tenantID, "tenant_member_removed", targetUserID)
 	mock.ExpectCommit()
 
-	resp, err := server.RemoveTenantMember(newOperatorActorContext(operatorID), &publirasplatformv1.RemoveTenantMemberRequest{
+	resp, err := server.RemoveTenantMember(newOperatorActorContext(operatorID), &publiraplatformv1.RemoveTenantMemberRequest{
 		TenantId: tenantID.String(),
 		UserId:   targetUserID.String(),
 	})
@@ -949,7 +949,7 @@ func TestRemoveTenantMemberRollsBackWhenItsEntryFails(t *testing.T) {
 		WillReturnError(errors.New("connection reset"))
 	mock.ExpectRollback()
 
-	_, err := server.RemoveTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publirasplatformv1.RemoveTenantMemberRequest{
+	_, err := server.RemoveTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publiraplatformv1.RemoveTenantMemberRequest{
 		TenantId: tenantID.String(),
 		UserId:   targetUserID.String(),
 	})
@@ -976,7 +976,7 @@ func TestRemoveTenantMemberNotFound(t *testing.T) {
 		WillReturnError(sql.ErrNoRows)
 	mock.ExpectRollback()
 
-	_, err := server.RemoveTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publirasplatformv1.RemoveTenantMemberRequest{
+	_, err := server.RemoveTenantMember(newOperatorActorContext(uuid.Must(uuid.NewV7())), &publiraplatformv1.RemoveTenantMemberRequest{
 		TenantId: tenantID.String(),
 		UserId:   testUserID,
 	})
@@ -1008,47 +1008,47 @@ func TestPlatformTenantRPCsNameTheRefusedField(t *testing.T) {
 		field string
 	}{
 		{name: "get with no public ID", field: "public_id", call: func(s *platformServer) error {
-			_, err := s.GetTenant(ctx, &publirasplatformv1.GetTenantRequest{})
+			_, err := s.GetTenant(ctx, &publiraplatformv1.GetTenantRequest{})
 			return err
 		}},
 		{name: "update with a blank name", field: "name", call: func(s *platformServer) error {
-			_, err := s.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{TenantId: testTenantID, Name: new(" "), Domain: new("tenant.example.com")})
+			_, err := s.UpdateTenant(ctx, &publiraplatformv1.UpdateTenantRequest{TenantId: testTenantID, Name: new(" "), Domain: new("tenant.example.com")})
 			return err
 		}},
 		{name: "update with a blank domain", field: "domain", call: func(s *platformServer) error {
-			_, err := s.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{TenantId: testTenantID, Name: new("Tenant"), Domain: new(" ")})
+			_, err := s.UpdateTenant(ctx, &publiraplatformv1.UpdateTenantRequest{TenantId: testTenantID, Name: new("Tenant"), Domain: new(" ")})
 			return err
 		}},
 		{name: "add a member with an unknown role", field: "role", call: func(s *platformServer) error {
-			_, err := s.AddTenantMember(ctx, &publirasplatformv1.AddTenantMemberRequest{TenantId: testTenantID, UserId: testUserID, Role: "owner"})
+			_, err := s.AddTenantMember(ctx, &publiraplatformv1.AddTenantMemberRequest{TenantId: testTenantID, UserId: testUserID, Role: "owner"})
 			return err
 		}},
 		{name: "add a member by a malformed email", field: "email", call: func(s *platformServer) error {
-			_, err := s.AddTenantMember(ctx, &publirasplatformv1.AddTenantMemberRequest{TenantId: testTenantID, Email: "nobody", Role: "tenant_admin"})
+			_, err := s.AddTenantMember(ctx, &publiraplatformv1.AddTenantMemberRequest{TenantId: testTenantID, Email: "nobody", Role: "tenant_admin"})
 			return err
 		}},
 		{name: "change the role of no user", field: "user_id", call: func(s *platformServer) error {
-			_, err := s.UpdateTenantMemberRole(ctx, &publirasplatformv1.UpdateTenantMemberRoleRequest{TenantId: testTenantID, Role: "tenant_admin"})
+			_, err := s.UpdateTenantMemberRole(ctx, &publiraplatformv1.UpdateTenantMemberRoleRequest{TenantId: testTenantID, Role: "tenant_admin"})
 			return err
 		}},
 		{name: "remove a user named by a public ID", field: "user_id", call: func(s *platformServer) error {
-			_, err := s.RemoveTenantMember(ctx, &publirasplatformv1.RemoveTenantMemberRequest{TenantId: testTenantID, UserId: "USER000001"})
+			_, err := s.RemoveTenantMember(ctx, &publiraplatformv1.RemoveTenantMemberRequest{TenantId: testTenantID, UserId: "USER000001"})
 			return err
 		}},
 		{name: "remove no user", field: "user_id", call: func(s *platformServer) error {
-			_, err := s.RemoveTenantMember(ctx, &publirasplatformv1.RemoveTenantMemberRequest{TenantId: testTenantID})
+			_, err := s.RemoveTenantMember(ctx, &publiraplatformv1.RemoveTenantMemberRequest{TenantId: testTenantID})
 			return err
 		}},
 		{name: "invite a malformed email", field: "email", call: func(s *platformServer) error {
-			_, err := s.CreateTenantAdminInvitation(ctx, &publirasplatformv1.CreateTenantAdminInvitationRequest{TenantId: testTenantID, Email: "nobody"})
+			_, err := s.CreateTenantAdminInvitation(ctx, &publiraplatformv1.CreateTenantAdminInvitationRequest{TenantId: testTenantID, Email: "nobody"})
 			return err
 		}},
 		{name: "resend no invitation", field: "invitation_id", call: func(s *platformServer) error {
-			_, err := s.ResendTenantAdminInvitation(ctx, &publirasplatformv1.ResendTenantAdminInvitationRequest{TenantId: testTenantID})
+			_, err := s.ResendTenantAdminInvitation(ctx, &publiraplatformv1.ResendTenantAdminInvitationRequest{TenantId: testTenantID})
 			return err
 		}},
 		{name: "cancel an invitation named by a malformed ID", field: "invitation_id", call: func(s *platformServer) error {
-			_, err := s.CancelTenantAdminInvitation(ctx, &publirasplatformv1.CancelTenantAdminInvitationRequest{TenantId: testTenantID, InvitationId: "invitation"})
+			_, err := s.CancelTenantAdminInvitation(ctx, &publiraplatformv1.CancelTenantAdminInvitationRequest{TenantId: testTenantID, InvitationId: "invitation"})
 			return err
 		}},
 	} {

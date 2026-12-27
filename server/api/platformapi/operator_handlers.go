@@ -20,7 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -77,8 +77,8 @@ func normalizePlatformOperatorRole(rawRole string) (string, bool) {
 	}
 }
 
-func operatorToProto(id uuid.UUID, publicID, name, email, role, status string, createdAt string) *publirasplatformv1.PlatformOperator {
-	return &publirasplatformv1.PlatformOperator{
+func operatorToProto(id uuid.UUID, publicID, name, email, role, status string, createdAt string) *publiraplatformv1.PlatformOperator {
+	return &publiraplatformv1.PlatformOperator{
 		Id:        id.String(),
 		PublicId:  publicID,
 		Name:      name,
@@ -89,7 +89,7 @@ func operatorToProto(id uuid.UUID, publicID, name, email, role, status string, c
 	}
 }
 
-func listOperatorRowToProto(row operatorPageRow) *publirasplatformv1.PlatformOperator {
+func listOperatorRowToProto(row operatorPageRow) *publiraplatformv1.PlatformOperator {
 	return operatorToProto(
 		row.ID,
 		row.PublicID,
@@ -101,7 +101,7 @@ func listOperatorRowToProto(row operatorPageRow) *publirasplatformv1.PlatformOpe
 	)
 }
 
-func getOperatorRowToProto(row dbmodels.GetPlatformOperatorByIDRow) *publirasplatformv1.PlatformOperator {
+func getOperatorRowToProto(row dbmodels.GetPlatformOperatorByIDRow) *publiraplatformv1.PlatformOperator {
 	return operatorToProto(
 		row.ID,
 		row.PublicID,
@@ -199,8 +199,8 @@ func (s *platformServer) keepASuperAdminBeside(ctx context.Context, txq *dbmodel
 
 func (s *platformServer) ListOperators(
 	ctx context.Context,
-	req *publirasplatformv1.ListOperatorsRequest,
-) (*publirasplatformv1.ListOperatorsResponse, error) {
+	req *publiraplatformv1.ListOperatorsRequest,
+) (*publiraplatformv1.ListOperatorsResponse, error) {
 	if _, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx)); err != nil {
 		return nil, err
 	}
@@ -217,8 +217,8 @@ func (s *platformServer) ListOperators(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	resp := &publirasplatformv1.ListOperatorsResponse{
-		Operators: make([]*publirasplatformv1.PlatformOperator, len(rows)),
+	resp := &publiraplatformv1.ListOperatorsResponse{
+		Operators: make([]*publiraplatformv1.PlatformOperator, len(rows)),
 	}
 	for index, row := range rows {
 		resp.Operators[index] = listOperatorRowToProto(row)
@@ -265,8 +265,8 @@ func (s *platformServer) operatorPage(
 
 func (s *platformServer) GetOperator(
 	ctx context.Context,
-	req *publirasplatformv1.GetOperatorRequest,
-) (*publirasplatformv1.GetOperatorResponse, error) {
+	req *publiraplatformv1.GetOperatorRequest,
+) (*publiraplatformv1.GetOperatorResponse, error) {
 	if _, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx)); err != nil {
 		return nil, err
 	}
@@ -284,15 +284,15 @@ func (s *platformServer) GetOperator(
 		return nil, s.internalDBError(ctx, "failed to get operator", err, "public_id", publicID)
 	}
 
-	return &publirasplatformv1.GetOperatorResponse{
+	return &publiraplatformv1.GetOperatorResponse{
 		Operator: getOperatorRowToProto(dbmodels.GetPlatformOperatorByIDRow(operator)),
 	}, nil
 }
 
 func (s *platformServer) CreateOperator(
 	ctx context.Context,
-	req *publirasplatformv1.CreateOperatorRequest,
-) (*publirasplatformv1.CreateOperatorResponse, error) {
+	req *publiraplatformv1.CreateOperatorRequest,
+) (*publiraplatformv1.CreateOperatorResponse, error) {
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -411,15 +411,15 @@ func (s *platformServer) CreateOperator(
 		return nil, s.internalDBError(ctx, "failed to commit create operator", err, "platform_user_id", user.ID.String())
 	}
 
-	return &publirasplatformv1.CreateOperatorResponse{
+	return &publiraplatformv1.CreateOperatorResponse{
 		Operator: getOperatorRowToProto(operator),
 	}, nil
 }
 
 func (s *platformServer) UpdateOperatorRole(
 	ctx context.Context,
-	req *publirasplatformv1.UpdateOperatorRoleRequest,
-) (*publirasplatformv1.UpdateOperatorRoleResponse, error) {
+	req *publiraplatformv1.UpdateOperatorRoleRequest,
+) (*publiraplatformv1.UpdateOperatorRoleResponse, error) {
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -482,15 +482,15 @@ func (s *platformServer) UpdateOperatorRole(
 		return nil, s.internalDBError(ctx, "failed to commit update operator role", err, "platform_user_id", operator.ID.String())
 	}
 
-	return &publirasplatformv1.UpdateOperatorRoleResponse{
+	return &publiraplatformv1.UpdateOperatorRoleResponse{
 		Operator: getOperatorRowToProto(updated),
 	}, nil
 }
 
 func (s *platformServer) SuspendOperator(
 	ctx context.Context,
-	req *publirasplatformv1.SuspendOperatorRequest,
-) (*publirasplatformv1.SuspendOperatorResponse, error) {
+	req *publiraplatformv1.SuspendOperatorRequest,
+) (*publiraplatformv1.SuspendOperatorResponse, error) {
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -549,15 +549,15 @@ func (s *platformServer) SuspendOperator(
 		return nil, s.internalDBError(ctx, "failed to commit suspend operator", err, "platform_user_id", operator.ID.String())
 	}
 
-	return &publirasplatformv1.SuspendOperatorResponse{
+	return &publiraplatformv1.SuspendOperatorResponse{
 		Operator: getOperatorRowToProto(updated),
 	}, nil
 }
 
 func (s *platformServer) UnsuspendOperator(
 	ctx context.Context,
-	req *publirasplatformv1.UnsuspendOperatorRequest,
-) (*publirasplatformv1.UnsuspendOperatorResponse, error) {
+	req *publiraplatformv1.UnsuspendOperatorRequest,
+) (*publiraplatformv1.UnsuspendOperatorResponse, error) {
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -607,15 +607,15 @@ func (s *platformServer) UnsuspendOperator(
 		return nil, s.internalDBError(ctx, "failed to commit unsuspend operator", err, "platform_user_id", operator.ID.String())
 	}
 
-	return &publirasplatformv1.UnsuspendOperatorResponse{
+	return &publiraplatformv1.UnsuspendOperatorResponse{
 		Operator: getOperatorRowToProto(updated),
 	}, nil
 }
 
 func (s *platformServer) DeactivateOperator(
 	ctx context.Context,
-	req *publirasplatformv1.DeactivateOperatorRequest,
-) (*publirasplatformv1.DeactivateOperatorResponse, error) {
+	req *publiraplatformv1.DeactivateOperatorRequest,
+) (*publiraplatformv1.DeactivateOperatorResponse, error) {
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -674,7 +674,7 @@ func (s *platformServer) DeactivateOperator(
 		return nil, s.internalDBError(ctx, "failed to commit deactivate operator", err, "platform_user_id", operator.ID.String())
 	}
 
-	return &publirasplatformv1.DeactivateOperatorResponse{
+	return &publiraplatformv1.DeactivateOperatorResponse{
 		Operator: getOperatorRowToProto(updated),
 	}, nil
 }

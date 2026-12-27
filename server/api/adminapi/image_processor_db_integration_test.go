@@ -11,7 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/imageprocessor/imageprocessortest"
 	"github.com/publira/publira/server/internal/ownerimages"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -38,7 +38,7 @@ func TestDBUploadedImagesAreMadeByTheImageProcessingService(t *testing.T) {
 	}
 	startsAt, endsAt := openWindow()
 	image := brandingSourcePNG(t, 8, 8)
-	crop := &publirattypesv1.ImageCropRect{X: 0, Y: 0, Width: 4000, Height: 4000}
+	crop := &publiratypesv1.ImageCropRect{X: 0, Y: 0, Width: 4000, Height: 4000}
 
 	bannerID := ""
 	genres := 0
@@ -131,8 +131,8 @@ func TestDBUploadedImagesAreMadeByTheImageProcessingService(t *testing.T) {
 		}},
 		{"UploadTenantBrandMark", 1, func() error {
 			_, err := env.brandMarkClient().UploadTenantBrandMark(ctx, &publiraadminv1.UploadTenantBrandMarkRequest{
-				Tenant: tenant.tenantContext(), Kind: publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
-				ImageData: image, ImageContentType: "image/png", TermsUrl: brandMarkGuidelineURLOf(t, publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE), TermsAccepted: true,
+				Tenant: tenant.tenantContext(), Kind: publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
+				ImageData: image, ImageContentType: "image/png", TermsUrl: brandMarkGuidelineURLOf(t, publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE), TermsAccepted: true,
 			})
 			return err
 		}},

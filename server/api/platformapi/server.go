@@ -25,7 +25,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	"github.com/publira/publira/server/internal/platformsearch"
 	"github.com/publira/publira/server/internal/platformstorage"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
@@ -220,7 +220,7 @@ const exportDeadline = 2 * time.Minute
 // deadlines are how long each procedure of this namespace may run:
 // rpcmiddleware.DefaultDeadline, or longer for the ones Longer names.
 var deadlines = rpcmiddleware.Deadlines{Fallback: rpcmiddleware.DefaultDeadline, Longer: map[string]time.Duration{
-	publirasplatformv1connect.PlatformAuditLogServiceExportAuditLogsProcedure: exportDeadline,
+	publiraplatformv1connect.PlatformAuditLogServiceExportAuditLogsProcedure: exportDeadline,
 }}
 
 func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
@@ -263,20 +263,20 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	limits := rpcmiddleware.ReadLimits(nil)
 
 	services := connect.NewServer(slices.Concat(traced, []connect.ServerInterceptor{authInterceptor})...)
-	publirasplatformv1connect.RegisterPlatformTenantServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformEmailSettingsServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformMailEventSettingsServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformSettingsServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformSignInSettingsServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformStorageSettingsServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformSearchSettingsServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformWebPushSettingsServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformPolicyServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformOperatorServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformNotificationServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformUserServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformDashboardServiceHandler(services, server)
-	publirasplatformv1connect.RegisterPlatformAuditLogServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformTenantServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformEmailSettingsServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformMailEventSettingsServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformSettingsServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformSignInSettingsServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformStorageSettingsServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformSearchSettingsServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformWebPushSettingsServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformPolicyServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformOperatorServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformNotificationServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformUserServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformDashboardServiceHandler(services, server)
+	publiraplatformv1connect.RegisterPlatformAuditLogServiceHandler(services, server)
 	connecthttp.Mount(deadlines.Mux(mux), services, limits...)
 
 	// Signing in, the first-run setup, and the mail provider's webhook, which
@@ -299,8 +299,8 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 		}
 	}
 	open := connect.NewServer(slices.Concat(traced, []connect.ServerInterceptor{openInterceptor, server.requireServiceTokenForInitialSetup})...)
-	publirasplatformv1connect.RegisterPlatformAuthServiceHandler(open, server)
-	publirasplatformv1connect.RegisterPlatformSetupServiceHandler(open, server)
-	publirasplatformv1connect.RegisterPlatformMailEventWebhookServiceHandler(open, server)
+	publiraplatformv1connect.RegisterPlatformAuthServiceHandler(open, server)
+	publiraplatformv1connect.RegisterPlatformSetupServiceHandler(open, server)
+	publiraplatformv1connect.RegisterPlatformMailEventWebhookServiceHandler(open, server)
 	connecthttp.Mount(deadlines.Mux(mux), open, limits...)
 }

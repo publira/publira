@@ -10,7 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -86,7 +86,7 @@ func TestDBListPublishedEpisodesListsTheNewestOfTheWholeCatalogue(t *testing.T) 
 	app := listPublishedEpisodes(t, env, &publirav1.ListPublishedEpisodesRequest{
 		Tenant:          tenantContext(tenant),
 		LatestPerSeries: true,
-		Surface:         publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
+		Surface:         publiratypesv1.ClientSurface_CLIENT_SURFACE_APP,
 	})
 	assertPublishedEpisodes(t, "the latest of each series in the app", app, "EPISODEFIR07", "EPISODESEC01")
 }
@@ -169,7 +169,7 @@ func TestDBListPublishedEpisodesPagesForwardAndBack(t *testing.T) {
 	plain := listPublishedEpisodes(t, env, request(false, "")).NextToken
 	narrowed := listPublishedEpisodes(t, env, request(true, "")).NextToken
 	fromTheApp := request(false, plain)
-	fromTheApp.Surface = publirattypesv1.ClientSurface_CLIENT_SURFACE_APP
+	fromTheApp.Surface = publiratypesv1.ClientSurface_CLIENT_SURFACE_APP
 	for name, req := range map[string]*publirav1.ListPublishedEpisodesRequest{
 		"a token of every episode on the narrowed list": request(true, plain),
 		"a token of the narrowed list on every episode": request(false, narrowed),

@@ -20,7 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/retention"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -1109,7 +1109,7 @@ func (s *adminServer) loadCommentReport(
 // level is checked: the tenant, and the comment being named.
 func (s *adminServer) commentActionContext(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	rawCommentID string,
 ) (dbmodels.Tenant, uuid.UUID, error) {
 	tenant, err := s.tenantByContext(ctx, tenantCtx)

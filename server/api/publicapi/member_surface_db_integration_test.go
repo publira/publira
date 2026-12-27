@@ -7,7 +7,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -34,9 +34,9 @@ type memberSurfaceFixture struct {
 }
 
 var (
-	unnamedSurface = publirattypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED
-	webSurface     = publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB
-	appSurface     = publirattypesv1.ClientSurface_CLIENT_SURFACE_APP
+	unnamedSurface = publiratypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED
+	webSurface     = publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB
+	appSurface     = publiratypesv1.ClientSurface_CLIENT_SURFACE_APP
 )
 
 func newMemberSurfaceFixture(t *testing.T) memberSurfaceFixture {
@@ -49,7 +49,7 @@ func newMemberSurfaceFixture(t *testing.T) memberSurfaceFixture {
 	commenter := env.PG.SeedProvenEndUser(t, tenant.ID, "COMMENTMSURF", "commenter-surface@example.com", "Commenter")
 	fixture := memberSurfaceFixture{env: env, tenant: tenant, member: member}
 
-	seed := func(prefix, availability string, surface publirattypesv1.ClientSurface) surfaceShelf {
+	seed := func(prefix, availability string, surface publiratypesv1.ClientSurface) surfaceShelf {
 		series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
 			PublicID:     prefix + "SERIES001",
 			Title:        prefix + " series",
@@ -136,7 +136,7 @@ func TestDBMemberListsShowAWorkOnlyOnItsSurfaces(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		surface publirattypesv1.ClientSurface
+		surface publiratypesv1.ClientSurface
 		shown   surfaceShelf
 		hidden  surfaceShelf
 	}{
@@ -242,7 +242,7 @@ func TestDBMemberCallsRefuseAWorkTheSurfaceMayNotShow(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		surface publirattypesv1.ClientSurface
+		surface publiratypesv1.ClientSurface
 		hidden  surfaceShelf
 	}{
 		{name: "unnamed", surface: unnamedSurface, hidden: fixture.appOnly},
@@ -381,6 +381,6 @@ func TestDBMemberListsRefuseATokenFromAnotherSurface(t *testing.T) {
 		t.Fatalf("ListMyFollows with its own surface's token: %v", err)
 	}
 
-	_, err = fixture.env.purchaseClient().ListMyPurchases(testutil.WithBearer(ctx, token), &publirav1.ListMyPurchasesRequest{Tenant: tenant, Surface: publirattypesv1.ClientSurface(99)})
+	_, err = fixture.env.purchaseClient().ListMyPurchases(testutil.WithBearer(ctx, token), &publirav1.ListMyPurchasesRequest{Tenant: tenant, Surface: publiratypesv1.ClientSurface(99)})
 	assertConnectCode(t, err, connect.CodeInvalidArgument)
 }

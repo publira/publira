@@ -11,8 +11,8 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -33,8 +33,8 @@ func newStepUpLimitedServer(t *testing.T, limit int) (*httptest.Server, *testuti
 func tryEmailChange(t *testing.T, ts *httptest.Server, operator testutil.PlatformOperator, password string) error {
 	t.Helper()
 
-	client := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+	client := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 		CurrentEmail:    operator.Email,
 		NewEmail:        "moved@example.com",
 		CurrentPassword: password,

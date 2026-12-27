@@ -20,7 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/locale"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -36,7 +36,7 @@ func TestGetTenantTimezoneReturnsConfiguredValue(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.GetTenantTimezone(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantTimezoneRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenantTimezone: %v", err)
@@ -59,7 +59,7 @@ func TestGetTenantTimezoneFallsBackToDefault(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.GetTenantTimezone(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantTimezoneRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenantTimezone: %v", err)
@@ -90,7 +90,7 @@ func TestUpdateTenantTimezonePersistsIANAName(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.UpdateTenantTimezone(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantTimezoneRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Timezone: "  Europe/Berlin  ",
 	})
 	if err != nil {
@@ -127,7 +127,7 @@ func TestUpdateTenantTimezoneRecordsItsInvalidationBeforeCommitting(t *testing.T
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	if _, err := client.UpdateTenantTimezone(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantTimezoneRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Timezone: "Europe/Berlin",
 	}); err != nil {
 		t.Fatalf("UpdateTenantTimezone: %v", err)
@@ -163,7 +163,7 @@ func TestUpdateTenantTimezoneRollsBackWhenItsInvalidationCannotBeRecorded(t *tes
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantTimezone(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantTimezoneRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Timezone: "Europe/Berlin",
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
@@ -197,7 +197,7 @@ func TestUpdateTenantTimezoneRejectsInvalidValues(t *testing.T) {
 
 			client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			_, err := client.UpdateTenantTimezone(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantTimezoneRequest{
-				Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Timezone: tt.timezone,
 			})
 			if err == nil {
@@ -225,7 +225,7 @@ func TestUpdateTenantTimezoneRequiresTenantAdmin(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantTimezone(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantTimezoneRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Timezone: "Europe/Berlin",
 	})
 	if err == nil {
@@ -243,7 +243,7 @@ func TestUpdateTenantTimezoneRequiresSession(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantTimezone(context.Background(), &publiraadminv1.UpdateTenantTimezoneRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Timezone: "Europe/Berlin",
 	})
 	if err == nil {
@@ -267,7 +267,7 @@ func TestGetTenantDefaultLocaleReturnsConfiguredValue(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.GetTenantDefaultLocale(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantDefaultLocaleRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenantDefaultLocale: %v", err)
@@ -307,7 +307,7 @@ func TestGetTenantDefaultLocaleFailsOnAnUnusableStoredValue(t *testing.T) {
 
 			client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			_, err := client.GetTenantDefaultLocale(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantDefaultLocaleRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if connect.CodeOf(err) != connect.CodeInternal {
 				t.Fatalf("GetTenantDefaultLocale code = %v, want internal (err=%v)", connect.CodeOf(err), err)
@@ -342,7 +342,7 @@ func TestUpdateTenantDefaultLocalePersistsSupportedCode(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.UpdateTenantDefaultLocale(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantDefaultLocaleRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		DefaultLocale:    "  en  ",
 		SupportedLocales: []string{"ko", "en", " ko "},
 	})
@@ -382,7 +382,7 @@ func TestUpdateTenantDefaultLocaleRejectsUnusableSupportedLocales(t *testing.T) 
 
 			client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			_, err := client.UpdateTenantDefaultLocale(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantDefaultLocaleRequest{
-				Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				DefaultLocale:    "ja",
 				SupportedLocales: tt.supportedLocales,
 			})
@@ -420,7 +420,7 @@ func TestUpdateTenantDefaultLocaleRejectsInvalidValues(t *testing.T) {
 
 			client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			_, err := client.UpdateTenantDefaultLocale(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantDefaultLocaleRequest{
-				Tenant:        &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:        &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				DefaultLocale: tt.locale,
 			})
 			if err == nil {
@@ -447,7 +447,7 @@ func TestUpdateTenantDefaultLocaleRequiresTenantAdmin(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantDefaultLocale(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantDefaultLocaleRequest{
-		Tenant:        &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:        &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		DefaultLocale: "en",
 	})
 	if err == nil {
@@ -465,7 +465,7 @@ func TestUpdateTenantDefaultLocaleRequiresSession(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantDefaultLocale(context.Background(), &publiraadminv1.UpdateTenantDefaultLocaleRequest{
-		Tenant:        &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:        &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		DefaultLocale: "en",
 	})
 	if err == nil {
@@ -515,13 +515,13 @@ func TestGetTenantCommentSettingsReturnsTheStoredValues(t *testing.T) {
 		name          string
 		mode          string
 		threshold     int32
-		want          publirattypesv1.CommentMode
+		want          publiratypesv1.CommentMode
 		wantThreshold uint32
 	}{
-		{name: "disabled", mode: "disabled", threshold: 3, want: publirattypesv1.CommentMode_COMMENT_MODE_DISABLED, wantThreshold: 3},
-		{name: "immediate", mode: "immediate", threshold: 5, want: publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE, wantThreshold: 5},
-		{name: "approval required", mode: "approval_required", threshold: 1, want: publirattypesv1.CommentMode_COMMENT_MODE_APPROVAL_REQUIRED, wantThreshold: 1},
-		{name: "automatic removal turned off", mode: "immediate", threshold: 0, want: publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE, wantThreshold: 0},
+		{name: "disabled", mode: "disabled", threshold: 3, want: publiratypesv1.CommentMode_COMMENT_MODE_DISABLED, wantThreshold: 3},
+		{name: "immediate", mode: "immediate", threshold: 5, want: publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE, wantThreshold: 5},
+		{name: "approval required", mode: "approval_required", threshold: 1, want: publiratypesv1.CommentMode_COMMENT_MODE_APPROVAL_REQUIRED, wantThreshold: 1},
+		{name: "automatic removal turned off", mode: "immediate", threshold: 0, want: publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE, wantThreshold: 0},
 	}
 
 	for _, tt := range tests {
@@ -538,7 +538,7 @@ func TestGetTenantCommentSettingsReturnsTheStoredValues(t *testing.T) {
 
 			client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			resp, err := client.GetTenantCommentSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantCommentSettingsRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if err != nil {
 				t.Fatalf("GetTenantCommentSettings: %v", err)
@@ -571,12 +571,12 @@ func TestGetTenantCommentSettingsReportsTheColumnDefaultsWithoutAConfigRow(t *te
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.GetTenantCommentSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantCommentSettingsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenantCommentSettings: %v", err)
 	}
-	if resp.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_DISABLED {
+	if resp.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_DISABLED {
 		t.Fatalf("comment_mode = %v, want COMMENT_MODE_DISABLED", resp.CommentMode)
 	}
 	if resp.AutoHideReportThreshold != defaultCommentAutoHideReportThreshold {
@@ -600,7 +600,7 @@ func TestGetTenantCommentSettingsFailsOnAnUnsupportedStoredMode(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.GetTenantCommentSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantCommentSettingsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err == nil {
 		t.Fatal("GetTenantCommentSettings: expected error")
@@ -621,14 +621,14 @@ func TestTenantCommentSettingsRevalidateTags(t *testing.T) {
 func TestUpdateTenantCommentSettingsPersistsTheChosenValues(t *testing.T) {
 	tests := []struct {
 		name      string
-		mode      publirattypesv1.CommentMode
+		mode      publiratypesv1.CommentMode
 		threshold uint32
 		want      string
 	}{
-		{name: "disabled", mode: publirattypesv1.CommentMode_COMMENT_MODE_DISABLED, threshold: 3, want: "disabled"},
-		{name: "immediate", mode: publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE, threshold: 7, want: "immediate"},
-		{name: "approval required", mode: publirattypesv1.CommentMode_COMMENT_MODE_APPROVAL_REQUIRED, threshold: 1, want: "approval_required"},
-		{name: "automatic removal turned off", mode: publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE, threshold: 0, want: "immediate"},
+		{name: "disabled", mode: publiratypesv1.CommentMode_COMMENT_MODE_DISABLED, threshold: 3, want: "disabled"},
+		{name: "immediate", mode: publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE, threshold: 7, want: "immediate"},
+		{name: "approval required", mode: publiratypesv1.CommentMode_COMMENT_MODE_APPROVAL_REQUIRED, threshold: 1, want: "approval_required"},
+		{name: "automatic removal turned off", mode: publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE, threshold: 0, want: "immediate"},
 	}
 
 	for _, tt := range tests {
@@ -654,7 +654,7 @@ func TestUpdateTenantCommentSettingsPersistsTheChosenValues(t *testing.T) {
 			resp, err := client.UpdateTenantCommentSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantCommentSettingsRequest{
 				AutoHideReportThreshold: tt.threshold,
 				CommentMode:             tt.mode,
-				Tenant:                  &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:                  &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if err != nil {
 				t.Fatalf("UpdateTenantCommentSettings: %v", err)
@@ -686,8 +686,8 @@ func TestUpdateTenantCommentSettingsRejectsAThresholdAboveTheCeiling(t *testing.
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantCommentSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantCommentSettingsRequest{
 		AutoHideReportThreshold: maxCommentAutoHideReportThreshold + 1,
-		CommentMode:             publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE,
-		Tenant:                  &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		CommentMode:             publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE,
+		Tenant:                  &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err == nil {
 		t.Fatal("UpdateTenantCommentSettings: expected error")
@@ -714,7 +714,7 @@ func TestUpdateTenantCommentSettingsRejectsUnspecified(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantCommentSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantCommentSettingsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err == nil {
 		t.Fatal("UpdateTenantCommentSettings: expected error")
@@ -738,8 +738,8 @@ func TestUpdateTenantCommentSettingsRequiresTenantAdmin(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantCommentSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantCommentSettingsRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		CommentMode: publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE,
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
+		CommentMode: publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE,
 	})
 	if err == nil {
 		t.Fatal("UpdateTenantCommentSettings: expected error")
@@ -756,8 +756,8 @@ func TestUpdateTenantCommentSettingsRequiresSession(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantCommentSettings(context.Background(), &publiraadminv1.UpdateTenantCommentSettingsRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		CommentMode: publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE,
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
+		CommentMode: publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE,
 	})
 	if err == nil {
 		t.Fatal("UpdateTenantCommentSettings: expected error")
@@ -772,11 +772,11 @@ func TestGetTenantAgeVerificationReturnsTheStoredRule(t *testing.T) {
 	tests := []struct {
 		name   string
 		stored string
-		want   publirattypesv1.AgeVerification
+		want   publiratypesv1.AgeVerification
 	}{
-		{name: "none", stored: ageverification.None, want: publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE},
-		{name: "r18", stored: ageverification.R18, want: publirattypesv1.AgeVerification_AGE_VERIFICATION_R18},
-		{name: "r15 and r18", stored: ageverification.R15AndR18, want: publirattypesv1.AgeVerification_AGE_VERIFICATION_R15_AND_R18},
+		{name: "none", stored: ageverification.None, want: publiratypesv1.AgeVerification_AGE_VERIFICATION_NONE},
+		{name: "r18", stored: ageverification.R18, want: publiratypesv1.AgeVerification_AGE_VERIFICATION_R18},
+		{name: "r15 and r18", stored: ageverification.R15AndR18, want: publiratypesv1.AgeVerification_AGE_VERIFICATION_R15_AND_R18},
 	}
 
 	for _, tt := range tests {
@@ -795,7 +795,7 @@ func TestGetTenantAgeVerificationReturnsTheStoredRule(t *testing.T) {
 
 			client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			resp, err := client.GetTenantAgeVerification(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantAgeVerificationRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if err != nil {
 				t.Fatalf("GetTenantAgeVerification: %v", err)
@@ -825,12 +825,12 @@ func TestGetTenantAgeVerificationReportsNoneWithoutAConfigRow(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.GetTenantAgeVerification(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantAgeVerificationRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenantAgeVerification: %v", err)
 	}
-	if resp.AgeVerification != publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE {
+	if resp.AgeVerification != publiratypesv1.AgeVerification_AGE_VERIFICATION_NONE {
 		t.Fatalf("age_verification = %v, want AGE_VERIFICATION_NONE", resp.AgeVerification)
 	}
 	assertExpectations(t, mock)
@@ -854,7 +854,7 @@ func TestGetTenantAgeVerificationFailsOnAnUnsupportedStoredRule(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.GetTenantAgeVerification(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantAgeVerificationRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err == nil {
 		t.Fatal("GetTenantAgeVerification: expected error")
@@ -868,12 +868,12 @@ func TestGetTenantAgeVerificationFailsOnAnUnsupportedStoredRule(t *testing.T) {
 func TestUpdateTenantAgeVerificationPersistsTheChosenRule(t *testing.T) {
 	tests := []struct {
 		name string
-		rule publirattypesv1.AgeVerification
+		rule publiratypesv1.AgeVerification
 		want string
 	}{
-		{name: "none", rule: publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE, want: ageverification.None},
-		{name: "r18", rule: publirattypesv1.AgeVerification_AGE_VERIFICATION_R18, want: ageverification.R18},
-		{name: "r15 and r18", rule: publirattypesv1.AgeVerification_AGE_VERIFICATION_R15_AND_R18, want: ageverification.R15AndR18},
+		{name: "none", rule: publiratypesv1.AgeVerification_AGE_VERIFICATION_NONE, want: ageverification.None},
+		{name: "r18", rule: publiratypesv1.AgeVerification_AGE_VERIFICATION_R18, want: ageverification.R18},
+		{name: "r15 and r18", rule: publiratypesv1.AgeVerification_AGE_VERIFICATION_R15_AND_R18, want: ageverification.R15AndR18},
 	}
 
 	for _, tt := range tests {
@@ -901,7 +901,7 @@ func TestUpdateTenantAgeVerificationPersistsTheChosenRule(t *testing.T) {
 			client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			resp, err := client.UpdateTenantAgeVerification(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantAgeVerificationRequest{
 				AgeVerification: tt.rule,
-				Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:          &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if err != nil {
 				t.Fatalf("UpdateTenantAgeVerification: %v", err)
@@ -928,7 +928,7 @@ func TestUpdateTenantAgeVerificationRejectsUnspecified(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantAgeVerification(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantAgeVerificationRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err == nil {
 		t.Fatal("UpdateTenantAgeVerification: expected error")
@@ -953,8 +953,8 @@ func TestUpdateTenantAgeVerificationRequiresTenantAdmin(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	_, err := client.UpdateTenantAgeVerification(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantAgeVerificationRequest{
-		AgeVerification: publirattypesv1.AgeVerification_AGE_VERIFICATION_R18,
-		Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		AgeVerification: publiratypesv1.AgeVerification_AGE_VERIFICATION_R18,
+		Tenant:          &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err == nil {
 		t.Fatal("UpdateTenantAgeVerification: expected error")

@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/setup.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -299,7 +299,7 @@ const file_publira_platform_v1_setup_proto_rawDesc = "" +
 	"\x19CreateInitialUserResponse2\xff\x01\n" +
 	"\x14PlatformSetupService\x12q\n" +
 	"\x10CheckSetupStatus\x12,.publira.platform.v1.CheckSetupStatusRequest\x1a-.publira.platform.v1.CheckSetupStatusResponse\"\x00\x12t\n" +
-	"\x11CreateInitialUser\x12-.publira.platform.v1.CreateInitialUserRequest\x1a..publira.platform.v1.CreateInitialUserResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x11CreateInitialUser\x12-.publira.platform.v1.CreateInitialUserRequest\x1a..publira.platform.v1.CreateInitialUserResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_setup_proto_rawDescOnce sync.Once

@@ -5,7 +5,7 @@ import (
 
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
@@ -14,13 +14,13 @@ const (
 	maxDashboardRecentEventsLimit     = int32(50)
 )
 
-func toDashboardRecentEvent(row dbmodels.ListRecentPlatformEventsAcrossTenantsRow) *publirasplatformv1.DashboardRecentEvent {
+func toDashboardRecentEvent(row dbmodels.ListRecentPlatformEventsAcrossTenantsRow) *publiraplatformv1.DashboardRecentEvent {
 	actor := row.Actor
 	if actor == "" {
 		actor = "system"
 	}
 
-	return &publirasplatformv1.DashboardRecentEvent{
+	return &publiraplatformv1.DashboardRecentEvent{
 		EventType:  row.EventType,
 		Action:     row.Action,
 		Target:     row.Target,
@@ -32,8 +32,8 @@ func toDashboardRecentEvent(row dbmodels.ListRecentPlatformEventsAcrossTenantsRo
 
 func (s *platformServer) GetDashboardSummary(
 	ctx context.Context,
-	req *publirasplatformv1.GetDashboardSummaryRequest,
-) (*publirasplatformv1.GetDashboardSummaryResponse, error) {
+	req *publiraplatformv1.GetDashboardSummaryRequest,
+) (*publiraplatformv1.GetDashboardSummaryResponse, error) {
 	if _, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx)); err != nil {
 		return nil, err
 	}
@@ -68,12 +68,12 @@ func (s *platformServer) GetDashboardSummary(
 		return nil, s.internalDBError(ctx, "failed to list recent platform events for dashboard", err)
 	}
 
-	items := make([]*publirasplatformv1.DashboardRecentEvent, 0, len(recentEvents))
+	items := make([]*publiraplatformv1.DashboardRecentEvent, 0, len(recentEvents))
 	for _, event := range recentEvents {
 		items = append(items, toDashboardRecentEvent(event))
 	}
 
-	return &publirasplatformv1.GetDashboardSummaryResponse{
+	return &publiraplatformv1.GetDashboardSummaryResponse{
 		TotalTenants:     totalTenants,
 		ActiveTenants:    activeTenants,
 		SuspendedTenants: suspendedTenants,

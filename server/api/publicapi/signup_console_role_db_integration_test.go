@@ -11,7 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
@@ -34,7 +34,7 @@ type signupConsole struct {
 	members publiraadminv1connect.AdminTenantMemberServiceClient
 	auth    publiraadminv1connect.AdminAuthServiceClient
 	token   string
-	tenant  *publirattypesv1.TenantContext
+	tenant  *publiratypesv1.TenantContext
 }
 
 func (e *publicDBEnv) openSignupConsole(t *testing.T, tenant testutil.Tenant) signupConsole {
@@ -47,7 +47,7 @@ func (e *publicDBEnv) openSignupConsole(t *testing.T, tenant testutil.Tenant) si
 		members: publiraadminv1connect.NewAdminTenantMemberServiceClient(client),
 		auth:    publiraadminv1connect.NewAdminAuthServiceClient(client),
 		token:   console.token,
-		tenant:  &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		tenant:  &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 	}
 }
 

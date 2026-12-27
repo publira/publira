@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/tenant.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -2142,7 +2142,7 @@ const file_publira_platform_v1_tenant_proto_rawDesc = "" +
 	"\x1aListTenantAdminInvitations\x126.publira.platform.v1.ListTenantAdminInvitationsRequest\x1a7.publira.platform.v1.ListTenantAdminInvitationsResponse\"\x00\x12\x92\x01\n" +
 	"\x1bCreateTenantAdminInvitation\x127.publira.platform.v1.CreateTenantAdminInvitationRequest\x1a8.publira.platform.v1.CreateTenantAdminInvitationResponse\"\x00\x12\x92\x01\n" +
 	"\x1bResendTenantAdminInvitation\x127.publira.platform.v1.ResendTenantAdminInvitationRequest\x1a8.publira.platform.v1.ResendTenantAdminInvitationResponse\"\x00\x12\x92\x01\n" +
-	"\x1bCancelTenantAdminInvitation\x127.publira.platform.v1.CancelTenantAdminInvitationRequest\x1a8.publira.platform.v1.CancelTenantAdminInvitationResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x1bCancelTenantAdminInvitation\x127.publira.platform.v1.CancelTenantAdminInvitationRequest\x1a8.publira.platform.v1.CancelTenantAdminInvitationResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_tenant_proto_rawDescOnce sync.Once

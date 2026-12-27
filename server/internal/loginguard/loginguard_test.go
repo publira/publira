@@ -13,7 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/ratelimit"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -287,12 +287,12 @@ func TestLiftStartsTheAddressAfresh(t *testing.T) {
 
 // signInOnce signs in to testAddress within testScope from source with the
 // right password, and answers the device the sign-in hands back.
-func signInOnce(t *testing.T, guard *Guard, source string) *publirattypesv1.LoginDevice {
+func signInOnce(t *testing.T, guard *Guard, source string) *publiratypesv1.LoginDevice {
 	t.Helper()
 	return mustVerify(t, guard, source, testScope, testAddress)
 }
 
-func mustVerify(t *testing.T, guard *Guard, source, scope, address string) *publirattypesv1.LoginDevice {
+func mustVerify(t *testing.T, guard *Guard, source, scope, address string) *publiratypesv1.LoginDevice {
 	t.Helper()
 	attempt, err := guard.Begin(callFrom(t, source), scope, address, "")
 	if err != nil {

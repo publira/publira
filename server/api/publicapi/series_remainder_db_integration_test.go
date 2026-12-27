@@ -22,7 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -425,7 +425,7 @@ func TestDBBuyingTheRestOfASeriesOpensEveryEpisodeTheReaderDidNotHold(t *testing
 	if bundle := bought.GetSeriesBundle(); bundle.Id != purchase.SeriesBundleID.String() || bundle.EpisodeCount != 2 || bundle.DiscountPercent != 10 {
 		t.Fatalf("library bundle = %+v, want the 2 episodes bought at 10%% off", bundle)
 	}
-	if bought.GetSeries().GetId() != env.series.ID.String() || !bought.IsActive || bought.PriceAtPurchase != 450 || bought.ExpiresAt != "" || bought.Kind != publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE {
+	if bought.GetSeries().GetId() != env.series.ID.String() || !bought.IsActive || bought.PriceAtPurchase != 450 || bought.ExpiresAt != "" || bought.Kind != publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE {
 		t.Fatalf("library purchase = %+v, want an active purchase at 450 of the series, with no expiry of its own", bought)
 	}
 

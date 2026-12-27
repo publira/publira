@@ -15,7 +15,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -59,7 +59,7 @@ func (f *readingPositionFixture) save(episodeID string, pageIndex int32) (*publi
 	ctx, call := testutil.NewClientContext(testutil.WithBearer(context.Background(), issueTestPublicToken(f.tenantID.String())))
 	f.call = call
 	return f.client.SaveReadingPosition(ctx, &publirav1.SaveReadingPositionRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: f.tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: f.tenantID.String()},
 		EpisodeId: episodeID,
 		PageIndex: pageIndex,
 	})
@@ -69,7 +69,7 @@ func (f *readingPositionFixture) get(episodeID string) (*publirav1.GetMyReadingP
 	ctx, call := testutil.NewClientContext(testutil.WithBearer(context.Background(), issueTestPublicToken(f.tenantID.String())))
 	f.call = call
 	return f.client.GetMyReadingPosition(ctx, &publirav1.GetMyReadingPositionRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: f.tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: f.tenantID.String()},
 		EpisodeId: episodeID,
 	})
 }
@@ -78,7 +78,7 @@ func (f *readingPositionFixture) progress(seriesID string) (*publirav1.GetMySeri
 	ctx, call := testutil.NewClientContext(testutil.WithBearer(context.Background(), issueTestPublicToken(f.tenantID.String())))
 	f.call = call
 	return f.client.GetMySeriesProgress(ctx, &publirav1.GetMySeriesProgressRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: f.tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: f.tenantID.String()},
 		SeriesId: seriesID,
 	})
 }
@@ -195,7 +195,7 @@ func TestSaveReadingPositionRequiresASession(t *testing.T) {
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
 	_, err := client.SaveReadingPosition(context.Background(), &publirav1.SaveReadingPositionRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: episode001ID.String(),
 		PageIndex: 1,
 	})
@@ -354,7 +354,7 @@ func (f *readingPositionFixture) recent(limit int32, token string) (*publirav1.L
 	ctx, call := testutil.NewClientContext(testutil.WithBearer(context.Background(), issueTestPublicToken(f.tenantID.String())))
 	f.call = call
 	return f.client.ListMyRecentSeries(ctx, &publirav1.ListMyRecentSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: f.tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: f.tenantID.String()},
 		Limit:  limit,
 		Token:  token,
 	})
@@ -386,7 +386,7 @@ func TestListMyRecentSeriesReturnsTheEpisodeToContinueFrom(t *testing.T) {
 	}
 	// The display query is unordered; the keyset scan is what decides the page
 	// order, and the handler puts the rows back into it.
-	items := make([]*publirattypesv1.Series, 0, len(response.Series))
+	items := make([]*publiratypesv1.Series, 0, len(response.Series))
 	for _, item := range response.Series {
 		items = append(items, item.GetSeries())
 	}
@@ -567,7 +567,7 @@ func TestListMyRecentSeriesRequiresASession(t *testing.T) {
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
 	_, err := client.ListMyRecentSeries(context.Background(), &publirav1.ListMyRecentSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("ListMyRecentSeries without a bearer error = %v, want unauthenticated", err)

@@ -12,7 +12,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -261,7 +261,7 @@ func (s *apiServer) ListMyRecentSeries(
 		return nil, err
 	}
 	items := make([]*publirav1.RecentSeries, 0, len(seriesItems))
-	episodes := make([]*publirattypesv1.Episode, 0, len(seriesItems))
+	episodes := make([]*publiratypesv1.Episode, 0, len(seriesItems))
 	for i, seriesRow := range seriesRows {
 		item := recentSeriesFromRow(seriesItems[i], rowBySeriesID[seriesRow.ID])
 		items = append(items, item)
@@ -318,7 +318,7 @@ func (s *apiServer) recentSeriesPage(
 	return queries.ListMyRecentSeriesDesc(ctx, params)
 }
 
-func recentSeriesFromRow(series *publirattypesv1.Series, row dbmodels.ListMyRecentSeriesDescRow) *publirav1.RecentSeries {
+func recentSeriesFromRow(series *publiratypesv1.Series, row dbmodels.ListMyRecentSeriesDescRow) *publirav1.RecentSeries {
 	item := &publirav1.RecentSeries{
 		Series:         series,
 		Episode:        protomapper.EpisodeFromListMyRecentSeriesRow(row),

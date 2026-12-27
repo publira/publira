@@ -8,11 +8,11 @@ import (
 	"connectrpc.com/connect/v2"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-func genreTranslationNames(translations []*publirattypesv1.GenreTranslation) []string {
+func genreTranslationNames(translations []*publiratypesv1.GenreTranslation) []string {
 	names := make([]string, 0, len(translations))
 	for _, translation := range translations {
 		names = append(names, translation.Locale+":"+translation.Name)
@@ -206,7 +206,7 @@ func TestDBGenreSavesAfterTheDefaultLocaleChanges(t *testing.T) {
 	client := env.genreClient()
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
 
-	write := func(genreID, locale, name string) (*publirattypesv1.Genre, error) {
+	write := func(genreID, locale, name string) (*publiratypesv1.Genre, error) {
 		t.Helper()
 		updated, err := client.UpdateGenre(ctx, &publiraadminv1.UpdateGenreRequest{
 			Tenant:  tenant.tenantContext(),

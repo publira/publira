@@ -9,7 +9,7 @@ import (
 
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -95,7 +95,7 @@ func TestDBEpisodeWritesQueueTheirSeriesSearchSync(t *testing.T) {
 		_, err := client.UpdateEpisodeAvailability(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.UpdateEpisodeAvailabilityRequest{
 			Tenant:       tenant.tenantContext(),
 			EpisodeId:    episodeID,
-			Availability: publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
+			Availability: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
 		})
 		return err
 	})

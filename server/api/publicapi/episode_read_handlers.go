@@ -12,7 +12,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -246,7 +246,7 @@ func (s *apiServer) fillEpisodeReadEyeCatches(
 		}
 	}
 
-	episodes := make([]*publirattypesv1.Episode, 0, len(items))
+	episodes := make([]*publiratypesv1.Episode, 0, len(items))
 	for _, item := range items {
 		episodes = append(episodes, item.Episode)
 	}
@@ -258,13 +258,13 @@ func (s *apiServer) fillEpisodeReadEyeCatches(
 // does on every other list that draws a series' picture.
 func myEpisodeReadFromRow(row dbmodels.ListMyEpisodeReadsDescRow) (*publirav1.MyEpisodeRead, error) {
 	item := &publirav1.MyEpisodeRead{
-		Series: &publirattypesv1.Series{
+		Series: &publiratypesv1.Series{
 			Id:       row.SeriesID.String(),
 			PublicId: row.SeriesPublicID,
 			Title:    row.SeriesTitle,
 			Locale:   row.SeriesTitleLocale,
 		},
-		Episode: &publirattypesv1.Episode{
+		Episode: &publiratypesv1.Episode{
 			Id:         row.EpisodeID.String(),
 			PublicId:   row.EpisodePublicID,
 			Title:      row.EpisodeTitle,

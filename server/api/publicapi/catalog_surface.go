@@ -5,7 +5,7 @@ import (
 
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
@@ -13,7 +13,7 @@ import (
 // queries filter by. Every catalog read, and every member read or write that
 // acts on a work, resolves it before anything else, so a work the caller's
 // surface may not show never reaches a response.
-func callingSurface(surface publirattypesv1.ClientSurface) (string, error) {
+func callingSurface(surface publiratypesv1.ClientSurface) (string, error) {
 	stored, err := protomapper.ClientSurfaceToStored(surface)
 	if err != nil {
 		return "", connect.NewError(connect.CodeInvalidArgument, "surface is not supported")

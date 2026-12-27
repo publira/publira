@@ -17,7 +17,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -63,7 +63,7 @@ func newNotificationClient(
 
 func newNotificationRequest(tenantID uuid.UUID) *publiraadminv1.ListNotificationsRequest {
 	req := &publiraadminv1.ListNotificationsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	return req
 }
@@ -120,7 +120,7 @@ func TestCountUnreadNotificationsSuccess(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"unread_count"}).AddRow(int32(2)))
 
 	req := &publiraadminv1.CountUnreadNotificationsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	resp, err := client.CountUnreadNotifications(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {

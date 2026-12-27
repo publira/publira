@@ -20,7 +20,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/linkurl"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/publishepisodes"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -647,7 +647,7 @@ func (s *adminServer) SetVolumeEpisodes(
 // names, each held to what its column is, into the labels and the URLs the
 // insert takes pairwise. A violation names the link by its place in the list,
 // so the console can point at the field that is wrong.
-func volumeBookstoreLinks(links []*publirattypesv1.BookstoreLink) (labels, urls []string, err error) {
+func volumeBookstoreLinks(links []*publiratypesv1.BookstoreLink) (labels, urls []string, err error) {
 	if len(links) > maxVolumeBookstoreLinks {
 		return nil, nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("a volume carries at most %d bookstore links", maxVolumeBookstoreLinks), "bookstore_links")
 	}

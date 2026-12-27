@@ -11,7 +11,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
@@ -211,7 +211,7 @@ func (s *adminServer) lockEpisodeEyeCatch(ctx context.Context, tenantID, episode
 // episodeAfterEyeCatchWrite re-reads the episode in the shape the other
 // episode writes answer with, so the response carries the variants delivery
 // now serves.
-func (s *adminServer) episodeAfterEyeCatchWrite(ctx context.Context, tenantID, episodeID uuid.UUID) (*publirattypesv1.Episode, error) {
+func (s *adminServer) episodeAfterEyeCatchWrite(ctx context.Context, tenantID, episodeID uuid.UUID) (*publiratypesv1.Episode, error) {
 	row, err := s.queriesFor(ctx).GetEpisodeByIDForTenant(ctx, dbmodels.GetEpisodeByIDForTenantParams{TenantID: tenantID, ID: episodeID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get episode after its eye catch image changed", err, "tenant_id", tenantID.String(), "episode_id", episodeID.String())
@@ -231,7 +231,7 @@ func (s *adminServer) episodeAfterEyeCatchWrite(ctx context.Context, tenantID, e
 
 // fillEpisodeEyeCatches puts each episode's own eye-catch onto it, whichever
 // query read the episodes, with one statement for all of them.
-func (s *adminServer) fillEpisodeEyeCatches(ctx context.Context, tenantID uuid.UUID, episodes ...*publirattypesv1.Episode) error {
+func (s *adminServer) fillEpisodeEyeCatches(ctx context.Context, tenantID uuid.UUID, episodes ...*publiratypesv1.Episode) error {
 	if len(episodes) == 0 {
 		return nil
 	}

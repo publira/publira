@@ -16,7 +16,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 )
@@ -167,7 +167,7 @@ func TestCatalogListRankedSeriesReportsSnapshotPositionsAndMovement(t *testing.T
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 		Limit:  3,
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListRankedSeries: %v", err)
@@ -226,7 +226,7 @@ func TestCatalogListRankedSeriesKeepsSnapshotPositionsOverAGap(t *testing.T) {
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 		Limit:  3,
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListRankedSeries: %v", err)
@@ -257,7 +257,7 @@ func TestCatalogListRankedSeriesReadsTheWeeklySnapshotForTheWeeklyPeriod(t *test
 	resp, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 		Limit:  2,
 		Period: publirav1.RankingPeriod_RANKING_PERIOD_WEEKLY,
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListRankedSeries: %v", err)
@@ -282,7 +282,7 @@ func TestCatalogListRankedSeriesReturnsAnEmptyListWithoutASnapshot(t *testing.T)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListRankedSeries: %v", err)
@@ -324,7 +324,7 @@ func TestCatalogListRankedSeriesServesTheRankingWhenTheEarlierSnapshotIsMalforme
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 		Limit:  2,
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListRankedSeries: %v", err)
@@ -357,7 +357,7 @@ func TestCatalogListRankedSeriesRecoversFromAnEmptyPage(t *testing.T) {
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 		Limit:  2,
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:  token,
 	})
 	if err != nil {
@@ -388,7 +388,7 @@ func TestCatalogListRankedSeriesRejectsATokenFromAnotherPeriod(t *testing.T) {
 	// weekly token cannot be reinterpreted against it.
 	_, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 		Period: publirav1.RankingPeriod_RANKING_PERIOD_DAILY,
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token: webToken(
 			pagination.Forward, "weekly", "all", uuid.Must(uuid.NewV7()).String(), "1", uuid.Must(uuid.NewV7()).String()),
 	})
@@ -410,7 +410,7 @@ func TestCatalogListRankedSeriesRejectsATokenFromAnotherAgeRating(t *testing.T) 
 	// continued in the all-ages chart. The token is refused before the tenant's
 	// age rule is read.
 	_, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token: webToken(
 			pagination.Forward, "daily", "r18", uuid.Must(uuid.NewV7()).String(), "1", uuid.Must(uuid.NewV7()).String()),
 	})
@@ -431,8 +431,8 @@ func TestCatalogListRankedSeriesRejectsAnUnknownAgeRating(t *testing.T) {
 	// A rating from a newer client names a leaderboard this build does not
 	// write, and answering with the all-ages one instead would mislabel it.
 	_, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		AgeRating: publirattypesv1.SeriesAgeRating(99),
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
+		AgeRating: publiratypesv1.SeriesAgeRating(99),
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("error code = %v, want InvalidArgument", connect.CodeOf(err))
@@ -449,7 +449,7 @@ func TestCatalogListRankedSeriesRejectsABrokenToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		// Five keys are the right count, but the rank is not a number.
 		Token: webToken(
 			pagination.Forward, "daily", "all", uuid.Must(uuid.NewV7()).String(), "first", uuid.Must(uuid.NewV7()).String()),
@@ -477,7 +477,7 @@ func TestCatalogListRankedSeriesRejectsATokenWhoseRankingIsGone(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token: webToken(
 			pagination.Forward, "daily", "all", snapshotID.String(), "1", uuid.Must(uuid.NewV7()).String()),
 	})
@@ -514,7 +514,7 @@ func TestCatalogListRankedSeriesKeepsALaterPageInThePinnedSnapshot(t *testing.T)
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 		Limit:  2,
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:  token,
 	})
 	if err != nil {
@@ -543,7 +543,7 @@ func TestCatalogListRankedSeriesRejectsAnotherTenantsRequest(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("error code = %v, want NotFound", connect.CodeOf(err))
@@ -587,7 +587,7 @@ func TestCatalogListRankedSeriesReadsTheLeaderboardOfTheNamedGenre(t *testing.T)
 	resp, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 		GenrePublicId: "GENRE0000001",
 		Limit:         1,
-		Tenant:        &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:        &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListRankedSeries: %v", err)
@@ -635,7 +635,7 @@ func TestCatalogListRankedSeriesKeepsALaterGenrePageInThePinnedSnapshot(t *testi
 	resp, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 		GenrePublicId: "GENRE0000001",
 		Limit:         2,
-		Tenant:        &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:        &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:         webToken(pagination.Forward, "daily+genre:GENRE0000001", "all", pinned.String(), "1", boundary.String()),
 	})
 	if err != nil {
@@ -663,7 +663,7 @@ func TestCatalogListRankedSeriesRejectsAGenreTheTenantDoesNotCurate(t *testing.T
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 		GenrePublicId: "GENRE0000404",
-		Tenant:        &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:        &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("error code = %v, want NotFound", connect.CodeOf(err))
@@ -683,9 +683,9 @@ func TestCatalogListRankedSeriesRejectsAGenreUnderARatedRanking(t *testing.T) {
 	// The batch ranks a genre's all-ages series alone, so an R18 chart of a
 	// genre is refused before anything is read rather than answered empty.
 	_, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
-		AgeRating:     publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
+		AgeRating:     publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 		GenrePublicId: "GENRE0000001",
-		Tenant:        &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:        &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("error code = %v, want InvalidArgument", connect.CodeOf(err))
@@ -720,7 +720,7 @@ func TestCatalogListRankedSeriesRejectsATokenFromAnotherGenre(t *testing.T) {
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			_, err := client.ListRankedSeries(context.Background(), &publirav1.ListRankedSeriesRequest{
 				GenrePublicId: tt.genre,
-				Tenant:        &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:        &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Token:         webToken(pagination.Forward, tt.tokenKey, "all", snapshotID, "1", seriesID),
 			})
 			if connect.CodeOf(err) != connect.CodeInvalidArgument {

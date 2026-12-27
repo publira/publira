@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/publira/publira/server/internal/googletag"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // Every stored mode has an enum value and comes back unchanged through the
@@ -35,9 +35,9 @@ func TestGoogleTagConsentModeFromStoredRejectsAValueNamingNoMode(t *testing.T) {
 }
 
 func TestGoogleTagConsentModeToStoredRejectsAValueNamingNoMode(t *testing.T) {
-	for _, mode := range []publirattypesv1.GoogleTagConsentMode{
-		publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED,
-		publirattypesv1.GoogleTagConsentMode(99),
+	for _, mode := range []publiratypesv1.GoogleTagConsentMode{
+		publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED,
+		publiratypesv1.GoogleTagConsentMode(99),
 	} {
 		if _, err := GoogleTagConsentModeToStored(mode); !errors.Is(err, ErrInvalidGoogleTagConsentMode) {
 			t.Fatalf("GoogleTagConsentModeToStored(%s) error = %v, want ErrInvalidGoogleTagConsentMode", mode, err)

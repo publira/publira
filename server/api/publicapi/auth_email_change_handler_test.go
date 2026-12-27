@@ -9,7 +9,7 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -42,7 +42,7 @@ func TestAuthRequestEmailChangeTakesExactlyOneConfirmation(t *testing.T) {
 			expectLegalPagesAgreed(mock, tenantID, userID)
 
 			req := &publirav1.RequestEmailChangeRequest{
-				Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:       &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				CurrentEmail: "member@example.com",
 				NewEmail:     "moved@example.com",
 			}

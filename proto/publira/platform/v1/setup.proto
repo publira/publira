@@ -4,7 +4,7 @@ package publira.platform.v1;
 
 import "publira/platform/v1/settings.proto";
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1";
 
 message CheckSetupStatusRequest {}
 

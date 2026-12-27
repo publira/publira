@@ -9,8 +9,8 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	"github.com/publira/publira/server/internal/platformsignin"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -19,16 +19,16 @@ func TestDBPlatformSignInSettings(t *testing.T) {
 	t.Parallel()
 
 	const (
-		replace = publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+		replace = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 		secret  = "GOCSPX-abcdefghijklmnopqrstuvwxyz12"
 	)
 	env := newStepUpEnv(t)
-	client := publirasplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(env.server.Client(), env.server.URL)))
-	save := func(req *publirasplatformv1.UpdatePlatformSignInSettingsRequest) (*publirasplatformv1.PlatformSignInSettings, error) {
+	client := publiraplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(env.server.Client(), env.server.URL)))
+	save := func(req *publiraplatformv1.UpdatePlatformSignInSettingsRequest) (*publiraplatformv1.PlatformSignInSettings, error) {
 		resp, err := client.UpdatePlatformSignInSettings(env.session(), req)
 		return resp.GetSettings(), err
 	}
-	mustSave := func(req *publirasplatformv1.UpdatePlatformSignInSettingsRequest) *publirasplatformv1.PlatformSignInSettings {
+	mustSave := func(req *publiraplatformv1.UpdatePlatformSignInSettingsRequest) *publiraplatformv1.PlatformSignInSettings {
 		t.Helper()
 		settings, err := save(req)
 		if err != nil {
@@ -37,8 +37,8 @@ func TestDBPlatformSignInSettings(t *testing.T) {
 		return settings
 	}
 
-	registered := mustSave(&publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-		Google: &publirasplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID, ClientSecretUpdateMode: replace, ClientSecret: secret},
+	registered := mustSave(&publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+		Google: &publiraplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID, ClientSecretUpdateMode: replace, ClientSecret: secret},
 	})
 	if registered.Revision != 1 || registered.Google.ClientId != consoleGoogleClientID || !registered.Google.HasClientSecret || strings.Contains(registered.Google.ClientSecretHint, "GOCSPX-abc") {
 		t.Fatalf("settings = %+v, want the Google client with its secret masked", registered)
@@ -49,8 +49,8 @@ func TestDBPlatformSignInSettings(t *testing.T) {
 
 	// The Microsoft client is saved beside the Google one, which the request
 	// does not name.
-	both := mustSave(&publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-		Microsoft:        &publirasplatformv1.PlatformMicrosoftSignInClientUpdate{ClientId: strings.ToUpper(consoleMicrosoftClientID), DirectoryId: strings.ToUpper(consoleDirectoryID)},
+	both := mustSave(&publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+		Microsoft:        &publiraplatformv1.PlatformMicrosoftSignInClientUpdate{ClientId: strings.ToUpper(consoleMicrosoftClientID), DirectoryId: strings.ToUpper(consoleDirectoryID)},
 		ExpectedRevision: 1,
 	})
 	if both.Revision != 2 || both.Google.ClientId != consoleGoogleClientID || both.Microsoft.ClientId != consoleMicrosoftClientID || both.Microsoft.DirectoryId != consoleDirectoryID {
@@ -58,8 +58,8 @@ func TestDBPlatformSignInSettings(t *testing.T) {
 	}
 
 	// The same secret again changes nothing, and files nothing.
-	again := mustSave(&publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-		Google:           &publirasplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID, ClientSecretUpdateMode: replace, ClientSecret: secret},
+	again := mustSave(&publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+		Google:           &publiraplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID, ClientSecretUpdateMode: replace, ClientSecret: secret},
 		ExpectedRevision: 2,
 	})
 	if again.Revision != 2 {
@@ -67,32 +67,32 @@ func TestDBPlatformSignInSettings(t *testing.T) {
 	}
 
 	for name, tc := range map[string]struct {
-		req  *publirasplatformv1.UpdatePlatformSignInSettingsRequest
+		req  *publiraplatformv1.UpdatePlatformSignInSettingsRequest
 		code connect.Code
 	}{
-		"a stale revision": {&publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-			Google: &publirasplatformv1.PlatformGoogleSignInClientUpdate{}, ExpectedRevision: 1,
+		"a stale revision": {&publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+			Google: &publiraplatformv1.PlatformGoogleSignInClientUpdate{}, ExpectedRevision: 1,
 		}, connect.CodeFailedPrecondition},
-		"no client": {&publirasplatformv1.UpdatePlatformSignInSettingsRequest{ExpectedRevision: 2}, connect.CodeInvalidArgument},
-		"a secret kept for another client": {&publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-			Google: &publirasplatformv1.PlatformGoogleSignInClientUpdate{ClientId: "999-other.apps.googleusercontent.com"}, ExpectedRevision: 2,
+		"no client": {&publiraplatformv1.UpdatePlatformSignInSettingsRequest{ExpectedRevision: 2}, connect.CodeInvalidArgument},
+		"a secret kept for another client": {&publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+			Google: &publiraplatformv1.PlatformGoogleSignInClientUpdate{ClientId: "999-other.apps.googleusercontent.com"}, ExpectedRevision: 2,
 		}, connect.CodeInvalidArgument},
-		"a malformed Google client ID": {&publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-			Google: &publirasplatformv1.PlatformGoogleSignInClientUpdate{ClientId: "console"}, ExpectedRevision: 2,
+		"a malformed Google client ID": {&publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+			Google: &publiraplatformv1.PlatformGoogleSignInClientUpdate{ClientId: "console"}, ExpectedRevision: 2,
 		}, connect.CodeInvalidArgument},
-		"a Microsoft client without a directory": {&publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-			Microsoft: &publirasplatformv1.PlatformMicrosoftSignInClientUpdate{ClientId: consoleMicrosoftClientID}, ExpectedRevision: 2,
+		"a Microsoft client without a directory": {&publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+			Microsoft: &publiraplatformv1.PlatformMicrosoftSignInClientUpdate{ClientId: consoleMicrosoftClientID}, ExpectedRevision: 2,
 		}, connect.CodeInvalidArgument},
-		"a directory every account belongs to": {&publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-			Microsoft: &publirasplatformv1.PlatformMicrosoftSignInClientUpdate{ClientId: consoleMicrosoftClientID, DirectoryId: "common"}, ExpectedRevision: 2,
+		"a directory every account belongs to": {&publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+			Microsoft: &publiraplatformv1.PlatformMicrosoftSignInClientUpdate{ClientId: consoleMicrosoftClientID, DirectoryId: "common"}, ExpectedRevision: 2,
 		}, connect.CodeInvalidArgument},
 	} {
 		_, err := save(tc.req)
 		assertCode(t, "saving "+name, err, tc.code)
 	}
 
-	removed := mustSave(&publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-		Google:           &publirasplatformv1.PlatformGoogleSignInClientUpdate{},
+	removed := mustSave(&publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+		Google:           &publiraplatformv1.PlatformGoogleSignInClientUpdate{},
 		ExpectedRevision: 2,
 	})
 	if removed.Google.ClientId != "" || removed.Google.HasClientSecret || removed.Microsoft.ClientId != consoleMicrosoftClientID {
@@ -110,7 +110,7 @@ func TestDBPlatformSignInSettings(t *testing.T) {
 	}
 
 	auditor := env.pg.SeedPlatformAuditor(t, "PLATAUDIT001", "auditor@example.com", "Auditor")
-	read, err := client.GetPlatformSignInSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor)), &publirasplatformv1.GetPlatformSignInSettingsRequest{})
+	read, err := client.GetPlatformSignInSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor)), &publiraplatformv1.GetPlatformSignInSettingsRequest{})
 	if err != nil || read.Settings.Microsoft.ClientId != consoleMicrosoftClientID {
 		t.Fatalf("GetPlatformSignInSettings as an auditor = %+v, %v", read, err)
 	}
@@ -122,28 +122,28 @@ func TestDBPlatformPasswordSignInSwitch(t *testing.T) {
 	t.Parallel()
 
 	env := newStepUpEnv(t)
-	client := publirasplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(env.server.Client(), env.server.URL)))
+	client := publiraplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(env.server.Client(), env.server.URL)))
 	off, on := new(bool), new(bool)
 	*off = true
-	google := &publirasplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID}
-	microsoft := &publirasplatformv1.PlatformMicrosoftSignInClientUpdate{ClientId: consoleMicrosoftClientID, DirectoryId: consoleDirectoryID}
-	noGoogle, noMicrosoft := &publirasplatformv1.PlatformGoogleSignInClientUpdate{}, &publirasplatformv1.PlatformMicrosoftSignInClientUpdate{}
+	google := &publiraplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID}
+	microsoft := &publiraplatformv1.PlatformMicrosoftSignInClientUpdate{ClientId: consoleMicrosoftClientID, DirectoryId: consoleDirectoryID}
+	noGoogle, noMicrosoft := &publiraplatformv1.PlatformGoogleSignInClientUpdate{}, &publiraplatformv1.PlatformMicrosoftSignInClientUpdate{}
 
 	revision := int64(0)
 	for _, step := range []struct {
 		name    string
-		req     *publirasplatformv1.UpdatePlatformSignInSettingsRequest
+		req     *publiraplatformv1.UpdatePlatformSignInSettingsRequest
 		refused bool
 		wantOff bool
 	}{
-		{name: "turn it off with nothing saved", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: off}, refused: true},
-		{name: "register a client and turn it off at once", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{Google: google, PasswordSignInDisabled: off}, wantOff: true},
-		{name: "remove the last client", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{Google: noGoogle}, refused: true},
-		{name: "replace the last client with the other provider's", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{Google: noGoogle, Microsoft: microsoft}, wantOff: true},
-		{name: "remove the last client of the other provider", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{Microsoft: noMicrosoft}, refused: true},
-		{name: "turn it on", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: on}},
-		{name: "remove the last client while it is on", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{Microsoft: noMicrosoft}},
-		{name: "turn it off with both clients removed", req: &publirasplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: off}, refused: true},
+		{name: "turn it off with nothing saved", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: off}, refused: true},
+		{name: "register a client and turn it off at once", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{Google: google, PasswordSignInDisabled: off}, wantOff: true},
+		{name: "remove the last client", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{Google: noGoogle}, refused: true},
+		{name: "replace the last client with the other provider's", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{Google: noGoogle, Microsoft: microsoft}, wantOff: true},
+		{name: "remove the last client of the other provider", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{Microsoft: noMicrosoft}, refused: true},
+		{name: "turn it on", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: on}},
+		{name: "remove the last client while it is on", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{Microsoft: noMicrosoft}},
+		{name: "turn it off with both clients removed", req: &publiraplatformv1.UpdatePlatformSignInSettingsRequest{PasswordSignInDisabled: off}, refused: true},
 	} {
 		step.req.ExpectedRevision = revision
 		resp, err := client.UpdatePlatformSignInSettings(env.session(), step.req)
@@ -177,9 +177,9 @@ func TestDBUpdatePlatformSignInSettingsAsksForAReauthentication(t *testing.T) {
 	t.Parallel()
 
 	env := newStepUpEnv(t)
-	client := publirasplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(sessionOnlyClient(env.server), env.server.URL)))
-	_, err := client.UpdatePlatformSignInSettings(env.session(), &publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-		Google: &publirasplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID},
+	client := publiraplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(sessionOnlyClient(env.server), env.server.URL)))
+	_, err := client.UpdatePlatformSignInSettings(env.session(), &publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+		Google: &publiraplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID},
 	})
 	assertReauthenticationRequired(t, err, "UpdatePlatformSignInSettings on a session alone")
 }

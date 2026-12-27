@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 )
@@ -46,7 +46,7 @@ func TestGetTenantAppSupportAnswersTheInstallReleases(t *testing.T) {
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.GetTenantAppSupport(context.Background(), &publirav1.GetTenantAppSupportRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			})
 			if err != nil {
 				t.Fatalf("GetTenantAppSupport: %v", err)
@@ -73,7 +73,7 @@ func TestGetTenantAppSupportRefusesAnUnknownTenant(t *testing.T) {
 
 	client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetTenantAppSupport(context.Background(), &publirav1.GetTenantAppSupportRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("code = %v, want not found (err=%v)", connect.CodeOf(err), err)

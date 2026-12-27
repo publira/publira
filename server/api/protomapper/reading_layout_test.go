@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 func TestReadingDirectionRoundTripsEveryStoredValue(t *testing.T) {
@@ -33,10 +33,10 @@ func TestReadingDirectionFromStoredRejectsAnUnknownValue(t *testing.T) {
 }
 
 func TestReadingDirectionToStoredRejectsAnUnknownEnumValue(t *testing.T) {
-	if _, err := SeriesReadingDirectionToStored(publirattypesv1.ReadingDirection(99)); !errors.Is(err, ErrInvalidReadingDirection) {
+	if _, err := SeriesReadingDirectionToStored(publiratypesv1.ReadingDirection(99)); !errors.Is(err, ErrInvalidReadingDirection) {
 		t.Fatalf("series error = %v, want ErrInvalidReadingDirection", err)
 	}
-	if _, err := ReadingDirectionOverrideToStored(publirattypesv1.ReadingDirection(99)); !errors.Is(err, ErrInvalidReadingDirection) {
+	if _, err := ReadingDirectionOverrideToStored(publiratypesv1.ReadingDirection(99)); !errors.Is(err, ErrInvalidReadingDirection) {
 		t.Fatalf("override error = %v, want ErrInvalidReadingDirection", err)
 	}
 }
@@ -44,7 +44,7 @@ func TestReadingDirectionToStoredRejectsAnUnknownEnumValue(t *testing.T) {
 // A series request that leaves the layout unstated stores the columns'
 // defaults, where an episode request that does the same stores no override.
 func TestUnspecifiedLayoutStoresTheDefaultOnASeriesAndNothingOnAnEpisode(t *testing.T) {
-	direction, err := SeriesReadingDirectionToStored(publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED)
+	direction, err := SeriesReadingDirectionToStored(publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED)
 	if err != nil || direction != readingDirectionRightToLeft {
 		t.Fatalf("series direction = %q, %v, want %q", direction, err, readingDirectionRightToLeft)
 	}
@@ -52,7 +52,7 @@ func TestUnspecifiedLayoutStoresTheDefaultOnASeriesAndNothingOnAnEpisode(t *test
 	if err != nil || index != 1 {
 		t.Fatalf("series spread_start_index = %d, %v, want 1", index, err)
 	}
-	override, err := ReadingDirectionOverrideToStored(publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED)
+	override, err := ReadingDirectionOverrideToStored(publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED)
 	if err != nil || override.Valid {
 		t.Fatalf("episode direction override = %v, %v, want none", override, err)
 	}
@@ -72,19 +72,19 @@ func TestSetResolvedReadingLayoutPrefersTheEpisodeThenTheSeries(t *testing.T) {
 	tests := []struct {
 		name          string
 		stored        StoredReadingLayout
-		wantDirection publirattypesv1.ReadingDirection
+		wantDirection publiratypesv1.ReadingDirection
 		wantIndex     int32
 	}{
 		{
 			name:          "no-listing-row",
 			stored:        StoredReadingLayout{},
-			wantDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT,
+			wantDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT,
 			wantIndex:     1,
 		},
 		{
 			name:          "follows-the-series",
 			stored:        StoredReadingLayout{SeriesReadingDirection: ltr, SeriesSpreadStartIndex: sql.NullInt32{Int32: 0, Valid: true}},
-			wantDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
+			wantDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
 			wantIndex:     0,
 		},
 		{
@@ -95,7 +95,7 @@ func TestSetResolvedReadingLayoutPrefersTheEpisodeThenTheSeries(t *testing.T) {
 				SpreadStartIndex:       sql.NullInt32{},
 				SeriesSpreadStartIndex: sql.NullInt32{Int32: 3, Valid: true},
 			},
-			wantDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT,
+			wantDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT,
 			wantIndex:     3,
 		},
 		{
@@ -104,13 +104,13 @@ func TestSetResolvedReadingLayoutPrefersTheEpisodeThenTheSeries(t *testing.T) {
 				SpreadStartIndex:       sql.NullInt32{Int32: 0, Valid: true},
 				SeriesSpreadStartIndex: sql.NullInt32{Int32: 1, Valid: true},
 			},
-			wantDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT,
+			wantDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT,
 			wantIndex:     0,
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			episode := &publirattypesv1.Episode{}
+			episode := &publiratypesv1.Episode{}
 			if err := SetResolvedReadingLayout(episode, tc.stored); err != nil {
 				t.Fatalf("SetResolvedReadingLayout: %v", err)
 			}
@@ -122,7 +122,7 @@ func TestSetResolvedReadingLayoutPrefersTheEpisodeThenTheSeries(t *testing.T) {
 }
 
 func TestSetResolvedReadingLayoutFailsOnAStoredDirectionItDoesNotKnow(t *testing.T) {
-	err := SetResolvedReadingLayout(&publirattypesv1.Episode{}, StoredReadingLayout{
+	err := SetResolvedReadingLayout(&publiratypesv1.Episode{}, StoredReadingLayout{
 		ReadingDirection: sql.NullString{String: "ttb", Valid: true},
 	})
 	if !errors.Is(err, ErrUnknownReadingDirection) {

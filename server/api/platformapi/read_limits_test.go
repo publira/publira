@@ -7,8 +7,8 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -28,9 +28,9 @@ func TestReadLimitsBoundEveryProcedure(t *testing.T) {
 
 	bound := rpcmiddleware.DefaultReadMaxBytes
 	for _, procedure := range []string{
-		publirasplatformv1connect.PlatformAuthServiceLoginProcedure,
-		publirasplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure,
-		publirasplatformv1connect.PlatformSetupServiceCheckSetupStatusProcedure,
+		publiraplatformv1connect.PlatformAuthServiceLoginProcedure,
+		publiraplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure,
+		publiraplatformv1connect.PlatformSetupServiceCheckSetupStatusProcedure,
 	} {
 		t.Run(procedure, func(t *testing.T) {
 			if got := testutil.ReadLimitCode(t, handler, procedure, int64(bound)); got != connect.CodeInvalidArgument {
@@ -51,8 +51,8 @@ func TestReadLimitsAdmitTheLargestMailEventBatch(t *testing.T) {
 		t.Fatalf("sqlmock.New: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	req := &publirasplatformv1.ProcessPlatformMailEventWebhookRequest{Provider: "unregistered", Payload: make([]byte, 768<<10)}
-	got := testutil.RequestCode(t, newTestHandler(db, dbmodels.New(db)), publirasplatformv1connect.PlatformMailEventWebhookServiceProcessPlatformMailEventWebhookProcedure, req)
+	req := &publiraplatformv1.ProcessPlatformMailEventWebhookRequest{Provider: "unregistered", Payload: make([]byte, 768<<10)}
+	got := testutil.RequestCode(t, newTestHandler(db, dbmodels.New(db)), publiraplatformv1connect.PlatformMailEventWebhookServiceProcessPlatformMailEventWebhookProcedure, req)
 	if got != connect.CodeNotFound {
 		t.Fatalf("a batch of 768 KiB: %v, want not_found", got)
 	}

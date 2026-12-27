@@ -12,7 +12,7 @@ import (
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -283,7 +283,7 @@ func TestDBListPromotionCodeRedemptionsPagesTheNewestFirst(t *testing.T) {
 	}
 	got := first.Redemptions[0]
 	if got.RedeemedAt != base.Add(2*time.Minute).Format(time.RFC3339) || got.ReaderEmail != "reader@promo.example.com" ||
-		got.Title != "Promo Episode" || got.ListPriceAmount != 500 || got.PriceAmount != 250 || got.Kind != publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE {
+		got.Title != "Promo Episode" || got.ListPriceAmount != 500 || got.PriceAmount != 250 || got.Kind != publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE {
 		t.Fatalf("newest redemption = %+v", got)
 	}
 	if got.ListPrice != 500 || got.Price != 250 { //nolint:staticcheck // what a console of v0.10.0 reads

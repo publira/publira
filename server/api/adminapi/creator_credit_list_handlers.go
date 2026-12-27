@@ -11,7 +11,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
@@ -203,7 +203,7 @@ func creatorCreditFromRow(row dbmodels.ListCreatorCreditsAscRow) (*publiraadminv
 		},
 	}
 	if row.RoleID.Valid {
-		credit.Role = &publirattypesv1.CreatorRole{
+		credit.Role = &publiratypesv1.CreatorRole{
 			Id:       row.RoleID.UUID.String(),
 			PublicId: row.RolePublicID.String,
 			Name:     row.RoleName.String,

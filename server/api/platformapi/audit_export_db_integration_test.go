@@ -12,8 +12,8 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -39,7 +39,7 @@ func TestDBPlatformExportAuditLogsWritesThePeriodOldestFirst(t *testing.T) {
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
 	auditor := pg.SeedPlatformAuditor(t, "PLATAUDIT01", "auditor@example.com", "Platform Auditor")
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	audit := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	audit := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 	if _, err := pg.DB.ExecContext(ctx, `
 		INSERT INTO platform_config (default_timezone, default_locale) VALUES ('Asia/Tokyo', 'en')
@@ -67,7 +67,7 @@ func TestDBPlatformExportAuditLogsWritesThePeriodOldestFirst(t *testing.T) {
 
 	export := func(as testutil.PlatformOperator, tenantFilter string) string {
 		t.Helper()
-		res, err := audit.ExportAuditLogs(testutil.WithBearer(ctx, issueDBIntegrationToken(as)), &publirasplatformv1.ExportAuditLogsRequest{
+		res, err := audit.ExportAuditLogs(testutil.WithBearer(ctx, issueDBIntegrationToken(as)), &publiraplatformv1.ExportAuditLogsRequest{
 			StartDate: "2026-01-10",
 			EndDate:   "2026-01-11",
 			TenantId:  tenantFilter,
@@ -112,7 +112,7 @@ func TestDBPlatformExportAuditLogsRefusesAPeriodLongerThanAYear(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	audit := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	audit := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
 
 	for _, period := range []struct{ start, end string }{
@@ -120,12 +120,12 @@ func TestDBPlatformExportAuditLogsRefusesAPeriodLongerThanAYear(t *testing.T) {
 		{"2026-01-31", "2026-01-01"},
 		{"", ""},
 	} {
-		_, err := audit.ExportAuditLogs(ctx, &publirasplatformv1.ExportAuditLogsRequest{StartDate: period.start, EndDate: period.end})
+		_, err := audit.ExportAuditLogs(ctx, &publiraplatformv1.ExportAuditLogsRequest{StartDate: period.start, EndDate: period.end})
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatalf("ExportAuditLogs %s..%s error = %v, want invalid_argument", period.start, period.end, err)
 		}
 	}
-	_, err := audit.ExportAuditLogs(ctx, &publirasplatformv1.ExportAuditLogsRequest{StartDate: "2026-01-01", EndDate: "2026-01-31", TenantId: "not-a-tenant"})
+	_, err := audit.ExportAuditLogs(ctx, &publiraplatformv1.ExportAuditLogsRequest{StartDate: "2026-01-01", EndDate: "2026-01-31", TenantId: "not-a-tenant"})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("ExportAuditLogs with a malformed tenant_id error = %v, want invalid_argument", err)
 	}
@@ -148,7 +148,7 @@ func TestDBPlatformExportAuditLogsRefusesAPeriodPastTheRowBound(t *testing.T) {
 		server.exportRows = 2
 	})
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	audit := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	audit := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
 	at := time.Date(2026, 1, 10, 3, 0, 0, 0, time.UTC)
 	seed := func(n int) {
@@ -162,7 +162,7 @@ func TestDBPlatformExportAuditLogsRefusesAPeriodPastTheRowBound(t *testing.T) {
 	}
 	export := func() error {
 		t.Helper()
-		_, err := audit.ExportAuditLogs(ctx, &publirasplatformv1.ExportAuditLogsRequest{StartDate: "2026-01-10", EndDate: "2026-01-10"})
+		_, err := audit.ExportAuditLogs(ctx, &publiraplatformv1.ExportAuditLogsRequest{StartDate: "2026-01-10", EndDate: "2026-01-10"})
 		return err
 	}
 

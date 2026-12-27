@@ -24,7 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -161,7 +161,7 @@ func TestListPaymentProvidersAnswersEachProvidersDeclaration(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.ListPaymentProvidersRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	resp, err := client.ListPaymentProviders(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
@@ -207,7 +207,7 @@ func TestListPaymentProvidersRejectsEditorRole(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.ListPaymentProvidersRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	if _, err := client.ListPaymentProviders(testutil.WithBearer(context.Background(), sessionToken), req); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("ListPaymentProviders code = %v, want permission_denied", connect.CodeOf(err))
@@ -227,7 +227,7 @@ func TestListTenantPaymentProvidersRejectsEditorRole(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.ListTenantPaymentProvidersRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	_, err := client.ListTenantPaymentProviders(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
@@ -252,7 +252,7 @@ func TestListTenantPaymentProvidersReturnsNoneWhenNothingIsSaved(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.ListTenantPaymentProvidersRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	resp, err := client.ListTenantPaymentProviders(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
@@ -286,7 +286,7 @@ func TestListTenantPaymentProvidersOmitsPlaintextSecrets(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.ListTenantPaymentProvidersRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	resp, err := client.ListTenantPaymentProviders(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
@@ -323,7 +323,7 @@ func TestUpsertTenantPaymentProviderRejectsEditorRole(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UpsertTenantPaymentProviderRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	_, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
@@ -352,7 +352,7 @@ func TestUpsertTenantPaymentProviderRejectsEnableWithoutSecrets(t *testing.T) {
 	req := &publiraadminv1.UpsertTenantPaymentProviderRequest{
 		Provider: stripe.ID,
 		Enabled:  true,
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	_, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -382,7 +382,7 @@ func TestUpsertTenantPaymentProviderRejectsUnknownProvider(t *testing.T) {
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UpsertTenantPaymentProviderRequest{
 		Provider: "paypal",
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	_, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -429,7 +429,7 @@ func TestUpsertTenantPaymentProviderEncryptsAndReturnsPublicView(t *testing.T) {
 			{Name: stripe.FieldSecretKey, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: testPaymentSecretKey},
 			{Name: stripe.FieldWebhookSecret, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: testPaymentWebhookSecret},
 		},
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	resp, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
@@ -472,7 +472,7 @@ func TestUpsertTenantPaymentProviderRefusesACurrencyChangeOnceTheTenantHasAPurch
 		Provider: stripe.ID,
 		Enabled:  true,
 		Currency: "USD",
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("UpsertTenantPaymentProvider code = %v, want failed_precondition", connect.CodeOf(err))
@@ -500,7 +500,7 @@ func TestUpsertTenantPaymentProviderRefusesACurrencyTheProviderDoesNotDeclare(t 
 	_, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpsertTenantPaymentProviderRequest{
 		Provider: payjp.ID,
 		Currency: "USD",
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("UpsertTenantPaymentProvider code = %v, want invalid_argument", connect.CodeOf(err))

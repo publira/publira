@@ -15,7 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/platformconfig"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -23,8 +23,8 @@ import (
 
 func (s *platformServer) CheckSetupStatus(
 	ctx context.Context,
-	req *publirasplatformv1.CheckSetupStatusRequest,
-) (*publirasplatformv1.CheckSetupStatusResponse, error) {
+	req *publiraplatformv1.CheckSetupStatusRequest,
+) (*publiraplatformv1.CheckSetupStatusResponse, error) {
 	queries := s.queriesFor(ctx)
 	count, err := queries.CountPlatformUsers(ctx)
 	if err != nil {
@@ -34,7 +34,7 @@ func (s *platformServer) CheckSetupStatus(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to resolve the saved platform settings", err)
 	}
-	return &publirasplatformv1.CheckSetupStatusResponse{
+	return &publiraplatformv1.CheckSetupStatusResponse{
 		DefaultLocale:  saved.GetDefaultLocale(),
 		HelpLinkPolicy: saved.GetHelpLinkPolicy(),
 		SetupCompleted: count > 0,
@@ -53,7 +53,7 @@ func (s *platformServer) CheckSetupStatus(
 // anyone's choosing. A row that exists and names no supported locale or Help
 // link mode is neither: it is the same data fault GetPlatformSettings reports,
 // and answering nothing would report it as a platform that never chose.
-func savedSignedOutSettings(ctx context.Context, q Querier) (*publirasplatformv1.CheckSetupStatusResponse, error) {
+func savedSignedOutSettings(ctx context.Context, q Querier) (*publiraplatformv1.CheckSetupStatusResponse, error) {
 	config, saved, err := platformconfig.Get(ctx, q)
 	if err != nil || !saved {
 		return nil, err
@@ -66,7 +66,7 @@ func savedSignedOutSettings(ctx context.Context, q Querier) (*publirasplatformv1
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.CheckSetupStatusResponse{
+	return &publiraplatformv1.CheckSetupStatusResponse{
 		DefaultLocale:  defaultLocale,
 		HelpLinkPolicy: helpLinkPolicyToProto(helpLink),
 	}, nil
@@ -74,8 +74,8 @@ func savedSignedOutSettings(ctx context.Context, q Querier) (*publirasplatformv1
 
 func (s *platformServer) CreateInitialUser(
 	ctx context.Context,
-	req *publirasplatformv1.CreateInitialUserRequest,
-) (*publirasplatformv1.CreateInitialUserResponse, error) {
+	req *publiraplatformv1.CreateInitialUserRequest,
+) (*publiraplatformv1.CreateInitialUserResponse, error) {
 	name := strings.TrimSpace(req.Name)
 	email := strings.TrimSpace(req.Email)
 	password := req.Password
@@ -211,5 +211,5 @@ func (s *platformServer) CreateInitialUser(
 	}
 
 	auth.AuditEvent(ctx, "platform_initial_setup", "success", "", user.PublicID, "")
-	return &publirasplatformv1.CreateInitialUserResponse{}, nil
+	return &publiraplatformv1.CreateInitialUserResponse{}, nil
 }

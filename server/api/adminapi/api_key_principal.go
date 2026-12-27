@@ -13,7 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/ratelimit"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -85,7 +85,7 @@ func apiKeyScopeDeniedError() error {
 // procedure its scopes do not admit, and resource_exhausted past its
 // allowance, which is charged only to a key that opened.
 func (s *adminServer) apiKeyContext(ctx context.Context, spec connect.Spec, req proto.Message) (context.Context, error) {
-	build := rpcmiddleware.BuildAdminSessionContext(func(ctx context.Context, tenantCtx *publirattypesv1.TenantContext, headers *connect.Header) (rpcmiddleware.SessionContext, error) {
+	build := rpcmiddleware.BuildAdminSessionContext(func(ctx context.Context, tenantCtx *publiratypesv1.TenantContext, headers *connect.Header) (rpcmiddleware.SessionContext, error) {
 		tenant, err := s.tenantByContext(ctx, tenantCtx)
 		if err != nil {
 			return rpcmiddleware.SessionContext{}, err

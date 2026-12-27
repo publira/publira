@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/mail_event.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	v1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -499,7 +499,7 @@ const file_publira_platform_v1_mail_event_proto_rawDesc = "" +
 	"\x1cGetPlatformMailEventSettings\x128.publira.platform.v1.GetPlatformMailEventSettingsRequest\x1a9.publira.platform.v1.GetPlatformMailEventSettingsResponse\"\x00\x12\x9e\x01\n" +
 	"\x1fUpdatePlatformMailEventSettings\x12;.publira.platform.v1.UpdatePlatformMailEventSettingsRequest\x1a<.publira.platform.v1.UpdatePlatformMailEventSettingsResponse\"\x002\xc2\x01\n" +
 	"\x1fPlatformMailEventWebhookService\x12\x9e\x01\n" +
-	"\x1fProcessPlatformMailEventWebhook\x12;.publira.platform.v1.ProcessPlatformMailEventWebhookRequest\x1a<.publira.platform.v1.ProcessPlatformMailEventWebhookResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x1fProcessPlatformMailEventWebhook\x12;.publira.platform.v1.ProcessPlatformMailEventWebhookRequest\x1a<.publira.platform.v1.ProcessPlatformMailEventWebhookResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_mail_event_proto_rawDescOnce sync.Once

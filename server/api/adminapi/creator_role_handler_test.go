@@ -15,7 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -78,7 +78,7 @@ func TestListCreatorRolesRejectsACursorOutsideTheColumnRange(t *testing.T) {
 
 		client := publiraadminv1connect.NewAdminCreatorRoleServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		req := &publiraadminv1.ListCreatorRolesRequest{
-			Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			Token:  pagination.EncodeCountUUID(pagination.Forward, count, uuid.Must(uuid.NewV7())),
 		}
 		_, err := client.ListCreatorRoles(testutil.WithBearer(context.Background(), sessionToken), req)

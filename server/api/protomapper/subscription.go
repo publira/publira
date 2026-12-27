@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/publira/publira/server/internal/paymentprovider"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // The values subscription_plans.scope holds.
@@ -21,28 +21,28 @@ const (
 var ErrUnknownSubscriptionValue = errors.New("unknown subscription value")
 
 // SubscriptionPlanScopeFromStored maps subscription_plans.scope.
-func SubscriptionPlanScopeFromStored(stored string) (publirattypesv1.SubscriptionPlanScope, error) {
+func SubscriptionPlanScopeFromStored(stored string) (publiratypesv1.SubscriptionPlanScope, error) {
 	switch stored {
 	case SubscriptionPlanScopeAll:
-		return publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL, nil
+		return publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL, nil
 	case SubscriptionPlanScopeLabel:
-		return publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_LABEL, nil
+		return publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_LABEL, nil
 	case SubscriptionPlanScopeSeries:
-		return publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES, nil
+		return publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES, nil
 	default:
-		return publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_UNSPECIFIED, fmt.Errorf("%w: plan scope %q", ErrUnknownSubscriptionValue, stored)
+		return publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_UNSPECIFIED, fmt.Errorf("%w: plan scope %q", ErrUnknownSubscriptionValue, stored)
 	}
 }
 
 // SubscriptionPlanScopeFromRequest maps the scope a plan is saved with.
 // Unspecified is refused: a plan states what it opens.
-func SubscriptionPlanScopeFromRequest(scope publirattypesv1.SubscriptionPlanScope) (string, error) {
+func SubscriptionPlanScopeFromRequest(scope publiratypesv1.SubscriptionPlanScope) (string, error) {
 	switch scope {
-	case publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL:
+	case publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL:
 		return SubscriptionPlanScopeAll, nil
-	case publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_LABEL:
+	case publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_LABEL:
 		return SubscriptionPlanScopeLabel, nil
-	case publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES:
+	case publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES:
 		return SubscriptionPlanScopeSeries, nil
 	default:
 		return "", fmt.Errorf("%w: plan scope %d", ErrUnknownSubscriptionValue, scope)
@@ -50,41 +50,41 @@ func SubscriptionPlanScopeFromRequest(scope publirattypesv1.SubscriptionPlanScop
 }
 
 // SubscriptionIntervalFromStored maps subscription_plans.recurring_interval.
-func SubscriptionIntervalFromStored(stored string) (publirattypesv1.SubscriptionInterval, error) {
+func SubscriptionIntervalFromStored(stored string) (publiratypesv1.SubscriptionInterval, error) {
 	switch paymentprovider.Interval(stored) {
 	case paymentprovider.IntervalDay:
-		return publirattypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_DAY, nil
+		return publiratypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_DAY, nil
 	case paymentprovider.IntervalWeek:
-		return publirattypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_WEEK, nil
+		return publiratypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_WEEK, nil
 	case paymentprovider.IntervalMonth:
-		return publirattypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_MONTH, nil
+		return publiratypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_MONTH, nil
 	case paymentprovider.IntervalYear:
-		return publirattypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_YEAR, nil
+		return publiratypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_YEAR, nil
 	default:
-		return publirattypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_UNSPECIFIED, fmt.Errorf("%w: interval %q", ErrUnknownSubscriptionValue, stored)
+		return publiratypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_UNSPECIFIED, fmt.Errorf("%w: interval %q", ErrUnknownSubscriptionValue, stored)
 	}
 }
 
 // SubscriptionStatusFromStored maps subscriptions.status.
-func SubscriptionStatusFromStored(stored string) (publirattypesv1.SubscriptionStatus, error) {
+func SubscriptionStatusFromStored(stored string) (publiratypesv1.SubscriptionStatus, error) {
 	switch paymentprovider.SubscriptionStatus(stored) {
 	case paymentprovider.SubscriptionIncomplete:
-		return publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_INCOMPLETE, nil
+		return publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_INCOMPLETE, nil
 	case paymentprovider.SubscriptionIncompleteExpired:
-		return publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_INCOMPLETE_EXPIRED, nil
+		return publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_INCOMPLETE_EXPIRED, nil
 	case paymentprovider.SubscriptionTrialing:
-		return publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_TRIALING, nil
+		return publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_TRIALING, nil
 	case paymentprovider.SubscriptionActive:
-		return publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE, nil
+		return publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE, nil
 	case paymentprovider.SubscriptionPastDue:
-		return publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_PAST_DUE, nil
+		return publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_PAST_DUE, nil
 	case paymentprovider.SubscriptionCanceled:
-		return publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED, nil
+		return publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED, nil
 	case paymentprovider.SubscriptionUnpaid:
-		return publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNPAID, nil
+		return publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNPAID, nil
 	case paymentprovider.SubscriptionPaused:
-		return publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_PAUSED, nil
+		return publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_PAUSED, nil
 	default:
-		return publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNSPECIFIED, fmt.Errorf("%w: subscription status %q", ErrUnknownSubscriptionValue, stored)
+		return publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNSPECIFIED, fmt.Errorf("%w: subscription status %q", ErrUnknownSubscriptionValue, stored)
 	}
 }

@@ -24,7 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -695,8 +695,8 @@ func (s *apiServer) publishedSubscriptionPlanLabels(ctx context.Context, images 
 
 // publishedSubscriptionPlanSeries reads the series of ids published on
 // surface, titled in locale and keyed by id.
-func (s *apiServer) publishedSubscriptionPlanSeries(ctx context.Context, images protomapper.ImageOrigin, tenantID uuid.UUID, surface, locale string, ids []uuid.UUID) (map[uuid.UUID]*publirattypesv1.Series, error) {
-	series := make(map[uuid.UUID]*publirattypesv1.Series, len(ids))
+func (s *apiServer) publishedSubscriptionPlanSeries(ctx context.Context, images protomapper.ImageOrigin, tenantID uuid.UUID, surface, locale string, ids []uuid.UUID) (map[uuid.UUID]*publiratypesv1.Series, error) {
+	series := make(map[uuid.UUID]*publiratypesv1.Series, len(ids))
 	rows, err := s.activeSeriesRowsInOrder(ctx, tenantID, surface, locale, ids)
 	if err != nil {
 		return nil, err

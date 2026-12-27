@@ -14,9 +14,9 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/mfaflow"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -42,32 +42,32 @@ const auditActionReauthenticated = "operator_reauthenticated"
 // step, and keeps every one a write out of reach of the service token.
 var stepUpProcedures = map[string]string{
 	// A platform role, and what it may do.
-	publirasplatformv1connect.PlatformOperatorServiceCreateOperatorProcedure:     auth.RolePlatformSuperAdmin,
-	publirasplatformv1connect.PlatformOperatorServiceUpdateOperatorRoleProcedure: auth.RolePlatformSuperAdmin,
+	publiraplatformv1connect.PlatformOperatorServiceCreateOperatorProcedure:     auth.RolePlatformSuperAdmin,
+	publiraplatformv1connect.PlatformOperatorServiceUpdateOperatorRoleProcedure: auth.RolePlatformSuperAdmin,
 	// The clients every operator signs in through, and whether a password
 	// signs them in.
-	publirasplatformv1connect.PlatformSignInSettingsServiceUpdatePlatformSignInSettingsProcedure: auth.RolePlatformSuperAdmin,
+	publiraplatformv1connect.PlatformSignInSettingsServiceUpdatePlatformSignInSettingsProcedure: auth.RolePlatformSuperAdmin,
 	// A tenant console role, given at once, by invitation, or with a new
 	// tenant, and the hosts its sign-in links point at.
-	publirasplatformv1connect.PlatformTenantServiceCreateTenantProcedure:                auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformTenantServiceUpdateTenantProcedure:                auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformTenantServiceAddTenantMemberProcedure:             auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformTenantServiceUpdateTenantMemberRoleProcedure:      auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformTenantServiceCreateTenantAdminInvitationProcedure: auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformTenantServiceCreateTenantProcedure:                auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformTenantServiceUpdateTenantProcedure:                auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformTenantServiceAddTenantMemberProcedure:             auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformTenantServiceUpdateTenantMemberRoleProcedure:      auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformTenantServiceCreateTenantAdminInvitationProcedure: auth.RolePlatformOperator,
 	// The credentials the install holds with the services its mail, its
 	// files, and its search index go through.
-	publirasplatformv1connect.PlatformEmailSettingsServiceUpdatePlatformEmailSettingsProcedure:         auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformMailEventSettingsServiceUpdatePlatformMailEventSettingsProcedure: auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformStorageSettingsServiceUpdatePlatformStorageSettingsProcedure:     auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformSearchSettingsServiceUpdatePlatformSearchSettingsProcedure:       auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformEmailSettingsServiceUpdatePlatformEmailSettingsProcedure:         auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformMailEventSettingsServiceUpdatePlatformMailEventSettingsProcedure: auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformStorageSettingsServiceUpdatePlatformStorageSettingsProcedure:     auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformSearchSettingsServiceUpdatePlatformSearchSettingsProcedure:       auth.RolePlatformOperator,
 	// What protects every account of the install, and how long its records
 	// are kept.
-	publirasplatformv1connect.PlatformPolicyServiceUpdatePlatformPolicyProcedure:            auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformPolicyServiceUpdatePlatformRetentionDefaultsProcedure: auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformPolicyServiceUpdatePlatformPolicyProcedure:            auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformPolicyServiceUpdatePlatformRetentionDefaultsProcedure: auth.RolePlatformOperator,
 	// What cannot be given back once it is gone.
-	publirasplatformv1connect.PlatformTenantServiceDeleteTenantProcedure:         auth.RolePlatformSuperAdmin,
-	publirasplatformv1connect.PlatformUserServiceDeleteEndUserProcedure:          auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformOperatorServiceDeactivateOperatorProcedure: auth.RolePlatformSuperAdmin,
+	publiraplatformv1connect.PlatformTenantServiceDeleteTenantProcedure:         auth.RolePlatformSuperAdmin,
+	publiraplatformv1connect.PlatformUserServiceDeleteEndUserProcedure:          auth.RolePlatformOperator,
+	publiraplatformv1connect.PlatformOperatorServiceDeactivateOperatorProcedure: auth.RolePlatformSuperAdmin,
 }
 
 // platformRoleAtLeast reports whether role admits what least admits.
@@ -110,7 +110,7 @@ type operatorProof struct {
 	code     string
 	// identity is a fresh sign-in to a provider account linked to the
 	// operator, read from the request field identityField.
-	identity      *publirasplatformv1.PlatformAuthServiceIdToken
+	identity      *publiraplatformv1.PlatformAuthServiceIdToken
 	identityField string
 }
 
@@ -196,8 +196,8 @@ func (s *platformServer) proveOperatorByIdentity(ctx context.Context, user dbmod
 // the session it was sent on.
 func (s *platformServer) Reauthenticate(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceReauthenticateRequest,
-) (*publirasplatformv1.PlatformAuthServiceReauthenticateResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceReauthenticateRequest,
+) (*publiraplatformv1.PlatformAuthServiceReauthenticateResponse, error) {
 	user, role, claims, err := s.verifyPlatformSession(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		auth.AuditEvent(ctx, auditActionReauthenticated, "failure", "", "", "invalid_session")
@@ -226,8 +226,8 @@ func (s *platformServer) Reauthenticate(
 		return nil, s.internalError(ctx, "failed to issue a step-up token", err, "platform_user_id", user.ID.String())
 	}
 	acct.Audit(ctx, auditActionReauthenticated, auditlog.OutcomeSuccess, factor)
-	return &publirasplatformv1.PlatformAuthServiceReauthenticateResponse{
-		StepUpToken: &publirattypesv1.AccessToken{
+	return &publiraplatformv1.PlatformAuthServiceReauthenticateResponse{
+		StepUpToken: &publiratypesv1.AccessToken{
 			Token:     token,
 			ExpiresAt: auth.FormatExpiresAt(expiresAt),
 		},

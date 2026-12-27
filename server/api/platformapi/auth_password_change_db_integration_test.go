@@ -13,18 +13,18 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/outbox"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-func passwordChangeClient(ts *httptest.Server) publirasplatformv1connect.PlatformAuthServiceClient {
-	return publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+func passwordChangeClient(ts *httptest.Server) publiraplatformv1connect.PlatformAuthServiceClient {
+	return publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 }
 
-func changePassword(ts *httptest.Server, operator testutil.PlatformOperator, current, next string) (*publirasplatformv1.PlatformAuthServiceChangePasswordResponse, error) {
-	return passwordChangeClient(ts).ChangePassword(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceChangePasswordRequest{
+func changePassword(ts *httptest.Server, operator testutil.PlatformOperator, current, next string) (*publiraplatformv1.PlatformAuthServiceChangePasswordResponse, error) {
+	return passwordChangeClient(ts).ChangePassword(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceChangePasswordRequest{
 		CurrentPassword: current,
 		NewPassword:     next,
 	})
@@ -36,10 +36,10 @@ func requirePasswordUnchanged(t *testing.T, ts *httptest.Server, pg *testutil.Po
 	t.Helper()
 
 	client := passwordChangeClient(ts)
-	if _, err := client.GetMe(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceGetMeRequest{}); err != nil {
+	if _, err := client.GetMe(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceGetMeRequest{}); err != nil {
 		t.Fatalf("GetMe after a refused change: %v", err)
 	}
-	if _, err := client.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{Email: operator.Email, Password: testutil.SeededPassword}); err != nil {
+	if _, err := client.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{Email: operator.Email, Password: testutil.SeededPassword}); err != nil {
 		t.Fatalf("Login with the password a refused change left: %v", err)
 	}
 	if got := countOutboxEvents(t, pg, outbox.EventTypePlatformPasswordChangedNoticeEmail); got != 0 {
@@ -63,7 +63,7 @@ func TestDBChangePasswordKeepsTheCallerSignedInAndEndsTheOtherSessions(t *testin
 		t.Fatalf("ChangePassword: %v", err)
 	}
 
-	me, err := client.GetMe(testutil.WithBearer(context.Background(), changed.GetAccessToken().GetToken()), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+	me, err := client.GetMe(testutil.WithBearer(context.Background(), changed.GetAccessToken().GetToken()), &publiraplatformv1.PlatformAuthServiceGetMeRequest{})
 	if err != nil {
 		t.Fatalf("GetMe with the replacement session: %v", err)
 	}
@@ -71,16 +71,16 @@ func TestDBChangePasswordKeepsTheCallerSignedInAndEndsTheOtherSessions(t *testin
 		t.Fatalf("the replacement session signs in %v, want %s", me.GetUser(), operator.PublicID)
 	}
 	for name, token := range before {
-		_, err := client.GetMe(testutil.WithBearer(context.Background(), token), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+		_, err := client.GetMe(testutil.WithBearer(context.Background(), token), &publiraplatformv1.PlatformAuthServiceGetMeRequest{})
 		if connect.CodeOf(err) != connect.CodeUnauthenticated {
 			t.Errorf("GetMe with the %s session from before the change code = %v, want unauthenticated (err=%v)", name, connect.CodeOf(err), err)
 		}
 	}
 
-	if _, err := client.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{Email: operator.Email, Password: newPassword}); err != nil {
+	if _, err := client.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{Email: operator.Email, Password: newPassword}); err != nil {
 		t.Fatalf("Login with the new password: %v", err)
 	}
-	if _, err := client.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{Email: operator.Email, Password: testutil.SeededPassword}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	if _, err := client.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{Email: operator.Email, Password: testutil.SeededPassword}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("Login with the old password code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
 	if got := countOutboxEvents(t, pg, outbox.EventTypePlatformPasswordChangedNoticeEmail); got != 1 {
@@ -104,7 +104,7 @@ func TestDBChangePasswordRevokesTheResetLinksMailedBefore(t *testing.T) {
 	if _, err := changePassword(ts, operator, testutil.SeededPassword, "a-brand-new-password"); err != nil {
 		t.Fatalf("ChangePassword: %v", err)
 	}
-	_, err := passwordChangeClient(ts).ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+	_, err := passwordChangeClient(ts).ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       link,
 		NewPassword: "a-password-from-the-old-link",
 	})

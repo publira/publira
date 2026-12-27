@@ -4,7 +4,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // VolumeCoverCollection is the image server route a volume's cover is
@@ -23,10 +23,10 @@ func VolumeEpisodeIDs(rows []dbmodels.ListVolumeEpisodesByVolumeIDsRow) map[uuid
 
 // VolumeBookstoreLinks groups the rows ListVolumeBookstoreLinksByVolumeIDs
 // read by volume, each volume's links in its own order.
-func VolumeBookstoreLinks(rows []dbmodels.ListVolumeBookstoreLinksByVolumeIDsRow) map[uuid.UUID][]*publirattypesv1.BookstoreLink {
-	links := make(map[uuid.UUID][]*publirattypesv1.BookstoreLink)
+func VolumeBookstoreLinks(rows []dbmodels.ListVolumeBookstoreLinksByVolumeIDsRow) map[uuid.UUID][]*publiratypesv1.BookstoreLink {
+	links := make(map[uuid.UUID][]*publiratypesv1.BookstoreLink)
 	for _, row := range rows {
-		links[row.VolumeID] = append(links[row.VolumeID], &publirattypesv1.BookstoreLink{
+		links[row.VolumeID] = append(links[row.VolumeID], &publiratypesv1.BookstoreLink{
 			Label: row.Label,
 			Url:   row.Url,
 		})

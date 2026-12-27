@@ -22,7 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -67,7 +67,7 @@ func newCreatorClient(
 
 func newCreatorRequest(tenantID uuid.UUID) *publiraadminv1.ListCreatorsRequest {
 	req := &publiraadminv1.ListCreatorsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	return req
 }
@@ -109,7 +109,7 @@ func newLabelClient(
 
 func newLabelRequest(tenantID uuid.UUID) *publiraadminv1.ListLabelsRequest {
 	req := &publiraadminv1.ListLabelsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	return req
 }
@@ -404,7 +404,7 @@ func TestCreateCreatorValidationAndSuccess(t *testing.T) {
 		{
 			name: "invalid-name",
 			request: &publiraadminv1.CreateCreatorRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant: &publiratypesv1.TenantContext{TenantId: ""},
 				Name:   "   ",
 			},
 			wantCode: connect.CodeInvalidArgument,
@@ -412,7 +412,7 @@ func TestCreateCreatorValidationAndSuccess(t *testing.T) {
 		{
 			name: "success",
 			request: &publiraadminv1.CreateCreatorRequest{
-				Tenant:      &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:      &publiratypesv1.TenantContext{TenantId: ""},
 				Name:        "Creator One",
 				ProfileText: "profile",
 			},
@@ -437,11 +437,11 @@ func TestCreateCreatorValidationAndSuccess(t *testing.T) {
 			// upload cannot hold. Nothing is stored, so no setup is needed.
 			name: "crop-outside-image",
 			request: &publiraadminv1.CreateCreatorRequest{
-				Tenant:               &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:               &publiratypesv1.TenantContext{TenantId: ""},
 				Name:                 "Creator One",
 				IconImageData:        halvedImage(t, 600, 400, color.RGBA{R: 255, A: 255}, color.RGBA{B: 255, A: 255}),
 				IconImageContentType: "image/png",
-				IconImageCrop:        &publirattypesv1.ImageCropRect{X: 400, Y: 0, Width: 300, Height: 300},
+				IconImageCrop:        &publiratypesv1.ImageCropRect{X: 400, Y: 0, Width: 300, Height: 300},
 			},
 			wantCode: connect.CodeInvalidArgument,
 		},
@@ -522,7 +522,7 @@ func TestUpdateCreatorSuccess(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminCreatorServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateCreatorRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		CreatorId:   creatorID.String(),
 		Name:        "After",
 		ProfileText: "new",
@@ -555,12 +555,12 @@ func TestUpdateCreatorRejectsACropTheUploadCannotHold(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminCreatorServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateCreatorRequest{
-		Tenant:               &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:               &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		CreatorId:            "0190f0b5-7c1a-7000-8000-000000000001",
 		Name:                 "After",
 		IconImageData:        halvedImage(t, 600, 400, color.RGBA{R: 255, A: 255}, color.RGBA{B: 255, A: 255}),
 		IconImageContentType: "image/png",
-		IconImageCrop:        &publirattypesv1.ImageCropRect{X: 400, Y: 0, Width: 300, Height: 300},
+		IconImageCrop:        &publiratypesv1.ImageCropRect{X: 400, Y: 0, Width: 300, Height: 300},
 	}
 
 	if _, err := client.UpdateCreator(testutil.WithBearer(context.Background(), sessionToken), req); connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -574,7 +574,7 @@ func TestCreatorIconRefusalNamesTheField(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
-	tenant := &publirattypesv1.TenantContext{TenantId: tenantID.String()}
+	tenant := &publiratypesv1.TenantContext{TenantId: tenantID.String()}
 
 	icons := []struct {
 		name        string
@@ -671,7 +671,7 @@ func TestGetCreatorSuccessAndNotFound(t *testing.T) {
 
 			client := publiraadminv1connect.NewAdminCreatorServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			req := &publiraadminv1.GetCreatorRequest{
-				Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				PublicId: tc.publicID,
 			}
 
@@ -711,7 +711,7 @@ func TestGetCreatorDatabaseErrorIsHidden(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminCreatorServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.GetCreatorRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "CREATOR001",
 	}
 
@@ -774,7 +774,7 @@ func TestGetLabelSuccessAndNotFound(t *testing.T) {
 
 			client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			req := &publiraadminv1.GetLabelRequest{
-				Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				PublicId: tc.publicID,
 			}
 
@@ -822,7 +822,7 @@ func TestGetLabelReturnsEyeCatchVariants(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.GetLabelRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "LABEL001",
 	}
 
@@ -863,7 +863,7 @@ func TestGetLabelDatabaseErrorIsHidden(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.GetLabelRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "LABEL001",
 	}
 
@@ -1178,7 +1178,7 @@ func TestCreateLabelValidationAndSuccess(t *testing.T) {
 		{
 			name: "invalid-name",
 			request: &publiraadminv1.CreateLabelRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant: &publiratypesv1.TenantContext{TenantId: ""},
 				Name:   "   ",
 			},
 			wantCode: connect.CodeInvalidArgument,
@@ -1186,7 +1186,7 @@ func TestCreateLabelValidationAndSuccess(t *testing.T) {
 		{
 			name: "success",
 			request: &publiraadminv1.CreateLabelRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant: &publiratypesv1.TenantContext{TenantId: ""},
 				Name:   "Weekly",
 			},
 			setup: func(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time) {
@@ -1282,7 +1282,7 @@ func TestUpdateLabelSuccess(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateLabelRequest{
-		Tenant:  &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:  &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		LabelId: labelID.String(),
 		Name:    "After",
 	}
@@ -1314,7 +1314,7 @@ func TestUpdateLabelRejectsClearAndImageTogether(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateLabelRequest{
-		Tenant:                   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:                   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		LabelId:                  "0190f0b5-7c1a-7000-8000-000000000001",
 		Name:                     "After",
 		ClearEyeCatchImage:       true,
@@ -1378,7 +1378,7 @@ func TestCreateLabelRevalidatesTheLabelAndSeriesCaches(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateLabelRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Name:   "Weekly",
 	}
 
@@ -1424,7 +1424,7 @@ func TestUpdateLabelRevalidatesTheLabelAndSeriesCaches(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateLabelRequest{
-		Tenant:  &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:  &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		LabelId: labelID.String(),
 		Name:    "After",
 	}
@@ -1483,7 +1483,7 @@ func TestCreateCreatorRevalidatesTheCreatorAndSeriesCaches(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminCreatorServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateCreatorRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Name:   "Creator One",
 	}
 
@@ -1529,7 +1529,7 @@ func TestUpdateCreatorRevalidatesTheCreatorAndSeriesCaches(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminCreatorServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateCreatorRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		CreatorId:   creatorID.String(),
 		Name:        "After",
 		ProfileText: "new",

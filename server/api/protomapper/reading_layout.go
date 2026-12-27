@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // The stored values, matching the CHECK constraints on series_listings and
@@ -35,22 +35,22 @@ var ErrNegativeSpreadStartIndex = errors.New("spread_start_index must be greater
 
 // ReadingDirectionFromStored maps a stored direction onto the enum viewers
 // branch on.
-func ReadingDirectionFromStored(stored string) (publirattypesv1.ReadingDirection, error) {
+func ReadingDirectionFromStored(stored string) (publiratypesv1.ReadingDirection, error) {
 	switch stored {
 	case readingDirectionRightToLeft:
-		return publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, nil
+		return publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, nil
 	case readingDirectionLeftToRight:
-		return publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT, nil
+		return publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT, nil
 	default:
-		return publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED, fmt.Errorf("%w: %q", ErrUnknownReadingDirection, stored)
+		return publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED, fmt.Errorf("%w: %q", ErrUnknownReadingDirection, stored)
 	}
 }
 
 // SeriesReadingDirectionToStored maps the direction a series request carries.
 // Unspecified stores the column's default, as an unspecified series status
 // does.
-func SeriesReadingDirectionToStored(direction publirattypesv1.ReadingDirection) (string, error) {
-	if direction == publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED {
+func SeriesReadingDirectionToStored(direction publiratypesv1.ReadingDirection) (string, error) {
+	if direction == publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED {
 		return defaultReadingDirection, nil
 	}
 	return readingDirectionToStored(direction)
@@ -70,17 +70,17 @@ func SeriesSpreadStartIndexToStored(index *int32) (int32, error) {
 
 // ReadingDirectionOverrideFromStored maps episodes.reading_direction, where
 // NULL is the episode following its series.
-func ReadingDirectionOverrideFromStored(stored sql.NullString) (publirattypesv1.ReadingDirection, error) {
+func ReadingDirectionOverrideFromStored(stored sql.NullString) (publiratypesv1.ReadingDirection, error) {
 	if !stored.Valid {
-		return publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED, nil
+		return publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED, nil
 	}
 	return ReadingDirectionFromStored(stored.String)
 }
 
 // ReadingDirectionOverrideToStored maps a requested episode override, where
 // unspecified returns the episode to following its series.
-func ReadingDirectionOverrideToStored(direction publirattypesv1.ReadingDirection) (sql.NullString, error) {
-	if direction == publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED {
+func ReadingDirectionOverrideToStored(direction publiratypesv1.ReadingDirection) (sql.NullString, error) {
+	if direction == publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED {
 		return sql.NullString{}, nil
 	}
 	stored, err := readingDirectionToStored(direction)
@@ -100,11 +100,11 @@ func SpreadStartIndexOverrideFromStored(stored sql.NullInt32) *int32 {
 	return &index
 }
 
-func readingDirectionToStored(direction publirattypesv1.ReadingDirection) (string, error) {
+func readingDirectionToStored(direction publiratypesv1.ReadingDirection) (string, error) {
 	switch direction {
-	case publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT:
+	case publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT:
 		return readingDirectionRightToLeft, nil
-	case publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT:
+	case publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT:
 		return readingDirectionLeftToRight, nil
 	default:
 		return "", fmt.Errorf("%w: %s", ErrInvalidReadingDirection, direction)
@@ -123,7 +123,7 @@ type StoredReadingLayout struct {
 // SetResolvedReadingLayout puts the layout the episode is read in onto it:
 // each value from the episode where it states one, and from its series where
 // it does not.
-func SetResolvedReadingLayout(episode *publirattypesv1.Episode, stored StoredReadingLayout) error {
+func SetResolvedReadingLayout(episode *publiratypesv1.Episode, stored StoredReadingLayout) error {
 	direction, err := resolveReadingDirection(stored.ReadingDirection, stored.SeriesReadingDirection)
 	if err != nil {
 		return err
@@ -134,15 +134,15 @@ func SetResolvedReadingLayout(episode *publirattypesv1.Episode, stored StoredRea
 }
 
 // SeriesReadingLayoutFromStored maps the layout a series listing row holds.
-func SeriesReadingLayoutFromStored(direction sql.NullString, spreadStartIndex sql.NullInt32) (publirattypesv1.ReadingDirection, int32, error) {
+func SeriesReadingLayoutFromStored(direction sql.NullString, spreadStartIndex sql.NullInt32) (publiratypesv1.ReadingDirection, int32, error) {
 	resolvedDirection, err := resolveReadingDirection(sql.NullString{}, direction)
 	if err != nil {
-		return publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED, 0, err
+		return publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED, 0, err
 	}
 	return resolvedDirection, resolveSpreadStartIndex(sql.NullInt32{}, spreadStartIndex), nil
 }
 
-func resolveReadingDirection(episode, series sql.NullString) (publirattypesv1.ReadingDirection, error) {
+func resolveReadingDirection(episode, series sql.NullString) (publiratypesv1.ReadingDirection, error) {
 	switch {
 	case episode.Valid:
 		return ReadingDirectionFromStored(episode.String)

@@ -10,8 +10,8 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
 
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -24,36 +24,36 @@ func TestDBListAuditLogsNamesTheTenantAndAddressOfAnInvitation(t *testing.T) {
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
 	first := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	second := pg.SeedTenant(t, "TENANTB", "tenant-b.example.com", "Tenant B")
-	tenants := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	audit := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	tenants := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	audit := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 	const email = "invitee@example.com"
 
-	created, err := tenants.CreateTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantAdminInvitationRequest{
+	created, err := tenants.CreateTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantAdminInvitationRequest{
 		TenantId: first.ID.String(), Email: email,
 	})
 	if err != nil {
 		t.Fatalf("CreateTenantAdminInvitation for tenant A: %v", err)
 	}
-	if _, err := tenants.ResendTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.ResendTenantAdminInvitationRequest{
+	if _, err := tenants.ResendTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.ResendTenantAdminInvitationRequest{
 		TenantId: first.ID.String(), InvitationId: created.Invitation.Id,
 	}); err != nil {
 		t.Fatalf("ResendTenantAdminInvitation: %v", err)
 	}
-	if _, err := tenants.CancelTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.CancelTenantAdminInvitationRequest{
+	if _, err := tenants.CancelTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.CancelTenantAdminInvitationRequest{
 		TenantId: first.ID.String(), InvitationId: created.Invitation.Id,
 	}); err != nil {
 		t.Fatalf("CancelTenantAdminInvitation: %v", err)
 	}
-	if _, err := tenants.CreateTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantAdminInvitationRequest{
+	if _, err := tenants.CreateTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantAdminInvitationRequest{
 		TenantId: second.ID.String(), Email: email,
 	}); err != nil {
 		t.Fatalf("CreateTenantAdminInvitation for tenant B: %v", err)
 	}
 
-	list := func(limit int32, token, tenantID string) *publirasplatformv1.ListAuditLogsResponse {
+	list := func(limit int32, token, tenantID string) *publiraplatformv1.ListAuditLogsResponse {
 		t.Helper()
-		res, err := audit.ListAuditLogs(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.ListAuditLogsRequest{
+		res, err := audit.ListAuditLogs(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.ListAuditLogsRequest{
 			Limit: limit, Token: token, TenantId: tenantID,
 		})
 		if err != nil {
@@ -61,7 +61,7 @@ func TestDBListAuditLogsNamesTheTenantAndAddressOfAnInvitation(t *testing.T) {
 		}
 		return res
 	}
-	summarize := func(logs []*publirasplatformv1.PlatformAuditLog) string {
+	summarize := func(logs []*publiraplatformv1.PlatformAuditLog) string {
 		t.Helper()
 		entries := make([]string, 0, len(logs))
 		for _, log := range logs {
@@ -104,10 +104,10 @@ func TestDBCreateTenantAdminInvitationTakesAnAddressLongerThanAnAuditTarget(t *t
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	tenants := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	tenants := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	email := strings.Repeat("a", 64) + "@tenant-a.example.com"
 
-	if _, err := tenants.CreateTenantAdminInvitation(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantAdminInvitationRequest{
+	if _, err := tenants.CreateTenantAdminInvitation(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantAdminInvitationRequest{
 		TenantId: tenant.ID.String(), Email: email,
 	}); err != nil {
 		t.Fatalf("CreateTenantAdminInvitation: %v", err)
@@ -127,12 +127,12 @@ func TestDBListAuditLogsNamesTheTenantOfARoleGrantedToAnExistingUser(t *testing.
 	const email = "reader@example.com"
 	pg.SeedProvenEndUser(t, first.ID, "TAREADER", email, "Reader A")
 	pg.SeedProvenEndUser(t, second.ID, "TBREADER", email, "Reader B")
-	tenants := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	audit := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	tenants := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	audit := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 
 	for _, tenant := range []string{first.ID.String(), second.ID.String()} {
-		created, err := tenants.CreateTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantAdminInvitationRequest{
+		created, err := tenants.CreateTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantAdminInvitationRequest{
 			TenantId: tenant, Email: email,
 		})
 		if err != nil {
@@ -145,7 +145,7 @@ func TestDBListAuditLogsNamesTheTenantOfARoleGrantedToAnExistingUser(t *testing.
 
 	list := func(tenantID string) string {
 		t.Helper()
-		res, err := audit.ListAuditLogs(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.ListAuditLogsRequest{TenantId: tenantID})
+		res, err := audit.ListAuditLogs(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.ListAuditLogsRequest{TenantId: tenantID})
 		if err != nil {
 			t.Fatalf("ListAuditLogs: %v", err)
 		}
@@ -176,9 +176,9 @@ func TestDBCreateTenantAdminInvitationGrantsTheRoleToAnAddressLongerThanAnAuditT
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	reader := pg.SeedProvenEndUser(t, tenant.ID, "TAREADER", strings.Repeat("a", 64)+"@tenant-a.example.com", "Reader")
-	tenants := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	tenants := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	created, err := tenants.CreateTenantAdminInvitation(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantAdminInvitationRequest{
+	created, err := tenants.CreateTenantAdminInvitation(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantAdminInvitationRequest{
 		TenantId: tenant.ID.String(), Email: reader.Email,
 	})
 	if err != nil {
@@ -201,20 +201,20 @@ func TestDBListAuditLogsKeepsTheTenantOfADeletedReader(t *testing.T) {
 	second := pg.SeedTenant(t, "TENANTB", "tenant-b.example.com", "Tenant B")
 	reader := pg.SeedEndUser(t, first.ID, "TAREADER", "reader@example.com", "Reader A")
 	pg.SeedEndUser(t, second.ID, "TBREADER", "reader@example.com", "Reader B")
-	users := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	audit := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	users := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	audit := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 
-	if _, err := users.SuspendEndUser(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); err != nil {
+	if _, err := users.SuspendEndUser(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); err != nil {
 		t.Fatalf("SuspendEndUser: %v", err)
 	}
-	if _, err := users.DeleteEndUser(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.DeleteEndUserRequest{UserId: reader.ID.String()}); err != nil {
+	if _, err := users.DeleteEndUser(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.DeleteEndUserRequest{UserId: reader.ID.String()}); err != nil {
 		t.Fatalf("DeleteEndUser: %v", err)
 	}
 
 	list := func(tenantID string) string {
 		t.Helper()
-		res, err := audit.ListAuditLogs(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.ListAuditLogsRequest{TenantId: tenantID})
+		res, err := audit.ListAuditLogs(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.ListAuditLogsRequest{TenantId: tenantID})
 		if err != nil {
 			t.Fatalf("ListAuditLogs: %v", err)
 		}
@@ -244,7 +244,7 @@ func TestDBListAuditLogsNarrowsToAPeriod(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	audit := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	audit := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
 	for _, entry := range []struct {
 		action string
@@ -264,9 +264,9 @@ func TestDBListAuditLogsNarrowsToAPeriod(t *testing.T) {
 		}
 	}
 	const from, to = "2026-01-10T00:00:00+09:00", "2026-01-12T00:00:00+09:00"
-	list := func(token string) *publirasplatformv1.ListAuditLogsResponse {
+	list := func(token string) *publiraplatformv1.ListAuditLogsResponse {
 		t.Helper()
-		res, err := audit.ListAuditLogs(ctx, &publirasplatformv1.ListAuditLogsRequest{
+		res, err := audit.ListAuditLogs(ctx, &publiraplatformv1.ListAuditLogsRequest{
 			Limit: 1, Token: token, CreatedFrom: from, CreatedTo: to,
 		})
 		if err != nil {
@@ -277,7 +277,7 @@ func TestDBListAuditLogsNarrowsToAPeriod(t *testing.T) {
 
 	var forward []string
 	page := list("")
-	pages := []*publirasplatformv1.ListAuditLogsResponse{page}
+	pages := []*publiraplatformv1.ListAuditLogsResponse{page}
 	for {
 		for _, log := range page.AuditLogs {
 			forward = append(forward, log.GetAction())
@@ -296,7 +296,7 @@ func TestDBListAuditLogsNarrowsToAPeriod(t *testing.T) {
 		t.Fatalf("previous page = %s, want operator_role_changed", got)
 	}
 
-	_, err := audit.ListAuditLogs(ctx, &publirasplatformv1.ListAuditLogsRequest{
+	_, err := audit.ListAuditLogs(ctx, &publiraplatformv1.ListAuditLogsRequest{
 		Limit: 1, Token: pages[0].NextToken, CreatedFrom: from,
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -308,7 +308,7 @@ func TestDBListAuditLogsNarrowsToAPeriod(t *testing.T) {
 		{to, from},
 		{from, from},
 	} {
-		_, err := audit.ListAuditLogs(ctx, &publirasplatformv1.ListAuditLogsRequest{CreatedFrom: period.from, CreatedTo: period.to})
+		_, err := audit.ListAuditLogs(ctx, &publiraplatformv1.ListAuditLogsRequest{CreatedFrom: period.from, CreatedTo: period.to})
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatalf("ListAuditLogs %q..%q error = %v, want invalid_argument", period.from, period.to, err)
 		}
@@ -324,7 +324,7 @@ func TestDBAuditLogsFilterARenamedActionByEitherName(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	audit := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	audit := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
 	at := time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC)
 	for index, action := range []string{
@@ -349,7 +349,7 @@ func TestDBAuditLogsFilterARenamedActionByEitherName(t *testing.T) {
 		{"operator_resumed", "operator_unsuspended operator_resumed"},
 		{"operator_suspended", "operator_suspended"},
 	} {
-		res, err := audit.ListAuditLogs(ctx, &publirasplatformv1.ListAuditLogsRequest{Action: filter.action})
+		res, err := audit.ListAuditLogs(ctx, &publiraplatformv1.ListAuditLogsRequest{Action: filter.action})
 		if err != nil {
 			t.Fatalf("ListAuditLogs %s: %v", filter.action, err)
 		}
@@ -362,7 +362,7 @@ func TestDBAuditLogsFilterARenamedActionByEitherName(t *testing.T) {
 		}
 	}
 
-	res, err := audit.ExportAuditLogs(ctx, &publirasplatformv1.ExportAuditLogsRequest{
+	res, err := audit.ExportAuditLogs(ctx, &publiraplatformv1.ExportAuditLogsRequest{
 		StartDate: "2026-01-10",
 		EndDate:   "2026-01-10",
 		Action:    "operator_deactivated",

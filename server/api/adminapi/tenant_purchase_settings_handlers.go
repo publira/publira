@@ -14,7 +14,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/linkurl"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -137,7 +137,7 @@ func (s *adminServer) GetTenantPurchaseSettings(
 			// app, which is what the columns' own defaults say too.
 			return &publiraadminv1.GetTenantPurchaseSettingsResponse{
 				Settings: &publiraadminv1.TenantPurchaseSettings{
-					PurchaseAvailability: publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL,
+					PurchaseAvailability: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL,
 					Tips:                 &publiraadminv1.TenantTipSettings{Amounts: []int32{}},
 				},
 			}, nil

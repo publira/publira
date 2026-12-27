@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -261,12 +261,12 @@ func (s *apiServer) namesStoreProducts(ctx context.Context, tenantID uuid.UUID, 
 // carries, on a read namesStoreProducts allows. The price is the one
 // resolveStoreEpisodeSale charges, so the product is the one StartStorePurchase
 // opens the intent at.
-func setEpisodeStoreProduct(episode *publirattypesv1.Episode) {
+func setEpisodeStoreProduct(episode *publiratypesv1.Episode) {
 	if episode.Price <= 0 {
 		return
 	}
 	switch episode.PurchaseAvailability {
-	case publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL, publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP:
+	case publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL, publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP:
 	default:
 		return
 	}

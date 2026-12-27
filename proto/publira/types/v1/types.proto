@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package publira.types.v1;
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/types/v1;publirattypesv1";
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/types/v1;publiratypesv1";
 
 // TenantContext identifies a tenant for internal RPC wiring.
 // tenant_id is the primary key (UUID), not the public-facing short code.

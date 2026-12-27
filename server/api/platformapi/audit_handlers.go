@@ -13,7 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -87,8 +87,8 @@ func platformAuditLogPageFromAsc(row dbmodels.ListPlatformAuditLogsAscAcrossTena
 	}
 }
 
-func platformAuditLogToProto(row platformAuditLogPageRow) *publirasplatformv1.PlatformAuditLog {
-	item := &publirasplatformv1.PlatformAuditLog{
+func platformAuditLogToProto(row platformAuditLogPageRow) *publiraplatformv1.PlatformAuditLog {
+	item := &publiraplatformv1.PlatformAuditLog{
 		ActorUserPublicId: row.actorPublicID,
 		ActorRole:         row.actorRole,
 		Action:            row.action,
@@ -243,8 +243,8 @@ func (s *platformServer) platformAuditLogPage(
 
 func (s *platformServer) ListAuditLogs(
 	ctx context.Context,
-	req *publirasplatformv1.ListAuditLogsRequest,
-) (*publirasplatformv1.ListAuditLogsResponse, error) {
+	req *publiraplatformv1.ListAuditLogsRequest,
+) (*publiraplatformv1.ListAuditLogsResponse, error) {
 	actor, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -297,8 +297,8 @@ func (s *platformServer) ListAuditLogs(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	resp := &publirasplatformv1.ListAuditLogsResponse{
-		AuditLogs: make([]*publirasplatformv1.PlatformAuditLog, len(rows)),
+	resp := &publiraplatformv1.ListAuditLogsResponse{
+		AuditLogs: make([]*publiraplatformv1.PlatformAuditLog, len(rows)),
 	}
 	for index, row := range rows {
 		resp.AuditLogs[index] = platformAuditLogToProto(row)

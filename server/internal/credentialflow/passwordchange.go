@@ -10,7 +10,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
@@ -20,7 +20,7 @@ type PasswordChange struct {
 	NewPassword     string
 	// IssueSession signs the session that replaces the caller's, for the
 	// account on credentialsVersion. Its error is answered as it is.
-	IssueSession func(ctx context.Context, credentialsVersion int32) (*publirattypesv1.AccessToken, error)
+	IssueSession func(ctx context.Context, credentialsVersion int32) (*publiratypesv1.AccessToken, error)
 }
 
 // ChangePassword replaces the password of account, the session's as read when
@@ -33,7 +33,7 @@ type PasswordChange struct {
 // account on a password the first caller was never told about and that caller
 // with a session the second change has already ended. The loser is told its
 // current password is wrong, because by then it is.
-func ChangePassword(ctx context.Context, store Store, account Account, change PasswordChange) (*publirattypesv1.AccessToken, error) {
+func ChangePassword(ctx context.Context, store Store, account Account, change PasswordChange) (*publiratypesv1.AccessToken, error) {
 	fail := func(reason string, err error) error {
 		store.Audit(ctx, ActionPasswordChange, OutcomeFailure, account.PublicID, reason)
 		return err

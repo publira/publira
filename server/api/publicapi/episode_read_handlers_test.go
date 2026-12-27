@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -50,7 +50,7 @@ func (f *episodeReadFixture) mark(episodeID string) (*publirav1.MarkEpisodeAsRea
 	ctx, call := testutil.NewClientContext(testutil.WithBearer(context.Background(), issueTestPublicToken(f.tenantID.String())))
 	f.call = call
 	return f.client.MarkEpisodeAsRead(ctx, &publirav1.MarkEpisodeAsReadRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: f.tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: f.tenantID.String()},
 		EpisodeId: episodeID,
 	})
 }
@@ -122,7 +122,7 @@ func TestMarkEpisodeAsReadRequiresASession(t *testing.T) {
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
 	_, err := client.MarkEpisodeAsRead(context.Background(), &publirav1.MarkEpisodeAsReadRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: uuid.NewString(),
 	})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {

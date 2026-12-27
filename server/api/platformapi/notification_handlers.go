@@ -15,7 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
@@ -118,12 +118,12 @@ func (s *platformServer) notificationPage(
 	return mapPlatformNotificationDescRows(rows), nil
 }
 
-func mapPlatformNotificationFromRow(row platformNotificationPageRow) *publirasplatformv1.PlatformNotification {
+func mapPlatformNotificationFromRow(row platformNotificationPageRow) *publiraplatformv1.PlatformNotification {
 	readAt := ""
 	if row.readAt.Valid {
 		readAt = apitime.Format(row.readAt.Time)
 	}
-	return &publirasplatformv1.PlatformNotification{
+	return &publiraplatformv1.PlatformNotification{
 		Id:               row.id.String(),
 		NotificationType: row.notificationType,
 		Payload:          notificationPayloadJSON(row.payload),
@@ -135,8 +135,8 @@ func mapPlatformNotificationFromRow(row platformNotificationPageRow) *publiraspl
 
 func (s *platformServer) ListNotifications(
 	ctx context.Context,
-	req *publirasplatformv1.ListNotificationsRequest,
-) (*publirasplatformv1.ListNotificationsResponse, error) {
+	req *publiraplatformv1.ListNotificationsRequest,
+) (*publiraplatformv1.ListNotificationsResponse, error) {
 	actor, err := s.requirePlatformNotificationActor(ctx)
 	if err != nil {
 		return nil, err
@@ -154,12 +154,12 @@ func (s *platformServer) ListNotifications(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	items := make([]*publirasplatformv1.PlatformNotification, 0, len(rows))
+	items := make([]*publiraplatformv1.PlatformNotification, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, mapPlatformNotificationFromRow(row))
 	}
 
-	res := &publirasplatformv1.ListNotificationsResponse{Notifications: items}
+	res := &publiraplatformv1.ListNotificationsResponse{Notifications: items}
 	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row platformNotificationPageRow) (time.Time, uuid.UUID) {
 		return row.createdAt, row.id
 	})
@@ -169,8 +169,8 @@ func (s *platformServer) ListNotifications(
 
 func (s *platformServer) CountUnreadNotifications(
 	ctx context.Context,
-	_ *publirasplatformv1.CountUnreadNotificationsRequest,
-) (*publirasplatformv1.CountUnreadNotificationsResponse, error) {
+	_ *publiraplatformv1.CountUnreadNotificationsRequest,
+) (*publiraplatformv1.CountUnreadNotificationsResponse, error) {
 	actor, err := s.requirePlatformNotificationActor(ctx)
 	if err != nil {
 		return nil, err
@@ -181,13 +181,13 @@ func (s *platformServer) CountUnreadNotifications(
 		return nil, s.internalDBError(ctx, "failed to count unread notifications", err, "platform_user_id", actor.UserID.String())
 	}
 
-	return &publirasplatformv1.CountUnreadNotificationsResponse{UnreadCount: unread}, nil
+	return &publiraplatformv1.CountUnreadNotificationsResponse{UnreadCount: unread}, nil
 }
 
 func (s *platformServer) MarkNotificationAsRead(
 	ctx context.Context,
-	req *publirasplatformv1.MarkNotificationAsReadRequest,
-) (*publirasplatformv1.MarkNotificationAsReadResponse, error) {
+	req *publiraplatformv1.MarkNotificationAsReadRequest,
+) (*publiraplatformv1.MarkNotificationAsReadResponse, error) {
 	actor, err := s.requirePlatformNotificationActor(ctx)
 	if err != nil {
 		return nil, err
@@ -209,13 +209,13 @@ func (s *platformServer) MarkNotificationAsRead(
 		return nil, s.internalDBError(ctx, "failed to mark notification as read", err, "platform_user_id", actor.UserID.String())
 	}
 
-	return &publirasplatformv1.MarkNotificationAsReadResponse{Marked: true}, nil
+	return &publiraplatformv1.MarkNotificationAsReadResponse{Marked: true}, nil
 }
 
 func (s *platformServer) MarkAllNotificationsAsRead(
 	ctx context.Context,
-	_ *publirasplatformv1.MarkAllNotificationsAsReadRequest,
-) (*publirasplatformv1.MarkAllNotificationsAsReadResponse, error) {
+	_ *publiraplatformv1.MarkAllNotificationsAsReadRequest,
+) (*publiraplatformv1.MarkAllNotificationsAsReadResponse, error) {
 	actor, err := s.requirePlatformNotificationActor(ctx)
 	if err != nil {
 		return nil, err
@@ -230,7 +230,7 @@ func (s *platformServer) MarkAllNotificationsAsRead(
 		return nil, err
 	}
 
-	return &publirasplatformv1.MarkAllNotificationsAsReadResponse{MarkedCount: markedCount}, nil
+	return &publiraplatformv1.MarkAllNotificationsAsReadResponse{MarkedCount: markedCount}, nil
 }
 
 func notificationMarkedCount(marked int64) (int32, error) {

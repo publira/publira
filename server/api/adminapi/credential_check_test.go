@@ -20,7 +20,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/tenantapikeys"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -113,7 +113,7 @@ func TestCredentialIsCheckedBeforeTheRequestIsRead(t *testing.T) {
 				ctx = testutil.WithBearer(ctx, tc.bearer)
 			}
 			_, err = client.UploadEpisodeImages(ctx, &publiraadminv1.UploadEpisodeImagesRequest{
-				Tenant:      &publirattypesv1.TenantContext{TenantId: uuid.NewString()},
+				Tenant:      &publiratypesv1.TenantContext{TenantId: uuid.NewString()},
 				EpisodeId:   uuid.NewString(),
 				ArchiveData: make([]byte, 1<<20),
 			})

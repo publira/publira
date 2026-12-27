@@ -19,9 +19,9 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/sqldb"
@@ -120,7 +120,7 @@ func TestServerServesTheStorefrontRoleAlone(t *testing.T) {
 
 	catalog := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, base+"/rpc")))
 	if _, err := catalog.SearchPublishedSeries(t.Context(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		Query:  "Harbor",
 	}); err != nil {
 		t.Fatalf("SearchPublishedSeries: %v", err)
@@ -261,18 +261,18 @@ func TestServerAdmitsEachConsoleServiceTokenOnItsOwnAPI(t *testing.T) {
 	pg.SeedGenre(t, tenant.ID, testutil.GenreSeed{Name: "Fantasy", Slug: "fantasy"})
 	webToken := testutil.DeploymentSecrets()["PUBLIRA_WEB_SERVICE_TOKEN"]
 	platformToken := testutil.DeploymentSecrets()["PUBLIRA_PLATFORM_SERVICE_TOKEN"]
-	tenantCtx := &publirattypesv1.TenantContext{TenantId: tenant.ID.String()}
+	tenantCtx := &publiratypesv1.TenantContext{TenantId: tenant.ID.String()}
 
-	clients := func(url string) (publiraadminv1connect.AdminGenreServiceClient, publirasplatformv1connect.PlatformTenantServiceClient) {
+	clients := func(url string) (publiraadminv1connect.AdminGenreServiceClient, publiraplatformv1connect.PlatformTenantServiceClient) {
 		transport := connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url))
-		return publiraadminv1connect.NewAdminGenreServiceClient(transport), publirasplatformv1connect.NewPlatformTenantServiceClient(transport)
+		return publiraadminv1connect.NewAdminGenreServiceClient(transport), publiraplatformv1connect.NewPlatformTenantServiceClient(transport)
 	}
 
 	t.Run("set", func(t *testing.T) {
 		url := startServer(t, pg, nil) + "/rpc"
 		genres, tenants := clients(url)
 		settings := publiraadminv1connect.NewTenantSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url)))
-		policy := publirasplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url)))
+		policy := publiraplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, url)))
 
 		listed, err := genres.ListGenres(testutil.WithBearer(t.Context(), webToken), &publiraadminv1.ListGenresRequest{Tenant: tenantCtx})
 		if err != nil {
@@ -289,23 +289,23 @@ func TestServerAdmitsEachConsoleServiceTokenOnItsOwnAPI(t *testing.T) {
 		if code := connect.CodeOf(err); code != connect.CodePermissionDenied {
 			t.Fatalf("GetTenantTimezone code = %v, want %v", code, connect.CodePermissionDenied)
 		}
-		_, err = tenants.ListTenants(testutil.WithBearer(t.Context(), webToken), &publirasplatformv1.ListTenantsRequest{})
+		_, err = tenants.ListTenants(testutil.WithBearer(t.Context(), webToken), &publiraplatformv1.ListTenantsRequest{})
 		if code := connect.CodeOf(err); code != connect.CodeUnauthenticated {
 			t.Fatalf("ListTenants with the web service token code = %v, want %v", code, connect.CodeUnauthenticated)
 		}
 
-		listedTenants, err := tenants.ListTenants(testutil.WithBearer(t.Context(), platformToken), &publirasplatformv1.ListTenantsRequest{})
+		listedTenants, err := tenants.ListTenants(testutil.WithBearer(t.Context(), platformToken), &publiraplatformv1.ListTenantsRequest{})
 		if err != nil {
 			t.Fatalf("ListTenants: %v", err)
 		}
 		if len(listedTenants.Tenants) != 1 || listedTenants.Tenants[0].PublicId != tenant.PublicID {
 			t.Fatalf("tenants = %v, want the one seeded tenant", listedTenants.Tenants)
 		}
-		_, err = tenants.CreateTenant(testutil.WithBearer(t.Context(), platformToken), &publirasplatformv1.CreateTenantRequest{DefaultLocale: "en", Name: "Tenant B", Domain: "tenant-b.example.com"})
+		_, err = tenants.CreateTenant(testutil.WithBearer(t.Context(), platformToken), &publiraplatformv1.CreateTenantRequest{DefaultLocale: "en", Name: "Tenant B", Domain: "tenant-b.example.com"})
 		if code := connect.CodeOf(err); code != connect.CodePermissionDenied {
 			t.Fatalf("CreateTenant code = %v, want %v", code, connect.CodePermissionDenied)
 		}
-		_, err = policy.UpdatePlatformPolicy(testutil.WithBearer(t.Context(), platformToken), &publirasplatformv1.UpdatePlatformPolicyRequest{})
+		_, err = policy.UpdatePlatformPolicy(testutil.WithBearer(t.Context(), platformToken), &publiraplatformv1.UpdatePlatformPolicyRequest{})
 		if code := connect.CodeOf(err); code != connect.CodePermissionDenied {
 			t.Fatalf("UpdatePlatformPolicy code = %v, want %v", code, connect.CodePermissionDenied)
 		}
@@ -325,7 +325,7 @@ func TestServerAdmitsEachConsoleServiceTokenOnItsOwnAPI(t *testing.T) {
 		if code := connect.CodeOf(err); code != connect.CodeUnauthenticated {
 			t.Fatalf("ListGenres code = %v, want %v", code, connect.CodeUnauthenticated)
 		}
-		_, err = tenants.ListTenants(testutil.WithBearer(t.Context(), platformToken), &publirasplatformv1.ListTenantsRequest{})
+		_, err = tenants.ListTenants(testutil.WithBearer(t.Context(), platformToken), &publiraplatformv1.ListTenantsRequest{})
 		if code := connect.CodeOf(err); code != connect.CodeUnauthenticated {
 			t.Fatalf("ListTenants code = %v, want %v", code, connect.CodeUnauthenticated)
 		}

@@ -7,7 +7,7 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 func TestApplyUpdateSeriesMask(t *testing.T) {
@@ -38,7 +38,7 @@ func TestApplyUpdateSeriesMask(t *testing.T) {
 			Locale:            "en",
 			Title:             "Not named",
 			Synopsis:          new("Not named either"),
-			Status:            publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED.Enum(),
+			Status:            publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED.Enum(),
 			TagNames:          []string{"kept"},
 			EyeCatchImageData: []byte("image"),
 			UpdateMask:        &fieldmaskpb.FieldMask{Paths: []string{"age_rating", "weekly_schedule", "genre_ids", "published_at"}},
@@ -50,7 +50,7 @@ func TestApplyUpdateSeriesMask(t *testing.T) {
 		if got.Title != "" || got.Synopsis != nil || got.Status != nil || got.TagNames != nil {
 			t.Fatalf("fields the mask does not name = (%q, %v, %v, %v), want each cleared", got.Title, got.Synopsis, got.Status, got.TagNames)
 		}
-		if got.AgeRating == nil || got.GetAgeRating() != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED || got.WeeklySchedule == nil {
+		if got.AgeRating == nil || got.GetAgeRating() != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED || got.WeeklySchedule == nil {
 			t.Fatalf("fields the mask names = (%v, %v), want each stated with its default", got.AgeRating, got.WeeklySchedule)
 		}
 		if got.SeriesId != "series" || got.Locale != "en" || string(got.EyeCatchImageData) != "image" {

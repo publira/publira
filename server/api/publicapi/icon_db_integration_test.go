@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/imageprocessor/imageprocessortest"
 	"github.com/publira/publira/server/internal/ownerimages"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storage"
@@ -67,7 +67,7 @@ func iconPNG(t *testing.T, width, height int) []byte {
 	return buf.Bytes()
 }
 
-func (e *publicDBEnv) uploadMyIcon(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser, req *publirav1.UploadMyIconRequest) (*publirattypesv1.User, error) {
+func (e *publicDBEnv) uploadMyIcon(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser, req *publirav1.UploadMyIconRequest) (*publiratypesv1.User, error) {
 	t.Helper()
 
 	req.Tenant = tenantContext(tenant)
@@ -78,7 +78,7 @@ func (e *publicDBEnv) uploadMyIcon(t *testing.T, tenant testutil.Tenant, reader 
 	return res.User, nil
 }
 
-func (e *publicDBEnv) mustUploadMyIcon(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser) *publirattypesv1.User {
+func (e *publicDBEnv) mustUploadMyIcon(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser) *publiratypesv1.User {
 	t.Helper()
 
 	user, err := e.uploadMyIcon(t, tenant, reader, &publirav1.UploadMyIconRequest{IconData: iconPNG(t, 300, 200), IconContentType: "image/png"})
@@ -88,7 +88,7 @@ func (e *publicDBEnv) mustUploadMyIcon(t *testing.T, tenant testutil.Tenant, rea
 	return user
 }
 
-func (e *publicDBEnv) deleteMyIcon(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser) *publirattypesv1.User {
+func (e *publicDBEnv) deleteMyIcon(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser) *publiratypesv1.User {
 	t.Helper()
 
 	res, err := e.authClient().DeleteMyIcon(testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader)), &publirav1.DeleteMyIconRequest{Tenant: tenantContext(tenant)})
@@ -98,7 +98,7 @@ func (e *publicDBEnv) deleteMyIcon(t *testing.T, tenant testutil.Tenant, reader 
 	return res.User
 }
 
-func (e *publicDBEnv) getMe(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser) *publirattypesv1.User {
+func (e *publicDBEnv) getMe(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser) *publiratypesv1.User {
 	t.Helper()
 
 	res, err := e.authClient().GetMe(testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader)), &publirav1.GetMeRequest{Tenant: tenantContext(tenant)})
@@ -110,7 +110,7 @@ func (e *publicDBEnv) getMe(t *testing.T, tenant testutil.Tenant, reader testuti
 
 // iconURL is the one URL an account's icon answers on, and empty for an
 // account that shows none.
-func iconURL(t *testing.T, variants []*publirattypesv1.UserIconVariant) string {
+func iconURL(t *testing.T, variants []*publiratypesv1.UserIconVariant) string {
 	t.Helper()
 
 	switch len(variants) {
@@ -288,7 +288,7 @@ func TestDBUploadMyIconRefusesAnUploadItCannotStore(t *testing.T) {
 		{"crop outside the upload", &publirav1.UploadMyIconRequest{
 			IconData:        iconPNG(t, 300, 300),
 			IconContentType: "image/png",
-			IconCrop:        &publirattypesv1.ImageCropRect{X: 200, Y: 200, Width: 200, Height: 200},
+			IconCrop:        &publiratypesv1.ImageCropRect{X: 200, Y: 200, Width: 200, Height: 200},
 		}, "icon_crop"},
 	}
 	for _, tc := range cases {
@@ -409,7 +409,7 @@ func TestDBUploadMyIconIsMadeByTheImageProcessingService(t *testing.T) {
 	})
 	tenant := env.seedTenant(t, "ICONTENANT", "icon.example.com", "Icon Tenant")
 	reader := env.PG.SeedEndUser(t, tenant.ID, "ICONREADER", "icon-reader@example.com", "Icon Reader")
-	upload := func(crop *publirattypesv1.ImageCropRect) (*publirattypesv1.User, error) {
+	upload := func(crop *publiratypesv1.ImageCropRect) (*publiratypesv1.User, error) {
 		return env.uploadMyIcon(t, tenant, reader, &publirav1.UploadMyIconRequest{IconData: iconPNG(t, 8, 8), IconContentType: "image/png", IconCrop: crop})
 	}
 
@@ -422,7 +422,7 @@ func TestDBUploadMyIconIsMadeByTheImageProcessingService(t *testing.T) {
 		t.Fatalf("icon variant = %v, want the one the service made", variant)
 	}
 
-	_, err = upload(&publirattypesv1.ImageCropRect{X: 201, Width: 200, Height: 200})
+	_, err = upload(&publiratypesv1.ImageCropRect{X: 201, Width: 200, Height: 200})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("a crop past the image = %v, want invalid_argument", err)
 	}

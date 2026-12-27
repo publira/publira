@@ -13,7 +13,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/googletag"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -82,7 +82,7 @@ func normalizeTenantAnalyticsSettings(requested *publiraadminv1.TenantAnalyticsS
 			googletag.ErrServerContainerURLRequired, "settings.server_container_url")
 	}
 	var consentMode string
-	if requested.GetConsentMode() != publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED {
+	if requested.GetConsentMode() != publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED {
 		consentMode, err = protomapper.GoogleTagConsentModeToStored(requested.GetConsentMode())
 		if err != nil {
 			return googletag.Settings{}, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "settings.consent_mode")

@@ -13,8 +13,8 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/mfachallenges"
 	"github.com/publira/publira/server/internal/outbox"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -22,10 +22,10 @@ func TestDBLoginIssuesTokenAcceptedByAuthenticatedRPC(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	tenantClient := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	tenantClient := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	loginResp, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	loginResp, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    operator.Email,
 		Password: testutil.SeededPassword,
 	})
@@ -44,7 +44,7 @@ func TestDBLoginIssuesTokenAcceptedByAuthenticatedRPC(t *testing.T) {
 
 	if _, err := tenantClient.ListTenants(
 		testutil.WithBearer(context.Background(), loginResp.AccessToken.Token),
-		&publirasplatformv1.ListTenantsRequest{},
+		&publiraplatformv1.ListTenantsRequest{},
 	); err != nil {
 		t.Fatalf("ListTenants with the login token: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestDBLoginRejectsWrongPasswordAndUnknownEmail(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	cases := []struct {
 		name     string
@@ -66,7 +66,7 @@ func TestDBLoginRejectsWrongPasswordAndUnknownEmail(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+			_, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 				Email:    tc.email,
 				Password: tc.password,
 			})
@@ -85,10 +85,10 @@ func TestDBSuspendOperatorRevokesLoginAndIssuedToken(t *testing.T) {
 
 	ts, pg, superAdmin := newDBIntegrationSuperAdminServer(t)
 	target := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	operatorClient := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	operatorClient := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	loginResp, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	loginResp, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    target.Email,
 		Password: testutil.SeededPassword,
 	})
@@ -97,7 +97,7 @@ func TestDBSuspendOperatorRevokesLoginAndIssuedToken(t *testing.T) {
 	}
 	issuedToken := loginResp.AccessToken.Token
 
-	suspendResp, err := operatorClient.SuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.SuspendOperatorRequest{
+	suspendResp, err := operatorClient.SuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.SuspendOperatorRequest{
 		OperatorId: target.ID.String(),
 	})
 	if err != nil {
@@ -112,12 +112,12 @@ func TestDBSuspendOperatorRevokesLoginAndIssuedToken(t *testing.T) {
 		t.Fatalf("credentials_version = %d, want a bump from %d", suspended.CredentialsVersion, target.CredentialsVersion)
 	}
 
-	_, err = authClient.GetMe(testutil.WithBearer(context.Background(), issuedToken), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+	_, err = authClient.GetMe(testutil.WithBearer(context.Background(), issuedToken), &publiraplatformv1.PlatformAuthServiceGetMeRequest{})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetMe with the pre-suspension token code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
 
-	_, err = authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	_, err = authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    target.Email,
 		Password: testutil.SeededPassword,
 	})
@@ -133,9 +133,9 @@ func TestDBPasswordResetChangesPasswordAndRevokesTokens(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	loginResp, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	loginResp, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    operator.Email,
 		Password: testutil.SeededPassword,
 	})
@@ -147,7 +147,7 @@ func TestDBPasswordResetChangesPasswordAndRevokesTokens(t *testing.T) {
 	// Two requests in a row: only the newest token may survive, because the older
 	// rows are deleted before the new one is inserted.
 	for attempt := range 2 {
-		if _, err := authClient.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+		if _, err := authClient.RequestPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 			Email: operator.Email,
 		}); err != nil {
 			t.Fatalf("RequestPasswordReset attempt %d: %v", attempt, err)
@@ -163,7 +163,7 @@ func TestDBPasswordResetChangesPasswordAndRevokesTokens(t *testing.T) {
 	}
 	staleToken, freshToken := platformPasswordResetTokensInOrder(t, pg)
 
-	verify, err := authClient.VerifyPasswordResetToken(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{
+	verify, err := authClient.VerifyPasswordResetToken(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{
 		Token: staleToken,
 	})
 	if err != nil {
@@ -173,7 +173,7 @@ func TestDBPasswordResetChangesPasswordAndRevokesTokens(t *testing.T) {
 		t.Fatal("stale reset token is still valid, want it deleted by the second request")
 	}
 
-	verify, err = authClient.VerifyPasswordResetToken(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{
+	verify, err = authClient.VerifyPasswordResetToken(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{
 		Token: freshToken,
 	})
 	if err != nil {
@@ -183,19 +183,19 @@ func TestDBPasswordResetChangesPasswordAndRevokesTokens(t *testing.T) {
 		t.Fatal("newest reset token is invalid, want it usable")
 	}
 
-	if _, err := authClient.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+	if _, err := authClient.ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       freshToken,
 		NewPassword: "brand-new-password",
 	}); err != nil {
 		t.Fatalf("ConfirmPasswordReset: %v", err)
 	}
 
-	_, err = authClient.GetMe(testutil.WithBearer(context.Background(), issuedToken), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+	_, err = authClient.GetMe(testutil.WithBearer(context.Background(), issuedToken), &publiraplatformv1.PlatformAuthServiceGetMeRequest{})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetMe with the pre-reset token code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
 
-	_, err = authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	_, err = authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    operator.Email,
 		Password: testutil.SeededPassword,
 	})
@@ -203,7 +203,7 @@ func TestDBPasswordResetChangesPasswordAndRevokesTokens(t *testing.T) {
 		t.Fatalf("Login with the old password code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
 
-	if _, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	if _, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    operator.Email,
 		Password: "brand-new-password",
 	}); err != nil {
@@ -212,7 +212,7 @@ func TestDBPasswordResetChangesPasswordAndRevokesTokens(t *testing.T) {
 
 	// The completed token stays in the table, and the handler answers a replay
 	// idempotently: confirmed, with the replayed password never applied.
-	replay, err := authClient.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+	replay, err := authClient.ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       freshToken,
 		NewPassword: "yet-another-password",
 	})
@@ -222,14 +222,14 @@ func TestDBPasswordResetChangesPasswordAndRevokesTokens(t *testing.T) {
 	if !replay.Confirmed {
 		t.Fatal("replayed ConfirmPasswordReset confirmed = false, want the completed token reported as confirmed")
 	}
-	_, err = authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	_, err = authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    operator.Email,
 		Password: "yet-another-password",
 	})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("Login with the replayed password code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
-	if _, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	if _, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    operator.Email,
 		Password: "brand-new-password",
 	}); err != nil {
@@ -242,9 +242,9 @@ func TestDBConfirmPasswordResetRejectsExpiredToken(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := authClient.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	if _, err := authClient.RequestPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: operator.Email,
 	}); err != nil {
 		t.Fatalf("RequestPasswordReset: %v", err)
@@ -254,7 +254,7 @@ func TestDBConfirmPasswordResetRejectsExpiredToken(t *testing.T) {
 
 	expirePlatformPasswordResetTokens(t, pg)
 
-	_, err := authClient.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+	_, err := authClient.ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       token,
 		NewPassword: "brand-new-password",
 	})
@@ -262,7 +262,7 @@ func TestDBConfirmPasswordResetRejectsExpiredToken(t *testing.T) {
 		t.Fatalf("ConfirmPasswordReset code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
 	}
 
-	if _, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	if _, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    operator.Email,
 		Password: testutil.SeededPassword,
 	}); err != nil {
@@ -277,9 +277,9 @@ func TestDBConfirmEmailChangeRejectsAddressTakenAfterRequest(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+	if _, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 		CurrentEmail:    operator.Email,
 		NewEmail:        "moved@example.com",
 		CurrentPassword: testutil.SeededPassword,
@@ -293,7 +293,7 @@ func TestDBConfirmEmailChangeRejectsAddressTakenAfterRequest(t *testing.T) {
 	// Someone else claims the address between the request and the confirmation.
 	seedPlatformUserWithoutRole(t, pg, "PLATOTHER001", "moved@example.com", "Faster Claimant")
 
-	pending, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+	pending, err := authClient.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 		Token: currentToken,
 	})
 	if err != nil {
@@ -306,7 +306,7 @@ func TestDBConfirmEmailChangeRejectsAddressTakenAfterRequest(t *testing.T) {
 		t.Fatalf("pending_confirmation_for = %q, want new_email", pending.PendingConfirmationFor)
 	}
 
-	_, err = authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+	_, err = authClient.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 		Token: newToken,
 	})
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
@@ -325,9 +325,9 @@ func TestDBConfirmEmailChangeRevokesTheResetLinksMailedBefore(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := authClient.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	if _, err := authClient.RequestPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: operator.Email,
 	}); err != nil {
 		t.Fatalf("RequestPasswordReset: %v", err)
@@ -341,7 +341,7 @@ func TestDBConfirmEmailChangeRevokesTheResetLinksMailedBefore(t *testing.T) {
 	}
 
 	const moved = "moved@example.com"
-	if _, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+	if _, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 		CurrentEmail:    operator.Email,
 		NewEmail:        moved,
 		CurrentPassword: testutil.SeededPassword,
@@ -349,21 +349,21 @@ func TestDBConfirmEmailChangeRevokesTheResetLinksMailedBefore(t *testing.T) {
 		t.Fatalf("RequestEmailChange: %v", err)
 	}
 	for _, side := range []string{":current_email", ":new_email"} {
-		if _, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+		if _, err := authClient.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 			Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, side),
 		}); err != nil {
 			t.Fatalf("ConfirmEmailChange (%s): %v", side, err)
 		}
 	}
 
-	_, err := authClient.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+	_, err := authClient.ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       link,
 		NewPassword: "a-password-from-the-old-link",
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("ConfirmPasswordReset with the link mailed before the change code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
 	}
-	if _, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	if _, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    moved,
 		Password: testutil.SeededPassword,
 	}); err != nil {
@@ -380,17 +380,17 @@ func TestDBConfirmEmailChangeHoldsTheAccountBeforeTheRequest(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 
-	if _, err := authClient.RequestEmailChange(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+	if _, err := authClient.RequestEmailChange(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 		CurrentEmail:    operator.Email,
 		NewEmail:        "moved@example.com",
 		CurrentPassword: testutil.SeededPassword,
 	}); err != nil {
 		t.Fatalf("RequestEmailChange: %v", err)
 	}
-	if _, err := authClient.ConfirmEmailChange(ctx, &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+	if _, err := authClient.ConfirmEmailChange(ctx, &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 		Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":current_email"),
 	}); err != nil {
 		t.Fatalf("ConfirmEmailChange (current email): %v", err)
@@ -407,7 +407,7 @@ func TestDBConfirmEmailChangeHoldsTheAccountBeforeTheRequest(t *testing.T) {
 	confirmed := make(chan error, 1)
 	newToken := platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":new_email")
 	go func() {
-		_, err := authClient.ConfirmEmailChange(ctx, &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: newToken})
+		_, err := authClient.ConfirmEmailChange(ctx, &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: newToken})
 		confirmed <- err
 	}()
 	testutil.WaitForBlockedBackend(t, pg.DB)
@@ -436,17 +436,17 @@ func TestDBConfirmEmailChangeRefusesARequestThatExpiredWhileItWaited(t *testing.
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 
-	if _, err := authClient.RequestEmailChange(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+	if _, err := authClient.RequestEmailChange(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 		CurrentEmail:    operator.Email,
 		NewEmail:        "moved@example.com",
 		CurrentPassword: testutil.SeededPassword,
 	}); err != nil {
 		t.Fatalf("RequestEmailChange: %v", err)
 	}
-	if _, err := authClient.ConfirmEmailChange(ctx, &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+	if _, err := authClient.ConfirmEmailChange(ctx, &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 		Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":current_email"),
 	}); err != nil {
 		t.Fatalf("ConfirmEmailChange (current email): %v", err)
@@ -469,7 +469,7 @@ func TestDBConfirmEmailChangeRefusesARequestThatExpiredWhileItWaited(t *testing.
 	confirmed := make(chan error, 1)
 	newToken := platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":new_email")
 	go func() {
-		_, err := authClient.ConfirmEmailChange(ctx, &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: newToken})
+		_, err := authClient.ConfirmEmailChange(ctx, &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: newToken})
 		confirmed <- err
 	}()
 	testutil.WaitForBlockedBackend(t, pg.DB)
@@ -517,9 +517,9 @@ func TestDBRequestEmailChangeRejectsExistingAddress(t *testing.T) {
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
 	pg.SeedPlatformSuperAdmin(t, "PLATADMIN001", "superadmin@example.com", "Platform Super Admin")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+	_, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 		CurrentEmail:    operator.Email,
 		NewEmail:        "superadmin@example.com",
 		CurrentPassword: testutil.SeededPassword,
@@ -552,9 +552,9 @@ func TestDBRequestEmailChangeRejectsMismatchedAndUnchangedAddresses(t *testing.T
 
 			ts, pg := newDBIntegrationEnv(t)
 			operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-			authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+			authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-			_, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+			_, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 				CurrentEmail:    tc.currentEmail,
 				NewEmail:        tc.newEmail,
 				CurrentPassword: testutil.SeededPassword,
@@ -583,10 +583,10 @@ func TestDBConfirmEmailChangeRejectsARequestMadeFromAnAddressTheAccountLeft(t *t
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	requestOperatorEmailChange(t, authClient, operator, "moved@example.com")
 
-	if _, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+	if _, err := authClient.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 		Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":current_email"),
 	}); err != nil {
 		t.Fatalf("ConfirmEmailChange (current email): %v", err)
@@ -599,7 +599,7 @@ func TestDBConfirmEmailChangeRejectsARequestMadeFromAnAddressTheAccountLeft(t *t
 		t.Fatalf("move the operator's address: %v", err)
 	}
 
-	_, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+	_, err := authClient.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 		Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":new_email"),
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -621,7 +621,7 @@ func TestDBConfirmEmailChangeRejectsExpiredToken(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	requestOperatorEmailChange(t, authClient, operator, "moved@example.com")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -634,7 +634,7 @@ func TestDBConfirmEmailChangeRejectsExpiredToken(t *testing.T) {
 	}
 
 	for _, side := range []string{":current_email", ":new_email"} {
-		_, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+		_, err := authClient.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 			Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, side),
 		})
 		if connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -656,7 +656,7 @@ func TestDBConfirmEmailChangeAnswersACompletedRequestAgainWithoutRepeatingIt(t *
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	const moved = "moved@example.com"
 	requestOperatorEmailChange(t, authClient, operator, moved)
 
@@ -665,14 +665,14 @@ func TestDBConfirmEmailChangeAnswersACompletedRequestAgainWithoutRepeatingIt(t *
 		platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, ":current_email"),
 		newToken,
 	} {
-		if _, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+		if _, err := authClient.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 			Token: token,
 		}); err != nil {
 			t.Fatalf("ConfirmEmailChange: %v", err)
 		}
 	}
 
-	replay, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+	replay, err := authClient.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 		Token: newToken,
 	})
 	if err != nil {
@@ -689,10 +689,10 @@ func TestDBConfirmEmailChangeAnswersACompletedRequestAgainWithoutRepeatingIt(t *
 	}
 }
 
-func requestOperatorEmailChange(t *testing.T, authClient publirasplatformv1connect.PlatformAuthServiceClient, operator testutil.PlatformOperator, newEmail string) {
+func requestOperatorEmailChange(t *testing.T, authClient publiraplatformv1connect.PlatformAuthServiceClient, operator testutil.PlatformOperator, newEmail string) {
 	t.Helper()
 
-	if _, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+	if _, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 		CurrentEmail:    operator.Email,
 		NewEmail:        newEmail,
 		CurrentPassword: testutil.SeededPassword,
@@ -709,9 +709,9 @@ func TestDBRequestPasswordResetQueuesTenantlessOutboxEvent(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := authClient.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	if _, err := authClient.RequestPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: operator.Email,
 	}); err != nil {
 		t.Fatalf("RequestPasswordReset without SMTP settings: %v", err)
@@ -768,9 +768,9 @@ func TestDBRequestPasswordResetHidesUnknownAddress(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	resp, err := authClient.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	resp, err := authClient.RequestPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: "nobody@example.com",
 	})
 	if err != nil {

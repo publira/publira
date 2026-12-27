@@ -18,8 +18,8 @@ import (
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tracing"
 )
@@ -166,8 +166,8 @@ func enqueuePlatformOperatorRoleGrantedEmail(ctx context.Context, queries *dbmod
 
 func (s *platformServer) Login(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceLoginRequest,
-) (*publirasplatformv1.PlatformAuthServiceLoginResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceLoginRequest,
+) (*publiraplatformv1.PlatformAuthServiceLoginResponse, error) {
 	// Looked up as typed: the lookup matches any letter case, and the guard
 	// normalizes the address for its own key.
 	email := strings.TrimSpace(req.Email)
@@ -227,14 +227,14 @@ func (s *platformServer) Login(
 		auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "mfa_state_lookup_failed")
 		return nil, err
 	}
-	if challengeKind != publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
+	if challengeKind != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
 		challenge, err := s.operatorMfaChallengeFor(ctx, platformUser, challengeKind)
 		if err != nil {
 			auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "mfa_challenge_issue_failed")
 			return nil, err
 		}
 		auth.AuditEvent(ctx, "platform_login", "success", "", platformUser.PublicID, "mfa_challenge_issued")
-		return &publirasplatformv1.PlatformAuthServiceLoginResponse{MfaChallenge: challenge, Device: device}, nil
+		return &publiraplatformv1.PlatformAuthServiceLoginResponse{MfaChallenge: challenge, Device: device}, nil
 	}
 
 	token, expiresAt, err := s.tokens.Issue(platformUser.PublicID, auth.AudiencePlatform, "", resolvedRole, platformUser.CredentialsVersion, time.Now())
@@ -242,9 +242,9 @@ func (s *platformServer) Login(
 		auth.AuditEvent(ctx, "platform_login", "failure", "", platformUser.PublicID, "token_issue_failed")
 		return nil, s.internalError(ctx, "failed to issue a platform session token", err, "platform_user_id", platformUser.ID.String())
 	}
-	resp := &publirasplatformv1.PlatformAuthServiceLoginResponse{
-		User:        &publirattypesv1.User{PublicId: platformUser.PublicID, Name: platformUser.Name, Role: resolvedRole},
-		AccessToken: &publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)},
+	resp := &publiraplatformv1.PlatformAuthServiceLoginResponse{
+		User:        &publiratypesv1.User{PublicId: platformUser.PublicID, Name: platformUser.Name, Role: resolvedRole},
+		AccessToken: &publiratypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)},
 		Device:      device,
 	}
 	auth.AuditEvent(ctx, "platform_login", "success", "", platformUser.PublicID, "token_issued")
@@ -253,12 +253,12 @@ func (s *platformServer) Login(
 
 func (s *platformServer) Logout(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceLogoutRequest,
-) (*publirasplatformv1.PlatformAuthServiceLogoutResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceLogoutRequest,
+) (*publiraplatformv1.PlatformAuthServiceLogoutResponse, error) {
 	headers := rpcmiddleware.RequestHeader(ctx)
 	if _, ok := auth.BearerTokenFromHeader(headers); !ok {
 		auth.AuditEvent(ctx, "platform_logout", "success", "", "", "no_token")
-		return &publirasplatformv1.PlatformAuthServiceLogoutResponse{}, nil
+		return &publiraplatformv1.PlatformAuthServiceLogoutResponse{}, nil
 	}
 	platformUser, _, claims, err := s.verifyPlatformSession(ctx, headers)
 	if err != nil {
@@ -268,7 +268,7 @@ func (s *platformServer) Logout(
 			// that is no longer an operator: there is no session left to end,
 			// and the caller drops its copy either way.
 			auth.AuditEvent(ctx, "platform_logout", "success", "", "", "no_session")
-			return &publirasplatformv1.PlatformAuthServiceLogoutResponse{}, nil
+			return &publiraplatformv1.PlatformAuthServiceLogoutResponse{}, nil
 		}
 		auth.AuditEvent(ctx, "platform_logout", "failure", "", "", "session_check_failed")
 		return nil, err
@@ -276,7 +276,7 @@ func (s *platformServer) Logout(
 	sessionID, expiresAt, ok := claims.SessionID()
 	if !ok {
 		auth.AuditEvent(ctx, "platform_logout", "success", "", platformUser.PublicID, "session_without_id")
-		return &publirasplatformv1.PlatformAuthServiceLogoutResponse{}, nil
+		return &publiraplatformv1.PlatformAuthServiceLogoutResponse{}, nil
 	}
 	if err := s.queriesFor(ctx).RecordPlatformUserSessionSignedOut(ctx, dbmodels.RecordPlatformUserSessionSignedOutParams{
 		Jti:            sessionID,
@@ -287,13 +287,13 @@ func (s *platformServer) Logout(
 		return nil, s.internalDBError(ctx, "failed to record the signed-out session", err, "platform_user_id", platformUser.ID.String())
 	}
 	auth.AuditEvent(ctx, "platform_logout", "success", "", platformUser.PublicID, "session_ended")
-	return &publirasplatformv1.PlatformAuthServiceLogoutResponse{}, nil
+	return &publiraplatformv1.PlatformAuthServiceLogoutResponse{}, nil
 }
 
 func (s *platformServer) RequestPasswordReset(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest,
-) (*publirasplatformv1.PlatformAuthServiceRequestPasswordResetResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest,
+) (*publiraplatformv1.PlatformAuthServiceRequestPasswordResetResponse, error) {
 	email := strings.TrimSpace(req.Email)
 	if email == "" {
 		auth.AuditEvent(ctx, "platform_password_reset_request", "failure", "", "", "invalid_input")
@@ -317,28 +317,28 @@ func (s *platformServer) RequestPasswordReset(
 	}
 
 	auth.AuditEvent(ctx, "platform_password_reset_request", "success", "", "", "requested")
-	return &publirasplatformv1.PlatformAuthServiceRequestPasswordResetResponse{Requested: true}, nil
+	return &publiraplatformv1.PlatformAuthServiceRequestPasswordResetResponse{Requested: true}, nil
 }
 
 func (s *platformServer) VerifyPasswordResetToken(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest,
-) (*publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest,
+) (*publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse, error) {
 	token := strings.TrimSpace(req.Token)
 	if token == "" {
-		return &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: false}, nil
+		return &publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: false}, nil
 	}
 
 	resetToken, err := s.queriesFor(ctx).GetPlatformUserPasswordResetTokenByHash(ctx, auth.HashToken(token))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: false}, nil
+			return &publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: false}, nil
 		}
 		return nil, s.internalDBError(ctx, "failed to get password reset token", err)
 	}
 
 	if resetToken.CompletedAt.Valid || !resetToken.ExpiresAt.After(time.Now()) {
-		return &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: false}, nil
+		return &publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: false}, nil
 	}
 	operator, err := s.queriesFor(ctx).GetPlatformUserByID(ctx, resetToken.PlatformUserID)
 	if err != nil {
@@ -348,25 +348,25 @@ func (s *platformServer) VerifyPasswordResetToken(
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: true, AcceptsIdToken: awaits}, nil
+	return &publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenResponse{Valid: true, AcceptsIdToken: awaits}, nil
 }
 
 func (s *platformServer) ConfirmPasswordReset(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest,
-) (*publirasplatformv1.PlatformAuthServiceConfirmPasswordResetResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest,
+) (*publiraplatformv1.PlatformAuthServiceConfirmPasswordResetResponse, error) {
 	if err := credentialflow.ConfirmPasswordReset(ctx, s.operatorCredentials(), req.Token, req.NewPassword); err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
+	return &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
 }
 
 // ChangePassword sets a new password for the operator whose session carries
 // the request.
 func (s *platformServer) ChangePassword(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceChangePasswordRequest,
-) (*publirasplatformv1.PlatformAuthServiceChangePasswordResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceChangePasswordRequest,
+) (*publiraplatformv1.PlatformAuthServiceChangePasswordResponse, error) {
 	platformUser, role, err := s.authenticatePlatformSession(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_password_change", "failure", "", "", "invalid_session")
@@ -375,24 +375,24 @@ func (s *platformServer) ChangePassword(
 	session, err := credentialflow.ChangePassword(ctx, s.operatorCredentials(), credentialflow.PlatformAccount(platformUser), credentialflow.PasswordChange{
 		CurrentPassword: req.CurrentPassword,
 		NewPassword:     req.NewPassword,
-		IssueSession: func(ctx context.Context, credentialsVersion int32) (*publirattypesv1.AccessToken, error) {
+		IssueSession: func(ctx context.Context, credentialsVersion int32) (*publiratypesv1.AccessToken, error) {
 			token, expiresAt, err := s.tokens.Issue(platformUser.PublicID, auth.AudiencePlatform, "", role, credentialsVersion, time.Now())
 			if err != nil {
 				return nil, s.internalError(ctx, "failed to issue a platform session token", err, "platform_user_id", platformUser.ID.String())
 			}
-			return &publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
+			return &publiratypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
 		},
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceChangePasswordResponse{AccessToken: session}, nil
+	return &publiraplatformv1.PlatformAuthServiceChangePasswordResponse{AccessToken: session}, nil
 }
 
 func (s *platformServer) RequestEmailChange(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest,
-) (*publirasplatformv1.PlatformAuthServiceRequestEmailChangeResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest,
+) (*publiraplatformv1.PlatformAuthServiceRequestEmailChangeResponse, error) {
 	platformUser, _, err := s.authenticatePlatformSession(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", "", "invalid_session")
@@ -411,39 +411,39 @@ func (s *platformServer) RequestEmailChange(
 	}); err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceRequestEmailChangeResponse{Requested: true}, nil
+	return &publiraplatformv1.PlatformAuthServiceRequestEmailChangeResponse{Requested: true}, nil
 }
 
 func (s *platformServer) VerifyEmailChangeToken(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceVerifyEmailChangeTokenRequest,
-) (*publirasplatformv1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceVerifyEmailChangeTokenRequest,
+) (*publiraplatformv1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error) {
 	token := strings.TrimSpace(req.Token)
 	if token == "" {
-		return &publirasplatformv1.PlatformAuthServiceVerifyEmailChangeTokenResponse{Valid: false}, nil
+		return &publiraplatformv1.PlatformAuthServiceVerifyEmailChangeTokenResponse{Valid: false}, nil
 	}
 
 	changeToken, err := s.queriesFor(ctx).GetPlatformUserEmailChangeTokenByHash(ctx, auth.HashToken(token))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return &publirasplatformv1.PlatformAuthServiceVerifyEmailChangeTokenResponse{Valid: false}, nil
+			return &publiraplatformv1.PlatformAuthServiceVerifyEmailChangeTokenResponse{Valid: false}, nil
 		}
 		return nil, s.internalDBError(ctx, "failed to get email change token", err)
 	}
 
 	valid := !changeToken.CompletedAt.Valid && changeToken.ExpiresAt.After(time.Now())
-	return &publirasplatformv1.PlatformAuthServiceVerifyEmailChangeTokenResponse{Valid: valid}, nil
+	return &publiraplatformv1.PlatformAuthServiceVerifyEmailChangeTokenResponse{Valid: valid}, nil
 }
 
 func (s *platformServer) ConfirmEmailChange(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest,
-) (*publirasplatformv1.PlatformAuthServiceConfirmEmailChangeResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest,
+) (*publiraplatformv1.PlatformAuthServiceConfirmEmailChangeResponse, error) {
 	confirmation, err := credentialflow.ConfirmEmailChange(ctx, s.operatorCredentials(), req.Token)
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeResponse{
+	return &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeResponse{
 		Confirmed:              true,
 		Changed:                confirmation.Changed,
 		PendingConfirmationFor: string(confirmation.PendingConfirmationFor),
@@ -452,13 +452,13 @@ func (s *platformServer) ConfirmEmailChange(
 
 func (s *platformServer) GetMe(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceGetMeRequest,
-) (*publirasplatformv1.PlatformAuthServiceGetMeResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceGetMeRequest,
+) (*publiraplatformv1.PlatformAuthServiceGetMeResponse, error) {
 	platformUser, role, err := s.authenticatePlatformSession(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceGetMeResponse{
-		User: &publirattypesv1.User{PublicId: platformUser.PublicID, Name: platformUser.Name, Role: role},
+	return &publiraplatformv1.PlatformAuthServiceGetMeResponse{
+		User: &publiratypesv1.User{PublicId: platformUser.PublicID, Name: platformUser.Name, Role: role},
 	}, nil
 }

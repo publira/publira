@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/sign_in.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -623,7 +623,7 @@ const file_publira_platform_v1_sign_in_proto_rawDesc = "" +
 	"\bsettings\x18\x01 \x01(\v2+.publira.platform.v1.PlatformSignInSettingsR\bsettings2\xc6\x02\n" +
 	"\x1dPlatformSignInSettingsService\x12\x8c\x01\n" +
 	"\x19GetPlatformSignInSettings\x125.publira.platform.v1.GetPlatformSignInSettingsRequest\x1a6.publira.platform.v1.GetPlatformSignInSettingsResponse\"\x00\x12\x95\x01\n" +
-	"\x1cUpdatePlatformSignInSettings\x128.publira.platform.v1.UpdatePlatformSignInSettingsRequest\x1a9.publira.platform.v1.UpdatePlatformSignInSettingsResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x1cUpdatePlatformSignInSettings\x128.publira.platform.v1.UpdatePlatformSignInSettingsRequest\x1a9.publira.platform.v1.UpdatePlatformSignInSettingsResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_sign_in_proto_rawDescOnce sync.Once

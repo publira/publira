@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/operator.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -852,7 +852,7 @@ const file_publira_platform_v1_operator_proto_rawDesc = "" +
 	"\x12UpdateOperatorRole\x12..publira.platform.v1.UpdateOperatorRoleRequest\x1a/.publira.platform.v1.UpdateOperatorRoleResponse\"\x00\x12n\n" +
 	"\x0fSuspendOperator\x12+.publira.platform.v1.SuspendOperatorRequest\x1a,.publira.platform.v1.SuspendOperatorResponse\"\x00\x12t\n" +
 	"\x11UnsuspendOperator\x12-.publira.platform.v1.UnsuspendOperatorRequest\x1a..publira.platform.v1.UnsuspendOperatorResponse\"\x00\x12w\n" +
-	"\x12DeactivateOperator\x12..publira.platform.v1.DeactivateOperatorRequest\x1a/.publira.platform.v1.DeactivateOperatorResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x12DeactivateOperator\x12..publira.platform.v1.DeactivateOperatorRequest\x1a/.publira.platform.v1.DeactivateOperatorResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_operator_proto_rawDescOnce sync.Once

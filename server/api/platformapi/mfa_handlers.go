@@ -20,8 +20,8 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/secretcrypto"
 )
@@ -257,7 +257,7 @@ func (a operatorMfaAccount) CanIssueSession() bool {
 	return a.s.tokens != nil
 }
 
-func (a operatorMfaAccount) IssueSession(ctx context.Context) (*publirattypesv1.User, *publirattypesv1.AccessToken, error) {
+func (a operatorMfaAccount) IssueSession(ctx context.Context) (*publiratypesv1.User, *publiratypesv1.AccessToken, error) {
 	if a.s.tokens == nil {
 		return nil, nil, connect.NewError(connect.CodeInternal, "token manager is not configured")
 	}
@@ -266,8 +266,8 @@ func (a operatorMfaAccount) IssueSession(ctx context.Context) (*publirattypesv1.
 	if err != nil {
 		return nil, nil, a.s.internalError(ctx, "failed to issue platform access token", err, "platform_user_id", actor.User.ID.String())
 	}
-	return &publirattypesv1.User{PublicId: actor.User.PublicID, Name: actor.User.Name, Role: actor.Role},
-		&publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)},
+	return &publiratypesv1.User{PublicId: actor.User.PublicID, Name: actor.User.Name, Role: actor.Role},
+		&publiratypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)},
 		nil
 }
 
@@ -349,18 +349,18 @@ func (s *platformServer) operatorMfaRequired(ctx context.Context) (bool, error) 
 func (s *platformServer) operatorMfaChallengeKindFor(
 	ctx context.Context,
 	user dbmodels.PlatformUser,
-) (publirasplatformv1.MfaChallengeKind, error) {
+) (publiraplatformv1.MfaChallengeKind, error) {
 	owed, _, err := mfaflow.OwedAfterPassword(ctx, s.operatorMfaAccount(operatorMfaActor{User: user}), s.operatorMfaRequired)
 	if err != nil {
-		return publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, err
+		return publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, err
 	}
 	switch owed {
 	case mfaflow.OwedVerification:
-		return publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY, nil
+		return publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY, nil
 	case mfaflow.OwedEnrollment:
-		return publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL, nil
+		return publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL, nil
 	default:
-		return publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil
+		return publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED, nil
 	}
 }
 
@@ -369,10 +369,10 @@ func (s *platformServer) operatorMfaChallengeKindFor(
 func (s *platformServer) operatorMfaChallengeFor(
 	ctx context.Context,
 	user dbmodels.PlatformUser,
-	kind publirasplatformv1.MfaChallengeKind,
-) (*publirasplatformv1.PlatformAuthServiceMfaChallenge, error) {
+	kind publiraplatformv1.MfaChallengeKind,
+) (*publiraplatformv1.PlatformAuthServiceMfaChallenge, error) {
 	audience := auth.AudiencePlatformMFAVerify
-	if kind == publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if kind == publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		audience = auth.AudiencePlatformMFAEnroll
 	}
 	if s.tokens == nil {
@@ -382,7 +382,7 @@ func (s *platformServer) operatorMfaChallengeFor(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to issue an operator MFA challenge token", err, "platform_user_id", user.ID.String())
 	}
-	return &publirasplatformv1.PlatformAuthServiceMfaChallenge{
+	return &publiraplatformv1.PlatformAuthServiceMfaChallenge{
 		Token:     token,
 		ExpiresAt: auth.FormatExpiresAt(expiresAt),
 		Kind:      kind,
@@ -457,8 +457,8 @@ func (s *platformServer) operatorMfaActorFor(ctx context.Context, challengeToken
 
 func (s *platformServer) GetMfaStatus(
 	ctx context.Context,
-	_ *publirasplatformv1.PlatformAuthServiceGetMfaStatusRequest,
-) (*publirasplatformv1.PlatformAuthServiceGetMfaStatusResponse, error) {
+	_ *publiraplatformv1.PlatformAuthServiceGetMfaStatusRequest,
+) (*publiraplatformv1.PlatformAuthServiceGetMfaStatusResponse, error) {
 	actor, err := s.operatorFromSession(ctx)
 	if err != nil {
 		return nil, err
@@ -471,7 +471,7 @@ func (s *platformServer) GetMfaStatus(
 	if err != nil {
 		return nil, err
 	}
-	resp := &publirasplatformv1.PlatformAuthServiceGetMfaStatusResponse{
+	resp := &publiraplatformv1.PlatformAuthServiceGetMfaStatusResponse{
 		Required:               required,
 		RemainingRecoveryCodes: status.RemainingRecoveryCodes,
 	}
@@ -484,8 +484,8 @@ func (s *platformServer) GetMfaStatus(
 
 func (s *platformServer) StartMfaEnrollment(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest,
-) (*publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest,
+) (*publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentResponse, error) {
 	actor, err := s.operatorMfaActorFor(ctx, req.ChallengeToken)
 	if err != nil {
 		return nil, err
@@ -494,7 +494,7 @@ func (s *platformServer) StartMfaEnrollment(
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentResponse{
+	return &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentResponse{
 		Secret:     enrollment.Secret,
 		OtpauthUri: enrollment.OTPAuthURI,
 	}, nil
@@ -502,8 +502,8 @@ func (s *platformServer) StartMfaEnrollment(
 
 func (s *platformServer) ConfirmMfaEnrollment(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest,
-) (*publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest,
+) (*publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse, error) {
 	actor, err := s.operatorMfaActorFor(ctx, req.ChallengeToken)
 	if err != nil {
 		return nil, err
@@ -512,7 +512,7 @@ func (s *platformServer) ConfirmMfaEnrollment(
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse{
+	return &publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentResponse{
 		RecoveryCodes: confirmation.RecoveryCodes,
 		User:          confirmation.User,
 		AccessToken:   confirmation.AccessToken,
@@ -521,8 +521,8 @@ func (s *platformServer) ConfirmMfaEnrollment(
 
 func (s *platformServer) VerifyMfa(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceVerifyMfaRequest,
-) (*publirasplatformv1.PlatformAuthServiceVerifyMfaResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceVerifyMfaRequest,
+) (*publiraplatformv1.PlatformAuthServiceVerifyMfaResponse, error) {
 	actor, err := s.operatorFromChallenge(ctx, req.ChallengeToken, auth.AudiencePlatformMFAVerify)
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_mfa_verify", "failure", "", "", "invalid_challenge")
@@ -532,7 +532,7 @@ func (s *platformServer) VerifyMfa(
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceVerifyMfaResponse{
+	return &publiraplatformv1.PlatformAuthServiceVerifyMfaResponse{
 		User:                   verification.User,
 		AccessToken:            verification.AccessToken,
 		RecoveryCodeUsed:       verification.RecoveryCodeUsed,
@@ -542,8 +542,8 @@ func (s *platformServer) VerifyMfa(
 
 func (s *platformServer) DisableMfa(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceDisableMfaRequest,
-) (*publirasplatformv1.PlatformAuthServiceDisableMfaResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceDisableMfaRequest,
+) (*publiraplatformv1.PlatformAuthServiceDisableMfaResponse, error) {
 	actor, err := s.operatorFromSession(ctx)
 	if err != nil {
 		return nil, err
@@ -551,13 +551,13 @@ func (s *platformServer) DisableMfa(
 	if err := mfaflow.Disable(ctx, s.operatorMfaAccount(actor), req.Code, s.operatorMfaRequired); err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceDisableMfaResponse{Disabled: true}, nil
+	return &publiraplatformv1.PlatformAuthServiceDisableMfaResponse{Disabled: true}, nil
 }
 
 func (s *platformServer) RegenerateMfaRecoveryCodes(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest,
-) (*publirasplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest,
+) (*publiraplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse, error) {
 	actor, err := s.operatorFromSession(ctx)
 	if err != nil {
 		return nil, err
@@ -566,5 +566,5 @@ func (s *platformServer) RegenerateMfaRecoveryCodes(
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse{RecoveryCodes: codes}, nil
+	return &publiraplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse{RecoveryCodes: codes}, nil
 }

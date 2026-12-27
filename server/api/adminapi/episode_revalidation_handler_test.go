@@ -14,7 +14,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -98,7 +98,7 @@ func TestReorderEpisodesRevalidatesTheSeriesDetail(t *testing.T) {
 	mock.ExpectCommit()
 
 	req := &publiraadminv1.ReorderEpisodesRequest{
-		Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:             &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:           testSeriesID.String(),
 		EpisodeIds:         []string{ids[1].String(), ids[0].String()},
 		ExpectedEpisodeIds: []string{ids[0].String(), ids[1].String()},
@@ -142,7 +142,7 @@ func TestUploadEpisodeImagesRevalidatesTheSeriesDetail(t *testing.T) {
 	expectRevalidationRecord(mock, tenantID)
 
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		Images: []*publiraadminv1.EpisodeImageUpload{
 			{Filename: "001.png", ContentType: "image/png", Data: oneByOnePNG, DisplayOrder: 0},
@@ -187,7 +187,7 @@ func TestUploadEpisodeImagesRevalidatesThePagesStoredBeforeAFailure(t *testing.T
 	expectRevalidationRecord(mock, tenantID)
 
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		Images: []*publiraadminv1.EpisodeImageUpload{
 			{Filename: "001.png", ContentType: "image/png", Data: oneByOnePNG, DisplayOrder: 0},
@@ -239,7 +239,7 @@ func TestReorderEpisodeImagesRevalidatesTheSeriesDetail(t *testing.T) {
 			AddRow(image1ID, tenantID, episodeID, int32(2), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
 
 	req := &publiraadminv1.ReorderEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		ImageIds:  []string{image2ID.String(), image1ID.String()},
 	}
@@ -275,7 +275,7 @@ func TestUpdateEpisodePublishScheduleRevalidatesTheSeriesDetailAndLists(t *testi
 	mock.ExpectCommit()
 
 	req := &publiraadminv1.UpdateEpisodePublishScheduleRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId:   testEpisodeID.String(),
 		ScheduledAt: scheduledAt.Format(time.RFC3339),
 	}
@@ -310,9 +310,9 @@ func TestUpdateEpisodeAvailabilityRevalidatesTheSeriesDetailAndLists(t *testing.
 	expectPublishedEpisodeLookup(mock, tenantID, "app")
 
 	req := &publiraadminv1.UpdateEpisodeAvailabilityRequest{
-		Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:       &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId:    testEpisodeID.String(),
-		Availability: publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
+		Availability: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
 	}
 
 	expectNoEpisodeDetails(mock, tenantID)
@@ -343,7 +343,7 @@ func TestUpdateEpisodeTitleRevalidatesTheSeriesDetail(t *testing.T) {
 	expectEpisodeTranslationsList(mock, tenantID, testEpisodeID, "ja", "Episode")
 
 	req := &publiraadminv1.UpdateEpisodeTitleRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		Title:     "Episode",
 	}
@@ -371,7 +371,7 @@ func TestUpdateEpisodeTitleOfNoEpisodeIsNotFound(t *testing.T) {
 	mock.ExpectRollback()
 
 	req := &publiraadminv1.UpdateEpisodeTitleRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		Title:     "Episode",
 	}
@@ -404,7 +404,7 @@ func TestUpdateEpisodePricingRevalidatesTheSeriesDetailAndLists(t *testing.T) {
 	mock.ExpectCommit()
 
 	req := &publiraadminv1.UpdateEpisodePricingRequest{
-		Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:             &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId:          testEpisodeID.String(),
 		Price:              500,
 		ReadingPeriodHours: 48,
@@ -443,7 +443,7 @@ func TestUpdateEpisodePricingWritesTheRental(t *testing.T) {
 
 	expectNoEpisodeDetails(mock, tenantID)
 	resp, err := client.UpdateEpisodePricing(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateEpisodePricingRequest{
-		Tenant:            &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:            &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId:         testEpisodeID.String(),
 		Price:             500,
 		RentalPrice:       200,
@@ -482,7 +482,7 @@ func TestUpdateEpisodePricingRefusesARentalThatUndercutsNothing(t *testing.T) {
 			client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
 
 			_, err := client.UpdateEpisodePricing(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateEpisodePricingRequest{
-				Tenant:            &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:            &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				EpisodeId:         testEpisodeID.String(),
 				Price:             tc.price,
 				RentalPrice:       tc.rental,
@@ -512,7 +512,7 @@ func TestUpdateEpisodePricingOfNoEpisodeIsNotFound(t *testing.T) {
 	mock.ExpectRollback()
 
 	req := &publiraadminv1.UpdateEpisodePricingRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		Price:     500,
 	}
@@ -551,7 +551,7 @@ func TestDeleteEpisodeImageRevalidatesTheSeriesDetail(t *testing.T) {
 			AddRow(keptID, tenantID, testEpisodeID, int32(2), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
 
 	req := &publiraadminv1.DeleteEpisodeImageRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		ImageId:   deletedID.String(),
 	}
@@ -577,7 +577,7 @@ func TestUpdateEpisodePricingRefusesANegativePreviewPageCount(t *testing.T) {
 
 	negative := int32(-1)
 	_, err := client.UpdateEpisodePricing(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateEpisodePricingRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId:        testEpisodeID.String(),
 		Price:            500,
 		PreviewPageCount: &negative,

@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/promotioncode"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -290,7 +290,7 @@ func (s *apiServer) refuseHeldVolume(ctx context.Context, q Querier, tenantID, u
 // sells to the reader through the store, at the price in force, or refuses it
 // as StartStorePurchase refuses it.
 func (s *apiServer) resolveStoreEpisodeSale(ctx context.Context, tenantID, userID, episodeID uuid.UUID) (episodeSale, error) {
-	surface, err := callingSurface(publirattypesv1.ClientSurface_CLIENT_SURFACE_APP)
+	surface, err := callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_APP)
 	if err != nil {
 		return episodeSale{}, err
 	}
@@ -660,7 +660,7 @@ func quotedSalesOf(sales []*publirav1.PromotionCodeSale) ([]quotedSale, error) {
 		case sale.GetEpisodeId() != "" && sale.GetVolumeId() != "":
 			return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("name an episode or a volume, not both"), field+".volume_id")
 		case sale.GetVolumeId() != "":
-			if sale.GetKind() != publirattypesv1.PurchaseKind_PURCHASE_KIND_UNSPECIFIED {
+			if sale.GetKind() != publiratypesv1.PurchaseKind_PURCHASE_KIND_UNSPECIFIED {
 				return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("a volume is sold one way"), field+".kind")
 			}
 			quoted[i].volumeID, err = requestRecordID(field+".volume_id", sale.GetVolumeId())

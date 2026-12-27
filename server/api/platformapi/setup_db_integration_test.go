@@ -12,8 +12,8 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/platformconfig"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/tenanttz"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -40,7 +40,7 @@ func withSetupToken(ctx context.Context) context.Context {
 func TestDBCreateInitialUserTakesTheWebServiceTokenAlone(t *testing.T) {
 	t.Parallel()
 
-	request := &publirasplatformv1.CreateInitialUserRequest{
+	request := &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Initial Admin",
 		Email:         "initial-admin@example.com",
 		Password:      "initial-admin-password",
@@ -61,7 +61,7 @@ func TestDBCreateInitialUserTakesTheWebServiceTokenAlone(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			ts, pg := newDBIntegrationEnvWithServiceToken(t, tc.configured)
-			setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+			setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 			if _, err := setup.CreateInitialUser(tc.ctx, request); connect.CodeOf(err) != connect.CodeUnauthenticated {
 				t.Fatalf("CreateInitialUser code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
@@ -69,7 +69,7 @@ func TestDBCreateInitialUserTakesTheWebServiceTokenAlone(t *testing.T) {
 			if got := countRows(t, pg, "SELECT COUNT(*) FROM platform_users"); got != 0 {
 				t.Fatalf("platform_users rows = %d, want the refused setup to add none", got)
 			}
-			status, err := setup.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+			status, err := setup.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 			if err != nil {
 				t.Fatalf("CheckSetupStatus: %v", err)
 			}
@@ -84,10 +84,10 @@ func TestDBInitialSetupCreatesLoginableSuperAdmin(t *testing.T) {
 	t.Parallel()
 
 	ts, _ := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	status, err := setup.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	status, err := setup.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if err != nil {
 		t.Fatalf("CheckSetupStatus: %v", err)
 	}
@@ -95,7 +95,7 @@ func TestDBInitialSetupCreatesLoginableSuperAdmin(t *testing.T) {
 		t.Fatal("setup_completed = true on an empty database, want false")
 	}
 
-	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Initial Admin",
 		Email:         "initial-admin@example.com",
 		Password:      "initial-admin-password",
@@ -104,7 +104,7 @@ func TestDBInitialSetupCreatesLoginableSuperAdmin(t *testing.T) {
 		t.Fatalf("CreateInitialUser: %v", err)
 	}
 
-	status, err = setup.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	status, err = setup.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if err != nil {
 		t.Fatalf("CheckSetupStatus after setup: %v", err)
 	}
@@ -114,7 +114,7 @@ func TestDBInitialSetupCreatesLoginableSuperAdmin(t *testing.T) {
 
 	// The role row has to be committed with the user, otherwise the account exists
 	// but cannot authenticate.
-	loginResp, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	loginResp, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    "initial-admin@example.com",
 		Password: "initial-admin-password",
 	})
@@ -127,7 +127,7 @@ func TestDBInitialSetupCreatesLoginableSuperAdmin(t *testing.T) {
 
 	me, err := authClient.GetMe(
 		testutil.WithBearer(context.Background(), loginResp.AccessToken.Token),
-		&publirasplatformv1.PlatformAuthServiceGetMeRequest{},
+		&publiraplatformv1.PlatformAuthServiceGetMeRequest{},
 	)
 	if err != nil {
 		t.Fatalf("GetMe with the login token: %v", err)
@@ -142,9 +142,9 @@ func TestDBCreateInitialUserRejectsSecondSetup(t *testing.T) {
 
 	ts, pg := newSetupEnv(t)
 	pg.SeedPlatformSuperAdmin(t, "PLATADMIN001", "superadmin@example.com", "Platform Super Admin")
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	_, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Second Admin",
 		Email:         "second-admin@example.com",
 		Password:      "second-admin-password",
@@ -165,11 +165,11 @@ func TestDBCreateInitialUserRejectsWhenRolelessPlatformUserExists(t *testing.T) 
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	seedPlatformUserWithoutRole(t, pg, "PLATNOROLE01", "no-role@example.com", "No Role")
 
-	_, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	_, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Initial Admin",
 		Email:         "initial-admin@example.com",
 		Password:      "initial-admin-password",
@@ -194,9 +194,9 @@ func TestDBLoginRejectsPlatformUserWithoutRole(t *testing.T) {
 
 	ts, pg := newSetupEnv(t)
 	seedPlatformUserWithoutRole(t, pg, "PLATNOROLE01", "no-role@example.com", "No Role")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	_, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    "no-role@example.com",
 		Password: testutil.SeededPassword,
 	})
@@ -213,11 +213,11 @@ func TestDBInitialSetupSavesTheChosenDefaults(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	settings := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	settings := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:            "Initial Admin",
 		Email:           "initial-admin@example.com",
 		Password:        "initial-admin-password",
@@ -231,7 +231,7 @@ func TestDBInitialSetupSavesTheChosenDefaults(t *testing.T) {
 		t.Fatalf("platform_config rows with default_locale = en and default_currency = EUR: %d, want 1", got)
 	}
 
-	loginResp, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	loginResp, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    "initial-admin@example.com",
 		Password: "initial-admin-password",
 	})
@@ -241,7 +241,7 @@ func TestDBInitialSetupSavesTheChosenDefaults(t *testing.T) {
 
 	resp, err := settings.GetPlatformSettings(
 		testutil.WithBearer(context.Background(), loginResp.AccessToken.Token),
-		&publirasplatformv1.GetPlatformSettingsRequest{},
+		&publiraplatformv1.GetPlatformSettingsRequest{},
 	)
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
@@ -260,9 +260,9 @@ func TestDBInitialSetupWithoutACurrencyStartsOnTheBuiltInOne(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Initial Admin",
 		Email:         "initial-admin@example.com",
 		Password:      "initial-admin-password",
@@ -283,9 +283,9 @@ func TestDBCreateInitialUserRejectsACodeThatNamesNoCurrency(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	_, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:            "Initial Admin",
 		Email:           "initial-admin@example.com",
 		Password:        "initial-admin-password",
@@ -310,11 +310,11 @@ func TestDBInitialSetupSavesTheChosenTimezoneForNewTenants(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	tenants := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	tenants := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:            "Initial Admin",
 		Email:           "initial-admin@example.com",
 		Password:        "initial-admin-password",
@@ -328,14 +328,14 @@ func TestDBInitialSetupSavesTheChosenTimezoneForNewTenants(t *testing.T) {
 		t.Fatalf("platform_config rows with default_timezone = America/Los_Angeles: %d, want 1", got)
 	}
 
-	loginResp, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	loginResp, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    "initial-admin@example.com",
 		Password: "initial-admin-password",
 	})
 	if err != nil {
 		t.Fatalf("Login as the initial user: %v", err)
 	}
-	created, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), loginResp.AccessToken.Token), &publirasplatformv1.CreateTenantRequest{
+	created, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), loginResp.AccessToken.Token), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "en",
 		Name:          "First Tenant",
 		Domain:        "first.example.com",
@@ -353,9 +353,9 @@ func TestDBInitialSetupWithoutATimezoneStartsOnTheBuiltInOne(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Initial Admin",
 		Email:         "initial-admin@example.com",
 		Password:      "initial-admin-password",
@@ -376,9 +376,9 @@ func TestDBCreateInitialUserRejectsANameThatIsNoTimezone(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	_, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:            "Initial Admin",
 		Email:           "initial-admin@example.com",
 		Password:        "initial-admin-password",
@@ -403,9 +403,9 @@ func TestDBCreateInitialUserRejectsUnsupportedLocale(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	_, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Initial Admin",
 		Email:         "initial-admin@example.com",
 		Password:      "initial-admin-password",
@@ -431,7 +431,7 @@ func TestDBConcurrentInitialSetupLeavesOneOperator(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -444,7 +444,7 @@ func TestDBConcurrentInitialSetupLeavesOneOperator(t *testing.T) {
 		t.Fatalf("take the setup lock: %v", err)
 	}
 
-	requests := []*publirasplatformv1.CreateInitialUserRequest{
+	requests := []*publiraplatformv1.CreateInitialUserRequest{
 		{Name: "English Admin", Email: "en-admin@example.com", Password: "en-admin-password", DefaultLocale: "en"},
 		{Name: "Japanese Admin", Email: "ja-admin@example.com", Password: "ja-admin-password", DefaultLocale: "ja"},
 	}
@@ -504,7 +504,7 @@ func TestDBInitialSetupOverAnOrphanedSettingsRow(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -515,7 +515,7 @@ func TestDBInitialSetupOverAnOrphanedSettingsRow(t *testing.T) {
 		t.Fatalf("seed platform_config: %v", err)
 	}
 
-	if _, err := setup.CreateInitialUser(withSetupToken(ctx), &publirasplatformv1.CreateInitialUserRequest{
+	if _, err := setup.CreateInitialUser(withSetupToken(ctx), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Initial Admin",
 		Email:         "initial-admin@example.com",
 		Password:      "initial-admin-password",

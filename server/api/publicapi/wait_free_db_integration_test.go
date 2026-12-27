@@ -15,7 +15,7 @@ import (
 
 	"github.com/publira/publira/server/internal/ageverification"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
@@ -570,7 +570,7 @@ func TestDBGetMyTicketStateListsOnlyEpisodesTheSurfaceShows(t *testing.T) {
 	resp, err := f.env.waitFreeClient().GetMyTicketState(testutil.WithBearer(context.Background(), f.token), &publirav1.GetMyTicketStateRequest{
 		Tenant:   tenantContext(f.tenant),
 		SeriesId: f.series.ID.String(),
-		Surface:  publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
+		Surface:  publiratypesv1.ClientSurface_CLIENT_SURFACE_APP,
 	})
 	if err != nil {
 		t.Fatalf("GetMyTicketState in the app: %v", err)

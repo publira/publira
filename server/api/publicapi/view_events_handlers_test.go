@@ -20,7 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -132,7 +132,7 @@ var viewedEpisodeID = uuid.MustParse("01920000-0000-7000-8000-00000000e001")
 
 func newContentViewRequest(tenantID uuid.UUID) *publirav1.RecordContentViewRequest {
 	return &publirav1.RecordContentViewRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Target: episodeViewTarget(viewedEpisodeID.String()),
 	}
 }
@@ -284,7 +284,7 @@ func TestRecordContentViewRefusesAClientPastItsAllowance(t *testing.T) {
 	recorded := forbidSeriesViewEventInsert(mock)
 
 	request := &publirav1.RecordContentViewRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Target: seriesViewTarget(seriesID.String()),
 	}
 	if _, err := client.RecordContentView(context.Background(), request); err != nil {
@@ -321,7 +321,7 @@ func TestRecordContentViewRecordsASeriesViewForASeriesTarget(t *testing.T) {
 
 	client := publirav1connect.NewContentViewServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	if _, err := client.RecordContentView(context.Background(), &publirav1.RecordContentViewRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Target: seriesViewTarget(seriesID.String()),
 	}); err != nil {
 		t.Fatalf("RecordContentView: %v", err)
@@ -455,7 +455,7 @@ func TestRecordContentViewRejectsUnknownTarget(t *testing.T) {
 
 			client := publirav1connect.NewContentViewServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			_, err := client.RecordContentView(context.Background(), &publirav1.RecordContentViewRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Target: testCase.target,
 			})
 			if connect.CodeOf(err) != testCase.want {
@@ -539,7 +539,7 @@ func TestGetEpisodeDetailRecordsNoViewEvent(t *testing.T) {
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	respCtx, respCall := testutil.NewClientContext(context.Background())
 	resp, err := client.GetEpisodeDetail(respCtx, &publirav1.GetEpisodeDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "EPISODE001",
 	})
 	if err != nil {
@@ -596,7 +596,7 @@ func TestGetSeriesDetailRecordsNoViewEvent(t *testing.T) {
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	respCtx, respCall := testutil.NewClientContext(context.Background())
 	resp, err := client.GetSeriesDetail(respCtx, &publirav1.GetSeriesDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "SERIES001",
 	})
 	if err != nil {

@@ -8,7 +8,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // seriesVolumes answers the series' volumes on sale on surface as
@@ -22,8 +22,8 @@ func (s *apiServer) seriesVolumes(
 	images protomapper.ImageOrigin,
 	tenantID, seriesID uuid.UUID,
 	surface string,
-	episodes []*publirattypesv1.Episode,
-) ([]*publirattypesv1.Volume, error) {
+	episodes []*publiratypesv1.Episode,
+) ([]*publiratypesv1.Volume, error) {
 	queries := s.queriesFor(ctx)
 	rows, err := queries.ListPublishedVolumesForSeries(ctx, dbmodels.ListPublishedVolumesForSeriesParams{
 		TenantID: tenantID,
@@ -34,7 +34,7 @@ func (s *apiServer) seriesVolumes(
 		return nil, s.internalDBError(ctx, "failed to list the series' volumes", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
 	}
 	if len(rows) == 0 {
-		return []*publirattypesv1.Volume{}, nil
+		return []*publiratypesv1.Volume{}, nil
 	}
 
 	volumeIDs := make([]uuid.UUID, 0, len(rows))
@@ -70,7 +70,7 @@ func (s *apiServer) seriesVolumes(
 	}
 	episodesByVolume := protomapper.VolumeEpisodeIDs(episodeRows)
 	linksByVolume := protomapper.VolumeBookstoreLinks(linkRows)
-	volumes := make([]*publirattypesv1.Volume, 0, len(rows))
+	volumes := make([]*publiratypesv1.Volume, 0, len(rows))
 	for _, row := range rows {
 		episodeIDs := make([]string, 0, len(episodesByVolume[row.ID]))
 		for _, episodeID := range episodesByVolume[row.ID] {
@@ -81,7 +81,7 @@ func (s *apiServer) seriesVolumes(
 		if len(episodeIDs) == 0 {
 			continue
 		}
-		volume := &publirattypesv1.Volume{
+		volume := &publiratypesv1.Volume{
 			Id:             row.ID.String(),
 			PublicId:       row.PublicID,
 			Title:          row.Title,

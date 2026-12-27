@@ -9,7 +9,7 @@ import (
 
 	"github.com/publira/publira/server/internal/creatorroles"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -108,17 +108,17 @@ func (f *episodeChangeAuditFixture) writeAll(t *testing.T) map[string]error {
 	_, errs["UpdateEpisodeLayout"] = client.UpdateEpisodeLayout(ctx, &publiraadminv1.UpdateEpisodeLayoutRequest{
 		Tenant:           tenant,
 		EpisodeId:        f.episodeID("UpdateEpisodeLayout"),
-		ReadingDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
+		ReadingDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
 	})
 	_, errs["UpdateEpisodeAvailability"] = client.UpdateEpisodeAvailability(ctx, &publiraadminv1.UpdateEpisodeAvailabilityRequest{
 		Tenant:       tenant,
 		EpisodeId:    f.episodeID("UpdateEpisodeAvailability"),
-		Availability: publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
+		Availability: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
 	})
 	_, errs["UpdateEpisodePurchaseAvailability"] = client.UpdateEpisodePurchaseAvailability(ctx, &publiraadminv1.UpdateEpisodePurchaseAvailabilityRequest{
 		Tenant:               tenant,
 		EpisodeId:            f.episodeID("UpdateEpisodePurchaseAvailability"),
-		PurchaseAvailability: publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB,
+		PurchaseAvailability: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB,
 	})
 	reordered := f.pages["ReorderEpisodeImages"]
 	_, errs["ReorderEpisodeImages"] = client.ReorderEpisodeImages(ctx, &publiraadminv1.ReorderEpisodeImagesRequest{

@@ -14,7 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/coinexpiry"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -85,13 +85,13 @@ func (f *coinFixture) grant(t *testing.T, coins int32, expiresIn time.Duration) 
 	return f.env.PG.SeedCoinGrant(t, f.tenant.ID, f.reader.ID, coins, time.Now().Add(expiresIn))
 }
 
-func (f *coinFixture) pay(t *testing.T, kind publirattypesv1.PurchaseKind, coins int32, key string) (*publirav1.PayEpisodeWithCoinsResponse, error) {
+func (f *coinFixture) pay(t *testing.T, kind publiratypesv1.PurchaseKind, coins int32, key string) (*publirav1.PayEpisodeWithCoinsResponse, error) {
 	t.Helper()
 	return f.payFor(f.readerCtx(t), f.episode.ID, kind, coins, key)
 }
 
 // payFor is pay for another episode, sent on ctx.
-func (f *coinFixture) payFor(ctx context.Context, episodeID uuid.UUID, kind publirattypesv1.PurchaseKind, coins int32, key string) (*publirav1.PayEpisodeWithCoinsResponse, error) {
+func (f *coinFixture) payFor(ctx context.Context, episodeID uuid.UUID, kind publiratypesv1.PurchaseKind, coins int32, key string) (*publirav1.PayEpisodeWithCoinsResponse, error) {
 	return f.coins.PayEpisodeWithCoins(ctx, &publirav1.PayEpisodeWithCoinsRequest{
 		Tenant:         tenantContext(f.tenant),
 		EpisodeId:      episodeID.String(),
@@ -125,7 +125,7 @@ func (f *coinFixture) balance(t *testing.T) *publirav1.CoinBalance {
 	return res.GetBalance()
 }
 
-func (f *coinFixture) episodeDetail(t *testing.T, locale string) *publirattypesv1.Episode {
+func (f *coinFixture) episodeDetail(t *testing.T, locale string) *publiratypesv1.Episode {
 	t.Helper()
 	res, err := f.env.catalogClient().GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{
 		Tenant:   tenantContext(f.tenant),
@@ -183,7 +183,7 @@ func TestDBPayEpisodeWithCoinsOpensTheEpisodeAndRecordsAPurchase(t *testing.T) {
 	if got := f.episodeDetail(t, "").GetCoinPrice(); got != 30 {
 		t.Fatalf("coin_price = %d, want 30 for 300 at 10 a coin", got)
 	}
-	res, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_UNSPECIFIED, 30, "tap-1")
+	res, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_UNSPECIFIED, 30, "tap-1")
 	if err != nil {
 		t.Fatalf("PayEpisodeWithCoins: %v", err)
 	}
@@ -232,12 +232,12 @@ func TestDBPayEpisodeWithCoinsRentsAnEpisodeForItsPeriod(t *testing.T) {
 	if got := f.episodeDetail(t, "").GetCoinRentalPrice(); got != 11 {
 		t.Fatalf("coin_rental_price = %d, want 11 for 101 at 10 a coin, rounded up", got)
 	}
-	res, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, 11, "rent-1")
+	res, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, 11, "rent-1")
 	if err != nil {
 		t.Fatalf("PayEpisodeWithCoins: %v", err)
 	}
 	purchase := res.GetPurchase()
-	if purchase.GetKind() != publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL || purchase.GetExpiresAt() == "" {
+	if purchase.GetKind() != publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL || purchase.GetExpiresAt() == "" {
 		t.Fatalf("purchase = %+v, want a rental with an expiry", purchase)
 	}
 	expiresAt, err := time.Parse(time.RFC3339, purchase.GetExpiresAt())
@@ -258,7 +258,7 @@ func TestDBPayEpisodeWithCoinsRefusesAShortBalanceWithTheShortfall(t *testing.T)
 	f := newCoinFixture(t)
 	f.grant(t, 12, 30*24*time.Hour)
 
-	_, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "tap-1")
+	_, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "tap-1")
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("PayEpisodeWithCoins code = %v, want failed_precondition", connect.CodeOf(err))
 	}
@@ -285,7 +285,7 @@ func TestDBPayEpisodeWithCoinsSpendsTheCoinsThatExpireFirst(t *testing.T) {
 	if balance.GetCoins() != 35 || balance.GetNearestExpiryCoins() != 15 {
 		t.Fatalf("balance = %+v, want 35 with the 15 that expire first next", balance)
 	}
-	if _, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "tap-1"); err != nil {
+	if _, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "tap-1"); err != nil {
 		t.Fatalf("PayEpisodeWithCoins: %v", err)
 	}
 	remaining := func(grantID uuid.UUID) int {
@@ -311,11 +311,11 @@ func TestDBPayEpisodeWithCoinsSpendsOnceForARepeatedKey(t *testing.T) {
 	f := newCoinFixture(t)
 	f.grant(t, 100, 30*24*time.Hour)
 
-	first, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "double-tap")
+	first, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "double-tap")
 	if err != nil {
 		t.Fatalf("first PayEpisodeWithCoins: %v", err)
 	}
-	second, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "double-tap")
+	second, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "double-tap")
 	if err != nil {
 		t.Fatalf("repeated PayEpisodeWithCoins: %v", err)
 	}
@@ -325,10 +325,10 @@ func TestDBPayEpisodeWithCoinsSpendsOnceForARepeatedKey(t *testing.T) {
 	if got := second.GetBalance().GetCoins(); got != 70 {
 		t.Fatalf("balance after the repeat = %d, want 70: spent once", got)
 	}
-	if _, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, 30, "double-tap"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, 30, "double-tap"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("the key sent for another kind: code = %v, want invalid_argument", connect.CodeOf(err))
 	}
-	if _, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "another-tap"); connect.CodeOf(err) != connect.CodeAlreadyExists {
+	if _, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "another-tap"); connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("paying again under another key: code = %v, want already_exists", connect.CodeOf(err))
 	}
 	if got := f.countRows(t, `SELECT count(*) FROM coin_transactions WHERE tenant_id = $1 AND kind = 'spend'`, f.tenant.ID); got != 1 {
@@ -342,7 +342,7 @@ func TestDBPayEpisodeWithCoinsRefusesAPriceTheReaderWasNotShown(t *testing.T) {
 	f := newCoinFixture(t)
 	f.grant(t, 100, 30*24*time.Hour)
 
-	_, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 25, "tap-1")
+	_, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 25, "tap-1")
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("code = %v, want failed_precondition", connect.CodeOf(err))
 	}
@@ -450,7 +450,7 @@ func TestDBCoinsStayHiddenWhileEitherGateIsOff(t *testing.T) {
 			_, settingsErr := f.coins.GetCoinSettings(context.Background(), &publirav1.GetCoinSettingsRequest{Tenant: tenantContext(f.tenant)})
 			_, balanceErr := f.coins.GetCoinBalance(readerCtx, &publirav1.GetCoinBalanceRequest{Tenant: tenantContext(f.tenant)})
 			_, historyErr := f.coins.ListCoinTransactions(readerCtx, &publirav1.ListCoinTransactionsRequest{Tenant: tenantContext(f.tenant)})
-			_, payErr := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "tap-1")
+			_, payErr := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "tap-1")
 			for name, err := range map[string]error{
 				"GetCoinSettings":      settingsErr,
 				"GetCoinBalance":       balanceErr,
@@ -480,7 +480,7 @@ func TestDBExpiredCoinsLeaveTheBalanceAndShowInTheHistory(t *testing.T) {
 	if got := f.balance(t).GetCoins(); got != 10 {
 		t.Fatalf("balance = %d, want the expired grant's 40 left out before the job runs", got)
 	}
-	if _, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "tap-1"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "tap-1"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("paying with expired coins: code = %v, want failed_precondition", connect.CodeOf(err))
 	}
 
@@ -517,7 +517,7 @@ func TestDBListCoinTransactionsNamesTheEpisodeASpendPaidFor(t *testing.T) {
 
 	f := newCoinFixture(t)
 	f.grant(t, 100, 30*24*time.Hour)
-	if _, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "tap-1"); err != nil {
+	if _, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "tap-1"); err != nil {
 		t.Fatalf("PayEpisodeWithCoins: %v", err)
 	}
 
@@ -559,7 +559,7 @@ func TestDBPayEpisodeWithCoinsSpendsOnceUnderConcurrentRequests(t *testing.T) {
 			key = "key-" + strconv.Itoa(i)
 		}
 		go func() {
-			res, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, key)
+			res, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, key)
 			if err == nil {
 				ids <- res.GetPurchase().GetId()
 			}
@@ -599,7 +599,7 @@ func TestDBPayEpisodeWithCoinsRefusesWhatItCannotSell(t *testing.T) {
 	if _, err := f.env.PG.DB.ExecContext(context.Background(), `UPDATE episode_listings SET rental_price = 100, rental_period_hours = 48 WHERE episode_id = $1`, rented.ID); err != nil {
 		t.Fatalf("rent the episode: %v", err)
 	}
-	if _, err := f.payFor(f.readerCtx(t), rented.ID, publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, 10, "rent-first"); err != nil {
+	if _, err := f.payFor(f.readerCtx(t), rented.ID, publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, 10, "rent-first"); err != nil {
 		t.Fatalf("rent the episode with coins: %v", err)
 	}
 
@@ -617,16 +617,16 @@ func TestDBPayEpisodeWithCoinsRefusesWhatItCannotSell(t *testing.T) {
 		name    string
 		payer   *testutil.TenantUser
 		episode uuid.UUID
-		kind    publirattypesv1.PurchaseKind
+		kind    publiratypesv1.PurchaseKind
 		code    connect.Code
 		reason  string
 	}{
 		{name: "unpublished episode", payer: &f.reader, episode: draft.ID, code: connect.CodeNotFound},
 		{name: "another tenant's episode", payer: &f.reader, episode: otherEpisode.ID, code: connect.CodeNotFound},
 		{name: "free episode", payer: &f.reader, episode: free.ID, code: connect.CodeFailedPrecondition},
-		{name: "rental of an episode that is not rented", payer: &f.reader, episode: f.episode.ID, kind: publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, code: connect.CodeFailedPrecondition},
+		{name: "rental of an episode that is not rented", payer: &f.reader, episode: f.episode.ID, kind: publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, code: connect.CodeFailedPrecondition},
 		{name: "episode not sold on the calling surface", payer: &f.reader, episode: appOnly.ID, code: connect.CodeFailedPrecondition},
-		{name: "rental while one is live", payer: &f.reader, episode: rented.ID, kind: publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, code: connect.CodeAlreadyExists},
+		{name: "rental while one is live", payer: &f.reader, episode: rented.ID, kind: publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, code: connect.CodeAlreadyExists},
 		{name: "credited author", payer: &author, episode: f.episode.ID, code: connect.CodePermissionDenied, reason: rpcerrors.ReasonReaderCreditedOnEpisode},
 		{name: "signed out", episode: f.episode.ID, code: connect.CodeUnauthenticated},
 	} {
@@ -640,7 +640,7 @@ func TestDBPayEpisodeWithCoinsRefusesWhatItCannotSell(t *testing.T) {
 			before := f.heldBy(t, payer)
 
 			coins := int32(30)
-			if tc.kind == publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL {
+			if tc.kind == publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL {
 				coins = 10
 			}
 			_, err := f.payFor(ctx, tc.episode, tc.kind, coins, "refused-"+tc.name)
@@ -669,11 +669,11 @@ func TestDBPayEpisodeWithCoinsRefusesAKeyUsedForAnotherEpisode(t *testing.T) {
 	f.grant(t, 100, 30*24*time.Hour)
 	second := f.seedEpisode(t, testutil.EpisodeSeed{PublicID: "COINSECOND01", Title: "Second", Price: 300, Status: testutil.EpisodeStatusPublished})
 
-	if _, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "one-key"); err != nil {
+	if _, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "one-key"); err != nil {
 		t.Fatalf("PayEpisodeWithCoins: %v", err)
 	}
 	before := f.heldBy(t, f.reader)
-	_, err := f.payFor(f.readerCtx(t), second.ID, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "one-key")
+	_, err := f.payFor(f.readerCtx(t), second.ID, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "one-key")
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("the key sent for another episode: code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
 	}
@@ -701,14 +701,14 @@ func TestDBPayEpisodeWithCoinsTakesTheCampaignPriceOpenNow(t *testing.T) {
 	if got := f.episodeDetail(t, "").GetCoinPrice(); got != 20 {
 		t.Fatalf("coin_price = %d, want 20 for the campaign's 200 at 10 a coin", got)
 	}
-	_, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "list-price")
+	_, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "list-price")
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("paying the list price: code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
 	}
 	if info := errorInfoOf(t, err); info.GetReason() != rpcerrors.ReasonCoinPriceChanged || info.GetMetadata()[rpcerrors.MetadataCoinPrice] != "20" {
 		t.Fatalf("ErrorInfo = %+v, want %s naming 20", info, rpcerrors.ReasonCoinPriceChanged)
 	}
-	res, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 20, "campaign-price")
+	res, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 20, "campaign-price")
 	if err != nil {
 		t.Fatalf("PayEpisodeWithCoins at the campaign price: %v", err)
 	}
@@ -731,11 +731,11 @@ func TestDBPayEpisodeWithCoinsRefusesAPaymentPastTheAllowance(t *testing.T) {
 	f.grant(t, 100, 30*24*time.Hour)
 	second := f.seedEpisode(t, testutil.EpisodeSeed{PublicID: "COINSECOND01", Title: "Second", Price: 300, Status: testutil.EpisodeStatusPublished})
 
-	if _, err := f.pay(t, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "within"); err != nil {
+	if _, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "within"); err != nil {
 		t.Fatalf("PayEpisodeWithCoins within the allowance: %v", err)
 	}
 	before := f.heldBy(t, f.reader)
-	_, err := f.payFor(f.readerCtx(t), second.ID, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "past")
+	_, err := f.payFor(f.readerCtx(t), second.ID, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "past")
 	if connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("a payment past the allowance: code = %v, want resource_exhausted (err=%v)", connect.CodeOf(err), err)
 	}

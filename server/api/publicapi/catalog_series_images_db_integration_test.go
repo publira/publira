@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -60,7 +60,7 @@ func TestDBPublicSeriesReadsCarryTheEyeCatchTimeAndTheIconSize(t *testing.T) {
 	env.PG.SeedSeriesCreator(t, tenant.ID, illustrated.ID, withIcon.ID, "")
 	env.PG.SeedSeriesCreator(t, tenant.ID, plain.ID, withoutIcon.ID, "")
 
-	assertImages := func(t *testing.T, series *publirattypesv1.Series) {
+	assertImages := func(t *testing.T, series *publiratypesv1.Series) {
 		t.Helper()
 		if len(series.Creators) != 1 {
 			t.Fatalf("%s credits = %v, want one", series.PublicId, series.Creators)

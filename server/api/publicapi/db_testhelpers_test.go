@@ -21,7 +21,7 @@ import (
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/testutil"
@@ -235,8 +235,8 @@ func (e *publicDBEnv) seedTwoTenants(t *testing.T) (testutil.Tenant, testutil.Te
 
 // tenantContext addresses the tenant the way the storefront does: by the tenant
 // primary key carried in every request.
-func tenantContext(tenant testutil.Tenant) *publirattypesv1.TenantContext {
-	return &publirattypesv1.TenantContext{TenantId: tenant.ID.String()}
+func tenantContext(tenant testutil.Tenant) *publiratypesv1.TenantContext {
+	return &publiratypesv1.TenantContext{TenantId: tenant.ID.String()}
 }
 
 // tokenFor mints the access token the public API issues at login, so a test can

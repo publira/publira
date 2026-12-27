@@ -8,8 +8,8 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	"github.com/publira/publira/server/internal/auth"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -20,7 +20,7 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 
 	seededTenantID := seedTenant(t, pg, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
@@ -28,7 +28,7 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 	reader := pg.SeedProvenEndUser(t, seededTenantID, "READER000001", "reader@tenant-a.example.com", "Reader")
 	stranger := seedEndUser(t, pg, otherTenantID, "READER000002", "reader@tenant-b.example.com", "Stranger")
 
-	got, err := client.GetTenant(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.GetTenantRequest{PublicId: "TENANTAAAAAA"})
+	got, err := client.GetTenant(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.GetTenantRequest{PublicId: "TENANTAAAAAA"})
 	if err != nil {
 		t.Fatalf("GetTenant: %v", err)
 	}
@@ -37,7 +37,7 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 		t.Fatalf("tenant.id = %q, want %s", tenantID, seededTenantID)
 	}
 
-	updated, err := client.UpdateTenant(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.UpdateTenantRequest{
+	updated, err := client.UpdateTenant(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.UpdateTenantRequest{
 		TenantId: tenantID,
 		Name:     new("Renamed"),
 	})
@@ -48,7 +48,7 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 		t.Fatalf("updated tenant = %+v, want the same tenant renamed", updated.Tenant)
 	}
 
-	added, err := client.AddTenantMember(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.AddTenantMemberRequest{
+	added, err := client.AddTenantMember(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.AddTenantMemberRequest{
 		TenantId: tenantID,
 		UserId:   reader.ID.String(),
 		Role:     auth.RoleTenantEditor,
@@ -60,7 +60,7 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 		t.Fatalf("member.user_id = %q, want %s", added.Member.UserId, reader.ID)
 	}
 
-	members, err := client.ListTenantMembers(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.ListTenantMembersRequest{TenantId: tenantID})
+	members, err := client.ListTenantMembers(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.ListTenantMembersRequest{TenantId: tenantID})
 	if err != nil {
 		t.Fatalf("ListTenantMembers: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 		t.Fatalf("members = %+v, want only the reader", members.Members)
 	}
 
-	roled, err := client.UpdateTenantMemberRole(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.UpdateTenantMemberRoleRequest{
+	roled, err := client.UpdateTenantMemberRole(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.UpdateTenantMemberRoleRequest{
 		TenantId: tenantID,
 		UserId:   reader.ID.String(),
 		Role:     auth.RoleTenantAuditor,
@@ -80,7 +80,7 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 		t.Fatalf("role = %q, want %s", roled.Member.Role, auth.RoleTenantAuditor)
 	}
 
-	_, err = client.UpdateTenantMemberRole(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.UpdateTenantMemberRoleRequest{
+	_, err = client.UpdateTenantMemberRole(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.UpdateTenantMemberRoleRequest{
 		TenantId: tenantID,
 		UserId:   stranger.ID.String(),
 		Role:     auth.RoleTenantAdmin,
@@ -89,7 +89,7 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 		t.Fatalf("another tenant's user: code = %v, want not_found", connect.CodeOf(err))
 	}
 
-	removed, err := client.RemoveTenantMember(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.RemoveTenantMemberRequest{
+	removed, err := client.RemoveTenantMember(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.RemoveTenantMemberRequest{
 		TenantId: tenantID,
 		UserId:   reader.ID.String(),
 	})
@@ -100,7 +100,7 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 		t.Fatalf("removed user_id = %q, want %s", removed.UserId, reader.ID)
 	}
 
-	invited, err := client.CreateTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantAdminInvitationRequest{
+	invited, err := client.CreateTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantAdminInvitationRequest{
 		TenantId: tenantID,
 		Email:    "invitee@tenant-a.example.com",
 	})
@@ -108,19 +108,19 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 		t.Fatalf("CreateTenantAdminInvitation: %v", err)
 	}
 	invitationID := invited.Invitation.Id
-	if _, err := client.ResendTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.ResendTenantAdminInvitationRequest{
+	if _, err := client.ResendTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.ResendTenantAdminInvitationRequest{
 		TenantId:     tenantID,
 		InvitationId: invitationID,
 	}); err != nil {
 		t.Fatalf("ResendTenantAdminInvitation: %v", err)
 	}
-	if _, err := client.CancelTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.CancelTenantAdminInvitationRequest{
+	if _, err := client.CancelTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.CancelTenantAdminInvitationRequest{
 		TenantId:     tenantID,
 		InvitationId: invitationID,
 	}); err != nil {
 		t.Fatalf("CancelTenantAdminInvitation: %v", err)
 	}
-	invitations, err := client.ListTenantAdminInvitations(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.ListTenantAdminInvitationsRequest{TenantId: tenantID})
+	invitations, err := client.ListTenantAdminInvitations(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.ListTenantAdminInvitationsRequest{TenantId: tenantID})
 	if err != nil {
 		t.Fatalf("ListTenantAdminInvitations: %v", err)
 	}
@@ -128,7 +128,7 @@ func TestDBTenantRPCsAddressTheTenantAndItsMembersByID(t *testing.T) {
 		t.Fatalf("invitations = %+v, want the one canceled invitation", invitations.Invitations)
 	}
 
-	if _, err := client.ListTenantMembers(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.ListTenantMembersRequest{TenantId: "TENANTAAAAAA"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := client.ListTenantMembers(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.ListTenantMembersRequest{TenantId: "TENANTAAAAAA"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("a public ID as tenant_id: code = %v, want invalid_argument", connect.CodeOf(err))
 	}
 }

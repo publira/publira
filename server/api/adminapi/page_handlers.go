@@ -22,7 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/pageslug"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -138,12 +138,12 @@ func parsePageLocale(raw string) (string, error) {
 	return code, nil
 }
 
-func pageFromModel(p dbmodels.Page, t dbmodels.PageTranslation) *publirattypesv1.Page {
+func pageFromModel(p dbmodels.Page, t dbmodels.PageTranslation) *publiratypesv1.Page {
 	updatedAt := p.UpdatedAt
 	if t.UpdatedAt.After(updatedAt) {
 		updatedAt = t.UpdatedAt
 	}
-	proto := &publirattypesv1.Page{
+	proto := &publiratypesv1.Page{
 		Id:              p.ID.String(),
 		Slug:            p.Slug,
 		Title:           t.Title,
@@ -158,8 +158,8 @@ func pageFromModel(p dbmodels.Page, t dbmodels.PageTranslation) *publirattypesv1
 	return proto
 }
 
-func pageTranslationFromModel(t dbmodels.PageTranslation) *publirattypesv1.PageTranslation {
-	proto := &publirattypesv1.PageTranslation{
+func pageTranslationFromModel(t dbmodels.PageTranslation) *publiratypesv1.PageTranslation {
+	proto := &publiratypesv1.PageTranslation{
 		Id:        t.ID.String(),
 		PageId:    t.PageID.String(),
 		Locale:    t.Locale,
@@ -173,8 +173,8 @@ func pageTranslationFromModel(t dbmodels.PageTranslation) *publirattypesv1.PageT
 	return proto
 }
 
-func pageVersionFromModel(v dbmodels.PageVersion) *publirattypesv1.PageVersion {
-	proto := &publirattypesv1.PageVersion{
+func pageVersionFromModel(v dbmodels.PageVersion) *publiratypesv1.PageVersion {
+	proto := &publiratypesv1.PageVersion{
 		Id:              v.ID.String(),
 		PageId:          v.PageID.String(),
 		VersionNumber:   v.VersionNumber,
@@ -482,7 +482,7 @@ func (s *adminServer) ListPages(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	pages := make([]*publirattypesv1.Page, 0, len(rows))
+	pages := make([]*publiratypesv1.Page, 0, len(rows))
 	for _, p := range rows {
 		pages = append(pages, pageFromModel(p.Page, p.PageTranslation))
 	}
@@ -709,7 +709,7 @@ func (s *adminServer) ListVersions(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	versions := make([]*publirattypesv1.PageVersion, 0, len(rows))
+	versions := make([]*publiratypesv1.PageVersion, 0, len(rows))
 	for _, v := range rows {
 		versions = append(versions, pageVersionFromModel(v))
 	}
@@ -1059,7 +1059,7 @@ func (s *adminServer) ListPageTranslations(
 	if len(rows) == 0 {
 		return nil, connect.NewError(connect.CodeNotFound, "page not found")
 	}
-	translations := make([]*publirattypesv1.PageTranslation, 0, len(rows))
+	translations := make([]*publiratypesv1.PageTranslation, 0, len(rows))
 	for _, row := range rows {
 		translations = append(translations, pageTranslationFromModel(row))
 	}

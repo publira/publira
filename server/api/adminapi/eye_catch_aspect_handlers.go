@@ -16,7 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/ownerimages"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -50,7 +50,7 @@ func resolveEyeCatchAspect(variantType string) (imageproc.EyeCatchAspect, error)
 // imageCropRect carries the requested rectangle into imageproc. A nil message
 // keeps the centre crop. Every upload an editor can frame goes through it,
 // whatever shape the image is cut to afterwards.
-func imageCropRect(crop *publirattypesv1.ImageCropRect) *imageproc.CropRect {
+func imageCropRect(crop *publiratypesv1.ImageCropRect) *imageproc.CropRect {
 	if crop == nil {
 		return nil
 	}
@@ -80,7 +80,7 @@ type aspectImageUpload interface {
 	GetVariantType() string
 	GetImageData() []byte
 	GetImageContentType() string
-	GetCrop() *publirattypesv1.ImageCropRect
+	GetCrop() *publiratypesv1.ImageCropRect
 }
 
 // aspectImageHolder is the record a ratio upload is for, as one read of it
@@ -219,7 +219,7 @@ func seriesAspectImageHolder(tenantID uuid.UUID, row dbmodels.GetSeriesByIDForTe
 
 // seriesWithEyeCatchVariants re-reads the series so the response carries the
 // variant list delivery would now serve.
-func (s *adminServer) seriesWithEyeCatchVariants(ctx context.Context, tenantID, seriesID uuid.UUID) (*publirattypesv1.Series, error) {
+func (s *adminServer) seriesWithEyeCatchVariants(ctx context.Context, tenantID, seriesID uuid.UUID) (*publiratypesv1.Series, error) {
 	row, err := s.queriesFor(ctx).GetSeriesByIDForTenant(ctx, dbmodels.GetSeriesByIDForTenantParams{TenantID: tenantID, ID: seriesID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get series after eye catch aspect upload", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
@@ -289,12 +289,12 @@ func labelAspectImageHolder(tenantID uuid.UUID, row dbmodels.GetLabelByIDForTena
 	return aspectImageHolder{id: row.ID, publicID: row.PublicID, imageID: row.EyeCatchImageID, tags: labelRevalidateTags(tenantID.String())}
 }
 
-func (s *adminServer) labelWithEyeCatchVariants(ctx context.Context, tenantID, id uuid.UUID) (*publirattypesv1.Label, error) {
+func (s *adminServer) labelWithEyeCatchVariants(ctx context.Context, tenantID, id uuid.UUID) (*publiratypesv1.Label, error) {
 	row, err := s.labelByID(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
 	}
-	var variants []*publirattypesv1.SeriesEyeCatchVariant
+	var variants []*publiratypesv1.SeriesEyeCatchVariant
 	if row.EyeCatchImageID.Valid {
 		variantsByImageID, variantErr := s.ownerImageVariants(ctx, labelImages, tenantID, []uuid.UUID{row.EyeCatchImageID.UUID})
 		if variantErr != nil {

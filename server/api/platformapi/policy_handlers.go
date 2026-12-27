@@ -8,26 +8,26 @@ import (
 	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
-func minuteDayToProto(limit platformpolicy.MinuteDay) *publirasplatformv1.MinuteDayLimit {
-	return &publirasplatformv1.MinuteDayLimit{PerMinute: int32(limit.PerMinute), PerDay: int32(limit.PerDay)}
+func minuteDayToProto(limit platformpolicy.MinuteDay) *publiraplatformv1.MinuteDayLimit {
+	return &publiraplatformv1.MinuteDayLimit{PerMinute: int32(limit.PerMinute), PerDay: int32(limit.PerDay)}
 }
 
-func hourDayToProto(limit platformpolicy.HourDay) *publirasplatformv1.HourDayLimit {
-	return &publirasplatformv1.HourDayLimit{PerHour: int32(limit.PerHour), PerDay: int32(limit.PerDay)}
+func hourDayToProto(limit platformpolicy.HourDay) *publiraplatformv1.HourDayLimit {
+	return &publiraplatformv1.HourDayLimit{PerHour: int32(limit.PerHour), PerDay: int32(limit.PerDay)}
 }
 
-func readLimitsToProto(limits platformpolicy.ReadLimits) *publirasplatformv1.AnonymousReadLimits {
-	return &publirasplatformv1.AnonymousReadLimits{PublicApi: int32(limits.PublicAPI), Search: int32(limits.Search), Images: int32(limits.Images)}
+func readLimitsToProto(limits platformpolicy.ReadLimits) *publiraplatformv1.AnonymousReadLimits {
+	return &publiraplatformv1.AnonymousReadLimits{PublicApi: int32(limits.PublicAPI), Search: int32(limits.Search), Images: int32(limits.Images)}
 }
 
-func platformPolicyToProto(policy platformpolicy.Policy) *publirasplatformv1.PlatformPolicy {
+func platformPolicyToProto(policy platformpolicy.Policy) *publiraplatformv1.PlatformPolicy {
 	community := policy.Community
-	return &publirasplatformv1.PlatformPolicy{
+	return &publiraplatformv1.PlatformPolicy{
 		MfaRequiredForTenantAdmin:      policy.MFARequiredForTenantAdmin,
 		MfaRequiredForPlatformOperator: &policy.MFARequiredForPlatformOperator,
 		TenantCoinsAllowed:             &policy.TenantCoinsAllowed,
@@ -59,7 +59,7 @@ func platformPolicyToProto(policy platformpolicy.Policy) *publirasplatformv1.Pla
 		DataExport:                     hourDayToProto(policy.DataExport),
 		MailRequestsPerAddress:         hourDayToProto(policy.MailRequestsPerAddress),
 		MailRequestsPerSource:          hourDayToProto(policy.MailRequestsPerSource),
-		CommunityLimitDefaults: &publirasplatformv1.CommunityLimitDefaults{
+		CommunityLimitDefaults: &publiraplatformv1.CommunityLimitDefaults{
 			CommentPost:                   minuteDayToProto(community.CommentPost),
 			CommentReport:                 minuteDayToProto(community.CommentReport),
 			DuplicateCommentWindowMinutes: int32(community.DuplicateCommentWindow / time.Minute),
@@ -74,21 +74,21 @@ func platformPolicyToProto(policy platformpolicy.Policy) *publirasplatformv1.Pla
 	}
 }
 
-func minuteDayFromProto(limit *publirasplatformv1.MinuteDayLimit) platformpolicy.MinuteDay {
+func minuteDayFromProto(limit *publiraplatformv1.MinuteDayLimit) platformpolicy.MinuteDay {
 	return platformpolicy.MinuteDay{PerMinute: int(limit.GetPerMinute()), PerDay: int(limit.GetPerDay())}
 }
 
-func hourDayFromProto(limit *publirasplatformv1.HourDayLimit) platformpolicy.HourDay {
+func hourDayFromProto(limit *publiraplatformv1.HourDayLimit) platformpolicy.HourDay {
 	return platformpolicy.HourDay{PerHour: int(limit.GetPerHour()), PerDay: int(limit.GetPerDay())}
 }
 
-func readLimitsFromProto(limits *publirasplatformv1.AnonymousReadLimits) platformpolicy.ReadLimits {
+func readLimitsFromProto(limits *publiraplatformv1.AnonymousReadLimits) platformpolicy.ReadLimits {
 	return platformpolicy.ReadLimits{PublicAPI: int(limits.GetPublicApi()), Search: int(limits.GetSearch()), Images: int(limits.GetImages())}
 }
 
 // platformPolicyFromProto reads a request. A missing message reads as zeros,
 // which Validate refuses, so an omitted value cannot be saved as a limit.
-func platformPolicyFromProto(policy *publirasplatformv1.PlatformPolicy) platformpolicy.Policy {
+func platformPolicyFromProto(policy *publiraplatformv1.PlatformPolicy) platformpolicy.Policy {
 	community := policy.GetCommunityLimitDefaults()
 	return platformpolicy.Policy{
 		MFARequiredForTenantAdmin:      policy.GetMfaRequiredForTenantAdmin(),
@@ -139,13 +139,13 @@ func platformPolicyFromProto(policy *publirasplatformv1.PlatformPolicy) platform
 
 func (s *platformServer) GetPlatformPolicy(
 	ctx context.Context,
-	_ *publirasplatformv1.GetPlatformPolicyRequest,
-) (*publirasplatformv1.GetPlatformPolicyResponse, error) {
+	_ *publiraplatformv1.GetPlatformPolicyRequest,
+) (*publiraplatformv1.GetPlatformPolicyResponse, error) {
 	policy, revision, err := platformpolicy.Read(ctx, s.queriesFor(ctx))
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read platform policy", err)
 	}
-	return &publirasplatformv1.GetPlatformPolicyResponse{
+	return &publiraplatformv1.GetPlatformPolicyResponse{
 		Policy:   platformPolicyToProto(policy),
 		Revision: revision,
 	}, nil
@@ -165,8 +165,8 @@ func (s *platformServer) platformPolicyError(ctx context.Context, err error) err
 
 func (s *platformServer) UpdatePlatformPolicy(
 	ctx context.Context,
-	req *publirasplatformv1.UpdatePlatformPolicyRequest,
-) (*publirasplatformv1.UpdatePlatformPolicyResponse, error) {
+	req *publiraplatformv1.UpdatePlatformPolicyRequest,
+) (*publiraplatformv1.UpdatePlatformPolicyResponse, error) {
 	if req.GetPolicy() == nil {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("policy is required"), platformpolicy.FieldPolicy)
 	}
@@ -218,7 +218,7 @@ func (s *platformServer) UpdatePlatformPolicy(
 	if err != nil {
 		return nil, s.platformPolicyError(ctx, err)
 	}
-	return &publirasplatformv1.UpdatePlatformPolicyResponse{
+	return &publiraplatformv1.UpdatePlatformPolicyResponse{
 		Policy:   platformPolicyToProto(platformpolicy.FromConfig(updated)),
 		Revision: updated.Revision,
 	}, nil

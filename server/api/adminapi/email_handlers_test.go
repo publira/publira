@@ -22,7 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/emailsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -64,7 +64,7 @@ func TestGetTenantEmailSettingsRejectsEditorRole(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.GetTenantEmailSettingsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	_, err := client.GetTenantEmailSettings(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
@@ -101,7 +101,7 @@ func TestSendTenantSmtpTestEmailRefusesWhenOverrideDisabled(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.SendTenantSmtpTestEmailRequest{
-		Tenant:              &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:              &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 		SmtpOverrideEnabled: false,
 	}
@@ -171,7 +171,7 @@ func TestSendTenantSmtpTestEmailKeepsTheSavedPasswordToItsServer(t *testing.T) {
 
 			client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			req := &publiraadminv1.SendTenantSmtpTestEmailRequest{
-				Tenant:              &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:              &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 				SmtpOverrideEnabled: true,
 				Host:                tc.host,
@@ -243,7 +243,7 @@ func TestSendTenantSmtpTestEmailNamesTheSender(t *testing.T) {
 
 			client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			req := &publiraadminv1.SendTenantSmtpTestEmailRequest{
-				Tenant:              &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:              &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 				SmtpOverrideEnabled: true,
 				Host:                "smtp.tenant.example",
@@ -309,7 +309,7 @@ func TestSendTenantSmtpTestEmailThroughARelayWithoutCredentials(t *testing.T) {
 
 			client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 			req := &publiraadminv1.SendTenantSmtpTestEmailRequest{
-				Tenant:              &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:              &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 				SmtpOverrideEnabled: true,
 				Host:                "relay.tenant.example",
@@ -390,7 +390,7 @@ func TestSendTenantSmtpTestEmailRunsOneAtATimePerTenant(t *testing.T) {
 	client := publiraadminv1connect.NewAdminEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	send := func() error {
 		_, err := client.SendTenantSmtpTestEmail(testutil.WithBearer(t.Context(), sessionToken), &publiraadminv1.SendTenantSmtpTestEmailRequest{
-			Tenant:              &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant:              &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 			SmtpOverrideEnabled: true,
 			Host:                "smtp.tenant.example",

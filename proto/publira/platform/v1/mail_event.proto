@@ -5,7 +5,7 @@ package publira.platform.v1;
 import "publira/platform/v1/email.proto";
 import "publira/types/v1/mail_event.proto";
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1";
 
 message ListPlatformMailEventProvidersRequest {}
 

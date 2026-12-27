@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -177,9 +177,9 @@ func (s *adminServer) ListCreatorRoles(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	creatorRoles := make([]*publirattypesv1.CreatorRole, 0, len(rows))
+	creatorRoles := make([]*publiratypesv1.CreatorRole, 0, len(rows))
 	for _, row := range rows {
-		creatorRoles = append(creatorRoles, &publirattypesv1.CreatorRole{
+		creatorRoles = append(creatorRoles, &publiratypesv1.CreatorRole{
 			Id:       row.id.String(),
 			PublicId: row.publicID,
 			Name:     row.name,
@@ -253,7 +253,7 @@ func (s *adminServer) CreateCreatorRole(
 	s.reval.Send(ctx, owed)
 
 	return &publiraadminv1.CreateCreatorRoleResponse{
-		CreatorRole: &publirattypesv1.CreatorRole{Id: created.ID.String(), PublicId: created.PublicID, Name: created.Name},
+		CreatorRole: &publiratypesv1.CreatorRole{Id: created.ID.String(), PublicId: created.PublicID, Name: created.Name},
 	}, nil
 }
 
@@ -312,7 +312,7 @@ func (s *adminServer) UpdateCreatorRole(
 	}
 
 	return &publiraadminv1.UpdateCreatorRoleResponse{
-		CreatorRole: &publirattypesv1.CreatorRole{Id: current.ID.String(), PublicId: current.PublicID, Name: name},
+		CreatorRole: &publiratypesv1.CreatorRole{Id: current.ID.String(), PublicId: current.PublicID, Name: name},
 	}, nil
 }
 
@@ -361,7 +361,7 @@ func (s *adminServer) ReorderCreatorRoles(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "creator role order has changed")
 	}
 
-	creatorRoles := make([]*publirattypesv1.CreatorRole, 0, len(order))
+	creatorRoles := make([]*publiratypesv1.CreatorRole, 0, len(order))
 	for index, key := range order {
 		row := byKey[key]
 		if err := s.queriesFor(txCtx).UpdateCreatorRoleDisplayPriority(txCtx, dbmodels.UpdateCreatorRoleDisplayPriorityParams{
@@ -371,7 +371,7 @@ func (s *adminServer) ReorderCreatorRoles(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to update creator role display priority", err, "tenant_id", tenant.ID.String(), "creator_role_id", row.ID.String())
 		}
-		creatorRoles = append(creatorRoles, &publirattypesv1.CreatorRole{Id: row.ID.String(), PublicId: row.PublicID, Name: row.Name})
+		creatorRoles = append(creatorRoles, &publiratypesv1.CreatorRole{Id: row.ID.String(), PublicId: row.PublicID, Name: row.Name})
 	}
 	owed, err := s.recordRevalidation(txCtx, tenant.ID, creatorRoleRevalidateTags(tenant.ID.String()))
 	if err != nil {

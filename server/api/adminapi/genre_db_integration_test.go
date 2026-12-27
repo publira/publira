@@ -9,11 +9,11 @@ import (
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-func genrePublicIDs(genres []*publirattypesv1.Genre) []string {
+func genrePublicIDs(genres []*publiratypesv1.Genre) []string {
 	publicIDs := make([]string, 0, len(genres))
 	for _, genre := range genres {
 		publicIDs = append(publicIDs, genre.PublicId)
@@ -21,7 +21,7 @@ func genrePublicIDs(genres []*publirattypesv1.Genre) []string {
 	return publicIDs
 }
 
-func genreNames(genres []*publirattypesv1.Genre) []string {
+func genreNames(genres []*publiratypesv1.Genre) []string {
 	names := make([]string, 0, len(genres))
 	for _, genre := range genres {
 		names = append(names, genre.Name)
@@ -36,7 +36,7 @@ func createGenre(
 	client publiraadminv1connect.AdminGenreServiceClient,
 	tenant adminDBTenant,
 	name string,
-) *publirattypesv1.Genre {
+) *publiratypesv1.Genre {
 	t.Helper()
 
 	created, err := client.CreateGenre(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateGenreRequest{
@@ -53,7 +53,7 @@ func listGenres(
 	t *testing.T,
 	client publiraadminv1connect.AdminGenreServiceClient,
 	tenant adminDBTenant,
-) []*publirattypesv1.Genre {
+) []*publiratypesv1.Genre {
 	t.Helper()
 
 	listed, err := client.ListGenres(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ListGenresRequest{

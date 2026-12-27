@@ -23,7 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -59,7 +59,7 @@ func (s *adminServer) syncSeriesCredits(
 	tenantID, seriesID uuid.UUID,
 	credits []creatorCredit,
 	replace bool,
-) ([]*publirattypesv1.Creator, []*publiraadminv1.SeriesCreatorCredit, error) {
+) ([]*publiratypesv1.Creator, []*publiraadminv1.SeriesCreatorCredit, error) {
 	var indexed []catalogindex.Ref
 	if replace {
 		previous, err := s.queriesFor(ctx).DeleteSeriesCreatorsBySeriesID(ctx, dbmodels.DeleteSeriesCreatorsBySeriesIDParams{TenantID: tenantID, SeriesID: seriesID})
@@ -79,7 +79,7 @@ func (s *adminServer) syncSeriesCredits(
 	ordered := slices.SortedStableFunc(slices.Values(credits), func(left, right creatorCredit) int {
 		return cmp.Compare(left.role.DisplayPriority, right.role.DisplayPriority)
 	})
-	items := make([]*publirattypesv1.Creator, 0, len(ordered))
+	items := make([]*publiratypesv1.Creator, 0, len(ordered))
 	records := make([]*publiraadminv1.SeriesCreatorCredit, 0, len(ordered))
 	for index, credit := range ordered {
 		err := s.queriesFor(ctx).CreateSeriesCreator(ctx, dbmodels.CreateSeriesCreatorParams{
@@ -93,12 +93,12 @@ func (s *adminServer) syncSeriesCredits(
 		if err != nil {
 			return nil, nil, s.internalDBError(ctx, "failed to create series creator", err, "tenant_id", tenantID.String(), "series_id", seriesID.String(), "creator_id", credit.creator.ID.String())
 		}
-		items = append(items, &publirattypesv1.Creator{
+		items = append(items, &publiratypesv1.Creator{
 			Id:          credit.creator.ID.String(),
 			PublicId:    credit.creator.PublicID,
 			Name:        credit.creator.Name,
 			ProfileText: credit.creator.ProfileText.String,
-			Role: &publirattypesv1.CreatorRole{
+			Role: &publiratypesv1.CreatorRole{
 				Id:       credit.role.ID.String(),
 				PublicId: credit.role.PublicID,
 				Name:     credit.role.Name,
@@ -117,7 +117,7 @@ func (s *adminServer) seriesCreatorsBySeriesIDs(
 	ctx context.Context,
 	tenantID uuid.UUID,
 	seriesIDs []uuid.UUID,
-) (map[uuid.UUID][]*publirattypesv1.Creator, error) {
+) (map[uuid.UUID][]*publiratypesv1.Creator, error) {
 	rows, err := s.seriesCreatorRows(ctx, tenantID, seriesIDs)
 	if err != nil {
 		return nil, err
@@ -140,10 +140,10 @@ func (s *adminServer) seriesCreatorRows(
 	return rows, nil
 }
 
-func seriesCreatorsFromRows(rows []dbmodels.ListSeriesCreatorsBySeriesIDsRow) map[uuid.UUID][]*publirattypesv1.Creator {
-	items := make(map[uuid.UUID][]*publirattypesv1.Creator)
+func seriesCreatorsFromRows(rows []dbmodels.ListSeriesCreatorsBySeriesIDsRow) map[uuid.UUID][]*publiratypesv1.Creator {
+	items := make(map[uuid.UUID][]*publiratypesv1.Creator)
 	for _, row := range rows {
-		creator := &publirattypesv1.Creator{
+		creator := &publiratypesv1.Creator{
 			Id:       row.CreatorID.String(),
 			PublicId: row.PublicID,
 			Name:     row.Name,
@@ -151,7 +151,7 @@ func seriesCreatorsFromRows(rows []dbmodels.ListSeriesCreatorsBySeriesIDsRow) ma
 		// A credit written before roles existed carries none, and says so by
 		// leaving the field unset rather than by naming an empty role.
 		if row.RolePublicID.Valid {
-			creator.Role = &publirattypesv1.CreatorRole{
+			creator.Role = &publiratypesv1.CreatorRole{
 				Id:       nullUUIDString(row.RoleID),
 				PublicId: row.RolePublicID.String,
 				Name:     row.RoleName.String,
@@ -239,13 +239,13 @@ func (s *adminServer) syncSeriesGenres(
 	tenantID, seriesID uuid.UUID,
 	genres []dbmodels.ListGenresByIDsForTenantRow,
 	replace bool,
-) ([]*publirattypesv1.Genre, error) {
+) ([]*publiratypesv1.Genre, error) {
 	if replace {
 		if err := s.queriesFor(ctx).DeleteSeriesGenresBySeriesID(ctx, dbmodels.DeleteSeriesGenresBySeriesIDParams{TenantID: tenantID, SeriesID: seriesID}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to delete series genres", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
 		}
 	}
-	items := make([]*publirattypesv1.Genre, 0, len(genres))
+	items := make([]*publiratypesv1.Genre, 0, len(genres))
 	for _, genre := range genres {
 		if err := s.queriesFor(ctx).CreateSeriesGenre(ctx, dbmodels.CreateSeriesGenreParams{
 			TenantID: tenantID,
@@ -254,7 +254,7 @@ func (s *adminServer) syncSeriesGenres(
 		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to create series genre", err, "tenant_id", tenantID.String(), "series_id", seriesID.String(), "genre_id", genre.ID.String())
 		}
-		items = append(items, &publirattypesv1.Genre{Id: genre.ID.String(), PublicId: genre.PublicID, Name: genre.Name, Slug: genre.Slug})
+		items = append(items, &publiratypesv1.Genre{Id: genre.ID.String(), PublicId: genre.PublicID, Name: genre.Name, Slug: genre.Slug})
 	}
 	return items, nil
 }
@@ -294,7 +294,7 @@ func (s *adminServer) syncSeriesTags(
 	tenantID, seriesID uuid.UUID,
 	tags []normalizedCatalogName,
 	replace bool,
-) ([]*publirattypesv1.Tag, error) {
+) ([]*publiratypesv1.Tag, error) {
 	if replace {
 		if err := s.queriesFor(ctx).DeleteSeriesTagsBySeriesID(ctx, dbmodels.DeleteSeriesTagsBySeriesIDParams{TenantID: tenantID, SeriesID: seriesID}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to delete series tags", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
@@ -342,7 +342,7 @@ func (s *adminServer) syncSeriesTags(
 		}
 	}
 	if len(tags) == 0 {
-		return []*publirattypesv1.Tag{}, nil
+		return []*publiratypesv1.Tag{}, nil
 	}
 	// Read the assignment back through the query the read path uses, so a save
 	// answers with the names actually stored, in the order the next read will
@@ -354,7 +354,7 @@ func (s *adminServer) syncSeriesTags(
 	}
 	items := tagsBySeriesID[seriesID]
 	if items == nil {
-		items = []*publirattypesv1.Tag{}
+		items = []*publiratypesv1.Tag{}
 	}
 	return items, nil
 }
@@ -363,17 +363,17 @@ func (s *adminServer) seriesGenresBySeriesIDs(
 	ctx context.Context,
 	tenantID uuid.UUID,
 	seriesIDs []uuid.UUID,
-) (map[uuid.UUID][]*publirattypesv1.Genre, error) {
+) (map[uuid.UUID][]*publiratypesv1.Genre, error) {
 	if len(seriesIDs) == 0 {
-		return map[uuid.UUID][]*publirattypesv1.Genre{}, nil
+		return map[uuid.UUID][]*publiratypesv1.Genre{}, nil
 	}
 	rows, err := s.queriesFor(ctx).ListSeriesGenresBySeriesIDs(ctx, dbmodels.ListSeriesGenresBySeriesIDsParams{TenantID: tenantID, SeriesIds: seriesIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list series genres", err)
 	}
-	items := make(map[uuid.UUID][]*publirattypesv1.Genre, len(seriesIDs))
+	items := make(map[uuid.UUID][]*publiratypesv1.Genre, len(seriesIDs))
 	for _, row := range rows {
-		items[row.SeriesID] = append(items[row.SeriesID], &publirattypesv1.Genre{
+		items[row.SeriesID] = append(items[row.SeriesID], &publiratypesv1.Genre{
 			Id:       row.GenreID.String(),
 			PublicId: row.PublicID,
 			Name:     row.Name,
@@ -387,17 +387,17 @@ func (s *adminServer) seriesTagsBySeriesIDs(
 	ctx context.Context,
 	tenantID uuid.UUID,
 	seriesIDs []uuid.UUID,
-) (map[uuid.UUID][]*publirattypesv1.Tag, error) {
+) (map[uuid.UUID][]*publiratypesv1.Tag, error) {
 	if len(seriesIDs) == 0 {
-		return map[uuid.UUID][]*publirattypesv1.Tag{}, nil
+		return map[uuid.UUID][]*publiratypesv1.Tag{}, nil
 	}
 	rows, err := s.queriesFor(ctx).ListSeriesTagsBySeriesIDs(ctx, dbmodels.ListSeriesTagsBySeriesIDsParams{TenantID: tenantID, SeriesIds: seriesIDs})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list series tags", err)
 	}
-	items := make(map[uuid.UUID][]*publirattypesv1.Tag, len(seriesIDs))
+	items := make(map[uuid.UUID][]*publiratypesv1.Tag, len(seriesIDs))
 	for _, row := range rows {
-		items[row.SeriesID] = append(items[row.SeriesID], &publirattypesv1.Tag{
+		items[row.SeriesID] = append(items[row.SeriesID], &publiratypesv1.Tag{
 			Name: row.Name,
 			Slug: row.Slug,
 		})
@@ -422,11 +422,11 @@ type seriesListingMetadata struct {
 // comment mode that default is no value at all, which is the series following
 // whatever its tenant has chosen.
 func normalizeSeriesListingMetadata(
-	status publirattypesv1.SeriesStatus,
+	status publiratypesv1.SeriesStatus,
 	scheduleWeekdays []int32,
-	ageRating publirattypesv1.SeriesAgeRating,
-	commentMode publirattypesv1.CommentMode,
-	readingDirection publirattypesv1.ReadingDirection,
+	ageRating publiratypesv1.SeriesAgeRating,
+	commentMode publiratypesv1.CommentMode,
+	readingDirection publiratypesv1.ReadingDirection,
 	spreadStartIndex *int32,
 ) (seriesListingMetadata, error) {
 	storedStatus, err := protomapper.SeriesStatusToStored(status)
@@ -994,10 +994,10 @@ func (s *adminServer) UpdateSeries(
 		}
 	}
 	var (
-		creators       []*publirattypesv1.Creator
+		creators       []*publiratypesv1.Creator
 		creatorCredits []*publiraadminv1.SeriesCreatorCredit
-		genres         []*publirattypesv1.Genre
-		tags           []*publirattypesv1.Tag
+		genres         []*publiratypesv1.Genre
+		tags           []*publiratypesv1.Tag
 	)
 	if writes.credits {
 		creators, creatorCredits, err = s.syncSeriesCredits(txCtx, tenant.ID, current.ID, creditsToLink, true)
@@ -1012,7 +1012,7 @@ func (s *adminServer) UpdateSeries(
 	if writes.genres {
 		genres, err = s.syncSeriesGenres(txCtx, tenant.ID, current.ID, genresToLink, true)
 	} else {
-		var bySeriesID map[uuid.UUID][]*publirattypesv1.Genre
+		var bySeriesID map[uuid.UUID][]*publiratypesv1.Genre
 		bySeriesID, err = s.seriesGenresBySeriesIDs(txCtx, tenant.ID, []uuid.UUID{current.ID})
 		genres = bySeriesID[current.ID]
 	}
@@ -1022,7 +1022,7 @@ func (s *adminServer) UpdateSeries(
 	if writes.tags {
 		tags, err = s.syncSeriesTags(txCtx, tenant.ID, current.ID, tagsToLink, true)
 	} else {
-		var bySeriesID map[uuid.UUID][]*publirattypesv1.Tag
+		var bySeriesID map[uuid.UUID][]*publiratypesv1.Tag
 		bySeriesID, err = s.seriesTagsBySeriesIDs(txCtx, tenant.ID, []uuid.UUID{current.ID})
 		tags = bySeriesID[current.ID]
 	}
@@ -1280,14 +1280,14 @@ func (filters seriesListFilters) labelKey() string {
 
 func resolveSeriesListFilters(req *publiraadminv1.ListSeriesRequest) (seriesListFilters, error) {
 	filters := seriesListFilters{}
-	if req.Status != publirattypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED {
+	if req.Status != publiratypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED {
 		status, err := protomapper.SeriesStatusToStored(req.Status)
 		if err != nil {
 			return seriesListFilters{}, connect.NewError(connect.CodeInvalidArgument, "status is not supported")
 		}
 		filters.status = sql.NullString{String: status, Valid: true}
 	}
-	if req.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED {
+	if req.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED {
 		ageRating, err := protomapper.SeriesAgeRatingToStored(req.AgeRating)
 		if err != nil {
 			return seriesListFilters{}, connect.NewError(connect.CodeInvalidArgument, "age_rating is not supported")
@@ -1343,13 +1343,13 @@ func (s *adminServer) ListSeries(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	items := make([]*publirattypesv1.Series, 0, len(rows))
+	items := make([]*publiratypesv1.Series, 0, len(rows))
 	seriesIDs := make([]uuid.UUID, 0, len(rows))
 	seriesImageIDs := make([]uuid.UUID, 0, len(rows))
-	itemByID := make(map[uuid.UUID]*publirattypesv1.Series, len(rows))
-	itemByImageID := make(map[uuid.UUID]*publirattypesv1.Series, len(rows))
+	itemByID := make(map[uuid.UUID]*publiratypesv1.Series, len(rows))
+	itemByImageID := make(map[uuid.UUID]*publiratypesv1.Series, len(rows))
 	for _, row := range rows {
-		item := &publirattypesv1.Series{
+		item := &publiratypesv1.Series{
 			Id:               row.id.String(),
 			PublicId:         row.publicID,
 			Title:            row.title,

@@ -14,7 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/campaignbanners"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -75,7 +75,7 @@ const campaignBannerVariantCount = 3
 
 // requireLandscapeCut fails unless variants are a banner image's landscape
 // cut at every width it is delivered at, each in that ratio.
-func requireLandscapeCut(t *testing.T, variants []*publirattypesv1.SeriesEyeCatchVariant) {
+func requireLandscapeCut(t *testing.T, variants []*publiratypesv1.SeriesEyeCatchVariant) {
 	t.Helper()
 
 	widths := make([]int32, 0, len(variants))

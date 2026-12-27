@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/settings.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -497,7 +497,7 @@ const file_publira_platform_v1_settings_proto_rawDesc = "" +
 	"\x17HELP_LINK_MODE_DISABLED\x10\x032\x9b\x02\n" +
 	"\x17PlatformSettingsService\x12z\n" +
 	"\x13GetPlatformSettings\x12/.publira.platform.v1.GetPlatformSettingsRequest\x1a0.publira.platform.v1.GetPlatformSettingsResponse\"\x00\x12\x83\x01\n" +
-	"\x16UpdatePlatformSettings\x122.publira.platform.v1.UpdatePlatformSettingsRequest\x1a3.publira.platform.v1.UpdatePlatformSettingsResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x16UpdatePlatformSettings\x122.publira.platform.v1.UpdatePlatformSettingsRequest\x1a3.publira.platform.v1.UpdatePlatformSettingsResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_settings_proto_rawDescOnce sync.Once

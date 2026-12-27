@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/publira/publira/server/api/protomapper"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/usericon"
 )
@@ -34,7 +34,7 @@ func (s *apiServer) GetTenantReaderIconPolicy(
 		return nil, s.internalError(ctx, "tenant reader icon policy is not a supported policy", err, "tenant_id", tenant.ID.String())
 	}
 
-	presets := []*publirattypesv1.ReaderIconPreset{}
+	presets := []*publiratypesv1.ReaderIconPreset{}
 	if stored == usericon.PolicyPreset {
 		rows, err := queries.ListReaderIconPresetVariants(ctx, tenant.ID)
 		if err != nil {

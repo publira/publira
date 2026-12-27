@@ -18,7 +18,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -57,8 +57,8 @@ func expectTenantForInvitationList(mock sqlmock.Sqlmock, tenantID uuid.UUID, now
 // tenant every list request here asks for.
 var tenantAdminInvitationListKey = pagination.NewListKey("created_at_desc").Value("tenant_id", testTenantID)
 
-func newTenantAdminInvitationListRequest() *publirasplatformv1.ListTenantAdminInvitationsRequest {
-	return &publirasplatformv1.ListTenantAdminInvitationsRequest{TenantId: testTenantID}
+func newTenantAdminInvitationListRequest() *publiraplatformv1.ListTenantAdminInvitationsRequest {
+	return &publiraplatformv1.ListTenantAdminInvitationsRequest{TenantId: testTenantID}
 }
 
 func TestListTenantAdminInvitationsFirstPageReportsNextToken(t *testing.T) {
@@ -265,7 +265,7 @@ func TestCreateTenantAdminInvitationCommitsOutboxEventWithoutSMTP(t *testing.T) 
 	operator := pg.SeedPlatformOperator(t, "OUTBOXOPS001", "operator@platform.example.com", "Operator")
 	ctx := context.WithValue(context.Background(), platformActorContextKey{}, platformActor{UserID: operator.ID, Role: operator.Role})
 
-	response, err := server.CreateTenantAdminInvitation(ctx, &publirasplatformv1.CreateTenantAdminInvitationRequest{
+	response, err := server.CreateTenantAdminInvitation(ctx, &publiraplatformv1.CreateTenantAdminInvitationRequest{
 		TenantId: tenantID.String(),
 		Email:    "admin@example.com",
 	})

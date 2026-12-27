@@ -11,7 +11,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/internal/auth"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -22,7 +22,7 @@ import (
 // each episode. The sqlmock tests hand those queries their answers, so only
 // these cases show that the SQL itself keeps unpublished work out of sight.
 
-func seriesPublicIDs(items []*publirattypesv1.Series) []string {
+func seriesPublicIDs(items []*publiratypesv1.Series) []string {
 	ids := make([]string, 0, len(items))
 	for _, item := range items {
 		ids = append(ids, item.PublicId)
@@ -30,7 +30,7 @@ func seriesPublicIDs(items []*publirattypesv1.Series) []string {
 	return ids
 }
 
-func episodePublicIDs(items []*publirattypesv1.Episode) []string {
+func episodePublicIDs(items []*publiratypesv1.Episode) []string {
 	ids := make([]string, 0, len(items))
 	for _, item := range items {
 		ids = append(ids, item.PublicId)
@@ -269,13 +269,13 @@ func TestDBPublishedSeriesListAndDetailAgreeOnTheListingMetadata(t *testing.T) {
 	if len(listed.Series) != 1 || listed.Series[0].PublicId != series.PublicID {
 		t.Fatalf("series = %v, want the single seeded %s", seriesPublicIDs(listed.Series), series.PublicID)
 	}
-	if listed.Series[0].Status != publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED {
+	if listed.Series[0].Status != publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED {
 		t.Fatalf("listed status = %s, want COMPLETED", listed.Series[0].Status)
 	}
 	if want := []int32{2, 6}; !slices.Equal(listed.Series[0].ScheduleWeekdays, want) {
 		t.Fatalf("listed schedule_weekdays = %v, want %v", listed.Series[0].ScheduleWeekdays, want)
 	}
-	if listed.Series[0].AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
+	if listed.Series[0].AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
 		t.Fatalf("listed age_rating = %s, want R15", listed.Series[0].AgeRating)
 	}
 
@@ -320,13 +320,13 @@ func TestDBGetSeriesDetailCarriesTheListingMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetSeriesDetail: %v", err)
 	}
-	if resp.Series.Status != publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS {
+	if resp.Series.Status != publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS {
 		t.Fatalf("status = %s, want HIATUS", resp.Series.Status)
 	}
 	if want := []int32{1, 4}; !slices.Equal(resp.Series.ScheduleWeekdays, want) {
 		t.Fatalf("schedule_weekdays = %v, want %v", resp.Series.ScheduleWeekdays, want)
 	}
-	if resp.Series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18 {
+	if resp.Series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18 {
 		t.Fatalf("age_rating = %s, want R18", resp.Series.AgeRating)
 	}
 }
@@ -352,7 +352,7 @@ func TestDBGetSeriesDetailCarriesTheEffectiveCommentMode(t *testing.T) {
 	})
 	env.setCommentMode(t, tenant.ID, "immediate")
 
-	seriesCommentMode := func(publicID string) publirattypesv1.CommentMode {
+	seriesCommentMode := func(publicID string) publiratypesv1.CommentMode {
 		t.Helper()
 		resp, err := env.catalogClient().GetSeriesDetail(context.Background(), &publirav1.GetSeriesDetailRequest{
 			Tenant:   tenantContext(tenant),
@@ -364,10 +364,10 @@ func TestDBGetSeriesDetailCarriesTheEffectiveCommentMode(t *testing.T) {
 		return resp.CommentMode
 	}
 
-	if got := seriesCommentMode(following.PublicID); got != publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE {
+	if got := seriesCommentMode(following.PublicID); got != publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE {
 		t.Fatalf("comment_mode of a series that states none = %s, want the tenant's IMMEDIATE", got)
 	}
-	if got := seriesCommentMode(overriding.PublicID); got != publirattypesv1.CommentMode_COMMENT_MODE_DISABLED {
+	if got := seriesCommentMode(overriding.PublicID); got != publiratypesv1.CommentMode_COMMENT_MODE_DISABLED {
 		t.Fatalf("comment_mode of a series that turned commenting off = %s, want DISABLED", got)
 	}
 
@@ -386,7 +386,7 @@ func TestDBGetSeriesDetailCarriesTheEffectiveCommentMode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetSeriesDetail on a tenant with no config row: %v", err)
 	}
-	if resp.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_DISABLED {
+	if resp.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_DISABLED {
 		t.Fatalf("comment_mode of a tenant that has saved nothing = %s, want DISABLED", resp.CommentMode)
 	}
 }
@@ -418,7 +418,7 @@ func TestDBGetEpisodeDetailCarriesTheSeriesAgeRating(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetEpisodeDetail: %v", err)
 	}
-	if resp.Series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
+	if resp.Series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
 		t.Fatalf("age_rating = %s, want R15", resp.Series.AgeRating)
 	}
 	// The rating says who the series is for and nothing about entitlement: a

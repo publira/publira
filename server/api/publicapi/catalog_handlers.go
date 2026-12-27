@@ -17,7 +17,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/publishedseries"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -62,7 +62,7 @@ type seriesFilterRequest struct {
 	hasFreeEpisodes bool
 	genrePublicID   string
 	tagSlug         string
-	status          publirattypesv1.SeriesStatus
+	status          publiratypesv1.SeriesStatus
 	weekday         *int32
 }
 
@@ -110,7 +110,7 @@ func (s *apiServer) resolveSeriesFilters(
 	// An unspecified status filters nothing. It is the one place the enum's
 	// zero does not mean the column's default: a list nobody narrowed holds
 	// every state, where a series nobody edited is running.
-	if req.status != publirattypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED {
+	if req.status != publiratypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED {
 		status, err := protomapper.SeriesStatusToStored(req.status)
 		if err != nil {
 			return publishedseries.Filter{}, connect.NewError(connect.CodeInvalidArgument, "status is not supported")
@@ -285,7 +285,7 @@ func (s *apiServer) publishedSeriesByID(
 	surface string,
 	locale string,
 	ids []uuid.UUID,
-) (map[uuid.UUID]*publirattypesv1.Series, error) {
+) (map[uuid.UUID]*publiratypesv1.Series, error) {
 	unique := make([]uuid.UUID, 0, len(ids))
 	seen := make(map[uuid.UUID]struct{}, len(ids))
 	for _, id := range ids {
@@ -305,7 +305,7 @@ func (s *apiServer) publishedSeriesByID(
 		return nil, err
 	}
 
-	byID := make(map[uuid.UUID]*publirattypesv1.Series, len(rows))
+	byID := make(map[uuid.UUID]*publiratypesv1.Series, len(rows))
 	for i, row := range rows {
 		byID[row.ID] = items[i]
 	}
@@ -326,8 +326,8 @@ type creatorJSON struct {
 
 // creatorFromJSON rebuilds one credit of a series row. The credits arrive
 // already in role priority order, so nothing here reorders them.
-func creatorFromJSON(images protomapper.ImageOrigin, creator creatorJSON) *publirattypesv1.Creator {
-	mapped := &publirattypesv1.Creator{
+func creatorFromJSON(images protomapper.ImageOrigin, creator creatorJSON) *publiratypesv1.Creator {
+	mapped := &publiratypesv1.Creator{
 		Id:                     creator.ID,
 		PublicId:               creator.PublicID,
 		Name:                   creator.Name,
@@ -342,7 +342,7 @@ func creatorFromJSON(images protomapper.ImageOrigin, creator creatorJSON) *publi
 	// null for both columns, and the field stays unset rather than naming an
 	// empty role.
 	if creator.RolePublicID != "" {
-		mapped.Role = &publirattypesv1.CreatorRole{
+		mapped.Role = &publiratypesv1.CreatorRole{
 			PublicId: creator.RolePublicID,
 			Name:     creator.RoleName,
 		}
@@ -366,30 +366,30 @@ type tagJSON struct {
 // catalog queries collect per series. Both arrive already ordered — genres in
 // the tenant's own order, tags by name — so a series presents them the same way
 // wherever it is read.
-func seriesGenresFromJSON(raw []byte) ([]*publirattypesv1.Genre, error) {
+func seriesGenresFromJSON(raw []byte) ([]*publiratypesv1.Genre, error) {
 	rows := make([]genreJSON, 0)
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &rows); err != nil {
 			return nil, err
 		}
 	}
-	genres := make([]*publirattypesv1.Genre, 0, len(rows))
+	genres := make([]*publiratypesv1.Genre, 0, len(rows))
 	for _, row := range rows {
-		genres = append(genres, &publirattypesv1.Genre{PublicId: row.PublicID, Name: row.Name, Locale: row.Locale, Slug: row.Slug})
+		genres = append(genres, &publiratypesv1.Genre{PublicId: row.PublicID, Name: row.Name, Locale: row.Locale, Slug: row.Slug})
 	}
 	return genres, nil
 }
 
-func seriesTagsFromJSON(raw []byte) ([]*publirattypesv1.Tag, error) {
+func seriesTagsFromJSON(raw []byte) ([]*publiratypesv1.Tag, error) {
 	rows := make([]tagJSON, 0)
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &rows); err != nil {
 			return nil, err
 		}
 	}
-	tags := make([]*publirattypesv1.Tag, 0, len(rows))
+	tags := make([]*publiratypesv1.Tag, 0, len(rows))
 	for _, row := range rows {
-		tags = append(tags, &publirattypesv1.Tag{Name: row.Name, Slug: row.Slug})
+		tags = append(tags, &publiratypesv1.Tag{Name: row.Name, Slug: row.Slug})
 	}
 	return tags, nil
 }
@@ -416,8 +416,8 @@ type episodeJSON struct {
 	CampaignEndsAt *time.Time `json:"campaign_ends_at"`
 }
 
-func publishedSeriesFromRow(images protomapper.ImageOrigin, row dbmodels.ListActiveSeriesByIDsRow) (*publirattypesv1.Series, error) {
-	item := &publirattypesv1.Series{
+func publishedSeriesFromRow(images protomapper.ImageOrigin, row dbmodels.ListActiveSeriesByIDsRow) (*publiratypesv1.Series, error) {
+	item := &publiratypesv1.Series{
 		Id:               row.ID.String(),
 		PublicId:         row.PublicID,
 		Title:            row.Title,
@@ -449,7 +449,7 @@ func publishedSeriesFromRow(images protomapper.ImageOrigin, row dbmodels.ListAct
 			return nil, err
 		}
 	}
-	item.Creators = make([]*publirattypesv1.Creator, 0, len(creators))
+	item.Creators = make([]*publiratypesv1.Creator, 0, len(creators))
 	for _, creator := range creators {
 		item.Creators = append(item.Creators, creatorFromJSON(images, creator))
 	}
@@ -468,7 +468,7 @@ func publishedSeriesFromRow(images protomapper.ImageOrigin, row dbmodels.ListAct
 		var labelInfo map[string]any
 		if err := json.Unmarshal(row.LabelInfo, &labelInfo); err == nil {
 			if publicIDVal, ok := labelInfo["public_id"].(string); ok {
-				label := &publirattypesv1.Label{
+				label := &publiratypesv1.Label{
 					PublicId: publicIDVal,
 				}
 				if nameVal, ok := labelInfo["name"].(string); ok {
@@ -490,8 +490,8 @@ func (s *apiServer) publishedSeriesItems(
 	tenantID uuid.UUID,
 	images protomapper.ImageOrigin,
 	rows []dbmodels.ListActiveSeriesByIDsRow,
-) ([]*publirattypesv1.Series, error) {
-	items := make([]*publirattypesv1.Series, 0, len(rows))
+) ([]*publiratypesv1.Series, error) {
+	items := make([]*publiratypesv1.Series, 0, len(rows))
 	imageIDs := make([]uuid.UUID, 0)
 	for _, row := range rows {
 		item, err := publishedSeriesFromRow(images, row)
@@ -525,7 +525,7 @@ func (s *apiServer) publishedSeriesItems(
 // statement for all of them. An episode without one keeps both fields empty,
 // and the client draws its series' eye-catch in its place. A failed read is
 // the RPC's error, for the reason ownerImageVariants gives.
-func (s *apiServer) fillEpisodeEyeCatches(ctx context.Context, images protomapper.ImageOrigin, tenantID uuid.UUID, episodes ...*publirattypesv1.Episode) error {
+func (s *apiServer) fillEpisodeEyeCatches(ctx context.Context, images protomapper.ImageOrigin, tenantID uuid.UUID, episodes ...*publiratypesv1.Episode) error {
 	if len(episodes) == 0 {
 		return nil
 	}
@@ -841,7 +841,7 @@ func (s *apiServer) GetSeriesDetail(
 		RequiredMinimumAge: int32(requiredMinimumAge),
 		CommentMode:        commentMode,
 		PublishedLocales:   row.PublishedLocales,
-		Series: &publirattypesv1.Series{
+		Series: &publiratypesv1.Series{
 			Id:               row.ID.String(),
 			PublicId:         row.PublicID,
 			Title:            row.Title,
@@ -854,7 +854,7 @@ func (s *apiServer) GetSeriesDetail(
 			RatingAverage:    rating.RatingAverage,
 			RatingCount:      rating.RatingCount,
 		},
-		Episodes: make([]*publirattypesv1.Episode, 0, len(episodes)),
+		Episodes: make([]*publiratypesv1.Episode, 0, len(episodes)),
 	}
 	if row.Status.Valid {
 		status, statusErr := protomapper.SeriesStatusFromStored(row.Status.String)
@@ -875,7 +875,7 @@ func (s *apiServer) GetSeriesDetail(
 	}
 
 	if row.LabelPublicID.Valid && row.LabelName.Valid {
-		label := &publirattypesv1.Label{
+		label := &publiratypesv1.Label{
 			PublicId: row.LabelPublicID.String,
 			Name:     row.LabelName.String,
 		}
@@ -890,12 +890,12 @@ func (s *apiServer) GetSeriesDetail(
 		res.Series.EyeCatchImageVariants = variants[row.EyeCatchImageID.UUID]
 	}
 
-	res.Series.Creators = make([]*publirattypesv1.Creator, 0, len(creators))
+	res.Series.Creators = make([]*publiratypesv1.Creator, 0, len(creators))
 	for _, creator := range creators {
 		res.Series.Creators = append(res.Series.Creators, creatorFromJSON(images, creator))
 	}
 	for _, episode := range episodes {
-		item := &publirattypesv1.Episode{
+		item := &publiratypesv1.Episode{
 			Id:         episode.ID,
 			PublicId:   episode.PublicID,
 			Title:      episode.Title,
@@ -1153,15 +1153,15 @@ func (s *apiServer) GetEpisodeDetail(
 	res := &publirav1.GetEpisodeDetailResponse{
 		Episode:           episode,
 		Series:            series,
-		Images:            make([]*publirattypesv1.EpisodeImage, 0),
+		Images:            make([]*publiratypesv1.EpisodeImage, 0),
 		Access:            access,
 		PreviousEpisode:   previousEpisode,
 		NextEpisode:       nextEpisode,
 		EntitlementSource: entitlementSource,
-		PreviewImages:     make([]*publirattypesv1.EpisodeImage, 0),
+		PreviewImages:     make([]*publiratypesv1.EpisodeImage, 0),
 		NextFreeEpisode:   nextFreeEpisode,
 		PublishedLocales:  row.PublishedLocales,
-		PreviewPages:      make([]*publirattypesv1.EpisodeImage, 0),
+		PreviewPages:      make([]*publiratypesv1.EpisodeImage, 0),
 		EntitlementEndsAt: entitlementEndsAt,
 	}
 	res.FreeUntil = episode.FreeUntil
@@ -1170,7 +1170,7 @@ func (s *apiServer) GetEpisodeDetail(
 		if listErr != nil {
 			return nil, s.internalDBError(ctx, "failed to list episode images", listErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 		}
-		res.Images = make([]*publirattypesv1.EpisodeImage, 0, len(pages))
+		res.Images = make([]*publiratypesv1.EpisodeImage, 0, len(pages))
 		for _, page := range pages {
 			mapped := protomapper.EpisodeImageFromEpisodeImage(images, page)
 			mapped.ImageUrl = auth.WithMediaTokenQuery(mapped.ImageUrl, mediaToken)
@@ -1189,7 +1189,7 @@ func (s *apiServer) GetEpisodeDetail(
 		if listErr != nil {
 			return nil, s.internalDBError(ctx, "failed to list episode preview images", listErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 		}
-		res.PreviewImages = make([]*publirattypesv1.EpisodeImage, 0, len(previews))
+		res.PreviewImages = make([]*publiratypesv1.EpisodeImage, 0, len(previews))
 		for _, preview := range previews {
 			res.PreviewImages = append(res.PreviewImages, protomapper.EpisodePreviewImageFromRow(images, preview))
 		}
@@ -1208,7 +1208,7 @@ func (s *apiServer) GetEpisodeDetail(
 			if tokenErr != nil {
 				return nil, s.internalError(ctx, "failed to issue episode preview media token", tokenErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 			}
-			res.PreviewPages = make([]*publirattypesv1.EpisodeImage, 0, len(pages))
+			res.PreviewPages = make([]*publiratypesv1.EpisodeImage, 0, len(pages))
 			for _, page := range pages {
 				mapped := protomapper.EpisodeImageFromEpisodeImage(images, dbmodels.ListEpisodeImagesByEpisodeIDRow(page))
 				mapped.ImageUrl = auth.WithMediaTokenQuery(mapped.ImageUrl, token)
@@ -1321,7 +1321,7 @@ func (s *apiServer) nextPublishedFreeEpisodeRow(
 // episode whose body is public, so it is free by construction.
 func episodeNeighborFromNextFreeRow(
 	row dbmodels.GetNextPublishedFreeEpisodeForTenantRow,
-	creditsByEpisodeID map[uuid.UUID][]*publirattypesv1.Creator,
+	creditsByEpisodeID map[uuid.UUID][]*publiratypesv1.Creator,
 ) (*publirav1.EpisodeNeighbor, error) {
 	purchaseAvailability, err := protomapper.SurfaceAvailabilityFromStored(row.PurchaseAvailability)
 	if err != nil {
@@ -1344,7 +1344,7 @@ func episodeNeighborFromNextFreeRow(
 // columns has a row with both or none, as SetEpisodeCampaign reads it.
 func episodeNeighborsFromRows(
 	rows []dbmodels.ListPublishedEpisodeNeighborsForTenantRow,
-	creditsByEpisodeID map[uuid.UUID][]*publirattypesv1.Creator,
+	creditsByEpisodeID map[uuid.UUID][]*publiratypesv1.Creator,
 ) (previous, next *publirav1.EpisodeNeighbor, err error) {
 	for _, neighbor := range rows {
 		purchaseAvailability, availabilityErr := protomapper.SurfaceAvailabilityFromStored(neighbor.PurchaseAvailability)
@@ -1384,9 +1384,9 @@ func (s *apiServer) episodeCreditsByEpisodeIDs(
 	images protomapper.ImageOrigin,
 	tenantID uuid.UUID,
 	episodeIDs []uuid.UUID,
-) (map[uuid.UUID][]*publirattypesv1.Creator, error) {
+) (map[uuid.UUID][]*publiratypesv1.Creator, error) {
 	if len(episodeIDs) == 0 {
-		return map[uuid.UUID][]*publirattypesv1.Creator{}, nil
+		return map[uuid.UUID][]*publiratypesv1.Creator{}, nil
 	}
 	rows, err := s.queriesFor(ctx).ListEpisodeCreatorsByEpisodeIDs(ctx, dbmodels.ListEpisodeCreatorsByEpisodeIDsParams{TenantID: tenantID, EpisodeIds: episodeIDs})
 	if err != nil {

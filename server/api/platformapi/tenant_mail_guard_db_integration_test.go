@@ -9,8 +9,8 @@ import (
 
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -35,10 +35,10 @@ func TestDBPlatformTenantAdminInvitationMailStopsAtTheLimit(t *testing.T) {
 	ts, pg := newDBIntegrationEnvWithMailGuard(t, mailGuardWith(platformpolicy.HourDay{PerHour: 1, PerDay: 100}, platformpolicy.HourDay{PerHour: 1000, PerDay: 1000}))
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 
-	created, err := client.CreateTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantAdminInvitationRequest{
+	created, err := client.CreateTenantAdminInvitation(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantAdminInvitationRequest{
 		TenantId: tenant.ID.String(), Email: "invitee@tenant-a.example.com",
 	})
 	if err != nil {
@@ -54,13 +54,13 @@ func TestDBPlatformTenantAdminInvitationMailStopsAtTheLimit(t *testing.T) {
 	issuedTokenHash := tokenHash()
 
 	createCtx, createCall := testutil.NewClientContext(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)))
-	_, err = client.CreateTenantAdminInvitation(createCtx, &publirasplatformv1.CreateTenantAdminInvitationRequest{
+	_, err = client.CreateTenantAdminInvitation(createCtx, &publiraplatformv1.CreateTenantAdminInvitationRequest{
 		TenantId: tenant.ID.String(), Email: "invitee@tenant-a.example.com",
 	})
 	requireRateLimited(t, "the second CreateTenantAdminInvitation", createCall, err)
 
 	resendCtx, resendCall := testutil.NewClientContext(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)))
-	_, err = client.ResendTenantAdminInvitation(resendCtx, &publirasplatformv1.ResendTenantAdminInvitationRequest{
+	_, err = client.ResendTenantAdminInvitation(resendCtx, &publiraplatformv1.ResendTenantAdminInvitationRequest{
 		TenantId: tenant.ID.String(), InvitationId: created.Invitation.Id,
 	})
 	requireRateLimited(t, "ResendTenantAdminInvitation", resendCall, err)
@@ -82,10 +82,10 @@ func TestDBPlatformTenantAdminInvitationGrantSpendsNoMailAllowance(t *testing.T)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	reader := pg.SeedProvenEndUser(t, tenant.ID, "TAREADER", "reader@tenant-a.example.com", "Reader")
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	for attempt := 1; attempt <= 2; attempt++ {
-		created, err := client.CreateTenantAdminInvitation(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantAdminInvitationRequest{
+		created, err := client.CreateTenantAdminInvitation(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantAdminInvitationRequest{
 			TenantId: tenant.ID.String(), Email: reader.Email,
 		})
 		if err != nil {
@@ -105,11 +105,11 @@ func TestDBCreateTenantInitialAdminMailStopsAtTheLimit(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnvWithMailGuard(t, mailGuardWith(platformpolicy.HourDay{PerHour: 100, PerDay: 100}, platformpolicy.HourDay{PerHour: 2, PerDay: 100}))
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	createTenant := func(emails ...string) (*connect.CallInfo, error) {
 		ctx, call := testutil.NewClientContext(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)))
-		_, err := client.CreateTenant(ctx, &publirasplatformv1.CreateTenantRequest{
+		_, err := client.CreateTenant(ctx, &publiraplatformv1.CreateTenantRequest{
 			DefaultLocale:      "en",
 			Name:               "Tenant A",
 			Domain:             "tenant-a.example.com",
@@ -144,11 +144,11 @@ func TestDBCreateTenantInitialAdminMailStopsAtTheAddressLimit(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnvWithMailGuard(t, mailGuardWith(platformpolicy.HourDay{PerHour: 1, PerDay: 100}, platformpolicy.HourDay{PerHour: 1000, PerDay: 1000}))
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	createTenant := func(domain string) (*connect.CallInfo, error) {
 		ctx, call := testutil.NewClientContext(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)))
-		_, err := client.CreateTenant(ctx, &publirasplatformv1.CreateTenantRequest{
+		_, err := client.CreateTenant(ctx, &publiraplatformv1.CreateTenantRequest{
 			DefaultLocale:      "en",
 			Name:               domain,
 			Domain:             domain,
@@ -180,10 +180,10 @@ func TestDBCreateTenantRefusedForAHostInUseSpendsNoMailAllowance(t *testing.T) {
 	ts, pg := newDBIntegrationEnvWithMailGuard(t, mailGuardWith(platformpolicy.HourDay{PerHour: 1, PerDay: 100}, platformpolicy.HourDay{PerHour: 1, PerDay: 100}))
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
 	pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	createTenant := func(domain string) error {
-		_, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+		_, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 			DefaultLocale:      "en",
 			Name:               domain,
 			Domain:             domain,

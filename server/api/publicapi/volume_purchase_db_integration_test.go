@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -309,7 +309,7 @@ func TestDBBuyingAVolumeOpensEveryEpisodeInItAndNoneOutside(t *testing.T) {
 	if bought.Episode != nil || bought.GetVolume().GetId() != env.volume.ID.String() || bought.GetVolume().GetTitle() != "Volume One" {
 		t.Fatalf("library purchase = %+v, want the volume and no episode", bought)
 	}
-	if bought.GetSeries().GetId() != env.series.ID.String() || !bought.IsActive || bought.PriceAtPurchase != 900 || bought.Kind != publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE {
+	if bought.GetSeries().GetId() != env.series.ID.String() || !bought.IsActive || bought.PriceAtPurchase != 900 || bought.Kind != publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE {
 		t.Fatalf("library purchase = %+v, want an active purchase at 900 of the volume's series", bought)
 	}
 
@@ -498,7 +498,7 @@ func TestDBAVolumeIsSoldOnlyWhereEveryEpisodeIsSold(t *testing.T) {
 		t.Fatalf("sell an episode of the volume on the web alone: %v", err)
 	}
 
-	volumesOn := func(surface publirattypesv1.ClientSurface) []*publirattypesv1.Volume {
+	volumesOn := func(surface publiratypesv1.ClientSurface) []*publiratypesv1.Volume {
 		t.Helper()
 		detail, err := env.catalog.GetSeriesDetail(ctx, &publirav1.GetSeriesDetailRequest{
 			Tenant:   tenantContext(env.tenant),
@@ -510,10 +510,10 @@ func TestDBAVolumeIsSoldOnlyWhereEveryEpisodeIsSold(t *testing.T) {
 		}
 		return detail.Volumes
 	}
-	if got := volumesOn(publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB); len(got) != 1 {
+	if got := volumesOn(publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB); len(got) != 1 {
 		t.Fatalf("volumes on the web = %v, want the volume", got)
 	}
-	if got := volumesOn(publirattypesv1.ClientSurface_CLIENT_SURFACE_APP); len(got) != 0 {
+	if got := volumesOn(publiratypesv1.ClientSurface_CLIENT_SURFACE_APP); len(got) != 0 {
 		t.Fatalf("volumes in the app = %v, want none: one of its episodes is not sold there", got)
 	}
 

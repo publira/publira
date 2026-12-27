@@ -11,7 +11,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -23,7 +23,7 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	marks := env.brandMarkClient()
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
-	badgeGuidelinesURL := brandMarkGuidelineURLOf(t, publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE)
+	badgeGuidelinesURL := brandMarkGuidelineURLOf(t, publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE)
 
 	empty, err := marks.ListTenantBrandMarks(ctx, &publiraadminv1.ListTenantBrandMarksRequest{Tenant: tenant.tenantContext()})
 	if err != nil {
@@ -36,7 +36,7 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 	before := time.Now().Add(-time.Second)
 	uploaded, err := marks.UploadTenantBrandMark(ctx, &publiraadminv1.UploadTenantBrandMarkRequest{
 		Tenant:           tenant.tenantContext(),
-		Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
+		Kind:             publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
 		ImageData:        brandingSourcePNG(t, 120, 20),
 		ImageContentType: "image/png",
 		TermsUrl:         badgeGuidelinesURL,
@@ -46,7 +46,7 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 		t.Fatalf("UploadTenantBrandMark: %v", err)
 	}
 	first := uploaded.BrandMark
-	if first.GetMark().GetKind() != publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE {
+	if first.GetMark().GetKind() != publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE {
 		t.Fatalf("kind = %s, want APP_STORE_BADGE", first.GetMark().GetKind())
 	}
 	firstURL := brandingImageURL(first.GetMark().GetImageVariants())
@@ -74,7 +74,7 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 	other := tenant.as(env.PG.SeedTenantUser(t, tenant.Tenant.ID, "TAUSER02", "second@tenant-a.example.com", "Second Admin", auth.RoleTenantAdmin))
 	replaced, err := marks.UploadTenantBrandMark(testutil.WithBearer(context.Background(), other.token()), &publiraadminv1.UploadTenantBrandMarkRequest{
 		Tenant:           other.tenantContext(),
-		Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
+		Kind:             publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
 		ImageData:        brandingSourcePNG(t, 360, 120),
 		ImageContentType: "image/png",
 		TermsUrl:         badgeGuidelinesURL,
@@ -106,7 +106,7 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 
 	if _, err := marks.DeleteTenantBrandMark(ctx, &publiraadminv1.DeleteTenantBrandMarkRequest{
 		Tenant: tenant.tenantContext(),
-		Kind:   publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
+		Kind:   publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
 	}); err != nil {
 		t.Fatalf("DeleteTenantBrandMark: %v", err)
 	}
@@ -121,7 +121,7 @@ func TestDBTenantBrandMarkUploadReplaceAndDelete(t *testing.T) {
 	// included.
 	if _, err := marks.DeleteTenantBrandMark(ctx, &publiraadminv1.DeleteTenantBrandMarkRequest{
 		Tenant: tenant.tenantContext(),
-		Kind:   publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
+		Kind:   publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
 	}); err != nil {
 		t.Fatalf("DeleteTenantBrandMark (nothing uploaded): %v", err)
 	}
@@ -144,10 +144,10 @@ func TestDBTenantBrandMarkOfEveryKindIsStored(t *testing.T) {
 	marks := env.brandMarkClient()
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
 
-	values := publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_UNSPECIFIED.Descriptor().Values()
+	values := publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_UNSPECIFIED.Descriptor().Values()
 	for i := range values.Len() {
-		kind := publirattypesv1.TenantBrandMarkKind(values.Get(i).Number())
-		if kind == publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_UNSPECIFIED {
+		kind := publiratypesv1.TenantBrandMarkKind(values.Get(i).Number())
+		if kind == publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_UNSPECIFIED {
 			continue
 		}
 		stored, err := protomapper.TenantBrandMarkKindToStored(kind)
@@ -204,10 +204,10 @@ func TestDBTenantBrandMarkUploadWithoutTheTermsAcceptedStoresNothing(t *testing.
 
 	_, err := env.brandMarkClient().UploadTenantBrandMark(ctx, &publiraadminv1.UploadTenantBrandMarkRequest{
 		Tenant:           tenant.tenantContext(),
-		Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE,
+		Kind:             publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE,
 		ImageData:        brandingSourcePNG(t, 64, 64),
 		ImageContentType: "image/png",
-		TermsUrl:         brandMarkGuidelineURLOf(t, publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE),
+		TermsUrl:         brandMarkGuidelineURLOf(t, publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE),
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition || errorInfoReason(t, err) != rpcerrors.ReasonBrandMarkTermsNotAccepted {
 		t.Fatalf("UploadTenantBrandMark without the terms accepted = %v, want failed_precondition %s", err, rpcerrors.ReasonBrandMarkTermsNotAccepted)
@@ -228,9 +228,9 @@ func TestDBTenantBrandMarksAreKeptPerKindAndPerTenant(t *testing.T) {
 	marks := env.brandMarkClient()
 	firstCtx := testutil.WithBearer(context.Background(), first.token())
 
-	for _, kind := range []publirattypesv1.TenantBrandMarkKind{
-		publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE,
-		publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_LINE_SHARE,
+	for _, kind := range []publiratypesv1.TenantBrandMarkKind{
+		publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE,
+		publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_LINE_SHARE,
 	} {
 		if _, err := marks.UploadTenantBrandMark(firstCtx, &publiraadminv1.UploadTenantBrandMarkRequest{
 			Tenant:           first.tenantContext(),
@@ -245,7 +245,7 @@ func TestDBTenantBrandMarksAreKeptPerKindAndPerTenant(t *testing.T) {
 	}
 	if _, err := marks.DeleteTenantBrandMark(firstCtx, &publiraadminv1.DeleteTenantBrandMarkRequest{
 		Tenant: first.tenantContext(),
-		Kind:   publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE,
+		Kind:   publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_X_SHARE,
 	}); err != nil {
 		t.Fatalf("DeleteTenantBrandMark: %v", err)
 	}
@@ -254,7 +254,7 @@ func TestDBTenantBrandMarksAreKeptPerKindAndPerTenant(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListTenantBrandMarks: %v", err)
 	}
-	if len(listed.BrandMarks) != 1 || listed.BrandMarks[0].GetMark().GetKind() != publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_LINE_SHARE {
+	if len(listed.BrandMarks) != 1 || listed.BrandMarks[0].GetMark().GetKind() != publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_LINE_SHARE {
 		t.Fatalf("brand marks after deleting the X mark = %v, want the LINE mark alone", listed.BrandMarks)
 	}
 
@@ -275,11 +275,11 @@ func TestDBTenantBrandMarkOutlivesTheAccountThatAcceptedIt(t *testing.T) {
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	departing := tenant.as(env.PG.SeedTenantUser(t, tenant.Tenant.ID, "TAUSER02", "departing@tenant-a.example.com", "Departing Admin", auth.RoleTenantAdmin))
 	marks := env.brandMarkClient()
-	guidelinesURL := brandMarkGuidelineURLOf(t, publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_GOOGLE_SIGN_IN)
+	guidelinesURL := brandMarkGuidelineURLOf(t, publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_GOOGLE_SIGN_IN)
 
 	if _, err := marks.UploadTenantBrandMark(testutil.WithBearer(context.Background(), departing.token()), &publiraadminv1.UploadTenantBrandMarkRequest{
 		Tenant:           departing.tenantContext(),
-		Kind:             publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_GOOGLE_SIGN_IN,
+		Kind:             publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_GOOGLE_SIGN_IN,
 		ImageData:        brandingSourcePNG(t, 64, 64),
 		ImageContentType: "image/png",
 		TermsUrl:         guidelinesURL,

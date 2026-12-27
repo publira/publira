@@ -16,7 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/googleplay/googleplaytest"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretupdate"
@@ -145,7 +145,7 @@ func (e *storeSubscriptionEnv) mustConfirmGooglePlaySubscription(t *testing.T, p
 
 func (e *storeSubscriptionEnv) requireEntitlement(t *testing.T, want publirav1.EpisodeEntitlementSource, when string) {
 	t.Helper()
-	if got := e.entitlementSource(t, e.token, publirattypesv1.ClientSurface_CLIENT_SURFACE_APP); got != want {
+	if got := e.entitlementSource(t, e.token, publiratypesv1.ClientSurface_CLIENT_SURFACE_APP); got != want {
 		t.Fatalf("%s the episode is opened by %v, want %v", when, got, want)
 	}
 }

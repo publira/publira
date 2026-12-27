@@ -9,7 +9,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -232,11 +232,11 @@ func TestDBAdminPurchasesNameATipAndRefundIt(t *testing.T) {
 	f.seedPurchase(t, purchaseSeed{reader: f.bob, episode: f.episodeA, purchasedAt: time.Now().Add(-2 * time.Hour)})
 
 	listed := f.list(t, &publiraadminv1.ListPurchasesRequest{})
-	kinds := map[string]publirattypesv1.PurchaseKind{}
+	kinds := map[string]publiratypesv1.PurchaseKind{}
 	for _, purchase := range listed.Purchases {
 		kinds[purchase.ReaderPublicId] = purchase.Kind
 	}
-	if kinds[f.alice.PublicID] != publirattypesv1.PurchaseKind_PURCHASE_KIND_TIP || kinds[f.bob.PublicID] != publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE {
+	if kinds[f.alice.PublicID] != publiratypesv1.PurchaseKind_PURCHASE_KIND_TIP || kinds[f.bob.PublicID] != publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE {
 		t.Fatalf("listed kinds = %v, want Alice's tip and Bob's purchase", kinds)
 	}
 
@@ -244,7 +244,7 @@ func TestDBAdminPurchasesNameATipAndRefundIt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RefundPurchase of a tip: %v", err)
 	}
-	if refunded.Kind != publirattypesv1.PurchaseKind_PURCHASE_KIND_TIP || refunded.RevokedAt == "" || refunded.Refundable {
+	if refunded.Kind != publiratypesv1.PurchaseKind_PURCHASE_KIND_TIP || refunded.RevokedAt == "" || refunded.Refundable {
 		t.Fatalf("refunded tip = %+v, want a tip revoked and no longer refundable", refunded)
 	}
 	if refunds := f.stripe.Refunds(); len(refunds) != 1 || refunds[0].PaymentIntentID != "pi_tip" || refunds[0].Amount != 500 {

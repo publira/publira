@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/user.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -736,7 +736,7 @@ const file_publira_platform_v1_user_proto_rawDesc = "" +
 	"GetEndUser\x12&.publira.platform.v1.GetEndUserRequest\x1a'.publira.platform.v1.GetEndUserResponse\"\x00\x12k\n" +
 	"\x0eSuspendEndUser\x12*.publira.platform.v1.SuspendEndUserRequest\x1a+.publira.platform.v1.SuspendEndUserResponse\"\x00\x12q\n" +
 	"\x10UnsuspendEndUser\x12,.publira.platform.v1.UnsuspendEndUserRequest\x1a-.publira.platform.v1.UnsuspendEndUserResponse\"\x00\x12h\n" +
-	"\rDeleteEndUser\x12).publira.platform.v1.DeleteEndUserRequest\x1a*.publira.platform.v1.DeleteEndUserResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\rDeleteEndUser\x12).publira.platform.v1.DeleteEndUserRequest\x1a*.publira.platform.v1.DeleteEndUserResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_user_proto_rawDescOnce sync.Once

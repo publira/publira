@@ -18,7 +18,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/platformconfig"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/tenanttz"
 )
 
@@ -36,7 +36,7 @@ func TestGetPlatformSettingsReturnsStoredTimezone(t *testing.T) {
 	expectPlatformConfigLookup(mock, "America/Los_Angeles", "en", now)
 	expectDefaultCurrencyLock(mock, false)
 
-	resp, err := server.GetPlatformSettings(context.Background(), &publirasplatformv1.GetPlatformSettingsRequest{})
+	resp, err := server.GetPlatformSettings(context.Background(), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestGetPlatformSettingsReportsALockedDefaultCurrency(t *testing.T) {
 	expectPlatformConfigLookup(mock, "UTC", "en", time.Now())
 	expectDefaultCurrencyLock(mock, true)
 
-	resp, err := server.GetPlatformSettings(context.Background(), &publirasplatformv1.GetPlatformSettingsRequest{})
+	resp, err := server.GetPlatformSettings(context.Background(), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestGetPlatformSettingsAnswersNotFoundWithoutLoggingWhenRowIsMissing(t *tes
 	server.logger = slog.New(slog.NewTextHandler(&logs, nil))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).WillReturnError(sql.ErrNoRows)
 
-	_, err := server.GetPlatformSettings(context.Background(), &publirasplatformv1.GetPlatformSettingsRequest{})
+	_, err := server.GetPlatformSettings(context.Background(), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("GetPlatformSettings code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
 	}
@@ -100,7 +100,7 @@ func TestGetPlatformSettingsFailsWhenRowCannotBeRead(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).WillReturnError(errors.New("connection reset"))
 
-	_, err := server.GetPlatformSettings(context.Background(), &publirasplatformv1.GetPlatformSettingsRequest{})
+	_, err := server.GetPlatformSettings(context.Background(), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("GetPlatformSettings code = %v, want internal (err=%v)", connect.CodeOf(err), err)
 	}
@@ -115,7 +115,7 @@ func TestGetPlatformSettingsFailsOnAnUnsupportedStoredLocale(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).
 		WillReturnRows(platformConfigRow("UTC", "fr", 1, now))
 
-	_, err := server.GetPlatformSettings(context.Background(), &publirasplatformv1.GetPlatformSettingsRequest{})
+	_, err := server.GetPlatformSettings(context.Background(), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("GetPlatformSettings code = %v, want internal (err=%v)", connect.CodeOf(err), err)
 	}
@@ -147,7 +147,7 @@ func TestUpdatePlatformSettingsPersistsTimezone(t *testing.T) {
 	now := time.Now()
 	expectPlatformSettingsWrite(mock, 3, "America/Los_Angeles", "ja", now)
 
-	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		// Surrounding whitespace is normalized away before the value is stored.
 		DefaultTimezone:  "  America/Los_Angeles  ",
 		DefaultLocale:    "ja",
@@ -187,7 +187,7 @@ func TestUpdatePlatformSettingsPersistsTheDefaultCurrency(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
 	mock.ExpectCommit()
 
-	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone: "UTC",
 		DefaultLocale:   "en",
 		// The code is stored in capitals whatever case it arrives in.
@@ -216,7 +216,7 @@ func TestUpdatePlatformSettingsRefusesToChangeADefaultCurrencyATenantHasSoldIn(t
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
 	mock.ExpectRollback()
 
-	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "UTC",
 		DefaultLocale:    "en",
 		DefaultCurrency:  "EUR",
@@ -231,7 +231,7 @@ func TestUpdatePlatformSettingsRefusesToChangeADefaultCurrencyATenantHasSoldIn(t
 func TestUpdatePlatformSettingsRefusesADefaultCurrencyThatIsNoCode(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
-	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "UTC",
 		DefaultLocale:    "en",
 		DefaultCurrency:  "EURO",
@@ -248,7 +248,7 @@ func TestUpdatePlatformSettingsPersistsLocale(t *testing.T) {
 	now := time.Now()
 	expectPlatformSettingsWrite(mock, 1, "America/Los_Angeles", "en", now)
 
-	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "America/Los_Angeles",
 		DefaultLocale:    "  en  ",
 		ExpectedRevision: 1,
@@ -272,7 +272,7 @@ func TestUpdatePlatformSettingsDatabaseErrorIsHidden(t *testing.T) {
 		WillReturnError(errors.New(`pq: relation "platform_config" does not exist`))
 	mock.ExpectRollback()
 
-	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "America/Los_Angeles",
 		DefaultLocale:    "ja",
 		ExpectedRevision: 1,
@@ -302,7 +302,7 @@ func TestUpdatePlatformSettingsRejectsInvalidTimezone(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
 
-			_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+			_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 				DefaultTimezone:  tt.timezone,
 				DefaultLocale:    "ja",
 				ExpectedRevision: 1,
@@ -333,7 +333,7 @@ func TestUpdatePlatformSettingsRejectsInvalidLocale(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
 
-			_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+			_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 				DefaultTimezone:  "America/Los_Angeles",
 				DefaultLocale:    tt.locale,
 				ExpectedRevision: 1,
@@ -366,7 +366,7 @@ func TestUpdatePlatformSettingsRejectsMissingLocale(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
 
-			_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+			_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 				DefaultTimezone:  "America/Los_Angeles",
 				DefaultLocale:    tt.locale,
 				ExpectedRevision: 1,
@@ -399,7 +399,7 @@ func TestUpdatePlatformSettingsCommitsNothingWhenTheLockCannotBeRead(t *testing.
 		WillReturnError(errors.New("connection reset by peer"))
 	mock.ExpectRollback()
 
-	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "America/Los_Angeles",
 		DefaultLocale:    "ja",
 		ExpectedRevision: 1,
@@ -421,7 +421,7 @@ func TestUpdatePlatformSettingsWritesTimezoneAndLocaleAtomically(t *testing.T) {
 		WillReturnError(errors.New(`pq: could not serialize access`))
 	mock.ExpectRollback()
 
-	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "America/Los_Angeles",
 		DefaultLocale:    "en",
 		ExpectedRevision: 1,
@@ -445,7 +445,7 @@ func TestUpdatePlatformSettingsRejectsAStaleRevision(t *testing.T) {
 		WillReturnRows(platformConfigRow("Europe/Berlin", "en", 7, now))
 	mock.ExpectRollback()
 
-	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "America/Los_Angeles",
 		DefaultLocale:    "ja",
 		ExpectedRevision: 6,
@@ -472,7 +472,7 @@ func TestUpdatePlatformSettingsCreatesTheRowForRevisionZero(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
 	mock.ExpectCommit()
 
-	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "America/Los_Angeles",
 		DefaultLocale:    "en",
 		ExpectedRevision: 0,
@@ -495,7 +495,7 @@ func TestUpdatePlatformSettingsRejectsAMissingRowForANamedRevision(t *testing.T)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockPlatformConfig)).WillReturnError(sql.ErrNoRows)
 	mock.ExpectRollback()
 
-	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "America/Los_Angeles",
 		DefaultLocale:    "en",
 		ExpectedRevision: 4,
@@ -518,7 +518,7 @@ func TestUpdatePlatformSettingsReportsALostInsertRaceAsAConflict(t *testing.T) {
 		WillReturnError(&pgconn.PgError{Code: "23505", ConstraintName: "platform_config_pkey"})
 	mock.ExpectRollback()
 
-	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "America/Los_Angeles",
 		DefaultLocale:    "en",
 		ExpectedRevision: 0,
@@ -532,7 +532,7 @@ func TestUpdatePlatformSettingsReportsALostInsertRaceAsAConflict(t *testing.T) {
 func TestUpdatePlatformSettingsRejectsANegativeRevision(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
-	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "America/Los_Angeles",
 		DefaultLocale:    "en",
 		ExpectedRevision: -1,
@@ -556,7 +556,7 @@ func TestUpdatePlatformSettingsLeavesAnUnchangedRowAlone(t *testing.T) {
 	expectDefaultCurrencyLock(mock, true)
 	mock.ExpectRollback()
 
-	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  " Europe/Berlin ",
 		DefaultLocale:    "ja",
 		ExpectedRevision: 5,

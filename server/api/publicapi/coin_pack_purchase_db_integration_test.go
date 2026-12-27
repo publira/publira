@@ -20,7 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -332,7 +332,7 @@ func TestDBBuyingACoinPackOnTheWebGrantsItsCoinsOnceThePaymentIsConfirmed(t *tes
 	// The app lists the pack too: its coins are spent on either surface.
 	app, err := f.purchases.ListMyPurchases(f.readerCtx(t), &publirav1.ListMyPurchasesRequest{
 		Tenant:  tenantContext(f.tenant),
-		Surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
+		Surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP,
 	})
 	if err != nil {
 		t.Fatalf("ListMyPurchases in the app: %v", err)

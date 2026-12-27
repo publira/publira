@@ -12,14 +12,14 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailsettings"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
 func newEmailSettingsClient(t *testing.T) (
-	publirasplatformv1connect.PlatformEmailSettingsServiceClient,
+	publiraplatformv1connect.PlatformEmailSettingsServiceClient,
 	*testutil.PostgresEnv,
 	testutil.PlatformOperator,
 	*secretcrypto.Manager,
@@ -35,7 +35,7 @@ func newEmailSettingsClient(t *testing.T) (
 	t.Cleanup(ts.Close)
 
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	return publirasplatformv1connect.NewPlatformEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL))), pg, operator, encryptor
+	return publiraplatformv1connect.NewPlatformEmailSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL))), pg, operator, encryptor
 }
 
 // storedSMTPRow is every column an operator's save writes, read on the
@@ -77,10 +77,10 @@ func decryptStoredPassword(t *testing.T, encryptor *secretcrypto.Manager, row st
 
 func updateEmailSettings(
 	ctx context.Context,
-	client publirasplatformv1connect.PlatformEmailSettingsServiceClient,
+	client publiraplatformv1connect.PlatformEmailSettingsServiceClient,
 	operator testutil.PlatformOperator,
-	req *publirasplatformv1.UpdatePlatformEmailSettingsRequest,
-) (*publirasplatformv1.PlatformEmailSettings, error) {
+	req *publiraplatformv1.UpdatePlatformEmailSettingsRequest,
+) (*publiraplatformv1.PlatformEmailSettings, error) {
 	resp, err := client.UpdatePlatformEmailSettings(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), req)
 	if err != nil {
 		return nil, err
@@ -92,19 +92,19 @@ func updateEmailSettings(
 // session reading the screen afterwards would hold.
 func seedEmailSettings(
 	t *testing.T,
-	client publirasplatformv1connect.PlatformEmailSettingsServiceClient,
+	client publiraplatformv1connect.PlatformEmailSettingsServiceClient,
 	operator testutil.PlatformOperator,
 ) int64 {
 	t.Helper()
 
 	req := emailUpdateRequest(0)
-	req.PasswordUpdateMode = publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	req.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	req.Password = "first-password"
 	saved, err := updateEmailSettings(context.Background(), client, operator, req)
 	if err != nil {
 		t.Fatalf("UpdatePlatformEmailSettings (seed): %v", err)
 	}
-	resp, err := client.GetPlatformEmailSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformEmailSettingsRequest{})
+	resp, err := client.GetPlatformEmailSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformEmailSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformEmailSettings: %v", err)
 	}
@@ -127,7 +127,7 @@ func TestDBUpdatePlatformEmailSettingsRejectsAStaleRevision(t *testing.T) {
 
 	// Session B saves a new password and moves the row on.
 	passwordSave := emailUpdateRequest(stale)
-	passwordSave.PasswordUpdateMode = publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	passwordSave.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	passwordSave.Password = "second-password"
 	if _, err := updateEmailSettings(context.Background(), client, operator, passwordSave); err != nil {
 		t.Fatalf("UpdatePlatformEmailSettings (password): %v", err)
@@ -190,7 +190,7 @@ func TestDBPlatformEmailSettingsRefuseAUsernameWithoutEncryption(t *testing.T) {
 	save := emailUpdateRequest(revision)
 	save.Host = "smtp.internal.example"
 	save.Encryption = "none"
-	save.PasswordUpdateMode = publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	save.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	save.Password = "relay-password"
 	_, err := updateEmailSettings(context.Background(), client, operator, save)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -214,14 +214,14 @@ func TestDBUpdatePlatformEmailSettingsConcurrentSavesOneWins(t *testing.T) {
 	// One session saves a new password, the other a new sender address that
 	// keeps the password it read.
 	passwordSave := emailUpdateRequest(shared)
-	passwordSave.PasswordUpdateMode = publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	passwordSave.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	passwordSave.Password = "second-password"
 	senderSave := emailUpdateRequest(shared)
 	senderSave.FromAddress = "mail@other.example"
 
 	type outcome struct {
-		req      *publirasplatformv1.UpdatePlatformEmailSettingsRequest
-		settings *publirasplatformv1.PlatformEmailSettings
+		req      *publiraplatformv1.UpdatePlatformEmailSettingsRequest
+		settings *publiraplatformv1.PlatformEmailSettings
 		err      error
 	}
 	outcomes := make(chan outcome, 2)
@@ -230,9 +230,9 @@ func TestDBUpdatePlatformEmailSettingsConcurrentSavesOneWins(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	var wg sync.WaitGroup
-	for _, req := range []*publirasplatformv1.UpdatePlatformEmailSettingsRequest{passwordSave, senderSave} {
+	for _, req := range []*publiraplatformv1.UpdatePlatformEmailSettingsRequest{passwordSave, senderSave} {
 		wg.Add(1)
-		go func(req *publirasplatformv1.UpdatePlatformEmailSettingsRequest) {
+		go func(req *publiraplatformv1.UpdatePlatformEmailSettingsRequest) {
 			defer wg.Done()
 			settings, err := updateEmailSettings(ctx, client, operator, req)
 			outcomes <- outcome{req: req, settings: settings, err: err}

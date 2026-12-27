@@ -13,8 +13,8 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformsignin"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/signin/signintest"
@@ -22,8 +22,8 @@ import (
 )
 
 const (
-	googleIdentity    = publirasplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
-	microsoftIdentity = publirasplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
+	googleIdentity    = publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
+	microsoftIdentity = publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
 
 	consoleGoogleClientID    = "123456-console.apps.googleusercontent.com"
 	consoleMicrosoftClientID = "11111111-2222-3333-4444-555555555555"
@@ -36,7 +36,7 @@ type identityEnv struct {
 	*operatorMfaEnv
 	google    *signintest.Provider
 	microsoft *signintest.Provider
-	operators publirasplatformv1connect.PlatformOperatorServiceClient
+	operators publiraplatformv1connect.PlatformOperatorServiceClient
 }
 
 // newIdentityEnv is a platform with a Google and a Microsoft client.
@@ -59,9 +59,9 @@ func newIdentityEnv(t *testing.T) *identityEnv {
 		pg:       pg,
 		db:       db,
 		operator: pg.SeedPlatformOperator(t, "PLATIDEN0001", "operator@example.com", "Operator"),
-		auth:     publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport)),
+		auth:     publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport)),
 	}
-	env.operators = publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport))
+	env.operators = publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport))
 	if _, err := platformsignin.Save(context.Background(), db, slog.Default(), newTestEncryptor(t), auditlog.SystemPlatformActor, platformsignin.SaveParams{
 		Google:    &signin.ConsoleGoogleClient{ClientID: consoleGoogleClientID},
 		Microsoft: &signin.ConsoleMicrosoftClient{ClientID: consoleMicrosoftClientID, DirectoryID: consoleDirectoryID},
@@ -71,9 +71,9 @@ func newIdentityEnv(t *testing.T) *identityEnv {
 	return env
 }
 
-func (e *identityEnv) googleToken(t *testing.T, clientID, subject, nonce string) *publirasplatformv1.PlatformAuthServiceIdToken {
+func (e *identityEnv) googleToken(t *testing.T, clientID, subject, nonce string) *publiraplatformv1.PlatformAuthServiceIdToken {
 	t.Helper()
-	return &publirasplatformv1.PlatformAuthServiceIdToken{
+	return &publiraplatformv1.PlatformAuthServiceIdToken{
 		Provider: googleIdentity,
 		IdToken: e.google.Sign(t, signintest.Token{
 			Issuer:   "https://accounts.google.com",
@@ -86,9 +86,9 @@ func (e *identityEnv) googleToken(t *testing.T, clientID, subject, nonce string)
 	}
 }
 
-func (e *identityEnv) microsoftToken(t *testing.T, clientID, directoryID, nonce string) *publirasplatformv1.PlatformAuthServiceIdToken {
+func (e *identityEnv) microsoftToken(t *testing.T, clientID, directoryID, nonce string) *publiraplatformv1.PlatformAuthServiceIdToken {
 	t.Helper()
-	return &publirasplatformv1.PlatformAuthServiceIdToken{
+	return &publiraplatformv1.PlatformAuthServiceIdToken{
 		Provider: microsoftIdentity,
 		IdToken:  e.microsoft.Sign(t, signintest.MicrosoftToken(clientID, directoryID, consoleObjectID, "staff@example.com", true, nonce)),
 		Nonce:    nonce,
@@ -96,7 +96,7 @@ func (e *identityEnv) microsoftToken(t *testing.T, clientID, directoryID, nonce 
 }
 
 // token is a sign-in to the provider account the tests link.
-func (e *identityEnv) token(t *testing.T, provider publirasplatformv1.IdentityProvider, nonce string) *publirasplatformv1.PlatformAuthServiceIdToken {
+func (e *identityEnv) token(t *testing.T, provider publiraplatformv1.IdentityProvider, nonce string) *publiraplatformv1.PlatformAuthServiceIdToken {
 	t.Helper()
 	if provider == googleIdentity {
 		return e.googleToken(t, consoleGoogleClientID, "google-staff", nonce)
@@ -104,13 +104,13 @@ func (e *identityEnv) token(t *testing.T, provider publirasplatformv1.IdentityPr
 	return e.microsoftToken(t, consoleMicrosoftClientID, consoleDirectoryID, nonce)
 }
 
-func (e *identityEnv) signIn(token *publirasplatformv1.PlatformAuthServiceIdToken) (*publirasplatformv1.PlatformAuthServiceLoginWithIdTokenResponse, error) {
-	return e.auth.LoginWithIdToken(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginWithIdTokenRequest{Identity: token})
+func (e *identityEnv) signIn(token *publiraplatformv1.PlatformAuthServiceIdToken) (*publiraplatformv1.PlatformAuthServiceLoginWithIdTokenResponse, error) {
+	return e.auth.LoginWithIdToken(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginWithIdTokenRequest{Identity: token})
 }
 
-func (e *identityEnv) link(t *testing.T, provider publirasplatformv1.IdentityProvider) {
+func (e *identityEnv) link(t *testing.T, provider publiraplatformv1.IdentityProvider) {
 	t.Helper()
-	if _, err := e.auth.LinkIdentity(e.session(), &publirasplatformv1.PlatformAuthServiceLinkIdentityRequest{
+	if _, err := e.auth.LinkIdentity(e.session(), &publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
 		Identity: e.token(t, provider, "link "+provider.String()),
 		Password: testutil.SeededPassword,
 	}); err != nil {
@@ -151,7 +151,7 @@ func (e *identityEnv) auditRows(t *testing.T, action, outcome, reason string) in
 func (e *identityEnv) addOperator(t *testing.T, email string) string {
 	t.Helper()
 	superAdmin := e.pg.SeedPlatformSuperAdmin(t, "PLATADMIN001", "superadmin@example.com", "Super Admin")
-	if _, err := e.operators.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.CreateOperatorRequest{
+	if _, err := e.operators.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
 		Email: email,
 		Role:  auth.RolePlatformOperator,
@@ -181,7 +181,7 @@ func TestDBListSignInProvidersNamesTheRegisteredClients(t *testing.T) {
 	t.Parallel()
 
 	env := newIdentityEnv(t)
-	resp, err := env.auth.ListSignInProviders(context.Background(), &publirasplatformv1.PlatformAuthServiceListSignInProvidersRequest{})
+	resp, err := env.auth.ListSignInProviders(context.Background(), &publiraplatformv1.PlatformAuthServiceListSignInProvidersRequest{})
 	if err != nil {
 		t.Fatalf("ListSignInProviders: %v", err)
 	}
@@ -199,7 +199,7 @@ func TestDBLinkedOperatorSignsInWithEitherProvider(t *testing.T) {
 
 	env := newIdentityEnv(t)
 	requireOperatorMfa(t, env.pg)
-	for _, provider := range []publirasplatformv1.IdentityProvider{googleIdentity, microsoftIdentity} {
+	for _, provider := range []publiraplatformv1.IdentityProvider{googleIdentity, microsoftIdentity} {
 		env.link(t, provider)
 
 		resp, err := env.signIn(env.token(t, provider, "sign in "+provider.String()))
@@ -209,7 +209,7 @@ func TestDBLinkedOperatorSignsInWithEitherProvider(t *testing.T) {
 		if resp.User.GetPublicId() != env.operator.PublicID {
 			t.Fatalf("signed in as %q, want %q", resp.User.GetPublicId(), env.operator.PublicID)
 		}
-		me, err := env.auth.GetMe(testutil.WithBearer(context.Background(), resp.AccessToken.GetToken()), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+		me, err := env.auth.GetMe(testutil.WithBearer(context.Background(), resp.AccessToken.GetToken()), &publiraplatformv1.PlatformAuthServiceGetMeRequest{})
 		if err != nil || me.User.GetPublicId() != env.operator.PublicID {
 			t.Fatalf("GetMe on the issued session = %+v, %v", me, err)
 		}
@@ -265,7 +265,7 @@ func TestDBIdTokenSignInRefusesATokenThatIsNotThePlatforms(t *testing.T) {
 
 	otherNonce := env.token(t, googleIdentity, "issued for")
 	otherNonce.Nonce = "sent with"
-	for name, token := range map[string]*publirasplatformv1.PlatformAuthServiceIdToken{
+	for name, token := range map[string]*publiraplatformv1.PlatformAuthServiceIdToken{
 		"Google client":       env.googleToken(t, "999-other.apps.googleusercontent.com", "google-staff", "a"),
 		"Microsoft client":    env.microsoftToken(t, "99999999-2222-3333-4444-555555555555", consoleDirectoryID, "b"),
 		"Microsoft directory": env.microsoftToken(t, consoleMicrosoftClientID, otherDirectoryID, "c"),
@@ -296,19 +296,19 @@ func TestDBIdTokenSignInRefusesATokenThatIsNotThePlatforms(t *testing.T) {
 func TestDBNewOperatorSetsUpSignInWithAProvider(t *testing.T) {
 	t.Parallel()
 
-	for _, provider := range []publirasplatformv1.IdentityProvider{googleIdentity, microsoftIdentity} {
+	for _, provider := range []publiraplatformv1.IdentityProvider{googleIdentity, microsoftIdentity} {
 		t.Run(provider.String(), func(t *testing.T) {
 			t.Parallel()
 
 			env := newIdentityEnv(t)
 			link := env.addOperator(t, "new-operator@example.com")
-			verified, err := env.auth.VerifyPasswordResetToken(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{Token: link})
+			verified, err := env.auth.VerifyPasswordResetToken(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{Token: link})
 			if err != nil || !verified.Valid || !verified.AcceptsIdToken {
 				t.Fatalf("VerifyPasswordResetToken = %+v, %v, want a link that takes an ID token", verified, err)
 			}
 
 			setUp := func(token string, nonce string) error {
-				_, err := env.auth.SetUpSignInWithIdToken(context.Background(), &publirasplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest{
+				_, err := env.auth.SetUpSignInWithIdToken(context.Background(), &publiraplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest{
 					Token:    token,
 					Identity: env.token(t, provider, nonce),
 				})
@@ -325,23 +325,23 @@ func TestDBNewOperatorSetsUpSignInWithAProvider(t *testing.T) {
 				t.Fatalf("LoginWithIdToken: %v", err)
 			}
 			session := testutil.WithBearer(context.Background(), signedIn.AccessToken.GetToken())
-			identities, err := env.auth.ListMyIdentities(session, &publirasplatformv1.PlatformAuthServiceListMyIdentitiesRequest{})
+			identities, err := env.auth.ListMyIdentities(session, &publiraplatformv1.PlatformAuthServiceListMyIdentitiesRequest{})
 			if err != nil {
 				t.Fatalf("ListMyIdentities: %v", err)
 			}
 			if identities.HasPassword || len(identities.Identities) != 1 || identities.Identities[0].Provider != provider || identities.Identities[0].Email != "staff@example.com" {
 				t.Fatalf("identities = %+v, want the one linked and no password", identities)
 			}
-			_, err = env.auth.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{Email: "new-operator@example.com", Password: "a-guessed-password"})
+			_, err = env.auth.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{Email: "new-operator@example.com", Password: "a-guessed-password"})
 			assertCode(t, "password sign-in of an account without a password", err, connect.CodeUnauthenticated)
 
 			// The provider account is the only way in, so it re-authenticates the
 			// operator and cannot be taken off.
-			reauthenticated, err := env.auth.Reauthenticate(session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{Identity: env.token(t, provider, "reauthenticate")})
+			reauthenticated, err := env.auth.Reauthenticate(session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{Identity: env.token(t, provider, "reauthenticate")})
 			if err != nil || reauthenticated.StepUpToken.GetToken() == "" {
 				t.Fatalf("Reauthenticate = %+v, %v, want a step-up token", reauthenticated, err)
 			}
-			_, err = env.auth.UnlinkIdentity(session, &publirasplatformv1.PlatformAuthServiceUnlinkIdentityRequest{
+			_, err = env.auth.UnlinkIdentity(session, &publiraplatformv1.PlatformAuthServiceUnlinkIdentityRequest{
 				Provider:     provider,
 				Confirmation: env.token(t, provider, "unlink"),
 			})
@@ -356,16 +356,16 @@ func TestDBSetUpSignInRefusesALinkOfAnAccountAlreadySetUp(t *testing.T) {
 	t.Parallel()
 
 	env := newIdentityEnv(t)
-	if _, err := env.auth.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{Email: env.operator.Email}); err != nil {
+	if _, err := env.auth.RequestPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{Email: env.operator.Email}); err != nil {
 		t.Fatalf("RequestPasswordReset: %v", err)
 	}
 	processPasswordResetRequests(t, env.pg)
 	link := platformPasswordLinkMail(t, env.pg).Token
-	verified, err := env.auth.VerifyPasswordResetToken(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{Token: link})
+	verified, err := env.auth.VerifyPasswordResetToken(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{Token: link})
 	if err != nil || !verified.Valid || verified.AcceptsIdToken {
 		t.Fatalf("VerifyPasswordResetToken = %+v, %v, want a link that takes a password alone", verified, err)
 	}
-	_, err = env.auth.SetUpSignInWithIdToken(context.Background(), &publirasplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest{
+	_, err = env.auth.SetUpSignInWithIdToken(context.Background(), &publiraplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest{
 		Token:    link,
 		Identity: env.token(t, googleIdentity, "reset link"),
 	})
@@ -374,7 +374,7 @@ func TestDBSetUpSignInRefusesALinkOfAnAccountAlreadySetUp(t *testing.T) {
 		t.Fatalf("identities = %d, want none", got)
 	}
 	// The refusal spent neither the link nor the operator's reset.
-	if _, err := env.auth.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{Token: link, NewPassword: "another-password-of-mine"}); err != nil {
+	if _, err := env.auth.ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{Token: link, NewPassword: "another-password-of-mine"}); err != nil {
 		t.Fatalf("ConfirmPasswordReset with the refused link: %v", err)
 	}
 }
@@ -385,7 +385,7 @@ func TestDBSetUpSignInRefusesAnExpiredLink(t *testing.T) {
 	env := newIdentityEnv(t)
 	link := env.addOperator(t, "new-operator@example.com")
 	env.exec(t, "UPDATE platform_user_password_reset_tokens SET expires_at = $1", time.Now().Add(-time.Minute))
-	_, err := env.auth.SetUpSignInWithIdToken(context.Background(), &publirasplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest{
+	_, err := env.auth.SetUpSignInWithIdToken(context.Background(), &publiraplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest{
 		Token:    link,
 		Identity: env.token(t, googleIdentity, "expired"),
 	})
@@ -399,21 +399,21 @@ func TestDBLinkIdentityAsksForProofOfTheOperator(t *testing.T) {
 	t.Parallel()
 
 	env := newIdentityEnv(t)
-	link := func(req *publirasplatformv1.PlatformAuthServiceLinkIdentityRequest) error {
+	link := func(req *publiraplatformv1.PlatformAuthServiceLinkIdentityRequest) error {
 		_, err := env.auth.LinkIdentity(env.session(), req)
 		return err
 	}
-	assertCode(t, "link without a proof", link(&publirasplatformv1.PlatformAuthServiceLinkIdentityRequest{
+	assertCode(t, "link without a proof", link(&publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
 		Identity: env.token(t, googleIdentity, "1"),
 	}), connect.CodeInvalidArgument)
-	assertCode(t, "link with a wrong password", link(&publirasplatformv1.PlatformAuthServiceLinkIdentityRequest{
+	assertCode(t, "link with a wrong password", link(&publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
 		Identity: env.token(t, googleIdentity, "2"), Password: "not-the-password",
 	}), connect.CodeInvalidArgument)
-	assertCode(t, "link confirmed by the account being linked", link(&publirasplatformv1.PlatformAuthServiceLinkIdentityRequest{
+	assertCode(t, "link confirmed by the account being linked", link(&publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
 		Identity: env.token(t, googleIdentity, "3"), Confirmation: env.token(t, googleIdentity, "4"),
 	}), connect.CodeInvalidArgument)
 	// Behind a session, a refused token never reads as the session ending.
-	assertCode(t, "link of a token of another directory", link(&publirasplatformv1.PlatformAuthServiceLinkIdentityRequest{
+	assertCode(t, "link of a token of another directory", link(&publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
 		Identity: env.microsoftToken(t, consoleMicrosoftClientID, otherDirectoryID, "5"), Password: testutil.SeededPassword,
 	}), connect.CodeInvalidArgument)
 	if got := countRows(t, env.pg, "SELECT count(*) FROM platform_user_identities"); got != 0 {
@@ -421,17 +421,17 @@ func TestDBLinkIdentityAsksForProofOfTheOperator(t *testing.T) {
 	}
 
 	secret, _ := env.enroll(t)
-	if err := link(&publirasplatformv1.PlatformAuthServiceLinkIdentityRequest{
+	if err := link(&publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
 		Identity: env.token(t, googleIdentity, "6"), Code: operatorMfaCode(t, secret, 1),
 	}); err != nil {
 		t.Fatalf("link with a code: %v", err)
 	}
-	if err := link(&publirasplatformv1.PlatformAuthServiceLinkIdentityRequest{
+	if err := link(&publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
 		Identity: env.token(t, microsoftIdentity, "7"), Confirmation: env.token(t, googleIdentity, "8"),
 	}); err != nil {
 		t.Fatalf("link with a sign-in to the linked account: %v", err)
 	}
-	assertReason(t, "link of a second account of a provider", link(&publirasplatformv1.PlatformAuthServiceLinkIdentityRequest{
+	assertReason(t, "link of a second account of a provider", link(&publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
 		Identity: env.googleToken(t, consoleGoogleClientID, "google-other", "9"), Password: testutil.SeededPassword,
 	}), rpcerrors.ReasonProviderAlreadyLinked)
 }
@@ -442,7 +442,7 @@ func TestDBLinkIdentityRefusesAnAccountOfAnotherOperator(t *testing.T) {
 	env := newIdentityEnv(t)
 	env.link(t, googleIdentity)
 	other := env.pg.SeedPlatformOperator(t, "PLATIDEN0002", "other@example.com", "Other Operator")
-	_, err := env.auth.LinkIdentity(testutil.WithBearer(context.Background(), issueDBIntegrationToken(other)), &publirasplatformv1.PlatformAuthServiceLinkIdentityRequest{
+	_, err := env.auth.LinkIdentity(testutil.WithBearer(context.Background(), issueDBIntegrationToken(other)), &publiraplatformv1.PlatformAuthServiceLinkIdentityRequest{
 		Identity: env.token(t, googleIdentity, "other operator"),
 		Password: testutil.SeededPassword,
 	})
@@ -453,8 +453,8 @@ func TestDBUnlinkIdentity(t *testing.T) {
 	t.Parallel()
 
 	env := newIdentityEnv(t)
-	unlink := func(provider publirasplatformv1.IdentityProvider, password string) error {
-		_, err := env.auth.UnlinkIdentity(env.session(), &publirasplatformv1.PlatformAuthServiceUnlinkIdentityRequest{Provider: provider, Password: password})
+	unlink := func(provider publiraplatformv1.IdentityProvider, password string) error {
+		_, err := env.auth.UnlinkIdentity(env.session(), &publiraplatformv1.PlatformAuthServiceUnlinkIdentityRequest{Provider: provider, Password: password})
 		return err
 	}
 	env.link(t, googleIdentity)
@@ -475,8 +475,8 @@ func TestDBReauthenticateTakesTheLinkedAccountAlone(t *testing.T) {
 
 	env := newIdentityEnv(t)
 	session := issueDBIntegrationToken(env.operator)
-	by := func(token *publirasplatformv1.PlatformAuthServiceIdToken) error {
-		_, err := reauthenticate(t, env.operatorMfaEnv, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{Identity: token})
+	by := func(token *publiraplatformv1.PlatformAuthServiceIdToken) error {
+		_, err := reauthenticate(t, env.operatorMfaEnv, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{Identity: token})
 		return err
 	}
 	assertCode(t, "re-authentication by an account that is not linked", by(env.token(t, googleIdentity, "1")), connect.CodeInvalidArgument)
@@ -493,7 +493,7 @@ func TestDBReauthenticateTakesTheLinkedAccountAlone(t *testing.T) {
 	if got := env.auditRows(t, auditActionReauthenticated, auditlog.OutcomeSuccess, signin.ProviderGoogle); got != 1 {
 		t.Fatalf("re-authentication entries = %d, want 1", got)
 	}
-	_, err := reauthenticate(t, env.operatorMfaEnv, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{
+	_, err := reauthenticate(t, env.operatorMfaEnv, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{
 		Identity: env.token(t, googleIdentity, "4"), Password: testutil.SeededPassword,
 	})
 	assertCode(t, "re-authentication with two proofs", err, connect.CodeInvalidArgument)
@@ -508,7 +508,7 @@ func TestDBPasswordSignInTurnedOff(t *testing.T) {
 	env := newIdentityEnv(t)
 	env.link(t, googleIdentity)
 	login := func(email, password string) error {
-		_, err := env.auth.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{Email: email, Password: password})
+		_, err := env.auth.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{Email: email, Password: password})
 		return err
 	}
 	env.setPasswordSignIn(t, true)
@@ -520,7 +520,7 @@ func TestDBPasswordSignInTurnedOff(t *testing.T) {
 	assertReason(t, "Login with a wrong password", login("operator@example.com", "not the password"), rpcerrors.ReasonPasswordSignInDisabled)
 	assertReason(t, "Login with an address no operator has", login("nobody@example.com", testutil.SeededPassword), rpcerrors.ReasonPasswordSignInDisabled)
 
-	providers, err := env.auth.ListSignInProviders(context.Background(), &publirasplatformv1.PlatformAuthServiceListSignInProvidersRequest{})
+	providers, err := env.auth.ListSignInProviders(context.Background(), &publiraplatformv1.PlatformAuthServiceListSignInProvidersRequest{})
 	if err != nil || !providers.PasswordSignInDisabled || len(providers.Providers) != 2 {
 		t.Fatalf("ListSignInProviders = %+v, %v, want both providers and the password sign-in off", providers, err)
 	}
@@ -544,17 +544,17 @@ func TestDBPasswordSignInTurnedOffEndsPendingChallenges(t *testing.T) {
 	enroll := env.login(t, env.operator).MfaChallenge
 	secret, _ := env.enroll(t)
 	verify := env.login(t, env.operator).MfaChallenge
-	if enroll.GetKind() != publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL || verify.GetKind() != publirasplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
+	if enroll.GetKind() != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL || verify.GetKind() != publiraplatformv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
 		t.Fatalf("challenges = %v, %v, want one to enroll and one to verify", enroll.GetKind(), verify.GetKind())
 	}
 	env.setPasswordSignIn(t, true)
 
 	ctx := context.Background()
-	_, err := env.auth.VerifyMfa(ctx, &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: verify.Token, Code: operatorMfaCode(t, secret, 1)})
+	_, err := env.auth.VerifyMfa(ctx, &publiraplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: verify.Token, Code: operatorMfaCode(t, secret, 1)})
 	assertReason(t, "VerifyMfa", err, rpcerrors.ReasonPasswordSignInDisabled)
-	_, err = env.auth.StartMfaEnrollment(ctx, &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: enroll.Token})
+	_, err = env.auth.StartMfaEnrollment(ctx, &publiraplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{ChallengeToken: enroll.Token})
 	assertReason(t, "StartMfaEnrollment", err, rpcerrors.ReasonPasswordSignInDisabled)
-	_, err = env.auth.ConfirmMfaEnrollment(ctx, &publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{ChallengeToken: enroll.Token, Code: operatorMfaCode(t, secret, 1)})
+	_, err = env.auth.ConfirmMfaEnrollment(ctx, &publiraplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{ChallengeToken: enroll.Token, Code: operatorMfaCode(t, secret, 1)})
 	assertReason(t, "ConfirmMfaEnrollment", err, rpcerrors.ReasonPasswordSignInDisabled)
 }
 
@@ -567,9 +567,9 @@ func TestDBPasswordSignInTurnedOffKeepsANewOperatorsLinkForAProvider(t *testing.
 	link := env.addOperator(t, "new-operator@example.com")
 	env.setPasswordSignIn(t, true)
 
-	_, err := env.auth.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{Token: link, NewPassword: "new-password-1"})
+	_, err := env.auth.ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{Token: link, NewPassword: "new-password-1"})
 	assertReason(t, "ConfirmPasswordReset", err, rpcerrors.ReasonPasswordSignInDisabled)
-	if _, err := env.auth.SetUpSignInWithIdToken(context.Background(), &publirasplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest{
+	if _, err := env.auth.SetUpSignInWithIdToken(context.Background(), &publiraplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest{
 		Token:    link,
 		Identity: env.token(t, googleIdentity, "set up"),
 	}); err != nil {
@@ -587,8 +587,8 @@ func TestDBPasswordSignInTurnedOffKeepsTheLastLink(t *testing.T) {
 	env.link(t, googleIdentity)
 	env.link(t, microsoftIdentity)
 	env.setPasswordSignIn(t, true)
-	unlink := func(provider publirasplatformv1.IdentityProvider) error {
-		_, err := env.auth.UnlinkIdentity(env.session(), &publirasplatformv1.PlatformAuthServiceUnlinkIdentityRequest{Provider: provider, Password: testutil.SeededPassword})
+	unlink := func(provider publiraplatformv1.IdentityProvider) error {
+		_, err := env.auth.UnlinkIdentity(env.session(), &publiraplatformv1.PlatformAuthServiceUnlinkIdentityRequest{Provider: provider, Password: testutil.SeededPassword})
 		return err
 	}
 

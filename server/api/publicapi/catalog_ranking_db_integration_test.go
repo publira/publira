@@ -13,7 +13,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/ageverification"
 	"github.com/publira/publira/server/internal/contentranking"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -516,19 +516,19 @@ func TestDBRankingReadsTheLeaderboardOfTheCallingSurface(t *testing.T) {
 
 	for _, tc := range []struct {
 		name    string
-		surface publirattypesv1.ClientSurface
+		surface publiratypesv1.ClientSurface
 		ranked  []string
 		ordered []string
 	}{
 		{
 			name:    "web",
-			surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB,
+			surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB,
 			ranked:  []string{"WEBONLY00001@1", "BOTHSURFACE1@2"},
 			ordered: []string{"WEBONLY00001", "BOTHSURFACE1", "UNRANKED0001"},
 		},
 		{
 			name:    "app",
-			surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
+			surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP,
 			ranked:  []string{"APPFIRST0001@1", "APPSECOND001@2"},
 			ordered: []string{"APPFIRST0001", "APPSECOND001", "UNRANKED0001", "BOTHSURFACE1"},
 		},
@@ -621,7 +621,7 @@ func TestDBRankingCutsALeaderboardPerAgeRating(t *testing.T) {
 
 	for _, tc := range []struct {
 		name      string
-		ageRating publirattypesv1.SeriesAgeRating
+		ageRating publiratypesv1.SeriesAgeRating
 		want      []string
 	}{
 		{
@@ -630,12 +630,12 @@ func TestDBRankingCutsALeaderboardPerAgeRating(t *testing.T) {
 		},
 		{
 			name:      "r15",
-			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
+			ageRating: publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
 			want:      []string{"R15FIRST0001@1"},
 		},
 		{
 			name:      "r18",
-			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
+			ageRating: publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 			want:      []string{"R18FIRST0001@1", "R18SECOND001@2"},
 		},
 	} {
@@ -668,7 +668,7 @@ func TestDBListRankedSeriesPublicVisibilityKeepsLegacyAgeChecks(t *testing.T) {
 	tests := []struct {
 		name      string
 		rule      string
-		ageRating publirattypesv1.SeriesAgeRating
+		ageRating publiratypesv1.SeriesAgeRating
 		// signedIn sends the request as a reader, aged age when hasBirthDate is
 		// set; a guest sends no bearer at all.
 		signedIn     bool
@@ -680,25 +680,25 @@ func TestDBListRankedSeriesPublicVisibilityKeepsLegacyAgeChecks(t *testing.T) {
 		{
 			name:      "a tenant verifying nothing shows a rated chart to a guest",
 			rule:      ageverification.None,
-			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
+			ageRating: publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 		},
 		{
 			name:      "a guest is refused a chart the rule covers",
 			rule:      ageverification.R18,
-			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
+			ageRating: publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 			wantCode:  connect.CodePermissionDenied,
 		},
 		{
 			name:      "so is a reader who has given no birth date",
 			rule:      ageverification.R18,
-			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
+			ageRating: publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 			signedIn:  true,
 			wantCode:  connect.CodePermissionDenied,
 		},
 		{
 			name:         "and a reader who is seventeen",
 			rule:         ageverification.R18,
-			ageRating:    publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
+			ageRating:    publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 			signedIn:     true,
 			hasBirthDate: true,
 			age:          17,
@@ -707,7 +707,7 @@ func TestDBListRankedSeriesPublicVisibilityKeepsLegacyAgeChecks(t *testing.T) {
 		{
 			name:         "a reader who is eighteen gets the chart, privately",
 			rule:         ageverification.R18,
-			ageRating:    publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
+			ageRating:    publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
 			signedIn:     true,
 			hasBirthDate: true,
 			age:          18,
@@ -716,12 +716,12 @@ func TestDBListRankedSeriesPublicVisibilityKeepsLegacyAgeChecks(t *testing.T) {
 		{
 			name:      "the r18 rule leaves the r15 chart public",
 			rule:      ageverification.R18,
-			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
+			ageRating: publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
 		},
 		{
 			name:      "the wider rule covers the r15 chart as well",
 			rule:      ageverification.R15AndR18,
-			ageRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
+			ageRating: publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
 			wantCode:  connect.CodePermissionDenied,
 		},
 		{

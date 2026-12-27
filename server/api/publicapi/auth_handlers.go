@@ -22,7 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -44,7 +44,7 @@ func (s *apiServer) mintAccessToken(
 	tenant dbmodels.Tenant,
 	user dbmodels.User,
 	role string,
-) (*publirattypesv1.AccessToken, error) {
+) (*publiratypesv1.AccessToken, error) {
 	if s.tokens == nil {
 		return nil, connect.NewError(connect.CodeInternal, "token manager is not configured")
 	}
@@ -59,7 +59,7 @@ func (s *apiServer) mintAccessToken(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to issue a reader session token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
-	return &publirattypesv1.AccessToken{
+	return &publiratypesv1.AccessToken{
 		Token:     token,
 		ExpiresAt: auth.FormatExpiresAt(expiresAt),
 	}, nil
@@ -75,7 +75,7 @@ func (s *apiServer) tenantRole(ctx context.Context, tenantID, userID uuid.UUID) 
 
 func (s *apiServer) authenticateAccessToken(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 ) (rpcmiddleware.SessionContext, error) {
 	session, _, err := s.verifyAccessToken(ctx, tenantCtx, headers)
@@ -86,7 +86,7 @@ func (s *apiServer) authenticateAccessToken(
 // accepted, which Logout needs to name the session it ends.
 func (s *apiServer) verifyAccessToken(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 ) (rpcmiddleware.SessionContext, *auth.AccessTokenClaims, error) {
 	tenant, err := s.tenantByContext(ctx, tenantCtx)
@@ -133,7 +133,7 @@ func (s *apiServer) verifyAccessToken(
 
 func (s *apiServer) currentUserFromSession(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 ) (dbmodels.Tenant, dbmodels.User, string, error) {
 	authCtx, err := s.authenticateAccessToken(ctx, tenantCtx, headers)
@@ -159,7 +159,7 @@ func (s *apiServer) currentUserFromSession(
 // still one, because that is a fault rather than an answer.
 func (s *apiServer) optionalReaderFromSession(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 ) (dbmodels.Tenant, uuid.NullUUID, error) {
 	if _, hasBearer := auth.BearerTokenFromHeader(headers); !hasBearer {
@@ -847,7 +847,7 @@ func (s *apiServer) ChangePassword(
 	session, err := credentialflow.ChangePassword(ctx, s.readerCredentials(tenant), credentialflow.TenantAccount(user), credentialflow.PasswordChange{
 		CurrentPassword: req.CurrentPassword,
 		NewPassword:     req.NewPassword,
-		IssueSession: func(ctx context.Context, credentialsVersion int32) (*publirattypesv1.AccessToken, error) {
+		IssueSession: func(ctx context.Context, credentialsVersion int32) (*publiratypesv1.AccessToken, error) {
 			user.CredentialsVersion = credentialsVersion
 			return s.mintAccessToken(ctx, tenant, user, role)
 		},
@@ -920,8 +920,8 @@ func (s *apiServer) GetMe(
 // RPCs that answer with it speak. The birth date, the email address and the
 // icon are on it because these are the only places a User stands for the
 // reader's own account rather than for someone they are looking at.
-func ownAccount(user dbmodels.User, role string, icon protomapper.UserIcon) *publirattypesv1.User {
-	account := &publirattypesv1.User{
+func ownAccount(user dbmodels.User, role string, icon protomapper.UserIcon) *publiratypesv1.User {
+	account := &publiratypesv1.User{
 		PublicId:           user.PublicID,
 		Name:               user.Name,
 		Role:               role,

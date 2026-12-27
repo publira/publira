@@ -26,7 +26,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -43,14 +43,14 @@ const (
 // checkoutSurface resolves the surface a checkout is started from. New
 // callers name it directly; older callers are mapped from the deprecated
 // client field for the duration of the compatibility window.
-func checkoutSurface(surface *publirattypesv1.ClientSurface, client publirav1.StartEpisodeCheckoutRequest_Client) (string, error) {
+func checkoutSurface(surface *publiratypesv1.ClientSurface, client publirav1.StartEpisodeCheckoutRequest_Client) (string, error) {
 	if surface != nil {
 		return callingSurface(*surface)
 	}
 	if client == publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE {
-		return callingSurface(publirattypesv1.ClientSurface_CLIENT_SURFACE_APP)
+		return callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_APP)
 	}
-	return callingSurface(publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB)
+	return callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB)
 }
 
 func (s *apiServer) StartEpisodeCheckout(
@@ -526,7 +526,7 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 	expiresAt := ""
 	// A revoked purchase opens nothing, so the library must not offer it as
 	// one the reader can still open, and neither does a tip.
-	isActive := !row.revokedAt.Valid && kind != publirattypesv1.PurchaseKind_PURCHASE_KIND_TIP
+	isActive := !row.revokedAt.Valid && kind != publiratypesv1.PurchaseKind_PURCHASE_KIND_TIP
 	if row.expiresAt.Valid {
 		expiresAt = apitime.Format(row.expiresAt.Time)
 		isActive = isActive && row.expiresAt.Time.After(now)
@@ -571,7 +571,7 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 		item.TaxAmount = new(row.taxAmount.Int32)
 	}
 	if row.seriesID.Valid {
-		item.Series = &publirattypesv1.Series{
+		item.Series = &publiratypesv1.Series{
 			Id:       row.seriesID.UUID.String(),
 			PublicId: row.seriesPublicID,
 			Title:    row.seriesTitle,
@@ -585,27 +585,27 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 	// of coins, and the library names whichever it bought.
 	switch {
 	case row.coinPackID.Valid:
-		item.CoinPack = &publirattypesv1.PurchasedCoinPack{
+		item.CoinPack = &publiratypesv1.PurchasedCoinPack{
 			Id:         row.coinPackID.UUID.String(),
 			PublicId:   row.coinPackPublicID,
 			Coins:      row.coinPackCoins,
 			BonusCoins: row.coinPackBonusCoins,
 		}
 	case row.volumeID.Valid:
-		item.Volume = &publirattypesv1.Volume{
+		item.Volume = &publiratypesv1.Volume{
 			Id:         row.volumeID.UUID.String(),
 			PublicId:   row.volumePublicID,
 			Title:      row.volumeTitle,
 			OrderIndex: row.volumeOrderIndex,
 		}
 	case row.seriesBundleID.Valid:
-		item.SeriesBundle = &publirattypesv1.SeriesBundle{
+		item.SeriesBundle = &publiratypesv1.SeriesBundle{
 			Id:              row.seriesBundleID.UUID.String(),
 			EpisodeCount:    row.seriesBundleEpisodeCount,
 			DiscountPercent: row.seriesBundleDiscountPercent,
 		}
 	default:
-		item.Episode = &publirattypesv1.Episode{
+		item.Episode = &publiratypesv1.Episode{
 			Id:         row.episodeID.UUID.String(),
 			OrderIndex: row.episodeOrderIndex,
 			PublicId:   row.episodePublicID,

@@ -9,7 +9,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 type sessionContextKey struct{}
@@ -46,12 +46,12 @@ func (s SessionContext) Unattended() bool {
 // SessionAuthenticator resolves an authenticated user from request metadata (Bearer JWT).
 type SessionAuthenticator func(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 ) (SessionContext, error)
 
 type tenantScopedRequest interface {
-	GetTenant() *publirattypesv1.TenantContext
+	GetTenant() *publiratypesv1.TenantContext
 }
 
 func withSessionContext(ctx context.Context, sessionCtx SessionContext) context.Context {
@@ -105,7 +105,7 @@ func BuildAdminSessionContext(authenticate SessionAuthenticator) UnaryContextBui
 
 		resolvedTenantRequest := tenantReq.GetTenant()
 		if resolvedTenantRequest == nil {
-			resolvedTenantRequest = &publirattypesv1.TenantContext{TenantId: tenantID.String()}
+			resolvedTenantRequest = &publiratypesv1.TenantContext{TenantId: tenantID.String()}
 		} else if strings.TrimSpace(resolvedTenantRequest.TenantId) == "" {
 			resolvedTenantRequest.TenantId = tenantID.String()
 		}

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/retention"
 )
 
@@ -127,7 +127,7 @@ func TestRetentionFlagsCoverEveryPeriod(t *testing.T) {
 	for _, field := range retentionFlags {
 		flags[field.field] = true
 	}
-	for _, leaf := range messageLeaves((&publirattypesv1.RetentionPeriods{}).ProtoReflect().Descriptor(), "") {
+	for _, leaf := range messageLeaves((&publiratypesv1.RetentionPeriods{}).ProtoReflect().Descriptor(), "") {
 		if !flags[leaf] {
 			t.Errorf("RetentionPeriods.%s has no retention set flag", leaf)
 		}

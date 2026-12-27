@@ -14,7 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/royalties"
@@ -286,7 +286,7 @@ func TestDBCreatorServiceAnswersALinkedReaderAboutTheirOwnCreator(t *testing.T) 
 // same boundary, as the co-author's list would name it.
 func pagingTokenForAnotherCreator(t *testing.T, token string, f creatorPagesFixture) string {
 	t.Helper()
-	surface, err := callingSurface(publirattypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED)
+	surface, err := callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED)
 	if err != nil {
 		t.Fatalf("resolve the surface: %v", err)
 	}
@@ -448,7 +448,7 @@ func TestDBCreatorPagesFollowTheAdminSave(t *testing.T) {
 	save := func(enabled, showSales bool) {
 		t.Helper()
 		saved, err := settings.UpdateTenantCreatorPageSettings(adminCtx, &publiraadminv1.UpdateTenantCreatorPageSettingsRequest{
-			Tenant:                &publirattypesv1.TenantContext{TenantId: f.tenant.ID.String()},
+			Tenant:                &publiratypesv1.TenantContext{TenantId: f.tenant.ID.String()},
 			CreatorPagesEnabled:   enabled,
 			CreatorPagesShowSales: showSales,
 		})

@@ -17,7 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 	"github.com/publira/publira/server/internal/testutil"
@@ -50,7 +50,7 @@ func (c adminContactConsole) list(t *testing.T, status string, limit int32, toke
 	t.Helper()
 
 	res, err := c.client.ListContactMessages(testutil.WithBearer(context.Background(), c.token), &publiraadminv1.ListContactMessagesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: c.tenant.ID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: c.tenant.ID.String()},
 		Status: status,
 		Limit:  limit,
 		Token:  token,
@@ -506,7 +506,7 @@ func TestDBContactMessageIsMarkedHandledAndPutBack(t *testing.T) {
 	}
 
 	marked, err := console.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		ContactMessageId: listed.Id,
 		Handled:          true,
 	})
@@ -520,7 +520,7 @@ func TestDBContactMessageIsMarkedHandledAndPutBack(t *testing.T) {
 
 	// A second press is not a second handling, so the recorded time stands.
 	again, err := console.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		ContactMessageId: listed.Id,
 		Handled:          true,
 	})
@@ -539,7 +539,7 @@ func TestDBContactMessageIsMarkedHandledAndPutBack(t *testing.T) {
 	}
 
 	reopened, err := console.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		ContactMessageId: listed.Id,
 		Handled:          false,
 	})
@@ -554,7 +554,7 @@ func TestDBContactMessageIsMarkedHandledAndPutBack(t *testing.T) {
 	}
 
 	_, err = console.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		ContactMessageId: "not-a-uuid",
 		Handled:          true,
 	})
@@ -581,7 +581,7 @@ func TestDBContactMessageIsReadableOneAtATime(t *testing.T) {
 	publicID := console.list(t, "", 20, "").Messages[0].PublicId
 
 	got, err := console.client.GetContactMessage(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.GetContactMessageRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		PublicId: publicID,
 	})
 	if err != nil {
@@ -592,7 +592,7 @@ func TestDBContactMessageIsReadableOneAtATime(t *testing.T) {
 	}
 
 	_, err = console.client.GetContactMessage(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.GetContactMessageRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		PublicId: "NOSUCHMSG01",
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
@@ -623,14 +623,14 @@ func TestDBContactMessageStaysOnItsOwnTenant(t *testing.T) {
 		t.Errorf("the other tenant listed %d of these messages", len(listed.Messages))
 	}
 	_, err := other.client.GetContactMessage(testutil.WithBearer(context.Background(), other.token), &publiraadminv1.GetContactMessageRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: second.ID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: second.ID.String()},
 		PublicId: message.PublicId,
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("GetContactMessage across tenants = %v, want not_found", err)
 	}
 	_, err = other.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), other.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: second.ID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: second.ID.String()},
 		ContactMessageId: message.Id,
 		Handled:          true,
 	})

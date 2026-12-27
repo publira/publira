@@ -8,7 +8,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/publishedseries"
 )
@@ -38,7 +38,7 @@ func (s *apiServer) titleOrderedSeriesPage(
 	list titleOrderedSeriesList,
 	requestedLimit int32,
 	token string,
-) ([]*publirattypesv1.Series, string, string, error) {
+) ([]*publiratypesv1.Series, string, string, error) {
 	order := seriesOrders[publirav1.SeriesOrder_SERIES_ORDER_TITLE_ASC]
 	limit := pagination.NormalizeLimit(requestedLimit, defaultSeriesPageSize, maxSeriesPageSize)
 	cursor, keys, err := decodeSurfacePageToken(token, surface, func(cursor pagination.Cursor) (seriesCursorKeys, error) {

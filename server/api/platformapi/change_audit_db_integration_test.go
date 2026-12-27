@@ -11,8 +11,8 @@ import (
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -29,9 +29,9 @@ type changeAuditEnv struct {
 	pg         *testutil.PostgresEnv
 	superAdmin testutil.PlatformOperator
 	reader     dbmodels.User
-	operators  publirasplatformv1connect.PlatformOperatorServiceClient
-	users      publirasplatformv1connect.PlatformUserServiceClient
-	audit      publirasplatformv1connect.PlatformAuditLogServiceClient
+	operators  publiraplatformv1connect.PlatformOperatorServiceClient
+	users      publiraplatformv1connect.PlatformUserServiceClient
+	audit      publiraplatformv1connect.PlatformAuditLogServiceClient
 	mfa        *operatorMfaEnv
 }
 
@@ -51,15 +51,15 @@ func newChangeAuditEnv(t *testing.T) *changeAuditEnv {
 		pg:         pg,
 		superAdmin: superAdmin,
 		reader:     seedEndUser(t, pg, tenantID, "ENDUSER00001", "reader@example.com", "Reader One"),
-		operators:  publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport)),
-		users:      publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(transport)),
-		audit:      publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(transport)),
+		operators:  publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport)),
+		users:      publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(transport)),
+		audit:      publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(transport)),
 		mfa: &operatorMfaEnv{
 			server:   server,
 			pg:       pg,
 			db:       db,
 			operator: superAdmin,
-			auth:     publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport)),
+			auth:     publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport)),
 		},
 	}
 }
@@ -95,7 +95,7 @@ func TestDBPlatformChangesWriteTheirEntryWithTheChange(t *testing.T) {
 	env := newChangeAuditEnv(t)
 	ctx := env.session()
 
-	created, err := env.operators.CreateOperator(ctx, &publirasplatformv1.CreateOperatorRequest{
+	created, err := env.operators.CreateOperator(ctx, &publiraplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
 		Email: "new-operator@example.com",
 		Role:  auth.RolePlatformOperator,
@@ -104,40 +104,40 @@ func TestDBPlatformChangesWriteTheirEntryWithTheChange(t *testing.T) {
 		t.Fatalf("CreateOperator: %v", err)
 	}
 	operatorID := created.Operator.Id
-	if _, err := env.operators.UpdateOperatorRole(ctx, &publirasplatformv1.UpdateOperatorRoleRequest{OperatorId: operatorID, Role: auth.RolePlatformAuditor}); err != nil {
+	if _, err := env.operators.UpdateOperatorRole(ctx, &publiraplatformv1.UpdateOperatorRoleRequest{OperatorId: operatorID, Role: auth.RolePlatformAuditor}); err != nil {
 		t.Fatalf("UpdateOperatorRole: %v", err)
 	}
-	if _, err := env.operators.SuspendOperator(ctx, &publirasplatformv1.SuspendOperatorRequest{OperatorId: operatorID}); err != nil {
+	if _, err := env.operators.SuspendOperator(ctx, &publiraplatformv1.SuspendOperatorRequest{OperatorId: operatorID}); err != nil {
 		t.Fatalf("SuspendOperator: %v", err)
 	}
-	if _, err := env.operators.UnsuspendOperator(ctx, &publirasplatformv1.UnsuspendOperatorRequest{OperatorId: operatorID}); err != nil {
+	if _, err := env.operators.UnsuspendOperator(ctx, &publiraplatformv1.UnsuspendOperatorRequest{OperatorId: operatorID}); err != nil {
 		t.Fatalf("UnsuspendOperator: %v", err)
 	}
-	if _, err := env.operators.DeactivateOperator(ctx, &publirasplatformv1.DeactivateOperatorRequest{OperatorId: operatorID}); err != nil {
+	if _, err := env.operators.DeactivateOperator(ctx, &publiraplatformv1.DeactivateOperatorRequest{OperatorId: operatorID}); err != nil {
 		t.Fatalf("DeactivateOperator: %v", err)
 	}
 
 	readerID := env.reader.ID.String()
-	if _, err := env.users.SuspendEndUser(ctx, &publirasplatformv1.SuspendEndUserRequest{UserId: readerID}); err != nil {
+	if _, err := env.users.SuspendEndUser(ctx, &publiraplatformv1.SuspendEndUserRequest{UserId: readerID}); err != nil {
 		t.Fatalf("SuspendEndUser: %v", err)
 	}
-	if _, err := env.users.UnsuspendEndUser(ctx, &publirasplatformv1.UnsuspendEndUserRequest{UserId: readerID}); err != nil {
+	if _, err := env.users.UnsuspendEndUser(ctx, &publiraplatformv1.UnsuspendEndUserRequest{UserId: readerID}); err != nil {
 		t.Fatalf("UnsuspendEndUser: %v", err)
 	}
-	if _, err := env.users.DeleteEndUser(ctx, &publirasplatformv1.DeleteEndUserRequest{UserId: readerID}); err != nil {
+	if _, err := env.users.DeleteEndUser(ctx, &publiraplatformv1.DeleteEndUserRequest{UserId: readerID}); err != nil {
 		t.Fatalf("DeleteEndUser: %v", err)
 	}
 
 	secret, _ := env.mfa.enroll(t)
-	regenerated, err := env.mfa.auth.RegenerateMfaRecoveryCodes(ctx, &publirasplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest{Code: operatorMfaCode(t, secret, 1)})
+	regenerated, err := env.mfa.auth.RegenerateMfaRecoveryCodes(ctx, &publiraplatformv1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest{Code: operatorMfaCode(t, secret, 1)})
 	if err != nil {
 		t.Fatalf("RegenerateMfaRecoveryCodes: %v", err)
 	}
-	if _, err := env.mfa.auth.DisableMfa(ctx, &publirasplatformv1.PlatformAuthServiceDisableMfaRequest{Code: regenerated.RecoveryCodes[0]}); err != nil {
+	if _, err := env.mfa.auth.DisableMfa(ctx, &publiraplatformv1.PlatformAuthServiceDisableMfaRequest{Code: regenerated.RecoveryCodes[0]}); err != nil {
 		t.Fatalf("DisableMfa: %v", err)
 	}
 
-	if _, err := env.audit.ExportAuditLogs(ctx, &publirasplatformv1.ExportAuditLogsRequest{StartDate: "2026-01-10", EndDate: "2026-01-11"}); err != nil {
+	if _, err := env.audit.ExportAuditLogs(ctx, &publiraplatformv1.ExportAuditLogsRequest{StartDate: "2026-01-10", EndDate: "2026-01-11"}); err != nil {
 		t.Fatalf("ExportAuditLogs: %v", err)
 	}
 
@@ -186,21 +186,21 @@ func TestDBPlatformChangesRollBackWhenTheirEntryCannotBeWritten(t *testing.T) {
 		}
 	}
 
-	_, err := env.operators.CreateOperator(ctx, &publirasplatformv1.CreateOperatorRequest{Name: "New Operator", Email: "new-operator@example.com", Role: auth.RolePlatformOperator})
+	_, err := env.operators.CreateOperator(ctx, &publiraplatformv1.CreateOperatorRequest{Name: "New Operator", Email: "new-operator@example.com", Role: auth.RolePlatformOperator})
 	wantInternal("CreateOperator", err)
-	_, err = env.operators.UpdateOperatorRole(ctx, &publirasplatformv1.UpdateOperatorRoleRequest{OperatorId: target.ID.String(), Role: auth.RolePlatformSuperAdmin})
+	_, err = env.operators.UpdateOperatorRole(ctx, &publiraplatformv1.UpdateOperatorRoleRequest{OperatorId: target.ID.String(), Role: auth.RolePlatformSuperAdmin})
 	wantInternal("UpdateOperatorRole", err)
-	_, err = env.operators.SuspendOperator(ctx, &publirasplatformv1.SuspendOperatorRequest{OperatorId: target.ID.String()})
+	_, err = env.operators.SuspendOperator(ctx, &publiraplatformv1.SuspendOperatorRequest{OperatorId: target.ID.String()})
 	wantInternal("SuspendOperator", err)
-	_, err = env.operators.DeactivateOperator(ctx, &publirasplatformv1.DeactivateOperatorRequest{OperatorId: target.ID.String()})
+	_, err = env.operators.DeactivateOperator(ctx, &publiraplatformv1.DeactivateOperatorRequest{OperatorId: target.ID.String()})
 	wantInternal("DeactivateOperator", err)
-	_, err = env.users.SuspendEndUser(ctx, &publirasplatformv1.SuspendEndUserRequest{UserId: env.reader.ID.String()})
+	_, err = env.users.SuspendEndUser(ctx, &publiraplatformv1.SuspendEndUserRequest{UserId: env.reader.ID.String()})
 	wantInternal("SuspendEndUser", err)
-	_, err = env.users.DeleteEndUser(ctx, &publirasplatformv1.DeleteEndUserRequest{UserId: env.reader.ID.String()})
+	_, err = env.users.DeleteEndUser(ctx, &publiraplatformv1.DeleteEndUserRequest{UserId: env.reader.ID.String()})
 	wantInternal("DeleteEndUser", err)
-	_, err = env.mfa.auth.DisableMfa(ctx, &publirasplatformv1.PlatformAuthServiceDisableMfaRequest{Code: operatorMfaCode(t, secret, 1)})
+	_, err = env.mfa.auth.DisableMfa(ctx, &publiraplatformv1.PlatformAuthServiceDisableMfaRequest{Code: operatorMfaCode(t, secret, 1)})
 	wantInternal("DisableMfa", err)
-	exported, err := env.audit.ExportAuditLogs(ctx, &publirasplatformv1.ExportAuditLogsRequest{StartDate: "2026-01-10", EndDate: "2026-01-11"})
+	exported, err := env.audit.ExportAuditLogs(ctx, &publiraplatformv1.ExportAuditLogsRequest{StartDate: "2026-01-10", EndDate: "2026-01-11"})
 	wantInternal("ExportAuditLogs", err)
 	if exported != nil {
 		t.Errorf("ExportAuditLogs answered %d bytes of CSV without its entry", len(exported.Csv))

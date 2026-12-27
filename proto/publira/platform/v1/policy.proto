@@ -4,7 +4,7 @@ package publira.platform.v1;
 
 import "publira/types/v1/types.proto";
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1";
 
 // A burst allowance per minute paired with a budget per day. Both are at least
 // one, and the day never allows fewer than the minute.

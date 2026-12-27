@@ -20,7 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/catalogsearch"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/publishedseries"
@@ -74,7 +74,7 @@ func TestCatalogSearchPublishedSeriesSuccess(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "  Seed  ",
 	})
 	if err != nil {
@@ -97,7 +97,7 @@ func TestCatalogSearchPublishedSeriesRejectsEmptyQuery(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "   ",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -116,7 +116,7 @@ func TestCatalogSearchPublishedSeriesRejectsQueryMismatchOnToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Zeta",
 		Token:  token,
 	})
@@ -147,7 +147,7 @@ func TestCatalogSearchPublishedSeriesFirstPageReportsNextToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Seed",
 		Limit:  2,
 	})
@@ -187,7 +187,7 @@ func TestCatalogSearchPublishedSeriesFollowsNextToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Seed",
 		Limit:  2,
 		Token:  token,
@@ -215,7 +215,7 @@ func TestCatalogSearchPublishedSeriesRejectsInvalidToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Seed",
 		Token:  "not-a-token",
 	})
@@ -248,7 +248,7 @@ func TestCatalogSearchPublishedSeriesAcceptsRecasedQueryOnToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "SEED",
 		Token:  token,
 	})
@@ -285,7 +285,7 @@ func TestCatalogSearchPublishedSeriesFollowsPreviousTokenBackwards(t *testing.T)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Seed",
 		Limit:  2,
 		Token:  token,
@@ -342,7 +342,7 @@ func TestCatalogSearchPublishedSeriesEmptyPageKeepsAWayBack(t *testing.T) {
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Query:  "Seed",
 				Token:  token,
 			})
@@ -395,7 +395,7 @@ func TestCatalogSearchPublishedSeriesEmptyRecoveryPageDropsBothTokens(t *testing
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Seed",
 		Token:  token,
 	})
@@ -454,7 +454,7 @@ func TestCatalogSearchPublishedCreatorsSuccess(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedCreators(context.Background(), &publirav1.SearchPublishedCreatorsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "  Sakura  ",
 	})
 	if err != nil {
@@ -480,7 +480,7 @@ func TestCatalogSearchPublishedCreatorsRejectsEmptyQuery(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedCreators(context.Background(), &publirav1.SearchPublishedCreatorsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "   ",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -499,7 +499,7 @@ func TestCatalogSearchPublishedCreatorsRejectsQueryMismatchOnToken(t *testing.T)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedCreators(context.Background(), &publirav1.SearchPublishedCreatorsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Sakura",
 		Token:  token,
 	})
@@ -529,7 +529,7 @@ func TestCatalogSearchPublishedCreatorsFirstPageReportsNextToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedCreators(context.Background(), &publirav1.SearchPublishedCreatorsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "A",
 		Limit:  2,
 	})
@@ -573,7 +573,7 @@ func TestCatalogSearchPublishedCreatorsFollowsPreviousTokenBackwards(t *testing.
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedCreators(context.Background(), &publirav1.SearchPublishedCreatorsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "A",
 		Limit:  2,
 		Token:  token,
@@ -609,7 +609,7 @@ func TestCatalogSearchPublishedLabelsSuccess(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedLabels(context.Background(), &publirav1.SearchPublishedLabelsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "  Jump  ",
 	})
 	if err != nil {
@@ -635,7 +635,7 @@ func TestCatalogSearchPublishedLabelsRejectsEmptyQuery(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedLabels(context.Background(), &publirav1.SearchPublishedLabelsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "   ",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -654,7 +654,7 @@ func TestCatalogSearchPublishedLabelsRejectsQueryMismatchOnToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedLabels(context.Background(), &publirav1.SearchPublishedLabelsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Magazine",
 		Token:  token,
 	})
@@ -684,7 +684,7 @@ func TestCatalogSearchPublishedLabelsFirstPageReportsNextToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedLabels(context.Background(), &publirav1.SearchPublishedLabelsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Comics",
 		Limit:  2,
 	})
@@ -728,7 +728,7 @@ func TestCatalogSearchPublishedLabelsFollowsPreviousTokenBackwards(t *testing.T)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedLabels(context.Background(), &publirav1.SearchPublishedLabelsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Comics",
 		Limit:  2,
 		Token:  token,
@@ -769,7 +769,7 @@ func TestCatalogSearchPublishedLabelsAttachesEyeCatchVariants(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedLabels(context.Background(), &publirav1.SearchPublishedLabelsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "Jump",
 	})
 	if err != nil {
@@ -848,7 +848,7 @@ func TestCatalogSearchShowsTheHitsOfTheConfiguredBackend(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedLabels(context.Background(), &publirav1.SearchPublishedLabelsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:  "  Comics  ",
 	})
 	if err != nil {
@@ -887,7 +887,7 @@ func TestCatalogSearchAnswersABackendFailure(t *testing.T) {
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			_, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Query:  "Seed",
 			})
 			if connect.CodeOf(err) != test.wantCode || err.Error() != test.wantMsg {
@@ -924,7 +924,7 @@ func TestCatalogSearchPublishedSeriesHandsTheBackendItsOrderAndFilters(t *testin
 				HasFreeEpisodes: true,
 				GenrePublicId:   "GENRE0000001",
 				TagSlug:         "swordplay",
-				Status:          publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED,
+				Status:          publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED,
 				Weekday:         &monday,
 			},
 			lookups: func(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
@@ -950,7 +950,7 @@ func TestCatalogSearchPublishedSeriesHandsTheBackendItsOrderAndFilters(t *testin
 				test.lookups(mock, tenantID)
 			}
 
-			test.req.Tenant = &publirattypesv1.TenantContext{TenantId: tenantID.String()}
+			test.req.Tenant = &publiratypesv1.TenantContext{TenantId: tenantID.String()}
 			test.req.Query = "Seed"
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			if _, err := client.SearchPublishedSeries(context.Background(), test.req); err != nil {
@@ -977,7 +977,7 @@ func TestCatalogSearchPublishedSeriesRefusesAGenreTheTenantDoesNotHave(t *testin
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant:        &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:        &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:         "Seed",
 		GenrePublicId: "GENREFOREIGN",
 	})
@@ -1013,13 +1013,13 @@ func TestCatalogSearchPublishedSeriesNarrowsTheListScan(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
-		Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:          &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Query:           "Seed",
 		Limit:           1,
 		Order:           publirav1.SeriesOrder_SERIES_ORDER_PUBLISHED_AT_DESC,
 		HasFreeEpisodes: true,
 		GenrePublicId:   "GENRE0000001",
-		Status:          publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING,
+		Status:          publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING,
 	})
 	if err != nil {
 		t.Fatalf("SearchPublishedSeries: %v", err)

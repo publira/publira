@@ -6,20 +6,20 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/retention"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
 func updateRetentionDefaults(
-	client publirasplatformv1connect.PlatformPolicyServiceClient,
+	client publiraplatformv1connect.PlatformPolicyServiceClient,
 	operator testutil.PlatformOperator,
-	defaults *publirattypesv1.RetentionPeriods,
+	defaults *publiratypesv1.RetentionPeriods,
 	expectedRevision int64,
-) (*publirasplatformv1.UpdatePlatformRetentionDefaultsResponse, error) {
-	return client.UpdatePlatformRetentionDefaults(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformRetentionDefaultsRequest{
+) (*publiraplatformv1.UpdatePlatformRetentionDefaultsResponse, error) {
+	return client.UpdatePlatformRetentionDefaults(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformRetentionDefaultsRequest{
 		Defaults:         defaults,
 		ExpectedRevision: expectedRevision,
 	})
@@ -27,11 +27,11 @@ func updateRetentionDefaults(
 
 func getRetentionDefaults(
 	t *testing.T,
-	client publirasplatformv1connect.PlatformPolicyServiceClient,
+	client publiraplatformv1connect.PlatformPolicyServiceClient,
 	operator testutil.PlatformOperator,
 ) (retention.Periods, int64) {
 	t.Helper()
-	resp, err := client.GetPlatformRetentionDefaults(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformRetentionDefaultsRequest{})
+	resp, err := client.GetPlatformRetentionDefaults(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformRetentionDefaultsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformRetentionDefaults: %v", err)
 	}
@@ -91,24 +91,24 @@ func TestDBPlatformRetentionDefaults(t *testing.T) {
 	// A refusal names the request field at fault, the same field publiractl
 	// retention set names through the flag it came from.
 	for name, tc := range map[string]struct {
-		defaults *publirattypesv1.RetentionPeriods
+		defaults *publiratypesv1.RetentionPeriods
 		field    string
 	}{
 		"missing defaults": {nil, "defaults"},
 		"a missing period": {
-			&publirattypesv1.RetentionPeriods{WithdrawnCommentDays: 30, ContentEventDays: 30, DailyRankingSnapshotDays: 30},
+			&publiratypesv1.RetentionPeriods{WithdrawnCommentDays: 30, ContentEventDays: 30, DailyRankingSnapshotDays: 30},
 			"defaults.weekly_ranking_snapshot_days",
 		},
 		"a negative period": {
-			&publirattypesv1.RetentionPeriods{WithdrawnCommentDays: -1, ContentEventDays: 30, DailyRankingSnapshotDays: 30, WeeklyRankingSnapshotDays: 30},
+			&publiratypesv1.RetentionPeriods{WithdrawnCommentDays: -1, ContentEventDays: 30, DailyRankingSnapshotDays: 30, WeeklyRankingSnapshotDays: 30},
 			"defaults.withdrawn_comment_days",
 		},
 		"content events below the bound": {
-			&publirattypesv1.RetentionPeriods{WithdrawnCommentDays: 30, ContentEventDays: retention.MinContentEventDays - 1, DailyRankingSnapshotDays: 30, WeeklyRankingSnapshotDays: 30},
+			&publiratypesv1.RetentionPeriods{WithdrawnCommentDays: 30, ContentEventDays: retention.MinContentEventDays - 1, DailyRankingSnapshotDays: 30, WeeklyRankingSnapshotDays: 30},
 			"defaults.content_event_days",
 		},
 		"a period past the cap": {
-			&publirattypesv1.RetentionPeriods{WithdrawnCommentDays: 30, ContentEventDays: retention.MaxDays + 1, DailyRankingSnapshotDays: 30, WeeklyRankingSnapshotDays: 30},
+			&publiratypesv1.RetentionPeriods{WithdrawnCommentDays: 30, ContentEventDays: retention.MaxDays + 1, DailyRankingSnapshotDays: 30, WeeklyRankingSnapshotDays: 30},
 			"defaults.content_event_days",
 		},
 	} {
@@ -128,10 +128,10 @@ func TestDBPlatformRetentionDefaultsRequireAuthentication(t *testing.T) {
 
 	client, _, _ := newPolicyClient(t)
 
-	if _, err := client.GetPlatformRetentionDefaults(context.Background(), &publirasplatformv1.GetPlatformRetentionDefaultsRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	if _, err := client.GetPlatformRetentionDefaults(context.Background(), &publiraplatformv1.GetPlatformRetentionDefaultsRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetPlatformRetentionDefaults without a session error = %v, want unauthenticated", err)
 	}
-	if _, err := client.UpdatePlatformRetentionDefaults(context.Background(), &publirasplatformv1.UpdatePlatformRetentionDefaultsRequest{
+	if _, err := client.UpdatePlatformRetentionDefaults(context.Background(), &publiraplatformv1.UpdatePlatformRetentionDefaultsRequest{
 		Defaults: retentionPeriodsToProto(retention.Builtin()),
 	}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("UpdatePlatformRetentionDefaults without a session error = %v, want unauthenticated", err)

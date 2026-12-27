@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/auth.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	v1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -2884,7 +2884,7 @@ const file_publira_platform_v1_auth_proto_rawDesc = "" +
 	"\x10ListMyIdentities\x12?.publira.platform.v1.PlatformAuthServiceListMyIdentitiesRequest\x1a@.publira.platform.v1.PlatformAuthServiceListMyIdentitiesResponse\"\x00\x12\x8b\x01\n" +
 	"\fLinkIdentity\x12;.publira.platform.v1.PlatformAuthServiceLinkIdentityRequest\x1a<.publira.platform.v1.PlatformAuthServiceLinkIdentityResponse\"\x00\x12\x91\x01\n" +
 	"\x0eUnlinkIdentity\x12=.publira.platform.v1.PlatformAuthServiceUnlinkIdentityRequest\x1a>.publira.platform.v1.PlatformAuthServiceUnlinkIdentityResponse\"\x00\x12\x91\x01\n" +
-	"\x0eReauthenticate\x12=.publira.platform.v1.PlatformAuthServiceReauthenticateRequest\x1a>.publira.platform.v1.PlatformAuthServiceReauthenticateResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x0eReauthenticate\x12=.publira.platform.v1.PlatformAuthServiceReauthenticateRequest\x1a>.publira.platform.v1.PlatformAuthServiceReauthenticateResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_auth_proto_rawDescOnce sync.Once

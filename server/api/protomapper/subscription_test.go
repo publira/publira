@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/publira/publira/server/internal/paymentprovider"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 func TestSubscriptionPlanScopeRoundTripsEveryScope(t *testing.T) {
@@ -25,9 +25,9 @@ func TestSubscriptionPlanScopeRoundTripsEveryScope(t *testing.T) {
 }
 
 func TestSubscriptionPlanScopeFromRequestRefusesUnspecified(t *testing.T) {
-	for _, scope := range []publirattypesv1.SubscriptionPlanScope{
-		publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_UNSPECIFIED,
-		publirattypesv1.SubscriptionPlanScope(99),
+	for _, scope := range []publiratypesv1.SubscriptionPlanScope{
+		publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_UNSPECIFIED,
+		publiratypesv1.SubscriptionPlanScope(99),
 	} {
 		if _, err := SubscriptionPlanScopeFromRequest(scope); !errors.Is(err, ErrUnknownSubscriptionValue) {
 			t.Errorf("SubscriptionPlanScopeFromRequest(%d) = %v, want ErrUnknownSubscriptionValue", scope, err)
@@ -39,7 +39,7 @@ func TestSubscriptionPlanScopeFromRequestRefusesUnspecified(t *testing.T) {
 // else is reported rather than answered as unspecified.
 func TestSubscriptionValuesFromStoredKnowEveryStoredValue(t *testing.T) {
 	for _, stored := range []paymentprovider.Interval{paymentprovider.IntervalDay, paymentprovider.IntervalWeek, paymentprovider.IntervalMonth, paymentprovider.IntervalYear} {
-		if interval, err := SubscriptionIntervalFromStored(string(stored)); err != nil || interval == publirattypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_UNSPECIFIED {
+		if interval, err := SubscriptionIntervalFromStored(string(stored)); err != nil || interval == publiratypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_UNSPECIFIED {
 			t.Errorf("SubscriptionIntervalFromStored(%q) = (%s, %v)", stored, interval, err)
 		}
 	}
@@ -48,7 +48,7 @@ func TestSubscriptionValuesFromStoredKnowEveryStoredValue(t *testing.T) {
 		paymentprovider.SubscriptionActive, paymentprovider.SubscriptionPastDue, paymentprovider.SubscriptionCanceled,
 		paymentprovider.SubscriptionUnpaid, paymentprovider.SubscriptionPaused,
 	} {
-		if status, err := SubscriptionStatusFromStored(string(stored)); err != nil || status == publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNSPECIFIED {
+		if status, err := SubscriptionStatusFromStored(string(stored)); err != nil || status == publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNSPECIFIED {
 			t.Errorf("SubscriptionStatusFromStored(%q) = (%s, %v)", stored, status, err)
 		}
 	}

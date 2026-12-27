@@ -12,7 +12,7 @@ import (
 
 	"github.com/publira/publira/server/internal/creatorroles"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -166,9 +166,9 @@ func TestDBSeriesListingMetadataRoundTrips(t *testing.T) {
 		Tenant:           tenant.tenantContext(),
 		Title:            "Weekly Story",
 		IsPublished:      true,
-		Status:           publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING,
+		Status:           publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING,
 		ScheduleWeekdays: []int32{5, 2, 5},
-		AgeRating:        publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
+		AgeRating:        publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
 	})
 	if err != nil {
 		t.Fatalf("CreateSeries: %v", err)
@@ -177,7 +177,7 @@ func TestDBSeriesListingMetadataRoundTrips(t *testing.T) {
 	if want := []int32{2, 5}; !slices.Equal(created.Series.ScheduleWeekdays, want) {
 		t.Fatalf("created schedule_weekdays = %v, want %v", created.Series.ScheduleWeekdays, want)
 	}
-	if created.Series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
+	if created.Series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
 		t.Fatalf("created age_rating = %s, want R15", created.Series.AgeRating)
 	}
 
@@ -199,9 +199,9 @@ func TestDBSeriesListingMetadataRoundTrips(t *testing.T) {
 		SeriesId:       env.seriesID(t, publicID),
 		Title:          "Weekly Story",
 		IsPublished:    true,
-		Status:         publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED.Enum(),
+		Status:         publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED.Enum(),
 		WeeklySchedule: &publiraadminv1.SeriesScheduleWeekdays{},
-		AgeRating:      publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL.Enum(),
+		AgeRating:      publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL.Enum(),
 	}); err != nil {
 		t.Fatalf("UpdateSeries: %v", err)
 	}
@@ -213,10 +213,10 @@ func TestDBSeriesListingMetadataRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetSeries: %v", err)
 	}
-	if got.Series.Status != publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED {
+	if got.Series.Status != publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED {
 		t.Fatalf("reloaded status = %s, want COMPLETED", got.Series.Status)
 	}
-	if got.Series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL {
+	if got.Series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL {
 		t.Fatalf("reloaded age_rating = %s, want ALL", got.Series.AgeRating)
 	}
 	if len(got.Series.ScheduleWeekdays) != 0 {
@@ -243,7 +243,7 @@ func TestDBSeriesCommentModeOverrideRoundTrips(t *testing.T) {
 		t.Fatalf("CreateSeries: %v", err)
 	}
 	publicID := created.Series.PublicId
-	if created.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
+	if created.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
 		t.Fatalf("created comment_mode = %s, want UNSPECIFIED so a new series follows its tenant", created.CommentMode)
 	}
 
@@ -252,12 +252,12 @@ func TestDBSeriesCommentModeOverrideRoundTrips(t *testing.T) {
 		SeriesId:    env.seriesID(t, publicID),
 		Title:       "Quiet Story",
 		IsPublished: true,
-		CommentMode: publirattypesv1.CommentMode_COMMENT_MODE_DISABLED.Enum(),
+		CommentMode: publiratypesv1.CommentMode_COMMENT_MODE_DISABLED.Enum(),
 	})
 	if err != nil {
 		t.Fatalf("UpdateSeries: %v", err)
 	}
-	if updated.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_DISABLED {
+	if updated.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_DISABLED {
 		t.Fatalf("updated comment_mode = %s, want DISABLED", updated.CommentMode)
 	}
 
@@ -268,7 +268,7 @@ func TestDBSeriesCommentModeOverrideRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetSeries: %v", err)
 	}
-	if got.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_DISABLED {
+	if got.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_DISABLED {
 		t.Fatalf("reloaded comment_mode = %s, want DISABLED", got.CommentMode)
 	}
 
@@ -277,12 +277,12 @@ func TestDBSeriesCommentModeOverrideRoundTrips(t *testing.T) {
 		SeriesId:    env.seriesID(t, publicID),
 		Title:       "Quiet Story",
 		IsPublished: true,
-		CommentMode: publirattypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED.Enum(),
+		CommentMode: publiratypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED.Enum(),
 	})
 	if err != nil {
 		t.Fatalf("UpdateSeries clearing the override: %v", err)
 	}
-	if cleared.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
+	if cleared.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
 		t.Fatalf("cleared comment_mode = %s, want UNSPECIFIED", cleared.CommentMode)
 	}
 }
@@ -304,11 +304,11 @@ func TestDBUpdateSeriesKeepsTheListingFieldsItLeavesUnset(t *testing.T) {
 		Synopsis:           "Kept synopsis",
 		ReadingPeriodHours: 48,
 		IsPublished:        true,
-		Status:             publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS,
+		Status:             publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS,
 		ScheduleWeekdays:   []int32{1, 4},
-		AgeRating:          publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
-		CommentMode:        publirattypesv1.CommentMode_COMMENT_MODE_DISABLED,
-		ReadingDirection:   publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
+		AgeRating:          publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
+		CommentMode:        publiratypesv1.CommentMode_COMMENT_MODE_DISABLED,
+		ReadingDirection:   publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
 		SpreadStartIndex:   new(int32),
 	})
 	if err != nil {
@@ -340,16 +340,16 @@ func TestDBUpdateSeriesKeepsTheListingFieldsItLeavesUnset(t *testing.T) {
 	if series.Synopsis != "Kept synopsis" || series.ReadingPeriodHours != 48 {
 		t.Fatalf("reloaded synopsis, reading_period_hours = %q, %d, want Kept synopsis, 48", series.Synopsis, series.ReadingPeriodHours)
 	}
-	if series.Status != publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS || series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
+	if series.Status != publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS || series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
 		t.Fatalf("reloaded status, age_rating = %s, %s, want HIATUS, R15", series.Status, series.AgeRating)
 	}
 	if want := []int32{1, 4}; !slices.Equal(series.ScheduleWeekdays, want) {
 		t.Fatalf("reloaded schedule_weekdays = %v, want %v", series.ScheduleWeekdays, want)
 	}
-	if got.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_DISABLED {
+	if got.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_DISABLED {
 		t.Fatalf("reloaded comment_mode = %s, want DISABLED", got.CommentMode)
 	}
-	if got.ReadingDirection != publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT || got.SpreadStartIndex != 0 {
+	if got.ReadingDirection != publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT || got.SpreadStartIndex != 0 {
 		t.Fatalf("reloaded layout = %s from %d, want LEFT_TO_RIGHT from 0", got.ReadingDirection, got.SpreadStartIndex)
 	}
 }
@@ -369,11 +369,11 @@ func TestDBUpdateSeriesWritesTheDefaultsItStates(t *testing.T) {
 		Synopsis:           "Old synopsis",
 		ReadingPeriodHours: 48,
 		IsPublished:        true,
-		Status:             publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED,
+		Status:             publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED,
 		ScheduleWeekdays:   []int32{2},
-		AgeRating:          publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
-		CommentMode:        publirattypesv1.CommentMode_COMMENT_MODE_DISABLED,
-		ReadingDirection:   publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
+		AgeRating:          publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
+		CommentMode:        publiratypesv1.CommentMode_COMMENT_MODE_DISABLED,
+		ReadingDirection:   publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
 		SpreadStartIndex:   new(int32),
 	})
 	if err != nil {
@@ -388,11 +388,11 @@ func TestDBUpdateSeriesWritesTheDefaultsItStates(t *testing.T) {
 		IsPublished:        true,
 		Synopsis:           new(""),
 		ReadingPeriodHours: new(int32(0)),
-		Status:             publirattypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED.Enum(),
+		Status:             publiratypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED.Enum(),
 		WeeklySchedule:     &publiraadminv1.SeriesScheduleWeekdays{},
-		AgeRating:          publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED.Enum(),
-		CommentMode:        publirattypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED.Enum(),
-		ReadingDirection:   publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED.Enum(),
+		AgeRating:          publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED.Enum(),
+		CommentMode:        publiratypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED.Enum(),
+		ReadingDirection:   publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED.Enum(),
 		SpreadStartIndex:   new(int32(1)),
 	})
 	if err != nil {
@@ -410,16 +410,16 @@ func TestDBUpdateSeriesWritesTheDefaultsItStates(t *testing.T) {
 	if series.Synopsis != "" || series.ReadingPeriodHours != 0 {
 		t.Fatalf("reloaded synopsis, reading_period_hours = %q, %d, want both cleared", series.Synopsis, series.ReadingPeriodHours)
 	}
-	if series.Status != publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING || series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL {
+	if series.Status != publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING || series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL {
 		t.Fatalf("reloaded status, age_rating = %s, %s, want ONGOING, ALL", series.Status, series.AgeRating)
 	}
 	if len(series.ScheduleWeekdays) != 0 {
 		t.Fatalf("reloaded schedule_weekdays = %v, want empty", series.ScheduleWeekdays)
 	}
-	if got.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
+	if got.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
 		t.Fatalf("reloaded comment_mode = %s, want UNSPECIFIED", got.CommentMode)
 	}
-	if got.ReadingDirection != publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT || got.SpreadStartIndex != 1 {
+	if got.ReadingDirection != publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT || got.SpreadStartIndex != 1 {
 		t.Fatalf("reloaded layout = %s from %d, want RIGHT_TO_LEFT from 1", got.ReadingDirection, got.SpreadStartIndex)
 	}
 }
@@ -896,7 +896,7 @@ func TestDBListSeriesFindsByTitleOrIdentifier(t *testing.T) {
 	tenant, other := seedTwoTenants(t, env)
 	client := env.seriesClient()
 
-	createSeries := func(owner adminDBTenant, title string, status publirattypesv1.SeriesStatus) *publirattypesv1.Series {
+	createSeries := func(owner adminDBTenant, title string, status publiratypesv1.SeriesStatus) *publiratypesv1.Series {
 		t.Helper()
 		resp, err := client.CreateSeries(testutil.WithBearer(context.Background(), owner.token()), &publiraadminv1.CreateSeriesRequest{
 			Tenant:   owner.tenantContext(),
@@ -909,8 +909,8 @@ func TestDBListSeriesFindsByTitleOrIdentifier(t *testing.T) {
 		}
 		return resp.Series
 	}
-	ongoing := publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING
-	completed := publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED
+	ongoing := publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING
+	completed := publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED
 
 	// The oldest rows, so that a list of two reaches them only past its first
 	// page.
@@ -922,7 +922,7 @@ func TestDBListSeriesFindsByTitleOrIdentifier(t *testing.T) {
 	createSeries(tenant, "Day Shelf", ongoing)
 	theirs := createSeries(other, "Harbor Lights", ongoing)
 
-	list := func(query, token string, status publirattypesv1.SeriesStatus) *publiraadminv1.ListSeriesResponse {
+	list := func(query, token string, status publiratypesv1.SeriesStatus) *publiraadminv1.ListSeriesResponse {
 		t.Helper()
 		resp, err := client.ListSeries(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ListSeriesRequest{
 			Tenant: tenant.tenantContext(),
@@ -936,12 +936,12 @@ func TestDBListSeriesFindsByTitleOrIdentifier(t *testing.T) {
 		}
 		return resp
 	}
-	unspecified := publirattypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED
+	unspecified := publiratypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED
 
 	for _, tt := range []struct {
 		name   string
 		query  string
-		status publirattypesv1.SeriesStatus
+		status publiratypesv1.SeriesStatus
 		want   []string
 	}{
 		{name: "part of a title in another case", query: "to harbor", want: []string{newest.PublicId}},
@@ -1056,8 +1056,8 @@ func TestDBUpdateSeriesWithAMaskKeepsWhatItDoesNotName(t *testing.T) {
 		CreatorCredits: []*publiraadminv1.SeriesCreatorCredit{
 			{CreatorId: creator.Creator.Id, RoleId: role.ID.String()},
 		},
-		Status:    publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS,
-		AgeRating: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
+		Status:    publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS,
+		AgeRating: publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15,
 	})
 	if err != nil {
 		t.Fatalf("CreateSeries: %v", err)
@@ -1068,7 +1068,7 @@ func TestDBUpdateSeriesWithAMaskKeepsWhatItDoesNotName(t *testing.T) {
 		SeriesId:   created.Series.Id,
 		Synopsis:   new("Revised synopsis"),
 		Title:      "Not named, so not written",
-		Status:     publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED.Enum(),
+		Status:     publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED.Enum(),
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"synopsis"}},
 	})
 	if err != nil {
@@ -1079,7 +1079,7 @@ func TestDBUpdateSeriesWithAMaskKeepsWhatItDoesNotName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetSeries: %v", err)
 	}
-	for name, series := range map[string]*publirattypesv1.Series{"UpdateSeries": updated.Series, "GetSeries": got.Series} {
+	for name, series := range map[string]*publiratypesv1.Series{"UpdateSeries": updated.Series, "GetSeries": got.Series} {
 		if series.Synopsis != "Revised synopsis" {
 			t.Fatalf("%s synopsis = %q, want the one the mask named", name, series.Synopsis)
 		}
@@ -1101,7 +1101,7 @@ func TestDBUpdateSeriesWithAMaskKeepsWhatItDoesNotName(t *testing.T) {
 		if len(series.Creators) != 1 || series.Creators[0].Id != creator.Creator.Id {
 			t.Fatalf("%s credits = %v, want the stored credit", name, series.Creators)
 		}
-		if series.Status != publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS || series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
+		if series.Status != publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS || series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
 			t.Fatalf("%s status, age_rating = %s, %s, want the stored HIATUS, R15", name, series.Status, series.AgeRating)
 		}
 	}

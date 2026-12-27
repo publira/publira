@@ -23,7 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
@@ -135,7 +135,7 @@ func (e *storeSubscriptionEnv) confirmGooglePlaySubscription(t *testing.T, purch
 
 // entitlementSource answers what opens the tenant's episode to the reader on
 // surface.
-func (e *storeSubscriptionEnv) entitlementSource(t *testing.T, token string, surface publirattypesv1.ClientSurface) publirav1.EpisodeEntitlementSource {
+func (e *storeSubscriptionEnv) entitlementSource(t *testing.T, token string, surface publiratypesv1.ClientSurface) publirav1.EpisodeEntitlementSource {
 	t.Helper()
 	detail, err := e.catalog.GetEpisodeDetail(testutil.WithBearer(context.Background(), token), &publirav1.GetEpisodeDetailRequest{
 		Tenant:   tenantContext(e.tenant),
@@ -168,7 +168,7 @@ func TestDBConfirmStoreSubscriptionRecordsASandboxAppStoreSubscription(t *testin
 	if again := env.mustStartSubscription(t, env.token, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE); again.IntentId != intent.IntentId {
 		t.Fatalf("a second start opened intent %s, want the open one %s", again.IntentId, intent.IntentId)
 	}
-	for _, surface := range []publirattypesv1.ClientSurface{publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB, publirattypesv1.ClientSurface_CLIENT_SURFACE_APP} {
+	for _, surface := range []publiratypesv1.ClientSurface{publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB, publiratypesv1.ClientSurface_CLIENT_SURFACE_APP} {
 		if got := env.entitlementSource(t, env.token, surface); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
 			t.Fatalf("before the subscription the episode on %v is opened by %v, want nothing", surface, got)
 		}
@@ -181,7 +181,7 @@ func TestDBConfirmStoreSubscriptionRecordsASandboxAppStoreSubscription(t *testin
 		t.Fatalf("ConfirmStoreSubscription: %v", err)
 	}
 	if subscription.Store != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE ||
-		subscription.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE ||
+		subscription.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE ||
 		subscription.CurrentPeriodEnd != expires.Format(time.RFC3339) ||
 		subscription.CancelAtPeriodEnd ||
 		subscription.Plan.GetId() != env.plan.ID.String() {
@@ -209,7 +209,7 @@ func TestDBConfirmStoreSubscriptionRecordsASandboxAppStoreSubscription(t *testin
 	if got := env.count(t, "SELECT count(*) FROM store_subscription_intents WHERE tenant_id = $1 AND consumed_at IS NOT NULL", env.tenant.ID); got != 1 {
 		t.Fatalf("consumed intents = %d, want 1", got)
 	}
-	for _, surface := range []publirattypesv1.ClientSurface{publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB, publirattypesv1.ClientSurface_CLIENT_SURFACE_APP} {
+	for _, surface := range []publiratypesv1.ClientSurface{publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB, publiratypesv1.ClientSurface_CLIENT_SURFACE_APP} {
 		if got := env.entitlementSource(t, env.token, surface); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_SUBSCRIPTION {
 			t.Fatalf("the episode on %v is opened by %v, want the subscription", surface, got)
 		}
@@ -238,7 +238,7 @@ func TestDBConfirmStoreSubscriptionRecordsASandboxAppStoreSubscription(t *testin
 	if env.appStore.calls != calls {
 		t.Fatal("another reader's confirmation asked the App Store")
 	}
-	if got := env.entitlementSource(t, tokenFor(t, env.tenant, other), publirattypesv1.ClientSurface_CLIENT_SURFACE_APP); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
+	if got := env.entitlementSource(t, tokenFor(t, env.tenant, other), publiratypesv1.ClientSurface_CLIENT_SURFACE_APP); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
 		t.Fatalf("the episode is opened to the other reader by %v, want nothing", got)
 	}
 }
@@ -263,11 +263,11 @@ func TestDBConfirmStoreSubscriptionRecordsTheAppStoresStateNow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ConfirmStoreSubscription: %v", err)
 	}
-	if subscription.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_PAST_DUE ||
+	if subscription.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_PAST_DUE ||
 		subscription.CurrentPeriodEnd != grace.Format(time.RFC3339) || !subscription.CancelAtPeriodEnd {
 		t.Fatalf("ConfirmStoreSubscription = %+v, want past due until the grace period ends, renewal off", subscription)
 	}
-	if got := env.entitlementSource(t, env.token, publirattypesv1.ClientSurface_CLIENT_SURFACE_APP); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_SUBSCRIPTION {
+	if got := env.entitlementSource(t, env.token, publiratypesv1.ClientSurface_CLIENT_SURFACE_APP); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_SUBSCRIPTION {
 		t.Fatalf("the episode in the grace period is opened by %v, want the subscription", got)
 	}
 
@@ -277,10 +277,10 @@ func TestDBConfirmStoreSubscriptionRecordsTheAppStoresStateNow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ConfirmStoreSubscription after expiry: %v", err)
 	}
-	if subscription.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED {
+	if subscription.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED {
 		t.Fatalf("ConfirmStoreSubscription after expiry = %v, want canceled", subscription.Status)
 	}
-	if got := env.entitlementSource(t, env.token, publirattypesv1.ClientSurface_CLIENT_SURFACE_APP); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
+	if got := env.entitlementSource(t, env.token, publiratypesv1.ClientSurface_CLIENT_SURFACE_APP); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
 		t.Fatalf("the episode after expiry is opened by %v, want nothing", got)
 	}
 }
@@ -605,7 +605,7 @@ func TestDBConfirmStoreSubscriptionRecordsAGooglePlaySubscriptionAndQueuesItsAck
 	if err != nil {
 		t.Fatalf("ConfirmStoreSubscription of a pending purchase: %v", err)
 	}
-	if pending.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_INCOMPLETE || pending.Store != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY {
+	if pending.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_INCOMPLETE || pending.Store != publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_GOOGLE_PLAY {
 		t.Fatalf("ConfirmStoreSubscription of a pending purchase = %+v, want incomplete from Google Play", pending)
 	}
 	acknowledgements := func() int {
@@ -614,7 +614,7 @@ func TestDBConfirmStoreSubscriptionRecordsAGooglePlaySubscriptionAndQueuesItsAck
 	if got := acknowledgements(); got != 0 {
 		t.Fatalf("acknowledgements queued for a pending purchase = %d, want 0", got)
 	}
-	if got := env.entitlementSource(t, env.token, publirattypesv1.ClientSurface_CLIENT_SURFACE_APP); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
+	if got := env.entitlementSource(t, env.token, publiratypesv1.ClientSurface_CLIENT_SURFACE_APP); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_UNSPECIFIED {
 		t.Fatalf("a pending subscription opens the episode by %v, want nothing", got)
 	}
 
@@ -623,7 +623,7 @@ func TestDBConfirmStoreSubscriptionRecordsAGooglePlaySubscriptionAndQueuesItsAck
 	if err != nil {
 		t.Fatalf("ConfirmStoreSubscription once paid: %v", err)
 	}
-	if paid.Id != pending.Id || paid.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE || paid.CurrentPeriodEnd != expiry.Format(time.RFC3339) {
+	if paid.Id != pending.Id || paid.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE || paid.CurrentPeriodEnd != expiry.Format(time.RFC3339) {
 		t.Fatalf("ConfirmStoreSubscription once paid = %+v, want %s active until %s", paid, pending.Id, expiry)
 	}
 	if got := env.count(t, "SELECT count(*) FROM subscriptions WHERE tenant_id = $1 AND provider = 'google_play' AND store_subscription_id = $2 AND store_product_id = $3 AND NOT is_test", env.tenant.ID, purchaseToken, storeSubscriptionGooglePlayProduct); got != 1 {
@@ -638,7 +638,7 @@ func TestDBConfirmStoreSubscriptionRecordsAGooglePlaySubscriptionAndQueuesItsAck
 	if got := acknowledgements(); got != 1 {
 		t.Fatalf("acknowledgements queued after confirming again = %d, want still 1", got)
 	}
-	if got := env.entitlementSource(t, env.token, publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_SUBSCRIPTION {
+	if got := env.entitlementSource(t, env.token, publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB); got != publirav1.EpisodeEntitlementSource_EPISODE_ENTITLEMENT_SOURCE_SUBSCRIPTION {
 		t.Fatalf("the episode is opened by %v, want the subscription", got)
 	}
 }

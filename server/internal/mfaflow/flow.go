@@ -9,7 +9,7 @@ import (
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/mfa"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // Status is what GetMfaStatus reports of an account, apart from whether its
@@ -101,8 +101,8 @@ func StartEnrollmentIf(ctx context.Context, acct Account, allowed func(q dbmodel
 // that could not be issued; the factor is enabled all the same.
 type Confirmation struct {
 	RecoveryCodes []string
-	User          *publirattypesv1.User
-	AccessToken   *publirattypesv1.AccessToken
+	User          *publiratypesv1.User
+	AccessToken   *publiratypesv1.AccessToken
 }
 
 // ConfirmEnrollment enables the authenticator StartEnrollment kept once code
@@ -232,8 +232,8 @@ func enable(ctx context.Context, acct Account) ([]string, error) {
 
 // Verification is what settling a sign-in's second step hands back.
 type Verification struct {
-	User                   *publirattypesv1.User
-	AccessToken            *publirattypesv1.AccessToken
+	User                   *publiratypesv1.User
+	AccessToken            *publiratypesv1.AccessToken
 	RecoveryCodeUsed       bool
 	RemainingRecoveryCodes int32
 }

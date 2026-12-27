@@ -18,7 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/promotioncode"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -412,7 +412,7 @@ func (s *adminServer) CreatePromotionCode(
 func (s *adminServer) changePromotionCode(
 	ctx context.Context,
 	session rpcmiddleware.SessionContext,
-	tenantContext *publirattypesv1.TenantContext,
+	tenantContext *publiratypesv1.TenantContext,
 	rawID string,
 	change func(txCtx context.Context, queries *dbmodels.Queries, current dbmodels.PromotionCode) (string, error),
 ) (*publiraadminv1.PromotionCode, error) {
@@ -499,7 +499,7 @@ func (s *adminServer) UpdatePromotionCode(
 
 // setPromotionCodePaused pauses or resumes the code a request names, and
 // changes nothing for one already so.
-func (s *adminServer) setPromotionCodePaused(ctx context.Context, session rpcmiddleware.SessionContext, tenantContext *publirattypesv1.TenantContext, rawID string, paused bool) (*publiraadminv1.PromotionCode, error) {
+func (s *adminServer) setPromotionCodePaused(ctx context.Context, session rpcmiddleware.SessionContext, tenantContext *publiratypesv1.TenantContext, rawID string, paused bool) (*publiraadminv1.PromotionCode, error) {
 	action := "promotion_code_resumed"
 	if paused {
 		action = "promotion_code_paused"

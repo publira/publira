@@ -32,7 +32,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/readguard"
 	"github.com/publira/publira/server/internal/readreplica"
@@ -174,7 +174,7 @@ func markNoStorePrivate(ctx context.Context) {
 	}
 }
 
-func tenantIDFromContext(ctx *publirattypesv1.TenantContext) (uuid.UUID, error) {
+func tenantIDFromContext(ctx *publiratypesv1.TenantContext) (uuid.UUID, error) {
 	return rpcmiddleware.ResolveTenantID(ctx, nil)
 }
 
@@ -189,7 +189,7 @@ func withRequestTenant(ctx context.Context, tenant dbmodels.Tenant) context.Cont
 // tenantByContext is the tenant tenantCtx names: the row the interceptor read
 // for this request, or a read of its own where no interceptor ran or the
 // request was bound to another tenant.
-func (s *apiServer) tenantByContext(ctx context.Context, tenantCtx *publirattypesv1.TenantContext) (dbmodels.Tenant, error) {
+func (s *apiServer) tenantByContext(ctx context.Context, tenantCtx *publiratypesv1.TenantContext) (dbmodels.Tenant, error) {
 	tenantID, err := tenantIDFromContext(tenantCtx)
 	if err != nil {
 		return dbmodels.Tenant{}, err
@@ -506,5 +506,5 @@ func (s *apiServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor {
 }
 
 type tenantScopedRequest interface {
-	GetTenant() *publirattypesv1.TenantContext
+	GetTenant() *publiratypesv1.TenantContext
 }

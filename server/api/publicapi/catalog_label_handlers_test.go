@@ -15,7 +15,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 )
@@ -40,7 +40,7 @@ func labelNames(labels []*publirav1.PublishedLabel) []string {
 
 func newLabelListRequest(tenantID uuid.UUID) *publirav1.ListPublishedLabelsRequest {
 	return &publirav1.ListPublishedLabelsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 }
 
@@ -227,7 +227,7 @@ func TestCatalogListPublishedLabelsReadsTheAppSurface(t *testing.T) {
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := newLabelListRequest(tenantID)
 	req.Limit = 1
-	req.Surface = publirattypesv1.ClientSurface_CLIENT_SURFACE_APP
+	req.Surface = publiratypesv1.ClientSurface_CLIENT_SURFACE_APP
 	resp, err := client.ListPublishedLabels(context.Background(), req)
 	if err != nil {
 		t.Fatalf("ListPublishedLabels: %v", err)
@@ -252,7 +252,7 @@ func TestCatalogListPublishedLabelsRejectsATokenFromAnotherSurface(t *testing.T)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := newLabelListRequest(tenantID)
-	req.Surface = publirattypesv1.ClientSurface_CLIENT_SURFACE_APP
+	req.Surface = publiratypesv1.ClientSurface_CLIENT_SURFACE_APP
 	req.Token = onWeb(pagination.EncodeTimeUUID(pagination.Forward, now, uuid.Must(uuid.NewV7())))
 	_, err := client.ListPublishedLabels(context.Background(), req)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -368,7 +368,7 @@ func TestCatalogGetPublishedLabelDetailSuccess(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetPublishedLabelDetail(context.Background(), &publirav1.GetPublishedLabelDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "LABEL000001",
 	})
 	if err != nil {
@@ -412,7 +412,7 @@ func TestCatalogGetPublishedLabelDetailReturnsLabelWithNoSeries(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetPublishedLabelDetail(context.Background(), &publirav1.GetPublishedLabelDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "LABELEMPTY1",
 	})
 	if err != nil {
@@ -439,7 +439,7 @@ func TestCatalogGetPublishedLabelDetailNotFound(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetPublishedLabelDetail(context.Background(), &publirav1.GetPublishedLabelDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "MISSING00001",
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
@@ -471,7 +471,7 @@ func TestCatalogGetPublishedLabelDetailFirstPageReportsNextToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetPublishedLabelDetail(context.Background(), &publirav1.GetPublishedLabelDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "LABEL000001",
 		Limit:    2,
 	})
@@ -505,7 +505,7 @@ func TestCatalogGetPublishedLabelDetailRejectsInvalidToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetPublishedLabelDetail(context.Background(), &publirav1.GetPublishedLabelDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "LABEL000001",
 		Token:    "not-a-token",
 	})

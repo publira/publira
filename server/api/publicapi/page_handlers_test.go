@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 )
@@ -40,7 +40,7 @@ func TestPagesListPublishedPagesSuccess(t *testing.T) {
 
 	client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListPublishedPages(context.Background(), &publirav1.ListPublishedPagesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Locale: "en",
 	})
 	if err != nil {
@@ -85,7 +85,7 @@ func TestPagesListPublishedPageSlugsSuccess(t *testing.T) {
 
 	client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListPublishedPageSlugs(context.Background(), &publirav1.ListPublishedPageSlugsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListPublishedPageSlugs: %v", err)
@@ -123,7 +123,7 @@ func TestPagesGetPublishedPageSuccess(t *testing.T) {
 
 	client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetPublishedPage(context.Background(), &publirav1.GetPublishedPageRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Slug:   "privacy",
 	})
 	if err != nil {
@@ -158,7 +158,7 @@ func TestPagesGetPublishedPageValidationAndNotFound(t *testing.T) {
 		client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
 		_, err := client.GetPublishedPage(context.Background(), &publirav1.GetPublishedPageRequest{
-			Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			Slug:   " ",
 		})
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -175,7 +175,7 @@ func TestPagesGetPublishedPageValidationAndNotFound(t *testing.T) {
 
 		client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		_, err := client.GetPublishedPage(context.Background(), &publirav1.GetPublishedPageRequest{
-			Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			Slug:   "privacy",
 			Locale: "xx",
 		})
@@ -200,7 +200,7 @@ func TestPagesGetPublishedPageValidationAndNotFound(t *testing.T) {
 
 		client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		_, err := client.GetPublishedPage(context.Background(), &publirav1.GetPublishedPageRequest{
-			Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			Slug:   "missing",
 		})
 		if connect.CodeOf(err) != connect.CodeNotFound {
@@ -222,7 +222,7 @@ func TestPagesGetPublishedPageDatabaseErrorIsHidden(t *testing.T) {
 
 	client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetPublishedPage(context.Background(), &publirav1.GetPublishedPageRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Slug:   "privacy",
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
@@ -246,7 +246,7 @@ func TestPagesGetPublishedPagePreservesContextCanceled(t *testing.T) {
 
 	client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetPublishedPage(context.Background(), &publirav1.GetPublishedPageRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Slug:   "privacy",
 	})
 	if connect.CodeOf(err) != connect.CodeCanceled {

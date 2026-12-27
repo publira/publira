@@ -51,7 +51,7 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/ratelimit"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
@@ -229,7 +229,7 @@ func (g *Guard) device(name, token string) string {
 // still a password nobody had to guess. The handler puts the device on every
 // answer that carries the password's success, a challenge for a second factor
 // included: the token vouches for the password alone.
-func (a *Attempt) Verified(ctx context.Context) *publirattypesv1.LoginDevice {
+func (a *Attempt) Verified(ctx context.Context) *publiratypesv1.LoginDevice {
 	a.guard.limiter.Reset(ctx, a.own, a.rules...)
 	a.guard.limiter.Refund(ctx, a.source)
 	a.guard.limiter.Refund(ctx, a.shared)
@@ -243,7 +243,7 @@ func (a *Attempt) Verified(ctx context.Context) *publirattypesv1.LoginDevice {
 		a.guard.logger.ErrorContext(ctx, "failed to sign the login device token", "error", err)
 		return nil
 	}
-	return &publirattypesv1.LoginDevice{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}
+	return &publiratypesv1.LoginDevice{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}
 }
 
 // ChargeStepUp spends one of the allowances standing in front of a password

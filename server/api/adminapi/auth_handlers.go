@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantmembers"
 	"github.com/publira/publira/server/internal/tenantstatus"
@@ -110,7 +110,7 @@ func (s *adminServer) tenantRole(ctx context.Context, queries Querier, tenantID,
 
 func (s *adminServer) currentUserFromSession(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 ) (dbmodels.Tenant, dbmodels.User, string, error) {
 	authCtx, err := s.authenticateSession(ctx, tenantCtx, headers)
@@ -210,8 +210,8 @@ func (s *adminServer) Login(
 		return nil, s.internalError(ctx, "failed to issue an admin session token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	resp := &publiraadminv1.AdminAuthServiceLoginResponse{
-		User:        &publirattypesv1.User{PublicId: user.PublicID, Name: user.Name, Role: role},
-		AccessToken: &publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)},
+		User:        &publiratypesv1.User{PublicId: user.PublicID, Name: user.Name, Role: role},
+		AccessToken: &publiratypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)},
 		Device:      device,
 	}
 	auth.AuditEvent(ctx, "admin_login", "success", tenant.PublicID, user.PublicID, "token_issued")
@@ -326,12 +326,12 @@ func (s *adminServer) ChangePassword(
 	session, err := credentialflow.ChangePassword(ctx, s.staffCredentials(tenant), credentialflow.TenantAccount(user), credentialflow.PasswordChange{
 		CurrentPassword: req.CurrentPassword,
 		NewPassword:     req.NewPassword,
-		IssueSession: func(ctx context.Context, credentialsVersion int32) (*publirattypesv1.AccessToken, error) {
+		IssueSession: func(ctx context.Context, credentialsVersion int32) (*publiratypesv1.AccessToken, error) {
 			token, expiresAt, err := s.tokens.Issue(user.PublicID, auth.AudienceAdmin, tenant.ID.String(), role, credentialsVersion, time.Now())
 			if err != nil {
 				return nil, s.internalError(ctx, "failed to issue an admin session token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 			}
-			return &publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
+			return &publiratypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
 		},
 	})
 	if err != nil {
@@ -348,7 +348,7 @@ func (s *adminServer) GetMe(
 	if err != nil {
 		return nil, err
 	}
-	return &publiraadminv1.AdminAuthServiceGetMeResponse{User: &publirattypesv1.User{PublicId: user.PublicID, Name: user.Name, Role: role}}, nil
+	return &publiraadminv1.AdminAuthServiceGetMeResponse{User: &publiratypesv1.User{PublicId: user.PublicID, Name: user.Name, Role: role}}, nil
 }
 
 func (s *adminServer) GetTenant(

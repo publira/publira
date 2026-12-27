@@ -17,7 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/readthrough"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -54,7 +54,7 @@ func newEpisodeReadThroughRequest(
 	token string,
 ) *publiraadminv1.ListEpisodeReadThroughRequest {
 	req := &publiraadminv1.ListEpisodeReadThroughRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:  token,
 	}
 	return req

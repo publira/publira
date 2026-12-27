@@ -10,7 +10,7 @@ import (
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -75,7 +75,7 @@ func (s *apiServer) ListMyFollowUpdates(
 	}
 
 	items := make([]*publirav1.FollowUpdate, 0, len(rows))
-	episodes := make([]*publirattypesv1.Episode, 0, len(rows))
+	episodes := make([]*publiratypesv1.Episode, 0, len(rows))
 	for _, row := range rows {
 		series, ok := seriesByID[row.SeriesID]
 		// Unpublished between the two queries: drop the row rather than name an
@@ -83,7 +83,7 @@ func (s *apiServer) ListMyFollowUpdates(
 		if !ok {
 			continue
 		}
-		episode := &publirattypesv1.Episode{
+		episode := &publiratypesv1.Episode{
 			Id:          row.EpisodeID.String(),
 			PublicId:    row.EpisodePublicID,
 			Title:       row.EpisodeTitle,

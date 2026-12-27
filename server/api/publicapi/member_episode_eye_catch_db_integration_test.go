@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -37,7 +37,7 @@ func seedSeriesEyeCatch(t *testing.T, env *publicDBEnv, tenantID uuid.UUID, seri
 // assertEpisodeEyeCatch checks that the episode carries the seeded square
 // variant of imageID under its own route, or, for uuid.Nil, no eye-catch at
 // all.
-func assertEpisodeEyeCatch(t *testing.T, episode *publirattypesv1.Episode, imageID uuid.UUID) {
+func assertEpisodeEyeCatch(t *testing.T, episode *publiratypesv1.Episode, imageID uuid.UUID) {
 	t.Helper()
 
 	variants := episode.GetEyeCatchImageVariants()

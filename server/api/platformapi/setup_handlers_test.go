@@ -15,7 +15,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenanttz"
 	"github.com/publira/publira/server/internal/testutil"
@@ -28,7 +28,7 @@ func TestCheckSetupStatusNotCompleted(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(0)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).WillReturnError(sql.ErrNoRows)
 
-	resp, err := server.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	resp, err := server.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if err != nil {
 		t.Fatalf("CheckSetupStatus: %v", err)
 	}
@@ -50,7 +50,7 @@ func TestCheckSetupStatusCompleted(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(1)))
 	expectPlatformConfigLookup(mock, tenanttz.Default, "en", time.Now())
 
-	resp, err := server.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	resp, err := server.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if err != nil {
 		t.Fatalf("CheckSetupStatus: %v", err)
 	}
@@ -86,7 +86,7 @@ func TestCheckSetupStatusFailsOnAnUnusableSavedLocale(t *testing.T) {
 				WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(1)))
 			expectPlatformConfigLookup(mock, tenanttz.Default, tt.stored, time.Now())
 
-			_, err := server.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+			_, err := server.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 			if connect.CodeOf(err) != connect.CodeInternal {
 				t.Fatalf("CheckSetupStatus code = %v, want internal (err=%v)", connect.CodeOf(err), err)
 			}
@@ -105,7 +105,7 @@ func TestCheckSetupStatusReportsNoLocaleForAnAbsentSettingsRow(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(1)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).WillReturnError(sql.ErrNoRows)
 
-	resp, err := server.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	resp, err := server.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if err != nil {
 		t.Fatalf("CheckSetupStatus: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestCheckSetupStatusDatabaseErrorIsHidden(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPlatformUsers)).
 		WillReturnError(errors.New(`pq: relation "platform_users" does not exist`))
 
-	_, err := server.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	_, err := server.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("CheckSetupStatus code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
 	}
@@ -138,7 +138,7 @@ func TestCheckSetupStatusPreservesContextCanceled(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPlatformUsers)).
 		WillReturnError(context.Canceled)
 
-	_, err := server.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	_, err := server.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("CheckSetupStatus error = %v, want context.Canceled", err)
 	}
@@ -179,7 +179,7 @@ func TestCreateInitialUserSuccess(t *testing.T) {
 	mock.ExpectCommit()
 
 	// The currency is stored in capitals whatever case it is given in.
-	_, err := server.CreateInitialUser(context.Background(), &publirasplatformv1.CreateInitialUserRequest{
+	_, err := server.CreateInitialUser(context.Background(), &publiraplatformv1.CreateInitialUserRequest{
 		Name:            "Admin User",
 		Email:           "admin@example.com",
 		Password:        "secure-password-123",
@@ -198,7 +198,7 @@ func TestCreateInitialUserAlreadySetup(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPlatformUsers)).
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(1)))
 
-	_, err := server.CreateInitialUser(context.Background(), &publirasplatformv1.CreateInitialUserRequest{
+	_, err := server.CreateInitialUser(context.Background(), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Admin User",
 		Email:         "admin@example.com",
 		Password:      "secure-password-123",
@@ -224,7 +224,7 @@ func TestCreateInitialUserLosesToAConcurrentSetup(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(1)))
 	mock.ExpectRollback()
 
-	_, err := server.CreateInitialUser(context.Background(), &publirasplatformv1.CreateInitialUserRequest{
+	_, err := server.CreateInitialUser(context.Background(), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Admin User",
 		Email:         "admin@example.com",
 		Password:      "secure-password-123",
@@ -241,40 +241,40 @@ func TestCreateInitialUserInvalidInput(t *testing.T) {
 
 	cases := []struct {
 		name string
-		req  func() *publirasplatformv1.CreateInitialUserRequest
+		req  func() *publiraplatformv1.CreateInitialUserRequest
 	}{
-		{"empty_name", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "ja"}
+		{"empty_name", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "ja"}
 		}},
-		{"empty_email", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "", Password: "a-valid-password", DefaultLocale: "ja"}
+		{"empty_email", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "Name", Email: "", Password: "a-valid-password", DefaultLocale: "ja"}
 		}},
-		{"empty_password", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "", DefaultLocale: "ja"}
+		{"empty_password", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "", DefaultLocale: "ja"}
 		}},
-		{"invalid_email", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "not-an-email", Password: "a-valid-password", DefaultLocale: "ja"}
+		{"invalid_email", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "Name", Email: "not-an-email", Password: "a-valid-password", DefaultLocale: "ja"}
 		}},
-		{"empty_locale", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password"}
+		{"empty_locale", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password"}
 		}},
-		{"blank_locale", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "   "}
+		{"blank_locale", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "   "}
 		}},
-		{"unsupported_locale", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "fr"}
+		{"unsupported_locale", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "fr"}
 		}},
-		{"currency_that_is_no_code", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultCurrency: "EURO"}
+		{"currency_that_is_no_code", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultCurrency: "EURO"}
 		}},
-		{"code_that_names_no_currency", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultCurrency: "ABC"}
+		{"code_that_names_no_currency", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultCurrency: "ABC"}
 		}},
-		{"timezone_that_names_no_zone", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultTimezone: "Mars/Olympus_Mons"}
+		{"timezone_that_names_no_zone", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultTimezone: "Mars/Olympus_Mons"}
 		}},
-		{"timezone_of_the_server_process", func() *publirasplatformv1.CreateInitialUserRequest {
-			return &publirasplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultTimezone: "Local"}
+		{"timezone_of_the_server_process", func() *publiraplatformv1.CreateInitialUserRequest {
+			return &publiraplatformv1.CreateInitialUserRequest{Name: "Name", Email: "a@b.com", Password: "a-valid-password", DefaultLocale: "en", DefaultTimezone: "Local"}
 		}},
 	}
 
@@ -302,7 +302,7 @@ func TestCreateInitialUserRefusesAPasswordOfTheWrongLength(t *testing.T) {
 		{password: "short", reason: rpcerrors.FieldReasonPasswordTooShort},
 		{password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
 	} {
-		_, err := server.CreateInitialUser(context.Background(), &publirasplatformv1.CreateInitialUserRequest{
+		_, err := server.CreateInitialUser(context.Background(), &publiraplatformv1.CreateInitialUserRequest{
 			Name:          "Name",
 			Email:         "a@b.com",
 			Password:      tc.password,

@@ -18,7 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/ownerimages"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -291,7 +291,7 @@ func normalizeThemeColors(colors themeColors, prefix string) ([]string, error) {
 	return normalized, nil
 }
 
-func normalizeTenantTheme(theme *publirattypesv1.TenantTheme) (dbmodels.UpsertTenantThemeParams, error) {
+func normalizeTenantTheme(theme *publiratypesv1.TenantTheme) (dbmodels.UpsertTenantThemeParams, error) {
 	normalized, err := normalizeThemeColors(theme, "theme")
 	if err != nil {
 		return dbmodels.UpsertTenantThemeParams{}, err
@@ -360,7 +360,7 @@ func (s *adminServer) GetTenantTheme(
 // tenantTheme reads the theme with the variants of its branding images. Every
 // theme RPC answers through it, including the writes, so a saved color and a
 // replaced image come back in the same shape a plain read returns.
-func (s *adminServer) tenantTheme(ctx context.Context, tenantID uuid.UUID) (*publirattypesv1.TenantTheme, error) {
+func (s *adminServer) tenantTheme(ctx context.Context, tenantID uuid.UUID) (*publiratypesv1.TenantTheme, error) {
 	row, err := s.queriesFor(ctx).GetTenantThemeByTenantID(ctx, tenantID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get tenant theme", err, "tenant_id", tenantID.String())
@@ -574,7 +574,7 @@ var tenantSignInImage = tenantBrandingImage{
 // last would leave the image the other stored behind with nothing pointing at
 // it. Deleting an image the tenant does not have writes nothing and records
 // nothing, and answers the theme as it is.
-func (s *adminServer) applyTenantBrandingImage(ctx context.Context, tenant dbmodels.Tenant, session rpcmiddleware.SessionContext, image tenantBrandingImage, variant *imageproc.Variant) (*publirattypesv1.TenantTheme, error) {
+func (s *adminServer) applyTenantBrandingImage(ctx context.Context, tenant dbmodels.Tenant, session rpcmiddleware.SessionContext, image tenantBrandingImage, variant *imageproc.Variant) (*publiratypesv1.TenantTheme, error) {
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to begin tenant "+image.name+" transaction", err, "tenant_id", tenant.ID.String())

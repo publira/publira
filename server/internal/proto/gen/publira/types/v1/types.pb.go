@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/types/v1/types.proto
 
-package publirattypesv1
+package publiratypesv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -4934,7 +4934,7 @@ const file_publira_types_v1_types_proto_rawDesc = "" +
 	"\x1cSUBSCRIPTION_STATUS_PAST_DUE\x10\x05\x12 \n" +
 	"\x1cSUBSCRIPTION_STATUS_CANCELED\x10\x06\x12\x1e\n" +
 	"\x1aSUBSCRIPTION_STATUS_UNPAID\x10\a\x12\x1e\n" +
-	"\x1aSUBSCRIPTION_STATUS_PAUSED\x10\bBWZUgithub.com/publira/publira/server/internal/proto/gen/publira/types/v1;publirattypesv1b\x06proto3"
+	"\x1aSUBSCRIPTION_STATUS_PAUSED\x10\bBVZTgithub.com/publira/publira/server/internal/proto/gen/publira/types/v1;publiratypesv1b\x06proto3"
 
 var (
 	file_publira_types_v1_types_proto_rawDescOnce sync.Once

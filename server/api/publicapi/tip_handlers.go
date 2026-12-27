@@ -14,7 +14,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/paymentprovider"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -214,7 +214,7 @@ func (s *apiServer) StartStoreTip(
 	if err != nil {
 		return nil, err
 	}
-	surface, err := callingSurface(publirattypesv1.ClientSurface_CLIENT_SURFACE_APP)
+	surface, err := callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_APP)
 	if err != nil {
 		return nil, err
 	}

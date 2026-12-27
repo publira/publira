@@ -9,27 +9,27 @@ import (
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformsearch"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
-var searchEngineProto = map[platformsearch.Engine]publirasplatformv1.PlatformSearchEngine{
-	platformsearch.EngineSQL:           publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_SQL,
-	platformsearch.EngineOpenSearch:    publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
-	platformsearch.EngineElasticsearch: publirasplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_ELASTICSEARCH,
+var searchEngineProto = map[platformsearch.Engine]publiraplatformv1.PlatformSearchEngine{
+	platformsearch.EngineSQL:           publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_SQL,
+	platformsearch.EngineOpenSearch:    publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_OPENSEARCH,
+	platformsearch.EngineElasticsearch: publiraplatformv1.PlatformSearchEngine_PLATFORM_SEARCH_ENGINE_ELASTICSEARCH,
 }
 
-var searchBuildStateProto = map[platformsearch.BuildState]publirasplatformv1.PlatformSearchBuildState{
-	platformsearch.Serving:     publirasplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_SERVING,
-	platformsearch.Building:    publirasplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_BUILDING,
-	platformsearch.BuildFailed: publirasplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_FAILED,
+var searchBuildStateProto = map[platformsearch.BuildState]publiraplatformv1.PlatformSearchBuildState{
+	platformsearch.Serving:     publiraplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_SERVING,
+	platformsearch.Building:    publiraplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_BUILDING,
+	platformsearch.BuildFailed: publiraplatformv1.PlatformSearchBuildState_PLATFORM_SEARCH_BUILD_STATE_FAILED,
 }
 
 // searchEngineFromProto names the stored engine a request asks for. A value
 // this server does not know keeps its number, which the validation refuses
 // alongside the names of every engine it does know.
-func searchEngineFromProto(engine publirasplatformv1.PlatformSearchEngine) platformsearch.Engine {
+func searchEngineFromProto(engine publiraplatformv1.PlatformSearchEngine) platformsearch.Engine {
 	for stored, value := range searchEngineProto {
 		if value == engine {
 			return stored
@@ -38,15 +38,15 @@ func searchEngineFromProto(engine publirasplatformv1.PlatformSearchEngine) platf
 	return platformsearch.Engine(engine.String())
 }
 
-func platformSearchSettingsToProto(stored platformsearch.Stored) *publirasplatformv1.PlatformSearchSettings {
-	settings := &publirasplatformv1.PlatformSearchSettings{
+func platformSearchSettingsToProto(stored platformsearch.Stored) *publiraplatformv1.PlatformSearchSettings {
+	settings := &publiraplatformv1.PlatformSearchSettings{
 		Engine:      searchEngineProto[stored.Engine],
 		Url:         stored.URL,
 		Index:       stored.Index,
 		Username:    stored.Username,
 		HasPassword: stored.HasPassword,
 		Revision:    stored.Revision,
-		Serving: &publirasplatformv1.PlatformSearchServing{
+		Serving: &publiraplatformv1.PlatformSearchServing{
 			Engine:   searchEngineProto[stored.Serving.Engine],
 			Url:      stored.Serving.URL,
 			Index:    stored.Serving.Index,
@@ -57,7 +57,7 @@ func platformSearchSettingsToProto(stored platformsearch.Stored) *publirasplatfo
 		DefaultAnalysis: stored.Engine.HasIndex() && stored.Analysis == "",
 	}
 	for _, locale := range stored.OwnAnalysisLocales() {
-		settings.LocaleAnalyses = append(settings.LocaleAnalyses, &publirasplatformv1.PlatformSearchLocaleAnalysis{
+		settings.LocaleAnalyses = append(settings.LocaleAnalyses, &publiraplatformv1.PlatformSearchLocaleAnalysis{
 			Locale:   locale,
 			Analysis: stored.EffectiveLocaleAnalysis(locale),
 		})
@@ -66,7 +66,7 @@ func platformSearchSettingsToProto(stored platformsearch.Stored) *publirasplatfo
 		settings.Serving.Since = apitime.Format(stored.Serving.Since)
 	}
 	if stored.Failure != nil {
-		settings.BuildFailure = &publirasplatformv1.PlatformSearchBuildFailure{
+		settings.BuildFailure = &publiraplatformv1.PlatformSearchBuildFailure{
 			Error:    stored.Failure.Error,
 			FailedAt: apitime.Format(stored.Failure.FailedAt),
 		}
@@ -74,7 +74,7 @@ func platformSearchSettingsToProto(stored platformsearch.Stored) *publirasplatfo
 	return settings
 }
 
-func searchSettingsFromRow(row dbmodels.PlatformSearchConfig) *publirasplatformv1.PlatformSearchSettings {
+func searchSettingsFromRow(row dbmodels.PlatformSearchConfig) *publiraplatformv1.PlatformSearchSettings {
 	return platformSearchSettingsToProto(platformsearch.FromConfig(row))
 }
 
@@ -100,8 +100,8 @@ func (s *platformServer) searchSettingsError(ctx context.Context, err error) err
 
 func (s *platformServer) GetPlatformSearchSettings(
 	ctx context.Context,
-	_ *publirasplatformv1.GetPlatformSearchSettingsRequest,
-) (*publirasplatformv1.GetPlatformSearchSettingsResponse, error) {
+	_ *publiraplatformv1.GetPlatformSearchSettingsRequest,
+) (*publiraplatformv1.GetPlatformSearchSettingsResponse, error) {
 	row, found, err := platformsearch.Get(ctx, s.queriesFor(ctx))
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get platform search config", err)
@@ -113,15 +113,15 @@ func (s *platformServer) GetPlatformSearchSettings(
 	if found {
 		stored = platformsearch.FromConfig(row)
 	}
-	return &publirasplatformv1.GetPlatformSearchSettingsResponse{
+	return &publiraplatformv1.GetPlatformSearchSettingsResponse{
 		Settings: platformSearchSettingsToProto(stored),
 	}, nil
 }
 
 func (s *platformServer) UpdatePlatformSearchSettings(
 	ctx context.Context,
-	req *publirasplatformv1.UpdatePlatformSearchSettingsRequest,
-) (*publirasplatformv1.UpdatePlatformSearchSettingsResponse, error) {
+	req *publiraplatformv1.UpdatePlatformSearchSettingsRequest,
+) (*publiraplatformv1.UpdatePlatformSearchSettingsResponse, error) {
 	expectedRevision := req.GetExpectedRevision()
 	params := platformsearch.SaveParams{
 		Settings: platformsearch.Settings{
@@ -156,15 +156,15 @@ func (s *platformServer) UpdatePlatformSearchSettings(
 	if err != nil {
 		return nil, s.searchSettingsError(ctx, err)
 	}
-	return &publirasplatformv1.UpdatePlatformSearchSettingsResponse{
+	return &publiraplatformv1.UpdatePlatformSearchSettingsResponse{
 		Settings: searchSettingsFromRow(saved),
 	}, nil
 }
 
 func (s *platformServer) TestPlatformSearchConnection(
 	ctx context.Context,
-	req *publirasplatformv1.TestPlatformSearchConnectionRequest,
-) (*publirasplatformv1.TestPlatformSearchConnectionResponse, error) {
+	req *publiraplatformv1.TestPlatformSearchConnectionRequest,
+) (*publiraplatformv1.TestPlatformSearchConnectionResponse, error) {
 	actor, err := s.auditActor(ctx)
 	if err != nil {
 		return nil, err
@@ -183,7 +183,7 @@ func (s *platformServer) TestPlatformSearchConnection(
 	if err != nil {
 		return nil, s.searchSettingsError(ctx, err)
 	}
-	return &publirasplatformv1.TestPlatformSearchConnectionResponse{
+	return &publiraplatformv1.TestPlatformSearchConnectionResponse{
 		Succeeded:     result.Succeeded(),
 		Reason:        result.Reason,
 		Product:       result.Product,
