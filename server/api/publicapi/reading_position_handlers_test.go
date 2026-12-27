@@ -368,7 +368,7 @@ func TestListMyRecentSeriesReturnsTheEpisodeToContinueFrom(t *testing.T) {
 	activity := fixture.now.Add(-time.Hour)
 
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecentSeriesDesc)).
-		WithArgs("ja", fixture.tenantID, fixture.userID, sql.NullTime{}, false, uuid.NullUUID{}, int32(3), "web").
+		WithArgs(fixture.tenantID, fixture.userID, "web", "ja", sql.NullTime{}, false, uuid.NullUUID{}, int32(3)).
 		WillReturnRows(recentSeriesColumns().
 			AddRow(resumed, uuid.Must(uuid.NewV7()), fixture.now, "EPISODE003", "Episode 3", "ja", int32(3), int32(0), nil, "published", nil, fixture.now, nil, int32(11), int32(40), fixture.now).
 			AddRow(started, uuid.Must(uuid.NewV7()), activity, "EPISODE004", "Episode 4", "ja", int32(4), int32(500), nil, "published", nil, activity, nil, nil, nil, nil))
@@ -433,7 +433,7 @@ func TestListMyRecentSeriesPagesForwardOnTheActivityCursor(t *testing.T) {
 	activity := fixture.now.Add(-2 * time.Hour)
 
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecentSeriesDesc)).
-		WithArgs("ja", fixture.tenantID, fixture.userID, sql.NullTime{}, false, uuid.NullUUID{}, int32(2), "web").
+		WithArgs(fixture.tenantID, fixture.userID, "web", "ja", sql.NullTime{}, false, uuid.NullUUID{}, int32(2)).
 		WillReturnRows(recentSeriesColumns().
 			AddRow(series, uuid.Must(uuid.NewV7()), fixture.now, "EPISODE001", "Episode 1", "ja", int32(1), int32(0), nil, "published", nil, fixture.now, nil, int32(2), int32(20), fixture.now).
 			AddRow(boundary, uuid.Must(uuid.NewV7()), activity, "EPISODE009", "Episode 9", "ja", int32(9), int32(0), nil, "published", nil, activity, nil, nil, nil, nil))
@@ -468,7 +468,7 @@ func TestListMyRecentSeriesReadsTheBackwardDirectionAscending(t *testing.T) {
 	token := onWeb(pagination.EncodeTimeUUID(pagination.Backward, fixture.now, boundary))
 
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecentSeriesAsc)).
-		WithArgs("ja", fixture.tenantID, fixture.userID, sql.NullTime{Time: fixture.now, Valid: true}, false, uuid.NullUUID{UUID: boundary, Valid: true}, int32(21), "web").
+		WithArgs(fixture.tenantID, fixture.userID, "web", "ja", sql.NullTime{Time: fixture.now, Valid: true}, false, uuid.NullUUID{UUID: boundary, Valid: true}, int32(21)).
 		WillReturnRows(recentSeriesColumns().
 			AddRow(series, uuid.Must(uuid.NewV7()), fixture.now, "EPISODE001", "Episode 1", "ja", int32(1), int32(0), nil, "published", nil, fixture.now, nil, int32(2), int32(20), fixture.now))
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesByIDs)).
@@ -502,7 +502,7 @@ func TestListMyRecentSeriesRecoversOnceFromAnEmptyPage(t *testing.T) {
 	token := onWeb(pagination.EncodeTimeUUID(pagination.Forward, fixture.now, boundary))
 
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecentSeriesDesc)).
-		WithArgs("ja", fixture.tenantID, fixture.userID, sql.NullTime{Time: fixture.now, Valid: true}, false, uuid.NullUUID{UUID: boundary, Valid: true}, int32(21), "web").
+		WithArgs(fixture.tenantID, fixture.userID, "web", "ja", sql.NullTime{Time: fixture.now, Valid: true}, false, uuid.NullUUID{UUID: boundary, Valid: true}, int32(21)).
 		WillReturnRows(recentSeriesColumns())
 
 	response, err := fixture.recent(0, token)
@@ -529,7 +529,7 @@ func TestListMyRecentSeriesRecoversOnceFromAnEmptyBackwardPage(t *testing.T) {
 	token := onWeb(pagination.EncodeTimeUUID(pagination.Backward, fixture.now, boundary))
 
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecentSeriesAsc)).
-		WithArgs("ja", fixture.tenantID, fixture.userID, sql.NullTime{Time: fixture.now, Valid: true}, false, uuid.NullUUID{UUID: boundary, Valid: true}, int32(21), "web").
+		WithArgs(fixture.tenantID, fixture.userID, "web", "ja", sql.NullTime{Time: fixture.now, Valid: true}, false, uuid.NullUUID{UUID: boundary, Valid: true}, int32(21)).
 		WillReturnRows(recentSeriesColumns())
 
 	response, err := fixture.recent(0, token)

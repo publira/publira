@@ -227,7 +227,7 @@ func TestCatalogListPublishedSeriesLatestUpdateOrderCarriesTheEpisodeInstant(t *
 	latestEpisodeAt := now.Add(-time.Hour)
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByLatestEpisodeAtDesc)).
-		WithArgs(nil, false, nil, int32(2), "web", tenantID, false, nil, nil, nil, nil, nil, "ja").
+		WithArgs("web", tenantID, false, nil, nil, nil, nil, nil, "ja", nil, false, nil, int32(2)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "latest_episode_at"}).
 			AddRow(seriesID, latestEpisodeAt).
 			AddRow(uuid.Must(uuid.NewV7()), latestEpisodeAt.Add(-time.Hour)))
@@ -276,7 +276,7 @@ func TestCatalogListPublishedSeriesLatestUpdateOrderReadsBackwardsAscending(t *t
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByLatestEpisodeAtAsc)).
-		WithArgs(boundaryID, false, now, int32(21), "web", tenantID, false, nil, nil, nil, nil, nil, "ja").
+		WithArgs("web", tenantID, false, nil, nil, nil, nil, nil, "ja", boundaryID, false, now, int32(21)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "latest_episode_at"}))
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -313,7 +313,7 @@ func genreFeaturedSeriesRows(rows ...[]driver.Value) *sqlmock.Rows {
 
 func expectGenreFeaturedSeries(mock sqlmock.Sqlmock, tenantID uuid.UUID, surface string, rows *sqlmock.Rows) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListGenreFeaturedSeries)).
-		WithArgs(sqlmock.AnyArg(), "ja", tenantID, false, surface, int32(4), "weekly").
+		WithArgs(tenantID, sqlmock.AnyArg(), surface, "weekly", "ja", false, int32(4)).
 		WillReturnRows(rows)
 }
 
@@ -369,7 +369,7 @@ func TestCatalogListPublishedGenresNamesEachGenreInTheReadersLocale(t *testing.T
 			[]driver.Value{unnamed, "GENRE0000002", "Suiri", "ja", "suiri", int32(2), nil, int32(1)},
 		))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListGenreFeaturedSeries)).
-		WithArgs(sqlmock.AnyArg(), "en", tenantID, false, "web", int32(4), "weekly").
+		WithArgs(tenantID, sqlmock.AnyArg(), "web", "weekly", "en", false, int32(4)).
 		WillReturnRows(genreFeaturedSeriesRows())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -540,7 +540,7 @@ func TestCatalogListPublishedTagsCarriesTheCountInItsToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedTagsByTenantDesc)).
-		WithArgs(nil, nil, false, int32(2), tenantID, "web").
+		WithArgs(tenantID, "web", nil, nil, false, int32(2)).
 		WillReturnRows(publishedTagRows(
 			[]driver.Value{"Swordplay", "swordplay", int32(4)},
 			[]driver.Value{"Rivals", "rivals", int32(2)},
@@ -580,7 +580,7 @@ func TestCatalogListPublishedTagsReadsBackwardsAscending(t *testing.T) {
 
 	expectTenantScope(mock, tenantID, time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedTagsByTenantAsc)).
-		WithArgs("rivals", int32(2), false, int32(21), tenantID, "web").
+		WithArgs(tenantID, "web", "rivals", int32(2), false, int32(21)).
 		WillReturnRows(publishedTagRows(
 			[]driver.Value{"Duels", "duels", int32(3)},
 			[]driver.Value{"Swordplay", "swordplay", int32(4)},
@@ -666,7 +666,7 @@ func TestCatalogListPublishedSeriesLatestUpdateEmptyPageKeepsAWayBack(t *testing
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByLatestEpisodeAtDesc)).
-		WithArgs(boundaryID, false, now, int32(21), "web", tenantID, false, nil, nil, nil, nil, nil, "ja").
+		WithArgs("web", tenantID, false, nil, nil, nil, nil, nil, "ja", boundaryID, false, now, int32(21)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "latest_episode_at"}))
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))

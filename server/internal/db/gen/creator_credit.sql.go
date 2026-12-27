@@ -28,8 +28,8 @@ WITH credits AS (
         ''::text AS episode_title,
         ''::text AS source
     FROM series_creators sc
-    WHERE sc.tenant_id = $8
-        AND sc.creator_id = $9
+    WHERE sc.tenant_id = $1
+        AND sc.creator_id = $2
     UNION ALL
     SELECT e.series_id,
         1::int4,
@@ -46,8 +46,8 @@ WITH credits AS (
     FROM episode_creators ec
         JOIN episodes e ON e.id = ec.episode_id
         LEFT JOIN LATERAL episode_translation_for(e.id, '') et ON true
-    WHERE ec.tenant_id = $8
-        AND ec.creator_id = $9
+    WHERE ec.tenant_id = $1
+        AND ec.creator_id = $2
 )
 SELECT c.series_id,
     s.public_id AS series_public_id,
@@ -66,9 +66,9 @@ FROM credits c
     JOIN series s ON s.id = c.series_id
     LEFT JOIN LATERAL series_translation_for(s.id, '') st ON true
     LEFT JOIN creator_roles cr ON cr.id = c.role_id
-WHERE $1::uuid IS NULL
+WHERE $3::uuid IS NULL
     OR (
-        $2::boolean
+        $4::boolean
         AND (
             c.series_id,
             c.kind_rank,
@@ -76,15 +76,15 @@ WHERE $1::uuid IS NULL
             c.episode_id,
             c.role_key
         ) >= (
-            $1::uuid,
-            $3::int4,
-            $4::int4,
-            $5::uuid,
-            $6::uuid
+            $3::uuid,
+            $5::int4,
+            $6::int4,
+            $7::uuid,
+            $8::uuid
         )
     )
     OR (
-        NOT $2::boolean
+        NOT $4::boolean
         AND (
             c.series_id,
             c.kind_rank,
@@ -92,11 +92,11 @@ WHERE $1::uuid IS NULL
             c.episode_id,
             c.role_key
         ) > (
-            $1::uuid,
-            $3::int4,
-            $4::int4,
-            $5::uuid,
-            $6::uuid
+            $3::uuid,
+            $5::int4,
+            $6::int4,
+            $7::uuid,
+            $8::uuid
         )
     )
 ORDER BY c.series_id ASC,
@@ -104,10 +104,12 @@ ORDER BY c.series_id ASC,
     c.episode_order_index ASC,
     c.episode_id ASC,
     c.role_key ASC
-LIMIT $7
+LIMIT $9
 `
 
 type ListCreatorCreditsAscParams struct {
+	TenantID                uuid.UUID     `json:"tenant_id"`
+	CreatorID               uuid.UUID     `json:"creator_id"`
 	CursorSeriesID          uuid.NullUUID `json:"cursor_series_id"`
 	CursorInclusive         bool          `json:"cursor_inclusive"`
 	CursorKindRank          sql.NullInt32 `json:"cursor_kind_rank"`
@@ -115,8 +117,6 @@ type ListCreatorCreditsAscParams struct {
 	CursorEpisodeID         uuid.NullUUID `json:"cursor_episode_id"`
 	CursorRoleKey           uuid.NullUUID `json:"cursor_role_key"`
 	Limit                   int32         `json:"limit"`
-	TenantID                uuid.UUID     `json:"tenant_id"`
-	CreatorID               uuid.UUID     `json:"creator_id"`
 }
 
 type ListCreatorCreditsAscRow struct {
@@ -160,6 +160,8 @@ type ListCreatorCreditsAscRow struct {
 // handler puts back in ascending order. Cursor rules: proto/README.md.
 func (q *Queries) ListCreatorCreditsAsc(ctx context.Context, arg ListCreatorCreditsAscParams) ([]ListCreatorCreditsAscRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListCreatorCreditsAsc,
+		arg.TenantID,
+		arg.CreatorID,
 		arg.CursorSeriesID,
 		arg.CursorInclusive,
 		arg.CursorKindRank,
@@ -167,8 +169,6 @@ func (q *Queries) ListCreatorCreditsAsc(ctx context.Context, arg ListCreatorCred
 		arg.CursorEpisodeID,
 		arg.CursorRoleKey,
 		arg.Limit,
-		arg.TenantID,
-		arg.CreatorID,
 	)
 	if err != nil {
 		return nil, err
@@ -220,8 +220,8 @@ WITH credits AS (
         ''::text AS episode_title,
         ''::text AS source
     FROM series_creators sc
-    WHERE sc.tenant_id = $8
-        AND sc.creator_id = $9
+    WHERE sc.tenant_id = $1
+        AND sc.creator_id = $2
     UNION ALL
     SELECT e.series_id,
         1::int4,
@@ -238,8 +238,8 @@ WITH credits AS (
     FROM episode_creators ec
         JOIN episodes e ON e.id = ec.episode_id
         LEFT JOIN LATERAL episode_translation_for(e.id, '') et ON true
-    WHERE ec.tenant_id = $8
-        AND ec.creator_id = $9
+    WHERE ec.tenant_id = $1
+        AND ec.creator_id = $2
 )
 SELECT c.series_id,
     s.public_id AS series_public_id,
@@ -258,9 +258,9 @@ FROM credits c
     JOIN series s ON s.id = c.series_id
     LEFT JOIN LATERAL series_translation_for(s.id, '') st ON true
     LEFT JOIN creator_roles cr ON cr.id = c.role_id
-WHERE $1::uuid IS NULL
+WHERE $3::uuid IS NULL
     OR (
-        $2::boolean
+        $4::boolean
         AND (
             c.series_id,
             c.kind_rank,
@@ -268,15 +268,15 @@ WHERE $1::uuid IS NULL
             c.episode_id,
             c.role_key
         ) <= (
-            $1::uuid,
-            $3::int4,
-            $4::int4,
-            $5::uuid,
-            $6::uuid
+            $3::uuid,
+            $5::int4,
+            $6::int4,
+            $7::uuid,
+            $8::uuid
         )
     )
     OR (
-        NOT $2::boolean
+        NOT $4::boolean
         AND (
             c.series_id,
             c.kind_rank,
@@ -284,11 +284,11 @@ WHERE $1::uuid IS NULL
             c.episode_id,
             c.role_key
         ) < (
-            $1::uuid,
-            $3::int4,
-            $4::int4,
-            $5::uuid,
-            $6::uuid
+            $3::uuid,
+            $5::int4,
+            $6::int4,
+            $7::uuid,
+            $8::uuid
         )
     )
 ORDER BY c.series_id DESC,
@@ -296,10 +296,12 @@ ORDER BY c.series_id DESC,
     c.episode_order_index DESC,
     c.episode_id DESC,
     c.role_key DESC
-LIMIT $7
+LIMIT $9
 `
 
 type ListCreatorCreditsDescParams struct {
+	TenantID                uuid.UUID     `json:"tenant_id"`
+	CreatorID               uuid.UUID     `json:"creator_id"`
 	CursorSeriesID          uuid.NullUUID `json:"cursor_series_id"`
 	CursorInclusive         bool          `json:"cursor_inclusive"`
 	CursorKindRank          sql.NullInt32 `json:"cursor_kind_rank"`
@@ -307,8 +309,6 @@ type ListCreatorCreditsDescParams struct {
 	CursorEpisodeID         uuid.NullUUID `json:"cursor_episode_id"`
 	CursorRoleKey           uuid.NullUUID `json:"cursor_role_key"`
 	Limit                   int32         `json:"limit"`
-	TenantID                uuid.UUID     `json:"tenant_id"`
-	CreatorID               uuid.UUID     `json:"creator_id"`
 }
 
 type ListCreatorCreditsDescRow struct {
@@ -329,6 +329,8 @@ type ListCreatorCreditsDescRow struct {
 
 func (q *Queries) ListCreatorCreditsDesc(ctx context.Context, arg ListCreatorCreditsDescParams) ([]ListCreatorCreditsDescRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListCreatorCreditsDesc,
+		arg.TenantID,
+		arg.CreatorID,
 		arg.CursorSeriesID,
 		arg.CursorInclusive,
 		arg.CursorKindRank,
@@ -336,8 +338,6 @@ func (q *Queries) ListCreatorCreditsDesc(ctx context.Context, arg ListCreatorCre
 		arg.CursorEpisodeID,
 		arg.CursorRoleKey,
 		arg.Limit,
-		arg.TenantID,
-		arg.CreatorID,
 	)
 	if err != nil {
 		return nil, err

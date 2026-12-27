@@ -968,13 +968,13 @@ WITH delivery AS (
             reader_id
         )
     VALUES (
+            $1,
             $2,
             $3,
             $4,
             $5,
             $6,
-            $7,
-            $8
+            $7
         ) ON CONFLICT (endpoint_id, event_id) DO NOTHING
     RETURNING id,
         tenant_id
@@ -987,7 +987,7 @@ INSERT INTO outbox_events (
         idempotency_key,
         available_at
     )
-SELECT $1,
+SELECT $8,
     delivery.tenant_id,
     'webhook_delivery',
     jsonb_build_object(
@@ -1003,7 +1003,6 @@ RETURNING (payload->>'delivery_id')::uuid AS delivery_id
 `
 
 type InsertWebhookDeliveryParams struct {
-	OutboxEventID uuid.UUID       `json:"outbox_event_id"`
 	ID            uuid.UUID       `json:"id"`
 	TenantID      uuid.UUID       `json:"tenant_id"`
 	EndpointID    uuid.UUID       `json:"endpoint_id"`
@@ -1011,6 +1010,7 @@ type InsertWebhookDeliveryParams struct {
 	EventID       string          `json:"event_id"`
 	Payload       json.RawMessage `json:"payload"`
 	ReaderID      uuid.NullUUID   `json:"reader_id"`
+	OutboxEventID uuid.UUID       `json:"outbox_event_id"`
 }
 
 // Owes one endpoint one event and queues the webhook_delivery outbox event
@@ -1021,7 +1021,6 @@ type InsertWebhookDeliveryParams struct {
 // their account.
 func (q *Queries) InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDeliveryParams) (uuid.UUID, error) {
 	row := q.db.QueryRowContext(ctx, InsertWebhookDelivery,
-		arg.OutboxEventID,
 		arg.ID,
 		arg.TenantID,
 		arg.EndpointID,
@@ -1029,6 +1028,7 @@ func (q *Queries) InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDe
 		arg.EventID,
 		arg.Payload,
 		arg.ReaderID,
+		arg.OutboxEventID,
 	)
 	var delivery_id uuid.UUID
 	err := row.Scan(&delivery_id)

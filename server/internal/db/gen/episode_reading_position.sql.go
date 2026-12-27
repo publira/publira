@@ -179,14 +179,14 @@ WITH touched AS (
     SELECT rp.episode_id,
         rp.updated_at AS activity_at
     FROM episode_reading_positions rp
-    WHERE rp.tenant_id = $2
-        AND rp.user_id = $3
+    WHERE rp.tenant_id = $1
+        AND rp.user_id = $2
     UNION ALL
     SELECT er.episode_id,
         er.read_at AS activity_at
     FROM episode_reads er
-    WHERE er.tenant_id = $2
-        AND er.user_id = $3
+    WHERE er.tenant_id = $1
+        AND er.user_id = $2
 ),
 touched_episodes AS (
     SELECT e.series_id,
@@ -195,12 +195,12 @@ touched_episodes AS (
         MAX(t.activity_at)::timestamptz AS activity_at
     FROM touched t
         JOIN episodes e ON e.id = t.episode_id
-    WHERE e.tenant_id = $2
+    WHERE e.tenant_id = $1
         AND EXISTS (
             SELECT 1
             FROM published_episode_surfaces pes
             WHERE pes.episode_id = e.id
-                AND pes.surface = $8::text
+                AND pes.surface = $3::text
         )
     GROUP BY e.series_id,
         e.id,
@@ -224,27 +224,27 @@ continue_from AS (
             WHEN NOT EXISTS (
                 SELECT 1
                 FROM episode_reads cr
-                WHERE cr.tenant_id = $2
-                    AND cr.user_id = $3
+                WHERE cr.tenant_id = $1
+                    AND cr.user_id = $2
                     AND cr.episode_id = ce.episode_id
             ) THEN ce.episode_id
             ELSE (
                 SELECT n.id
                 FROM episodes n
-                WHERE n.tenant_id = $2
+                WHERE n.tenant_id = $1
                     AND n.series_id = ce.series_id
                     AND (n.order_index, n.id) > (ce.order_index, ce.episode_id)
                     AND EXISTS (
                         SELECT 1
                         FROM published_episode_surfaces pes
                         WHERE pes.episode_id = n.id
-                            AND pes.surface = $8::text
+                            AND pes.surface = $3::text
                     )
                     AND NOT EXISTS (
                         SELECT 1
                         FROM episode_reads nr
-                        WHERE nr.tenant_id = $2
-                            AND nr.user_id = $3
+                        WHERE nr.tenant_id = $1
+                            AND nr.user_id = $2
                             AND nr.episode_id = n.id
                     )
                 ORDER BY n.order_index ASC,
@@ -272,44 +272,44 @@ SELECT cf.series_id,
     rp.updated_at AS position_updated_at
 FROM continue_from cf
     JOIN episodes e ON e.id = cf.episode_id
-    CROSS JOIN LATERAL episode_translation_for(e.id, $1::text) et
+    CROSS JOIN LATERAL episode_translation_for(e.id, $4::text) et
     JOIN episode_listings el ON el.episode_id = e.id
     LEFT JOIN published_free_episodes fe ON fe.episode_id = e.id
-    LEFT JOIN episode_reading_positions rp ON rp.tenant_id = $2
-        AND rp.user_id = $3
+    LEFT JOIN episode_reading_positions rp ON rp.tenant_id = $1
+        AND rp.user_id = $2
         AND rp.episode_id = e.id
-        AND reader_may_open_episode($2, $3::uuid, e.id)
+        AND reader_may_open_episode($1, $2::uuid, e.id)
 WHERE (
-        $4::timestamptz IS NULL
+        $5::timestamptz IS NULL
         OR (
-            $5::boolean
+            $6::boolean
             AND (cf.last_activity_at, cf.series_id) >= (
-                $4::timestamptz,
-                $6::uuid
+                $5::timestamptz,
+                $7::uuid
             )
         )
         OR (
-            NOT $5::boolean
+            NOT $6::boolean
             AND (cf.last_activity_at, cf.series_id) > (
-                $4::timestamptz,
-                $6::uuid
+                $5::timestamptz,
+                $7::uuid
             )
         )
     )
 ORDER BY cf.last_activity_at ASC,
     cf.series_id ASC
-LIMIT $7
+LIMIT $8
 `
 
 type ListMyRecentSeriesAscParams struct {
-	Locale               string        `json:"locale"`
 	TenantID             uuid.UUID     `json:"tenant_id"`
 	UserID               uuid.UUID     `json:"user_id"`
+	Surface              string        `json:"surface"`
+	Locale               string        `json:"locale"`
 	CursorLastActivityAt sql.NullTime  `json:"cursor_last_activity_at"`
 	CursorInclusive      bool          `json:"cursor_inclusive"`
 	CursorSeriesID       uuid.NullUUID `json:"cursor_series_id"`
 	Limit                int32         `json:"limit"`
-	Surface              string        `json:"surface"`
 }
 
 type ListMyRecentSeriesAscRow struct {
@@ -334,14 +334,14 @@ type ListMyRecentSeriesAscRow struct {
 // The backward direction of ListMyRecentSeriesDesc.
 func (q *Queries) ListMyRecentSeriesAsc(ctx context.Context, arg ListMyRecentSeriesAscParams) ([]ListMyRecentSeriesAscRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListMyRecentSeriesAsc,
-		arg.Locale,
 		arg.TenantID,
 		arg.UserID,
+		arg.Surface,
+		arg.Locale,
 		arg.CursorLastActivityAt,
 		arg.CursorInclusive,
 		arg.CursorSeriesID,
 		arg.Limit,
-		arg.Surface,
 	)
 	if err != nil {
 		return nil, err
@@ -386,14 +386,14 @@ WITH touched AS (
     SELECT rp.episode_id,
         rp.updated_at AS activity_at
     FROM episode_reading_positions rp
-    WHERE rp.tenant_id = $2
-        AND rp.user_id = $3
+    WHERE rp.tenant_id = $1
+        AND rp.user_id = $2
     UNION ALL
     SELECT er.episode_id,
         er.read_at AS activity_at
     FROM episode_reads er
-    WHERE er.tenant_id = $2
-        AND er.user_id = $3
+    WHERE er.tenant_id = $1
+        AND er.user_id = $2
 ),
 touched_episodes AS (
     SELECT e.series_id,
@@ -402,12 +402,12 @@ touched_episodes AS (
         MAX(t.activity_at)::timestamptz AS activity_at
     FROM touched t
         JOIN episodes e ON e.id = t.episode_id
-    WHERE e.tenant_id = $2
+    WHERE e.tenant_id = $1
         AND EXISTS (
             SELECT 1
             FROM published_episode_surfaces pes
             WHERE pes.episode_id = e.id
-                AND pes.surface = $8::text
+                AND pes.surface = $3::text
         )
     GROUP BY e.series_id,
         e.id,
@@ -431,27 +431,27 @@ continue_from AS (
             WHEN NOT EXISTS (
                 SELECT 1
                 FROM episode_reads cr
-                WHERE cr.tenant_id = $2
-                    AND cr.user_id = $3
+                WHERE cr.tenant_id = $1
+                    AND cr.user_id = $2
                     AND cr.episode_id = ce.episode_id
             ) THEN ce.episode_id
             ELSE (
                 SELECT n.id
                 FROM episodes n
-                WHERE n.tenant_id = $2
+                WHERE n.tenant_id = $1
                     AND n.series_id = ce.series_id
                     AND (n.order_index, n.id) > (ce.order_index, ce.episode_id)
                     AND EXISTS (
                         SELECT 1
                         FROM published_episode_surfaces pes
                         WHERE pes.episode_id = n.id
-                            AND pes.surface = $8::text
+                            AND pes.surface = $3::text
                     )
                     AND NOT EXISTS (
                         SELECT 1
                         FROM episode_reads nr
-                        WHERE nr.tenant_id = $2
-                            AND nr.user_id = $3
+                        WHERE nr.tenant_id = $1
+                            AND nr.user_id = $2
                             AND nr.episode_id = n.id
                     )
                 ORDER BY n.order_index ASC,
@@ -479,44 +479,44 @@ SELECT cf.series_id,
     rp.updated_at AS position_updated_at
 FROM continue_from cf
     JOIN episodes e ON e.id = cf.episode_id
-    CROSS JOIN LATERAL episode_translation_for(e.id, $1::text) et
+    CROSS JOIN LATERAL episode_translation_for(e.id, $4::text) et
     JOIN episode_listings el ON el.episode_id = e.id
     LEFT JOIN published_free_episodes fe ON fe.episode_id = e.id
-    LEFT JOIN episode_reading_positions rp ON rp.tenant_id = $2
-        AND rp.user_id = $3
+    LEFT JOIN episode_reading_positions rp ON rp.tenant_id = $1
+        AND rp.user_id = $2
         AND rp.episode_id = e.id
-        AND reader_may_open_episode($2, $3::uuid, e.id)
+        AND reader_may_open_episode($1, $2::uuid, e.id)
 WHERE (
-        $4::timestamptz IS NULL
+        $5::timestamptz IS NULL
         OR (
-            $5::boolean
+            $6::boolean
             AND (cf.last_activity_at, cf.series_id) <= (
-                $4::timestamptz,
-                $6::uuid
+                $5::timestamptz,
+                $7::uuid
             )
         )
         OR (
-            NOT $5::boolean
+            NOT $6::boolean
             AND (cf.last_activity_at, cf.series_id) < (
-                $4::timestamptz,
-                $6::uuid
+                $5::timestamptz,
+                $7::uuid
             )
         )
     )
 ORDER BY cf.last_activity_at DESC,
     cf.series_id DESC
-LIMIT $7
+LIMIT $8
 `
 
 type ListMyRecentSeriesDescParams struct {
-	Locale               string        `json:"locale"`
 	TenantID             uuid.UUID     `json:"tenant_id"`
 	UserID               uuid.UUID     `json:"user_id"`
+	Surface              string        `json:"surface"`
+	Locale               string        `json:"locale"`
 	CursorLastActivityAt sql.NullTime  `json:"cursor_last_activity_at"`
 	CursorInclusive      bool          `json:"cursor_inclusive"`
 	CursorSeriesID       uuid.NullUUID `json:"cursor_series_id"`
 	Limit                int32         `json:"limit"`
-	Surface              string        `json:"surface"`
 }
 
 type ListMyRecentSeriesDescRow struct {
@@ -571,14 +571,14 @@ type ListMyRecentSeriesDescRow struct {
 // cursor rules: proto/README.md.
 func (q *Queries) ListMyRecentSeriesDesc(ctx context.Context, arg ListMyRecentSeriesDescParams) ([]ListMyRecentSeriesDescRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListMyRecentSeriesDesc,
-		arg.Locale,
 		arg.TenantID,
 		arg.UserID,
+		arg.Surface,
+		arg.Locale,
 		arg.CursorLastActivityAt,
 		arg.CursorInclusive,
 		arg.CursorSeriesID,
 		arg.Limit,
-		arg.Surface,
 	)
 	if err != nil {
 		return nil, err

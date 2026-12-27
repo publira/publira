@@ -150,7 +150,7 @@ func TestCatalogListRankedSeriesReportsSnapshotPositionsAndMovement(t *testing.T
 		rankingItemsJSON(slipped, climbed),
 	)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRankedSeriesIDs)).
-		WithArgs(tenantID, "all", "web", nil, nil, false, nil, int32(4), sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), tenantID, "all", "web", nil, nil, false, nil, int32(4)).
 		WillReturnRows(rankedSeriesIDRows(
 			rankedID{id: climbed, rank: 1},
 			rankedID{id: slipped, rank: 2},
@@ -212,7 +212,7 @@ func TestCatalogListRankedSeriesKeepsSnapshotPositionsOverAGap(t *testing.T) {
 	// written. The positions around it are the snapshot's own and do not close
 	// up over the gap.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRankedSeriesIDs)).
-		WithArgs(tenantID, "all", "web", nil, nil, false, nil, int32(4), sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), tenantID, "all", "web", nil, nil, false, nil, int32(4)).
 		WillReturnRows(rankedSeriesIDRows(
 			rankedID{id: first, rank: 1},
 			rankedID{id: third, rank: 3},
@@ -247,7 +247,7 @@ func TestCatalogListRankedSeriesReadsTheWeeklySnapshotForTheWeeklyPeriod(t *test
 	expectTenantScope(mock, tenantID, now)
 	expectRankingSnapshotPairLookup(mock, tenantID, snapshotID, nil, "weekly", now, rankingItemsJSON(seriesID), nil)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRankedSeriesIDs)).
-		WithArgs(tenantID, "all", "web", nil, nil, false, nil, int32(3), sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), tenantID, "all", "web", nil, nil, false, nil, int32(3)).
 		WillReturnRows(rankedSeriesIDRows(rankedID{id: seriesID, rank: 1}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesByIDs)).
 		WithArgs("web", "ja", tenantID, sqlmock.AnyArg()).
@@ -315,7 +315,7 @@ func TestCatalogListRankedSeriesServesTheRankingWhenTheEarlierSnapshotIsMalforme
 	expectRankingSnapshotPairLookup(mock, tenantID, snapshotID, nil, "daily", now,
 		rankingItemsJSON(seriesID), []byte(`{"broken":true}`))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRankedSeriesIDs)).
-		WithArgs(tenantID, "all", "web", nil, nil, false, nil, int32(3), sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), tenantID, "all", "web", nil, nil, false, nil, int32(3)).
 		WillReturnRows(rankedSeriesIDRows(rankedID{id: seriesID, rank: 1}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesByIDs)).
 		WithArgs("web", "ja", tenantID, sqlmock.AnyArg()).
@@ -351,7 +351,7 @@ func TestCatalogListRankedSeriesRecoversFromAnEmptyPage(t *testing.T) {
 	expectPinnedRankingSnapshotLookup(mock, tenantID, snapshotID, nil, "daily", now, rankingItemsJSON(boundary), nil)
 	// Everything past the boundary was unpublished after the token was issued.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRankedSeriesIDs)).
-		WithArgs(tenantID, "all", "web", nil, boundary, false, int32(1), int32(3), sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), tenantID, "all", "web", nil, boundary, false, int32(1), int32(3)).
 		WillReturnRows(rankedSeriesIDRows())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -505,7 +505,7 @@ func TestCatalogListRankedSeriesKeepsALaterPageInThePinnedSnapshot(t *testing.T)
 	expectPinnedRankingSnapshotLookup(mock, tenantID, pinned, nil, "daily", now,
 		rankingItemsJSON(boundary, tail), rankingItemsJSON(tail, boundary))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRankedSeriesIDs)).
-		WithArgs(tenantID, "all", "web", nil, boundary, false, int32(1), int32(3), rankingItemsJSON(boundary, tail)).
+		WithArgs(rankingItemsJSON(boundary, tail), tenantID, "all", "web", nil, boundary, false, int32(1), int32(3)).
 		WillReturnRows(rankedSeriesIDRows(rankedID{id: tail, rank: 2}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesByIDs)).
 		WithArgs("web", "ja", tenantID, sqlmock.AnyArg()).
@@ -572,7 +572,7 @@ func TestCatalogListRankedSeriesReadsTheLeaderboardOfTheNamedGenre(t *testing.T)
 		rankingItemsJSON(slipped, climbed),
 	)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRankedSeriesIDs)).
-		WithArgs(tenantID, "all", "web", genreID, nil, false, nil, int32(2), sqlmock.AnyArg()).
+		WithArgs(sqlmock.AnyArg(), tenantID, "all", "web", genreID, nil, false, nil, int32(2)).
 		WillReturnRows(rankedSeriesIDRows(
 			rankedID{id: climbed, rank: 1},
 			rankedID{id: slipped, rank: 2},
@@ -625,7 +625,7 @@ func TestCatalogListRankedSeriesKeepsALaterGenrePageInThePinnedSnapshot(t *testi
 	expectPinnedRankingSnapshotLookup(mock, tenantID, pinned, genreID, "daily", now,
 		rankingItemsJSON(boundary, tail), rankingItemsJSON(tail, boundary))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRankedSeriesIDs)).
-		WithArgs(tenantID, "all", "web", genreID, boundary, false, int32(1), int32(3), rankingItemsJSON(boundary, tail)).
+		WithArgs(rankingItemsJSON(boundary, tail), tenantID, "all", "web", genreID, boundary, false, int32(1), int32(3)).
 		WillReturnRows(rankedSeriesIDRows(rankedID{id: tail, rank: 2}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesByIDs)).
 		WithArgs("web", "ja", tenantID, sqlmock.AnyArg()).

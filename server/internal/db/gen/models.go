@@ -1297,11 +1297,11 @@ type RoyaltyLatePurchase struct {
 }
 
 type RoyaltyLateSubscriptionPayment struct {
-	TenantID              uuid.UUID   `json:"tenant_id"`
-	SubscriptionPaymentID uuid.UUID   `json:"subscription_payment_id"`
-	Currency              string      `json:"currency"`
-	CountedAt             interface{} `json:"counted_at"`
-	Period                time.Time   `json:"period"`
+	TenantID              uuid.UUID `json:"tenant_id"`
+	SubscriptionPaymentID uuid.UUID `json:"subscription_payment_id"`
+	Currency              string    `json:"currency"`
+	CountedAt             any       `json:"counted_at"`
+	Period                time.Time `json:"period"`
 }
 
 type RoyaltyStatement struct {
@@ -2579,9 +2579,9 @@ type VolumePurchaseEpisode struct {
 }
 
 type VolumePurchaseSurface struct {
-	VolumeID uuid.UUID   `json:"volume_id"`
-	TenantID uuid.UUID   `json:"tenant_id"`
-	Surface  interface{} `json:"surface"`
+	VolumeID uuid.UUID `json:"volume_id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	Surface  any       `json:"surface"`
 }
 
 type WaitFreeTicketState struct {

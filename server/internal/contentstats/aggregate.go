@@ -319,7 +319,7 @@ func rebuildTable(
 	if replica == nil {
 		return rebuild()
 	}
-	rows, err := replica.QueryContext(ctx, readRebuilt, tenant.ID, tenant.TimeZone, statDate)
+	rows, err := replica.QueryContext(ctx, readRebuilt, tenant.ID, statDate, tenant.TimeZone)
 	if err != nil {
 		return 0, fmt.Errorf("read on the replica: %w", err)
 	}

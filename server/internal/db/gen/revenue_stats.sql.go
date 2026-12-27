@@ -26,8 +26,8 @@ SELECT
         WHERE sp.tenant_id = $1
             AND NOT sp.is_test
             AND sp.currency = $2::text
-            AND sp.paid_at >= ($4::date::timestamp AT TIME ZONE $3::text)
-            AND sp.paid_at < (($5::date + 1)::timestamp AT TIME ZONE $3::text)
+            AND sp.paid_at >= ($3::date::timestamp AT TIME ZONE $4::text)
+            AND sp.paid_at < (($5::date + 1)::timestamp AT TIME ZONE $4::text)
     )::bigint AS subscription_amount,
     (
         SELECT COALESCE(sum(purchase_returned_amount(sp.amount, sp.refunded_amount, sp.dispute_lost_at)), 0)
@@ -35,8 +35,8 @@ SELECT
         WHERE sp.tenant_id = $1
             AND NOT sp.is_test
             AND sp.currency = $2::text
-            AND sp.paid_at >= ($4::date::timestamp AT TIME ZONE $3::text)
-            AND sp.paid_at < (($5::date + 1)::timestamp AT TIME ZONE $3::text)
+            AND sp.paid_at >= ($3::date::timestamp AT TIME ZONE $4::text)
+            AND sp.paid_at < (($5::date + 1)::timestamp AT TIME ZONE $4::text)
     )::bigint AS subscription_refunded_amount,
     (
         SELECT COALESCE(sum(tax_included(sp.amount - purchase_returned_amount(sp.amount, sp.refunded_amount, sp.dispute_lost_at), sp.tax_rate_bps)), 0)
@@ -44,8 +44,8 @@ SELECT
         WHERE sp.tenant_id = $1
             AND NOT sp.is_test
             AND sp.currency = $2::text
-            AND sp.paid_at >= ($4::date::timestamp AT TIME ZONE $3::text)
-            AND sp.paid_at < (($5::date + 1)::timestamp AT TIME ZONE $3::text)
+            AND sp.paid_at >= ($3::date::timestamp AT TIME ZONE $4::text)
+            AND sp.paid_at < (($5::date + 1)::timestamp AT TIME ZONE $4::text)
     )::bigint AS subscription_tax_amount,
     (
         SELECT COALESCE(sum(tp.price_at_purchase), 0)
@@ -54,23 +54,23 @@ SELECT
             AND tp.kind = 'tip'
             AND NOT tp.is_test
             AND tp.currency = $2::text
-            AND tp.purchased_at >= ($4::date::timestamp AT TIME ZONE $3::text)
-            AND tp.purchased_at < (($5::date + 1)::timestamp AT TIME ZONE $3::text)
+            AND tp.purchased_at >= ($3::date::timestamp AT TIME ZONE $4::text)
+            AND tp.purchased_at < (($5::date + 1)::timestamp AT TIME ZONE $4::text)
     )::bigint AS tip_amount
 FROM purchases p
 WHERE p.tenant_id = $1
     AND NOT p.is_test
     AND p.coin_pack_id IS NULL
     AND p.currency = $2::text
-    AND p.purchased_at >= ($4::date::timestamp AT TIME ZONE $3::text)
-    AND p.purchased_at < (($5::date + 1)::timestamp AT TIME ZONE $3::text)
+    AND p.purchased_at >= ($3::date::timestamp AT TIME ZONE $4::text)
+    AND p.purchased_at < (($5::date + 1)::timestamp AT TIME ZONE $4::text)
 `
 
 type GetRevenueTotalsParams struct {
 	TenantID  uuid.UUID `json:"tenant_id"`
 	Currency  string    `json:"currency"`
-	TimeZone  string    `json:"time_zone"`
 	StartDate time.Time `json:"start_date"`
+	TimeZone  string    `json:"time_zone"`
 	EndDate   time.Time `json:"end_date"`
 }
 
@@ -129,8 +129,8 @@ func (q *Queries) GetRevenueTotals(ctx context.Context, arg GetRevenueTotalsPara
 	row := q.db.QueryRowContext(ctx, GetRevenueTotals,
 		arg.TenantID,
 		arg.Currency,
-		arg.TimeZone,
 		arg.StartDate,
+		arg.TimeZone,
 		arg.EndDate,
 	)
 	var i GetRevenueTotalsRow
@@ -170,14 +170,14 @@ WITH revenue AS (
     FROM purchases p
     JOIN purchase_episode_parts pp ON pp.tenant_id = p.tenant_id
         AND pp.purchase_id = p.id
-        AND pp.purchased_at >= ($7::date::timestamp AT TIME ZONE $6::text)
-        AND pp.purchased_at < (($8::date + 1)::timestamp AT TIME ZONE $6::text)
-    WHERE p.tenant_id = $1
+        AND pp.purchased_at >= ($1::date::timestamp AT TIME ZONE $2::text)
+        AND pp.purchased_at < (($3::date + 1)::timestamp AT TIME ZONE $2::text)
+    WHERE p.tenant_id = $4
         AND NOT p.is_test
         AND p.coin_pack_id IS NULL
-        AND p.currency = $9::text
-        AND p.purchased_at >= ($7::date::timestamp AT TIME ZONE $6::text)
-        AND p.purchased_at < (($8::date + 1)::timestamp AT TIME ZONE $6::text)
+        AND p.currency = $5::text
+        AND p.purchased_at >= ($1::date::timestamp AT TIME ZONE $2::text)
+        AND p.purchased_at < (($3::date + 1)::timestamp AT TIME ZONE $2::text)
     GROUP BY pp.episode_id
 )
 SELECT
@@ -194,41 +194,41 @@ SELECT
     r.tax_amount,
     r.tip_amount
 FROM revenue r
-JOIN episodes e ON e.tenant_id = $1 AND e.id = r.episode_id
+JOIN episodes e ON e.tenant_id = $4 AND e.id = r.episode_id
 CROSS JOIN LATERAL episode_translation_for(e.id, '') et
 JOIN series s ON s.tenant_id = e.tenant_id AND s.id = e.series_id
 CROSS JOIN LATERAL series_translation_for(s.id, '') str
 WHERE (
-        $2::uuid IS NULL
+        $6::uuid IS NULL
         OR (
-            $3::boolean
+            $7::boolean
             AND (r.gross_amount - r.refunded_amount, r.episode_id) >= (
-                $4::bigint,
-                $2::uuid
+                $8::bigint,
+                $6::uuid
             )
         )
         OR (
-            NOT $3::boolean
+            NOT $7::boolean
             AND (r.gross_amount - r.refunded_amount, r.episode_id) > (
-                $4::bigint,
-                $2::uuid
+                $8::bigint,
+                $6::uuid
             )
         )
     )
 ORDER BY r.gross_amount - r.refunded_amount ASC, r.episode_id ASC
-LIMIT $5
+LIMIT $9
 `
 
 type ListEpisodeRevenueAscParams struct {
+	StartDate       time.Time     `json:"start_date"`
+	TimeZone        string        `json:"time_zone"`
+	EndDate         time.Time     `json:"end_date"`
 	TenantID        uuid.UUID     `json:"tenant_id"`
+	Currency        string        `json:"currency"`
 	CursorEpisodeID uuid.NullUUID `json:"cursor_episode_id"`
 	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorNetAmount sql.NullInt64 `json:"cursor_net_amount"`
 	Limit           int32         `json:"limit"`
-	TimeZone        string        `json:"time_zone"`
-	StartDate       time.Time     `json:"start_date"`
-	EndDate         time.Time     `json:"end_date"`
-	Currency        string        `json:"currency"`
 }
 
 type ListEpisodeRevenueAscRow struct {
@@ -250,15 +250,15 @@ type ListEpisodeRevenueAscRow struct {
 // order it describes is the same one.
 func (q *Queries) ListEpisodeRevenueAsc(ctx context.Context, arg ListEpisodeRevenueAscParams) ([]ListEpisodeRevenueAscRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListEpisodeRevenueAsc,
+		arg.StartDate,
+		arg.TimeZone,
+		arg.EndDate,
 		arg.TenantID,
+		arg.Currency,
 		arg.CursorEpisodeID,
 		arg.CursorInclusive,
 		arg.CursorNetAmount,
 		arg.Limit,
-		arg.TimeZone,
-		arg.StartDate,
-		arg.EndDate,
-		arg.Currency,
 	)
 	if err != nil {
 		return nil, err
@@ -317,14 +317,14 @@ WITH revenue AS (
     FROM purchases p
     JOIN purchase_episode_parts pp ON pp.tenant_id = p.tenant_id
         AND pp.purchase_id = p.id
-        AND pp.purchased_at >= ($7::date::timestamp AT TIME ZONE $6::text)
-        AND pp.purchased_at < (($8::date + 1)::timestamp AT TIME ZONE $6::text)
-    WHERE p.tenant_id = $1
+        AND pp.purchased_at >= ($1::date::timestamp AT TIME ZONE $2::text)
+        AND pp.purchased_at < (($3::date + 1)::timestamp AT TIME ZONE $2::text)
+    WHERE p.tenant_id = $4
         AND NOT p.is_test
         AND p.coin_pack_id IS NULL
-        AND p.currency = $9::text
-        AND p.purchased_at >= ($7::date::timestamp AT TIME ZONE $6::text)
-        AND p.purchased_at < (($8::date + 1)::timestamp AT TIME ZONE $6::text)
+        AND p.currency = $5::text
+        AND p.purchased_at >= ($1::date::timestamp AT TIME ZONE $2::text)
+        AND p.purchased_at < (($3::date + 1)::timestamp AT TIME ZONE $2::text)
     GROUP BY pp.episode_id
 )
 SELECT
@@ -341,41 +341,41 @@ SELECT
     r.tax_amount,
     r.tip_amount
 FROM revenue r
-JOIN episodes e ON e.tenant_id = $1 AND e.id = r.episode_id
+JOIN episodes e ON e.tenant_id = $4 AND e.id = r.episode_id
 CROSS JOIN LATERAL episode_translation_for(e.id, '') et
 JOIN series s ON s.tenant_id = e.tenant_id AND s.id = e.series_id
 CROSS JOIN LATERAL series_translation_for(s.id, '') str
 WHERE (
-        $2::uuid IS NULL
+        $6::uuid IS NULL
         OR (
-            $3::boolean
+            $7::boolean
             AND (r.gross_amount - r.refunded_amount, r.episode_id) <= (
-                $4::bigint,
-                $2::uuid
+                $8::bigint,
+                $6::uuid
             )
         )
         OR (
-            NOT $3::boolean
+            NOT $7::boolean
             AND (r.gross_amount - r.refunded_amount, r.episode_id) < (
-                $4::bigint,
-                $2::uuid
+                $8::bigint,
+                $6::uuid
             )
         )
     )
 ORDER BY r.gross_amount - r.refunded_amount DESC, r.episode_id DESC
-LIMIT $5
+LIMIT $9
 `
 
 type ListEpisodeRevenueDescParams struct {
+	StartDate       time.Time     `json:"start_date"`
+	TimeZone        string        `json:"time_zone"`
+	EndDate         time.Time     `json:"end_date"`
 	TenantID        uuid.UUID     `json:"tenant_id"`
+	Currency        string        `json:"currency"`
 	CursorEpisodeID uuid.NullUUID `json:"cursor_episode_id"`
 	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorNetAmount sql.NullInt64 `json:"cursor_net_amount"`
 	Limit           int32         `json:"limit"`
-	TimeZone        string        `json:"time_zone"`
-	StartDate       time.Time     `json:"start_date"`
-	EndDate         time.Time     `json:"end_date"`
-	Currency        string        `json:"currency"`
 }
 
 type ListEpisodeRevenueDescRow struct {
@@ -399,15 +399,15 @@ type ListEpisodeRevenueDescRow struct {
 // statement divides a refund.
 func (q *Queries) ListEpisodeRevenueDesc(ctx context.Context, arg ListEpisodeRevenueDescParams) ([]ListEpisodeRevenueDescRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListEpisodeRevenueDesc,
+		arg.StartDate,
+		arg.TimeZone,
+		arg.EndDate,
 		arg.TenantID,
+		arg.Currency,
 		arg.CursorEpisodeID,
 		arg.CursorInclusive,
 		arg.CursorNetAmount,
 		arg.Limit,
-		arg.TimeZone,
-		arg.StartDate,
-		arg.EndDate,
-		arg.Currency,
 	)
 	if err != nil {
 		return nil, err
@@ -446,45 +446,45 @@ func (q *Queries) ListEpisodeRevenueDesc(ctx context.Context, arg ListEpisodeRev
 const ListRevenueByDay = `-- name: ListRevenueByDay :many
 WITH sales AS (
     SELECT
-        (p.purchased_at AT TIME ZONE $3::text)::date AS sale_date,
+        (p.purchased_at AT TIME ZONE $1::text)::date AS sale_date,
         count(*)::bigint AS purchase_count,
         sum(p.price_at_purchase)::bigint AS gross_amount,
         sum(purchase_returned_amount(p.price_at_purchase, p.refunded_amount, p.dispute_lost_at))::bigint AS refunded_amount,
         COALESCE(sum(tax_included(p.price_at_purchase - purchase_returned_amount(p.price_at_purchase, p.refunded_amount, p.dispute_lost_at), p.tax_rate_bps)), 0)::bigint AS tax_amount
     FROM purchases p
-    WHERE p.tenant_id = $4
+    WHERE p.tenant_id = $2
         AND NOT p.is_test
         AND p.coin_pack_id IS NULL
-        AND p.currency = $5::text
-        AND p.purchased_at >= ($1::date::timestamp AT TIME ZONE $3::text)
-        AND p.purchased_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
+        AND p.currency = $3::text
+        AND p.purchased_at >= ($4::date::timestamp AT TIME ZONE $1::text)
+        AND p.purchased_at < (($5::date + 1)::timestamp AT TIME ZONE $1::text)
     GROUP BY 1
 ),
 subscriptions AS (
     SELECT
-        (sp.paid_at AT TIME ZONE $3::text)::date AS paid_date,
+        (sp.paid_at AT TIME ZONE $1::text)::date AS paid_date,
         sum(sp.amount)::bigint AS subscription_amount,
         sum(purchase_returned_amount(sp.amount, sp.refunded_amount, sp.dispute_lost_at))::bigint AS subscription_refunded_amount,
         COALESCE(sum(tax_included(sp.amount - purchase_returned_amount(sp.amount, sp.refunded_amount, sp.dispute_lost_at), sp.tax_rate_bps)), 0)::bigint AS subscription_tax_amount
     FROM subscription_payments sp
-    WHERE sp.tenant_id = $4
+    WHERE sp.tenant_id = $2
         AND NOT sp.is_test
-        AND sp.currency = $5::text
-        AND sp.paid_at >= ($1::date::timestamp AT TIME ZONE $3::text)
-        AND sp.paid_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
+        AND sp.currency = $3::text
+        AND sp.paid_at >= ($4::date::timestamp AT TIME ZONE $1::text)
+        AND sp.paid_at < (($5::date + 1)::timestamp AT TIME ZONE $1::text)
     GROUP BY 1
 ),
 tips AS (
     SELECT
-        (tp.purchased_at AT TIME ZONE $3::text)::date AS tip_date,
+        (tp.purchased_at AT TIME ZONE $1::text)::date AS tip_date,
         sum(tp.price_at_purchase)::bigint AS tip_amount
     FROM purchases tp
-    WHERE tp.tenant_id = $4
+    WHERE tp.tenant_id = $2
         AND tp.kind = 'tip'
         AND NOT tp.is_test
-        AND tp.currency = $5::text
-        AND tp.purchased_at >= ($1::date::timestamp AT TIME ZONE $3::text)
-        AND tp.purchased_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
+        AND tp.currency = $3::text
+        AND tp.purchased_at >= ($4::date::timestamp AT TIME ZONE $1::text)
+        AND tp.purchased_at < (($5::date + 1)::timestamp AT TIME ZONE $1::text)
     GROUP BY 1
 )
 SELECT
@@ -498,8 +498,8 @@ SELECT
     COALESCE(sub.subscription_tax_amount, 0)::bigint AS subscription_tax_amount,
     COALESCE(t.tip_amount, 0)::bigint AS tip_amount
 FROM generate_series(
-    $1::date::timestamp,
-    $2::date::timestamp,
+    $4::date::timestamp,
+    $5::date::timestamp,
     interval '1 day'
 ) AS d(day)
 LEFT JOIN sales s ON s.sale_date = d.day::date
@@ -509,11 +509,11 @@ ORDER BY d.day
 `
 
 type ListRevenueByDayParams struct {
-	StartDate time.Time `json:"start_date"`
-	EndDate   time.Time `json:"end_date"`
 	TimeZone  string    `json:"time_zone"`
 	TenantID  uuid.UUID `json:"tenant_id"`
 	Currency  string    `json:"currency"`
+	StartDate time.Time `json:"start_date"`
+	EndDate   time.Time `json:"end_date"`
 }
 
 type ListRevenueByDayRow struct {
@@ -533,11 +533,11 @@ type ListRevenueByDayRow struct {
 // a zone, so the session's own zone cannot move one onto the day before.
 func (q *Queries) ListRevenueByDay(ctx context.Context, arg ListRevenueByDayParams) ([]ListRevenueByDayRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListRevenueByDay,
-		arg.StartDate,
-		arg.EndDate,
 		arg.TimeZone,
 		arg.TenantID,
 		arg.Currency,
+		arg.StartDate,
+		arg.EndDate,
 	)
 	if err != nil {
 		return nil, err
@@ -582,15 +582,15 @@ WITH parts AS (
     FROM purchases p
     JOIN purchase_episode_parts pp ON pp.tenant_id = p.tenant_id
         AND pp.purchase_id = p.id
-        AND pp.purchased_at >= ($7::date::timestamp AT TIME ZONE $6::text)
-        AND pp.purchased_at < (($8::date + 1)::timestamp AT TIME ZONE $6::text)
+        AND pp.purchased_at >= ($1::date::timestamp AT TIME ZONE $2::text)
+        AND pp.purchased_at < (($3::date + 1)::timestamp AT TIME ZONE $2::text)
     JOIN episodes e ON e.tenant_id = pp.tenant_id AND e.id = pp.episode_id
-    WHERE p.tenant_id = $1
+    WHERE p.tenant_id = $4
         AND NOT p.is_test
         AND p.coin_pack_id IS NULL
-        AND p.currency = $9::text
-        AND p.purchased_at >= ($7::date::timestamp AT TIME ZONE $6::text)
-        AND p.purchased_at < (($8::date + 1)::timestamp AT TIME ZONE $6::text)
+        AND p.currency = $5::text
+        AND p.purchased_at >= ($1::date::timestamp AT TIME ZONE $2::text)
+        AND p.purchased_at < (($3::date + 1)::timestamp AT TIME ZONE $2::text)
     GROUP BY e.series_id, p.id
 ),
 revenue AS (
@@ -615,39 +615,39 @@ SELECT
     r.tax_amount,
     r.tip_amount
 FROM revenue r
-JOIN series s ON s.tenant_id = $1 AND s.id = r.series_id
+JOIN series s ON s.tenant_id = $4 AND s.id = r.series_id
 CROSS JOIN LATERAL series_translation_for(s.id, '') str
 WHERE (
-        $2::uuid IS NULL
+        $6::uuid IS NULL
         OR (
-            $3::boolean
+            $7::boolean
             AND (r.gross_amount - r.refunded_amount, r.series_id) >= (
-                $4::bigint,
-                $2::uuid
+                $8::bigint,
+                $6::uuid
             )
         )
         OR (
-            NOT $3::boolean
+            NOT $7::boolean
             AND (r.gross_amount - r.refunded_amount, r.series_id) > (
-                $4::bigint,
-                $2::uuid
+                $8::bigint,
+                $6::uuid
             )
         )
     )
 ORDER BY r.gross_amount - r.refunded_amount ASC, r.series_id ASC
-LIMIT $5
+LIMIT $9
 `
 
 type ListSeriesRevenueAscParams struct {
+	StartDate       time.Time     `json:"start_date"`
+	TimeZone        string        `json:"time_zone"`
+	EndDate         time.Time     `json:"end_date"`
 	TenantID        uuid.UUID     `json:"tenant_id"`
+	Currency        string        `json:"currency"`
 	CursorSeriesID  uuid.NullUUID `json:"cursor_series_id"`
 	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorNetAmount sql.NullInt64 `json:"cursor_net_amount"`
 	Limit           int32         `json:"limit"`
-	TimeZone        string        `json:"time_zone"`
-	StartDate       time.Time     `json:"start_date"`
-	EndDate         time.Time     `json:"end_date"`
-	Currency        string        `json:"currency"`
 }
 
 type ListSeriesRevenueAscRow struct {
@@ -666,15 +666,15 @@ type ListSeriesRevenueAscRow struct {
 // order it describes is the same one.
 func (q *Queries) ListSeriesRevenueAsc(ctx context.Context, arg ListSeriesRevenueAscParams) ([]ListSeriesRevenueAscRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListSeriesRevenueAsc,
+		arg.StartDate,
+		arg.TimeZone,
+		arg.EndDate,
 		arg.TenantID,
+		arg.Currency,
 		arg.CursorSeriesID,
 		arg.CursorInclusive,
 		arg.CursorNetAmount,
 		arg.Limit,
-		arg.TimeZone,
-		arg.StartDate,
-		arg.EndDate,
-		arg.Currency,
 	)
 	if err != nil {
 		return nil, err
@@ -719,15 +719,15 @@ WITH parts AS (
     FROM purchases p
     JOIN purchase_episode_parts pp ON pp.tenant_id = p.tenant_id
         AND pp.purchase_id = p.id
-        AND pp.purchased_at >= ($7::date::timestamp AT TIME ZONE $6::text)
-        AND pp.purchased_at < (($8::date + 1)::timestamp AT TIME ZONE $6::text)
+        AND pp.purchased_at >= ($1::date::timestamp AT TIME ZONE $2::text)
+        AND pp.purchased_at < (($3::date + 1)::timestamp AT TIME ZONE $2::text)
     JOIN episodes e ON e.tenant_id = pp.tenant_id AND e.id = pp.episode_id
-    WHERE p.tenant_id = $1
+    WHERE p.tenant_id = $4
         AND NOT p.is_test
         AND p.coin_pack_id IS NULL
-        AND p.currency = $9::text
-        AND p.purchased_at >= ($7::date::timestamp AT TIME ZONE $6::text)
-        AND p.purchased_at < (($8::date + 1)::timestamp AT TIME ZONE $6::text)
+        AND p.currency = $5::text
+        AND p.purchased_at >= ($1::date::timestamp AT TIME ZONE $2::text)
+        AND p.purchased_at < (($3::date + 1)::timestamp AT TIME ZONE $2::text)
     GROUP BY e.series_id, p.id
 ),
 revenue AS (
@@ -752,39 +752,39 @@ SELECT
     r.tax_amount,
     r.tip_amount
 FROM revenue r
-JOIN series s ON s.tenant_id = $1 AND s.id = r.series_id
+JOIN series s ON s.tenant_id = $4 AND s.id = r.series_id
 CROSS JOIN LATERAL series_translation_for(s.id, '') str
 WHERE (
-        $2::uuid IS NULL
+        $6::uuid IS NULL
         OR (
-            $3::boolean
+            $7::boolean
             AND (r.gross_amount - r.refunded_amount, r.series_id) <= (
-                $4::bigint,
-                $2::uuid
+                $8::bigint,
+                $6::uuid
             )
         )
         OR (
-            NOT $3::boolean
+            NOT $7::boolean
             AND (r.gross_amount - r.refunded_amount, r.series_id) < (
-                $4::bigint,
-                $2::uuid
+                $8::bigint,
+                $6::uuid
             )
         )
     )
 ORDER BY r.gross_amount - r.refunded_amount DESC, r.series_id DESC
-LIMIT $5
+LIMIT $9
 `
 
 type ListSeriesRevenueDescParams struct {
+	StartDate       time.Time     `json:"start_date"`
+	TimeZone        string        `json:"time_zone"`
+	EndDate         time.Time     `json:"end_date"`
 	TenantID        uuid.UUID     `json:"tenant_id"`
+	Currency        string        `json:"currency"`
 	CursorSeriesID  uuid.NullUUID `json:"cursor_series_id"`
 	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorNetAmount sql.NullInt64 `json:"cursor_net_amount"`
 	Limit           int32         `json:"limit"`
-	TimeZone        string        `json:"time_zone"`
-	StartDate       time.Time     `json:"start_date"`
-	EndDate         time.Time     `json:"end_date"`
-	Currency        string        `json:"currency"`
 }
 
 type ListSeriesRevenueDescRow struct {
@@ -806,15 +806,15 @@ type ListSeriesRevenueDescRow struct {
 // gives the series exactly what it gave the totals.
 func (q *Queries) ListSeriesRevenueDesc(ctx context.Context, arg ListSeriesRevenueDescParams) ([]ListSeriesRevenueDescRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListSeriesRevenueDesc,
+		arg.StartDate,
+		arg.TimeZone,
+		arg.EndDate,
 		arg.TenantID,
+		arg.Currency,
 		arg.CursorSeriesID,
 		arg.CursorInclusive,
 		arg.CursorNetAmount,
 		arg.Limit,
-		arg.TimeZone,
-		arg.StartDate,
-		arg.EndDate,
-		arg.Currency,
 	)
 	if err != nil {
 		return nil, err

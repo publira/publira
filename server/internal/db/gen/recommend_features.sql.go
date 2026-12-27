@@ -245,13 +245,13 @@ func (q *Queries) ReadRebuiltUserRecommendFeatures(ctx context.Context, arg Read
 
 const RebuildItemRecommendFeatures = `-- name: RebuildItemRecommendFeatures :execrows
 WITH bounds AS (
-    SELECT ($4::date - ($2::int - 1)) AS window_start, $4::date AS window_end
+    SELECT ($1::date - ($2::int - 1)) AS window_start, $1::date AS window_end
 )
 INSERT INTO item_recommend_features (
     tenant_id, entity_type, entity_id, features, feature_version, computed_at
 )
 SELECT
-    $1,
+    $3,
     cds.entity_type,
     cds.entity_id,
     jsonb_build_object(
@@ -268,21 +268,21 @@ SELECT
         'active_days', count(*)::bigint,
         'last_active_date', to_char(max(cds.stat_date), 'YYYY-MM-DD')
     ),
-    $3::int,
+    $4::int,
     now()
 FROM content_daily_stats cds
 CROSS JOIN bounds b
-WHERE cds.tenant_id = $1
+WHERE cds.tenant_id = $3
     AND cds.stat_date >= b.window_start
     AND cds.stat_date <= b.window_end
 GROUP BY cds.entity_type, cds.entity_id, b.window_start, b.window_end
 `
 
 type RebuildItemRecommendFeaturesParams struct {
-	TenantID       uuid.UUID `json:"tenant_id"`
-	WindowDays     int32     `json:"window_days"`
-	FeatureVersion int32     `json:"feature_version"`
 	ReferenceDate  time.Time `json:"reference_date"`
+	WindowDays     int32     `json:"window_days"`
+	TenantID       uuid.UUID `json:"tenant_id"`
+	FeatureVersion int32     `json:"feature_version"`
 }
 
 // Rolls content_daily_stats up over the trailing window. viewer_days sums a
@@ -291,10 +291,10 @@ type RebuildItemRecommendFeaturesParams struct {
 // and online v1 does not score on it.
 func (q *Queries) RebuildItemRecommendFeatures(ctx context.Context, arg RebuildItemRecommendFeaturesParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, RebuildItemRecommendFeatures,
-		arg.TenantID,
-		arg.WindowDays,
-		arg.FeatureVersion,
 		arg.ReferenceDate,
+		arg.WindowDays,
+		arg.TenantID,
+		arg.FeatureVersion,
 	)
 	if err != nil {
 		return 0, err
@@ -304,15 +304,15 @@ func (q *Queries) RebuildItemRecommendFeatures(ctx context.Context, arg RebuildI
 
 const RebuildUserRecommendFeatures = `-- name: RebuildUserRecommendFeatures :execrows
 WITH bounds AS (
-    SELECT ($3::date - ($4::int - 1)) AS window_start, $3::date AS window_end
+    SELECT ($1::date - ($2::int - 1)) AS window_start, $1::date AS window_end
 ), windowed_events AS (
     SELECT ce.user_id, ce.series_id, ce.event_type, ce.rating_score, ce.occurred_at
     FROM content_events ce
     CROSS JOIN bounds b
-    WHERE ce.tenant_id = $1
+    WHERE ce.tenant_id = $3
         AND ce.user_id IS NOT NULL
-        AND ce.occurred_at >= (b.window_start::timestamp AT TIME ZONE $5::text)
-        AND ce.occurred_at < ((b.window_end + 1)::timestamp AT TIME ZONE $5::text)
+        AND ce.occurred_at >= (b.window_start::timestamp AT TIME ZONE $4::text)
+        AND ce.occurred_at < ((b.window_end + 1)::timestamp AT TIME ZONE $4::text)
 ), per_series AS (
     SELECT
         user_id,
@@ -353,7 +353,7 @@ WITH bounds AS (
             ORDER BY position
         ) AS series
     FROM ranked_series
-    WHERE position <= $6::int
+    WHERE position <= $5::int
     GROUP BY user_id
 ), totals AS (
     SELECT
@@ -373,7 +373,7 @@ WITH bounds AS (
     SELECT
         t.user_id,
         jsonb_build_object(
-            'window_days', $4::int,
+            'window_days', $2::int,
             'window_start', to_char(b.window_start, 'YYYY-MM-DD'),
             'window_end', to_char(b.window_end, 'YYYY-MM-DD'),
             'event_count', t.event_count,
@@ -395,17 +395,17 @@ WITH bounds AS (
 INSERT INTO user_recommend_features (
     tenant_id, user_id, features, feature_version, computed_at
 )
-SELECT $1, user_id, features, $2::int, now()
+SELECT $3, user_id, features, $6::int, now()
 FROM rebuilt_users
 `
 
 type RebuildUserRecommendFeaturesParams struct {
-	TenantID       uuid.UUID `json:"tenant_id"`
-	FeatureVersion int32     `json:"feature_version"`
 	ReferenceDate  time.Time `json:"reference_date"`
 	WindowDays     int32     `json:"window_days"`
+	TenantID       uuid.UUID `json:"tenant_id"`
 	TimeZone       string    `json:"time_zone"`
 	TopSeriesLimit int32     `json:"top_series_limit"`
+	FeatureVersion int32     `json:"feature_version"`
 }
 
 // Summarises the trailing window per signed-in reader. Anonymous actors are
@@ -418,12 +418,12 @@ type RebuildUserRecommendFeaturesParams struct {
 // daily aggregate's do. top_series_limit bounds each reader's top_series.
 func (q *Queries) RebuildUserRecommendFeatures(ctx context.Context, arg RebuildUserRecommendFeaturesParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, RebuildUserRecommendFeatures,
-		arg.TenantID,
-		arg.FeatureVersion,
 		arg.ReferenceDate,
 		arg.WindowDays,
+		arg.TenantID,
 		arg.TimeZone,
 		arg.TopSeriesLimit,
+		arg.FeatureVersion,
 	)
 	if err != nil {
 		return 0, err

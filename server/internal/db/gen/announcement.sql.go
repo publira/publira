@@ -420,7 +420,7 @@ type GetAnnouncementForUserRow struct {
 	Locale           string           `json:"locale"`
 	Title            string           `json:"title"`
 	Body             string           `json:"body"`
-	IsRead           interface{}      `json:"is_read"`
+	IsRead           any              `json:"is_read"`
 	ReadAt           sql.NullTime     `json:"read_at"`
 }
 
@@ -1083,7 +1083,7 @@ type ListAnnouncementsForUserAscRow struct {
 	Locale           string           `json:"locale"`
 	Title            string           `json:"title"`
 	Body             string           `json:"body"`
-	IsRead           interface{}      `json:"is_read"`
+	IsRead           any              `json:"is_read"`
 	ReadAt           sql.NullTime     `json:"read_at"`
 }
 
@@ -1202,7 +1202,7 @@ type ListAnnouncementsForUserDescRow struct {
 	Locale           string           `json:"locale"`
 	Title            string           `json:"title"`
 	Body             string           `json:"body"`
-	IsRead           interface{}      `json:"is_read"`
+	IsRead           any              `json:"is_read"`
 	ReadAt           sql.NullTime     `json:"read_at"`
 }
 
