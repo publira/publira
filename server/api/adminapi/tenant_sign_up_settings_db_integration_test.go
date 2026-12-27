@@ -158,7 +158,7 @@ func TestDBSignUpSettingsRefuseALongMessage(t *testing.T) {
 func TestDBSignUpSettingsAreWrittenByATenantAdminAlone(t *testing.T) {
 	t.Parallel()
 
-	env := newAdminDBEnv(t)
+	env := newReaderIconDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	editor := env.PG.SeedTenantUser(t, tenant.Tenant.ID, "TAUSER02", "editor@tenant-a.example.com", "Tenant A Editor", auth.RoleTenantEditor)
 	auditor := env.PG.SeedTenantUser(t, tenant.Tenant.ID, "TAUSER03", "auditor@tenant-a.example.com", "Tenant A Auditor", auth.RoleTenantAuditor)
