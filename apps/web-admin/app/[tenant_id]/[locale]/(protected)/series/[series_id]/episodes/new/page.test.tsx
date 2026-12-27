@@ -105,6 +105,21 @@ describe("NewEpisodePage", () => {
     expect(screen.getByText("SERIES001")).toBeTruthy();
   });
 
+  // The header's **Back to list** leads to the episodes, so a second one to the
+  // series list would be the same name with another destination.
+  it("shows the failure in place of the form, with one way back to a list", async () => {
+    mockGetSeries.mockResolvedValue({ message: "Unavailable", ok: false });
+
+    await renderPage();
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Could not display the seriesUnavailable"
+    );
+    expect(
+      screen.getByRole("link", { name: "Back to list" }).getAttribute("href")
+    ).toBe("/series/SERIES001/episodes");
+  });
+
   it("names the series by its public ID when the read throws", async () => {
     // React reports what the boundary caught.
     vi.spyOn(console, "error").mockReturnValue();

@@ -1,7 +1,6 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
-import * as SectionError from "@publira/ui-components/section-error";
 import {
   Skeleton,
   SkeletonButton,
@@ -34,6 +33,10 @@ import { getSeries } from "#lib/series";
 import { getTenantId } from "#lib/tenant-id";
 import { listVolumes } from "#lib/volume";
 
+import {
+  BackToSeriesListLink,
+  SeriesLoadError,
+} from "../../_components/series-load-error";
 import { SeriesTabNav } from "../../_components/series-tab-nav";
 import { VolumeCreateForm } from "./_components/volume-create-form";
 import { VolumeList } from "./_components/volume-list";
@@ -99,21 +102,9 @@ const SeriesVolumesData = async ({ params }: SeriesVolumesPageProps) => {
     }
 
     return (
-      <SectionError.Root>
-        <SectionError.Heading>
-          <SectionError.Title>
-            <Message message="admin.series.detail_error" />
-          </SectionError.Title>
-          <SectionError.Description>
-            {seriesResult.message}
-          </SectionError.Description>
-        </SectionError.Heading>
-        <SectionError.Actions>
-          <LinkButton render={<Link href="/series" />} variant="outline">
-            <Message message="admin.series.back_to_list" />
-          </LinkButton>
-        </SectionError.Actions>
-      </SectionError.Root>
+      <SeriesLoadError message={seriesResult.message}>
+        <BackToSeriesListLink />
+      </SeriesLoadError>
     );
   }
 

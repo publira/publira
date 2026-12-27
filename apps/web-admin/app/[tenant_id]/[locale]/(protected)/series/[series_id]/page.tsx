@@ -3,7 +3,6 @@ import type { Locale } from "@publira/i18n";
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { LinkButton } from "@publira/ui-components/button";
-import * as SectionError from "@publira/ui-components/section-error";
 import {
   Skeleton,
   SkeletonButton,
@@ -47,8 +46,6 @@ import { listAllLabels } from "#lib/label";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getSeries } from "#lib/series";
-import { getSeriesFreeAfterSettings } from "#lib/series-free-after";
-import { getSeriesWaitFreeSettings } from "#lib/series-wait-free";
 import { listTagSuggestions } from "#lib/tag";
 import { getTenantCommentSettings } from "#lib/tenant-comment-settings";
 import { getTenantId } from "#lib/tenant-id";
@@ -62,20 +59,22 @@ import {
 
 import { SeriesEyeCatchForm } from "../_components/series-eye-catch-form";
 import { SeriesForm } from "../_components/series-form";
+import {
+  BackToSeriesListLink,
+  SeriesLoadError,
+} from "../_components/series-load-error";
 import { SeriesTabNav } from "../_components/series-tab-nav";
 import {
   deleteSeriesAction,
   deleteSeriesTranslationAction,
   updateSeriesAction,
   updateSeriesEyeCatchAction,
-  updateSeriesFreeAfterSettingsAction,
-  updateSeriesWaitFreeSettingsAction,
   uploadSeriesEyeCatchAspectImageAction,
 } from "../_lib/actions";
 import { SeriesDeleteDialog } from "./_components/series-delete-dialog";
-import { SeriesFreeAfterForm } from "./_components/series-free-after-form";
+import { SeriesFreeAfterSection } from "./_components/series-free-after-section";
 import { SeriesTranslationDeleteButton } from "./_components/series-translation-delete-button";
-import { SeriesWaitFreeForm } from "./_components/series-wait-free-form";
+import { SeriesWaitFreeSection } from "./_components/series-wait-free-section";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const [t, canEdit] = await Promise.all([getMessages(), canEditSeries()]);
@@ -207,106 +206,6 @@ const EditSeriesTabs = async ({
   return <SeriesTabNav current={activeTab} seriesId={seriesId} />;
 };
 
-const SeriesLoadError = ({ message }: { message: string }) => (
-  <SectionError.Root>
-    <SectionError.Heading>
-      <SectionError.Title>
-        <Message message="admin.series.detail_error" />
-      </SectionError.Title>
-      <SectionError.Description>{message}</SectionError.Description>
-    </SectionError.Heading>
-    <SectionError.Actions>
-      <LinkButton render={<Link href="/series" />} variant="outline">
-        <Message message="admin.series.back_to_list" />
-      </LinkButton>
-    </SectionError.Actions>
-  </SectionError.Root>
-);
-
-const SeriesWaitFreeSection = async ({
-  seriesId,
-  seriesPublicId,
-  tenantId,
-}: {
-  seriesId: string;
-  seriesPublicId: string;
-  tenantId: string;
-}) => {
-  const result = await getSeriesWaitFreeSettings({ seriesId });
-
-  // A failed read has no rule to open the form on, and a save from defaults
-  // would write them over the one the series holds.
-  if (!result.ok) {
-    return (
-      <SectionError.Root>
-        <SectionError.Heading>
-          <SectionError.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-              <Message message="admin.series.wait_free.load_error" />
-            </Suspense>
-          </SectionError.Title>
-          <SectionError.Description>{result.message}</SectionError.Description>
-        </SectionError.Heading>
-      </SectionError.Root>
-    );
-  }
-
-  const { settings } = result;
-
-  return (
-    <SeriesWaitFreeForm
-      action={updateSeriesWaitFreeSettingsAction}
-      initialSettings={settings}
-      key={`${seriesPublicId}:${String(settings.enabled)}:${settings.rechargeHours}:${settings.accessHours}:${settings.excludedLatestCount}`}
-      seriesId={seriesId}
-      seriesPublicId={seriesPublicId}
-      tenantId={tenantId}
-    />
-  );
-};
-
-const SeriesFreeAfterSection = async ({
-  seriesId,
-  seriesPublicId,
-  tenantId,
-}: {
-  seriesId: string;
-  seriesPublicId: string;
-  tenantId: string;
-}) => {
-  const result = await getSeriesFreeAfterSettings({ seriesId });
-
-  // A failed read has no rule to open the form on, and a save from defaults
-  // would write them over the one the series holds.
-  if (!result.ok) {
-    return (
-      <SectionError.Root>
-        <SectionError.Heading>
-          <SectionError.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-              <Message message="admin.series.free_after.load_error" />
-            </Suspense>
-          </SectionError.Title>
-          <SectionError.Description>{result.message}</SectionError.Description>
-        </SectionError.Heading>
-      </SectionError.Root>
-    );
-  }
-
-  const { settings } = result;
-
-  return (
-    <SeriesFreeAfterForm
-      action={updateSeriesFreeAfterSettingsAction}
-      initialSettings={settings}
-      key={`${seriesPublicId}:${String(settings.enabled)}:${settings.daysAfterPublication}:${settings.excludedLatestCount}`}
-      seriesId={seriesId}
-      seriesPublicId={seriesPublicId}
-      tenantId={tenantId}
-    />
-  );
-};
-
 /**
  * Deleting the series, for a Tenant admin alone: the API refuses anyone else.
  * The dialog asks for the title the console names the series by, the one in
@@ -364,7 +263,11 @@ const SeriesEyeCatchTabData = async ({
       notFound();
     }
 
-    return <SeriesLoadError message={result.message} />;
+    return (
+      <SeriesLoadError message={result.message}>
+        <BackToSeriesListLink />
+      </SeriesLoadError>
+    );
   }
 
   return (
@@ -457,7 +360,11 @@ const EditSeriesFormData = async ({
       notFound();
     }
 
-    return <SeriesLoadError message={result.message} />;
+    return (
+      <SeriesLoadError message={result.message}>
+        <BackToSeriesListLink />
+      </SeriesLoadError>
+    );
   }
 
   const { translations } = result;
@@ -540,36 +447,16 @@ const EditSeriesFormData = async ({
         translated={translation !== undefined}
         translationLocale={shownLocale}
       />
-      <SectionErrorBoundary
-        title={
-          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-            <Message message="admin.series.wait_free.load_error" />
-          </Suspense>
-        }
-      >
-        <Suspense fallback={<Skeleton className="h-64" />}>
-          <SeriesWaitFreeSection
-            seriesId={result.series.id}
-            seriesPublicId={result.series.publicId}
-            tenantId={tenantId}
-          />
-        </Suspense>
-      </SectionErrorBoundary>
-      <SectionErrorBoundary
-        title={
-          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-            <Message message="admin.series.free_after.load_error" />
-          </Suspense>
-        }
-      >
-        <Suspense fallback={<Skeleton className="h-64" />}>
-          <SeriesFreeAfterSection
-            seriesId={result.series.id}
-            seriesPublicId={result.series.publicId}
-            tenantId={tenantId}
-          />
-        </Suspense>
-      </SectionErrorBoundary>
+      <SeriesWaitFreeSection
+        seriesId={result.series.id}
+        seriesPublicId={result.series.publicId}
+        tenantId={tenantId}
+      />
+      <SeriesFreeAfterSection
+        seriesId={result.series.id}
+        seriesPublicId={result.series.publicId}
+        tenantId={tenantId}
+      />
       <Suspense fallback={null}>
         <TenantAdminOnly>
           <SeriesDeleteSection
