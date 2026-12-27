@@ -3,9 +3,7 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { StatusChip } from "@publira/ui-components/badge";
 import type { BadgeTone } from "@publira/ui-components/badge";
-import { Button } from "@publira/ui-components/button";
 import * as Card from "@publira/ui-components/card";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as ProviderChoice from "@publira/ui-components/provider-choice";
@@ -13,6 +11,7 @@ import * as ProviderEnabled from "@publira/ui-components/provider-enabled";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
 import { SettledToast } from "#components/settled-toast";
@@ -215,86 +214,71 @@ const RemoveProviderForm = ({
   retired: boolean;
   tenantId: string;
 }) => {
-  const formId = `remove-payment-provider-${provider}`;
   const values = { provider: name };
 
   return (
-    <ActionForm.Root
+    <ConfirmButton.Root
       action={removeTenantPaymentProviderAction}
-      className="grid justify-items-end gap-2"
-      id={formId}
-      showSuccess={false}
+      className="justify-items-end gap-2"
     >
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="provider" type="hidden" value={provider} />
       {retired ? <input name="retired" type="hidden" value="1" /> : null}
-      <SettledToast />
-      <ActionForm.Fieldset>
-        <ConfirmDialog.Root>
-          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
-            <ConfirmDialog.Trigger
-              render={<Button size="sm" type="button" variant="outline" />}
-            >
+      <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+        <ConfirmButton.Trigger size="sm">
+          {retired ? (
+            <Message message="admin.settings.payment.delete" />
+          ) : (
+            <Message message="admin.settings.payment.remove" />
+          )}
+        </ConfirmButton.Trigger>
+      </Suspense>
+      <ConfirmButton.Content>
+        <ConfirmButton.Header>
+          <ConfirmButton.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+              {retired ? (
+                <Message
+                  message="admin.settings.payment.delete_title"
+                  values={values}
+                />
+              ) : (
+                <Message
+                  message="admin.settings.payment.remove_title"
+                  values={values}
+                />
+              )}
+            </Suspense>
+          </ConfirmButton.Title>
+          <ConfirmButton.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+              {retired ? (
+                <Message
+                  message="admin.settings.payment.delete_description"
+                  values={values}
+                />
+              ) : (
+                <Message
+                  message="admin.settings.payment.remove_description"
+                  values={values}
+                />
+              )}
+            </Suspense>
+          </ConfirmButton.Description>
+        </ConfirmButton.Header>
+        <ConfirmButton.Footer>
+          <Suspense fallback={<SkeletonButton className="w-20" />}>
+            <ConfirmButton.Action>
               {retired ? (
                 <Message message="admin.settings.payment.delete" />
               ) : (
                 <Message message="admin.settings.payment.remove" />
               )}
-            </ConfirmDialog.Trigger>
+            </ConfirmButton.Action>
           </Suspense>
-          <ConfirmDialog.Content>
-            <ConfirmDialog.Header>
-              <ConfirmDialog.Title>
-                <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-                  {retired ? (
-                    <Message
-                      message="admin.settings.payment.delete_title"
-                      values={values}
-                    />
-                  ) : (
-                    <Message
-                      message="admin.settings.payment.remove_title"
-                      values={values}
-                    />
-                  )}
-                </Suspense>
-              </ConfirmDialog.Title>
-              <ConfirmDialog.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                  {retired ? (
-                    <Message
-                      message="admin.settings.payment.delete_description"
-                      values={values}
-                    />
-                  ) : (
-                    <Message
-                      message="admin.settings.payment.remove_description"
-                      values={values}
-                    />
-                  )}
-                </Suspense>
-              </ConfirmDialog.Description>
-            </ConfirmDialog.Header>
-            <ConfirmDialog.Footer>
-              <Suspense fallback={<SkeletonButton className="w-20" />}>
-                <ConfirmDialog.Cancel>
-                  <Message message="admin.common.cancel" />
-                </ConfirmDialog.Cancel>
-              </Suspense>
-              <Suspense fallback={<SkeletonButton className="w-20" />}>
-                <ConfirmDialog.Action form={formId}>
-                  {retired ? (
-                    <Message message="admin.settings.payment.delete" />
-                  ) : (
-                    <Message message="admin.settings.payment.remove" />
-                  )}
-                </ConfirmDialog.Action>
-              </Suspense>
-            </ConfirmDialog.Footer>
-          </ConfirmDialog.Content>
-        </ConfirmDialog.Root>
-      </ActionForm.Fieldset>
-    </ActionForm.Root>
+        </ConfirmButton.Footer>
+      </ConfirmButton.Content>
+    </ConfirmButton.Root>
   );
 };
 

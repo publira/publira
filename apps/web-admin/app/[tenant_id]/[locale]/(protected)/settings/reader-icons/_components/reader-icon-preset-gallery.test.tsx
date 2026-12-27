@@ -5,7 +5,6 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import * as Toast from "@publira/ui-components/toast";
 import {
   cleanup,
   fireEvent,
@@ -17,13 +16,15 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 import type { ReaderIconPresetItem } from "#lib/reader-icon-settings";
 
 import { ReaderIconPresetGallery } from "./reader-icon-preset-gallery";
 
 // Each row's delete raises its result as a toast, so the rows need the
 // toast manager above them.
-const render = (ui: ReactNode) => renderBase(ui, { wrapper: Toast.Provider });
+const render = (ui: ReactNode) =>
+  renderBase(ui, { wrapper: AdminPageTestProvider });
 
 /** The answer the mocked Action gives, and the form it was submitted. */
 interface PendingSubmission {

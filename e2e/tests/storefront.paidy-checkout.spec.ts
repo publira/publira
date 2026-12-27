@@ -232,14 +232,11 @@ test.describe("web-storefront Paidy checkout", () => {
       })
       .click();
 
-    // The name is the whole title. A substring would also match the refund
-    // confirmation, "Refund this purchase?", while that dialog is still
-    // closing.
     const drawer = page.getByRole("dialog", { exact: true, name: "Purchase" });
     await expect(drawer).toContainText("Paidy");
     await expect(drawer).toContainText("Active");
 
-    const confirmation = page.getByRole("dialog", {
+    const confirmation = page.getByRole("alertdialog", {
       name: "Refund this purchase?",
     });
 

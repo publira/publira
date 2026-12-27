@@ -69,7 +69,7 @@ const renderButton = (bounds: RefundAmountBounds | null = null) =>
 const openDialog = async () => {
   fireEvent.click(screen.getByRole("button", { name: "Refund" }));
 
-  return within(await screen.findByRole("dialog"));
+  return within(await screen.findByRole("alertdialog"));
 };
 
 afterEach(() => {

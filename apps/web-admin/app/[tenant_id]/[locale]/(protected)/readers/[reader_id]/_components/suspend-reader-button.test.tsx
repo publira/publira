@@ -16,6 +16,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+
 import { SuspendReaderButton } from "./suspend-reader-button";
 
 const suspend =
@@ -59,7 +61,8 @@ describe("SuspendReaderButton", () => {
         publicId="READER001"
         readerId="01920000-0000-7000-8000-000000000001"
         tenantId="TENANT001"
-      />
+      />,
+      { wrapper: AdminPageTestProvider }
     );
     const trigger = screen.getByRole("button", { name: "Suspend" });
 

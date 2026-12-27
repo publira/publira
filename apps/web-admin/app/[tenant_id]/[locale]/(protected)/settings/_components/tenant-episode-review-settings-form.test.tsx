@@ -15,6 +15,8 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+
 import { TenantEpisodeReviewSettingsForm } from "./tenant-episode-review-settings-form";
 
 /** The answer the mocked Action gives, and the form it was submitted. */
@@ -53,7 +55,7 @@ vi.mock("#components/message", () => ({
 }));
 
 const renderCard = async (ui: ReactNode) => {
-  render(ui);
+  render(ui, { wrapper: AdminPageTestProvider });
   await screen.findByRole("button", { name: "Save the review setting" });
 };
 

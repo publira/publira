@@ -5,7 +5,6 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import * as Toast from "@publira/ui-components/toast";
 import {
   act,
   cleanup,
@@ -16,6 +15,8 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 
 import { CampaignBannerDeleteButton } from "./campaign-banner-delete-button";
 
@@ -50,18 +51,14 @@ vi.mock("#components/message", () => ({
 const openConfirmation = async (altText: string) => {
   await act(() => {
     render(
-      <Toast.Provider>
+      <AdminPageTestProvider>
         <CampaignBannerDeleteButton
           altText={altText}
           id="018f0e6a-6000-7000-8000-000000000001"
           linkUrl="https://example.com/sale"
           tenantId="TENANT001"
         />
-        <Toast.Viewport />
-        <Toast.Stack aria-label="Action results">
-          <Toast.Close aria-label="Close" />
-        </Toast.Stack>
-      </Toast.Provider>
+      </AdminPageTestProvider>
     );
   });
   fireEvent.click(await screen.findByRole("button", { name: "Delete" }));

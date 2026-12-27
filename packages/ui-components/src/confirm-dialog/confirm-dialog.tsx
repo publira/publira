@@ -50,12 +50,18 @@ export const ConfirmDialog: typeof AlertDialog.Root = AlertDialog.Root;
 export const ConfirmDialogTrigger: typeof AlertDialog.Trigger =
   AlertDialog.Trigger;
 
-/** The popup, over its backdrop. The props are the popup's. */
+/**
+ * The popup, over its backdrop. The props are the popup's.
+ *
+ * The backdrop shares the layer of a dialog's popup and of a drawer, so a
+ * confirmation opened from inside either, whose portal comes later in the
+ * document, covers it.
+ */
 export const ConfirmDialogContent = (
   props: AlertDialog.Popup.Props
 ): JSX.Element => (
   <DialogPortal>
-    <DialogBackdrop />
+    <DialogBackdrop className="z-50" />
     <DialogViewport>
       <DialogPopup {...props} />
     </DialogViewport>

@@ -1,12 +1,12 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { StatusChip } from "@publira/ui-components/badge";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import * as Identifier from "@publira/ui-components/identifier";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
 import { SIGN_IN_PROVIDER_NAMES } from "#lib/sign-in-provider";
@@ -14,7 +14,6 @@ import type { ConsoleSignInProvider } from "#lib/sign-in-provider";
 
 import { removeConsoleClientAction } from "../_lib/console-client-actions";
 import { CallbackUrlCopy } from "./callback-url-copy";
-import * as DangerConfirmButton from "./danger-confirm-button";
 
 /**
  * Which client the console signs in with at a provider: one of its own, the
@@ -178,27 +177,30 @@ export const RemoveConsoleClient = ({
 
   return (
     <div className="flex justify-end">
-      <DangerConfirmButton.Root action={removeConsoleClientAction}>
+      <ConfirmButton.Root
+        action={removeConsoleClientAction}
+        className="max-w-sm justify-items-end gap-2"
+      >
         <Reauthentication.Request />
         <input name="tenant_id" type="hidden" value={tenantId} />
         <input name="provider" type="hidden" value={provider} />
         <input name="revision" type="hidden" value={String(revision)} />
         <Suspense fallback={<SkeletonButton className="w-32" />}>
-          <DangerConfirmButton.Trigger>
+          <ConfirmButton.Trigger>
             <Message message="admin.settings.console_sign_in.remove" />
-          </DangerConfirmButton.Trigger>
+          </ConfirmButton.Trigger>
         </Suspense>
-        <ConfirmDialog.Content>
-          <ConfirmDialog.Header>
-            <ConfirmDialog.Title>
+        <ConfirmButton.Content>
+          <ConfirmButton.Header>
+            <ConfirmButton.Title>
               <Suspense fallback={<SkeletonLine className="h-6 w-48" />}>
                 <Message
                   message="admin.settings.console_sign_in.remove_title"
                   values={values}
                 />
               </Suspense>
-            </ConfirmDialog.Title>
-            <ConfirmDialog.Description>
+            </ConfirmButton.Title>
+            <ConfirmButton.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
                 {passwordSignInDisabled ? (
                   <Message
@@ -212,20 +214,17 @@ export const RemoveConsoleClient = ({
                   />
                 )}
               </Suspense>
-            </ConfirmDialog.Description>
-          </ConfirmDialog.Header>
-          <ConfirmDialog.Footer>
+            </ConfirmButton.Description>
+          </ConfirmButton.Header>
+          <ConfirmButton.Footer>
             <Suspense fallback={<SkeletonButton className="w-20" />}>
-              <ConfirmDialog.Cancel>
-                <Message message="admin.common.cancel" />
-              </ConfirmDialog.Cancel>
-              <DangerConfirmButton.Action>
+              <ConfirmButton.Action>
                 <Message message="admin.settings.console_sign_in.remove" />
-              </DangerConfirmButton.Action>
+              </ConfirmButton.Action>
             </Suspense>
-          </ConfirmDialog.Footer>
-        </ConfirmDialog.Content>
-      </DangerConfirmButton.Root>
+          </ConfirmButton.Footer>
+        </ConfirmButton.Content>
+      </ConfirmButton.Root>
     </div>
   );
 };

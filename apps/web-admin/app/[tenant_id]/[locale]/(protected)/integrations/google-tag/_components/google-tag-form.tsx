@@ -1,8 +1,6 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Button } from "@publira/ui-components/button";
 import { Checkbox } from "@publira/ui-components/checkbox";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as Identifier from "@publira/ui-components/identifier";
@@ -10,6 +8,7 @@ import { Input } from "@publira/ui-components/input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import { gatewayTagId } from "#lib/tenant-analytics-settings-shared";
 import type { TenantAnalyticsSettings } from "#lib/tenant-analytics-settings-shared";
@@ -41,47 +40,34 @@ const GatewayPath = ({ gatewayPath }: { gatewayPath: string }) => {
         <Identifier.Value>{path}</Identifier.Value>
         <GatewayPathCopy value={path} />
       </Identifier.Root>
-      <ActionForm.Fieldset>
-        <ConfirmDialog.Root>
-          <Suspense fallback={<SkeletonButton className="w-26" size="sm" />}>
-            <ConfirmDialog.Trigger
-              render={<Button size="sm" type="button" variant="outline" />}
-            >
-              <Message message="admin.settings.google_tag.gateway_path_regenerate" />
-            </ConfirmDialog.Trigger>
-          </Suspense>
-          <ConfirmDialog.Content>
-            <ConfirmDialog.Header>
-              <ConfirmDialog.Title>
-                <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-                  <Message message="admin.settings.google_tag.gateway_path_regenerate_title" />
-                </Suspense>
-              </ConfirmDialog.Title>
-              <ConfirmDialog.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                  <Message message="admin.settings.google_tag.gateway_path_regenerate_description" />
-                </Suspense>
-              </ConfirmDialog.Description>
-            </ConfirmDialog.Header>
-            <ConfirmDialog.Footer>
-              <Suspense fallback={<SkeletonButton className="w-20" />}>
-                <ConfirmDialog.Cancel>
-                  <Message message="admin.common.cancel" />
-                </ConfirmDialog.Cancel>
+      <ConfirmButton.Dialog form={FORM_ID}>
+        <Suspense fallback={<SkeletonButton className="w-26" size="sm" />}>
+          <ConfirmButton.Trigger size="sm">
+            <Message message="admin.settings.google_tag.gateway_path_regenerate" />
+          </ConfirmButton.Trigger>
+        </Suspense>
+        <ConfirmButton.Content>
+          <ConfirmButton.Header>
+            <ConfirmButton.Title>
+              <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+                <Message message="admin.settings.google_tag.gateway_path_regenerate_title" />
               </Suspense>
-              <Suspense fallback={<SkeletonButton className="w-28" />}>
-                <ConfirmDialog.Action
-                  form={FORM_ID}
-                  name="regenerate_gateway_path"
-                  value="on"
-                >
-                  <Message message="admin.settings.google_tag.gateway_path_regenerate_action" />
-                </ConfirmDialog.Action>
+            </ConfirmButton.Title>
+            <ConfirmButton.Description>
+              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                <Message message="admin.settings.google_tag.gateway_path_regenerate_description" />
               </Suspense>
-            </ConfirmDialog.Footer>
-          </ConfirmDialog.Content>
-        </ConfirmDialog.Root>
-      </ActionForm.Fieldset>
+            </ConfirmButton.Description>
+          </ConfirmButton.Header>
+          <ConfirmButton.Footer>
+            <Suspense fallback={<SkeletonButton className="w-28" />}>
+              <ConfirmButton.Action name="regenerate_gateway_path" value="on">
+                <Message message="admin.settings.google_tag.gateway_path_regenerate_action" />
+              </ConfirmButton.Action>
+            </Suspense>
+          </ConfirmButton.Footer>
+        </ConfirmButton.Content>
+      </ConfirmButton.Dialog>
     </div>
   );
 };

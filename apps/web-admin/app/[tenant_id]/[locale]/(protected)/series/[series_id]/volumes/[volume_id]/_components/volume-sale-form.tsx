@@ -1,10 +1,9 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Button } from "@publira/ui-components/button";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import { SettledToast } from "#components/settled-toast";
 import type { VolumeItem } from "#lib/volume";
@@ -97,53 +96,39 @@ export const VolumeSaleForm = ({
               </ActionForm.Submit>
             </Suspense>
           ) : (
-            <ActionForm.Fieldset>
-              <ConfirmDialog.Root>
-                <Suspense fallback={<SkeletonButton className="w-32" />}>
-                  <ConfirmDialog.Trigger
-                    disabled={isEmpty}
-                    render={<Button type="button" />}
-                  >
-                    <ActionForm.Idle>
+            <ConfirmButton.Dialog form={FORM_ID}>
+              <Suspense fallback={<SkeletonButton className="w-32" />}>
+                <ConfirmButton.Trigger disabled={isEmpty} variant="default">
+                  <ActionForm.Idle>
+                    <Message message="admin.series.volumes.sale.publish" />
+                  </ActionForm.Idle>
+                  <ActionForm.Pending>
+                    <Message message="admin.series.volumes.form.submitting" />
+                  </ActionForm.Pending>
+                </ConfirmButton.Trigger>
+              </Suspense>
+              <ConfirmButton.Content>
+                <ConfirmButton.Header>
+                  <ConfirmButton.Title>
+                    <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+                      <Message message="admin.series.volumes.sale.confirm_title" />
+                    </Suspense>
+                  </ConfirmButton.Title>
+                  <ConfirmButton.Description>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                      <Message message="admin.series.volumes.sale.confirm_description" />
+                    </Suspense>
+                  </ConfirmButton.Description>
+                </ConfirmButton.Header>
+                <ConfirmButton.Footer>
+                  <Suspense fallback={<SkeletonButton className="w-32" />}>
+                    <ConfirmButton.Action variant="default">
                       <Message message="admin.series.volumes.sale.publish" />
-                    </ActionForm.Idle>
-                    <ActionForm.Pending>
-                      <Message message="admin.series.volumes.form.submitting" />
-                    </ActionForm.Pending>
-                  </ConfirmDialog.Trigger>
-                </Suspense>
-                <ConfirmDialog.Content>
-                  <ConfirmDialog.Header>
-                    <ConfirmDialog.Title>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-5 w-48" />}
-                      >
-                        <Message message="admin.series.volumes.sale.confirm_title" />
-                      </Suspense>
-                    </ConfirmDialog.Title>
-                    <ConfirmDialog.Description>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-72" />}
-                      >
-                        <Message message="admin.series.volumes.sale.confirm_description" />
-                      </Suspense>
-                    </ConfirmDialog.Description>
-                  </ConfirmDialog.Header>
-                  <ConfirmDialog.Footer>
-                    <Suspense fallback={<SkeletonButton className="w-20" />}>
-                      <ConfirmDialog.Cancel>
-                        <Message message="admin.common.cancel" />
-                      </ConfirmDialog.Cancel>
-                    </Suspense>
-                    <Suspense fallback={<SkeletonButton className="w-32" />}>
-                      <ConfirmDialog.Action form={FORM_ID} variant="default">
-                        <Message message="admin.series.volumes.sale.publish" />
-                      </ConfirmDialog.Action>
-                    </Suspense>
-                  </ConfirmDialog.Footer>
-                </ConfirmDialog.Content>
-              </ConfirmDialog.Root>
-            </ActionForm.Fieldset>
+                    </ConfirmButton.Action>
+                  </Suspense>
+                </ConfirmButton.Footer>
+              </ConfirmButton.Content>
+            </ConfirmButton.Dialog>
           )}
         </div>
       </ActionForm.Root>

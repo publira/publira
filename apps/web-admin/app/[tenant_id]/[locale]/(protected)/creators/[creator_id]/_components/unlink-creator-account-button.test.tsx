@@ -5,7 +5,6 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import * as Toast from "@publira/ui-components/toast";
 import {
   act,
   cleanup,
@@ -16,6 +15,8 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 
 import { UnlinkCreatorAccountButton } from "./unlink-creator-account-button";
 
@@ -56,18 +57,16 @@ describe("UnlinkCreatorAccountButton", () => {
     const { promise, resolve } = Promise.withResolvers<ActionForm.State>();
     unlink.mockReturnValue(promise);
 
-    // The button reports a settled unlink in a toast, so it needs a provider.
     render(
-      <Toast.Provider>
+      <AdminPageTestProvider>
         <UnlinkCreatorAccountButton
           creatorId="01920000-0000-7000-8000-000000000002"
           creatorPublicId="CREATOR001"
           name="Ada Lovelace"
           readerId="01920000-0000-7000-8000-000000000001"
-          readerPublicId="READER001"
           tenantId="TENANT001"
         />
-      </Toast.Provider>
+      </AdminPageTestProvider>
     );
     const trigger = screen.getByRole("button", { name: "Unlink" });
 

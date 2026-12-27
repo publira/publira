@@ -102,7 +102,6 @@ export const CreatorAccounts = ({
                   creatorPublicId={creatorPublicId}
                   name={account.name || account.email}
                   readerId={account.id}
-                  readerPublicId={account.publicId}
                   tenantId={tenantId}
                 />
               </Table.Cell>

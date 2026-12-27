@@ -1,12 +1,11 @@
 import type { Locale } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { StatusChip } from "@publira/ui-components/badge";
-import { Button } from "@publira/ui-components/button";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
 import { getMessages } from "#lib/get-messages";
@@ -56,8 +55,6 @@ export const WebhookEndpointCard = async ({
 }: WebhookEndpointCardProps) => {
   const t = await getMessages();
   const headingId = `webhook-endpoint-${endpoint.id}`;
-  const rotateFormId = `rotate-webhook-secret-${endpoint.id}`;
-  const deleteFormId = `delete-webhook-endpoint-${endpoint.id}`;
 
   return (
     <section
@@ -104,57 +101,43 @@ export const WebhookEndpointCard = async ({
             </Suspense>
           </ActionForm.Root>
 
-          <ActionForm.Root
+          <ConfirmButton.Root
             action={deleteWebhookEndpointAction}
-            className="grid justify-items-end gap-1"
-            id={deleteFormId}
+            className="justify-items-end"
           >
             <EndpointIdFields endpointId={endpoint.id} tenantId={tenantId} />
-            <ConfirmDialog.Root>
-              <Suspense
-                fallback={<SkeletonButton className="w-20" size="sm" />}
-              >
-                <ConfirmDialog.Trigger
-                  render={
-                    <Button size="sm" type="button" variant="destructive" />
-                  }
-                >
-                  <ActionForm.Idle>
-                    <Message message="admin.settings.webhooks.delete" />
-                  </ActionForm.Idle>
-                  <ActionForm.Pending>
-                    <Message message="admin.settings.webhooks.deleting" />
-                  </ActionForm.Pending>
-                </ConfirmDialog.Trigger>
-              </Suspense>
-              <ConfirmDialog.Content>
-                <ConfirmDialog.Header>
-                  <ConfirmDialog.Title>
-                    <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-                      <Message message="admin.settings.webhooks.delete_confirm_title" />
-                    </Suspense>
-                  </ConfirmDialog.Title>
-                  <ConfirmDialog.Description>
-                    <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                      <Message message="admin.settings.webhooks.delete_confirm_description" />
-                    </Suspense>
-                  </ConfirmDialog.Description>
-                </ConfirmDialog.Header>
-                <ConfirmDialog.Footer>
-                  <Suspense fallback={<SkeletonButton className="w-20" />}>
-                    <ConfirmDialog.Cancel>
-                      <Message message="admin.common.cancel" />
-                    </ConfirmDialog.Cancel>
+            <Suspense fallback={<SkeletonButton className="w-20" size="sm" />}>
+              <ConfirmButton.Trigger size="sm">
+                <ActionForm.Idle>
+                  <Message message="admin.settings.webhooks.delete" />
+                </ActionForm.Idle>
+                <ActionForm.Pending>
+                  <Message message="admin.settings.webhooks.deleting" />
+                </ActionForm.Pending>
+              </ConfirmButton.Trigger>
+            </Suspense>
+            <ConfirmButton.Content>
+              <ConfirmButton.Header>
+                <ConfirmButton.Title>
+                  <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+                    <Message message="admin.settings.webhooks.delete_confirm_title" />
                   </Suspense>
-                  <Suspense fallback={<SkeletonButton className="w-32" />}>
-                    <ConfirmDialog.Action form={deleteFormId}>
-                      <Message message="admin.settings.webhooks.delete_confirm_action" />
-                    </ConfirmDialog.Action>
+                </ConfirmButton.Title>
+                <ConfirmButton.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                    <Message message="admin.settings.webhooks.delete_confirm_description" />
                   </Suspense>
-                </ConfirmDialog.Footer>
-              </ConfirmDialog.Content>
-            </ConfirmDialog.Root>
-          </ActionForm.Root>
+                </ConfirmButton.Description>
+              </ConfirmButton.Header>
+              <ConfirmButton.Footer>
+                <Suspense fallback={<SkeletonButton className="w-32" />}>
+                  <ConfirmButton.Action>
+                    <Message message="admin.settings.webhooks.delete_confirm_action" />
+                  </ConfirmButton.Action>
+                </Suspense>
+              </ConfirmButton.Footer>
+            </ConfirmButton.Content>
+          </ConfirmButton.Root>
         </div>
       </div>
 
@@ -175,53 +158,43 @@ export const WebhookEndpointCard = async ({
             {formatDateTime(endpoint.updatedAt, { locale, timeZone })}
           </dd>
         </dl>
-        <ActionForm.Root
+        <ConfirmButton.Root
           action={rotateWebhookSecretAction}
-          className="grid justify-items-start gap-3"
-          id={rotateFormId}
+          className="justify-items-start gap-3"
         >
           <Reauthentication.Request />
           <EndpointIdFields endpointId={endpoint.id} tenantId={tenantId} />
-          <ConfirmDialog.Root>
-            <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
-              <ConfirmDialog.Trigger
-                render={<Button size="sm" type="button" variant="outline" />}
-              >
-                <ActionForm.Idle>
-                  <Message message="admin.settings.webhooks.rotate" />
-                </ActionForm.Idle>
-                <ActionForm.Pending>
-                  <Message message="admin.settings.webhooks.rotating" />
-                </ActionForm.Pending>
-              </ConfirmDialog.Trigger>
-            </Suspense>
-            <ConfirmDialog.Content>
-              <ConfirmDialog.Header>
-                <ConfirmDialog.Title>
-                  <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-                    <Message message="admin.settings.webhooks.rotate_confirm_title" />
-                  </Suspense>
-                </ConfirmDialog.Title>
-                <ConfirmDialog.Description>
-                  <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                    <Message message="admin.settings.webhooks.rotate_confirm_description" />
-                  </Suspense>
-                </ConfirmDialog.Description>
-              </ConfirmDialog.Header>
-              <ConfirmDialog.Footer>
-                <Suspense fallback={<SkeletonButton className="w-20" />}>
-                  <ConfirmDialog.Cancel>
-                    <Message message="admin.common.cancel" />
-                  </ConfirmDialog.Cancel>
+          <Suspense fallback={<SkeletonButton className="w-30" size="sm" />}>
+            <ConfirmButton.Trigger size="sm">
+              <ActionForm.Idle>
+                <Message message="admin.settings.webhooks.rotate" />
+              </ActionForm.Idle>
+              <ActionForm.Pending>
+                <Message message="admin.settings.webhooks.rotating" />
+              </ActionForm.Pending>
+            </ConfirmButton.Trigger>
+          </Suspense>
+          <ConfirmButton.Content>
+            <ConfirmButton.Header>
+              <ConfirmButton.Title>
+                <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+                  <Message message="admin.settings.webhooks.rotate_confirm_title" />
                 </Suspense>
-                <Suspense fallback={<SkeletonButton className="w-32" />}>
-                  <ConfirmDialog.Action form={rotateFormId}>
-                    <Message message="admin.settings.webhooks.rotate_confirm_action" />
-                  </ConfirmDialog.Action>
+              </ConfirmButton.Title>
+              <ConfirmButton.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                  <Message message="admin.settings.webhooks.rotate_confirm_description" />
                 </Suspense>
-              </ConfirmDialog.Footer>
-            </ConfirmDialog.Content>
-          </ConfirmDialog.Root>
+              </ConfirmButton.Description>
+            </ConfirmButton.Header>
+            <ConfirmButton.Footer>
+              <Suspense fallback={<SkeletonButton className="w-32" />}>
+                <ConfirmButton.Action>
+                  <Message message="admin.settings.webhooks.rotate_confirm_action" />
+                </ConfirmButton.Action>
+              </Suspense>
+            </ConfirmButton.Footer>
+          </ConfirmButton.Content>
           <IssuedSecret.Root>
             <IssuedSecret.Title>
               <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
@@ -237,7 +210,7 @@ export const WebhookEndpointCard = async ({
               aria-label={t("admin.settings.webhooks.copy_secret")}
             />
           </IssuedSecret.Root>
-        </ActionForm.Root>
+        </ConfirmButton.Root>
       </div>
 
       <ActionForm.Root

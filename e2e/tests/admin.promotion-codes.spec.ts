@@ -146,7 +146,7 @@ test.describe("Promotion codes", () => {
       .click();
 
     await detail.getByRole("button", { exact: true, name: "Delete" }).click();
-    const confirm = page.getByRole("dialog", { name: "Delete SUMMER20?" });
+    const confirm = page.getByRole("alertdialog", { name: "Delete SUMMER20?" });
     await expect(confirm).toContainText(
       "The purchases it discounted and its redemptions keep its name."
     );

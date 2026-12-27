@@ -1,13 +1,12 @@
 "use client";
 
-import { Button } from "@publira/ui-components/button";
-import * as Dialog from "@publira/ui-components/dialog";
 import { Input } from "@publira/ui-components/input";
 import { Textarea } from "@publira/ui-components/textarea";
 import type { ReactNode } from "react";
 import { createContext, use, useMemo, useState } from "react";
 
 import { useClientMessages } from "#components/client-message";
+import * as ConfirmButton from "#components/confirm-button";
 import {
   parseAmountInput,
   priceInputStep,
@@ -186,25 +185,14 @@ const RefundAmountNote = () => {
  * reason, and the audit log entry is the only record of why the money went
  * back.
  */
-const RefundConfirmButton = ({
-  children,
-  formId,
-}: {
-  children: ReactNode;
-  formId: string;
-}) => {
+const RefundConfirmButton = ({ children }: { children: ReactNode }) => {
   const { amount, bounds, reason } = useRefundDraft("RefundConfirmButton");
   const amountReady = !bounds || readAmount(amount, bounds) !== null;
 
   return (
-    <Dialog.Close
-      disabled={reason.trim() === "" || !amountReady}
-      form={formId}
-      render={<Button variant="destructive" />}
-      type="submit"
-    >
+    <ConfirmButton.Action disabled={reason.trim() === "" || !amountReady}>
       {children}
-    </Dialog.Close>
+    </ConfirmButton.Action>
   );
 };
 

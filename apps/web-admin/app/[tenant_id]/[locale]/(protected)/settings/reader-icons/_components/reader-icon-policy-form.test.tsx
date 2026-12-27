@@ -15,6 +15,8 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+
 import { ReaderIconPolicyForm } from "./reader-icon-policy-form";
 
 /** The answer the mocked Action gives, and the form it was submitted. */
@@ -55,7 +57,7 @@ vi.mock("#components/message", () => ({
 const SUBMIT = "Save the reader icon policy";
 
 const renderCard = async (ui: ReactNode) => {
-  render(ui);
+  render(ui, { wrapper: AdminPageTestProvider });
   await screen.findByRole("button", { name: SUBMIT });
 };
 

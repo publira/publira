@@ -7,6 +7,7 @@ import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 import type { ReaderDetail } from "#lib/reader-shared";
 
 import { ReaderAccount } from "./reader-account";
@@ -61,7 +62,8 @@ const renderAccount = async (detail: ReaderDetail, ownAccount = false) =>
       reader: detail,
       tenantId: "TENANT001",
       timeZone: "UTC",
-    })
+    }),
+    { wrapper: AdminPageTestProvider }
   );
 
 afterEach(() => {

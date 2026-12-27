@@ -60,6 +60,16 @@ describe("SettledToast", () => {
     });
   });
 
+  it("raises nothing for a success with no message, and still runs what follows it", async () => {
+    const onSucceeded = vi.fn();
+    submitForm({ message: "", ok: true }, onSucceeded);
+
+    await waitFor(() => {
+      expect(onSucceeded).toHaveBeenCalledOnce();
+    });
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
   it("leaves a refusal to the form", async () => {
     const onSucceeded = vi.fn();
     submitForm({ message: "Could not save.", ok: false }, onSucceeded);

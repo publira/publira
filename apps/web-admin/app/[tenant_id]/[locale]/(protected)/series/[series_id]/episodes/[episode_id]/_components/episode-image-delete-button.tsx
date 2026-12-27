@@ -1,11 +1,9 @@
 "use client";
 
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Button } from "@publira/ui-components/button";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 
 import { useClientMessages } from "#components/client-message";
-import { SettledToast } from "#components/settled-toast";
+import * as ConfirmButton from "#components/confirm-button";
 import { useTenantId } from "#lib/use-tenant-id";
 
 interface EpisodeImageDeleteButtonProps {
@@ -31,62 +29,42 @@ export const EpisodeImageDeleteButton = ({
 }: EpisodeImageDeleteButtonProps) => {
   const t = useClientMessages();
   const tenantId = useTenantId();
-  const formId = `delete-episode-image-${imageId}`;
 
   return (
-    <ActionForm.Root
-      action={action}
-      className="grid gap-1"
-      id={formId}
-      showSuccess={false}
-    >
+    <ConfirmButton.Root action={action}>
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="episode_id" type="hidden" value={episodeId} />
       <input name="image_id" type="hidden" value={imageId} />
-      <SettledToast />
-      <ActionForm.Fieldset className="grid">
-        <ConfirmDialog.Root>
-          <ConfirmDialog.Trigger
-            render={
-              <Button
-                aria-label={t("admin.series.episodes.image_delete.label", {
-                  position,
-                })}
-                size="sm"
-                type="button"
-                variant="outline"
-              />
-            }
-          >
-            <ActionForm.Idle>
-              {t("admin.series.episodes.image_delete.action")}
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              {t("admin.series.episodes.image_delete.pending")}
-            </ActionForm.Pending>
-          </ConfirmDialog.Trigger>
-          <ConfirmDialog.Content>
-            <ConfirmDialog.Header>
-              <ConfirmDialog.Title>
-                {t("admin.series.episodes.image_delete.confirm_title", {
-                  position,
-                })}
-              </ConfirmDialog.Title>
-              <ConfirmDialog.Description>
-                {t("admin.series.episodes.image_delete.confirm_description")}
-              </ConfirmDialog.Description>
-            </ConfirmDialog.Header>
-            <ConfirmDialog.Footer>
-              <ConfirmDialog.Cancel>
-                {t("admin.common.cancel")}
-              </ConfirmDialog.Cancel>
-              <ConfirmDialog.Action form={formId}>
-                {t("admin.series.episodes.image_delete.confirm_action")}
-              </ConfirmDialog.Action>
-            </ConfirmDialog.Footer>
-          </ConfirmDialog.Content>
-        </ConfirmDialog.Root>
-      </ActionForm.Fieldset>
-    </ActionForm.Root>
+      <ConfirmButton.Trigger
+        aria-label={t("admin.series.episodes.image_delete.label", {
+          position,
+        })}
+        size="sm"
+      >
+        <ActionForm.Idle>
+          {t("admin.series.episodes.image_delete.action")}
+        </ActionForm.Idle>
+        <ActionForm.Pending>
+          {t("admin.series.episodes.image_delete.pending")}
+        </ActionForm.Pending>
+      </ConfirmButton.Trigger>
+      <ConfirmButton.Content>
+        <ConfirmButton.Header>
+          <ConfirmButton.Title>
+            {t("admin.series.episodes.image_delete.confirm_title", {
+              position,
+            })}
+          </ConfirmButton.Title>
+          <ConfirmButton.Description>
+            {t("admin.series.episodes.image_delete.confirm_description")}
+          </ConfirmButton.Description>
+        </ConfirmButton.Header>
+        <ConfirmButton.Footer>
+          <ConfirmButton.Action>
+            {t("admin.series.episodes.image_delete.confirm_action")}
+          </ConfirmButton.Action>
+        </ConfirmButton.Footer>
+      </ConfirmButton.Content>
+    </ConfirmButton.Root>
   );
 };

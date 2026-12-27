@@ -14,6 +14,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+
 import { ChangeBirthDateButton } from "./change-birth-date-button";
 
 const { save } = vi.hoisted(() => ({
@@ -50,7 +52,8 @@ describe("ChangeBirthDateButton", () => {
         publicId="READER001"
         readerId="01920000-0000-7000-8000-000000000001"
         tenantId="TENANT001"
-      />
+      />,
+      { wrapper: AdminPageTestProvider }
     );
     const trigger = screen.getByRole("button", { name: "Change" });
 
@@ -81,7 +84,8 @@ describe("ChangeBirthDateButton", () => {
         publicId="READER001"
         readerId="01920000-0000-7000-8000-000000000001"
         tenantId="TENANT001"
-      />
+      />,
+      { wrapper: AdminPageTestProvider }
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Change" }));

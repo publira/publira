@@ -3,6 +3,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 import { renderServerComponent } from "#lib/render-server-component";
 
 import { PasswordSignInSection } from "./password-sign-in-section";
@@ -21,7 +22,9 @@ vi.mock("#components/reauthentication", () => ({ Request: () => null }));
 
 const renderSection = (props: { disabled: boolean; hasClient: boolean }) =>
   renderServerComponent(
-    <PasswordSignInSection {...props} revision={3n} tenantId="TENANT001" />
+    <AdminPageTestProvider>
+      <PasswordSignInSection {...props} revision={3n} tenantId="TENANT001" />
+    </AdminPageTestProvider>
   );
 
 const turnOff = () =>

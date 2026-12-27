@@ -5,7 +5,6 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import * as Toast from "@publira/ui-components/toast";
 import {
   act,
   cleanup,
@@ -17,6 +16,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 import type { VolumeItem } from "#lib/volume";
 
 import { VolumeSaleForm } from "./volume-sale-form";
@@ -62,13 +62,13 @@ const volume: VolumeItem = {
 const renderForm = async (overrides: Partial<VolumeItem> = {}) => {
   await act(() => {
     render(
-      <Toast.Provider>
+      <AdminPageTestProvider>
         <VolumeSaleForm
           seriesId="SERIES001"
           tenantId="TENANT001"
           volume={{ ...volume, ...overrides }}
         />
-      </Toast.Provider>
+      </AdminPageTestProvider>
     );
   });
 };

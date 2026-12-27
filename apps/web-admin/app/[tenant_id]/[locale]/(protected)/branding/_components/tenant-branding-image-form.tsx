@@ -1,7 +1,5 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Button } from "@publira/ui-components/button";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
@@ -10,6 +8,7 @@ import Image from "next/image";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 import type { AdminMessageAccessor } from "#lib/messages";
@@ -209,49 +208,38 @@ export const TenantBrandingImageForm = async ({
         <div className="flex justify-end gap-2">
           {preview ? (
             <ActionForm.Fieldset>
-              <ConfirmDialog.Root>
+              <ConfirmButton.Dialog form={formId}>
                 <Suspense fallback={<SkeletonButton className="w-20" />}>
-                  <ConfirmDialog.Trigger
-                    render={<Button type="button" variant="outline" />}
-                  >
+                  <ConfirmButton.Trigger>
                     <Message message="admin.settings.delete" />
-                  </ConfirmDialog.Trigger>
+                  </ConfirmButton.Trigger>
                 </Suspense>
-                <ConfirmDialog.Content>
-                  <ConfirmDialog.Header>
-                    <ConfirmDialog.Title>
+                <ConfirmButton.Content>
+                  <ConfirmButton.Header>
+                    <ConfirmButton.Title>
                       <Suspense
                         fallback={<SkeletonLine className="h-5 w-48" />}
                       >
                         {card.deleteTitle}
                       </Suspense>
-                    </ConfirmDialog.Title>
-                    <ConfirmDialog.Description>
+                    </ConfirmButton.Title>
+                    <ConfirmButton.Description>
                       <Suspense
                         fallback={<SkeletonLine className="h-4 w-72" />}
                       >
                         {card.deleteDescription}
                       </Suspense>
-                    </ConfirmDialog.Description>
-                  </ConfirmDialog.Header>
-                  <ConfirmDialog.Footer>
+                    </ConfirmButton.Description>
+                  </ConfirmButton.Header>
+                  <ConfirmButton.Footer>
                     <Suspense fallback={<SkeletonButton className="w-20" />}>
-                      <ConfirmDialog.Cancel>
-                        <Message message="admin.common.cancel" />
-                      </ConfirmDialog.Cancel>
-                    </Suspense>
-                    <Suspense fallback={<SkeletonButton className="w-20" />}>
-                      <ConfirmDialog.Action
-                        form={formId}
-                        name="intent"
-                        value="delete"
-                      >
+                      <ConfirmButton.Action name="intent" value="delete">
                         <Message message="admin.settings.delete_action" />
-                      </ConfirmDialog.Action>
+                      </ConfirmButton.Action>
                     </Suspense>
-                  </ConfirmDialog.Footer>
-                </ConfirmDialog.Content>
-              </ConfirmDialog.Root>
+                  </ConfirmButton.Footer>
+                </ConfirmButton.Content>
+              </ConfirmButton.Dialog>
             </ActionForm.Fieldset>
           ) : null}
           <Suspense fallback={<SkeletonButton className="w-32" />}>

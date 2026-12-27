@@ -5,7 +5,6 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import * as Toast from "@publira/ui-components/toast";
 import {
   act,
   cleanup,
@@ -15,8 +14,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 
 import { InvitationCancelButton } from "./invitation-cancel-button";
 
@@ -45,15 +45,6 @@ vi.mock("#components/message", () => ({
   }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
-const Toasts = ({ children }: { children: ReactNode }) => (
-  <Toast.Provider>
-    {children}
-    <Toast.Stack aria-label="Action results">
-      <Toast.Close aria-label="Close" />
-    </Toast.Stack>
-  </Toast.Provider>
-);
-
 const renderButton = async () => {
   await act(() => {
     render(
@@ -62,7 +53,7 @@ const renderButton = async () => {
         invitationId="INVITATION001"
         tenantId="TENANT001"
       />,
-      { wrapper: Toasts }
+      { wrapper: AdminPageTestProvider }
     );
   });
   await screen.findByRole("button", { name: "Cancel invitation" });
