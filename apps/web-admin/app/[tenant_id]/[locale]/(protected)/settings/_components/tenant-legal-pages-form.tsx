@@ -1,3 +1,4 @@
+import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Combobox from "@publira/ui-components/combobox";
 import * as Field from "@publira/ui-components/field";
@@ -43,18 +44,20 @@ export const TenantLegalPagesForm = ({
       disabled={Boolean(pagesErrorMessage)}
       loadErrorMessage={loadErrorMessage}
     >
-      <SettingsCard.Header>
-        <SettingsCard.Title id={TENANT_LEGAL_PAGES_SECTION_ID}>
-          <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-            <Message message="admin.settings.legal_pages.title" />
-          </Suspense>
-        </SettingsCard.Title>
-        <SettingsCard.Description>
-          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-            <Message message="admin.settings.legal_pages.description" />
-          </Suspense>
-        </SettingsCard.Description>
-      </SettingsCard.Header>
+      <ConsoleSection.Header>
+        <ConsoleSection.Heading>
+          <ConsoleSection.Title id={TENANT_LEGAL_PAGES_SECTION_ID}>
+            <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+              <Message message="admin.settings.legal_pages.title" />
+            </Suspense>
+          </ConsoleSection.Title>
+          <ConsoleSection.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+              <Message message="admin.settings.legal_pages.description" />
+            </Suspense>
+          </ConsoleSection.Description>
+        </ConsoleSection.Heading>
+      </ConsoleSection.Header>
       <SettingsCard.Form action={updateTenantLegalPagesAction}>
         <input name="tenant_id" type="hidden" value={tenantId} />
 

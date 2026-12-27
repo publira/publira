@@ -1,3 +1,4 @@
+import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
@@ -27,18 +28,20 @@ export const TenantSiteVerificationForm = ({
   tenantId,
 }: TenantSiteVerificationFormProps) => (
   <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
-    <SettingsCard.Header>
-      <SettingsCard.Title>
-        <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-          <Message message="admin.settings.site_verification.title" />
-        </Suspense>
-      </SettingsCard.Title>
-      <SettingsCard.Description>
-        <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-          <Message message="admin.settings.site_verification.description" />
-        </Suspense>
-      </SettingsCard.Description>
-    </SettingsCard.Header>
+    <ConsoleSection.Header>
+      <ConsoleSection.Heading>
+        <ConsoleSection.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+            <Message message="admin.settings.site_verification.title" />
+          </Suspense>
+        </ConsoleSection.Title>
+        <ConsoleSection.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.site_verification.description" />
+          </Suspense>
+        </ConsoleSection.Description>
+      </ConsoleSection.Heading>
+    </ConsoleSection.Header>
     <SettingsCard.Form action={updateTenantSiteVerificationAction}>
       <input name="tenant_id" type="hidden" value={tenantId} />
 

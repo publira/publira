@@ -31,8 +31,8 @@ const useSettingsCard = () => {
 };
 
 /**
- * One card of the settings screens: a heading over the form that saves the
- * setting, open only to a tenant administrator.
+ * One card of the settings screens: a console section holding the form that
+ * saves the setting, open only to a tenant administrator.
  *
  * A failed read closes the card, because its fields then hold none of the
  * stored values and a save would write that over them. The message that closes
@@ -41,10 +41,12 @@ const useSettingsCard = () => {
  *
  * ```tsx
  * <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
- *   <SettingsCard.Header>
- *     <SettingsCard.Title>Time zone</SettingsCard.Title>
- *     <SettingsCard.Description>…</SettingsCard.Description>
- *   </SettingsCard.Header>
+ *   <ConsoleSection.Header>
+ *     <ConsoleSection.Heading>
+ *       <ConsoleSection.Title>Time zone</ConsoleSection.Title>
+ *       <ConsoleSection.Description>…</ConsoleSection.Description>
+ *     </ConsoleSection.Heading>
+ *   </ConsoleSection.Header>
  *   <SettingsCard.Form action={updateTimezoneAction}>
  *     <SettingsCard.Fieldset>
  *       <StoredFields stored={timezone}>…</StoredFields>
@@ -85,12 +87,6 @@ const SettingsCard = ({
     </SettingsCardContext>
   );
 };
-
-const SettingsCardHeader = ({ children }: { children: ReactNode }) => (
-  <ConsoleSection.Header>
-    <ConsoleSection.Heading>{children}</ConsoleSection.Heading>
-  </ConsoleSection.Header>
-);
 
 const SettingsCardForm = <State extends ActionForm.Result>({
   action,
@@ -181,14 +177,11 @@ const SettingsCardSubmitLabel = ({ children }: { children: ReactNode }) => (
   </>
 );
 
-export { Description, Title } from "@publira/layouts/admin/console-section";
-
 export {
   SettingsCard as Root,
   SettingsCardActions as Actions,
   SettingsCardFieldset as Fieldset,
   SettingsCardForm as Form,
-  SettingsCardHeader as Header,
   SettingsCardNotices as Notices,
   SettingsCardSubmit as Submit,
   SettingsCardSubmitLabel as SubmitLabel,

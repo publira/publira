@@ -1,3 +1,4 @@
+import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as Field from "@publira/ui-components/field";
 import { RadioGroup } from "@publira/ui-components/radio-group";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
@@ -25,18 +26,20 @@ export const TenantAgeVerificationForm = ({
   tenantId,
 }: TenantAgeVerificationFormProps) => (
   <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
-    <SettingsCard.Header>
-      <SettingsCard.Title>
-        <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
-          <Message message="admin.settings.age_verification.title" />
-        </Suspense>
-      </SettingsCard.Title>
-      <SettingsCard.Description>
-        <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-          <Message message="admin.settings.age_verification.description" />
-        </Suspense>
-      </SettingsCard.Description>
-    </SettingsCard.Header>
+    <ConsoleSection.Header>
+      <ConsoleSection.Heading>
+        <ConsoleSection.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
+            <Message message="admin.settings.age_verification.title" />
+          </Suspense>
+        </ConsoleSection.Title>
+        <ConsoleSection.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.age_verification.description" />
+          </Suspense>
+        </ConsoleSection.Description>
+      </ConsoleSection.Heading>
+    </ConsoleSection.Header>
     <SettingsCard.Form action={updateTenantAgeVerificationAction}>
       <input name="tenant_id" type="hidden" value={tenantId} />
 

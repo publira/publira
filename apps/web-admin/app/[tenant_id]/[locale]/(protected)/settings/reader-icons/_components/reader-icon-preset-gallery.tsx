@@ -1,3 +1,4 @@
+import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as Field from "@publira/ui-components/field";
@@ -46,21 +47,23 @@ export const ReaderIconPresetGallery = async ({
 
   return (
     <SettingsCard.Root canEdit={canEdit} disabled={atLimit}>
-      <SettingsCard.Header>
-        <SettingsCard.Title>
-          <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
-            <Message message="admin.settings.reader_icons.presets.title" />
-          </Suspense>
-        </SettingsCard.Title>
-        <SettingsCard.Description>
-          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-            <Message
-              message="admin.settings.reader_icons.presets.description"
-              values={{ limit: READER_ICON_PRESET_LIMIT }}
-            />
-          </Suspense>
-        </SettingsCard.Description>
-      </SettingsCard.Header>
+      <ConsoleSection.Header>
+        <ConsoleSection.Heading>
+          <ConsoleSection.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+              <Message message="admin.settings.reader_icons.presets.title" />
+            </Suspense>
+          </ConsoleSection.Title>
+          <ConsoleSection.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+              <Message
+                message="admin.settings.reader_icons.presets.description"
+                values={{ limit: READER_ICON_PRESET_LIMIT }}
+              />
+            </Suspense>
+          </ConsoleSection.Description>
+        </ConsoleSection.Heading>
+      </ConsoleSection.Header>
 
       {listErrorMessage ? (
         <SectionError.Root>

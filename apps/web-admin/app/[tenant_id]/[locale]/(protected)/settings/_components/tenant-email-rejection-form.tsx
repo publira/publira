@@ -1,3 +1,4 @@
+import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
@@ -40,18 +41,20 @@ export const TenantEmailRejectionForm = ({
 
   return (
     <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
-      <SettingsCard.Header>
-        <SettingsCard.Title>
-          <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-            <Message message="admin.settings.email_rejection.title" />
-          </Suspense>
-        </SettingsCard.Title>
-        <SettingsCard.Description>
-          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-            <Message message="admin.settings.email_rejection.description" />
-          </Suspense>
-        </SettingsCard.Description>
-      </SettingsCard.Header>
+      <ConsoleSection.Header>
+        <ConsoleSection.Heading>
+          <ConsoleSection.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+              <Message message="admin.settings.email_rejection.title" />
+            </Suspense>
+          </ConsoleSection.Title>
+          <ConsoleSection.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+              <Message message="admin.settings.email_rejection.description" />
+            </Suspense>
+          </ConsoleSection.Description>
+        </ConsoleSection.Heading>
+      </ConsoleSection.Header>
       <SettingsCard.Form action={updateTenantEmailRejectionAction}>
         <input name="tenant_id" type="hidden" value={tenantId} />
         <input

@@ -1,4 +1,5 @@
 import type { Locale } from "@publira/i18n";
+import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
@@ -79,18 +80,20 @@ export const TenantTaxSettingsForm = ({
 
   return (
     <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
-      <SettingsCard.Header>
-        <SettingsCard.Title>
-          <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
-            <Message message="admin.settings.tax.title" />
-          </Suspense>
-        </SettingsCard.Title>
-        <SettingsCard.Description>
-          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-            <Message message="admin.settings.tax.description" />
-          </Suspense>
-        </SettingsCard.Description>
-      </SettingsCard.Header>
+      <ConsoleSection.Header>
+        <ConsoleSection.Heading>
+          <ConsoleSection.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
+              <Message message="admin.settings.tax.title" />
+            </Suspense>
+          </ConsoleSection.Title>
+          <ConsoleSection.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+              <Message message="admin.settings.tax.description" />
+            </Suspense>
+          </ConsoleSection.Description>
+        </ConsoleSection.Heading>
+      </ConsoleSection.Header>
       <SettingsCard.Form action={updateTenantTaxSettingsAction}>
         <input name="tenant_id" type="hidden" value={tenantId} />
 

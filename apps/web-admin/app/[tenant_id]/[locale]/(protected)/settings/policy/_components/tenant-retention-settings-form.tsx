@@ -1,3 +1,4 @@
+import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
@@ -91,18 +92,20 @@ export const TenantRetentionSettingsForm = ({
 
   return (
     <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
-      <SettingsCard.Header>
-        <SettingsCard.Title>
-          <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
-            <Message message="admin.settings.policy.retention.title" />
-          </Suspense>
-        </SettingsCard.Title>
-        <SettingsCard.Description>
-          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-            <Message message="admin.settings.policy.retention.description" />
-          </Suspense>
-        </SettingsCard.Description>
-      </SettingsCard.Header>
+      <ConsoleSection.Header>
+        <ConsoleSection.Heading>
+          <ConsoleSection.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
+              <Message message="admin.settings.policy.retention.title" />
+            </Suspense>
+          </ConsoleSection.Title>
+          <ConsoleSection.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+              <Message message="admin.settings.policy.retention.description" />
+            </Suspense>
+          </ConsoleSection.Description>
+        </ConsoleSection.Heading>
+      </ConsoleSection.Header>
       <SettingsCard.Form
         action={updateTenantRetentionSettingsAction}
         className="sm:max-w-3xl"

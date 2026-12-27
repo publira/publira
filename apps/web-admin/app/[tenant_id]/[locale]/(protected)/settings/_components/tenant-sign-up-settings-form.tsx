@@ -1,3 +1,4 @@
+import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
@@ -29,18 +30,20 @@ export const TenantSignUpSettingsForm = ({
   tenantId,
 }: TenantSignUpSettingsFormProps) => (
   <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
-    <SettingsCard.Header>
-      <SettingsCard.Title>
-        <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
-          <Message message="admin.settings.sign_up.title" />
-        </Suspense>
-      </SettingsCard.Title>
-      <SettingsCard.Description>
-        <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-          <Message message="admin.settings.sign_up.description" />
-        </Suspense>
-      </SettingsCard.Description>
-    </SettingsCard.Header>
+    <ConsoleSection.Header>
+      <ConsoleSection.Heading>
+        <ConsoleSection.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+            <Message message="admin.settings.sign_up.title" />
+          </Suspense>
+        </ConsoleSection.Title>
+        <ConsoleSection.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.sign_up.description" />
+          </Suspense>
+        </ConsoleSection.Description>
+      </ConsoleSection.Heading>
+    </ConsoleSection.Header>
     <SettingsCard.Form action={updateTenantSignUpSettingsAction}>
       <input name="tenant_id" type="hidden" value={tenantId} />
 

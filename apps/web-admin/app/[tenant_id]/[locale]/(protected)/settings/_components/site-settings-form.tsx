@@ -1,4 +1,5 @@
 import type { Locale } from "@publira/i18n";
+import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
@@ -146,18 +147,20 @@ export const SiteSettingsForm = ({
   tenantId,
 }: SiteSettingsFormProps) => (
   <SettingsCard.Root canEdit={canEdit}>
-    <SettingsCard.Header>
-      <SettingsCard.Title>
-        <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
-          <Message message="admin.settings.site.title" />
-        </Suspense>
-      </SettingsCard.Title>
-      <SettingsCard.Description>
-        <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-          <Message message="admin.settings.site.description" />
-        </Suspense>
-      </SettingsCard.Description>
-    </SettingsCard.Header>
+    <ConsoleSection.Header>
+      <ConsoleSection.Heading>
+        <ConsoleSection.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+            <Message message="admin.settings.site.title" />
+          </Suspense>
+        </ConsoleSection.Title>
+        <ConsoleSection.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.site.description" />
+          </Suspense>
+        </ConsoleSection.Description>
+      </ConsoleSection.Heading>
+    </ConsoleSection.Header>
     {shownLocale ? (
       <TranslationTabs
         hrefFor={(code) => translationEditPath("/settings", code)}
