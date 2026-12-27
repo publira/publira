@@ -1,10 +1,10 @@
 -- Scenario: two readers for the mobile app's two-step verification tests
 --
--- mobile/integration_test/catalog_test.dart turns two-step verification on
--- for the first from the app's account screen, and for the second through the
--- public API the way the site's settings do, before signing each in through
--- the app. Either holds every later sign-in of its account for a code, so
--- neither can be an account another test signs in as. Applied by
+-- mobile/integration_test/groups/live_public_api.dart turns two-step
+-- verification on for the first from the app's account screen, and for the
+-- second through the public API the way the site's settings do, before signing
+-- each in through the app. Either holds every later sign-in of its account for
+-- a code, so neither can be an account another test signs in as. Applied by
 -- mobile/scripts/e2e-db-setup.sh for the mobile E2E stack only; re-applying
 -- the file drops what a run enrolled, which puts both accounts back to
 -- signing in on a password alone.
