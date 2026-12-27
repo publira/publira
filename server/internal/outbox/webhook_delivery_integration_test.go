@@ -315,6 +315,112 @@ func TestWebhookDeliveryToADisabledEndpointIsGivenUp(t *testing.T) {
 	}
 }
 
+// An outbox event handed back after its delivery arrived, by a retry or by the
+// sweep of stale claims, is done without a second POST.
+func TestWebhookDeliveryAlreadyDeliveredIsNotSentAgain(t *testing.T) {
+	t.Parallel()
+
+	env := newWebhookEnv(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	var calls atomic.Int32
+	receiver := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+	}))
+	t.Cleanup(receiver.Close)
+	deliveryID, event := env.endpoint(t, ctx, receiver.URL)
+
+	handler := outbox.NewWebhookDeliveryHandler(outbox.HandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor, WebhookClient: receiver.Client()})
+	for _, run := range []string{"first", "second"} {
+		if err := handler(ctx, event); err != nil {
+			t.Fatalf("%s run of the event: %v", run, err)
+		}
+		if delivery := env.delivery(t, ctx, deliveryID); delivery.Status != tenantwebhooks.StatusDelivered || delivery.Attempts != 1 {
+			t.Fatalf("delivery after the %s run = %s after %d attempts, want delivered after 1", run, delivery.Status, delivery.Attempts)
+		}
+	}
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("the endpoint was called %d times, want once", got)
+	}
+}
+
+// Deleting an endpoint takes its deliveries with it, and the event of one still
+// owed is done with nothing sent rather than tried again.
+func TestWebhookDeliveryOfADeletedEndpointIsDropped(t *testing.T) {
+	t.Parallel()
+
+	env := newWebhookEnv(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	receiver := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		t.Error("a delivery was sent to a deleted endpoint")
+	}))
+	t.Cleanup(receiver.Close)
+	deliveryID, event := env.endpoint(t, ctx, receiver.URL)
+	if _, err := env.pg.DB.ExecContext(ctx, `DELETE FROM tenant_webhook_endpoints WHERE tenant_id = $1`, env.tenantID); err != nil {
+		t.Fatalf("delete the endpoint: %v", err)
+	}
+	var left int
+	if err := env.pg.DB.QueryRowContext(ctx, `SELECT count(*) FROM webhook_deliveries WHERE id = $1`, deliveryID).Scan(&left); err != nil {
+		t.Fatalf("count the endpoint's deliveries: %v", err)
+	}
+	if left != 0 {
+		t.Fatal("the delivery outlived its endpoint")
+	}
+
+	handler := outbox.NewWebhookDeliveryHandler(outbox.HandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor, WebhookClient: receiver.Client()})
+	if err := handler(ctx, event); err != nil {
+		t.Fatalf("deliver to a deleted endpoint = %v, want it dropped", err)
+	}
+}
+
+// An attempt that cannot be recorded is tried again with the delivery left as
+// it was, until the attempt that spends the budget: that one leaves the
+// delivery dead, since only a dead one can be resent once its event is gone.
+func TestWebhookDeliveryIsGivenUpWhenItsLastAttemptCannotBeRecorded(t *testing.T) {
+	t.Parallel()
+
+	env := newWebhookEnv(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	receiver := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(receiver.Close)
+	deliveryID, event := env.endpoint(t, ctx, receiver.URL)
+	// Refuses the write that records the 200, and not the one that gives the
+	// delivery up.
+	if _, err := env.pg.DB.ExecContext(ctx, `ALTER TABLE webhook_deliveries ADD CONSTRAINT refuse_delivered CHECK (status <> 'delivered')`); err != nil {
+		t.Fatalf("refuse recording a delivered delivery: %v", err)
+	}
+
+	handler := outbox.NewWebhookDeliveryHandler(outbox.HandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor, WebhookClient: receiver.Client()})
+	for _, tc := range []struct {
+		name     string
+		attempts int32
+		want     string
+	}{
+		{name: "the attempt before the last", attempts: tenantwebhooks.MaxAttempts - 2, want: tenantwebhooks.StatusPending},
+		{name: "the last attempt", attempts: tenantwebhooks.MaxAttempts - 1, want: tenantwebhooks.StatusDead},
+	} {
+		event.Attempts = tc.attempts
+		err := handler(ctx, event)
+		if err == nil || !strings.Contains(err.Error(), "refuse_delivered") || outbox.IsPermanent(err) {
+			t.Fatalf("%s: err = %v, want the refused write, to be tried again", tc.name, err)
+		}
+		delivery := env.delivery(t, ctx, deliveryID)
+		if delivery.Status != tc.want {
+			t.Fatalf("%s: delivery = %s, want %s", tc.name, delivery.Status, tc.want)
+		}
+		if gaveUp := tc.want == tenantwebhooks.StatusDead; gaveUp != strings.Contains(delivery.LastError.String, "refuse_delivered") {
+			t.Fatalf("%s: last error = %q, want the refused write on a delivery given up alone", tc.name, delivery.LastError.String)
+		}
+	}
+}
+
 // A worker that does not hold the key the endpoint's secret was sealed with
 // leaves the delivery waiting without spending an attempt, so restoring the
 // key resumes it.
