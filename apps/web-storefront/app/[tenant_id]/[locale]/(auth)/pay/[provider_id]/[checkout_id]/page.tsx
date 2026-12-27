@@ -26,9 +26,9 @@ import { Message } from "#components/message";
 import { TenantIdField } from "#components/tenant-id-field";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
-import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
+import { AuthHeader } from "../../../_components/auth-header";
 import { SignInPanel } from "../../../_components/sign-in-panel";
 import * as BrowserCheckoutForm from "./_components/browser-checkout-form";
 import { readBrowserCheckout } from "./_lib/browser-checkout";
@@ -50,24 +50,6 @@ const payParamsSchema = z.object({
   checkout_id: routeParamString({ maxLength: 64 }),
   provider_id: routeParamString({ maxLength: 64 }),
 });
-
-const PayHeader = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const [{ siteTagline }, siteLabel] = await Promise.all([
-    getTenantSiteCopy(tenantId, locale),
-    getTenantSiteLabel(tenantId, locale),
-  ]);
-
-  return (
-    <>
-      <AuthScreen.Title>{siteLabel}</AuthScreen.Title>
-      {siteTagline ? (
-        <AuthScreen.Tagline>{siteTagline}</AuthScreen.Tagline>
-      ) : null}
-    </>
-  );
-};
 
 /**
  * What the provider asks of the reader that the server holds nothing of: the
@@ -301,11 +283,11 @@ const PayForm = async ({ params }: Pick<PayPageProps, "params">) => {
 const PayPage = ({ params }: PayPageProps) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
-      <AuthScreen.Header>
-        <Suspense fallback={<Skeleton className="h-8 w-40" />}>
-          <PayHeader />
+      <AuthHeader>
+        <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
+          <Message message="storefront.pay.title" />
         </Suspense>
-      </AuthScreen.Header>
+      </AuthHeader>
 
       <AuthScreen.Body>
         <AuthScreen.Note>

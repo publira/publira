@@ -33,6 +33,26 @@ export const AgeRatedVisibility = ({
 };
 
 /**
+ * What a page shows in place of the series an {@link AgeRatedVisibility} of the
+ * same rating hides: exactly one of the two renders at any time.
+ */
+export const AgeRatedStandIn = ({
+  children,
+  rating,
+}: {
+  children: ReactNode;
+  rating?: RestrictedAgeRating;
+}) => {
+  const confirmed = useConfirmedAgeRating();
+
+  if (ageRatingConfirmedBy(rating, confirmed)) {
+    return null;
+  }
+
+  return children;
+};
+
+/**
  * Search keeps every hit in the cached page, so a first-time visitor can land
  * on an empty-looking list. This sentence is what says the missing rows are
  * rated, not missing.

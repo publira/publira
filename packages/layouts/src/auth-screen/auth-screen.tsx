@@ -11,18 +11,21 @@ import type { JSX, ReactNode } from "react";
  * leaves.
  *
  * Composed rather than prop-driven so any slot can hold a `<Suspense>`
- * boundary: a heading that names the tenant streams on its own while the form
+ * boundary: a brand that names the tenant streams on its own while the form
  * below it stays in the static shell.
  *
  * ```tsx
  * <AuthScreen.Root>
  *   <AuthScreen.Main>
  *     <AuthScreen.Header>
+ *       <AuthScreen.Brand>
+ *         <AuthScreen.BrandName>Seed Publishing</AuthScreen.BrandName>
+ *         <AuthScreen.Tagline>Stories, one episode at a time</AuthScreen.Tagline>
+ *       </AuthScreen.Brand>
  *       <AuthScreen.TitleRow>
- *         <AuthScreen.Title>Seed Publishing</AuthScreen.Title>
+ *         <AuthScreen.Title>Sign in</AuthScreen.Title>
  *         {help}
  *       </AuthScreen.TitleRow>
- *       <AuthScreen.Tagline>Stories, one episode at a time</AuthScreen.Tagline>
  *     </AuthScreen.Header>
  *     <AuthScreen.Body>{form}</AuthScreen.Body>
  *     <AuthScreen.Footer>{links}</AuthScreen.Footer>
@@ -95,6 +98,27 @@ export const AuthScreenHeader = ({
 }): JSX.Element => <header className="grid gap-2">{children}</header>;
 
 /**
+ * Whose screen this is, above the heading that says which screen it is: the
+ * site's name, and its tagline when it has one.
+ */
+export const AuthScreenBrand = ({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element => <div className="grid gap-1 pb-4">{children}</div>;
+
+/** A paragraph, so the screen's own name stays its only heading. */
+export const AuthScreenBrandName = ({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element => (
+  <p className="font-serif text-base font-semibold text-foreground">
+    {children}
+  </p>
+);
+
+/**
  * The heading with what stands in its row, such as a Help link: a row, so the
  * control is read as part of the heading and not of the tagline below,
  * and spread across the column, so a control used now and then sits at the
@@ -123,8 +147,8 @@ export const AuthScreenTitle = ({
 );
 
 /**
- * A sentence under the heading: the tenant's tagline, or what the screen is
- * for.
+ * A sentence under the brand name or the heading: the tenant's tagline, or what
+ * the screen is for.
  */
 export const AuthScreenTagline = ({
   children,

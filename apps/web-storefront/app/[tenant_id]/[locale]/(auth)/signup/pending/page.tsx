@@ -1,5 +1,5 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
-import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { SkeletonLine } from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -10,34 +10,14 @@ import {
   SIGNUP_PENDING_EMAIL_COOKIE,
 } from "#lib/email-flash-cookie";
 import { getMessages } from "#lib/get-messages";
-import { getLocale } from "#lib/locale";
-import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
-import { getTenantId } from "#lib/tenant-id";
 
+import { AuthHeader } from "../../_components/auth-header";
 import { SignInPanel } from "../../_components/sign-in-panel";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
 
   return { title: t("storefront.auth.signup_pending.title") };
-};
-
-const SignupPendingHeader = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const [{ siteTagline }, siteLabel] = await Promise.all([
-    getTenantSiteCopy(tenantId, locale),
-    getTenantSiteLabel(tenantId, locale),
-  ]);
-
-  return (
-    <>
-      <AuthScreen.Title>{siteLabel}</AuthScreen.Title>
-      {siteTagline ? (
-        <AuthScreen.Tagline>{siteTagline}</AuthScreen.Tagline>
-      ) : null}
-    </>
-  );
 };
 
 /** The address is only known once the flash cookie is read, so it blocks. */
@@ -58,11 +38,11 @@ const SignupPendingRecipient = async () => {
 const SignupPendingPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
-      <AuthScreen.Header>
-        <Suspense fallback={<Skeleton className="h-8 w-40" />}>
-          <SignupPendingHeader />
+      <AuthHeader>
+        <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+          <Message message="storefront.auth.signup_pending.title" />
         </Suspense>
-      </AuthScreen.Header>
+      </AuthHeader>
 
       <AuthScreen.Body>
         <AuthScreen.Text>

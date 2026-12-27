@@ -1,5 +1,7 @@
 export {
   AuthScreenBody as Body,
+  AuthScreenBrand as Brand,
+  AuthScreenBrandName as BrandName,
   AuthScreenFooter as Footer,
   AuthScreenHeader as Header,
   AuthScreenMain as Main,

@@ -29,10 +29,10 @@ import { getOwedLegalPages } from "#lib/legal-page-agreements";
 import { getLocale } from "#lib/locale";
 import { logoutAction } from "#lib/logout-action";
 import { resolveAccessToken } from "#lib/session";
-import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
+import { AuthHeader } from "../../_components/auth-header";
 import { SignInPanel } from "../../_components/sign-in-panel";
 import { agreeToLegalPagesAction } from "./_lib/actions";
 
@@ -45,24 +45,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 const agreementSearchParamsSchema = z.object({
   returnTo: returnToSearchParamSchema,
 });
-
-const AgreementHeader = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const [{ siteTagline }, siteLabel] = await Promise.all([
-    getTenantSiteCopy(tenantId, locale),
-    getTenantSiteLabel(tenantId, locale),
-  ]);
-
-  return (
-    <>
-      <AuthScreen.Title>{siteLabel}</AuthScreen.Title>
-      {siteTagline ? (
-        <AuthScreen.Tagline>{siteTagline}</AuthScreen.Tagline>
-      ) : null}
-    </>
-  );
-};
 
 /**
  * Cache Components streams the static shell first. An operable fallback form
@@ -166,11 +148,11 @@ const LegalPageAgreementPage = ({
 }: PageProps<"/[tenant_id]/[locale]/settings/agreement">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
-      <AuthScreen.Header>
-        <Suspense fallback={<Skeleton className="h-8 w-40" />}>
-          <AgreementHeader />
+      <AuthHeader>
+        <Suspense fallback={<SkeletonLine className="h-7 w-72" />}>
+          <Message message="storefront.auth.agreement.title" />
         </Suspense>
-      </AuthScreen.Header>
+      </AuthHeader>
 
       <AuthScreen.Body>
         <AuthScreen.Note>

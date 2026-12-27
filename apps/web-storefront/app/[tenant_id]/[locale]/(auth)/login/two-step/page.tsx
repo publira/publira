@@ -21,6 +21,7 @@ import { MFA_CHALLENGE_PATH, readMfaChallenge } from "#lib/mfa-challenge";
 import { getTenantId } from "#lib/tenant-id";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
+import { AuthHeader } from "../../_components/auth-header";
 import { SignInPanel } from "../../_components/sign-in-panel";
 import { verifyMfaAction } from "./_lib/actions";
 import { MFA_METHOD_PARAM, parseMfaMethod } from "./_lib/method";
@@ -197,13 +198,11 @@ const TwoStepPage = ({
 }: PageProps<"/[tenant_id]/[locale]/login/two-step">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
-      <AuthScreen.Header>
-        <AuthScreen.Title>
-          <Suspense fallback={<SkeletonLine className="h-7 w-40" />}>
-            <Message message="storefront.auth.two_step.title" />
-          </Suspense>
-        </AuthScreen.Title>
-      </AuthScreen.Header>
+      <AuthHeader>
+        <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
+          <Message message="storefront.auth.two_step.title" />
+        </Suspense>
+      </AuthHeader>
 
       <Suspense fallback={<TwoStepFormSkeleton />}>
         <TwoStepContent searchParams={searchParams} />

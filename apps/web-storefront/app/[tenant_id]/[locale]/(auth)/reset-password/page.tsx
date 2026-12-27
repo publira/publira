@@ -1,13 +1,12 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
-import { Skeleton } from "@publira/ui-components/skeleton";
+import { SkeletonLine } from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
-import { getLocale } from "#lib/locale";
-import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
-import { getTenantId } from "#lib/tenant-id";
 
+import { AuthHeader } from "../_components/auth-header";
 import { SignInPanel } from "../_components/sign-in-panel";
 import { ResetPasswordForm } from "./_components/reset-password-form";
 
@@ -17,32 +16,14 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("storefront.auth.reset_password.title") };
 };
 
-const ResetPasswordHeader = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const [{ siteTagline }, siteLabel] = await Promise.all([
-    getTenantSiteCopy(tenantId, locale),
-    getTenantSiteLabel(tenantId, locale),
-  ]);
-
-  return (
-    <>
-      <AuthScreen.Title>{siteLabel}</AuthScreen.Title>
-      {siteTagline ? (
-        <AuthScreen.Tagline>{siteTagline}</AuthScreen.Tagline>
-      ) : null}
-    </>
-  );
-};
-
 const ResetPasswordPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
-      <AuthScreen.Header>
-        <Suspense fallback={<Skeleton className="h-8 w-40" />}>
-          <ResetPasswordHeader />
+      <AuthHeader>
+        <Suspense fallback={<SkeletonLine className="h-7 w-52" />}>
+          <Message message="storefront.auth.reset_password.title" />
         </Suspense>
-      </AuthScreen.Header>
+      </AuthHeader>
 
       <ResetPasswordForm />
     </AuthScreen.Main>

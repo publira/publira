@@ -1,10 +1,6 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
 import * as ActionForm from "@publira/ui-components/action-form";
-import {
-  Skeleton,
-  SkeletonButton,
-  SkeletonLine,
-} from "@publira/ui-components/skeleton";
+import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn } from "@publira/utils";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -15,10 +11,8 @@ import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { TenantIdField } from "#components/tenant-id-field";
 import { getMessages } from "#lib/get-messages";
-import { getLocale } from "#lib/locale";
-import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
-import { getTenantId } from "#lib/tenant-id";
 
+import { AuthHeader } from "../_components/auth-header";
 import { SignInPanel } from "../_components/sign-in-panel";
 import { verifyEmailAction } from "./_lib/actions";
 import type { VerifyStatus } from "./_lib/search-params";
@@ -170,25 +164,6 @@ const VerificationFallback = () => (
   </>
 );
 
-/** The tenant's own name and tagline, which only the site read can supply. */
-const VerifyHeader = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const [{ siteTagline }, siteLabel] = await Promise.all([
-    getTenantSiteCopy(tenantId, locale),
-    getTenantSiteLabel(tenantId, locale),
-  ]);
-
-  return (
-    <>
-      <AuthScreen.Title>{siteLabel}</AuthScreen.Title>
-      {siteTagline ? (
-        <AuthScreen.Tagline>{siteTagline}</AuthScreen.Tagline>
-      ) : null}
-    </>
-  );
-};
-
 /**
  * The query decides between the outcome the Action reported, the
  * confirmation the link offers, and a link that carried no usable token.
@@ -216,11 +191,11 @@ const VerifyPage = ({
 }: PageProps<"/[tenant_id]/[locale]/verify">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
-      <AuthScreen.Header>
-        <Suspense fallback={<Skeleton className="h-8 w-40" />}>
-          <VerifyHeader />
+      <AuthHeader>
+        <Suspense fallback={<SkeletonLine className="h-7 w-52" />}>
+          <Message message="storefront.auth.verify.title" />
         </Suspense>
-      </AuthScreen.Header>
+      </AuthHeader>
 
       <Suspense fallback={<VerificationFallback />}>
         <VerificationContent searchParams={searchParams} />

@@ -369,5 +369,18 @@ test.describe("web-storefront auth screen titles", () => {
         `${screenName} | ${SEED_TENANT.name}`,
       ]);
     });
+
+    test(`${pathname} is headed with its own name, under the tenant's`, async ({
+      page,
+    }) => {
+      await page.goto(storefrontUrl(pathname));
+
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        screenName
+      );
+      await expect(
+        page.getByRole("main").getByText(SEED_TENANT.name, { exact: true })
+      ).toBeVisible();
+    });
   }
 });

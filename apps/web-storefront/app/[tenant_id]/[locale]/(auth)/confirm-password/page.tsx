@@ -16,10 +16,8 @@ import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { TenantIdField } from "#components/tenant-id-field";
 import { getMessages } from "#lib/get-messages";
-import { getLocale } from "#lib/locale";
-import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
-import { getTenantId } from "#lib/tenant-id";
 
+import { AuthHeader } from "../_components/auth-header";
 import { SignInPanel } from "../_components/sign-in-panel";
 import { confirmPasswordAction } from "./_lib/actions";
 import { parseConfirmPasswordSearchParams } from "./_lib/search-params";
@@ -183,35 +181,16 @@ const ConfirmPasswordFormContent = async ({
   return <ConfirmPasswordForm token={token} />;
 };
 
-/** The tenant's own name and tagline, which only the site read can supply. */
-const ConfirmPasswordHeader = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const [{ siteTagline }, siteLabel] = await Promise.all([
-    getTenantSiteCopy(tenantId, locale),
-    getTenantSiteLabel(tenantId, locale),
-  ]);
-
-  return (
-    <>
-      <AuthScreen.Title>{siteLabel}</AuthScreen.Title>
-      {siteTagline ? (
-        <AuthScreen.Tagline>{siteTagline}</AuthScreen.Tagline>
-      ) : null}
-    </>
-  );
-};
-
 const ConfirmPasswordPage = ({
   searchParams,
 }: PageProps<"/[tenant_id]/[locale]/confirm-password">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
-      <AuthScreen.Header>
-        <Suspense fallback={<Skeleton className="h-8 w-40" />}>
-          <ConfirmPasswordHeader />
+      <AuthHeader>
+        <Suspense fallback={<SkeletonLine className="h-7 w-52" />}>
+          <Message message="storefront.auth.confirm_password.title" />
         </Suspense>
-      </AuthScreen.Header>
+      </AuthHeader>
 
       <Suspense fallback={<ConfirmPasswordFormSkeleton />}>
         <ConfirmPasswordFormContent searchParams={searchParams} />
