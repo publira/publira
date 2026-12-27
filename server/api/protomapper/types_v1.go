@@ -12,33 +12,75 @@ import (
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
-// SeriesFromGetSeriesByPublicIDForTenantRow builds the admin view of a series.
-// It fails on a stored status or age rating this build does not know rather
-// than showing the console a series described by a value it guessed.
+// SeriesRow is the columns a Series message is built from, whichever query read
+// them. A column a read leaves at its zero value is one that read does not
+// answer.
+type SeriesRow struct {
+	ID       uuid.UUID
+	PublicID string
+	Title    string
+
+	// Locale is the locale Title and Synopsis were served in. Only the public
+	// reads serve one.
+	Locale string
+
+	// The columns below are on the reads where the series stands for itself
+	// rather than for a link to it. A link drawn with the series' picture
+	// carries AgeRating too, for the client to interpose its confirmation on.
+	Synopsis               string
+	Status                 sql.NullString
+	AgeRating              sql.NullString
+	ScheduleWeekdays       []int32
+	EyeCatchImageUpdatedAt sql.NullTime
+	LabelID                uuid.NullUUID
+	LabelPublicID          sql.NullString
+	LabelName              sql.NullString
+
+	// FreeEpisodeCount is on the public reads alone.
+	FreeEpisodeCount int32
+
+	// The columns below are on the console's reads alone. Availability is not
+	// valid on a public read, which has already left out every series the
+	// caller may not show.
+	IsPublished           bool
+	PublishedAt           sql.NullTime
+	ReadingPeriodHours    sql.NullInt32
+	RentalPeriodHours     sql.NullInt32
+	BundleDiscountPercent sql.NullInt32
+	Availability          sql.NullString
+}
+
+// Series builds the message of a series. It fails on a stored status, age
+// rating, or availability this build does not know rather than answering a
+// series described by a value it guessed.
 //
 // The listing columns arrive through a LEFT JOIN, so they are absent for a
 // series with no listing row at all; the enums stay unspecified there, which
 // says the tenant has stated nothing.
-func SeriesFromGetSeriesByPublicIDForTenantRow(row dbmodels.GetSeriesByPublicIDForTenantRow) (*publiratypesv1.Series, error) {
+//
+// The creators, genres, tags, rating, and eye-catch variants are the caller's
+// to fill in: they come from reads of their own or from aggregates each query
+// shapes its own way.
+func Series(row SeriesRow) (*publiratypesv1.Series, error) {
 	series := &publiratypesv1.Series{
-		Id:               row.ID.String(),
-		PublicId:         row.PublicID,
-		Title:            row.Title,
-		Synopsis:         row.Synopsis,
-		IsPublished:      row.IsPublished,
-		ScheduleWeekdays: ScheduleWeekdaysFromStored(row.ScheduleWeekdays),
+		Id:                    row.ID.String(),
+		PublicId:              row.PublicID,
+		Title:                 row.Title,
+		Locale:                row.Locale,
+		Synopsis:              row.Synopsis,
+		ScheduleWeekdays:      ScheduleWeekdaysFromStored(row.ScheduleWeekdays),
+		FreeEpisodeCount:      row.FreeEpisodeCount,
+		IsPublished:           row.IsPublished,
+		ReadingPeriodHours:    row.ReadingPeriodHours.Int32,
+		RentalPeriodHours:     row.RentalPeriodHours.Int32,
+		BundleDiscountPercent: row.BundleDiscountPercent.Int32,
 	}
 	if row.LabelPublicID.Valid {
 		series.Label = Label(row.LabelPublicID.String, row.LabelName.String)
-		series.Label.Id = row.LabelID.UUID.String()
+		if row.LabelID.Valid {
+			series.Label.Id = row.LabelID.UUID.String()
+		}
 	}
-	if row.ReadingPeriodHours.Valid {
-		series.ReadingPeriodHours = row.ReadingPeriodHours.Int32
-	}
-	if row.RentalPeriodHours.Valid {
-		series.RentalPeriodHours = row.RentalPeriodHours.Int32
-	}
-	series.BundleDiscountPercent = row.BundleDiscountPercent.Int32
 	if row.Status.Valid {
 		status, err := SeriesStatusFromStored(row.Status.String)
 		if err != nil {
@@ -53,18 +95,44 @@ func SeriesFromGetSeriesByPublicIDForTenantRow(row dbmodels.GetSeriesByPublicIDF
 		}
 		series.AgeRating = ageRating
 	}
+	if row.Availability.Valid {
+		availability, err := SurfaceAvailabilityFromStored(row.Availability.String)
+		if err != nil {
+			return nil, err
+		}
+		series.Availability = availability
+	}
 	if row.EyeCatchImageUpdatedAt.Valid {
 		series.EyeCatchImageUpdatedAt = apitime.Format(row.EyeCatchImageUpdatedAt.Time)
 	}
 	if row.PublishedAt.Valid {
 		series.PublishedAt = apitime.Format(row.PublishedAt.Time)
 	}
-	availability, err := SurfaceAvailabilityFromStored(row.Availability)
-	if err != nil {
-		return nil, err
-	}
-	series.Availability = availability
 	return series, nil
+}
+
+// SeriesFromGetSeriesByPublicIDForTenantRow maps the console's read of one
+// series.
+func SeriesFromGetSeriesByPublicIDForTenantRow(row dbmodels.GetSeriesByPublicIDForTenantRow) (*publiratypesv1.Series, error) {
+	return Series(SeriesRow{
+		ID:                     row.ID,
+		PublicID:               row.PublicID,
+		Title:                  row.Title,
+		Synopsis:               row.Synopsis,
+		Status:                 row.Status,
+		AgeRating:              row.AgeRating,
+		ScheduleWeekdays:       row.ScheduleWeekdays,
+		EyeCatchImageUpdatedAt: row.EyeCatchImageUpdatedAt,
+		LabelID:                row.LabelID,
+		LabelPublicID:          row.LabelPublicID,
+		LabelName:              row.LabelName,
+		IsPublished:            row.IsPublished,
+		PublishedAt:            row.PublishedAt,
+		ReadingPeriodHours:     row.ReadingPeriodHours,
+		RentalPeriodHours:      row.RentalPeriodHours,
+		BundleDiscountPercent:  row.BundleDiscountPercent,
+		Availability:           sql.NullString{String: row.Availability, Valid: true},
+	})
 }
 
 // SeriesFromGetSeriesByIDForTenantRow maps the same columns
@@ -73,202 +141,224 @@ func SeriesFromGetSeriesByIDForTenantRow(row dbmodels.GetSeriesByIDForTenantRow)
 	return SeriesFromGetSeriesByPublicIDForTenantRow(dbmodels.GetSeriesByPublicIDForTenantRow(row))
 }
 
+// EpisodeRow is the columns an Episode message is built from, whichever query
+// read them. A column a read leaves at its zero value is one that read does
+// not answer; proto/publira/types/v1 says of each field which reads set it.
+type EpisodeRow struct {
+	ID         uuid.UUID
+	PublicID   string
+	Title      string
+	OrderIndex int32
+
+	// Locale is the locale Title was served in. Only the public reads serve
+	// one.
+	Locale string
+
+	// The listing, absent where the episode is only named, as in a reader's
+	// purchases and history.
+	Price              int32
+	Status             string
+	ReadingPeriodHours sql.NullInt32
+	ScheduledAt        sql.NullTime
+	PublishedAt        sql.NullTime
+
+	// FreeUntil is on the public reads that carry Price.
+	FreeUntil sql.NullTime
+
+	// The rental is on the console's reads and on the public ones a reader
+	// buys the episode from. The listing holds both columns or neither.
+	RentalPrice       sql.NullInt32
+	RentalPeriodHours sql.NullInt32
+
+	// The campaign is on the public reads a reader buys the episode from. The
+	// view that answers it has a row with both columns or none.
+	CampaignPrice  sql.NullInt32
+	CampaignEndsAt sql.NullTime
+
+	// PreviewPageCount is on the console's reads and on the public read of one
+	// episode.
+	PreviewPageCount int32
+
+	// RatingCount is on the public read of one episode alone: a rating is
+	// given at the end of an episode, so the count stands with the episode a
+	// reader opened rather than with every link to one.
+	RatingCount int64
+}
+
+// Episode builds the message of an episode.
+//
+// The creators, reading layout, availabilities, and eye-catch are the caller's
+// to fill in: they come from reads of their own, or name a stored value whose
+// refusal the caller reports.
+func Episode(row EpisodeRow) *publiratypesv1.Episode {
+	episode := &publiratypesv1.Episode{
+		Id:                 row.ID.String(),
+		PublicId:           row.PublicID,
+		Title:              row.Title,
+		Locale:             row.Locale,
+		OrderIndex:         row.OrderIndex,
+		Price:              row.Price,
+		Status:             row.Status,
+		ReadingPeriodHours: row.ReadingPeriodHours.Int32,
+		PreviewPageCount:   row.PreviewPageCount,
+		RatingCount:        row.RatingCount,
+	}
+	if row.ScheduledAt.Valid {
+		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
+	}
+	if row.PublishedAt.Valid {
+		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
+	}
+	if row.FreeUntil.Valid {
+		episode.FreeUntil = apitime.Format(row.FreeUntil.Time)
+	}
+	if row.RentalPrice.Valid && row.RentalPeriodHours.Valid {
+		episode.RentalPrice = row.RentalPrice.Int32
+		episode.RentalPeriodHours = row.RentalPeriodHours.Int32
+	}
+	if row.CampaignPrice.Valid && row.CampaignEndsAt.Valid {
+		episode.CampaignPrice = row.CampaignPrice.Int32
+		episode.CampaignEndsAt = apitime.Format(row.CampaignEndsAt.Time)
+	}
+	return episode
+}
+
+// EpisodeFromGetEpisodeByIDForTenantRow maps the console's read of one episode
+// by id.
 func EpisodeFromGetEpisodeByIDForTenantRow(row dbmodels.GetEpisodeByIDForTenantRow) *publiratypesv1.Episode {
-	episode := &publiratypesv1.Episode{
-		Id:               row.ID.String(),
-		PublicId:         row.PublicID,
-		Title:            row.Title,
-		OrderIndex:       row.OrderIndex,
-		Price:            row.Price,
-		Status:           row.Status,
-		PreviewPageCount: row.PreviewPageCount,
-	}
-	if row.ReadingPeriodHours.Valid {
-		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
-	}
-	SetEpisodeRental(episode, row.RentalPrice, row.RentalPeriodHours)
-	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
-	}
-	if row.PublishedAt.Valid {
-		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
-	}
-	return episode
+	return Episode(EpisodeRow{
+		ID:                 row.ID,
+		PublicID:           row.PublicID,
+		Title:              row.Title,
+		OrderIndex:         row.OrderIndex,
+		Price:              row.Price,
+		Status:             row.Status,
+		ReadingPeriodHours: row.ReadingPeriodHours,
+		ScheduledAt:        row.ScheduledAt,
+		PublishedAt:        row.PublishedAt,
+		RentalPrice:        row.RentalPrice,
+		RentalPeriodHours:  row.RentalPeriodHours,
+		PreviewPageCount:   row.PreviewPageCount,
+	})
 }
 
+// EpisodeFromGetEpisodeByPublicIDForTenantAndSeriesRow maps the console's read
+// of one episode by public ID.
 func EpisodeFromGetEpisodeByPublicIDForTenantAndSeriesRow(row dbmodels.GetEpisodeByPublicIDForTenantAndSeriesRow) *publiratypesv1.Episode {
-	episode := &publiratypesv1.Episode{
-		Id:               row.ID.String(),
-		PublicId:         row.PublicID,
-		Title:            row.Title,
-		OrderIndex:       row.OrderIndex,
-		Price:            row.Price,
-		Status:           row.Status,
-		PreviewPageCount: row.PreviewPageCount,
-	}
-	if row.ReadingPeriodHours.Valid {
-		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
-	}
-	SetEpisodeRental(episode, row.RentalPrice, row.RentalPeriodHours)
-	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
-	}
-	if row.PublishedAt.Valid {
-		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
-	}
-	return episode
+	return Episode(EpisodeRow{
+		ID:                 row.ID,
+		PublicID:           row.PublicID,
+		Title:              row.Title,
+		OrderIndex:         row.OrderIndex,
+		Price:              row.Price,
+		Status:             row.Status,
+		ReadingPeriodHours: row.ReadingPeriodHours,
+		ScheduledAt:        row.ScheduledAt,
+		PublishedAt:        row.PublishedAt,
+		RentalPrice:        row.RentalPrice,
+		RentalPeriodHours:  row.RentalPeriodHours,
+		PreviewPageCount:   row.PreviewPageCount,
+	})
 }
 
-// EpisodeFromGetPublishedEpisodeForTenantRow maps the episode a
-// reader opened. It is the one mapper that carries `rating_count`, because it
-// is the one read that stands for an episode a reader is at the end of rather
-// than for a link to one.
-func EpisodeFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisodeForTenantRow) *publiratypesv1.Episode {
-	episode := &publiratypesv1.Episode{
-		Id:               row.ID.String(),
-		PublicId:         row.PublicID,
-		Title:            row.Title,
-		Locale:           row.TitleLocale,
-		OrderIndex:       row.OrderIndex,
-		Price:            row.Price,
-		Status:           row.Status,
-		PreviewPageCount: row.PreviewPageCount,
-		RatingCount:      row.RatingCount,
-	}
-	if row.ReadingPeriodHours.Valid {
-		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
-	}
-	SetEpisodeRental(episode, row.RentalPrice, row.RentalPeriodHours)
-	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
-	}
-	if row.PublishedAt.Valid {
-		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
-	}
-	if row.FreeUntil.Valid {
-		episode.FreeUntil = apitime.Format(row.FreeUntil.Time)
-	}
-	SetEpisodeCampaign(episode, row.CampaignPrice, row.CampaignEndsAt)
-	return episode
-}
-
+// EpisodeFromListEpisodesBySeriesForTenantRow maps an episode of the console's
+// list of a series.
 func EpisodeFromListEpisodesBySeriesForTenantRow(row dbmodels.ListEpisodesBySeriesForTenantRow) *publiratypesv1.Episode {
-	episode := &publiratypesv1.Episode{
-		Id:               row.ID.String(),
-		PublicId:         row.PublicID,
-		Title:            row.Title,
-		OrderIndex:       row.OrderIndex,
-		Price:            row.Price,
-		Status:           row.Status,
-		PreviewPageCount: row.PreviewPageCount,
-	}
-	if row.ReadingPeriodHours.Valid {
-		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
-	}
-	SetEpisodeRental(episode, row.RentalPrice, row.RentalPeriodHours)
-	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
-	}
-	if row.PublishedAt.Valid {
-		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
-	}
-	return episode
+	return Episode(EpisodeRow{
+		ID:                 row.ID,
+		PublicID:           row.PublicID,
+		Title:              row.Title,
+		OrderIndex:         row.OrderIndex,
+		Price:              row.Price,
+		Status:             row.Status,
+		ReadingPeriodHours: row.ReadingPeriodHours,
+		ScheduledAt:        row.ScheduledAt,
+		PublishedAt:        row.PublishedAt,
+		RentalPrice:        row.RentalPrice,
+		RentalPeriodHours:  row.RentalPeriodHours,
+		PreviewPageCount:   row.PreviewPageCount,
+	})
 }
 
+// EpisodeFromGetPublishedEpisodeForTenantRow maps the episode a reader opened.
+func EpisodeFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisodeForTenantRow) *publiratypesv1.Episode {
+	return Episode(EpisodeRow{
+		ID:                 row.ID,
+		PublicID:           row.PublicID,
+		Title:              row.Title,
+		Locale:             row.TitleLocale,
+		OrderIndex:         row.OrderIndex,
+		Price:              row.Price,
+		Status:             row.Status,
+		ReadingPeriodHours: row.ReadingPeriodHours,
+		ScheduledAt:        row.ScheduledAt,
+		PublishedAt:        row.PublishedAt,
+		FreeUntil:          row.FreeUntil,
+		RentalPrice:        row.RentalPrice,
+		RentalPeriodHours:  row.RentalPeriodHours,
+		CampaignPrice:      row.CampaignPrice,
+		CampaignEndsAt:     row.CampaignEndsAt,
+		PreviewPageCount:   row.PreviewPageCount,
+		RatingCount:        row.RatingCount,
+	})
+}
+
+// EpisodeFromGetMySeriesReadingProgressRow maps the episode a reader is in the
+// middle of. It leads to the episode rather than selling it, so it carries no
+// rental, campaign, or preview page count.
 func EpisodeFromGetMySeriesReadingProgressRow(row dbmodels.GetMySeriesReadingProgressRow) *publiratypesv1.Episode {
-	episode := &publiratypesv1.Episode{
-		Id:         row.EpisodeID.String(),
-		PublicId:   row.EpisodePublicID,
-		Title:      row.EpisodeTitle,
-		Locale:     row.EpisodeTitleLocale,
-		OrderIndex: row.OrderIndex,
-		Price:      row.Price,
-		Status:     row.Status,
-	}
-	if row.ReadingPeriodHours.Valid {
-		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
-	}
-	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
-	}
-	if row.PublishedAt.Valid {
-		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
-	}
-	if row.FreeUntil.Valid {
-		episode.FreeUntil = apitime.Format(row.FreeUntil.Time)
-	}
-	return episode
+	return Episode(EpisodeRow{
+		ID:                 row.EpisodeID,
+		PublicID:           row.EpisodePublicID,
+		Title:              row.EpisodeTitle,
+		Locale:             row.EpisodeTitleLocale,
+		OrderIndex:         row.OrderIndex,
+		Price:              row.Price,
+		Status:             row.Status,
+		ReadingPeriodHours: row.ReadingPeriodHours,
+		ScheduledAt:        row.ScheduledAt,
+		PublishedAt:        row.PublishedAt,
+		FreeUntil:          row.FreeUntil,
+	})
 }
 
 // EpisodeFromListMyRecentSeriesRow maps the episode a recently read series is
-// continued from. Backward pages arrive as ListMyRecentSeriesAscRow and are
-// converted to this identical row type by the caller.
+// continued from, which leaves out what
+// EpisodeFromGetMySeriesReadingProgressRow does. Backward pages arrive as
+// ListMyRecentSeriesAscRow and are converted to this identical row type by the
+// caller.
 func EpisodeFromListMyRecentSeriesRow(row dbmodels.ListMyRecentSeriesDescRow) *publiratypesv1.Episode {
-	episode := &publiratypesv1.Episode{
-		Id:         row.EpisodeID.String(),
-		PublicId:   row.EpisodePublicID,
-		Title:      row.EpisodeTitle,
-		Locale:     row.EpisodeTitleLocale,
-		OrderIndex: row.OrderIndex,
-		Price:      row.Price,
-		Status:     row.Status,
-	}
-	if row.ReadingPeriodHours.Valid {
-		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
-	}
-	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
-	}
-	if row.PublishedAt.Valid {
-		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
-	}
-	if row.FreeUntil.Valid {
-		episode.FreeUntil = apitime.Format(row.FreeUntil.Time)
-	}
-	return episode
+	return Episode(EpisodeRow{
+		ID:                 row.EpisodeID,
+		PublicID:           row.EpisodePublicID,
+		Title:              row.EpisodeTitle,
+		Locale:             row.EpisodeTitleLocale,
+		OrderIndex:         row.OrderIndex,
+		Price:              row.Price,
+		Status:             row.Status,
+		ReadingPeriodHours: row.ReadingPeriodHours,
+		ScheduledAt:        row.ScheduledAt,
+		PublishedAt:        row.PublishedAt,
+		FreeUntil:          row.FreeUntil,
+	})
 }
 
 // EpisodeFromListPublishedEpisodesRow maps an episode of the catalogue-wide
 // list. Backward pages arrive as ListPublishedEpisodesAscRow and are converted
 // to this identical row type by the caller.
 func EpisodeFromListPublishedEpisodesRow(row dbmodels.ListPublishedEpisodesDescRow) *publiratypesv1.Episode {
-	episode := &publiratypesv1.Episode{
-		Id:          row.EpisodeID.String(),
-		PublicId:    row.EpisodePublicID,
-		Title:       row.EpisodeTitle,
-		Locale:      row.EpisodeTitleLocale,
-		OrderIndex:  row.EpisodeOrderIndex,
-		Price:       row.Price,
-		Status:      row.Status,
-		PublishedAt: apitime.Format(row.PublishedAt),
-	}
-	if row.ReadingPeriodHours.Valid {
-		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
-	}
-	if row.FreeUntil.Valid {
-		episode.FreeUntil = apitime.Format(row.FreeUntil.Time)
-	}
-	return episode
-}
-
-// SetEpisodeCampaign puts the campaign open on the episode onto it. The view
-// that answers it has a row with both columns or none.
-func SetEpisodeCampaign(episode *publiratypesv1.Episode, price sql.NullInt32, endsAt sql.NullTime) {
-	if !price.Valid || !endsAt.Valid {
-		return
-	}
-	episode.CampaignPrice = price.Int32
-	episode.CampaignEndsAt = apitime.Format(endsAt.Time)
-}
-
-// SetEpisodeRental puts the episode's rental onto it. The listing holds both
-// columns or neither, so an episode that is not rented keeps both at 0.
-func SetEpisodeRental(episode *publiratypesv1.Episode, price, periodHours sql.NullInt32) {
-	if !price.Valid || !periodHours.Valid {
-		return
-	}
-	episode.RentalPrice = price.Int32
-	episode.RentalPeriodHours = periodHours.Int32
+	return Episode(EpisodeRow{
+		ID:                 row.EpisodeID,
+		PublicID:           row.EpisodePublicID,
+		Title:              row.EpisodeTitle,
+		Locale:             row.EpisodeTitleLocale,
+		OrderIndex:         row.EpisodeOrderIndex,
+		Price:              row.Price,
+		Status:             row.Status,
+		ReadingPeriodHours: row.ReadingPeriodHours,
+		PublishedAt:        sql.NullTime{Time: row.PublishedAt, Valid: true},
+		FreeUntil:          row.FreeUntil,
+	})
 }
 
 func EpisodeImageFromEpisodeImage(origin ImageOrigin, row dbmodels.ListEpisodeImagesByEpisodeIDRow) *publiratypesv1.EpisodeImage {
@@ -318,23 +408,14 @@ func EpisodeImageFromImageAndVariant(origin ImageOrigin, image dbmodels.EpisodeI
 // rating this build does not know rather than reporting the episode as
 // unrestricted. The eye-catch variants are the handler's to look up.
 func SeriesFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisodeForTenantRow) (*publiratypesv1.Series, error) {
-	series := &publiratypesv1.Series{
-		Id:       row.SeriesID.String(),
-		PublicId: row.SeriesPublicID,
-		Title:    row.SeriesTitle,
-		Locale:   row.SeriesTitleLocale,
-	}
-	if row.SeriesAgeRating.Valid {
-		ageRating, err := SeriesAgeRatingFromStored(row.SeriesAgeRating.String)
-		if err != nil {
-			return nil, err
-		}
-		series.AgeRating = ageRating
-	}
-	if row.SeriesEyeCatchImageUpdatedAt.Valid {
-		series.EyeCatchImageUpdatedAt = apitime.Format(row.SeriesEyeCatchImageUpdatedAt.Time)
-	}
-	return series, nil
+	return Series(SeriesRow{
+		ID:                     row.SeriesID,
+		PublicID:               row.SeriesPublicID,
+		Title:                  row.SeriesTitle,
+		Locale:                 row.SeriesTitleLocale,
+		AgeRating:              row.SeriesAgeRating,
+		EyeCatchImageUpdatedAt: row.SeriesEyeCatchImageUpdatedAt,
+	})
 }
 
 func CreatorFromRow(

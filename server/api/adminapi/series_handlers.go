@@ -15,7 +15,6 @@ import (
 	_ "golang.org/x/image/webp"
 
 	"github.com/publira/publira/server/api/protomapper"
-	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/catalogindex"
 	"github.com/publira/publira/server/internal/clientip"
@@ -1143,6 +1142,27 @@ type seriesPageRow struct {
 	eyeCatchImageUpdatedAt sql.NullTime
 }
 
+func (r seriesPageRow) toProto() (*publiratypesv1.Series, error) {
+	return protomapper.Series(protomapper.SeriesRow{
+		ID:                     r.id,
+		PublicID:               r.publicID,
+		Title:                  r.title,
+		Synopsis:               r.synopsis,
+		Status:                 r.status,
+		AgeRating:              r.ageRating,
+		ScheduleWeekdays:       r.scheduleWeekdays,
+		EyeCatchImageUpdatedAt: r.eyeCatchImageUpdatedAt,
+		LabelPublicID:          r.labelPublicID,
+		LabelName:              r.labelName,
+		IsPublished:            r.isPublished,
+		PublishedAt:            r.publishedAt,
+		ReadingPeriodHours:     r.readingPeriodHours,
+		RentalPeriodHours:      r.rentalPeriodHours,
+		BundleDiscountPercent:  r.bundleDiscountPercent,
+		Availability:           sql.NullString{String: r.availability, Valid: true},
+	})
+}
+
 func mapSeriesDescRows(rows []dbmodels.ListSeriesByTenantDescRow) []seriesPageRow {
 	mapped := make([]seriesPageRow, 0, len(rows))
 	for _, row := range rows {
@@ -1349,52 +1369,13 @@ func (s *adminServer) ListSeries(
 	itemByID := make(map[uuid.UUID]*publiratypesv1.Series, len(rows))
 	itemByImageID := make(map[uuid.UUID]*publiratypesv1.Series, len(rows))
 	for _, row := range rows {
-		item := &publiratypesv1.Series{
-			Id:               row.id.String(),
-			PublicId:         row.publicID,
-			Title:            row.title,
-			Synopsis:         row.synopsis,
-			IsPublished:      row.isPublished,
-			ScheduleWeekdays: protomapper.ScheduleWeekdaysFromStored(row.scheduleWeekdays),
+		item, err := row.toProto()
+		if err != nil {
+			return nil, s.internalError(ctx, "series listing holds a value this build does not know", err, "tenant_id", tenant.ID.String(), "series_public_id", row.publicID)
 		}
-		if row.labelPublicID.Valid {
-			item.Label = protomapper.Label(row.labelPublicID.String, row.labelName.String)
-		}
-		if row.readingPeriodHours.Valid {
-			item.ReadingPeriodHours = row.readingPeriodHours.Int32
-		}
-		if row.rentalPeriodHours.Valid {
-			item.RentalPeriodHours = row.rentalPeriodHours.Int32
-		}
-		item.BundleDiscountPercent = row.bundleDiscountPercent.Int32
-		if row.status.Valid {
-			status, statusErr := protomapper.SeriesStatusFromStored(row.status.String)
-			if statusErr != nil {
-				return nil, s.internalError(ctx, "series listing holds a value this build does not know", statusErr, "tenant_id", tenant.ID.String(), "series_public_id", row.publicID)
-			}
-			item.Status = status
-		}
-		if row.ageRating.Valid {
-			ageRating, ageRatingErr := protomapper.SeriesAgeRatingFromStored(row.ageRating.String)
-			if ageRatingErr != nil {
-				return nil, s.internalError(ctx, "series listing holds a value this build does not know", ageRatingErr, "tenant_id", tenant.ID.String(), "series_public_id", row.publicID)
-			}
-			item.AgeRating = ageRating
-		}
-		availability, availabilityErr := protomapper.SurfaceAvailabilityFromStored(row.availability)
-		if availabilityErr != nil {
-			return nil, s.internalError(ctx, "series holds an availability this build does not know", availabilityErr, "tenant_id", tenant.ID.String(), "series_public_id", row.publicID)
-		}
-		item.Availability = availability
 		if row.eyeCatchImageID.Valid {
 			seriesImageIDs = append(seriesImageIDs, row.eyeCatchImageID.UUID)
 			itemByImageID[row.eyeCatchImageID.UUID] = item
-		}
-		if row.eyeCatchImageUpdatedAt.Valid {
-			item.EyeCatchImageUpdatedAt = apitime.Format(row.eyeCatchImageUpdatedAt.Time)
-		}
-		if row.publishedAt.Valid {
-			item.PublishedAt = apitime.Format(row.publishedAt.Time)
 		}
 		seriesIDs = append(seriesIDs, row.id)
 		itemByID[row.id] = item

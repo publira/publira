@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/publira/publira/server/internal/apitime"
+	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -83,14 +83,14 @@ func (s *apiServer) ListMyFollowUpdates(
 		if !ok {
 			continue
 		}
-		episode := &publiratypesv1.Episode{
-			Id:          row.EpisodeID.String(),
-			PublicId:    row.EpisodePublicID,
+		episode := protomapper.Episode(protomapper.EpisodeRow{
+			ID:          row.EpisodeID,
+			PublicID:    row.EpisodePublicID,
 			Title:       row.EpisodeTitle,
 			Locale:      row.EpisodeTitleLocale,
 			OrderIndex:  row.EpisodeOrderIndex,
-			PublishedAt: apitime.Format(row.PublishedAt.Time),
-		}
+			PublishedAt: row.PublishedAt,
+		})
 		items = append(items, &publirav1.FollowUpdate{Series: series, Episode: episode})
 		episodes = append(episodes, episode)
 	}

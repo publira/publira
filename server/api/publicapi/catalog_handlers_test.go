@@ -746,7 +746,7 @@ func TestCatalogGetSeriesDetailContract(t *testing.T) {
 				[]byte(`[{"name":"Creator A","role_public_id":"ROLEAUTHOR01","role_name":"Original Author","icon_image_id":"6f4bba7c-5d8a-4bb3-8e0f-3e94985f14e8","icon_image_file_size_bytes":0,"icon_image_updated_at":""}]`),
 				[]byte(`[{"public_id":"GENRE00001","name":"Fantasy","slug":"fantasy"}]`),
 				[]byte(`[{"name":"Swordplay","slug":"swordplay"}]`),
-				[]byte(`[{"id":"`+episodeID.String()+`","public_id":"EP001","title":"Episode 1","order_index":1,"price":100,"reading_period_hours":24,"status":"published","scheduled_at":null,"published_at":"2026-03-18T00:00:00Z","purchase_availability":"app"}]`), []byte("{ja}"),
+				[]byte(`[{"id":"`+episodeID.String()+`","public_id":"EP001","title":"Episode 1","order_index":1,"price":100,"reading_period_hours":24,"status":"published","scheduled_at":null,"published_at":"2026-03-18T09:00:00.123456+09:00","purchase_availability":"app"}]`), []byte("{ja}"),
 			))
 	// The series carries a rating, so the tenant's age rule is read; this one
 	// verifies nothing, so the series asks no age of anyone.
@@ -824,6 +824,11 @@ func TestCatalogGetSeriesDetailContract(t *testing.T) {
 	}
 	if got := resp.Episodes[0].PurchaseAvailability; got != publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP {
 		t.Fatalf("episode purchase_availability = %s, want APP", got)
+	}
+	// PostgreSQL writes a timestamptz into JSON in its session's time zone and
+	// to the microsecond, neither of which is what the API answers in.
+	if got, want := resp.Episodes[0].PublishedAt, "2026-03-18T00:00:00Z"; got != want {
+		t.Fatalf("episode published_at = %q, want %q", got, want)
 	}
 	if resp.Series.Status != publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING {
 		t.Fatalf("series status = %s, want ONGOING", resp.Series.Status)
