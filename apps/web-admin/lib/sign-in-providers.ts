@@ -1,6 +1,7 @@
 import { IdentityProvider } from "@publira/api-client/admin/auth";
 import { Code, isRpcError } from "@publira/api-client/errors";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
@@ -18,29 +19,20 @@ export interface SignInClient {
   provider: ConsoleSignInProvider;
 }
 
+const SIGN_IN_PROVIDER_ENUM: Record<ConsoleSignInProvider, IdentityProvider> = {
+  google: IdentityProvider.GOOGLE,
+  microsoft: IdentityProvider.MICROSOFT,
+};
+
 /** `null` for a provider this build has no button for. */
 export const toSignInProvider = (
   provider: IdentityProvider
-): ConsoleSignInProvider | null => {
-  switch (provider) {
-    case IdentityProvider.GOOGLE: {
-      return "google";
-    }
-
-    case IdentityProvider.MICROSOFT: {
-      return "microsoft";
-    }
-
-    default: {
-      return null;
-    }
-  }
-};
+): ConsoleSignInProvider | null =>
+  findEnumValue(SIGN_IN_PROVIDER_ENUM, provider) ?? null;
 
 export const fromSignInProvider = (
   provider: ConsoleSignInProvider
-): IdentityProvider =>
-  provider === "google" ? IdentityProvider.GOOGLE : IdentityProvider.MICROSOFT;
+): IdentityProvider => SIGN_IN_PROVIDER_ENUM[provider];
 
 /** The ID token a provider answered a sign-in with, and the nonce it was asked with. */
 export interface ProviderIdToken {

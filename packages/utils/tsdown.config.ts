@@ -10,6 +10,7 @@ export default defineConfig({
     "src/client-address.ts",
     "src/cn.ts",
     "src/content-security-policy.ts",
+    "src/enum-table.ts",
     "src/field-errors.ts",
     "src/form-data.ts",
     "src/format-date-time.ts",

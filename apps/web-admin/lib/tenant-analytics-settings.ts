@@ -17,6 +17,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -71,6 +72,20 @@ type RawTenantAnalyticsSettings = Pick<
   | "servingMode"
 >;
 
+const SERVING_MODE_ENUM: Record<GoogleTagServingMode, RpcGoogleTagServingMode> =
+  {
+    gateway: RpcGoogleTagServingMode.GATEWAY,
+    google: RpcGoogleTagServingMode.GOOGLE,
+    server_container: RpcGoogleTagServingMode.SERVER_CONTAINER,
+  };
+
+const CONSENT_MODE_ENUM: Record<GoogleTagConsentMode, RpcGoogleTagConsentMode> =
+  {
+    external: RpcGoogleTagConsentMode.EXTERNAL,
+    not_required: RpcGoogleTagConsentMode.NOT_REQUIRED,
+    opt_in: RpcGoogleTagConsentMode.OPT_IN,
+  };
+
 /**
  * `GOOGLE_TAG_SERVING_MODE_UNSPECIFIED` names no mode, so it resolves to
  * nothing rather than to `google`: the API never answers it on a read, and
@@ -79,43 +94,7 @@ type RawTenantAnalyticsSettings = Pick<
  */
 const toServingMode = (
   mode: RpcGoogleTagServingMode | undefined
-): GoogleTagServingMode | undefined => {
-  switch (mode) {
-    case RpcGoogleTagServingMode.GOOGLE: {
-      return "google";
-    }
-
-    case RpcGoogleTagServingMode.SERVER_CONTAINER: {
-      return "server_container";
-    }
-
-    case RpcGoogleTagServingMode.GATEWAY: {
-      return "gateway";
-    }
-
-    default: {
-      return undefined;
-    }
-  }
-};
-
-const toRpcServingMode = (
-  mode: GoogleTagServingMode
-): RpcGoogleTagServingMode => {
-  switch (mode) {
-    case "server_container": {
-      return RpcGoogleTagServingMode.SERVER_CONTAINER;
-    }
-
-    case "gateway": {
-      return RpcGoogleTagServingMode.GATEWAY;
-    }
-
-    default: {
-      return RpcGoogleTagServingMode.GOOGLE;
-    }
-  }
-};
+): GoogleTagServingMode | undefined => findEnumValue(SERVING_MODE_ENUM, mode);
 
 /**
  * `GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED` resolves to nothing, as an unspecified
@@ -123,43 +102,7 @@ const toRpcServingMode = (
  */
 const toConsentMode = (
   mode: RpcGoogleTagConsentMode | undefined
-): GoogleTagConsentMode | undefined => {
-  switch (mode) {
-    case RpcGoogleTagConsentMode.NOT_REQUIRED: {
-      return "not_required";
-    }
-
-    case RpcGoogleTagConsentMode.OPT_IN: {
-      return "opt_in";
-    }
-
-    case RpcGoogleTagConsentMode.EXTERNAL: {
-      return "external";
-    }
-
-    default: {
-      return undefined;
-    }
-  }
-};
-
-const toRpcConsentMode = (
-  mode: GoogleTagConsentMode
-): RpcGoogleTagConsentMode => {
-  switch (mode) {
-    case "opt_in": {
-      return RpcGoogleTagConsentMode.OPT_IN;
-    }
-
-    case "external": {
-      return RpcGoogleTagConsentMode.EXTERNAL;
-    }
-
-    default: {
-      return RpcGoogleTagConsentMode.NOT_REQUIRED;
-    }
-  }
-};
+): GoogleTagConsentMode | undefined => findEnumValue(CONSENT_MODE_ENUM, mode);
 
 const toTenantAnalyticsSettings = (
   settings: RawTenantAnalyticsSettings | undefined
@@ -323,12 +266,12 @@ export const updateTenantAnalyticsSettings = async (
         {
           regenerateGatewayPath: input.regenerateGatewayPath,
           settings: {
-            consentMode: toRpcConsentMode(input.settings.consentMode),
+            consentMode: CONSENT_MODE_ENUM[input.settings.consentMode],
             enforceScriptCsp: input.settings.enforceScriptCsp,
             ga4MeasurementId: input.settings.ga4MeasurementId,
             gtmContainerId: input.settings.gtmContainerId,
             serverContainerUrl: input.settings.serverContainerUrl,
-            servingMode: toRpcServingMode(input.settings.servingMode),
+            servingMode: SERVING_MODE_ENUM[input.settings.servingMode],
           },
           tenant: { tenantId: normalizedTenantId },
         },
