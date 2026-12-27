@@ -25,6 +25,10 @@ import "../../globals.css";
  * `proxy.ts` is what chooses among them, from the operator's cookie and the
  * tenant's stored default, and rewrites every page request onto the one it
  * chose; the URL never names it.
+ *
+ * Every page below is prerendered from these entries, so only a page with a
+ * dynamic segment of its own declares `generateStaticParams`, to give that
+ * segment a value.
  */
 export const generateStaticParams = () =>
   generateLocaleStaticParams({

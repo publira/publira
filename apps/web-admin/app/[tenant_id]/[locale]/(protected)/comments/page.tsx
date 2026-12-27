@@ -6,7 +6,6 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -44,9 +43,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
   return { title: t("admin.comments.title") };
 };
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 /** The three parts of the screen, in the geometry they arrive in. */
 const CommentsSkeleton = () => (

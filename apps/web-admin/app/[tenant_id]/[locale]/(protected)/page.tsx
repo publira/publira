@@ -13,7 +13,6 @@ import {
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { encodePath, formatCount, formatDateTime } from "@publira/utils";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -36,9 +35,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
   return { title: t("admin.dashboard.title") };
 };
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 /** As many rows as the queue is likely to hold before it needs scrolling. */
 const QUEUE_SKELETON_ROWS = 3;

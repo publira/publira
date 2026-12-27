@@ -11,7 +11,6 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -74,9 +73,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
     title: isAdmin ? t("admin.audit.title") : t("admin.not_found.title"),
   };
 };
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 const AuditLogsSkeleton = () => (
   <ConsoleSection.Stack>

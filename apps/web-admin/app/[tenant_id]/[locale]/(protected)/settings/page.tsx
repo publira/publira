@@ -8,7 +8,6 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import { searchParamEnum } from "@publira/utils/search-params";
 import type { SearchParamValue } from "@publira/utils/search-params";
 import type { Metadata } from "next";
@@ -68,9 +67,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
   return { title: t("admin.settings.basic_title") };
 };
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 interface SettingsPageProps {
   searchParams: Promise<{ locale?: SearchParamValue }>;

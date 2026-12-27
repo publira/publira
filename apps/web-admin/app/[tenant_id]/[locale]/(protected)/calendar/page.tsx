@@ -10,7 +10,6 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import { formatPlainYearMonth } from "@publira/utils";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -43,9 +42,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
   return { title: t("admin.calendar.title") };
 };
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 const CalendarSkeleton = () => (
   <ConsoleSection.Root>
