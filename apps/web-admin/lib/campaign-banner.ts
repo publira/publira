@@ -240,8 +240,9 @@ const listCampaignBannersForSession = async (
  * The API caps a tenant at 50 banners and answers them in one response, which
  * is also what lets a reorder post the whole order it was showing.
  *
- * Read with the operator's session: the API admits no service credential on
- * `ListCampaignBanners`, so the read stays private to the operator.
+ * Read with the operator's session, so the read stays private to the operator:
+ * the previous release's server refuses the service credential on
+ * `ListCampaignBanners`.
  */
 export const listCampaignBanners = async (
   tenantId: string,

@@ -2,8 +2,8 @@
 title: 保護安裝實例
 description: 安裝實例如何讓租戶與認證資訊彼此隔離、每個密鑰可以放在哪裡，以及如何回報安全漏洞。
 published: 2026-11-03
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-27
+source_updated: 2026-12-27
 ---
 
 安裝實例保存著每個租戶的付款服務商和郵件伺服器的認證資訊、每位讀者的個人資料，以及用來密封它們的金鑰。本頁寫給負責保護這些資料的營運人員：安裝實例依靠什麼讓它們彼此隔離，以及每個密鑰可以放在哪裡。如何替換每個密鑰、兩步驟驗證和稽核記錄能為您提供什麼，以及安裝實例前方的Web應用程式防火牆和速率限制應該做什麼，都在[本節內容](#本節內容)下的頁面中。
@@ -32,7 +32,7 @@ source_updated: 2026-12-16
 | 存取權杖簽署金鑰`PUBLIRA_AUTH_JWT_SECRET` | `publira server`和`publira worker` | 其他所有地方 | 為任何讀者、工作人員或營運人員簽署工作階段 |
 | 各Web應用程式的工作階段金鑰`PUBLIRA_AUTH_SECRET` | 該Web應用程式 | `publira server`、`publira worker` | 讀取並偽造該應用程式的工作階段Cookie，其中帶有使用者的存取權杖 |
 | 快取重新驗證權杖 | `publira server`、`publira worker`和每個Web應用程式 | `publiractl` | 隨意捨棄任何快取頁面，次數不限 |
-| Web服務權杖 | `publira server`、`web-admin` | `web-storefront`、`web-platform`、`publira worker` | 讀取任何租戶的目錄（包括未發布的系列） |
+| Web服務權杖 | `publira server`、`web-admin` | `web-storefront`、`web-platform`、`publira worker` | 讀取任何租戶的目錄和頁面（包括未發布的內容）、公告，以及全體工作人員都能檢視的設定 |
 | 平台服務權杖 | `publira server`、`web-platform` | `web-storefront`、`web-admin`、`publira worker` | 讀取平台的租戶、營運人員和讀者，並在尚無營運人員時建立第一位營運人員 |
 | 管理用登入身分的密碼 | `publiractl db`指令 | 所有長期執行的處理程序 | 資料庫中的一切 |
 | 各角色的密碼 | 以該角色連線的處理程序 | 其他處理程序 | 該角色所能存取的內容 |

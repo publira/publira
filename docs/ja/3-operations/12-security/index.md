@@ -2,8 +2,8 @@
 title: セキュリティ
 description: Publiraがテナント同士と認証情報をどう分けているか、各シークレットをどこに置いてよいか、脆弱性をどう報告するかを説明します。
 published: 2026-10-29
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-27
+source_updated: 2026-12-27
 ---
 
 Publiraには、すべてのテナントの決済プロバイダーとメールサーバーの認証情報、すべての読者の個人情報、それらを暗号化する鍵が保存されています。このページでは、これらを守るオペレーターに向けて、Publiraが何によってデータを分けているかと、各シークレットをどこに置いてよいかを説明します。シークレットの入れ替え方、2段階認証と監査ログで得られるもの、前段に置くWAFとレート制限の設定は、[このセクションのページ](#このセクションの内容)で説明します。
@@ -38,7 +38,7 @@ Publiraには、すべてのテナントの決済プロバイダーとメール�
 | アクセストークンの署名キー (`PUBLIRA_AUTH_JWT_SECRET`) | `publira server`、`publira worker` | それ以外のすべて | どの読者、スタッフ、オペレーターのセッションにも署名できる |
 | 各Webアプリのセッションキー (`PUBLIRA_AUTH_SECRET`) | そのWebアプリ | `publira server`、`publira worker` | そのアプリのセッションCookieを読み取ったり偽造したりできる。セッションCookieにはユーザーのアクセストークンが入っている |
 | キャッシュ再検証トークン | `publira server`、`publira worker`、すべてのWebアプリ | `publiractl` | キャッシュされたどのページでも、何度でも破棄できる |
-| Webサービストークン | `publira server`、`web-admin` | `web-storefront`、`web-platform`、`publira worker` | 非公開のシリーズを含むすべてのテナントの作品を読み取れる |
+| Webサービストークン | `publira server`、`web-admin` | `web-storefront`、`web-platform`、`publira worker` | すべてのテナントについて、非公開のものを含む作品とページ、お知らせ、スタッフ全員が見られる設定を読み取れる |
 | プラットフォームサービストークン | `publira server`、`web-platform` | `web-storefront`、`web-admin`、`publira worker` | プラットフォームのテナント、オペレーター、読者を読み取れる。オペレーターがまだいなければ、最初のオペレーターを作成できる |
 | 管理用ログインのパスワード | `publiractl db`コマンド | 常駐するすべてのプロセス | データベースのすべてを操作できる |
 | 各ロールのパスワード | そのロールで接続するプロセス | それ以外のプロセス | そのロールが扱えるものにアクセスできる |
