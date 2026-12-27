@@ -56,7 +56,7 @@ A second control that sends the same fields to another Action, such as a connect
 
 An Action can answer with more than a sentence, and each part of that answer is read by the one component that needs it, so the form itself can stay a Server Component.
 
-A refused submission may carry `fieldErrors`, keyed by field. `ActionForm.FieldError` shows the entry under its `name` next to that field, and nothing otherwise:
+A refused submission may carry `fieldErrors`, keyed by the `name` each field is posted under. `ActionForm.FieldError` shows the entry under its `name` next to that field, and nothing otherwise:
 
 ```tsx
 <ActionForm.Root action={saveSettings}>
@@ -64,7 +64,7 @@ A refused submission may carry `fieldErrors`, keyed by field. `ActionForm.FieldE
     <Field.Label>Close day</Field.Label>
     <Field.Content>
       <CloseDaySelect />
-      <ActionForm.FieldError name="autoCloseDay" />
+      <ActionForm.FieldError name="auto_close_day" />
     </Field.Content>
   </Field.Root>
   <ActionForm.Submit>Save</ActionForm.Submit>

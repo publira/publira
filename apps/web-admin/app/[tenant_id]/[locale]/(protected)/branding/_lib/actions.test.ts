@@ -141,8 +141,8 @@ describe("updateTenantThemeSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        primaryColor: message,
-        primaryForegroundColor: message,
+        primary_color: message,
+        primary_foreground_color: message,
       },
       message: "Check these color pairs so the text stays readable.",
       ok: false,
@@ -165,11 +165,11 @@ describe("updateTenantThemeSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        backgroundColor: primaryOn("Background color", "1.14"),
-        cardColor: primaryOn("Card color", "1.24"),
-        popoverColor: primaryOn("Popover color", "1.24"),
-        primaryColor: primaryOn("Background color", "1.14"),
-        surfaceColor: primaryOn("Surface color", "1.19"),
+        background_color: primaryOn("Background color", "1.14"),
+        card_color: primaryOn("Card color", "1.24"),
+        popover_color: primaryOn("Popover color", "1.24"),
+        primary_color: primaryOn("Background color", "1.14"),
+        surface_color: primaryOn("Surface color", "1.19"),
       },
       message: "Check these color pairs so the text stays readable.",
       ok: false,
@@ -218,7 +218,7 @@ describe("updateTenantThemeSettingsAction", () => {
     const result = await updateTenantThemeSettingsAction(null, formData);
 
     expect(result).toEqual({
-      fieldErrors: { primaryColor: "Enter a color in #RRGGBB form." },
+      fieldErrors: { primary_color: "Enter a color in #RRGGBB form." },
       message: "Please check the information you entered.",
       ok: false,
     });
@@ -249,7 +249,7 @@ describe("updateTenantThemeSettingsAction", () => {
 
     expect(result).toMatchObject({
       fieldErrors: {
-        serifFontFamily:
+        serif_font_family:
           "Enter a comma-separated list of font family names only.",
       },
       message: "Please check the information you entered.",
@@ -337,10 +337,10 @@ describe("updateTenantDarkThemeAction", () => {
 
     expect(result).toMatchObject({
       fieldErrors: {
-        backgroundColor: expect.stringContaining(
+        background_color: expect.stringContaining(
           "Background color and Text color"
         ),
-        foregroundColor: expect.stringContaining(
+        foreground_color: expect.stringContaining(
           "Background color and Text color"
         ),
       },
@@ -360,7 +360,7 @@ describe("updateTenantDarkThemeAction", () => {
     );
 
     expect(result).toMatchObject({
-      fieldErrors: { primaryColor: "Enter a color in #RRGGBB form." },
+      fieldErrors: { primary_color: "Enter a color in #RRGGBB form." },
       ok: false,
     });
     expect(mockUpdateTenantDarkThemeSettings).not.toHaveBeenCalled();
@@ -758,6 +758,10 @@ describe("updateTenantBrandMarkAction", () => {
     );
 
     expect(result).toEqual({
+      fieldErrors: {
+        terms_accepted:
+          "Accept the owner's guidelines before you upload the mark.",
+      },
       message: "Accept the owner's guidelines before you upload the mark.",
       ok: false,
     });
@@ -803,6 +807,7 @@ describe("updateTenantBrandMarkAction", () => {
     );
 
     expect(result).toEqual({
+      fieldErrors: { kind: "This mark cannot be uploaded." },
       message: "This mark cannot be uploaded.",
       ok: false,
     });

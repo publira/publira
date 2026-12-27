@@ -61,6 +61,7 @@ export const SiteSettingsFields = async ({
                 placeholder={t("admin.settings.site.copyright_placeholder")}
                 type="text"
               />
+              <ActionForm.FieldError name="copyright_text" />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                   <Message message="admin.settings.site.copyright_description" />
@@ -82,6 +83,7 @@ export const SiteSettingsFields = async ({
                 placeholder={t("admin.settings.site.tagline_placeholder")}
                 type="text"
               />
+              <ActionForm.FieldError name="site_tagline" />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                   <Message message="admin.settings.site.tagline_description" />
@@ -105,6 +107,7 @@ export const SiteSettingsFields = async ({
                 )}
                 rows={3}
               />
+              <ActionForm.FieldError name="site_description" />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                   <Message message="admin.settings.site.site_description_description" />

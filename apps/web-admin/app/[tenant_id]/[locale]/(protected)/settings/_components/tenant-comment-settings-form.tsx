@@ -121,6 +121,7 @@ export const TenantCommentSettingsForm = ({
                   ]}
                   name="comment_mode"
                 />
+                <ActionForm.FieldError name="comment_mode" />
               </Field.Content>
             </Field.Root>
 
@@ -145,6 +146,7 @@ export const TenantCommentSettingsForm = ({
                   step={1}
                   type="number"
                 />
+                <ActionForm.FieldError name="auto_hide_report_threshold" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                     <Message message="admin.settings.comments.auto_hide_description" />

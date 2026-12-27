@@ -23,6 +23,9 @@ import type { Locale } from "@publira/i18n";
 import { sharedMessage } from "@publira/i18n/catalog";
 import { z } from "zod";
 
+import { submittedFieldName } from "./form-data";
+import type { FormDataFieldSpec } from "./form-data";
+
 /** Shared wording so a rejected form reads the same in all three apps. */
 export const validationErrorMessage = (locale: Locale): string =>
   sharedMessage("errors.validation", locale);
@@ -61,6 +64,38 @@ export const toFieldErrors = <T>(error: z.ZodError<T>): FieldErrors<T> => {
   // SAFETY: every key of `result` was copied from `fieldErrors`, whose keys
   // are the top-level fields of `T`, and every value is a message string.
   return result as FieldErrors<T>;
+};
+
+/** The names a form posts the fields declared for `toFormDataInput` by. */
+export type SubmittedFieldName<F extends Record<string, FormDataFieldSpec>> = {
+  [K in keyof F & string]: F[K] extends { name: infer N extends string }
+    ? N
+    : K;
+}[keyof F & string];
+
+/**
+ * Field errors keyed by the object keys of `fields`, under the names the form
+ * posts those fields by, which are what its controls are named. A key `fields`
+ * does not declare, such as one built per row, is taken to be such a name
+ * already.
+ */
+export const toSubmittedFieldErrors = <
+  const F extends Record<string, FormDataFieldSpec>,
+>(
+  fieldErrors: Partial<Record<string, string>>,
+  fields: F
+): Partial<Record<SubmittedFieldName<F>, string>> => {
+  const result: Partial<Record<string, string>> = {};
+
+  for (const [key, message] of Object.entries(fieldErrors)) {
+    const spec = Object.hasOwn(fields, key) ? fields[key] : undefined;
+
+    result[spec ? submittedFieldName(key, spec) : key] = message;
+  }
+
+  // SAFETY: every declared key was replaced by the name `SubmittedFieldName`
+  // reads from the same `fields`, and every value is a message string.
+  return result as Partial<Record<SubmittedFieldName<F>, string>>;
 };
 
 /**

@@ -4,7 +4,11 @@ import { getLocaleLabel, parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { parseInstant, toInstantIsoString } from "@publira/utils";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
+import {
+  toFieldErrors,
+  toFormErrorMessage,
+  toSubmittedFieldErrors,
+} from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -35,11 +39,13 @@ import {
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
+import { refusedField } from "#lib/refused-form";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import {
   ANNOUNCEMENT_BODY_MAX_LENGTH,
   ANNOUNCEMENT_TITLE_MAX_LENGTH,
+  translationFieldName,
 } from "../announcement-types";
 import type {
   AnnouncementAudienceCondition,
@@ -134,7 +140,7 @@ const translationsSchema = (t: AdminMessageAccessor) =>
                 language: getLocaleLabel(locale),
               }
             ),
-            path: [index],
+            path: [index, title === "" ? "title" : "body"],
           });
         }
       }
@@ -146,6 +152,34 @@ const translationsSchema = (t: AdminMessageAccessor) =>
           locale === "" || title !== "" || body !== ""
       )
     );
+
+/**
+ * What a refused translation says about its own language's title or body, which
+ * every tab posts under the same two names.
+ */
+const translationFieldErrors = (
+  error: z.ZodError,
+  translationLocales: readonly string[]
+): AnnouncementFieldErrors => {
+  const fieldErrors: AnnouncementFieldErrors = {};
+
+  for (const { message, path } of error.issues) {
+    const [root, index, field] = path;
+
+    if (root !== "translations") {
+      continue;
+    }
+
+    const name = translationFieldName(
+      field === "body" ? "body" : "title",
+      translationLocales.find((_, rowIndex) => rowIndex === index)
+    );
+
+    fieldErrors[name] ??= message;
+  }
+
+  return fieldErrors;
+};
 
 /**
  * The conditions of a targeted audience, as the form posts them and as the
@@ -329,6 +363,18 @@ const announcementFormSchema = (t: AdminMessageAccessor) =>
     translations: translationsSchema(t),
   });
 
+const announcementFormFields = {
+  audience: "value",
+  bodies: { kind: "values", name: "body" },
+  deliverAt: { kind: "value", name: "deliver_at" },
+  delivery: "value",
+  linkUrl: { kind: "value", name: "link_url" },
+  pinned: "value",
+  pinnedUntil: { kind: "value", name: "pinned_until" },
+  titles: { kind: "values", name: "title" },
+  translationLocales: { kind: "values", name: "translation_locale" },
+} as const;
+
 /**
  * An instant the form posted, read as the form wrote it.
  *
@@ -377,17 +423,7 @@ const parseAnnouncementForm = async (
 
   const { bodies, titles, translationLocales, ...fields } = toFormDataInput(
     formData,
-    {
-      audience: "value",
-      bodies: { kind: "values", name: "body" },
-      deliverAt: { kind: "value", name: "deliver_at" },
-      delivery: "value",
-      linkUrl: { kind: "value", name: "link_url" },
-      pinned: "value",
-      pinnedUntil: { kind: "value", name: "pinned_until" },
-      titles: { kind: "values", name: "title" },
-      translationLocales: { kind: "values", name: "translation_locale" },
-    }
+    announcementFormFields
   );
 
   const { types: audienceConditions, ...audienceFields } = toFormDataInput(
@@ -422,10 +458,17 @@ const parseAnnouncementForm = async (
   });
 
   if (!parsed.success) {
+    const { translations, ...fieldErrors } = toFieldErrors(parsed.error);
+
     return {
       ok: false,
       state: {
-        message: toFormErrorMessage(parsed.error, { locale }),
+        fieldErrors: {
+          ...toSubmittedFieldErrors(fieldErrors, announcementFormFields),
+          ...translationFieldErrors(parsed.error, translationLocales),
+        },
+        // The refused language's tab may not be the one that is open.
+        message: translations ?? t("errors.validation"),
         ok: false,
       },
     };
@@ -443,7 +486,7 @@ const parseAnnouncementForm = async (
         ok: false,
         state: {
           fieldErrors: audienceFieldErrors(conditions.error, rawConditions),
-          message: toFormErrorMessage(conditions.error, { locale }),
+          message: t("errors.validation"),
           ok: false,
         },
       };
@@ -453,13 +496,13 @@ const parseAnnouncementForm = async (
     // kept from readers who turned announcements off, and the form disables
     // both controls while it has conditions; only a crafted post gets here.
     if (data.pinned || data.delivery === "everyone") {
-      const message = t(
-        "admin.announcements.validation.audience_targeted_broadcast"
-      );
-
       return {
         ok: false,
-        state: { message, fieldErrors: { audience: message }, ok: false },
+        state: refusedField(
+          "audience",
+          t("admin.announcements.validation.audience_targeted_broadcast"),
+          locale
+        ),
       };
     }
 
@@ -491,7 +534,7 @@ const parseAnnouncementForm = async (
 
     return {
       ok: false,
-      state: { message, fieldErrors: { deliverAt: message }, ok: false },
+      state: refusedField("deliver_at", message, locale),
     };
   }
 
@@ -517,7 +560,10 @@ const parseAnnouncementForm = async (
         );
       }
 
-      return { ok: false, state: { message, ok: false } };
+      return {
+        ok: false,
+        state: refusedField("pinned_until", message, locale),
+      };
     }
 
     pinnedUntil = banner.value;

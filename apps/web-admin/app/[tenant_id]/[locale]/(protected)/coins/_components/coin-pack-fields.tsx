@@ -1,3 +1,4 @@
+import * as ActionForm from "@publira/ui-components/action-form";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
@@ -66,6 +67,7 @@ export const CoinPackFields = ({
           step="1"
           type="number"
         />
+        <ActionForm.FieldError name="coins" />
       </Field.Content>
     </Field.Root>
 
@@ -87,6 +89,7 @@ export const CoinPackFields = ({
           step="1"
           type="number"
         />
+        <ActionForm.FieldError name="bonus_coins" />
       </Field.Content>
     </Field.Root>
 
@@ -110,6 +113,7 @@ export const CoinPackFields = ({
           step={priceInputStep(currency)}
           type="number"
         />
+        <ActionForm.FieldError name="price" />
         <input name="price_currency" type="hidden" value={currency} />
       </Field.Content>
     </Field.Root>

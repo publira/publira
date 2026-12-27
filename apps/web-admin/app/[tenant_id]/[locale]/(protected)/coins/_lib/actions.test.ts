@@ -196,12 +196,12 @@ describe("coin settings actions", () => {
 
     expect(result).toMatchObject({
       fieldErrors: {
-        coinUnitAmount: "Enter what one coin is worth to turn coins on.",
+        coin_unit_amount: "Enter what one coin is worth to turn coins on.",
         contact: "Enter a contact to turn coins on.",
-        expiryDays: "Enter the days until expiry to turn coins on.",
-        issuerName: "Enter the issuer name to turn coins on.",
+        expiry_days: "Enter the days until expiry to turn coins on.",
+        issuer_name: "Enter the issuer name to turn coins on.",
         notice: "Enter a notice to turn coins on.",
-        termsUrl: "Enter the terms URL to turn coins on.",
+        terms_url: "Enter the terms URL to turn coins on.",
       },
       ok: false,
     });
@@ -297,8 +297,11 @@ describe("coin settings actions", () => {
     );
 
     expect(result).toEqual({
-      message:
-        "Enter a price above 0, with no more decimal places than the currency has.",
+      fieldErrors: {
+        price:
+          "Enter a price above 0, with no more decimal places than the currency has.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateCoinPack).not.toHaveBeenCalled();

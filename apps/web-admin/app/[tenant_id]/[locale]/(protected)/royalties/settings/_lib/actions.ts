@@ -1,7 +1,6 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
-import { toFieldErrors } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { z } from "zod";
 
@@ -10,6 +9,7 @@ import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { optionalBoundedIntFormSchema } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
+import { refusedForm } from "#lib/refused-form";
 import { updateRoyaltyClosePolicy } from "#lib/royalties";
 import {
   MAX_ROYALTY_AUTO_CLOSE_DAY,
@@ -65,11 +65,9 @@ export const updateRoyaltyCloseSettingsAction = async (
   );
 
   if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, royaltyCloseSettingsFormFields, {
+      locale,
+    });
   }
 
   const { autoCloseDay, closeMode } = parsed.data;

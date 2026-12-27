@@ -85,6 +85,7 @@ const EpisodeCampaignPricesForm = ({
               step={priceInputStep(currency)}
               type="number"
             />
+            <ActionForm.FieldError name="price" />
             <Field.Description>
               {t(
                 "admin.series.episodes.campaign_prices.bulk_price_description",
@@ -106,6 +107,7 @@ const EpisodeCampaignPricesForm = ({
                 step={60}
                 timeZone={timeZone}
               />
+              <ActionForm.FieldError name="starts_at" />
             </Field.Content>
           </Field.Root>
           <Field.Root>
@@ -119,6 +121,7 @@ const EpisodeCampaignPricesForm = ({
                 step={60}
                 timeZone={timeZone}
               />
+              <ActionForm.FieldError name="ends_at" />
               {timeZone ? (
                 <Field.Description>
                   {t(

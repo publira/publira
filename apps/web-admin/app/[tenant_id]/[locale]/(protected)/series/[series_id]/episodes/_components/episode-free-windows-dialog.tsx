@@ -129,6 +129,7 @@ const EpisodeFreeWindowsForm = ({
                 required
                 type="number"
               />
+              <ActionForm.FieldError name="first_count" />
             </Field.Content>
           </Field.Root>
         ) : null}
@@ -145,6 +146,7 @@ const EpisodeFreeWindowsForm = ({
                 step={60}
                 timeZone={timeZone}
               />
+              <ActionForm.FieldError name="starts_at" />
             </Field.Content>
           </Field.Root>
           <Field.Root>
@@ -158,6 +160,7 @@ const EpisodeFreeWindowsForm = ({
                 step={60}
                 timeZone={timeZone}
               />
+              <ActionForm.FieldError name="ends_at" />
               {timeZone ? (
                 <Field.Description>
                   {t(

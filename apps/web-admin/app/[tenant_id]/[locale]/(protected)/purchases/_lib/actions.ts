@@ -3,7 +3,6 @@
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { formatPrice } from "@publira/utils";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
@@ -24,6 +23,7 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import { refusedForm } from "#lib/refused-form";
 
 const refundPurchaseSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -65,7 +65,11 @@ const refundAmountSchema = async (locale: Locale) => {
       const amount = parseAmountInput(value.amount, value.currency);
 
       if (amount === null || amount <= 0n || amount > MAX_INT64) {
-        context.addIssue({ code: "custom", message: invalid });
+        context.addIssue({
+          code: "custom",
+          message: invalid,
+          path: ["amount"],
+        });
 
         return z.NEVER;
       }
@@ -92,18 +96,20 @@ export const refundPurchaseAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await refundPurchaseSchema(locale);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      purchaseId: { kind: "value", name: "purchase_id" },
-      reason: "value",
-    })
-  );
+  const fields = {
+    purchaseId: { kind: "value", name: "purchase_id" },
+    reason: "value",
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, {
+      // The dialog the reason and the amount are in has closed by the time the
+      // refusal is shown.
+      hidden: ["purchaseId", "reason"],
+      locale,
+    });
   }
 
   let amount: RefundAmount | null = null;
@@ -111,18 +117,17 @@ export const refundPurchaseAction = async (
   if (formData.has("amount")) {
     const amountSchema = await refundAmountSchema(locale);
 
+    const amountFields = { amount: "value", currency: "value" } as const;
+
     const parsedAmount = amountSchema.safeParse(
-      toFormDataInput(formData, {
-        amount: "value",
-        currency: "value",
-      })
+      toFormDataInput(formData, amountFields)
     );
 
     if (!parsedAmount.success) {
-      return {
-        message: toFormErrorMessage(parsedAmount.error, { locale }),
-        ok: false,
-      };
+      return refusedForm(parsedAmount.error, amountFields, {
+        hidden: ["currency", "amount"],
+        locale,
+      });
     }
 
     amount = parsedAmount.data;

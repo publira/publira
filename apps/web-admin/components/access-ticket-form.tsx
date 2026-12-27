@@ -86,6 +86,7 @@ export const TicketForm = async ({
                 </Field.Label>
                 <Field.Content>
                   <TicketTarget.ReaderPicker />
+                  <ActionForm.FieldError name="user_id" />
                   <Field.Description>
                     <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                       <Message message="admin.access_tickets.form.user_description" />
@@ -156,6 +157,7 @@ export const TicketForm = async ({
                     <Combobox.Items />
                   </Combobox.Popup>
                 </TicketTarget.EpisodeCombobox>
+                <ActionForm.FieldError name="episode_id" />
                 <TicketTarget.EpisodeLoadError>
                   <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
                     <Message message="admin.common.retry" />
@@ -185,6 +187,7 @@ export const TicketForm = async ({
             </Field.Label>
             <Field.Content>
               <InstantInput name="expires_at" timeZone={timeZone} />
+              <ActionForm.FieldError name="expires_at" />
               {timeZone ? (
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -213,6 +216,7 @@ export const TicketForm = async ({
                 placeholder={t("admin.access_tickets.form.note_placeholder")}
                 rows={3}
               />
+              <ActionForm.FieldError name="note" />
             </Field.Content>
           </Field.Root>
         </ActionForm.Fieldset>

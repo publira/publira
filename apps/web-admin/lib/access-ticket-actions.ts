@@ -20,6 +20,7 @@ import { assertSameOrigin } from "#lib/csrf";
 import { listAllEpisodesForTenant } from "#lib/episode";
 import { optionalTrimmedString, requiredRecordId } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
+import { refusedForm } from "#lib/refused-form";
 
 import type { ListTicketEpisodeOptionsResult } from "./access-ticket-shared";
 
@@ -114,22 +115,17 @@ const issueTicketFromForm = async (
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await issueTicketSchema(locale);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      episodeId: { kind: "value", name: "episode_id" },
-      expiresAt: { kind: "value", name: "expires_at" },
-      note: "value",
-      userId: { kind: "value", name: "user_id" },
-    })
-  );
+  const fields = {
+    episodeId: { kind: "value", name: "episode_id" },
+    expiresAt: { kind: "value", name: "expires_at" },
+    note: "value",
+    userId: { kind: "value", name: "user_id" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return {
-      state: {
-        message: toFormErrorMessage(parsed.error, { locale }),
-        ok: false,
-      },
-    };
+    return { state: refusedForm(parsed.error, fields, { locale }) };
   }
 
   const result = await withAdminSessionReauth(() =>

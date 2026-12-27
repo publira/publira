@@ -51,6 +51,7 @@ export const GenreRenameForm = ({ genre, tenantId }: GenreRenameFormProps) => (
               required
               type="text"
             />
+            <ActionForm.FieldError name={nameField()} />
           </Field.Content>
         </Field.Root>
       </ActionForm.Fieldset>

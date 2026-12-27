@@ -204,30 +204,30 @@ describe("updateGoogleTagAction", () => {
   it.each([
     [
       { ga4_measurement_id: "G-" },
-      { ga4MeasurementId: MEASUREMENT_ID_INVALID },
+      { ga4_measurement_id: MEASUREMENT_ID_INVALID },
     ],
     [
       { ga4_measurement_id: "ABC123" },
-      { ga4MeasurementId: MEASUREMENT_ID_INVALID },
+      { ga4_measurement_id: MEASUREMENT_ID_INVALID },
     ],
     [
       { ga4_measurement_id: "ua-1234-1" },
       {
-        ga4MeasurementId:
+        ga4_measurement_id:
           "Google no longer collects data for a Universal Analytics ID (UA-). Enter a Google Analytics 4 measurement ID, starting G-.",
       },
     ],
     [
       { gtm_container_id: "GTM-ABC_1" },
       {
-        gtmContainerId:
+        gtm_container_id:
           "Enter the container ID as GTM- followed by letters and digits, such as GTM-ABC1234.",
       },
     ],
     [
       { serving_mode: "server_container" },
       {
-        serverContainerUrl:
+        server_container_url:
           "Enter the server container URL to load the tag from your server container.",
       },
     ],
@@ -236,24 +236,24 @@ describe("updateGoogleTagAction", () => {
         server_container_url: "http://sgtm.example.com",
         serving_mode: "gateway",
       },
-      { serverContainerUrl: URL_INVALID },
+      { server_container_url: URL_INVALID },
     ],
     [
       { consent_mode: "external", gtm_container_id: " " },
       {
-        gtmContainerId:
+        gtm_container_id:
           "Enter a Tag Manager container ID for your consent tool to run in, or choose another option under Reader consent.",
       },
     ],
     [
       { consent_mode: "always" },
       {
-        consentMode: "Choose whether readers are asked before the tag runs.",
+        consent_mode: "Choose whether readers are asked before the tag runs.",
       },
     ],
     [
       { serving_mode: "proxy" },
-      { servingMode: "Choose where the tag is loaded from." },
+      { serving_mode: "Choose where the tag is loaded from." },
     ],
   ])(
     "refuses %o next to its field without saving",
@@ -289,7 +289,7 @@ describe("updateGoogleTagAction", () => {
     );
 
     expect(result).toEqual({
-      fieldErrors: { serverContainerUrl: URL_INVALID },
+      fieldErrors: { server_container_url: URL_INVALID },
       message: VALIDATION,
       ok: false,
     });

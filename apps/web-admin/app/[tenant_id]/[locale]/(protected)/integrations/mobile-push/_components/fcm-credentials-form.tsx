@@ -125,6 +125,7 @@ export const FcmCredentialsForm = ({
                 spellCheck={false}
                 type="text"
               />
+              <ActionForm.FieldError name="project_id" />
             </Field.Content>
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
@@ -146,6 +147,7 @@ export const FcmCredentialsForm = ({
                 required
                 type="file"
               />
+              <ActionForm.FieldError name="service_account_file" />
             </Field.Content>
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>

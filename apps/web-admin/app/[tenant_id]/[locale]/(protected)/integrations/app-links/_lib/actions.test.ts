@@ -163,21 +163,25 @@ describe("updateAppLinksAction", () => {
   it.each([
     [
       "an application ID with one part",
+      "android_application_id",
       { ...android, android_application_id: "reader" },
       "Enter the application ID as two or more dot-separated parts, such as com.example.reader. Each part starts with a letter and holds only letters, digits, and underscores.",
     ],
     [
       "no fingerprint",
+      "android_fingerprints",
       { ...android, android_fingerprints: "\n" },
       "Enter from 1 to 10 SHA-256 certificate fingerprints, one per line.",
     ],
     [
       "a fingerprint that is not SHA-256",
+      "android_fingerprints",
       { ...android, android_fingerprints: "AA:BB:CC" },
       "Not a SHA-256 certificate fingerprint: AA:BB:CC. Enter each as 32 colon-separated hex bytes (AA:BB:…).",
     ],
     [
       "a fingerprint listed twice",
+      "android_fingerprints",
       {
         ...android,
         android_fingerprints: `${FINGERPRINT_A}\n${FINGERPRINT_A.toLowerCase()}`,
@@ -186,20 +190,26 @@ describe("updateAppLinksAction", () => {
     ],
     [
       "a Team ID of the wrong length",
+      "ios_team_id",
       { ...ios, ios_team_id: "ABCDE" },
       "Enter the Team ID as ten letters and digits, such as ABCDE12345.",
     ],
     [
       "a bundle identifier with one part",
+      "ios_bundle_identifier",
       { ...ios, ios_bundle_identifier: "reader" },
       "Enter the bundle identifier as two or more dot-separated parts of letters, digits, and hyphens, such as com.example.reader.",
     ],
-  ])("refuses %s before calling the API", async (_, fields, message) => {
+  ])("refuses %s before calling the API", async (_, field, fields, message) => {
     const { updateAppLinksAction } = await import("./actions");
 
     const result = await updateAppLinksAction(null, formData(fields));
 
-    expect(result).toEqual({ message, ok: false });
+    expect(result).toEqual({
+      fieldErrors: { [field]: message },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
     expect(mockUpdateAssociation).not.toHaveBeenCalled();
   });
 

@@ -419,7 +419,11 @@ describe("updateTenantLocalesAction", () => {
       );
 
       expect(result).toEqual({
-        message: "Select a language.",
+        fieldErrors: {
+          default_locale: "Select a language.",
+          supported_locales: "Choose the languages offered from the list.",
+        },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(mockUpdateTenantLocales).not.toHaveBeenCalled();
@@ -441,7 +445,10 @@ describe("updateTenantLocalesAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Choose the languages offered from the list.",
+      fieldErrors: {
+        supported_locales: "Choose the languages offered from the list.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateTenantLocales).not.toHaveBeenCalled();
@@ -466,7 +473,11 @@ describe("updateTenantLocalesAction", () => {
     );
 
     expect(result).toEqual({
-      message: "The default language must be one of the languages offered.",
+      fieldErrors: {
+        supported_locales:
+          "The default language must be one of the languages offered.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateTenantLocales).not.toHaveBeenCalled();
@@ -624,6 +635,10 @@ describe("updateSiteSettingsAction", () => {
     );
 
     expect(result).toEqual({
+      fieldErrors: {
+        translation_locale:
+          "This site does not offer that language. Switch it on under Languages first.",
+      },
       message:
         "This site does not offer that language. Switch it on under Languages first.",
       ok: false,
@@ -655,6 +670,9 @@ describe("updateSiteSettingsAction", () => {
     const result = await updateSiteSettingsAction(null, formData);
 
     expect(result).toEqual({
+      fieldErrors: {
+        site_tagline: "Please check the information you entered.",
+      },
       message: "Please check the information you entered.",
       ok: false,
     });
@@ -710,7 +728,8 @@ describe("updateTenantLegalPagesAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Choose a page from the list.",
+      fieldErrors: { privacy_page_id: "Choose a page from the list." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateTenantLegalPages).not.toHaveBeenCalled();
@@ -729,7 +748,8 @@ describe("updateTenantLegalPagesAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Choose a page from the list.",
+      fieldErrors: { privacy_page_id: "Choose a page from the list." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateTenantLegalPages).not.toHaveBeenCalled();
@@ -864,7 +884,7 @@ describe("updateTenantEmailRejectionAction", () => {
 
     const message = '"not a domain" is neither an email address nor a domain.';
     expect(result).toEqual({
-      message,
+      message: "Please check the information you entered.",
       fieldErrors: { entries: message },
       ok: false,
     });
@@ -1045,8 +1065,8 @@ describe("updateTenantCrawlerSettingsAction", () => {
       );
 
       expect(result).toEqual({
-        message,
-        fieldErrors: { excludedPaths: message },
+        message: "Please check the information you entered.",
+        fieldErrors: { excluded_paths: message },
         ok: false,
       });
       expect(mockUpdateTenantCrawlerSettings).not.toHaveBeenCalled();
@@ -1065,8 +1085,8 @@ describe("updateTenantCrawlerSettingsAction", () => {
     );
 
     expect(result).toEqual({
-      fieldErrors: { excludedPaths: "List at most 100 paths." },
-      message: "List at most 100 paths.",
+      fieldErrors: { excluded_paths: "List at most 100 paths." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateTenantCrawlerSettings).not.toHaveBeenCalled();
@@ -1109,7 +1129,7 @@ describe("updateTenantCrawlerSettingsAction", () => {
 
     expect(result).toEqual({
       message,
-      fieldErrors: { excludedUserAgents: message },
+      fieldErrors: { excluded_user_agents: message },
       ok: false,
     });
     expect(mockUpdateTag).not.toHaveBeenCalled();
@@ -1244,9 +1264,9 @@ describe("updateTenantSignUpSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        closedMessage: "Keep the message to 1,000 characters or fewer.",
+        closed_message: "Keep the message to 1,000 characters or fewer.",
       },
-      message: "Keep the message to 1,000 characters or fewer.",
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateTenantSignUpSettings).not.toHaveBeenCalled();
@@ -1269,7 +1289,7 @@ describe("updateTenantSignUpSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        closedMessage: "Keep the message to 1,000 characters or fewer.",
+        closed_message: "Keep the message to 1,000 characters or fewer.",
       },
       message: "Keep the message to 1,000 characters or fewer.",
       ok: false,
@@ -1357,7 +1377,7 @@ describe("updateTenantSiteVerificationAction", () => {
       "abc def",
       "",
       {
-        google:
+        google_site_verification:
           "Paste the whole <meta> tag, or only its content value: up to 128 letters, digits, hyphens, and underscores.",
       },
     ],
@@ -1366,7 +1386,8 @@ describe("updateTenantSiteVerificationAction", () => {
       "",
       '<meta name="google-site-verification" content="abc123" />',
       {
-        bing: "This is not a msvalidate.01 tag. Copy the tag this service shows.",
+        bing_site_verification:
+          "This is not a msvalidate.01 tag. Copy the tag this service shows.",
       },
     ],
   ])(
@@ -1380,7 +1401,7 @@ describe("updateTenantSiteVerificationAction", () => {
       );
 
       expect(result).toEqual({
-        fieldErrors: { bing: undefined, google: undefined, ...fieldErrors },
+        fieldErrors,
         message: expect.any(String),
         ok: false,
       });
@@ -1426,7 +1447,7 @@ describe("updateTenantSiteVerificationAction", () => {
 
     expect(result).toEqual({
       message,
-      fieldErrors: { bing: message },
+      fieldErrors: { bing_site_verification: message },
       ok: false,
     });
     expect(mockUpdateTag).not.toHaveBeenCalled();
@@ -1696,7 +1717,7 @@ describe("updateTenantTaxSettingsAction", () => {
       "a rate of zero",
       { tax_rate: "0" },
       {
-        taxRateBps:
+        tax_rate:
           "Enter a percentage from 0.01 to 100 with at most two decimal places, or leave it empty.",
       },
     ],
@@ -1704,20 +1725,20 @@ describe("updateTenantTaxSettingsAction", () => {
       "a rate with three decimal places",
       { withholding_rate: "10.215" },
       {
-        withholdingRateBps:
+        withholding_rate:
           "Enter a percentage from 0.01 to 100 with at most two decimal places, or leave it empty.",
       },
     ],
     [
       "a name of 201 characters",
       { invoice_legal_name: "a".repeat(201) },
-      { invoiceLegalName: "Enter a legal name of up to 200 characters." },
+      { invoice_legal_name: "Enter a legal name of up to 200 characters." },
     ],
     [
       "a number with a space",
       { invoice_registration_number: "T123 456" },
       {
-        invoiceRegistrationNumber:
+        invoice_registration_number:
           "The registration number cannot contain spaces or line breaks.",
       },
     ],
@@ -1752,7 +1773,7 @@ describe("updateTenantTaxSettingsAction", () => {
         taxFormData({ invoice_registration_number: "T1234567890123" })
       )
     ).resolves.toEqual({
-      fieldErrors: { invoiceRegistrationNumber: "Refused." },
+      fieldErrors: { invoice_registration_number: "Refused." },
       message: "Refused.",
       ok: false,
     });
@@ -1800,20 +1821,25 @@ describe("requestEmailChangeAction", () => {
     );
   });
 
-  it.each(["current_email", "current_password", "new_email"])(
-    "refuses a form with %s left blank",
-    async (name) => {
-      const { requestEmailChangeAction } = await import("./actions");
+  it.each([
+    ["current_email", "Enter your email address."],
+    ["current_password", "Enter your password."],
+    ["new_email", "Enter your email address."],
+  ])("refuses a form with %s left blank", async (name, message) => {
+    const { requestEmailChangeAction } = await import("./actions");
 
-      const result = await requestEmailChangeAction(
-        null,
-        emailChangeFormData({ [name]: "" })
-      );
+    const result = await requestEmailChangeAction(
+      null,
+      emailChangeFormData({ [name]: "" })
+    );
 
-      expect(result).toEqual({ message: "Fill in every field.", ok: false });
-      expect(mockRequestAdminEmailChange).not.toHaveBeenCalled();
-    }
-  );
+    expect(result).toEqual({
+      fieldErrors: { [name]: message },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockRequestAdminEmailChange).not.toHaveBeenCalled();
+  });
 });
 
 describe.each([

@@ -288,7 +288,7 @@ describe("TenantStorePaymentSettingsForm", () => {
     action.current = vi.fn((): Promise<TenantStorePaymentSettingsFormState> =>
       Promise.resolve({
         fieldErrors: {
-          keyId:
+          key_id:
             "Enter the key ID as App Store Connect shows it, ten capital letters and digits.",
         },
         message: "Please check the information you entered.",

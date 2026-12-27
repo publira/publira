@@ -316,7 +316,10 @@ describe("episode actions", () => {
     );
 
     expect(result).toEqual({
-      message: "Select a reading direction, or follow the series.",
+      fieldErrors: {
+        reading_direction: "Select a reading direction, or follow the series.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateEpisodeLayout).not.toHaveBeenCalled();
@@ -337,8 +340,11 @@ describe("episode actions", () => {
       );
 
       expect(result).toEqual({
-        message:
-          "Enter the page spreads start at as a whole number of 1 or more.",
+        fieldErrors: {
+          spread_start_page:
+            "Enter the page spreads start at as a whole number of 1 or more.",
+        },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(mockUpdateEpisodeLayout).not.toHaveBeenCalled();
@@ -941,7 +947,7 @@ describe("episode actions", () => {
         fieldErrors: {
           comment: "Write what to fix before returning the episode.",
         },
-        message: "Write what to fix before returning the episode.",
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(mockReturnEpisode).not.toHaveBeenCalled();
@@ -1006,8 +1012,11 @@ describe("episode actions", () => {
       );
 
       expect(result).toEqual({
-        message:
-          "Enter an end that is after the start and still in the future.",
+        fieldErrors: {
+          ends_at:
+            "Enter an end that is after the start and still in the future.",
+        },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(mockCreateEpisodeFreeWindow).not.toHaveBeenCalled();
@@ -1079,8 +1088,11 @@ describe("episode actions", () => {
       );
 
       expect(result).toEqual({
-        message:
-          "Campaign price must be more than 0, with no more decimal places than the currency has.",
+        fieldErrors: {
+          price:
+            "Campaign price must be more than 0, with no more decimal places than the currency has.",
+        },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(mockCreateEpisodeCampaignPrice).not.toHaveBeenCalled();
@@ -1107,8 +1119,11 @@ describe("episode actions", () => {
       );
 
       expect(result).toEqual({
-        message:
-          "Enter an end that is after the start and still in the future.",
+        fieldErrors: {
+          ends_at:
+            "Enter an end that is after the start and still in the future.",
+        },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(mockCreateEpisodeCampaignPrice).not.toHaveBeenCalled();
@@ -1450,7 +1465,11 @@ describe("episode actions", () => {
       );
 
       expect(result).toEqual({
-        message: "Preview pages must be a whole number, 0 or more.",
+        fieldErrors: {
+          preview_page_count:
+            "Preview pages must be a whole number, 0 or more.",
+        },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(mockUpdateEpisodePricing).not.toHaveBeenCalled();
@@ -1486,6 +1505,7 @@ describe("episode actions", () => {
     it.each([
       [
         "a rental that costs as much as the permanent copy",
+        "rental_price",
         "120",
         "120",
         "48",
@@ -1493,6 +1513,7 @@ describe("episode actions", () => {
       ],
       [
         "a rental of a free episode",
+        "rental_price",
         "0",
         "80",
         "48",
@@ -1500,6 +1521,7 @@ describe("episode actions", () => {
       ],
       [
         "a free rental",
+        "rental_price",
         "120",
         "0",
         "48",
@@ -1507,6 +1529,7 @@ describe("episode actions", () => {
       ],
       [
         "a rental price in a fraction of a yen",
+        "rental_price",
         "120",
         "80.5",
         "48",
@@ -1514,6 +1537,7 @@ describe("episode actions", () => {
       ],
       [
         "a rental with no period",
+        "rental_period_hours",
         "120",
         "80",
         "",
@@ -1521,6 +1545,7 @@ describe("episode actions", () => {
       ],
       [
         "a rental for no time",
+        "rental_period_hours",
         "120",
         "80",
         "0",
@@ -1528,6 +1553,7 @@ describe("episode actions", () => {
       ],
       [
         "a rental for a fraction of an hour",
+        "rental_period_hours",
         "120",
         "80",
         "1.9",
@@ -1535,7 +1561,7 @@ describe("episode actions", () => {
       ],
     ])(
       "refuses %s",
-      async (_case, price, rentalPrice, rentalPeriodHours, message) => {
+      async (_case, field, price, rentalPrice, rentalPeriodHours, message) => {
         const { updateEpisodePricingAction } = await import("./actions");
 
         const result = await updateEpisodePricingAction(
@@ -1549,7 +1575,11 @@ describe("episode actions", () => {
           })
         );
 
-        expect(result).toEqual({ message, ok: false });
+        expect(result).toEqual({
+          fieldErrors: { [field]: message },
+          message: "Please check the information you entered.",
+          ok: false,
+        });
         expect(mockUpdateEpisodePricing).not.toHaveBeenCalled();
       }
     );
@@ -1559,43 +1589,54 @@ describe("episode actions", () => {
     it.each([
       [
         "a negative price",
+        "price",
         "-1",
         "72",
         "Price must be 0 or more, with no more decimal places than the currency has.",
       ],
       [
         "a price past an int32",
+        "price",
         "2147483648",
         "72",
         "Price must be 0 or more, with no more decimal places than the currency has.",
       ],
       [
         "a fraction of a yen",
+        "price",
         "100.5",
         "72",
         "Price must be 0 or more, with no more decimal places than the currency has.",
       ],
       [
         "a reading period that is not a whole number",
+        "reading_period_hours",
         "100",
         "a day",
         "Reading period must be a non-negative integer.",
       ],
-    ])("refuses %s", async (_case, price, readingPeriodHours, message) => {
-      const { updateEpisodePricingAction } = await import("./actions");
+    ])(
+      "refuses %s",
+      async (_case, field, price, readingPeriodHours, message) => {
+        const { updateEpisodePricingAction } = await import("./actions");
 
-      const result = await updateEpisodePricingAction(
-        null,
-        layoutFormData({
-          price,
-          price_currency: "JPY",
-          reading_period_hours: readingPeriodHours,
-        })
-      );
+        const result = await updateEpisodePricingAction(
+          null,
+          layoutFormData({
+            price,
+            price_currency: "JPY",
+            reading_period_hours: readingPeriodHours,
+          })
+        );
 
-      expect(result).toEqual({ message, ok: false });
-      expect(mockUpdateEpisodePricing).not.toHaveBeenCalled();
-    });
+        expect(result).toEqual({
+          fieldErrors: { [field]: message },
+          message: "Please check the information you entered.",
+          ok: false,
+        });
+        expect(mockUpdateEpisodePricing).not.toHaveBeenCalled();
+      }
+    );
 
     // The form was opened while the tenant sold in another currency, so the
     // number in it is an amount of that currency.

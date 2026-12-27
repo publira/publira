@@ -175,25 +175,37 @@ describe("createSubscriptionPlanAction", () => {
   });
 
   it.each([
-    [{ name: "   " }, "Enter the plan's name."],
-    [{ name: "a".repeat(101) }, "Keep the name to 100 characters or fewer."],
+    ["name", { name: "   " }, "Enter the plan's name."],
     [
+      "name",
+      { name: "a".repeat(101) },
+      "Keep the name to 100 characters or fewer.",
+    ],
+    [
+      "description",
       { description: "a".repeat(2001) },
       "Keep the description to 2000 characters or fewer.",
     ],
-    [{ stripe_price_id: "" }, "Enter the Stripe Price ID."],
+    ["stripe_price_id", { stripe_price_id: "" }, "Enter the Stripe Price ID."],
     [
+      "app_store_product_id",
       { app_store_product_id: "a".repeat(101) },
       "Keep the App Store product ID to 100 characters or fewer.",
     ],
     [
+      "google_play_product_id",
       { google_play_product_id: "a".repeat(101) },
       "Keep the Google Play product ID to 100 characters or fewer.",
     ],
-    [{ scope: "everything" }, "Choose what the plan opens."],
-    [{ label_ids: null }, "Choose at least one label."],
-    [{ scope: "series", series_ids: null }, "Choose at least one series."],
+    ["scope", { scope: "everything" }, "Choose what the plan opens."],
+    ["label_ids", { label_ids: null }, "Choose at least one label."],
     [
+      "series_ids",
+      { scope: "series", series_ids: null },
+      "Choose at least one series.",
+    ],
+    [
+      "label_ids",
       {
         label_ids: Array.from(
           { length: 101 },
@@ -203,12 +215,16 @@ describe("createSubscriptionPlanAction", () => {
       },
       "A plan can open up to 100 labels or series.",
     ],
-  ])("refuses %o before it is sent", async (fields, message) => {
+  ])("refuses %s (%o) before it is sent", async (field, fields, message) => {
     const { createSubscriptionPlanAction } = await import("./actions");
 
     await expect(
       createSubscriptionPlanAction(null, createFormData(fields))
-    ).resolves.toEqual({ message, ok: false });
+    ).resolves.toEqual({
+      fieldErrors: { [field]: message },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
     expect(mockCreateSubscriptionPlan).not.toHaveBeenCalled();
   });
 
@@ -261,7 +277,12 @@ describe("createSubscriptionPlanAction", () => {
 
     await expect(
       createSubscriptionPlanAction(null, createFormData())
-    ).resolves.toEqual(refused);
+    ).resolves.toEqual({
+      ...refused,
+      fieldErrors: {
+        app_store_product_id: refused.fieldErrors.appStoreProductId,
+      },
+    });
   });
 });
 
@@ -307,6 +328,9 @@ describe("updateSubscriptionPlanAction", () => {
         updateFormData({ subscription_plan_id: "not-an-id" })
       )
     ).resolves.toEqual({
+      fieldErrors: {
+        subscription_plan_id: "The subscription plan ID to update is missing.",
+      },
       message: "The subscription plan ID to update is missing.",
       ok: false,
     });

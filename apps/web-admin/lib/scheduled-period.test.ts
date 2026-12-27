@@ -53,7 +53,11 @@ describe("toScheduledPeriod", () => {
     expect(
       await toScheduledPeriod({ endsAt, startsAt }, "UTC", "en", now)
     ).toEqual({
-      message: "Enter an end that is after the start and still in the future.",
+      fieldErrors: {
+        ends_at:
+          "Enter an end that is after the start and still in the future.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
   });
@@ -66,7 +70,11 @@ describe("toScheduledPeriod", () => {
         "en",
         now
       )
-    ).toEqual({ message: "Enter when the period starts.", ok: false });
+    ).toEqual({
+      fieldErrors: { starts_at: "Enter when the period starts." },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
   });
 });
 

@@ -92,6 +92,32 @@ it("points each label at its own input when it is mounted twice", async () => {
 // The Action carries the name and the image the form held when it was
 // submitted, so a change made while it is in flight would not be the label
 // that gets created.
+it("shows each refusal beside the field it is about", async () => {
+  render(
+    await LabelForm({
+      action: () =>
+        Promise.resolve({
+          fieldErrors: {
+            eye_catch_image: "Refused image.",
+            name: "Refused name.",
+          },
+          message: "Refused.",
+          ok: false,
+        }),
+      mode: "create",
+      tenantId: "TENANT001",
+    })
+  );
+
+  const name = screen.getByLabelText<HTMLInputElement>(/Label name/u);
+  fireEvent.change(name, { target: { value: "Monthly Novels" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create label" }));
+
+  expect(await screen.findByText("Refused name.")).toBeDefined();
+  expect(screen.getByText("Refused image.")).toBeDefined();
+  expect(name.getAttribute("aria-invalid")).toBe("true");
+});
+
 it("closes the fields while the save is in flight", async () => {
   // Never resolved: the assertions are about the window the save is open in.
   const save = Promise.withResolvers<ActionForm.State>();

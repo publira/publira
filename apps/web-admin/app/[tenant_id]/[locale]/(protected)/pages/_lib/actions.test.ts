@@ -234,6 +234,7 @@ describe("savePageAction", () => {
 
     expect(mockUpdatePage).not.toHaveBeenCalled();
     expect(state).toEqual({
+      fieldErrors: { translation_locale: "Choose a supported language." },
       message: "Choose a supported language.",
       ok: false,
     });
@@ -1377,7 +1378,10 @@ describe("an id that is not a record id", () => {
   it.each([
     [
       "savePageAction's page",
-      malformedPage,
+      {
+        ...malformedPage,
+        fieldErrors: { page_id: malformedPage.message },
+      },
       async (actions: typeof import("./actions")) =>
         await actions.savePageAction(
           null,

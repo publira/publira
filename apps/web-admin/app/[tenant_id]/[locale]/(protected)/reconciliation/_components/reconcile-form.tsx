@@ -59,6 +59,7 @@ export const ReconcileForm = ({
               required
               type="date"
             />
+            <ActionForm.FieldError name="start_date" />
           </Field.Content>
         </Field.Root>
         <Field.Root className="w-44">
@@ -75,6 +76,7 @@ export const ReconcileForm = ({
               required
               type="date"
             />
+            <ActionForm.FieldError name="end_date" />
           </Field.Content>
         </Field.Root>
         <Suspense fallback={<SkeletonButton className="w-28" />}>

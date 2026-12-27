@@ -156,7 +156,8 @@ describe("createApiKeyAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Choose at least one scope.",
+      fieldErrors: { scopes: "Choose at least one scope." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateApiKey).not.toHaveBeenCalled();
@@ -258,8 +259,10 @@ describe("createWebhookEndpointAction", () => {
     );
 
     expect(result).toEqual({
-      message:
-        "Enter an https URL with a host name, and without a user name, a password, or a fragment.",
+      fieldErrors: {
+        url: "Enter an https URL with a host name, and without a user name, a password, or a fragment.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateWebhookEndpoint).not.toHaveBeenCalled();
@@ -274,7 +277,8 @@ describe("createWebhookEndpointAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Choose at least one event.",
+      fieldErrors: { event_types: "Choose at least one event." },
+      message: "Please check the information you entered.",
       ok: false,
     });
   });

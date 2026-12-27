@@ -140,7 +140,7 @@ describe("SeriesWaitFreeForm", () => {
     renderForm(() =>
       Promise.resolve({
         fieldErrors: {
-          rechargeHours: translate(
+          recharge_hours: translate(
             "admin.series.wait_free.validation.recharge_hours_invalid",
             { max: "8760" }
           ),

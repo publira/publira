@@ -3,7 +3,10 @@
 import { getLocaleLabel } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
+import {
+  toFormErrorMessage,
+  toSubmittedFieldErrors,
+} from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
@@ -40,7 +43,13 @@ import {
 import { MAX_INT32 } from "#lib/int32";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
-import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
+import {
+  parseTenantPrice,
+  rawPriceFormSchema,
+  refusedPrice,
+} from "#lib/price-action";
+import { refusedField, refusedForm } from "#lib/refused-form";
+import type { RefusedForm } from "#lib/refused-form";
 import { parseReorderForm } from "#lib/reorder-form";
 import type { ReorderResult } from "#lib/reorder-form";
 import { findTenantLocales } from "#lib/tenant-locales";
@@ -155,27 +164,25 @@ export const updateCoinSettingsAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
+  const fields = {
+    coinName: { kind: "value", name: "coin_name" },
+    coinUnitAmount: { kind: "value", name: "coin_unit_amount" },
+    contact: "value",
+    currency: "value",
+    enabled: "value",
+    expiryDays: { kind: "value", name: "expiry_days" },
+    issuerName: { kind: "value", name: "issuer_name" },
+    notice: "value",
+    selling: "value",
+    termsUrl: { kind: "value", name: "terms_url" },
+  } as const;
+
   const parsed = coinSettingsSchema(t).safeParse(
-    toFormDataInput(formData, {
-      coinName: { kind: "value", name: "coin_name" },
-      coinUnitAmount: { kind: "value", name: "coin_unit_amount" },
-      contact: "value",
-      currency: "value",
-      enabled: "value",
-      expiryDays: { kind: "value", name: "expiry_days" },
-      issuerName: { kind: "value", name: "issuer_name" },
-      notice: "value",
-      selling: "value",
-      termsUrl: { kind: "value", name: "terms_url" },
-    })
+    toFormDataInput(formData, fields)
   );
 
   if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const input = parsed.data;
@@ -200,7 +207,7 @@ export const updateCoinSettingsAction = async (
   );
 
   if (!coinUnitAmount.ok) {
-    fieldErrors.coinUnitAmount = coinUnitAmount.message;
+    fieldErrors.coin_unit_amount = coinUnitAmount.message;
   }
 
   // The API names only the first of these it finds missing, so the form
@@ -209,22 +216,22 @@ export const updateCoinSettingsAction = async (
     const required = [
       [
         coinUnitAmount.ok && coinUnitAmount.value === 0,
-        "coinUnitAmount",
+        "coin_unit_amount",
         t("admin.coins.settings.validation.unit_amount_required"),
       ],
       [
         input.expiryDays === 0,
-        "expiryDays",
+        "expiry_days",
         t("admin.coins.settings.validation.expiry_days_required"),
       ],
       [
         input.issuerName === "",
-        "issuerName",
+        "issuer_name",
         t("admin.coins.settings.validation.issuer_name_required"),
       ],
       [
         input.termsUrl === "",
-        "termsUrl",
+        "terms_url",
         t("admin.coins.settings.validation.terms_url_required"),
       ],
       [
@@ -275,7 +282,9 @@ export const updateCoinSettingsAction = async (
 
   if (!result.ok) {
     return {
-      fieldErrors: result.fieldErrors,
+      fieldErrors:
+        result.fieldErrors &&
+        toSubmittedFieldErrors(result.fieldErrors, fields),
       message: result.message,
       ok: false,
     };
@@ -359,6 +368,7 @@ const parsePackFields = async (
         price: number;
       };
     }
+  | RefusedForm
   | { ok: false; message: string }
 > => {
   const parsed = packFieldsSchema(t, coinName).safeParse(
@@ -366,21 +376,19 @@ const parsePackFields = async (
   );
 
   if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, packFormFields, { locale });
   }
 
   const { bonusCoins, coins, onSale } = parsed.data;
 
   if (coins + bonusCoins > MAX_INT32) {
-    return {
-      message: t("admin.coins.packs.validation.total_too_large", {
+    return refusedField(
+      "coins",
+      t("admin.coins.packs.validation.total_too_large", {
         coin_name: coinName,
       }),
-      ok: false,
-    };
+      locale
+    );
   }
 
   const price = await parseTenantPrice(
@@ -392,14 +400,15 @@ const parsePackFields = async (
   );
 
   if (!price.ok) {
-    return price;
+    return refusedPrice(price, "price", locale);
   }
 
   if (price.value <= 0) {
-    return {
-      message: t("admin.coins.packs.validation.price_invalid"),
-      ok: false,
-    };
+    return refusedField(
+      "price",
+      t("admin.coins.packs.validation.price_invalid"),
+      locale
+    );
   }
 
   return {
@@ -442,7 +451,7 @@ export const createCoinPackAction = async (
   const fields = await parsePackFields(formData, tenantId, coinName, locale, t);
 
   if (!fields.ok) {
-    return { message: fields.message, ok: false };
+    return fields;
   }
 
   const result = await withAdminSessionReauth(async () => {

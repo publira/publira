@@ -74,7 +74,7 @@ export const apiKeyCreateFormSchema = async (locale: Locale) => {
       t("admin.settings.api_keys.validation.name_length")
     ),
     scopes: z
-      .array(z.enum(API_KEY_SCOPES))
+      .array(z.enum(API_KEY_SCOPES, t("errors.validation")))
       .min(1, t("admin.settings.api_keys.validation.scopes_required"))
       .transform((scopes) => [...new Set(scopes)]),
   });
@@ -98,7 +98,7 @@ export const webhookEndpointFormSchema = async (locale: Locale) => {
     .object({
       enabled: checkboxOnFormSchema,
       eventTypes: z
-        .array(z.enum(WEBHOOK_EVENT_TYPES))
+        .array(z.enum(WEBHOOK_EVENT_TYPES, t("errors.validation")))
         .transform((eventTypes) => [...new Set(eventTypes)]),
       // The events a newer server added, which the form posts back as numbers
       // because this console has no name for them.

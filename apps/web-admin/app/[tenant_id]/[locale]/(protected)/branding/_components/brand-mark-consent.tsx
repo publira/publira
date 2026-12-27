@@ -1,5 +1,6 @@
 "use client";
 
+import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Dialog from "@publira/ui-components/dialog";
@@ -65,6 +66,7 @@ const BrandMarkConsentAccept = ({
         />
         <span>{children}</span>
       </label>
+      <ActionForm.FieldError name="terms_accepted" />
       {accepted ? (
         <input form={form} name="terms_accepted" type="hidden" value="true" />
       ) : null}

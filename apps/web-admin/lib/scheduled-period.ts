@@ -2,9 +2,13 @@ import type { Locale } from "@publira/i18n";
 import { parseInstant, toInstantIsoString } from "@publira/utils";
 
 import { getMessagesFor } from "./messages";
+import { refusedField } from "./refused-form";
+import type { RefusedForm } from "./refused-form";
 
 export type ScheduledPeriodResult =
   | { ok: true; startsAt: string; endsAt: string }
+  /** What the form answers: beside the field, unless the zone is what is missing. */
+  | RefusedForm<"ends_at" | "starts_at">
   | { ok: false; message: string };
 
 /**
@@ -34,30 +38,33 @@ export const toScheduledPeriod = async (
   const start = parseInstant(startsAt);
 
   if (!start) {
-    return {
-      message: t("admin.series.episodes.period.starts_at_invalid"),
-      ok: false,
-    };
+    return refusedField(
+      "starts_at",
+      t("admin.series.episodes.period.starts_at_invalid"),
+      locale
+    );
   }
 
   const endsAt = toInstantIsoString(input.endsAt, timeZone);
   const end = parseInstant(endsAt);
 
   if (!end) {
-    return {
-      message: t("admin.series.episodes.period.ends_at_invalid"),
-      ok: false,
-    };
+    return refusedField(
+      "ends_at",
+      t("admin.series.episodes.period.ends_at_invalid"),
+      locale
+    );
   }
 
   if (
     Temporal.Instant.compare(end, start) <= 0 ||
     Temporal.Instant.compare(end, now) <= 0
   ) {
-    return {
-      message: t("admin.series.episodes.period.invalid"),
-      ok: false,
-    };
+    return refusedField(
+      "ends_at",
+      t("admin.series.episodes.period.invalid"),
+      locale
+    );
   }
 
   return { endsAt, startsAt, ok: true };

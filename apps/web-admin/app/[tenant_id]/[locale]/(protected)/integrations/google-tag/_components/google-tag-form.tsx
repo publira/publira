@@ -154,7 +154,7 @@ export const GoogleTagForm = ({
                       spellCheck={false}
                       type="text"
                     />
-                    <ActionForm.FieldError name="ga4MeasurementId" />
+                    <ActionForm.FieldError name="ga4_measurement_id" />
                     <Field.Description>
                       <Suspense
                         fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -172,7 +172,7 @@ export const GoogleTagForm = ({
                   </Field.Label>
                   <Field.Content>
                     <GoogleTagMode.ContainerIdInput />
-                    <ActionForm.FieldError name="gtmContainerId" />
+                    <ActionForm.FieldError name="gtm_container_id" />
                     <Field.Description>
                       <Suspense
                         fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -244,7 +244,7 @@ export const GoogleTagForm = ({
                         },
                       ]}
                     />
-                    <ActionForm.FieldError name="servingMode" />
+                    <ActionForm.FieldError name="serving_mode" />
                   </Field.Content>
                 </Field.Root>
 
@@ -286,7 +286,7 @@ export const GoogleTagForm = ({
                     </Field.Label>
                     <Field.Content>
                       <GoogleTagMode.ServerContainerUrlInput />
-                      <ActionForm.FieldError name="serverContainerUrl" />
+                      <ActionForm.FieldError name="server_container_url" />
                       <Field.Description>
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -365,7 +365,7 @@ export const GoogleTagForm = ({
                       </Field.Label>
                       <Field.Content>
                         <GoogleTagMode.ServerContainerUrlInput />
-                        <ActionForm.FieldError name="serverContainerUrl" />
+                        <ActionForm.FieldError name="server_container_url" />
                         <Field.Description>
                           <Suspense
                             fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -457,7 +457,7 @@ export const GoogleTagForm = ({
                         },
                       ]}
                     />
-                    <ActionForm.FieldError name="consentMode" />
+                    <ActionForm.FieldError name="consent_mode" />
                     {privacyPageMissing ? (
                       <GoogleTagMode.WhileConsent mode="opt_in">
                         <FormMessage variant="warning">

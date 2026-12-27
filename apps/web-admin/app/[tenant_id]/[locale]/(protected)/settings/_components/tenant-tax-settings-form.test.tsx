@@ -259,7 +259,7 @@ describe("TenantTaxSettingsForm", () => {
     fireEvent.change(field("Tax rate (%)"), { target: { value: "0" } });
     fireEvent.click(submitButton());
     save.current.resolve({
-      fieldErrors: { taxRateBps: "Enter a percentage from 0.01 to 100." },
+      fieldErrors: { tax_rate: "Enter a percentage from 0.01 to 100." },
       message: "Check the highlighted fields.",
       ok: false,
     });

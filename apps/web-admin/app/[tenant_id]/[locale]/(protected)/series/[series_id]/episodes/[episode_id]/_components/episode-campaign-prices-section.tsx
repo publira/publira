@@ -225,6 +225,7 @@ export const EpisodeCampaignPricesSection = ({
                 step={priceInputStep(currency)}
                 type="number"
               />
+              <ActionForm.FieldError name="price" />
               <input name="price_currency" type="hidden" value={currency} />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -255,6 +256,7 @@ export const EpisodeCampaignPricesSection = ({
                 step={60}
                 timeZone={timeZone}
               />
+              <ActionForm.FieldError name="starts_at" />
             </Field.Content>
           </Field.Root>
           <Field.Root>
@@ -270,6 +272,7 @@ export const EpisodeCampaignPricesSection = ({
                 step={60}
                 timeZone={timeZone}
               />
+              <ActionForm.FieldError name="ends_at" />
               {timeZone ? (
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>

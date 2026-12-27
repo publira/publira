@@ -14,6 +14,7 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import { refusedForm } from "#lib/refused-form";
 import {
   createWebhookEndpoint,
   deleteWebhookEndpoint,
@@ -56,7 +57,7 @@ export const createApiKeyAction = async (
   );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, apiKeyCreateFormFields, { locale });
   }
 
   const { name, scopes } = parsed.data;
@@ -136,7 +137,10 @@ export const createWebhookEndpointAction = async (
   );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, webhookEndpointFormFields, {
+      hidden: ["unknownEventTypes"],
+      locale,
+    });
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -191,7 +195,10 @@ export const updateWebhookEndpointAction = async (
   }
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, webhookEndpointFormFields, {
+      hidden: ["unknownEventTypes"],
+      locale,
+    });
   }
 
   const result = await withAdminSessionReauth(() =>

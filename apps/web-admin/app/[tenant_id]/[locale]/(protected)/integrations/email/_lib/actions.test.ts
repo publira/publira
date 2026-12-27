@@ -293,7 +293,8 @@ describe("updateTenantEmailSettingsAction", () => {
     await expect(
       updateTenantEmailSettingsAction(null, formData)
     ).resolves.toEqual({
-      message: "Enter an integer port between 1 and 65535.",
+      fieldErrors: { port: "Enter an integer port between 1 and 65535." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateTenantEmailSettings).not.toHaveBeenCalled();

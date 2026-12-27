@@ -68,7 +68,7 @@ describe("updateRoyaltyCloseSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        autoCloseDay:
+        auto_close_day:
           "Choose the day of the following month on which to close.",
       },
       message: expect.any(String),

@@ -2,7 +2,7 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
+import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { toProviderCredentialUpdates } from "@publira/utils/provider-credential-form";
 import {
@@ -47,6 +47,7 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import { refusedForm } from "#lib/refused-form";
 
 import type {
   TenantEmailSettingsFormState,
@@ -166,7 +167,7 @@ export const updateTenantEmailSettingsAction = async (
   ]);
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, tenantSmtpFormFields, { locale });
   }
 
   if (!revision.success) {
@@ -222,6 +223,8 @@ export const sendTenantSmtpTestEmailAction = async (
   ]);
 
   if (!parsed.success) {
+    // The fields are the save's, whose Action alone they show an error of, so
+    // the test says what is wrong in the message beside its own button.
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
@@ -288,20 +291,19 @@ export const updateTenantInboundEmailSettingsAction = async (
     tenantInboundEmailSettingsSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      domain: "value",
-      enabled: "value",
-      provider: "value",
-    })
-  );
+  const formFields = {
+    domain: "value",
+    enabled: "value",
+    provider: "value",
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, formFields));
 
   if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, formFields, {
+      hidden: ["provider"],
+      locale,
+    });
   }
 
   const declared = await withAdminSessionReauth(() =>
@@ -398,15 +400,18 @@ export const updateTenantMailEventSettingsAction = async (
     parseExpectedRevision(formData, locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      enabled: "value",
-      provider: "value",
-    })
-  );
+  const formFields = {
+    enabled: "value",
+    provider: "value",
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, formFields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, formFields, {
+      hidden: ["provider"],
+      locale,
+    });
   }
 
   if (!revision.success) {

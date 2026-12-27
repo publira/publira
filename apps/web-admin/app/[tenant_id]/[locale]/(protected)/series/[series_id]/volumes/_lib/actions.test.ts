@@ -217,6 +217,7 @@ describe("createVolumeAction", () => {
     await expect(
       createVolumeAction(null, createForm({ series_public_id: "../settings" }))
     ).resolves.toEqual({
+      fieldErrors: { series_public_id: "The series ID is missing." },
       message: "The series ID is missing.",
       ok: false,
     });
@@ -230,8 +231,11 @@ describe("createVolumeAction", () => {
     await expect(
       createVolumeAction(null, createForm({ price: "0" }))
     ).resolves.toEqual({
-      message:
-        "Enter a price above 0, with no more decimal places than the tenant's currency has.",
+      fieldErrors: {
+        price:
+          "Enter a price above 0, with no more decimal places than the tenant's currency has.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateVolume).not.toHaveBeenCalled();
@@ -254,7 +258,8 @@ describe("createVolumeAction", () => {
     await expect(
       createVolumeAction(null, createForm({ title: "   " }))
     ).resolves.toMatchObject({
-      message: "Enter the volume's title.",
+      fieldErrors: { title: "Enter the volume's title." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateVolume).not.toHaveBeenCalled();
@@ -484,7 +489,7 @@ describe("setVolumeBookstoreLinksAction", () => {
         ])
       )
     ).resolves.toEqual({
-      message,
+      message: "Please check the information you entered.",
       fieldErrors: { "bookstore_links[1].url": message },
       ok: false,
     });
@@ -503,7 +508,7 @@ describe("setVolumeBookstoreLinksAction", () => {
         ])
       )
     ).resolves.toEqual({
-      message,
+      message: "Please check the information you entered.",
       fieldErrors: { "bookstore_links[0].label": message },
       ok: false,
     });

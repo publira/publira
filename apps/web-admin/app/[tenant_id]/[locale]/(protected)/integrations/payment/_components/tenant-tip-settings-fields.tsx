@@ -99,7 +99,7 @@ const TipAmountsMessage = ({
 
   return (
     <EntryList.Message>
-      {state?.ok === false ? state.fieldErrors?.tipAmounts : undefined}
+      {state?.ok === false ? state.fieldErrors?.tip_amounts : undefined}
     </EntryList.Message>
   );
 };

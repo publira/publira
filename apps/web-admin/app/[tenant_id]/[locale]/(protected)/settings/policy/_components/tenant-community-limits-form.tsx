@@ -74,6 +74,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="comment_post_per_minute" />
           </Field.Content>
         </Field.Root>
         <Field.Root>
@@ -93,6 +94,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="comment_post_per_day" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>
@@ -141,6 +143,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="comment_report_per_minute" />
           </Field.Content>
         </Field.Root>
         <Field.Root>
@@ -161,6 +164,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="comment_report_per_day" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>
@@ -209,6 +213,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="duplicate_comment_window_minutes" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>
@@ -262,6 +267,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="episode_rating_per_minute" />
           </Field.Content>
         </Field.Root>
         <Field.Root>
@@ -282,6 +288,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="episode_rating_per_day" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>
@@ -332,6 +339,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="contact_message_per_account_per_hour" />
           </Field.Content>
         </Field.Root>
         <Field.Root>
@@ -354,6 +362,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="contact_message_per_account_per_day" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>
@@ -404,6 +413,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="contact_message_per_client_per_hour" />
           </Field.Content>
         </Field.Root>
         <Field.Root>
@@ -426,6 +436,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="contact_message_per_client_per_day" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>
@@ -476,6 +487,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="viewer_preferences_per_minute" />
           </Field.Content>
         </Field.Root>
         <Field.Root>
@@ -498,6 +510,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="viewer_preferences_per_day" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>
@@ -548,6 +561,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="notification_settings_per_minute" />
           </Field.Content>
         </Field.Root>
         <Field.Root>
@@ -570,6 +584,7 @@ const CommunityLimitFields = ({
               step={1}
               type="number"
             />
+            <ActionForm.FieldError name="notification_settings_per_day" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>

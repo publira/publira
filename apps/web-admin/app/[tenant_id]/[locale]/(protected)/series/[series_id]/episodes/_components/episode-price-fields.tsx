@@ -1,5 +1,6 @@
 "use client";
 
+import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { createContext, use, useMemo, useState } from "react";
@@ -130,6 +131,7 @@ const EpisodePreviewPagesField = ({
           step={1}
           type="number"
         />
+        <ActionForm.FieldError name="preview_page_count" />
         <Field.Description>
           {t("admin.series.episodes.form.preview_page_count_description")}
         </Field.Description>

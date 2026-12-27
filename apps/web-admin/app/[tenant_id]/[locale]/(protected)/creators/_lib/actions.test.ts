@@ -117,7 +117,8 @@ describe("createCreatorAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Name must be 255 characters or fewer.",
+      fieldErrors: { name: "Name must be 255 characters or fewer." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateCreator).not.toHaveBeenCalled();
@@ -380,7 +381,8 @@ describe("the author icon upload", () => {
       );
 
       expect(result).toMatchObject({
-        message: "The image must be 10MB or smaller.",
+        fieldErrors: { icon_image: "The image must be 10MB or smaller." },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(arrayBuffer).not.toHaveBeenCalled();
@@ -399,7 +401,8 @@ describe("the author icon upload", () => {
       );
 
       expect(result).toMatchObject({
-        message: "Select a JPEG, PNG, or WebP image.",
+        fieldErrors: { icon_image: "Select a JPEG, PNG, or WebP image." },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(api).not.toHaveBeenCalled();

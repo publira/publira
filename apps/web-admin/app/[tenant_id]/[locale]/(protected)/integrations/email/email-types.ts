@@ -3,11 +3,7 @@ import type * as ActionForm from "@publira/ui-components/action-form";
 import type { TenantSmtpSettings } from "#lib/email-settings";
 
 export type TenantEmailSettingsFormState =
-  | (ActionForm.Result<{
-      encryption?: string;
-      password?: string;
-      username?: string;
-    }> &
+  | (ActionForm.Result &
       ({ ok: true; settings: TenantSmtpSettings } | { ok: false }))
   | null;
 

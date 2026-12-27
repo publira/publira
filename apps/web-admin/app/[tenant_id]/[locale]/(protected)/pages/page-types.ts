@@ -50,9 +50,9 @@ export const pageEditPath = (
   flash?: string
 ): string => translationEditPath(`/pages/${pageId}`, translationLocale, flash);
 
-/** `fieldErrors.slug` puts the reason beside the slug input. */
 export type PageFormState = {
-  fieldErrors?: { slug?: string };
+  /** Keyed by the name each control posts as. */
+  fieldErrors?: Partial<Record<string, string>>;
   ok: false;
   message: string;
 } | null;

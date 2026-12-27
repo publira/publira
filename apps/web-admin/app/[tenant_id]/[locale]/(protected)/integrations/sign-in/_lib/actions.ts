@@ -2,7 +2,7 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFieldErrors } from "@publira/utils/field-errors";
+import { toSubmittedFieldErrors } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
@@ -16,6 +16,7 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import { refusedForm } from "#lib/refused-form";
 import {
   hasSecretKey,
   secretKeyFormInput,
@@ -188,31 +189,34 @@ export const updateTenantSignInSettingsAction = async (
     signInSettingsSchema(locale),
   ]);
 
+  const fields = {
+    appleEnabled: { kind: "value", name: "apple_enabled" },
+    googleEnabled: { kind: "value", name: "google_enabled" },
+    iosClientId: { kind: "value", name: "google_ios_client_id" },
+    keyId: { kind: "value", name: "apple_key_id" },
+    microsoftClientId: { kind: "value", name: "microsoft_client_id" },
+    microsoftClientSecret: {
+      kind: "value",
+      name: "credential_microsoft_client_secret",
+    },
+    microsoftEnabled: { kind: "value", name: "microsoft_enabled" },
+    privateKey: { kind: "value", name: "apple_private_key" },
+    servicesId: { kind: "value", name: "apple_services_id" },
+    teamId: { kind: "value", name: "apple_team_id" },
+    webClientId: { kind: "value", name: "google_web_client_id" },
+  } as const;
+
   const parsed = schema.safeParse({
-    ...toFormDataInput(formData, {
-      appleEnabled: { kind: "value", name: "apple_enabled" },
-      googleEnabled: { kind: "value", name: "google_enabled" },
-      iosClientId: { kind: "value", name: "google_ios_client_id" },
-      keyId: { kind: "value", name: "apple_key_id" },
-      microsoftClientId: { kind: "value", name: "microsoft_client_id" },
-      microsoftEnabled: { kind: "value", name: "microsoft_enabled" },
-      servicesId: { kind: "value", name: "apple_services_id" },
-      teamId: { kind: "value", name: "apple_team_id" },
-      webClientId: { kind: "value", name: "google_web_client_id" },
-    }),
+    ...toFormDataInput(formData, fields),
     microsoftClientSecret: secretKeyFormInput(
       formData,
-      "credential_microsoft_client_secret"
+      fields.microsoftClientSecret.name
     ),
-    privateKey: secretKeyFormInput(formData, "apple_private_key"),
+    privateKey: secretKeyFormInput(formData, fields.privateKey.name),
   });
 
   if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const { data } = parsed;
@@ -256,7 +260,9 @@ export const updateTenantSignInSettingsAction = async (
 
   if (!result.ok) {
     return {
-      fieldErrors: result.fieldErrors,
+      fieldErrors:
+        result.fieldErrors &&
+        toSubmittedFieldErrors(result.fieldErrors, fields),
       message: result.message,
       ok: false,
     };

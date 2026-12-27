@@ -2,7 +2,10 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
+import {
+  toFormErrorMessage,
+  toSubmittedFieldErrors,
+} from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import {
   findThemeTextContrastIssues,
@@ -26,6 +29,7 @@ import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { getMessagesFor } from "#lib/messages";
 import { tenantSiteCacheTag } from "#lib/public-api";
+import { refusedForm } from "#lib/refused-form";
 import { TENANT_BRANDING_IMAGE_KINDS } from "#lib/tenant-branding-image";
 import type { TenantBrandingImageKind } from "#lib/tenant-branding-image";
 import {
@@ -40,7 +44,6 @@ import {
 import type {
   DarkThemeSettingsActionState,
   ThemeSettingsActionState,
-  ThemeSettingsFieldErrors,
 } from "../branding-types";
 import { BRAND_MARK_GUIDELINE_URLS } from "./brand-mark-guidelines";
 
@@ -276,11 +279,11 @@ const tenantThemeFormFields = {
 const mapThemeContrastFieldErrors = async (
   issues: ReturnType<typeof findThemeTextContrastIssues>,
   locale: Locale
-): Promise<ThemeSettingsFieldErrors> => {
+): Promise<ActionForm.FieldErrors> => {
   const t = await getMessagesFor(locale);
   const colorLabels = themeColorLabels(t);
 
-  const fieldErrors: ThemeSettingsFieldErrors = {};
+  const fieldErrors: Partial<Record<keyof TenantThemeColors, string>> = {};
 
   // A color can fail more than one pair, such as a primary color that is
   // unreadable both under its own text and as a link on the page. Its field
@@ -297,7 +300,7 @@ const mapThemeContrastFieldErrors = async (
     fieldErrors[issue.foreground] ??= message;
   }
 
-  return fieldErrors;
+  return toSubmittedFieldErrors(fieldErrors, tenantThemeColorsFormFields);
 };
 
 export const updateTenantThemeSettingsAction = async (
@@ -317,13 +320,7 @@ export const updateTenantThemeSettingsAction = async (
   );
 
   if (!parsed.success) {
-    const fieldErrors = toFieldErrors(parsed.error);
-
-    return {
-      fieldErrors,
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, tenantThemeFormFields, { locale });
   }
 
   const contrastIssues = findThemeTextContrastIssues(parsed.data);
@@ -375,13 +372,7 @@ export const updateTenantDarkThemeAction = async (
   );
 
   if (!parsed.success) {
-    const fieldErrors = toFieldErrors(parsed.error);
-
-    return {
-      fieldErrors,
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, tenantThemeColorsFormFields, { locale });
   }
 
   const contrastIssues = findThemeTextContrastIssues(parsed.data);
@@ -523,22 +514,22 @@ export const updateTenantBrandMarkAction = async (
     tenantBrandMarkSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      image: { kind: "file", name: "image" },
-      intent: { kind: "value", name: "intent" },
-      kind: { kind: "value", name: "kind" },
-      termsAccepted: { kind: "value", name: "terms_accepted" },
-    })
-  );
+  const formFields = {
+    image: { kind: "file", name: "image" },
+    intent: { kind: "value", name: "intent" },
+    kind: { kind: "value", name: "kind" },
+    termsAccepted: { kind: "value", name: "terms_accepted" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, formFields));
 
   if (!parsed.success) {
-    // The fields sit in a dialog that has closed by the time this answers, so
-    // the message is the form's.
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, formFields, {
+      // The dialog the image and the box are in has closed by the time the
+      // refusal is shown.
+      hidden: ["kind", "termsAccepted", "image", "intent"],
+      locale,
+    });
   }
 
   const input = parsed.data;

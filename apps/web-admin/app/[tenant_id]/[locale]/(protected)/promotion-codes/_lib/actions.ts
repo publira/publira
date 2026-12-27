@@ -3,7 +3,7 @@
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { parseInstant, toInstantIsoString } from "@publira/utils";
-import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
+import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -22,7 +22,11 @@ import {
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
-import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
+import {
+  parseTenantPrice,
+  rawPriceFormSchema,
+  refusedPrice,
+} from "#lib/price-action";
 import {
   createPromotionCode,
   deletePromotionCode,
@@ -36,6 +40,8 @@ import {
   PROMOTION_CODE_TARGET_KINDS,
 } from "#lib/promotion-code-shared";
 import type { ListPromotionCodeTargetOptionsResult } from "#lib/promotion-code-shared";
+import { refusedField, refusedForm } from "#lib/refused-form";
+import type { RefusedForm } from "#lib/refused-form";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 import { listVolumes } from "#lib/volume";
 
@@ -73,41 +79,6 @@ const limitsFormFields = {
   startsAt: { kind: "value", name: "starts_at" },
 } as const;
 
-/** The name each field of the Actions' schemas is posted under. */
-const formFieldNames = {
-  code: "code",
-  discountKind: "discount_kind",
-  discountValue: "discount_value",
-  endsAt: "ends_at",
-  maxRedemptions: "max_redemptions",
-  maxRedemptionsPerReader: "max_redemptions_per_reader",
-  startsAt: "starts_at",
-  targetId: "target_id",
-  targetKind: "target_kind",
-} satisfies Record<string, string>;
-
-/** A refused field's message under the name the form posts the field by. */
-const toFormFieldErrors = (
-  fieldErrors: Partial<Record<string, string>>
-): ActionForm.FieldErrors =>
-  Object.fromEntries(
-    Object.entries(fieldErrors).map(([field, message]) => [
-      Object.entries(formFieldNames).find(([key]) => key === field)?.[1] ??
-        field,
-      message,
-    ])
-  );
-
-/** What a refused submission answers: the form's message, and each field's. */
-const invalidState = <T>(
-  error: z.ZodError<T>,
-  locale: Locale
-): ActionForm.State => ({
-  fieldErrors: toFormFieldErrors(toFieldErrors(error)),
-  message: toFormErrorMessage(error, { locale }),
-  ok: false,
-});
-
 /**
  * The window a form posted, as the two instants the API takes, each blank for
  * no bound. Each field carries the instant the form resolved in the zone it
@@ -118,10 +89,9 @@ const invalidState = <T>(
 const toWindow = (
   input: { endsAt: string; startsAt: string },
   timeZone: string,
+  locale: Locale,
   t: AdminMessageAccessor
-):
-  | { endsAt: string; ok: true; startsAt: string }
-  | { fieldErrors: ActionForm.FieldErrors; ok: false } => {
+): { endsAt: string; ok: true; startsAt: string } | RefusedForm => {
   const startsAt = toInstantIsoString(input.startsAt, timeZone);
   const endsAt = toInstantIsoString(input.endsAt, timeZone);
   const start = parseInstant(startsAt);
@@ -130,30 +100,27 @@ const toWindow = (
   // A value that names no instant converts to "", which reads as no bound,
   // so it is told apart from a field left blank by what was posted.
   if (input.startsAt.trim() && !start) {
-    return {
-      fieldErrors: {
-        starts_at: t("admin.promotion_codes.validation.starts_at_invalid"),
-      },
-      ok: false,
-    };
+    return refusedField(
+      "starts_at",
+      t("admin.promotion_codes.validation.starts_at_invalid"),
+      locale
+    );
   }
 
   if (input.endsAt.trim() && !end) {
-    return {
-      fieldErrors: {
-        ends_at: t("admin.promotion_codes.validation.ends_at_invalid"),
-      },
-      ok: false,
-    };
+    return refusedField(
+      "ends_at",
+      t("admin.promotion_codes.validation.ends_at_invalid"),
+      locale
+    );
   }
 
   if (start && end && Temporal.Instant.compare(end, start) <= 0) {
-    return {
-      fieldErrors: {
-        ends_at: t("admin.promotion_codes.validation.ends_before_starts"),
-      },
-      ok: false,
-    };
+    return refusedField(
+      "ends_at",
+      t("admin.promotion_codes.validation.ends_before_starts"),
+      locale
+    );
   }
 
   return { endsAt, startsAt, ok: true };
@@ -179,13 +146,6 @@ const createSchema = (t: AdminMessageAccessor) =>
     }),
   });
 
-/** A discount the form posted that cannot be read, said beside its field. */
-const invalidDiscount = (message: string) => ({
-  message,
-  fieldErrors: { discount_value: message },
-  ok: false as const,
-});
-
 /**
  * The discount the form posted: a whole percentage from 1 to 100, or an
  * amount of at least the currency's smallest unit, read in the currency the
@@ -202,7 +162,8 @@ const toDiscountValue = async (
   t: AdminMessageAccessor
 ): Promise<
   | { currency: string; ok: true; value: number }
-  | { fieldErrors: ActionForm.FieldErrors; message: string; ok: false }
+  | RefusedForm
+  | { message: string; ok: false }
 > => {
   if (input.discountKind === "percent") {
     const percent = boundedIntFormSchema(
@@ -212,7 +173,11 @@ const toDiscountValue = async (
 
     return percent.success
       ? { currency: "", ok: true, value: percent.data }
-      : invalidDiscount(t("admin.promotion_codes.validation.percent_invalid"));
+      : refusedField(
+          "discount_value",
+          t("admin.promotion_codes.validation.percent_invalid"),
+          locale
+        );
   }
 
   const price = await parseTenantPrice(
@@ -224,12 +189,14 @@ const toDiscountValue = async (
   );
 
   if (!price.ok) {
-    return invalidDiscount(price.message);
+    return refusedPrice(price, "discount_value", locale);
   }
 
   if (price.value <= 0) {
-    return invalidDiscount(
-      t("admin.promotion_codes.validation.amount_invalid")
+    return refusedField(
+      "discount_value",
+      t("admin.promotion_codes.validation.amount_invalid"),
+      locale
     );
   }
 
@@ -245,6 +212,16 @@ export const createPromotionCodeAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
+  const fields = {
+    ...limitsFormFields,
+    code: "value",
+    discountCurrency: { kind: "value", name: "discount_currency" },
+    discountKind: { kind: "value", name: "discount_kind" },
+    discountValue: { kind: "value", name: "discount_value" },
+    targetId: { kind: "value", name: "target_id" },
+    targetKind: { kind: "value", name: "target_kind" },
+  } as const;
+
   const parsed = createSchema(t)
     .superRefine((value, context) => {
       if (value.targetKind !== "catalog" && value.targetId === "") {
@@ -255,20 +232,10 @@ export const createPromotionCodeAction = async (
         });
       }
     })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...limitsFormFields,
-        code: "value",
-        discountCurrency: { kind: "value", name: "discount_currency" },
-        discountKind: { kind: "value", name: "discount_kind" },
-        discountValue: { kind: "value", name: "discount_value" },
-        targetId: { kind: "value", name: "target_id" },
-        targetKind: { kind: "value", name: "target_kind" },
-      })
-    );
+    .safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return invalidState(parsed.error, locale);
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const [discount, timeZone] = await Promise.all([
@@ -284,14 +251,10 @@ export const createPromotionCodeAction = async (
     return { message: t("admin.common.time_zone_unavailable.save"), ok: false };
   }
 
-  const window = toWindow(parsed.data, timeZone, t);
+  const window = toWindow(parsed.data, timeZone, locale, t);
 
   if (!window.ok) {
-    return {
-      fieldErrors: window.fieldErrors,
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return window;
   }
 
   const limits: PromotionCodeLimitsInput = {
@@ -346,21 +309,21 @@ export const updatePromotionCodeAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
+  const fields = {
+    ...limitsFormFields,
+    id: { kind: "value", name: "promotion_code_id" },
+    listToken: { kind: "value", name: "list_token" },
+  } as const;
+
   const parsed = limitsSchema(t)
     .extend({
       id: codeIdSchema(t),
       listToken: z.string().trim().catch(""),
     })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...limitsFormFields,
-        id: { kind: "value", name: "promotion_code_id" },
-        listToken: { kind: "value", name: "list_token" },
-      })
-    );
+    .safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return invalidState(parsed.error, locale);
+    return refusedForm(parsed.error, fields, { hidden: ["id"], locale });
   }
 
   const { id, listToken } = parsed.data;
@@ -371,14 +334,10 @@ export const updatePromotionCodeAction = async (
     return { message: t("admin.common.time_zone_unavailable.save"), ok: false };
   }
 
-  const window = toWindow(parsed.data, timeZone, t);
+  const window = toWindow(parsed.data, timeZone, locale, t);
 
   if (!window.ok) {
-    return {
-      fieldErrors: window.fieldErrors,
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return window;
   }
 
   const result = await withAdminSessionReauth(() =>

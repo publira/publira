@@ -55,6 +55,7 @@ export const CreatorForm = async ({
               required
               type="text"
             />
+            <ActionForm.FieldError name="name" />
           </Field.Content>
         </Field.Root>
 
@@ -71,6 +72,7 @@ export const CreatorForm = async ({
               placeholder={t("admin.creators.form.profile_placeholder")}
               rows={5}
             />
+            <ActionForm.FieldError name="profile_text" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.creators.form.profile_description" />
@@ -98,6 +100,7 @@ export const CreatorForm = async ({
             <Field.Content>
               <CreatorIcon.Preview />
               <CreatorIcon.FileInput />
+              <ActionForm.FieldError name="icon_image" />
               <Suspense
                 fallback={<SkeletonButton className="w-30" size="sm" />}
               >

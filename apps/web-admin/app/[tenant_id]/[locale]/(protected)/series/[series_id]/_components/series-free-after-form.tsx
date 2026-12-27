@@ -70,7 +70,6 @@ export const SeriesFreeAfterForm = ({
           </Field.Label>
           <SeriesFreeRule.NumberControl
             defaultValue={initialSettings.daysAfterPublication}
-            fieldErrorName="daysAfterPublication"
             max={MAX_FREE_AFTER_DAYS}
             min={1}
             name="days_after_publication"
@@ -94,7 +93,6 @@ export const SeriesFreeAfterForm = ({
           </Field.Label>
           <SeriesFreeRule.NumberControl
             defaultValue={initialSettings.excludedLatestCount}
-            fieldErrorName="excludedLatestCount"
             max={MAX_INT32}
             min={0}
             name="excluded_latest_count"

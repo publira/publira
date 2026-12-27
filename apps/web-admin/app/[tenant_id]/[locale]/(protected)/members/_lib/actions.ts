@@ -16,6 +16,7 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import { refusedForm } from "#lib/refused-form";
 import {
   cancelTenantAdminInvitation,
   createTenantAdminInvitation,
@@ -166,15 +167,15 @@ export const createTenantAdminInvitationAction = async (
     inviteSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      email: "value",
-      role: "value",
-    })
-  );
+  const fields = {
+    email: "value",
+    role: "value",
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const { email, role } = parsed.data;

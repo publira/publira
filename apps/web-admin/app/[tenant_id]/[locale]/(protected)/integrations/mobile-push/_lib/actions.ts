@@ -1,7 +1,6 @@
 "use server";
 
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 
@@ -18,6 +17,7 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import { refusedField, refusedForm } from "#lib/refused-form";
 import { checkServiceAccountKey } from "#lib/service-account-key";
 
 import {
@@ -42,7 +42,7 @@ export const saveFcmCredentialsAction = async (
   );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, fcmCredentialsFormFields, { locale });
   }
 
   const { projectId, serviceAccountFile } = parsed.data;
@@ -50,18 +50,19 @@ export const saveFcmCredentialsAction = async (
   const key = checkServiceAccountKey(serviceAccountJson, t);
 
   if (!key.ok) {
-    return { message: key.message, ok: false };
+    return refusedField("service_account_file", key.message, locale);
   }
 
   // A key for another project is refused here, where the message can name both.
   if (key.projectId !== projectId) {
-    return {
-      message: t("admin.settings.mobile_push.validation.project_mismatch", {
+    return refusedField(
+      "project_id",
+      t("admin.settings.mobile_push.validation.project_mismatch", {
         entered: projectId,
         key: key.projectId,
       }),
-      ok: false,
-    };
+      locale
+    );
   }
 
   const result = await withAdminSessionReauth(() =>

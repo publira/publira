@@ -236,7 +236,7 @@ export const TenantStorePaymentSettingsForm = ({
                       <Message message="admin.settings.store_payment.route_description" />
                     </Suspense>
                   </Field.Description>
-                  <ActionForm.FieldError name="appPurchaseRoute" />
+                  <ActionForm.FieldError name="app_purchase_route" />
                 </Field.Content>
               </Field.Root>
             </ActionForm.Fieldset>
@@ -278,7 +278,7 @@ export const TenantStorePaymentSettingsForm = ({
                         spellCheck={false}
                         type="text"
                       />
-                      <ActionForm.FieldError name="issuerId" />
+                      <ActionForm.FieldError name="issuer_id" />
                       <Field.Description>
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -305,13 +305,12 @@ export const TenantStorePaymentSettingsForm = ({
                         spellCheck={false}
                         type="text"
                       />
-                      <ActionForm.FieldError name="keyId" />
+                      <ActionForm.FieldError name="key_id" />
                     </Field.Content>
                   </Field.Root>
                   <StoredKeyField.Root
                     accept=".p8"
                     configured={settings.appStore.privateKeyConfigured}
-                    fieldError="privateKey"
                     hint={settings.appStore.privateKeyHint}
                     name="private_key"
                   >
@@ -401,7 +400,6 @@ export const TenantStorePaymentSettingsForm = ({
                   <StoredKeyField.Root
                     accept=".json,application/json"
                     configured={settings.googlePlay.serviceAccountKeyConfigured}
-                    fieldError="serviceAccountKey"
                     hint={settings.googlePlay.serviceAccountKeyHint}
                     name="service_account_key"
                   >

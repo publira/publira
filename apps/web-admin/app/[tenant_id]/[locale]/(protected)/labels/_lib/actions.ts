@@ -36,6 +36,7 @@ import {
 } from "#lib/label";
 import { getMessagesFor } from "#lib/messages";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
+import { refusedForm } from "#lib/refused-form";
 import { seriesListCacheTag } from "#lib/series";
 
 import { LABEL_NAME_MAX_LENGTH } from "../label-types";
@@ -109,7 +110,7 @@ export const createLabelAction = async (
   const parsed = schema.safeParse(toFormDataInput(formData, labelFormFields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+    return refusedForm(parsed.error, labelFormFields, { locale });
   }
 
   const { eyeCatchImage, name } = parsed.data;
@@ -157,15 +158,15 @@ export const updateLabelAction = async (
     labelUpdateSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      id: { kind: "value", name: "label_id" },
-      name: "value",
-    })
-  );
+  const fields = {
+    id: { kind: "value", name: "label_id" },
+    name: "value",
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+    return refusedForm(parsed.error, fields, { hidden: ["id"], locale });
   }
 
   const { id, name } = parsed.data;

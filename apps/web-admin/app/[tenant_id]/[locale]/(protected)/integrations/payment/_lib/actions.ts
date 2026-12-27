@@ -2,7 +2,10 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFieldErrors } from "@publira/utils/field-errors";
+import {
+  toFormErrorMessage,
+  toSubmittedFieldErrors,
+} from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { toProviderCredentialUpdates } from "@publira/utils/provider-credential-form";
 import { SECRET_UPDATE_MODE_REPLACE } from "@publira/utils/secret-update";
@@ -32,6 +35,7 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import { refusedField, refusedForm } from "#lib/refused-form";
 import {
   hasSecretKey,
   secretKeyFormInput,
@@ -104,20 +108,19 @@ const saveProviderSettings = async (
     tenantPaymentSettingsSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      currency: "value",
-      enabled: "value",
-      provider: "value",
-    })
-  );
+  const formFields = {
+    currency: "value",
+    enabled: "value",
+    provider: "value",
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, formFields));
 
   if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, formFields, {
+      hidden: ["provider"],
+      locale,
+    });
   }
 
   const declared = await withAdminSessionReauth(() =>
@@ -131,13 +134,11 @@ const saveProviderSettings = async (
   const { currency } = parsed.data;
 
   if (currency && !declared.provider.currencies.includes(currency)) {
-    return {
-      fieldErrors: {
-        currency: t("admin.settings.payment.validation.currency_invalid"),
-      },
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedField(
+      "currency",
+      t("admin.settings.payment.validation.currency_invalid"),
+      locale
+    );
   }
 
   const credentials = toProviderCredentialUpdates(
@@ -249,7 +250,7 @@ export const removeTenantPaymentProviderAction = async (
   );
 
   if (!parsed.success) {
-    return { message: t("errors.validation"), ok: false };
+    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -320,20 +321,16 @@ export const updateTenantPurchaseSettingsAction = async (
     tenantPurchaseSettingsSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      appStoreUrl: { kind: "value", name: "app_store_url" },
-      googlePlayUrl: { kind: "value", name: "google_play_url" },
-      purchaseAvailability: { kind: "value", name: "purchase_availability" },
-    })
-  );
+  const fields = {
+    appStoreUrl: { kind: "value", name: "app_store_url" },
+    googlePlayUrl: { kind: "value", name: "google_play_url" },
+    purchaseAvailability: { kind: "value", name: "purchase_availability" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -404,16 +401,18 @@ export const updateTenantTipSettingsAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
+  const fields = {
+    amounts: { kind: "values", name: "tip_amounts" },
+    amountsCurrency: { kind: "value", name: "tip_amounts_currency" },
+    enabled: { kind: "value", name: "tips_enabled" },
+  } as const;
+
   const parsed = tenantTipSettingsSchema.safeParse(
-    toFormDataInput(formData, {
-      amounts: { kind: "values", name: "tip_amounts" },
-      amountsCurrency: { kind: "value", name: "tip_amounts_currency" },
-      enabled: { kind: "value", name: "tips_enabled" },
-    })
+    toFormDataInput(formData, fields)
   );
 
   if (!parsed.success) {
-    return { message: t("errors.validation"), ok: false };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const { amountsCurrency, enabled } = parsed.data;
@@ -438,11 +437,7 @@ export const updateTenantTipSettingsAction = async (
   const amounts = parseTipAmounts(parsed.data.amounts, currency, enabled);
 
   if (!amounts.ok) {
-    return {
-      fieldErrors: { tipAmounts: tipAmountsMessage(amounts, t) },
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedField("tip_amounts", tipAmountsMessage(amounts, t), locale);
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -455,7 +450,7 @@ export const updateTenantTipSettingsAction = async (
   if (!result.ok) {
     return {
       fieldErrors: result.tipAmountsError
-        ? { tipAmounts: result.tipAmountsError }
+        ? { tip_amounts: result.tipAmountsError }
         : undefined,
       message: result.message,
       ok: false,
@@ -552,24 +547,27 @@ export const updateTenantStorePaymentSettingsAction = async (
     tenantStorePaymentSettingsSchema(locale),
   ]);
 
+  const fields = {
+    appPurchaseRoute: { kind: "value", name: "app_purchase_route" },
+    appStoreEnabled: { kind: "value", name: "app_store_enabled" },
+    googlePlayEnabled: { kind: "value", name: "google_play_enabled" },
+    issuerId: { kind: "value", name: "issuer_id" },
+    keyId: { kind: "value", name: "key_id" },
+    privateKey: { kind: "value", name: "private_key" },
+    serviceAccountKey: { kind: "value", name: "service_account_key" },
+  } as const;
+
   const parsed = schema.safeParse({
-    ...toFormDataInput(formData, {
-      appPurchaseRoute: { kind: "value", name: "app_purchase_route" },
-      appStoreEnabled: { kind: "value", name: "app_store_enabled" },
-      googlePlayEnabled: { kind: "value", name: "google_play_enabled" },
-      issuerId: { kind: "value", name: "issuer_id" },
-      keyId: { kind: "value", name: "key_id" },
-    }),
-    privateKey: secretKeyFormInput(formData, "private_key"),
-    serviceAccountKey: secretKeyFormInput(formData, "service_account_key"),
+    ...toFormDataInput(formData, fields),
+    privateKey: secretKeyFormInput(formData, fields.privateKey.name),
+    serviceAccountKey: secretKeyFormInput(
+      formData,
+      fields.serviceAccountKey.name
+    ),
   });
 
   if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const [privateKey, serviceAccountKey] = await Promise.all([
@@ -581,11 +579,7 @@ export const updateTenantStorePaymentSettingsAction = async (
     const key = checkServiceAccountKey(serviceAccountKey.value, t);
 
     if (!key.ok) {
-      return {
-        fieldErrors: { serviceAccountKey: key.message },
-        message: t("errors.validation"),
-        ok: false,
-      };
+      return refusedField(fields.serviceAccountKey.name, key.message, locale);
     }
   }
 
@@ -617,7 +611,9 @@ export const updateTenantStorePaymentSettingsAction = async (
 
   if (!result.ok) {
     return {
-      fieldErrors: result.fieldErrors,
+      fieldErrors:
+        result.fieldErrors &&
+        toSubmittedFieldErrors(result.fieldErrors, fields),
       message: result.message,
       ok: false,
     };

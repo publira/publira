@@ -34,6 +34,7 @@ import {
 } from "#lib/form-schemas";
 import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
+import { refusedForm } from "#lib/refused-form";
 
 import { CREATOR_NAME_MAX_LENGTH } from "../creator-types";
 import type { CreatorDeleteActionState } from "../creator-types";
@@ -93,7 +94,7 @@ export const createCreatorAction = async (
   const parsed = schema.safeParse(toFormDataInput(formData, creatorFormFields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+    return refusedForm(parsed.error, creatorFormFields, { locale });
   }
 
   const { iconImage, iconImageCrop, name, profileText } = parsed.data;
@@ -135,15 +136,15 @@ export const updateCreatorAction = async (
     creatorUpdateSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      ...creatorFormFields,
-      id: { kind: "value", name: "creator_id" },
-    })
-  );
+  const fields = {
+    ...creatorFormFields,
+    id: { kind: "value", name: "creator_id" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+    return refusedForm(parsed.error, fields, { hidden: ["id"], locale });
   }
 
   const { clearIconImage, iconImage, iconImageCrop, id, name, profileText } =

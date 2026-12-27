@@ -1,7 +1,7 @@
 "use server";
 
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFieldErrors } from "@publira/utils/field-errors";
+import { toSubmittedFieldErrors } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 
@@ -9,6 +9,7 @@ import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { getMessagesFor } from "#lib/messages";
+import { refusedForm } from "#lib/refused-form";
 import {
   tenantAnalyticsSettingsCacheTag,
   updateTenantAnalyticsSettings,
@@ -36,11 +37,7 @@ export const updateGoogleTagAction = async (
   );
 
   if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, googleTagFormFields, { locale });
   }
 
   const input = parsed.data;
@@ -51,7 +48,9 @@ export const updateGoogleTagAction = async (
 
   if (!result.ok) {
     return {
-      fieldErrors: result.fieldErrors,
+      fieldErrors:
+        result.fieldErrors &&
+        toSubmittedFieldErrors(result.fieldErrors, googleTagFormFields),
       message: result.message,
       ok: false,
     };

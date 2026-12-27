@@ -507,7 +507,7 @@ const MicrosoftSettings = ({
               spellCheck={false}
               type="text"
             />
-            <ActionForm.FieldError name="microsoftClientId" />
+            <ActionForm.FieldError name="microsoft_client_id" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.settings.sign_in.microsoft.client_id_description" />
@@ -532,7 +532,7 @@ const MicrosoftSettings = ({
                 configured={settings.clientSecretConfigured}
                 required={false}
               />
-              <ActionForm.FieldError name="microsoftClientSecret" />
+              <ActionForm.FieldError name="credential_microsoft_client_secret" />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                   <Message message="admin.settings.sign_in.microsoft.client_secret_description" />
@@ -688,7 +688,7 @@ export const TenantSignInSettingsForm = ({
                         spellCheck={false}
                         type="text"
                       />
-                      <ActionForm.FieldError name="servicesId" />
+                      <ActionForm.FieldError name="apple_services_id" />
                       <Field.Description>
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -717,7 +717,7 @@ export const TenantSignInSettingsForm = ({
                         spellCheck={false}
                         type="text"
                       />
-                      <ActionForm.FieldError name="teamId" />
+                      <ActionForm.FieldError name="apple_team_id" />
                       <Field.Description>
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -746,7 +746,7 @@ export const TenantSignInSettingsForm = ({
                         spellCheck={false}
                         type="text"
                       />
-                      <ActionForm.FieldError name="keyId" />
+                      <ActionForm.FieldError name="apple_key_id" />
                       <Field.Description>
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -759,7 +759,6 @@ export const TenantSignInSettingsForm = ({
                   <StoredKeyField.Root
                     accept=".p8"
                     configured={settings.apple.privateKeyConfigured}
-                    fieldError="privateKey"
                     hint={settings.apple.privateKeyHint}
                     name="apple_private_key"
                   >
@@ -887,7 +886,7 @@ export const TenantSignInSettingsForm = ({
                         spellCheck={false}
                         type="text"
                       />
-                      <ActionForm.FieldError name="webClientId" />
+                      <ActionForm.FieldError name="google_web_client_id" />
                       <Field.Description>
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -915,7 +914,7 @@ export const TenantSignInSettingsForm = ({
                         spellCheck={false}
                         type="text"
                       />
-                      <ActionForm.FieldError name="iosClientId" />
+                      <ActionForm.FieldError name="google_ios_client_id" />
                       <Field.Description>
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-3/4" />}

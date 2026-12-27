@@ -136,21 +136,30 @@ describe("the sign-in client Actions", () => {
     [
       saveConsoleGoogleClientAction,
       { client_id: "abc" },
+      "client_id",
       "googleusercontent.com",
     ],
-    [saveConsoleGoogleClientAction, { client_id: "" }, "googleusercontent.com"],
+    [
+      saveConsoleGoogleClientAction,
+      { client_id: "" },
+      "client_id",
+      "googleusercontent.com",
+    ],
     [
       saveConsoleMicrosoftClientAction,
       { client_id: MICROSOFT_CLIENT_ID, directory_id: "contoso.com" },
+      "directory_id",
       "directory (tenant) ID",
     ],
   ])(
     "refuses an ID the provider does not issue without calling the API (%#)",
-    async (action, fields, message) => {
+    async (action, fields, field, message) => {
       const result = await action(null, formWith({ ...fields, revision: "0" }));
 
-      expect(result).toMatchObject({ ok: false });
-      expect(result?.message).toContain(message);
+      expect(result).toMatchObject({
+        fieldErrors: { [field]: expect.stringContaining(message) },
+        ok: false,
+      });
       expect(mockUpdateSettings).not.toHaveBeenCalled();
     }
   );

@@ -215,7 +215,8 @@ describe("createCampaignBannerAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Select the banner image.",
+      fieldErrors: { eye_catch_image: "Select the banner image." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateCampaignBanner).not.toHaveBeenCalled();
@@ -230,7 +231,8 @@ describe("createCampaignBannerAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Enter where the banner links.",
+      fieldErrors: { link_url: "Enter where the banner links." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateCampaignBanner).not.toHaveBeenCalled();
@@ -245,7 +247,10 @@ describe("createCampaignBannerAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Keep the alternative text to 255 characters or fewer.",
+      fieldErrors: {
+        alt_text: "Keep the alternative text to 255 characters or fewer.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateCampaignBanner).not.toHaveBeenCalled();
@@ -275,7 +280,10 @@ describe("createCampaignBannerAction", () => {
     );
 
     expect(result).toEqual({
-      message: "The end has to come after the start and still be ahead.",
+      fieldErrors: {
+        ends_at: "The end has to come after the start and still be ahead.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateCampaignBanner).not.toHaveBeenCalled();
@@ -619,11 +627,22 @@ const oversizedImage = () => {
   return file;
 };
 
+/** The image is one of the form's several inputs. */
+const besideTheImage = (message: string) => ({
+  fieldErrors: { eye_catch_image: message },
+  message: "Please check the information you entered.",
+  ok: false,
+});
+
+/** The image is all the form asks for. */
+const inTheMessage = (message: string) => ({ message, ok: false });
+
 describe("the banner image upload", () => {
   const uploads = [
     {
       name: "createCampaignBannerAction",
       api: mockCreateCampaignBanner,
+      refused: besideTheImage,
       run: async (actions: typeof import("./actions"), file: File) =>
         await actions.createCampaignBannerAction(
           null,
@@ -636,6 +655,7 @@ describe("the banner image upload", () => {
       arrange: () => {
         mockReadCampaignBannerForWrite.mockResolvedValueOnce(storedBanner());
       },
+      refused: inTheMessage,
       run: async (actions: typeof import("./actions"), file: File) =>
         await actions.updateCampaignBannerImageAction(
           null,
@@ -645,6 +665,7 @@ describe("the banner image upload", () => {
     {
       name: "uploadCampaignBannerAspectImageAction",
       api: mockUploadCampaignBannerAspectImage,
+      refused: inTheMessage,
       run: async (actions: typeof import("./actions"), file: File) =>
         await actions.uploadCampaignBannerAspectImageAction(
           null,
@@ -662,16 +683,13 @@ describe("the banner image upload", () => {
 
   it.each(uploads)(
     "$name refuses an image over 10MB without reading it or calling the API",
-    async ({ api, run }) => {
+    async ({ api, refused, run }) => {
       const file = oversizedImage();
       const arrayBuffer = vi.spyOn(file, "arrayBuffer");
 
       const result = await run(await import("./actions"), file);
 
-      expect(result).toMatchObject({
-        message: "The image must be 10MB or smaller.",
-        ok: false,
-      });
+      expect(result).toEqual(refused("The image must be 10MB or smaller."));
       expect(arrayBuffer).not.toHaveBeenCalled();
       expect(api).not.toHaveBeenCalled();
     }
@@ -679,17 +697,14 @@ describe("the banner image upload", () => {
 
   it.each(uploads)(
     "$name refuses a format other than JPEG, PNG, or WebP without calling the API",
-    async ({ api, run }) => {
+    async ({ api, refused, run }) => {
       const file = new File(["<svg></svg>"], "image.svg", {
         type: "image/svg+xml",
       });
 
       const result = await run(await import("./actions"), file);
 
-      expect(result).toMatchObject({
-        message: "Select a JPEG, PNG, or WebP image.",
-        ok: false,
-      });
+      expect(result).toEqual(refused("Select a JPEG, PNG, or WebP image."));
       expect(api).not.toHaveBeenCalled();
     }
   );

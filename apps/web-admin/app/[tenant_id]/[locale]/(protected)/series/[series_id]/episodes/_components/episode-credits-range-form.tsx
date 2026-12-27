@@ -338,6 +338,7 @@ export const EpisodeCreditsRangeForm = ({
       }
       episodesErrorMessage={episodesErrorMessage}
       errorMessage={state && !state.ok ? state.message : ""}
+      fieldErrors={state && !state.ok ? state.fieldErrors : undefined}
       formAction={formAction}
       from={from}
       isEpisodePending={isEpisodePending}

@@ -324,7 +324,9 @@ test.describe("admin announcement delivery", () => {
     await page
       .getByRole("button", { name: "Deliver the announcement" })
       .click();
-    await expect(formMessage(page)).toContainText(/The title is required/u);
+    await expect(fields.title).toHaveAccessibleDescription(
+      /The title is required/u
+    );
     await expect(page).toHaveURL(/\/announcements\/new/u);
   });
 

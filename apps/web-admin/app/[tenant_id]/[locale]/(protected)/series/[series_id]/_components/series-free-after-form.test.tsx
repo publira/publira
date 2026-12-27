@@ -145,7 +145,7 @@ describe("SeriesFreeAfterForm", () => {
     renderForm(() =>
       Promise.resolve({
         fieldErrors: {
-          daysAfterPublication: translate(
+          days_after_publication: translate(
             "admin.series.free_after.validation.days_after_publication_invalid",
             { max: "3650" }
           ),

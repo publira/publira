@@ -12,6 +12,8 @@ export type EpisodeActionState =
   | {
       ok: false;
       message: string;
+      /** Keyed by the name each control posts as. */
+      fieldErrors?: Partial<Record<string, string>>;
       mode: EpisodeMutationMode;
     }
   | {
@@ -58,5 +60,10 @@ export type BulkEditEpisodeCreditsActionState =
       changedEpisodeIds: string[];
       unchangedEpisodes: UnchangedEpisodeCreditItem[];
     }
-  | { ok: false; message: string }
+  | {
+      ok: false;
+      message: string;
+      /** Keyed by the name each control posts as. */
+      fieldErrors?: Partial<Record<string, string>>;
+    }
   | null;

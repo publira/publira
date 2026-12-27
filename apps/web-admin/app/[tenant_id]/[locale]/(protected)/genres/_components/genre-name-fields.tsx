@@ -1,5 +1,6 @@
 import { getLocaleLabel } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
+import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
@@ -94,6 +95,7 @@ export const GenreNameFields = ({
             required
             savedName={genre?.name ?? ""}
           />
+          <ActionForm.FieldError name={nameField()} />
           <FormMessage variant="warning">
             <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
               <Message message="admin.genres.form.names_unavailable" />
@@ -138,6 +140,7 @@ export const GenreNameFields = ({
                 savedName={savedNames.get(code) ?? ""}
                 translationLocale={code}
               />
+              <ActionForm.FieldError name={nameField(code)} />
             </Field.Content>
           </Field.Root>
         );

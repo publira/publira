@@ -128,6 +128,7 @@ export const TenantEmailSettingsForm = ({
                       required
                       type="text"
                     />
+                    <ActionForm.FieldError name="host" />
                   </Field.Content>
                 </Field.Root>
 
@@ -146,6 +147,7 @@ export const TenantEmailSettingsForm = ({
                       required
                       type="number"
                     />
+                    <ActionForm.FieldError name="port" />
                   </Field.Content>
                 </Field.Root>
 
@@ -294,6 +296,7 @@ export const TenantEmailSettingsForm = ({
                       placeholder={fromNamePlaceholder}
                       type="text"
                     />
+                    <ActionForm.FieldError name="from_name" />
                     <Field.Description>
                       <Suspense
                         fallback={<SkeletonLine className="h-4 w-3/4" />}
@@ -318,6 +321,7 @@ export const TenantEmailSettingsForm = ({
                       required
                       type="email"
                     />
+                    <ActionForm.FieldError name="from_address" />
                   </Field.Content>
                 </Field.Root>
 
@@ -334,6 +338,7 @@ export const TenantEmailSettingsForm = ({
                       placeholder="support@example.com"
                       type="email"
                     />
+                    <ActionForm.FieldError name="reply_to" />
                   </Field.Content>
                 </Field.Root>
               </SmtpOverride.Fieldset>

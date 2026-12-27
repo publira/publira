@@ -27,26 +27,37 @@ export interface CreditPair {
   roleId: string;
 }
 
+/** What a refused edit says about its fields, by the name each posts as. */
+type CreditFieldErrors = Partial<Record<string, string>>;
+
+/** A refused field's message, shown under its control. */
+const CreditFieldError = ({ message }: { message: string | undefined }) =>
+  message ? <FormMessage variant="destructive">{message}</FormMessage> : null;
+
 interface CreditPairFieldsProps {
+  creatorError: string | undefined;
   creatorItems: Combobox.Item[];
   onCreatorChange: (nextCreatorId: string) => void;
   onRoleChange: (nextRoleId: string) => void;
   pair: CreditPair;
+  roleError: string | undefined;
   roleItems: Combobox.Item[];
 }
 
 const CreditPairFields = ({
+  creatorError,
   creatorItems,
   onCreatorChange,
   onRoleChange,
   pair,
+  roleError,
   roleItems,
 }: CreditPairFieldsProps) => {
   const t = useClientMessages();
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field.Root>
+      <Field.Root invalid={creatorError !== undefined}>
         <Field.Label>{t("admin.series.episodes.credits.creator")}</Field.Label>
         <Field.Content>
           <Combobox.Root
@@ -64,9 +75,10 @@ const CreditPairFields = ({
               <Combobox.Items />
             </Combobox.Popup>
           </Combobox.Root>
+          <CreditFieldError message={creatorError} />
         </Field.Content>
       </Field.Root>
-      <Field.Root>
+      <Field.Root invalid={roleError !== undefined}>
         <Field.Label>{t("admin.series.episodes.credits.role")}</Field.Label>
         <Field.Content>
           <Combobox.Root
@@ -84,6 +96,7 @@ const CreditPairFields = ({
               <Combobox.Items />
             </Combobox.Popup>
           </Combobox.Root>
+          <CreditFieldError message={roleError} />
         </Field.Content>
       </Field.Root>
     </div>
@@ -92,9 +105,11 @@ const CreditPairFields = ({
 
 /** The share a set-share writes, typed as a percentage. */
 const ShareField = ({
+  error,
   onShareChange,
   shareText,
 }: {
+  error: string | undefined;
   onShareChange: (next: string) => void;
   shareText: string;
 }) => {
@@ -104,11 +119,13 @@ const ShareField = ({
     shareText.trim().length > 0 && sharePercentToBps(shareText) === undefined;
 
   return (
-    <Field.Root className="sm:max-w-40">
+    <Field.Root
+      className="sm:max-w-40"
+      invalid={invalid || error !== undefined}
+    >
       <Field.Label>{t("admin.series.episodes.credits.share")}</Field.Label>
       <Field.Content>
         <Input
-          aria-invalid={invalid}
           className="text-right tabular-nums"
           inputMode="decimal"
           onChange={(event) => onShareChange(event.currentTarget.value)}
@@ -119,7 +136,9 @@ const ShareField = ({
         <FormMessage variant="destructive">
           {t("admin.series.episodes.credits.validation.share_invalid")}
         </FormMessage>
-      ) : null}
+      ) : (
+        <CreditFieldError message={error} />
+      )}
     </Field.Root>
   );
 };
@@ -127,6 +146,7 @@ const ShareField = ({
 const CreditTargetFields = ({
   credit,
   creatorItems,
+  fieldErrors,
   from,
   onCreditChange,
   onFromChange,
@@ -139,6 +159,7 @@ const CreditTargetFields = ({
 }: {
   credit: CreditPair;
   creatorItems: Combobox.Item[];
+  fieldErrors: CreditFieldErrors | undefined;
   from: CreditPair;
   onCreditChange: (next: CreditPair) => void;
   onFromChange: (next: CreditPair) => void;
@@ -160,10 +181,16 @@ const CreditTargetFields = ({
             onCreditChange({ ...credit, creatorId })
           }
           onRoleChange={(roleId) => onCreditChange({ ...credit, roleId })}
+          creatorError={fieldErrors?.creator_id}
           pair={credit}
+          roleError={fieldErrors?.role_id}
           roleItems={roleItems}
         />
-        <ShareField onShareChange={onShareChange} shareText={shareText} />
+        <ShareField
+          error={fieldErrors?.share}
+          onShareChange={onShareChange}
+          shareText={shareText}
+        />
       </div>
     );
   }
@@ -176,7 +203,9 @@ const CreditTargetFields = ({
           onCreditChange({ ...credit, creatorId })
         }
         onRoleChange={(roleId) => onCreditChange({ ...credit, roleId })}
+        creatorError={fieldErrors?.creator_id}
         pair={credit}
+        roleError={fieldErrors?.role_id}
         roleItems={roleItems}
       />
     );
@@ -192,7 +221,9 @@ const CreditTargetFields = ({
           creatorItems={creatorItems}
           onCreatorChange={(creatorId) => onFromChange({ ...from, creatorId })}
           onRoleChange={(roleId) => onFromChange({ ...from, roleId })}
+          creatorError={fieldErrors?.from_creator_id}
           pair={from}
+          roleError={fieldErrors?.from_role_id}
           roleItems={roleItems}
         />
       </fieldset>
@@ -204,7 +235,9 @@ const CreditTargetFields = ({
           creatorItems={creatorItems}
           onCreatorChange={(creatorId) => onToChange({ ...to, creatorId })}
           onRoleChange={(roleId) => onToChange({ ...to, roleId })}
+          creatorError={fieldErrors?.to_creator_id}
           pair={to}
+          roleError={fieldErrors?.to_role_id}
           roleItems={roleItems}
         />
       </fieldset>
@@ -454,6 +487,7 @@ export interface EpisodeCreditsRangeEditorProps {
   episodesEmpty: boolean;
   episodesErrorMessage?: string;
   errorMessage?: string;
+  fieldErrors?: CreditFieldErrors;
   formAction: (formData: FormData) => void;
   from: CreditPair;
   isEpisodePending: boolean;
@@ -500,6 +534,7 @@ export const EpisodeCreditsRangeEditor = ({
   episodesEmpty,
   episodesErrorMessage,
   errorMessage,
+  fieldErrors,
   formAction,
   from,
   isEpisodePending,
@@ -600,6 +635,7 @@ export const EpisodeCreditsRangeEditor = ({
           <CreditTargetFields
             credit={credit}
             creatorItems={creatorItems}
+            fieldErrors={fieldErrors}
             from={from}
             onCreditChange={onCreditChange}
             onFromChange={onFromChange}

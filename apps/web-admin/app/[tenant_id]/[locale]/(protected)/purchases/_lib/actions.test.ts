@@ -126,6 +126,7 @@ describe("refundPurchaseAction", () => {
     expect(mockRefundPurchase).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
     expect(state).toEqual({
+      fieldErrors: { reason: "Enter the reason for the refund." },
       message: "Enter the reason for the refund.",
       ok: false,
     });
@@ -141,6 +142,7 @@ describe("refundPurchaseAction", () => {
 
     expect(mockRefundPurchase).not.toHaveBeenCalled();
     expect(state).toEqual({
+      fieldErrors: { reason: "Keep the reason to 1,000 characters or fewer." },
       message: "Keep the reason to 1,000 characters or fewer.",
       ok: false,
     });
@@ -255,6 +257,10 @@ describe("refundPurchaseAction", () => {
     expect(mockRefundPurchase).not.toHaveBeenCalled();
     expect(mockRefundPurchaseInPart).not.toHaveBeenCalled();
     expect(state).toEqual({
+      fieldErrors: {
+        amount:
+          "Enter an amount above zero and no more than what is left to refund.",
+      },
       message:
         "Enter an amount above zero and no more than what is left to refund.",
       ok: false,

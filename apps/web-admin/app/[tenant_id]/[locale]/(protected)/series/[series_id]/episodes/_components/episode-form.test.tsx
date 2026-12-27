@@ -449,3 +449,49 @@ it("asks for the next episode only through its own submit control", async () => 
   });
   expect(submitted[1]?.has("after_create")).toBe(false);
 });
+
+it("shows what was refused of every field the form posts", async () => {
+  const names = [
+    "availability",
+    "preview_page_count",
+    "price",
+    "publish_at",
+    "purchase_availability",
+    "reading_period_hours",
+    "rental_period_hours",
+    "rental_price",
+    "title",
+  ];
+
+  await renderForm({
+    action: () =>
+      Promise.resolve({
+        fieldErrors: Object.fromEntries(
+          names.map((name) => [name, `Refused ${name}.`])
+        ),
+        message: "Refused.",
+        mode: "create",
+        ok: false,
+      }),
+    currency: "JPY",
+    seriesId: "SERIES001-ID",
+    seriesPublicId: "SERIES001",
+    seriesReadingPeriodHours: 0,
+    seriesRentalPeriodHours: 0,
+    timeZone: "UTC",
+  });
+
+  fireEvent.change(screen.getByRole("textbox", { name: /Title/u }), {
+    target: { value: "Chapter 1" },
+  });
+  // A free episode has no preview to refuse.
+  fireEvent.change(screen.getByRole("spinbutton", { name: /^Price/u }), {
+    target: { value: "120" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Create episode" }));
+
+  expect(await screen.findByText("Refused title.")).toBeDefined();
+  expect(
+    names.filter((name) => screen.queryByText(`Refused ${name}.`) === null)
+  ).toEqual([]);
+});

@@ -89,6 +89,7 @@ export const EpisodeForm = async ({
               required
               type="text"
             />
+            <ActionForm.FieldError name="title" />
           </Field.Content>
         </Field.Root>
 
@@ -109,6 +110,7 @@ export const EpisodeForm = async ({
                 step={priceInputStep(currency)}
                 type="number"
               />
+              <ActionForm.FieldError name="price" />
               <input name="price_currency" type="hidden" value={currency} />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -136,6 +138,7 @@ export const EpisodeForm = async ({
                 required
                 type="number"
               />
+              <ActionForm.FieldError name="reading_period_hours" />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                   <Message message="admin.series.episodes.form.reading_period_description" />

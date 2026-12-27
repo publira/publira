@@ -96,7 +96,7 @@ export const RoyaltyCloseSettingsForm = ({
                     },
                   ]}
                 />
-                <ActionForm.FieldError name="closeMode" />
+                <ActionForm.FieldError name="close_mode" />
               </Field.Content>
             </Field.Root>
 
@@ -109,7 +109,7 @@ export const RoyaltyCloseSettingsForm = ({
                 </Field.Label>
                 <Field.Content>
                   <RoyaltyCloseMode.AutoCloseDaySelect />
-                  <ActionForm.FieldError name="autoCloseDay" />
+                  <ActionForm.FieldError name="auto_close_day" />
                   <Field.Description>
                     <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                       <Message message="admin.settings.royalties.day_description" />

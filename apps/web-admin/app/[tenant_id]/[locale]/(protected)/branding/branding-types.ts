@@ -4,44 +4,8 @@ import type {
   TenantThemeColors,
 } from "@publira/utils/theme-css-variables";
 
-export type ThemeSettingsFieldErrors = Partial<
-  Record<
-    | "primaryColor"
-    | "secondaryColor"
-    | "accentColor"
-    | "backgroundColor"
-    | "foregroundColor"
-    | "surfaceColor"
-    | "surfaceForegroundColor"
-    | "serifFontFamily"
-    | "cardColor"
-    | "cardForegroundColor"
-    | "popoverColor"
-    | "popoverForegroundColor"
-    | "primaryForegroundColor"
-    | "secondaryForegroundColor"
-    | "accentForegroundColor"
-    | "mutedColor"
-    | "mutedForegroundColor"
-    | "borderColor"
-    | "inputColor"
-    | "ringColor"
-    | "sansFontFamily"
-    | "successColor"
-    | "successForegroundColor"
-    | "warningColor"
-    | "warningForegroundColor"
-    | "destructiveColor"
-    | "destructiveForegroundColor"
-    | "infoColor"
-    | "infoForegroundColor",
-    string
-  >
->;
-
 export type ThemeSettingsActionState =
-  | (ActionForm.Result<ThemeSettingsFieldErrors> &
-      ({ ok: true; theme: TenantTheme } | { ok: false }))
+  | (ActionForm.Result & ({ ok: true; theme: TenantTheme } | { ok: false }))
   | null;
 
 /**
@@ -49,6 +13,6 @@ export type ThemeSettingsActionState =
  * once the tenant has none, which is what a delete leaves.
  */
 export type DarkThemeSettingsActionState =
-  | (ActionForm.Result<ThemeSettingsFieldErrors> &
+  | (ActionForm.Result &
       ({ ok: true; darkTheme: TenantThemeColors | null } | { ok: false }))
   | null;
