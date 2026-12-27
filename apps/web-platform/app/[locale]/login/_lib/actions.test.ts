@@ -190,7 +190,7 @@ describe("loginAction", () => {
     const { loginAction } = await import("./actions");
 
     await expect(loginAction(null, loginFormData())).resolves.toEqual({
-      message: t("errors.rpc.rate-limited"),
+      message: t("errors.rpc.rate_limited"),
       ok: false,
     });
     expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();

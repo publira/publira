@@ -283,7 +283,7 @@ describe("beginPasskeyLoginAction", () => {
     const { beginPasskeyLoginAction } = await import("./actions");
 
     await expect(beginPasskeyLoginAction(passkeyFormData(""))).resolves.toEqual(
-      { message: t("errors.rpc.rate-limited"), ok: false }
+      { message: t("errors.rpc.rate_limited"), ok: false }
     );
   });
 
@@ -295,7 +295,7 @@ describe("beginPasskeyLoginAction", () => {
     const { beginPasskeyLoginAction } = await import("./actions");
 
     await expect(beginPasskeyLoginAction(data)).resolves.toEqual({
-      message: t("storefront.auth.errors.passkey_failed"),
+      message: t("storefront.auth.passkey_failed"),
       ok: false,
     });
     expect(mockBeginPasskeyLoginPublic).not.toHaveBeenCalled();
@@ -338,7 +338,7 @@ describe("finishPasskeyLoginAction", () => {
     const { finishPasskeyLoginAction } = await import("./actions");
 
     await expect(finishPasskeyLoginAction(passkeyFormData())).resolves.toEqual({
-      message: t("storefront.auth.errors.passkey_failed"),
+      message: t("storefront.auth.passkey_failed"),
       ok: false,
     });
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
@@ -367,7 +367,7 @@ describe("finishPasskeyLoginAction", () => {
     await expect(
       finishPasskeyLoginAction(passkeyFormData(""))
     ).resolves.toEqual({
-      message: t("storefront.auth.errors.passkey_failed"),
+      message: t("storefront.auth.passkey_failed"),
       ok: false,
     });
     expect(mockFinishPasskeyLoginPublic).not.toHaveBeenCalled();

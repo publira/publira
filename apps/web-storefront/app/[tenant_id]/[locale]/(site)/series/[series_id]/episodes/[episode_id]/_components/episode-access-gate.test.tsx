@@ -1247,7 +1247,7 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(
-        screen.getByText("storefront.promotion_code.expired")
+        screen.getByText("storefront.promotion_code.errors.expired")
       ).toBeDefined();
       expect(valuesOf(buyButton())).toEqual({ price: "$4.99" });
       expect(codeOf(buyButton())).toBeUndefined();

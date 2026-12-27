@@ -215,7 +215,7 @@ const tenantBrandMarkSchema = async (locale: Locale) => {
   ]);
 
   const kind = z.enum(BRAND_MARK_KINDS, {
-    error: t("admin.settings.brand_marks.kind_invalid"),
+    error: t("admin.settings.brand_marks.validation.kind_invalid"),
   });
 
   return z.discriminatedUnion("intent", [
@@ -224,7 +224,7 @@ const tenantBrandMarkSchema = async (locale: Locale) => {
       image: imageFile,
       intent: z.literal("upload"),
       termsAccepted: z.literal("true", {
-        error: t("admin.settings.brand_marks.terms_required"),
+        error: t("admin.settings.brand_marks.validation.terms_required"),
       }),
     }),
     z.object({

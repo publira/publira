@@ -210,7 +210,7 @@ export const updateTenantSiteSettings = (
     // the site no longer offers.
     refused: (error, t) =>
       rpcErrorHasFieldViolation(error, "locale")
-        ? { message: t("admin.settings.site.locale_not_offered") }
+        ? { message: t("admin.settings.site.validation.locale_not_offered") }
         : undefined,
     request: (options) =>
       apiClient.auth.updateTenantConfig(

@@ -207,7 +207,7 @@ const seriesUpdateSchema = async (locale: Locale) => {
     ),
     id: requiredRecordId(t("admin.series.validation.id_missing")),
     translationLocale: translationLocaleFormSchema(
-      t("admin.series.translations.locale_invalid")
+      t("admin.series.translations.validation.locale_invalid")
     ),
   });
 };
@@ -504,7 +504,7 @@ export const updateSeriesEyeCatchAction = async (
   } = parsed.data;
 
   if (!(clearEyeCatchImage || eyeCatchImage)) {
-    return toFailure(t("admin.series.eye_catch_choice_required"));
+    return toFailure(t("admin.series.validation.eye_catch_choice_required"));
   }
 
   const upload = clearEyeCatchImage ? undefined : eyeCatchImage;
@@ -557,7 +557,7 @@ const deleteTranslationSchema = async (locale: Locale) => {
   return z.object({
     publicId: requiredPublicId(t("admin.series.validation.id_missing")),
     translationLocale: z.enum(getLocales(), {
-      error: t("admin.series.translations.locale_invalid"),
+      error: t("admin.series.translations.validation.locale_invalid"),
     }),
   });
 };
@@ -597,7 +597,9 @@ export const deleteSeriesTranslationAction = async (
     const t = await getMessagesFor(locale);
 
     return {
-      message: series.notFound ? t("admin.series.not_found") : series.message,
+      message: series.notFound
+        ? t("admin.series.errors.not_found")
+        : series.message,
       ok: false,
     };
   }
@@ -674,16 +676,16 @@ export const deleteSeriesAction = async (
 
   const refusal = await deleteConfirmedRecord({
     id,
-    idMismatchMessage: t("admin.series.delete.screen_mismatch"),
+    idMismatchMessage: t("admin.series.delete.validation.screen_mismatch"),
     nameConfirmation: titleConfirmation,
-    nameMismatchMessage: t("admin.series.delete.title_mismatch"),
+    nameMismatchMessage: t("admin.series.delete.validation.title_mismatch"),
     read: async () => {
       const result = await getSeriesForTenant({ publicId, tenantId }, locale);
 
       if (!result.ok) {
         return {
           message: result.notFound
-            ? t("admin.series.delete.not_found")
+            ? t("admin.series.delete.errors.not_found")
             : result.message,
           ok: false,
         };

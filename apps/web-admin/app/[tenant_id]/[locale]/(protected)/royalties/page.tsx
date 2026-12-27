@@ -108,7 +108,7 @@ const ExportNotice = ({
       <FormMessage variant="destructive">
         <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
           <Message
-            message="admin.royalties.export.provisional_too_large"
+            message="admin.royalties.export.errors.provisional_too_large"
             values={{ max_rows: tooLarge }}
           />
         </Suspense>
@@ -120,7 +120,7 @@ const ExportNotice = ({
     return (
       <FormMessage variant="destructive">
         <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-          <Message message="admin.royalties.export.provisional_unavailable" />
+          <Message message="admin.royalties.export.errors.provisional_unavailable" />
         </Suspense>
       </FormMessage>
     );

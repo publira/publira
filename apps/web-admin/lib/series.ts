@@ -296,12 +296,12 @@ const invalidArgumentMessage = async (
   const t = await getMessagesFor(locale);
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.creditLimit)) {
-    return t("admin.series.form.creators_limit");
+    return t("admin.series.form.errors.creators_limit");
   }
 
   return mentionsImageRejection(cause)
-    ? t("admin.series.image_invalid")
-    : t("admin.series.input_invalid");
+    ? t("admin.series.errors.image_invalid")
+    : t("admin.series.errors.input_invalid");
 };
 
 const mapErrorToMessage = async (
@@ -319,12 +319,12 @@ const mapErrorToMessage = async (
       // The credits would leave a credit paid other than before, which only a
       // tenant admin may: the shares changed after the form read them.
       forbidden: rpcErrorHasFieldViolation(cause, "creator_credits")
-        ? t("admin.series.form.creators_share_refused")
+        ? t("admin.series.form.errors.creators_share_refused")
         : undefined,
       "invalid-argument": rpcErrorHasFieldViolation(cause, "locale")
-        ? t("admin.series.translations.locale_not_offered")
+        ? t("admin.series.translations.errors.locale_not_offered")
         : await invalidArgumentMessage(cause, locale),
-      "not-found": t("admin.series.not_found"),
+      "not-found": t("admin.series.errors.not_found"),
       precondition: mentionsStorageNotConfigured(cause)
         ? t("admin.errors.storage_not_configured")
         : preconditionMessage,
@@ -1043,7 +1043,11 @@ export const updateSeries = async (
     rethrowUnclassifiedRpcError(error);
 
     if (rpcErrorHasReason(error, RPC_ERROR_REASON.seriesChanged)) {
-      return { changed: true, message: t("admin.series.changed"), ok: false };
+      return {
+        changed: true,
+        message: t("admin.series.errors.changed"),
+        ok: false,
+      };
     }
 
     return {
@@ -1242,8 +1246,10 @@ export const deleteSeriesTranslation = async (
         {
           locale,
           overrides: {
-            "not-found": t("admin.series.translations.not_found"),
-            precondition: t("admin.series.translations.last_translation"),
+            "not-found": t("admin.series.translations.errors.not_found"),
+            precondition: t(
+              "admin.series.translations.errors.last_translation"
+            ),
           },
         }
       ),
@@ -1264,22 +1270,22 @@ const seriesDeletionRefusals = (
   reference: SeriesDeletionReference;
 }[] => [
   {
-    message: t("admin.series.delete.refused.has_episodes"),
+    message: t("admin.series.delete.errors.has_episodes"),
     reason: RPC_ERROR_REASON.seriesHasEpisodes,
     reference: "episodes",
   },
   {
-    message: t("admin.series.delete.refused.has_volumes"),
+    message: t("admin.series.delete.errors.has_volumes"),
     reason: RPC_ERROR_REASON.seriesHasVolumes,
     reference: "volumes",
   },
   {
-    message: t("admin.series.delete.refused.in_subscription_plan"),
+    message: t("admin.series.delete.errors.in_subscription_plan"),
     reason: RPC_ERROR_REASON.seriesInSubscriptionPlan,
     reference: "subscription_plans",
   },
   {
-    message: t("admin.series.delete.refused.in_promotion_code"),
+    message: t("admin.series.delete.errors.in_promotion_code"),
     reason: RPC_ERROR_REASON.seriesInPromotionCode,
     reference: "promotion_codes",
   },
@@ -1331,8 +1337,8 @@ export const deleteSeries = async (
       message: rpcErrorMessage(error, t("admin.series.delete.failed"), {
         locale,
         overrides: {
-          "not-found": t("admin.series.delete.not_found"),
-          precondition: t("admin.series.delete.refused.referenced"),
+          "not-found": t("admin.series.delete.errors.not_found"),
+          precondition: t("admin.series.delete.errors.referenced"),
         },
       }),
       ok: false,
@@ -1414,7 +1420,7 @@ export const uploadSeriesEyeCatchAspectImage = async (
         error,
         t("admin.series.save_failed"),
         locale,
-        t("admin.eye_catch.aspect.eye_catch_required")
+        t("admin.eye_catch.aspect.errors.eye_catch_required")
       ),
       ok: false,
     };

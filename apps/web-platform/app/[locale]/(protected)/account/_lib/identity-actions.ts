@@ -207,11 +207,14 @@ export const unlinkIdentityAction = async (
   // Said in the dialog, which stays open over the notice a redirect would show.
   switch (outcome.reason) {
     case "last_method": {
-      return { message: t("platform.settings.linked.last_method"), ok: false };
+      return {
+        message: t("platform.settings.linked.errors.last_method"),
+        ok: false,
+      };
     }
 
     case "rate_limited": {
-      return { message: t("errors.rpc.rate-limited"), ok: false };
+      return { message: t("errors.rpc.rate_limited"), ok: false };
     }
 
     default: {

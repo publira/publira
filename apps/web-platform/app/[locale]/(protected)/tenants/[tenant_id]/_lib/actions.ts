@@ -47,14 +47,14 @@ import { platformEndUsersCacheTag } from "#lib/users";
 const tenantIdFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
-  return requiredRecordId(t("platform.common.required"));
+  return requiredRecordId(t("platform.common.validation.required"));
 };
 
 const tenantMemberRoleFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.enum(["tenant_admin", "tenant_auditor", "tenant_editor"], {
-    error: t("platform.common.required"),
+    error: t("platform.common.validation.required"),
   });
 };
 
@@ -71,7 +71,7 @@ const updateTenantNameFormSchema = async (locale: Locale) => {
   ]);
 
   return z.object({
-    name: requiredTrimmedString(t("platform.tenants.name_required")),
+    name: requiredTrimmedString(t("platform.tenants.validation.name_required")),
     tenantId,
   });
 };
@@ -84,7 +84,9 @@ const updateTenantDomainFormSchema = async (locale: Locale) => {
 
   return z.object({
     adminDomain: optionalTrimmedString(),
-    domain: requiredTrimmedString(t("platform.tenants.domain_required")),
+    domain: requiredTrimmedString(
+      t("platform.tenants.validation.domain_required")
+    ),
     imageDomain: optionalTrimmedString(),
     tenantId,
   });
@@ -100,7 +102,7 @@ const deleteTenantFormSchema = async (locale: Locale) => {
     tenantIdFormSchema(locale),
   ]);
 
-  const nameRequired = t("platform.tenants.delete_name_required");
+  const nameRequired = t("platform.tenants.validation.delete_name_required");
 
   return z.object({
     name: z.string({ error: nameRequired }).min(1, nameRequired),
@@ -128,7 +130,7 @@ const updateTenantMemberRoleFormSchema = async (locale: Locale) => {
   return z.object({
     role,
     tenantId,
-    userId: requiredRecordId(t("platform.common.required")),
+    userId: requiredRecordId(t("platform.common.validation.required")),
   });
 };
 
@@ -140,7 +142,7 @@ const removeTenantMemberFormSchema = async (locale: Locale) => {
 
   return z.object({
     tenantId,
-    userId: requiredRecordId(t("platform.common.required")),
+    userId: requiredRecordId(t("platform.common.validation.required")),
   });
 };
 
@@ -160,7 +162,7 @@ const invitationIdFormSchema = async (locale: Locale) => {
   ]);
 
   return z.object({
-    invitationId: requiredRecordId(t("platform.common.required")),
+    invitationId: requiredRecordId(t("platform.common.validation.required")),
     tenantId,
   });
 };

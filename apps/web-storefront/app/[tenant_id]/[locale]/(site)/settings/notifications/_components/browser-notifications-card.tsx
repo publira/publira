@@ -166,7 +166,9 @@ export const BrowserNotificationsCard = ({
     const subscription = await subscribeToPush(vapidPublicKey);
 
     if (subscription === "denied") {
-      setErrorMessage(t("storefront.settings.browser_notifications_denied"));
+      setErrorMessage(
+        t("storefront.settings.errors.browser_notifications_denied")
+      );
 
       return false;
     }

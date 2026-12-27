@@ -16,12 +16,15 @@ export const LoginNoticeMessage = ({
   switch (notice) {
     case "not_linked": {
       return (
-        <Message message="platform.auth.providers.not_linked" values={values} />
+        <Message
+          message="platform.auth.providers.errors.not_linked"
+          values={values}
+        />
       );
     }
 
     case "rate_limited": {
-      return <Message message="errors.rpc.rate-limited" />;
+      return <Message message="errors.rpc.rate_limited" />;
     }
 
     case "set_up": {
@@ -33,7 +36,7 @@ export const LoginNoticeMessage = ({
     case "unavailable": {
       return (
         <Message
-          message="platform.auth.providers.unavailable"
+          message="platform.auth.providers.errors.unavailable"
           values={values}
         />
       );

@@ -325,11 +325,11 @@ const invalidArgumentMessage = (
   t: Awaited<ReturnType<typeof getMessagesFor>>
 ): string | undefined => {
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.creditLimit)) {
-    return t("admin.series.form.creators_limit");
+    return t("admin.series.form.errors.creators_limit");
   }
 
   return rpcErrorHasFieldViolation(cause, "locale")
-    ? t("admin.series.episodes.translations.locale_not_offered")
+    ? t("admin.series.episodes.translations.errors.locale_not_offered")
     : undefined;
 };
 
@@ -346,10 +346,10 @@ const mapErrorToMessage = async (
       // The credits would leave a credit paid other than before, which only a
       // tenant admin may: the shares changed after the form read them.
       forbidden: rpcErrorHasFieldViolation(cause, "creator_credits")
-        ? t("admin.series.form.creators_share_refused")
+        ? t("admin.series.form.errors.creators_share_refused")
         : undefined,
       "invalid-argument": invalidArgumentMessage(cause, t),
-      "not-found": t("admin.series.episodes.series_not_found"),
+      "not-found": t("admin.series.episodes.errors.series_not_found"),
     },
   });
 };
@@ -367,7 +367,7 @@ const mapPriceErrorToMessage = async (
   if (rpcErrorHasFieldViolation(cause, "currency")) {
     const t = await getMessagesFor(locale);
 
-    return t("admin.price.currency_changed");
+    return t("admin.price.errors.currency_changed");
   }
 
   return mapErrorToMessage(cause, fallbackMessage, locale);
@@ -382,8 +382,8 @@ const mapReorderErrorToMessage = async (
   return rpcErrorMessage(cause, t("admin.series.episodes.reorder_failed"), {
     locale,
     overrides: {
-      "not-found": t("admin.series.episodes.series_not_found"),
-      precondition: t("admin.series.episodes.reorder_conflict"),
+      "not-found": t("admin.series.episodes.errors.series_not_found"),
+      precondition: t("admin.series.episodes.errors.reorder_conflict"),
     },
   });
 };
@@ -639,15 +639,15 @@ const archiveRejectionMessage = async (
   const t = await getMessagesFor(locale);
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.archiveInvalidEPUB)) {
-    return t("admin.series.episodes.epub_invalid");
+    return t("admin.series.episodes.errors.epub_invalid");
   }
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.archiveInvalidEPUBSpine)) {
-    return t("admin.series.episodes.epub_spine_invalid");
+    return t("admin.series.episodes.errors.epub_spine_invalid");
   }
 
   return rpcErrorHasReason(cause, RPC_ERROR_REASON.archiveInvalidPath)
-    ? t("admin.series.episodes.archive_path_invalid")
+    ? t("admin.series.episodes.errors.archive_path_invalid")
     : undefined;
 };
 
@@ -656,7 +656,7 @@ const uploadPreconditionMessage = (
   t: Awaited<ReturnType<typeof getMessagesFor>>
 ): string | undefined => {
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.episodePageLimit)) {
-    return t("admin.series.episodes.page_limit");
+    return t("admin.series.episodes.errors.page_limit");
   }
 
   return mentionsStorageNotConfigured(cause)
@@ -675,7 +675,7 @@ const mapEpisodeUploadErrorMessage = async (
     overrides: {
       "invalid-argument":
         (await archiveRejectionMessage(cause, locale)) ??
-        t("errors.rpc.invalid-argument"),
+        t("errors.rpc.invalid_argument"),
       precondition: uploadPreconditionMessage(cause, t),
     },
   });
@@ -1333,10 +1333,8 @@ export const updateEpisodeLayout = async (
               error,
               "spread_start_index"
             )
-              ? t(
-                  "admin.series.episodes.validation.spread_start_past_last_page"
-                )
-              : t("errors.rpc.invalid-argument"),
+              ? t("admin.series.episodes.errors.spread_start_past_last_page")
+              : t("errors.rpc.invalid_argument"),
           },
         }
       ),
@@ -1747,7 +1745,7 @@ export const reorderEpisodePage = async (
   if (!seriesEpisodeIds) {
     return {
       conflict: false,
-      message: t("admin.series.episodes.reorder_too_many"),
+      message: t("admin.series.episodes.errors.reorder_too_many"),
       ok: false,
     };
   }
@@ -1761,7 +1759,7 @@ export const reorderEpisodePage = async (
   if (!episodeIds) {
     return {
       conflict: true,
-      message: t("admin.series.episodes.reorder_conflict"),
+      message: t("admin.series.episodes.errors.reorder_conflict"),
       ok: false,
     };
   }
@@ -1832,7 +1830,7 @@ export const reorderEpisodeImages = async (
     if (disposition === "invalid-argument" || disposition === "precondition") {
       return {
         conflict: true,
-        message: t("admin.series.episodes.image_reorder_conflict"),
+        message: t("admin.series.episodes.errors.image_reorder_conflict"),
         ok: false,
       };
     }
@@ -1863,7 +1861,7 @@ const mapEpisodeImageErrorToMessage = async (
   return rpcErrorMessage(cause, fallbackMessage, {
     locale,
     overrides: {
-      "not-found": t("admin.series.episodes.page_not_found"),
+      "not-found": t("admin.series.episodes.errors.page_not_found"),
     },
   });
 };
@@ -1932,39 +1930,39 @@ const episodeDeletionRefusals = (
   reference?: EpisodeDeletionReference;
 }[] => [
   {
-    message: t("admin.series.episodes.delete.refused.purchased"),
+    message: t("admin.series.episodes.delete.errors.purchased"),
     reason: RPC_ERROR_REASON.episodePurchased,
     reference: "purchases",
   },
   {
-    message: t("admin.series.episodes.delete.refused.store_purchased"),
+    message: t("admin.series.episodes.delete.errors.store_purchased"),
     reason: RPC_ERROR_REASON.episodeStorePurchased,
     reference: "purchases",
   },
   {
-    message: t("admin.series.episodes.delete.refused.payment_pending"),
+    message: t("admin.series.episodes.delete.errors.payment_pending"),
     reason: RPC_ERROR_REASON.episodePaymentPending,
   },
   {
-    message: t("admin.series.episodes.delete.refused.access_ticket_issued"),
+    message: t("admin.series.episodes.delete.errors.access_ticket_issued"),
     reason: RPC_ERROR_REASON.episodeAccessTicketIssued,
     reference: "access_tickets",
   },
   {
-    message: t("admin.series.episodes.delete.refused.on_royalty_statement"),
+    message: t("admin.series.episodes.delete.errors.on_royalty_statement"),
     reason: RPC_ERROR_REASON.episodeOnRoyaltyStatement,
   },
   {
-    message: t("admin.series.episodes.delete.refused.paid_with_coins"),
+    message: t("admin.series.episodes.delete.errors.paid_with_coins"),
     reason: RPC_ERROR_REASON.episodePaidWithCoins,
     reference: "purchases",
   },
   {
-    message: t("admin.series.episodes.delete.refused.promotion_code_redeemed"),
+    message: t("admin.series.episodes.delete.errors.promotion_code_redeemed"),
     reason: RPC_ERROR_REASON.episodePromotionCodeRedeemed,
   },
   {
-    message: t("admin.series.episodes.delete.refused.in_published_volume"),
+    message: t("admin.series.episodes.delete.errors.in_published_volume"),
     reason: RPC_ERROR_REASON.episodeInPublishedVolume,
   },
 ];
@@ -2021,8 +2019,8 @@ export const deleteEpisode = async (
         {
           locale,
           overrides: {
-            "not-found": t("admin.series.episodes.delete.not_found"),
-            precondition: t("admin.series.episodes.delete.refused.referenced"),
+            "not-found": t("admin.series.episodes.delete.errors.not_found"),
+            precondition: t("admin.series.episodes.delete.errors.referenced"),
           },
         }
       ),
@@ -2088,9 +2086,9 @@ export const replaceEpisodeImage = async (
             // The ids come from the screen, so what the server refuses is
             // the image: one it cannot decode, or one over its size.
             "invalid-argument": t(
-              "admin.series.episodes.image_replace.invalid"
+              "admin.series.episodes.image_replace.errors.invalid"
             ),
-            "not-found": t("admin.series.episodes.page_not_found"),
+            "not-found": t("admin.series.episodes.errors.page_not_found"),
             precondition: mentionsStorageNotConfigured(error)
               ? t("admin.errors.storage_not_configured")
               : undefined,
@@ -2212,9 +2210,11 @@ export const deleteEpisodeTranslation = async (
         {
           locale,
           overrides: {
-            "not-found": t("admin.series.episodes.translations.not_found"),
+            "not-found": t(
+              "admin.series.episodes.translations.errors.not_found"
+            ),
             precondition: t(
-              "admin.series.episodes.translations.last_translation"
+              "admin.series.episodes.translations.errors.last_translation"
             ),
           },
         }
@@ -2314,7 +2314,7 @@ const mapEyeCatchErrorToMessage = async (
     locale,
     overrides: {
       "invalid-argument": mentionsAspectImageRejection(cause)
-        ? t("admin.series.episodes.eye_catch.image_invalid")
+        ? t("admin.series.episodes.eye_catch.errors.image_invalid")
         : undefined,
       "not-found": t("admin.series.episodes.validation.episode_missing"),
       precondition: mentionsStorageNotConfigured(cause)
@@ -2442,7 +2442,7 @@ export const uploadEpisodeEyeCatchAspectImage = async (
       message: await mapEyeCatchErrorToMessage(
         error,
         locale,
-        t("admin.eye_catch.aspect.eye_catch_required")
+        t("admin.eye_catch.aspect.errors.eye_catch_required")
       ),
       ok: false,
     };
@@ -2551,12 +2551,12 @@ const bulkCreditRefusalMessage = async (
 
   switch (operation.type) {
     case "set_share": {
-      return t("admin.series.episodes.credits.set_share_admin_only");
+      return t("admin.series.episodes.credits.errors.set_share_admin_only");
     }
 
     case "replace":
     case "remove": {
-      return t("admin.series.episodes.credits.paid_credit_admin_only");
+      return t("admin.series.episodes.credits.errors.paid_credit_admin_only");
     }
 
     default: {
@@ -2587,12 +2587,12 @@ const mapBulkCreditErrorToMessage = async (
         forbidden: await bulkCreditRefusalMessage(operation, locale),
         "invalid-argument":
           operation.type === "set_share"
-            ? t("admin.series.episodes.credits.share_over_limit")
+            ? t("admin.series.episodes.credits.errors.share_over_limit")
             : t("admin.series.episodes.credits.apply_failed"),
-        "not-found": t("admin.series.episodes.series_not_found"),
+        "not-found": t("admin.series.episodes.errors.series_not_found"),
         precondition: rpcErrorHasReason(cause, RPC_ERROR_REASON.creditLimit)
-          ? t("admin.series.episodes.credits.limit_reached")
-          : t("admin.series.episodes.credits.duplicate"),
+          ? t("admin.series.episodes.credits.errors.limit_reached")
+          : t("admin.series.episodes.credits.errors.duplicate"),
       },
     }
   );

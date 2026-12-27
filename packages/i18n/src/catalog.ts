@@ -24,9 +24,9 @@ const RPC_MESSAGE_KEYS: Readonly<
 > = {
   conflict: "errors.rpc.conflict",
   forbidden: "errors.rpc.forbidden",
-  "invalid-argument": "errors.rpc.invalid-argument",
-  "not-found": "errors.rpc.not-found",
-  "rate-limited": "errors.rpc.rate-limited",
+  "invalid-argument": "errors.rpc.invalid_argument",
+  "not-found": "errors.rpc.not_found",
+  "rate-limited": "errors.rpc.rate_limited",
   unauthenticated: "errors.rpc.unauthenticated",
   unavailable: "errors.rpc.unavailable",
 };

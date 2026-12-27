@@ -222,7 +222,7 @@ describe("verifyPlatformMfa", () => {
     );
     await expect(verifyPlatformMfa("c", "000000", "en")).resolves.toEqual({
       challengeExpired: true,
-      message: t("platform.auth.mfa.expired"),
+      message: t("platform.auth.mfa.errors.expired"),
       ok: false,
     });
   });
@@ -255,7 +255,7 @@ describe("verifyPlatformMfa", () => {
       verifyPlatformMfa("challenge-token", "123456", "en")
     ).resolves.toEqual({
       challengeExpired: false,
-      message: t("platform.auth.mfa.errors.verify_failed"),
+      message: t("platform.auth.mfa.verify_failed"),
       ok: false,
     });
   });
@@ -320,7 +320,7 @@ describe("startPlatformMfaEnrollment", () => {
 
     await expect(startPlatformMfaEnrollment("", "en")).resolves.toEqual({
       challengeExpired: false,
-      message: t("platform.auth.mfa.errors.enroll_failed"),
+      message: t("platform.auth.mfa.enroll_failed"),
       ok: false,
     });
   });
@@ -352,7 +352,7 @@ describe("startPlatformMfaEnrollment", () => {
       startPlatformMfaEnrollment("challenge-token", "en")
     ).resolves.toEqual({
       challengeExpired: true,
-      message: t("platform.auth.mfa.expired"),
+      message: t("platform.auth.mfa.errors.expired"),
       ok: false,
     });
   });
@@ -474,7 +474,7 @@ describe("disablePlatformMfa", () => {
     const { disablePlatformMfa } = await import("./mfa");
 
     await expect(disablePlatformMfa("123456", "en")).resolves.toEqual({
-      message: t("platform.settings.mfa.disable_required"),
+      message: t("platform.settings.mfa.errors.disable_required"),
       ok: false,
     });
   });

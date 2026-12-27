@@ -67,7 +67,7 @@ export const beginPasskeyConfirmationAction = async (
         {
           locale,
           overrides: {
-            precondition: t("storefront.settings.passkey_confirm_none"),
+            precondition: t("storefront.settings.errors.passkey_confirm_none"),
           },
         }
       ),

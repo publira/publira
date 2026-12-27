@@ -20,9 +20,11 @@ import { reconciliationPeriodProblem } from "./period";
 const startReconciliationSchema = (t: AdminMessageAccessor) =>
   z
     .object({
-      endDate: requiredPlainDate(t("admin.reconciliation.period.end_required")),
+      endDate: requiredPlainDate(
+        t("admin.reconciliation.period.validation.end_required")
+      ),
       startDate: requiredPlainDate(
-        t("admin.reconciliation.period.start_required")
+        t("admin.reconciliation.period.validation.start_required")
       ),
     })
     .superRefine((value, ctx) => {
@@ -38,7 +40,7 @@ const startReconciliationSchema = (t: AdminMessageAccessor) =>
         case "reversed": {
           ctx.addIssue({
             code: "custom",
-            message: t("admin.reconciliation.period.reversed"),
+            message: t("admin.reconciliation.period.validation.reversed"),
             path: ["endDate"],
           });
           break;
@@ -47,7 +49,7 @@ const startReconciliationSchema = (t: AdminMessageAccessor) =>
         case "too_long": {
           ctx.addIssue({
             code: "custom",
-            message: t("admin.reconciliation.period.too_long"),
+            message: t("admin.reconciliation.period.validation.too_long"),
             path: ["endDate"],
           });
           break;

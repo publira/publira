@@ -25,7 +25,7 @@ const revisionFormSchema = async (locale: Locale) => {
       .string()
       .regex(
         /^\d{1,19}$/u,
-        t("admin.settings.console_sign_in.revision_invalid")
+        t("admin.settings.console_sign_in.validation.revision_invalid")
       )
       .transform(BigInt)
   );
@@ -66,7 +66,7 @@ export const microsoftClientFormSchema = async (locale: Locale) => {
       t("admin.settings.sign_in.validation.microsoft_client_id_invalid")
     ),
     directoryId: microsoftIdFormSchema(
-      t("admin.settings.console_sign_in.directory_id_invalid")
+      t("admin.settings.console_sign_in.validation.directory_id_invalid")
     ),
     revision: await revisionFormSchema(locale),
   });

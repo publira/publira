@@ -86,7 +86,7 @@ export const EyeCatchAspectImages = ({
     {variants.length === 0 ? (
       <p className="text-sm text-muted-foreground">
         <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-          <Message message="admin.eye_catch.aspect.eye_catch_required" />
+          <Message message="admin.eye_catch.aspect.errors.eye_catch_required" />
         </Suspense>
       </p>
     ) : (

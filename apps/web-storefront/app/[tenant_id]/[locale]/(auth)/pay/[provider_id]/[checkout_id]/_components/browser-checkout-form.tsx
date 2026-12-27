@@ -35,11 +35,15 @@ const requiredText = (error: string) => z.string().trim().min(1, { error });
 
 const buyerSchema = (t: StorefrontClientMessageAccessor) =>
   z.object({
-    addressLine: requiredText(t("storefront.pay.errors.address_line_required")),
+    addressLine: requiredText(
+      t("storefront.pay.validation.address_line_required")
+    ),
     building: z.string().trim(),
-    city: requiredText(t("storefront.pay.errors.city_required")),
-    familyName: requiredText(t("storefront.pay.errors.family_name_required")),
-    givenName: requiredText(t("storefront.pay.errors.given_name_required")),
+    city: requiredText(t("storefront.pay.validation.city_required")),
+    familyName: requiredText(
+      t("storefront.pay.validation.family_name_required")
+    ),
+    givenName: requiredText(t("storefront.pay.validation.given_name_required")),
     postalCode: z
       .string()
       .transform((value) => value.normalize("NFKC").trim())
@@ -49,7 +53,7 @@ const buyerSchema = (t: StorefrontClientMessageAccessor) =>
         if (!groups) {
           context.addIssue({
             code: "custom",
-            message: t("storefront.pay.errors.postal_code_invalid"),
+            message: t("storefront.pay.validation.postal_code_invalid"),
           });
 
           return z.NEVER;
@@ -57,7 +61,9 @@ const buyerSchema = (t: StorefrontClientMessageAccessor) =>
 
         return `${groups.head}-${groups.tail}`;
       }),
-    prefecture: requiredText(t("storefront.pay.errors.prefecture_required")),
+    prefecture: requiredText(
+      t("storefront.pay.validation.prefecture_required")
+    ),
   }) satisfies z.ZodType<CheckoutBuyer, unknown>;
 
 const BUYER_FIELDS = [
@@ -160,7 +166,7 @@ const BrowserCheckoutFormRoot = ({
         formData,
         previousState.paymentId,
         checkout.successUrl,
-        t("storefront.pay.errors.complete_failed")
+        t("storefront.pay.complete_failed")
       );
     }
 
@@ -202,7 +208,7 @@ const BrowserCheckoutFormRoot = ({
       formData,
       outcome.paymentId,
       checkout.successUrl,
-      t("storefront.pay.errors.complete_failed")
+      t("storefront.pay.complete_failed")
     );
   };
 

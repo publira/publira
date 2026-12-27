@@ -56,7 +56,7 @@ const parsePasskeyForm = async (
   locale: Locale
 ): Promise<{ id: string } | { message: string }> => {
   const t = await getMessagesFor(locale);
-  const notFound = t("admin.settings.mfa.passkey_not_found");
+  const notFound = t("admin.settings.mfa.validation.passkey_not_found");
 
   const id = requiredPublicId(notFound).safeParse(formData.get("passkey_id"));
 
@@ -75,7 +75,7 @@ const parseMfaForm = async (
   const code = mfaCodeFormSchema.safeParse(formData.get("code"));
 
   if (!code.success) {
-    return { message: t("admin.auth.mfa.code_required") };
+    return { message: t("admin.auth.mfa.validation.code_required") };
   }
 
   return { code: code.data };
@@ -217,7 +217,7 @@ export const regenerateAccountMfaRecoveryCodesWithPasskeyAction = async (
   );
 
   if (!credential.success) {
-    return { message: t("admin.auth.mfa.errors.passkey_failed"), ok: false };
+    return { message: t("admin.auth.mfa.passkey_failed"), ok: false };
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -318,7 +318,7 @@ export const finishAccountPasskeyRegistrationAction = async (
   );
 
   if (!credential.success) {
-    return { message: t("admin.auth.mfa.errors.passkey_failed"), ok: false };
+    return { message: t("admin.auth.mfa.passkey_failed"), ok: false };
   }
 
   const result = await withAdminSessionReauth(() =>

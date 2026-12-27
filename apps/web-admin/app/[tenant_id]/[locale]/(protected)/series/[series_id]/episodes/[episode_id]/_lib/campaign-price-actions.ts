@@ -176,7 +176,7 @@ export const deleteEpisodeCampaignPriceAction = async (
 
   return {
     message: result.alreadyDeleted
-      ? t("admin.series.episodes.campaign_prices.already_deleted")
+      ? t("admin.series.episodes.campaign_prices.errors.already_deleted")
       : t("admin.series.episodes.campaign_prices.deleted"),
     ok: true,
   };

@@ -65,7 +65,9 @@ describe("changePlatformPassword", () => {
     const t = await getMessagesFor("en");
 
     await expect(change()).resolves.toEqual({
-      fieldErrors: { currentPassword: t("platform.settings.wrong_password") },
+      fieldErrors: {
+        currentPassword: t("platform.settings.errors.wrong_password"),
+      },
       message: t("errors.validation"),
       ok: false,
     });
@@ -75,19 +77,19 @@ describe("changePlatformPassword", () => {
     [
       RPC_FIELD_VIOLATION_REASON.passwordTooShort,
       (t: PlatformMessageAccessor) =>
-        t("platform.auth.fields.password_too_short", {
+        t("platform.auth.fields.validation.password_too_short", {
           count: PASSWORD_MIN_LENGTH,
         }),
     ],
     [
       RPC_FIELD_VIOLATION_REASON.passwordTooLong,
       (t: PlatformMessageAccessor) =>
-        t("platform.auth.fields.password_too_long"),
+        t("platform.auth.fields.validation.password_too_long"),
     ],
     [
       "",
       (t: PlatformMessageAccessor) =>
-        t("platform.settings.password_change_unchanged"),
+        t("platform.settings.validation.password_change_unchanged"),
     ],
   ])(
     "says why the API refused the new password (reason %j)",
@@ -112,7 +114,7 @@ describe("changePlatformPassword", () => {
     const t = await getMessagesFor("en");
 
     await expect(change()).resolves.toEqual({
-      message: t("errors.rpc.rate-limited"),
+      message: t("errors.rpc.rate_limited"),
       ok: false,
     });
   });

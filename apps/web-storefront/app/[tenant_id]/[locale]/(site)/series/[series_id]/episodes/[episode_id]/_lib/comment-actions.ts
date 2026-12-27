@@ -43,10 +43,10 @@ const postCommentSchema = async (locale: Locale) => {
       .string()
       .trim()
       .min(1, {
-        error: t("storefront.episode.comments.body_required"),
+        error: t("storefront.episode.comments.validation.body_required"),
       })
       .refine((value) => [...value].length <= MAX_COMMENT_BODY_LENGTH, {
-        error: t("storefront.episode.comments.body_too_long", {
+        error: t("storefront.episode.comments.validation.body_too_long", {
           max: MAX_COMMENT_BODY_LENGTH,
         }),
       }),
@@ -80,12 +80,15 @@ const reportCommentSchema = async (locale: Locale) => {
       .string()
       .trim()
       .refine((value) => [...value].length <= MAX_COMMENT_REPORT_NOTE_LENGTH, {
-        error: t("storefront.episode.comments.report_note_too_long", {
-          max: MAX_COMMENT_REPORT_NOTE_LENGTH,
-        }),
+        error: t(
+          "storefront.episode.comments.validation.report_note_too_long",
+          {
+            max: MAX_COMMENT_REPORT_NOTE_LENGTH,
+          }
+        ),
       }),
     reason: z.enum(EPISODE_COMMENT_REPORT_REASONS, {
-      error: t("storefront.episode.comments.report_reason_required"),
+      error: t("storefront.episode.comments.validation.report_reason_required"),
     }),
     returnTo: returnToFormSchema,
     tenantId: tenantIdSchema,

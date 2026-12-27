@@ -114,11 +114,11 @@ const mfaFailureCopy = (
 ): { fallback: string; precondition: string } =>
   requires === "disabled"
     ? {
-        fallback: t("platform.auth.mfa.errors.enroll_failed"),
+        fallback: t("platform.auth.mfa.enroll_failed"),
         precondition: t("platform.auth.mfa.errors.already_enabled"),
       }
     : {
-        fallback: t("platform.auth.mfa.errors.verify_failed"),
+        fallback: t("platform.auth.mfa.verify_failed"),
         precondition: t("platform.auth.mfa.errors.not_enabled"),
       };
 
@@ -179,7 +179,7 @@ const challengeMfaFailure = async (
   ) {
     return {
       challengeExpired: true,
-      message: t("platform.auth.mfa.expired"),
+      message: t("platform.auth.mfa.errors.expired"),
     };
   }
 
@@ -288,7 +288,7 @@ export const verifyPlatformMfa = async (
     if (!session) {
       return {
         challengeExpired: false,
-        message: t("platform.auth.mfa.errors.verify_failed"),
+        message: t("platform.auth.mfa.verify_failed"),
         ok: false,
       };
     }
@@ -338,7 +338,7 @@ export const startPlatformMfaEnrollment = async (
     if (!(secret && otpauthUri)) {
       return {
         challengeExpired: false,
-        message: t("platform.auth.mfa.errors.enroll_failed"),
+        message: t("platform.auth.mfa.enroll_failed"),
         ok: false,
       };
     }
@@ -421,7 +421,7 @@ export const disablePlatformMfa = async (
       const t = await getMessagesFor(locale);
 
       return {
-        message: t("platform.settings.mfa.disable_required"),
+        message: t("platform.settings.mfa.errors.disable_required"),
         ok: false,
       };
     }

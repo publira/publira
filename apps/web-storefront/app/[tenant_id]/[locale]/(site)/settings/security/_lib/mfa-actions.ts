@@ -129,7 +129,7 @@ export const startMfaEnrollmentAction = async (
     return {
       message:
         "error" in started && isMfaSetUpInConsoleError(started.error)
-          ? t("storefront.settings.mfa_set_up_in_console")
+          ? t("storefront.settings.errors.mfa_set_up_in_console")
           : mfaChangeRefusalMessage(t, locale, started, {
               accepts: "authenticator",
               fallback: t("storefront.settings.mfa_enable_failed"),
@@ -168,7 +168,10 @@ export const confirmMfaEnrollmentAction = async (
   );
 
   if (!parsed.success) {
-    return { message: t("storefront.auth.two_step.code_required"), ok: false };
+    return {
+      message: t("storefront.auth.two_step.validation.code_required"),
+      ok: false,
+    };
   }
 
   const { code, locale, tenantId } = parsed.data;
@@ -182,7 +185,7 @@ export const confirmMfaEnrollmentAction = async (
     return {
       message:
         "error" in confirmed && isMfaSetUpInConsoleError(confirmed.error)
-          ? t("storefront.settings.mfa_set_up_in_console")
+          ? t("storefront.settings.errors.mfa_set_up_in_console")
           : mfaChangeRefusalMessage(t, locale, confirmed, {
               accepts: "authenticator",
               fallback: t("storefront.settings.mfa_enable_failed"),
@@ -221,7 +224,10 @@ export const regenerateMfaRecoveryCodesAction = async (
   );
 
   if (!parsed.success) {
-    return { message: t("storefront.auth.two_step.code_required"), ok: false };
+    return {
+      message: t("storefront.auth.two_step.validation.code_required"),
+      ok: false,
+    };
   }
 
   const { code, locale, tenantId } = parsed.data;

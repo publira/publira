@@ -504,7 +504,7 @@ export const updateCoinPackAction = async (
   const parsed = z
     .object({
       coinName: optionalTrimmedString(),
-      id: requiredRecordId(t("admin.coins.packs.not_found")),
+      id: requiredRecordId(t("admin.coins.packs.validation.not_found")),
       onSale: checkboxOnFormSchema,
     })
     .safeParse(
@@ -531,7 +531,10 @@ export const updateCoinPackAction = async (
     const stored = current.packs.find((pack) => pack.id === id);
 
     if (!stored) {
-      return { message: t("admin.coins.packs.not_found"), ok: false as const };
+      return {
+        message: t("admin.coins.packs.validation.not_found"),
+        ok: false as const,
+      };
     }
 
     if (stored.sold) {
@@ -588,7 +591,7 @@ export const retireCoinPackAction = async (
 
   const parsed = z
     .object({
-      id: requiredRecordId(t("admin.coins.packs.not_found")),
+      id: requiredRecordId(t("admin.coins.packs.validation.not_found")),
     })
     .safeParse(
       toFormDataInput(formData, {

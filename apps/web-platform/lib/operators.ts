@@ -277,7 +277,7 @@ export const createPlatformOperator = async (
       message: rpcErrorMessage(error, t("platform.common.generic_failed"), {
         locale: input.locale,
         overrides: {
-          conflict: t("platform.operators.email_taken"),
+          conflict: t("platform.operators.errors.email_taken"),
         },
       }),
       ok: false,
@@ -339,7 +339,7 @@ export const suspendPlatformOperator = (
         buildSessionHeaders(sessionId)
       );
     },
-    (t) => t("platform.operators.suspend_not_active")
+    (t) => t("platform.operators.errors.suspend_not_active")
   );
 
 export const unsuspendPlatformOperator = (
@@ -354,7 +354,7 @@ export const unsuspendPlatformOperator = (
         buildSessionHeaders(sessionId)
       );
     },
-    (t) => t("platform.operators.resume_not_suspended")
+    (t) => t("platform.operators.errors.resume_not_suspended")
   );
 
 const getPlatformOperatorForLocale = async (
@@ -477,5 +477,5 @@ export const deactivatePlatformOperator = (
         await stepUpCallOptions(sessionId)
       );
     },
-    (t) => t("platform.operators.deactivate_already_inactive")
+    (t) => t("platform.operators.errors.deactivate_already_inactive")
   );

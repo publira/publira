@@ -94,7 +94,7 @@ const paletteRefusals = (
 ): SettingsRefusalCopy[] => [
   {
     field: prefix,
-    message: t("admin.settings.theme.validation.palette_required"),
+    message: t("admin.settings.theme.errors.palette_required"),
   },
   ...Object.keys(DEFAULT_TENANT_THEME_COLORS).flatMap(
     (color): SettingsRefusalCopy[] => {
@@ -180,7 +180,7 @@ const BRANDING_IMAGE_RPCS: Record<TenantBrandingImageKind, BrandingImageRpcs> =
     icon: {
       copy: (t) => ({
         deleteFailed: t("admin.settings.icon.delete_failed"),
-        rejected: t("admin.settings.icon.rejected"),
+        rejected: t("admin.settings.icon.errors.rejected"),
         uploadFailed: t("admin.settings.icon.upload_failed"),
       }),
       dataField: "icon_data",
@@ -200,7 +200,7 @@ const BRANDING_IMAGE_RPCS: Record<TenantBrandingImageKind, BrandingImageRpcs> =
     logo: {
       copy: (t) => ({
         deleteFailed: t("admin.settings.logo.delete_failed"),
-        rejected: t("admin.settings.logo.rejected"),
+        rejected: t("admin.settings.logo.errors.rejected"),
         uploadFailed: t("admin.settings.logo.upload_failed"),
       }),
       dataField: "logo_data",
@@ -220,7 +220,7 @@ const BRANDING_IMAGE_RPCS: Record<TenantBrandingImageKind, BrandingImageRpcs> =
     sign_in_image: {
       copy: (t) => ({
         deleteFailed: t("admin.settings.sign_in_image.delete_failed"),
-        rejected: t("admin.settings.sign_in_image.rejected"),
+        rejected: t("admin.settings.sign_in_image.errors.rejected"),
         uploadFailed: t("admin.settings.sign_in_image.upload_failed"),
       }),
       dataField: "image_data",

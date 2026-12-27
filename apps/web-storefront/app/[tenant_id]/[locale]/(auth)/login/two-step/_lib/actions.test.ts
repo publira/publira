@@ -130,7 +130,7 @@ describe("verifyMfaAction", () => {
     [
       "recovery",
       "rate_limited",
-      (t: StorefrontMessageAccessor) => t("errors.rpc.rate-limited"),
+      (t: StorefrontMessageAccessor) => t("errors.rpc.rate_limited"),
     ],
   ] as const)(
     "stays on the %s form with what it says about a refused code (%s)",
@@ -186,7 +186,7 @@ describe("verifyMfaAction", () => {
     const t = await getMessagesFor("en");
 
     await expect(verify(codeFormData("  "))).resolves.toEqual({
-      message: t("storefront.auth.two_step.code_required"),
+      message: t("storefront.auth.two_step.validation.code_required"),
       ok: false,
     });
     expect(mockVerifyMfaPublic).not.toHaveBeenCalled();

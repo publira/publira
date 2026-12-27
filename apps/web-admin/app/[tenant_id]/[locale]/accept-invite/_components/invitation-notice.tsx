@@ -19,12 +19,12 @@ export const InvitationNoticeMessage = ({
     case "already_linked": {
       return passwordSignInDisabled ? (
         <Message
-          message="admin.auth.accept_invite.provider_already_linked_password_off"
+          message="admin.auth.accept_invite.errors.provider_already_linked_password_off"
           values={values}
         />
       ) : (
         <Message
-          message="admin.auth.accept_invite.provider_already_linked"
+          message="admin.auth.accept_invite.errors.provider_already_linked"
           values={values}
         />
       );
@@ -32,28 +32,31 @@ export const InvitationNoticeMessage = ({
 
     case "link_after_sign_in": {
       return passwordSignInDisabled ? (
-        <Message message="admin.auth.accept_invite.provider_link_after_sign_in_password_off" />
+        <Message message="admin.auth.accept_invite.errors.provider_link_after_sign_in_password_off" />
       ) : (
-        <Message message="admin.auth.accept_invite.provider_link_after_sign_in" />
+        <Message message="admin.auth.accept_invite.errors.provider_link_after_sign_in" />
       );
     }
 
     case "linked_elsewhere": {
       return (
         <Message
-          message="admin.auth.providers.linked_elsewhere"
+          message="admin.auth.providers.errors.linked_elsewhere"
           values={values}
         />
       );
     }
 
     case "rate_limited": {
-      return <Message message="errors.rpc.rate-limited" />;
+      return <Message message="errors.rpc.rate_limited" />;
     }
 
     case "unavailable": {
       return (
-        <Message message="admin.auth.providers.unavailable" values={values} />
+        <Message
+          message="admin.auth.providers.errors.unavailable"
+          values={values}
+        />
       );
     }
 

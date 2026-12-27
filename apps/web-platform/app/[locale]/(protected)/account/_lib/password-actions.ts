@@ -31,11 +31,11 @@ const passwordChangeFormSchema = async (locale: Locale) => {
   return z
     .object({ confirmPassword, currentPassword, newPassword })
     .refine((value) => value.newPassword === value.confirmPassword, {
-      error: t("platform.auth.confirm_password.password_mismatch"),
+      error: t("platform.auth.confirm_password.validation.password_mismatch"),
       path: ["confirmPassword"],
     })
     .refine((value) => value.newPassword !== value.currentPassword, {
-      error: t("platform.settings.password_change_unchanged"),
+      error: t("platform.settings.validation.password_change_unchanged"),
       path: ["newPassword"],
     });
 };

@@ -47,7 +47,9 @@ const titleFormSchema = async (locale: Locale) => {
       (value) => (value === "" ? undefined : value),
       z
         .enum(getLocales(), {
-          error: t("admin.series.episodes.translations.locale_invalid"),
+          error: t(
+            "admin.series.episodes.translations.validation.locale_invalid"
+          ),
         })
         .optional()
     ),
@@ -62,7 +64,7 @@ const deleteTranslationSchema = async (locale: Locale) => {
 
   return base.extend({
     translationLocale: z.enum(getLocales(), {
-      error: t("admin.series.episodes.translations.locale_invalid"),
+      error: t("admin.series.episodes.translations.validation.locale_invalid"),
     }),
   });
 };

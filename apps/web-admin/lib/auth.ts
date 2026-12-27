@@ -211,18 +211,14 @@ const toErrorMessage = async (
     return t("admin.auth.errors.password_sign_in_off");
   }
 
-  return rpcErrorMessage(
-    cause,
-    t("admin.auth.errors.login_processing_failed"),
-    {
-      // The server answers a wrong email or password with `unauthenticated`;
-      // never say which of the two was wrong.
-      locale,
-      overrides: {
-        unauthenticated: t("admin.auth.errors.login_failed"),
-      },
-    }
-  );
+  return rpcErrorMessage(cause, t("admin.auth.login_processing_failed"), {
+    // The server answers a wrong email or password with `unauthenticated`;
+    // never say which of the two was wrong.
+    locale,
+    overrides: {
+      unauthenticated: t("admin.auth.errors.login_failed"),
+    },
+  });
 };
 
 const genericEmailChangeRequestErrorMessage = async (
@@ -284,7 +280,7 @@ export const loginAdmin = async (
   const t = await getMessagesFor(locale);
 
   const processingFailed = {
-    message: t("admin.auth.errors.login_processing_failed"),
+    message: t("admin.auth.login_processing_failed"),
     ok: false,
   } as const;
 
@@ -559,7 +555,7 @@ export const acceptTenantAdminInvitation = async (
 
   if (!tenantId.trim() || !normalizedToken) {
     return {
-      message: t("admin.auth.accept_invite.invalid_token"),
+      message: t("admin.auth.accept_invite.validation.invalid_token"),
       ok: false,
     };
   }
@@ -588,13 +584,13 @@ export const acceptTenantAdminInvitation = async (
     }
 
     const overrides: RpcErrorMessageOverrides = {
-      "not-found": t("admin.auth.accept_invite.not_found"),
+      "not-found": t("admin.auth.accept_invite.errors.not_found"),
       precondition: rpcErrorHasReason(
         error,
         RPC_ERROR_REASON.invitationCanceled
       )
-        ? t("admin.auth.accept_invite.canceled")
-        : t("admin.auth.accept_invite.expired_action"),
+        ? t("admin.auth.accept_invite.errors.canceled")
+        : t("admin.auth.accept_invite.errors.expired_action"),
     };
 
     const passwordRefusal = passwordRefusalMessage(t, error, "password");
@@ -604,11 +600,10 @@ export const acceptTenantAdminInvitation = async (
     }
 
     return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.auth.errors.accept_invite_failed"),
-        { locale, overrides }
-      ),
+      message: rpcErrorMessage(error, t("admin.auth.accept_invite_failed"), {
+        locale,
+        overrides,
+      }),
       ok: false,
     };
   }
@@ -624,7 +619,7 @@ export const requestAdminPasswordReset = async (
 
   if (!tenantId.trim() || !normalizedEmail) {
     return {
-      message: t("admin.auth.fields.email_required"),
+      message: t("admin.auth.fields.validation.email_required"),
       ok: false,
     };
   }
@@ -643,19 +638,15 @@ export const requestAdminPasswordReset = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.auth.errors.reset_request_failed"),
-        {
-          locale,
-          overrides: {
-            // Email is the only field this call takes.
-            "invalid-argument": t(
-              "admin.auth.errors.reset_request_invalid_email"
-            ),
-          },
-        }
-      ),
+      message: rpcErrorMessage(error, t("admin.auth.reset_request_failed"), {
+        locale,
+        overrides: {
+          // Email is the only field this call takes.
+          "invalid-argument": t(
+            "admin.auth.errors.reset_request_invalid_email"
+          ),
+        },
+      }),
       ok: false,
     };
   }
@@ -672,7 +663,7 @@ export const confirmAdminPasswordReset = async (
 
   if (!tenantId.trim() || !normalizedToken) {
     return {
-      message: t("admin.auth.errors.reset_link_invalid"),
+      message: t("admin.auth.validation.reset_link_invalid"),
       ok: false,
       reason: "invalid",
     };
@@ -680,7 +671,7 @@ export const confirmAdminPasswordReset = async (
 
   if (!newPassword.trim()) {
     return {
-      message: t("admin.auth.errors.new_password_required"),
+      message: t("admin.auth.validation.new_password_required"),
       ok: false,
       reason: "system",
     };
@@ -722,14 +713,14 @@ export const confirmAdminPasswordReset = async (
     // An unknown token and a malformed one both mean "start over".
     if (disposition === "not-found" || disposition === "invalid-argument") {
       return {
-        message: t("admin.auth.errors.reset_link_invalid"),
+        message: t("admin.auth.validation.reset_link_invalid"),
         ok: false,
         reason: "invalid",
       };
     }
 
     return {
-      message: t("admin.auth.errors.reset_confirm_failed"),
+      message: t("admin.auth.reset_confirm_failed"),
       ok: false,
       reason: "system",
     };
@@ -747,7 +738,7 @@ const emailChangeInvalidArgumentMessage = (
   cause: unknown
 ): string => {
   if (rpcErrorHasFieldViolation(cause, "current_password")) {
-    return t("admin.settings.email_change.password_incorrect");
+    return t("admin.settings.email_change.errors.password_incorrect");
   }
 
   if (
@@ -757,7 +748,7 @@ const emailChangeInvalidArgumentMessage = (
       RPC_FIELD_VIOLATION_REASON.emailDisposableDomain
     )
   ) {
-    return t("admin.settings.email_change.email_disposable_domain");
+    return t("admin.settings.email_change.errors.email_disposable_domain");
   }
 
   if (
@@ -767,7 +758,7 @@ const emailChangeInvalidArgumentMessage = (
       RPC_FIELD_VIOLATION_REASON.emailRefused
     )
   ) {
-    return t("admin.settings.email_change.email_refused");
+    return t("admin.settings.email_change.errors.email_refused");
   }
 
   return t("errors.validation");
@@ -794,7 +785,7 @@ export const requestAdminEmailChange = async (
     !currentPassword
   ) {
     return {
-      message: t("admin.settings.email_change.all_fields_required"),
+      message: t("admin.settings.email_change.validation.all_fields_required"),
       ok: false,
     };
   }
@@ -825,7 +816,7 @@ export const requestAdminEmailChange = async (
         {
           locale,
           overrides: {
-            conflict: t("admin.settings.email_change.email_taken"),
+            conflict: t("admin.settings.email_change.errors.email_taken"),
             "invalid-argument": emailChangeInvalidArgumentMessage(t, error),
           },
         }
@@ -846,7 +837,9 @@ const passwordChangeFieldErrors = (
 ): { currentPassword?: string; newPassword?: string } | undefined => {
   if (rpcErrorHasFieldViolation(cause, "current_password")) {
     return {
-      currentPassword: t("admin.settings.password_change.password_incorrect"),
+      currentPassword: t(
+        "admin.settings.password_change.errors.password_incorrect"
+      ),
     };
   }
 
@@ -854,7 +847,7 @@ const passwordChangeFieldErrors = (
     return {
       newPassword:
         passwordRefusalMessage(t, cause, "new_password") ??
-        t("admin.settings.password_change.password_unchanged"),
+        t("admin.settings.password_change.validation.password_unchanged"),
     };
   }
 

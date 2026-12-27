@@ -62,22 +62,29 @@ const setupFormSchema = async (locale: Locale) => {
       defaultCurrency: z
         .string()
         .trim()
-        .regex(/^[A-Z]{3}$/u, t("platform.auth.setup.currency_required"))
+        .regex(
+          /^[A-Z]{3}$/u,
+          t("platform.auth.setup.validation.currency_required")
+        )
         .optional(),
       defaultLocale: z.enum(getLocales(), {
-        error: t("platform.auth.setup.locale_required"),
+        error: t("platform.auth.setup.validation.locale_required"),
       }),
       defaultTimezone: z
-        .string({ error: t("platform.auth.setup.timezone_required") })
+        .string({
+          error: t("platform.auth.setup.validation.timezone_required"),
+        })
         .trim()
-        .min(1, t("platform.auth.setup.timezone_required"))
+        .min(1, t("platform.auth.setup.validation.timezone_required"))
         .refine(isValidTimeZone, {
-          error: t("platform.auth.setup.timezone_invalid"),
+          error: t("platform.auth.setup.validation.timezone_invalid"),
         }),
-      name: requiredTrimmedString(t("platform.auth.setup.name_required")),
+      name: requiredTrimmedString(
+        t("platform.auth.setup.validation.name_required")
+      ),
     })
     .refine((value) => value.password === value.confirmPassword, {
-      error: t("platform.auth.setup.password_mismatch"),
+      error: t("platform.auth.setup.validation.password_mismatch"),
       path: ["confirmPassword"],
     });
 };

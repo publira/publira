@@ -96,14 +96,17 @@ const isHelpLinkBaseUrl = (value: string): boolean => {
  */
 export const helpLinkPolicyFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
-  const baseInvalid = t("platform.help_links.custom_base_url_invalid");
+
+  const baseInvalid = t(
+    "platform.help_links.validation.custom_base_url_invalid"
+  );
 
   return z
     .object({
       helpLinkCustomBaseUrl: z.string().trim().optional(),
       helpLinkMode: z
         .enum(helpLinkModes, {
-          error: t("platform.help_links.mode_required"),
+          error: t("platform.help_links.validation.mode_required"),
         })
         .optional(),
     })
@@ -115,7 +118,7 @@ export const helpLinkPolicyFormSchema = async (locale: Locale) => {
       if (!value.helpLinkCustomBaseUrl) {
         context.addIssue({
           code: "custom",
-          message: t("platform.help_links.custom_base_url_required"),
+          message: t("platform.help_links.validation.custom_base_url_required"),
           path: ["helpLinkCustomBaseUrl"],
         });
       } else if (!isHelpLinkBaseUrl(value.helpLinkCustomBaseUrl)) {

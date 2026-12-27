@@ -117,7 +117,7 @@ const saveOverrides = async (
       rpcErrorHasFieldViolation(cause, "image_data") ||
       rpcErrorHasFieldViolation(cause, "image_content_type")
     ) {
-      return t("admin.campaign_banners.image_invalid");
+      return t("admin.campaign_banners.errors.image_invalid");
     }
 
     if (rpcErrorHasFieldViolation(cause, "link_url")) {
@@ -140,7 +140,7 @@ const saveOverrides = async (
 
   const precondition = (): string | undefined => {
     if (rpcErrorHasReason(cause, RPC_ERROR_REASON.campaignBannerLimit)) {
-      return t("admin.campaign_banners.limit_reached");
+      return t("admin.campaign_banners.errors.limit_reached");
     }
 
     if (mentionsStorageNotConfigured(cause)) {
@@ -500,7 +500,7 @@ export const reorderCampaignBanners = async (
         {
           locale,
           overrides: {
-            precondition: t("admin.campaign_banners.reorder_conflict"),
+            precondition: t("admin.campaign_banners.errors.reorder_conflict"),
           },
         }
       ),

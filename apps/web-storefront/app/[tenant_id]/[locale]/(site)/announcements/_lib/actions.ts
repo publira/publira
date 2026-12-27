@@ -177,7 +177,7 @@ export const markAnnouncementAsReadAndNavigateAction = async (
   if (!announcement) {
     const t = await getMessagesFor(locale);
 
-    return { message: t("errors.rpc.not-found"), ok: false };
+    return { message: t("errors.rpc.not_found"), ok: false };
   }
 
   const result = await withPublicSessionReauth(

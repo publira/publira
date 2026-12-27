@@ -183,11 +183,11 @@ const refusalMessage = (
   t: Awaited<ReturnType<typeof getMessagesFor>>
 ): string | undefined => {
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.readerCreditedOnEpisode)) {
-    return t("storefront.episode.reaction.reader_credited");
+    return t("storefront.episode.reaction.errors.reader_credited");
   }
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.readerIsTenantStaff)) {
-    return t("storefront.episode.reaction.reader_is_staff");
+    return t("storefront.episode.reaction.errors.reader_is_staff");
   }
 
   return undefined;

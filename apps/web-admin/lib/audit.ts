@@ -107,7 +107,7 @@ const mapErrorToMessage = async (
     locale,
     // Every argument this call takes is a filter, so bad input is a bad filter.
     overrides: {
-      "invalid-argument": t("admin.audit.filter_invalid"),
+      "invalid-argument": t("admin.audit.errors.filter_invalid"),
     },
   });
 };

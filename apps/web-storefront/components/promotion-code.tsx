@@ -224,29 +224,29 @@ const RefusalMessage = ({
 
   switch (reason) {
     case "already_redeemed": {
-      return t("storefront.promotion_code.already_redeemed");
+      return t("storefront.promotion_code.errors.already_redeemed");
     }
 
     case "exhausted": {
-      return t("storefront.promotion_code.exhausted");
+      return t("storefront.promotion_code.errors.exhausted");
     }
 
     case "expired": {
-      return t("storefront.promotion_code.expired");
+      return t("storefront.promotion_code.errors.expired");
     }
 
     case "invalid": {
-      return t("storefront.promotion_code.invalid");
+      return t("storefront.promotion_code.errors.invalid");
     }
 
     case "not_applicable": {
       return subject === "volumes"
-        ? t("storefront.promotion_code.not_applicable_volumes")
-        : t("storefront.promotion_code.not_applicable_episode");
+        ? t("storefront.promotion_code.errors.not_applicable_volumes")
+        : t("storefront.promotion_code.errors.not_applicable_episode");
     }
 
     case "rate_limited": {
-      return t("storefront.promotion_code.rate_limited");
+      return t("storefront.promotion_code.errors.rate_limited");
     }
 
     default: {

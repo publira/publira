@@ -766,8 +766,8 @@ export const linkCreatorAccount = async (
               error,
               RPC_ERROR_REASON.creatorAccountLimit
             )
-              ? t("admin.creators.accounts.limit_reached")
-              : t("admin.creators.accounts.reader_not_active"),
+              ? t("admin.creators.accounts.errors.limit_reached")
+              : t("admin.creators.accounts.errors.reader_not_active"),
           },
         }
       ),
@@ -832,16 +832,16 @@ const creatorDeletionRefusals = (
   reference?: CreatorDeletionReference;
 }[] => [
   {
-    message: t("admin.creators.delete.refused.credited"),
+    message: t("admin.creators.delete.errors.credited"),
     reason: RPC_ERROR_REASON.creatorCredited,
     reference: "credits",
   },
   {
-    message: t("admin.creators.delete.refused.on_royalty_statement"),
+    message: t("admin.creators.delete.errors.on_royalty_statement"),
     reason: RPC_ERROR_REASON.creatorOnRoyaltyStatement,
   },
   {
-    message: t("admin.creators.delete.refused.has_linked_account"),
+    message: t("admin.creators.delete.errors.has_linked_account"),
     reason: RPC_ERROR_REASON.creatorHasLinkedAccount,
   },
 ];
@@ -892,8 +892,8 @@ export const deleteCreator = async (
       message: rpcErrorMessage(error, t("admin.creators.delete.failed"), {
         locale,
         overrides: {
-          "not-found": t("admin.creators.delete.not_found"),
-          precondition: t("admin.creators.delete.refused.referenced"),
+          "not-found": t("admin.creators.delete.errors.not_found"),
+          precondition: t("admin.creators.delete.errors.referenced"),
         },
       }),
       ok: false,

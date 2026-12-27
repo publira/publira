@@ -411,7 +411,7 @@ describe("savePlatformPolicy", () => {
       updatePlatformSecuritySettings(securitySettings, 4n, "en")
     ).resolves.toEqual({
       message: t(
-        "platform.policy.security.mfa_required_for_platform_operator_unavailable"
+        "platform.policy.security.errors.mfa_required_for_platform_operator_unavailable"
       ),
       ok: false,
     });
@@ -422,7 +422,7 @@ describe("savePlatformPolicy", () => {
     await expect(
       updatePlatformSecuritySettings(securitySettings, 4n, "en")
     ).resolves.toEqual({
-      message: t("platform.policy.save_conflict"),
+      message: t("platform.policy.errors.save_conflict"),
       ok: false,
     });
   });

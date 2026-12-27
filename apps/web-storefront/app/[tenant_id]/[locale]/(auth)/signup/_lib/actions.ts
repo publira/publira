@@ -40,8 +40,11 @@ const signupFormSchema = async (locale: Locale) => {
     tenantIdFormSchema(locale),
   ]);
 
-  const confirmRequired = t("storefront.auth.errors.password_confirm_required");
-  const nameRequired = t("storefront.auth.errors.name_required");
+  const confirmRequired = t(
+    "storefront.auth.validation.password_confirm_required"
+  );
+
+  const nameRequired = t("storefront.auth.validation.name_required");
 
   return z
     .object({
@@ -51,28 +54,28 @@ const signupFormSchema = async (locale: Locale) => {
       confirmPassword: z
         .string({ error: confirmRequired })
         .min(1, confirmRequired)
-        .max(1024, t("storefront.auth.errors.password_confirm_too_long")),
+        .max(1024, t("storefront.auth.validation.password_confirm_too_long")),
       consent: z.string().optional(),
       locale: localeFormSchema,
       name: z
         .string({ error: nameRequired })
         .trim()
         .min(1, nameRequired)
-        .max(100, t("storefront.auth.errors.name_too_long")),
+        .max(100, t("storefront.auth.validation.name_too_long")),
       birthDate,
       email,
       password,
       tenantId,
     })
     .refine((value) => value.password === value.confirmPassword, {
-      error: t("storefront.auth.errors.password_mismatch"),
+      error: t("storefront.auth.validation.password_mismatch"),
       path: ["confirmPassword"],
     })
     .refine(
       (value) =>
         value.agreedPageVersionIds.length === 0 || value.consent !== undefined,
       {
-        error: t("storefront.auth.errors.consent_required"),
+        error: t("storefront.auth.validation.consent_required"),
         path: ["consent"],
       }
     );
@@ -131,7 +134,7 @@ export const signupAction = async (
     return {
       message: rpcErrorMessage(
         consent.error,
-        t("storefront.auth.errors.signup_failed"),
+        t("storefront.auth.signup_failed"),
         { locale: submittedLocale }
       ),
       ok: false,
@@ -165,7 +168,7 @@ export const signupAction = async (
     updateTag(tenantSiteCacheTag(tenantId));
 
     return {
-      message: t("storefront.auth.sign_up_closed.default_message"),
+      message: t("storefront.auth.sign_up_closed.errors.default_message"),
       ok: false,
     };
   }
@@ -181,7 +184,7 @@ export const signupAction = async (
           passwordRefusalMessage(
             t,
             signup.passwordRefusal,
-            t("storefront.auth.errors.signup_failed")
+            t("storefront.auth.signup_failed")
           )
         )
       ),

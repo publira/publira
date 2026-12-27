@@ -126,7 +126,7 @@ export const updateTenantRetentionSettings = (
     locale,
     failed: (t) => t("admin.settings.policy.retention.save_failed"),
     overrides: (_, t) => ({
-      precondition: t("admin.settings.policy.save_conflict"),
+      precondition: t("admin.settings.policy.errors.save_conflict"),
     }),
     request: (options) =>
       apiClient.tenantSettings.updateTenantRetentionSettings(

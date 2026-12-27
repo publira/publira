@@ -110,15 +110,15 @@ const parseErrorMessage = async (
     fields: [
       {
         field: "default_timezone",
-        message: t("platform.settings.timezone_invalid"),
+        message: t("platform.settings.validation.timezone_invalid"),
       },
       {
         field: "default_locale",
-        message: t("platform.settings.locale_required"),
+        message: t("platform.settings.validation.locale_required"),
       },
       {
         field: "default_currency",
-        message: t("platform.settings.currency_invalid"),
+        message: t("platform.settings.errors.currency_invalid"),
       },
     ],
     preconditionMessage: conflictMessage,
@@ -347,7 +347,7 @@ export const updatePlatformDefaultTimezone = async (
         error,
         t("platform.settings.timezone_save_failed"),
         locale,
-        t("platform.settings.save_conflict")
+        t("platform.settings.errors.save_conflict")
       ),
       ok: false,
     };
@@ -422,10 +422,10 @@ export const updatePlatformDefaultLocale = async (
           fields: [
             {
               field: "default_locale",
-              message: t("platform.settings.locale_required"),
+              message: t("platform.settings.validation.locale_required"),
             },
           ],
-          preconditionMessage: t("platform.settings.save_conflict"),
+          preconditionMessage: t("platform.settings.errors.save_conflict"),
         }
       ),
       ok: false,
@@ -474,7 +474,7 @@ export const updatePlatformDefaultCurrency = async (
       stored.defaultCurrency !== defaultCurrency
     ) {
       return {
-        message: t("platform.settings.default_currency_locked"),
+        message: t("platform.settings.errors.default_currency_locked"),
         ok: false,
       };
     }
@@ -507,10 +507,12 @@ export const updatePlatformDefaultCurrency = async (
           fields: [
             {
               field: "default_currency",
-              message: t("platform.settings.currency_invalid"),
+              message: t("platform.settings.errors.currency_invalid"),
             },
           ],
-          preconditionMessage: t("platform.settings.currency_save_conflict"),
+          preconditionMessage: t(
+            "platform.settings.errors.currency_save_conflict"
+          ),
         }
       ),
       ok: false,
@@ -587,11 +589,13 @@ export const updatePlatformHelpLinkPolicy = async (
         fields: [
           {
             field: HELP_LINK_CUSTOM_BASE_URL_VIOLATION,
-            message: t("platform.help_links.custom_base_url_invalid"),
+            message: t(
+              "platform.help_links.validation.custom_base_url_invalid"
+            ),
           },
           { field: "help_link_policy.mode" },
         ],
-        preconditionMessage: t("platform.settings.save_conflict"),
+        preconditionMessage: t("platform.settings.errors.save_conflict"),
       }
     );
 

@@ -38,15 +38,15 @@ const fileProblemMessage = (
 ): string => {
   switch (problem) {
     case "too-large": {
-      return t("storefront.settings.icon_too_large");
+      return t("storefront.settings.validation.icon_too_large");
     }
 
     case "too-small": {
-      return t("storefront.settings.icon_too_small");
+      return t("storefront.settings.validation.icon_too_small");
     }
 
     case "unsupported": {
-      return t("storefront.settings.icon_unsupported");
+      return t("storefront.settings.validation.icon_unsupported");
     }
 
     default: {
@@ -81,16 +81,22 @@ const settle = async (
 
   switch (outcome.refusal) {
     case "image": {
-      return { message: t("storefront.settings.icon_refused"), ok: false };
+      return {
+        message: t("storefront.settings.errors.icon_refused"),
+        ok: false,
+      };
     }
 
     case "not-allowed": {
-      return { message: t("storefront.settings.icon_not_allowed"), ok: false };
+      return {
+        message: t("storefront.settings.errors.icon_not_allowed"),
+        ok: false,
+      };
     }
 
     case "storage-not-configured": {
       return {
-        message: t("storefront.settings.icon_storage_unavailable"),
+        message: t("storefront.settings.errors.icon_storage_unavailable"),
         ok: false,
       };
     }
@@ -126,7 +132,10 @@ export const uploadIconAction = async (
   );
 
   if (!parsed.success) {
-    return { message: t("storefront.settings.icon_unsupported"), ok: false };
+    return {
+      message: t("storefront.settings.validation.icon_unsupported"),
+      ok: false,
+    };
   }
 
   const { icon, locale, tenantId } = parsed.data;
@@ -211,7 +220,7 @@ export const selectIconAction = async (
   // The preset was deleted after the screen listed it.
   if (!outcome.ok && outcome.refusal === "not-found") {
     return {
-      message: t("storefront.settings.icon_preset_unavailable"),
+      message: t("storefront.settings.errors.icon_preset_unavailable"),
       ok: false,
     };
   }

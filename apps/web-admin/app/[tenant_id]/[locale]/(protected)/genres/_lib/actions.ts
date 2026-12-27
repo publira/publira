@@ -404,7 +404,10 @@ export const updateGenreEyeCatchAction = async (
   } = parsed.data;
 
   if (!(eyeCatchImage || clearEyeCatchImage)) {
-    return { message: t("admin.genres.eye_catch_choice_required"), ok: false };
+    return {
+      message: t("admin.genres.validation.eye_catch_choice_required"),
+      ok: false,
+    };
   }
 
   const upload = clearEyeCatchImage ? undefined : eyeCatchImage;

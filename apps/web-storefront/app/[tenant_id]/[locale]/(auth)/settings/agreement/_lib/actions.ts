@@ -35,7 +35,7 @@ const agreementFormSchema = async (locale: Locale) => {
   return z.object({
     agreedPageVersionIds: z.array(z.string().trim().min(1)).min(1).max(2),
     consent: z.string({
-      error: t("storefront.auth.errors.agreement_required"),
+      error: t("storefront.auth.validation.agreement_required"),
     }),
     locale: localeFormSchema,
     returnTo: returnToFormSchema,
@@ -108,11 +108,9 @@ export const agreeToLegalPagesAction = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: rpcErrorMessage(
-        error,
-        t("storefront.auth.errors.agreement_failed"),
-        { locale }
-      ),
+      message: rpcErrorMessage(error, t("storefront.auth.agreement_failed"), {
+        locale,
+      }),
       ok: false,
     };
   }

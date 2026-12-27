@@ -23,7 +23,7 @@ export const fcmCredentialsFormSchema = async (locale: Locale) => {
       })
       .refine(
         (file) => file.size <= MAX_SERVICE_ACCOUNT_KEY_BYTES,
-        t("admin.settings.service_account_key.too_large")
+        t("admin.settings.service_account_key.validation.too_large")
       ),
   });
 };

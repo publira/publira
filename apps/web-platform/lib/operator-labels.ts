@@ -68,7 +68,7 @@ export const getOperatorRoleCardDescription = async (
   const t = await getMessagesFor(locale);
 
   if (isSelf) {
-    return t("platform.operators.cannot_change_own_role");
+    return t("platform.operators.errors.cannot_change_own_role");
   }
 
   if (!isSuperAdmin) {

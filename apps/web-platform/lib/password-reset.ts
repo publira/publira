@@ -44,7 +44,7 @@ export const requestPlatformPasswordReset = async (
     const t = await getMessagesFor(locale);
 
     return {
-      message: t("platform.auth.fields.email_required"),
+      message: t("platform.auth.fields.validation.email_required"),
       ok: false,
     };
   }
@@ -64,19 +64,15 @@ export const requestPlatformPasswordReset = async (
     const t = await getMessagesFor(locale);
 
     return {
-      message: rpcErrorMessage(
-        error,
-        t("platform.auth.errors.reset_request_failed"),
-        {
-          locale,
-          overrides: {
-            // Email is the only field this call takes.
-            "invalid-argument": t(
-              "platform.auth.errors.reset_request_invalid_email"
-            ),
-          },
-        }
-      ),
+      message: rpcErrorMessage(error, t("platform.auth.reset_request_failed"), {
+        locale,
+        overrides: {
+          // Email is the only field this call takes.
+          "invalid-argument": t(
+            "platform.auth.errors.reset_request_invalid_email"
+          ),
+        },
+      }),
       ok: false,
     };
   }
@@ -126,7 +122,7 @@ export const confirmPlatformPasswordReset = async (
 
   if (!normalizedToken) {
     return {
-      message: t("platform.auth.errors.reset_link_invalid"),
+      message: t("platform.auth.validation.reset_link_invalid"),
       ok: false,
       reason: "invalid",
     };
@@ -134,7 +130,7 @@ export const confirmPlatformPasswordReset = async (
 
   if (!newPassword.trim()) {
     return {
-      message: t("platform.auth.errors.new_password_required"),
+      message: t("platform.auth.validation.new_password_required"),
       ok: false,
       reason: "system",
     };
@@ -184,14 +180,14 @@ export const confirmPlatformPasswordReset = async (
     // An unknown token and a malformed one both mean "start over".
     if (disposition === "not-found" || disposition === "invalid-argument") {
       return {
-        message: t("platform.auth.errors.reset_link_invalid"),
+        message: t("platform.auth.validation.reset_link_invalid"),
         ok: false,
         reason: "invalid",
       };
     }
 
     return {
-      message: t("platform.auth.errors.reset_confirm_failed"),
+      message: t("platform.auth.reset_confirm_failed"),
       ok: false,
       reason: "system",
     };

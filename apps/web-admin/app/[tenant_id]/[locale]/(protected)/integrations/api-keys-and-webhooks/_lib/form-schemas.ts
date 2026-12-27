@@ -84,7 +84,9 @@ export const apiKeyRevokeFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
-    apiKeyId: requiredRecordId(t("admin.settings.api_keys.id_missing")),
+    apiKeyId: requiredRecordId(
+      t("admin.settings.api_keys.validation.id_missing")
+    ),
   });
 };
 
@@ -131,7 +133,9 @@ export const webhookEndpointIdFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
-    endpointId: requiredRecordId(t("admin.settings.webhooks.id_missing")),
+    endpointId: requiredRecordId(
+      t("admin.settings.webhooks.validation.id_missing")
+    ),
   });
 };
 
@@ -140,7 +144,7 @@ export const webhookDeliveryIdFormSchema = async (locale: Locale) => {
 
   return z.object({
     deliveryId: requiredRecordId(
-      t("admin.settings.webhooks.deliveries.id_missing")
+      t("admin.settings.webhooks.deliveries.validation.id_missing")
     ),
   });
 };

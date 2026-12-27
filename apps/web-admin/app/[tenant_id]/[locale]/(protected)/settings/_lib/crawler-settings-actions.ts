@@ -58,7 +58,10 @@ const tenantCrawlerSettingsSchema = async (locale: Locale) => {
     revision: z.coerce
       .string()
       .trim()
-      .regex(/^\d{1,19}$/u, t("admin.settings.policy.revision_invalid"))
+      .regex(
+        /^\d{1,19}$/u,
+        t("admin.settings.policy.validation.revision_invalid")
+      )
       .transform(BigInt),
   });
 };

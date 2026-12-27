@@ -228,8 +228,10 @@ export const saveTenantConsoleSignInSettings = async (
       return {
         message:
           "provider" in update
-            ? t("admin.settings.console_sign_in.password.last_client")
-            : t("admin.settings.console_sign_in.password.client_required"),
+            ? t("admin.settings.console_sign_in.password.errors.last_client")
+            : t(
+                "admin.settings.console_sign_in.password.errors.client_required"
+              ),
         ok: false,
       };
     }
@@ -251,7 +253,7 @@ export const saveTenantConsoleSignInSettings = async (
       return {
         fieldErrors: {
           directory_id: t(
-            "admin.settings.console_sign_in.directory_id_invalid"
+            "admin.settings.console_sign_in.validation.directory_id_invalid"
           ),
         },
         message: t("errors.validation"),
@@ -266,7 +268,9 @@ export const saveTenantConsoleSignInSettings = async (
         {
           locale,
           overrides: {
-            precondition: t("admin.settings.console_sign_in.save_conflict"),
+            precondition: t(
+              "admin.settings.console_sign_in.errors.save_conflict"
+            ),
           },
         }
       ),

@@ -147,7 +147,7 @@ export const updateTenantTaxSettings = (
       const refused = refusedField(error);
 
       if (refused) {
-        const message = t("admin.settings.tax.validation.refused");
+        const message = t("admin.settings.tax.errors.refused");
 
         return { message, fieldErrors: { [refused]: message } };
       }

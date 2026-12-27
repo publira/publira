@@ -180,7 +180,7 @@ describe("payment-settings", () => {
     await expect(
       listTenantPaymentProviders("TENANT001", "ja")
     ).resolves.toMatchObject({
-      message: t("errors.rpc.invalid-argument"),
+      message: t("errors.rpc.invalid_argument"),
       ok: false,
     });
   });
@@ -305,13 +305,13 @@ describe("payment-settings", () => {
       "missing credentials",
       settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.payment.validation.credentials_required"),
+        t("admin.settings.payment.errors.credentials_required"),
     ],
     [
       "invalid credentials",
       settingsFieldViolation("fields"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.payment.validation.credentials_invalid"),
+        t("admin.settings.payment.errors.credentials_invalid"),
     ],
     [
       "invalid provider",
@@ -328,7 +328,8 @@ describe("payment-settings", () => {
     [
       "locked currency",
       settingsErrorInfo("TENANT_CURRENCY_LOCKED"),
-      (t: AdminMessageAccessor) => t("admin.settings.payment.currency_locked"),
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.payment.errors.currency_locked"),
     ],
     [
       "unavailable encryption",
@@ -339,7 +340,7 @@ describe("payment-settings", () => {
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
     ],
     [
       "unstructured precondition",
@@ -563,7 +564,7 @@ describe("payment-settings", () => {
         "ja"
       )
     ).resolves.toEqual({
-      message: t("admin.settings.payment.validation.provider_not_held"),
+      message: t("admin.settings.payment.errors.provider_not_held"),
       ok: false,
     });
   });

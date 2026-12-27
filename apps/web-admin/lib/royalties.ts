@@ -604,8 +604,8 @@ export const closeRoyaltyStatement = async (
       message: rpcErrorMessage(error, t("admin.royalties.close_failed"), {
         locale,
         overrides: {
-          conflict: t("admin.royalties.already_closed"),
-          precondition: t("admin.royalties.not_over"),
+          conflict: t("admin.royalties.errors.already_closed"),
+          precondition: t("admin.royalties.errors.not_over"),
         },
       }),
       ok: false,

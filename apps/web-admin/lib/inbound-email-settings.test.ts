@@ -124,7 +124,7 @@ describe("inbound-email-settings", () => {
     await expect(
       getTenantInboundEmailSettings("TENANT001", "ja")
     ).resolves.toMatchObject({
-      message: t("errors.rpc.invalid-argument"),
+      message: t("errors.rpc.invalid_argument"),
       ok: false,
     });
   });
@@ -407,19 +407,19 @@ describe("inbound-email-settings", () => {
       "missing credentials",
       settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.inbound_email.validation.credentials_required"),
+        t("admin.settings.inbound_email.errors.credentials_required"),
     ],
     [
       "short credentials",
       settingsFieldViolation("fields", "CREDENTIAL_TOO_SHORT"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.inbound_email.validation.credentials_too_short"),
+        t("admin.settings.inbound_email.errors.credentials_too_short"),
     ],
     [
       "invalid credentials",
       settingsFieldViolation("fields"),
       (t: AdminMessageAccessor) =>
-        t("admin.settings.inbound_email.validation.credentials_invalid"),
+        t("admin.settings.inbound_email.errors.credentials_invalid"),
     ],
     [
       "invalid provider",
@@ -436,7 +436,7 @@ describe("inbound-email-settings", () => {
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
     ],
     [
       "unstructured precondition",

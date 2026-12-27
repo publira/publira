@@ -65,10 +65,12 @@ export const uploadAspectImage = async (
   const parsed = z
     .object({
       aspectImage: imageFile.optional(),
-      crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
+      crop: optionalCropRectFormSchema(
+        t("admin.image_crop.validation.invalid")
+      ),
       id: requiredRecordId(idMissingMessage(t)),
       variantType: requiredTrimmedString(
-        t("admin.eye_catch.aspect.variant_type_missing")
+        t("admin.eye_catch.aspect.validation.variant_type_missing")
       ),
     })
     .safeParse(
@@ -87,7 +89,10 @@ export const uploadAspectImage = async (
   const { aspectImage, crop, id, variantType } = parsed.data;
 
   if (!aspectImage) {
-    return { message: t("admin.eye_catch.aspect.image_required"), ok: false };
+    return {
+      message: t("admin.eye_catch.aspect.validation.image_required"),
+      ok: false,
+    };
   }
 
   const result = await withAdminSessionReauth(async () => {

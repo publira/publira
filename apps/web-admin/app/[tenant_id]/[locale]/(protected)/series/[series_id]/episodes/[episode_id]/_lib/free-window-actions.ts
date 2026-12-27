@@ -153,7 +153,7 @@ export const deleteEpisodeFreeWindowAction = async (
 
   return {
     message: result.alreadyDeleted
-      ? t("admin.series.episodes.free_windows.already_deleted")
+      ? t("admin.series.episodes.free_windows.errors.already_deleted")
       : t("admin.series.episodes.free_windows.deleted"),
     ok: true,
   };

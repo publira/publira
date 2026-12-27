@@ -71,7 +71,7 @@ const AcceptInviteUnusable = ({
     }
 
     case "canceled": {
-      return <Message message="admin.auth.accept_invite.canceled" />;
+      return <Message message="admin.auth.accept_invite.errors.canceled" />;
     }
 
     default: {
@@ -141,7 +141,7 @@ const AcceptInviteFormContent = async ({
     return (
       <AcceptInviteDeadEnd>
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-          <Message message="admin.auth.accept_invite.not_found" />
+          <Message message="admin.auth.accept_invite.errors.not_found" />
         </Suspense>
       </AcceptInviteDeadEnd>
     );
@@ -216,7 +216,7 @@ const AcceptInvitePageContent = async ({
     return (
       <AcceptInviteDeadEnd>
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-          <Message message="admin.auth.accept_invite.invalid_token" />
+          <Message message="admin.auth.accept_invite.validation.invalid_token" />
         </Suspense>
       </AcceptInviteDeadEnd>
     );

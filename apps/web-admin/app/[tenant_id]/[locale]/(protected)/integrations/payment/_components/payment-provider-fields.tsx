@@ -295,7 +295,7 @@ export const PaymentCurrencyField = ({
       <Field.Description>
         <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
           {locked ? (
-            <Message message="admin.settings.payment.currency_locked" />
+            <Message message="admin.settings.payment.errors.currency_locked" />
           ) : (
             description
           )}

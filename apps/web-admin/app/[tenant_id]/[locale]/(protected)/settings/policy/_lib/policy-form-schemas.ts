@@ -25,7 +25,10 @@ const revisionSchema = (t: Translate) =>
     (value) => (isFormText(value) ? value.trim() : ""),
     z
       .string()
-      .regex(/^\d{1,19}$/u, t("admin.settings.policy.revision_invalid"))
+      .regex(
+        /^\d{1,19}$/u,
+        t("admin.settings.policy.validation.revision_invalid")
+      )
       .transform(BigInt)
   );
 

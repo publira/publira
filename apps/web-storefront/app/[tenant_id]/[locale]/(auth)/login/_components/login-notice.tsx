@@ -35,7 +35,7 @@ export const LoginNoticeText = ({ notice }: { notice: LoginNotice }) => {
     }
 
     case "social_failed": {
-      return <Message message="storefront.auth.social.errors.failed" />;
+      return <Message message="storefront.auth.social.failed" />;
     }
 
     case "social_refused": {
@@ -47,7 +47,7 @@ export const LoginNoticeText = ({ notice }: { notice: LoginNotice }) => {
     }
 
     case "two_step_expired": {
-      return <Message message="storefront.auth.two_step.expired" />;
+      return <Message message="storefront.auth.two_step.errors.expired" />;
     }
 
     default: {

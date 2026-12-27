@@ -25,7 +25,7 @@ const PlansOutcome = ({ subscription }: PlansSearchParams) => {
         role="alert"
       >
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-          <Message message="storefront.plans.checkout_unavailable" />
+          <Message message="storefront.plans.errors.checkout_unavailable" />
         </Suspense>
       </p>
     );

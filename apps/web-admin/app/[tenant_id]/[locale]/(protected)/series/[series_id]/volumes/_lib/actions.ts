@@ -355,7 +355,10 @@ export const setVolumeEpisodesAction = async (
   const { episodeIds, id, seriesId } = parsed.data;
 
   if (new Set(episodeIds).size !== episodeIds.length) {
-    return { message: t("admin.series.volumes.episodes.invalid"), ok: false };
+    return {
+      message: t("admin.series.volumes.episodes.validation.invalid"),
+      ok: false,
+    };
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -457,7 +460,7 @@ export const setVolumeBookstoreLinksAction = async (
   if (!parsed.success) {
     return {
       message: toFormErrorMessage(parsed.error, {
-        fallback: t("admin.series.volumes.bookstore_links.invalid"),
+        fallback: t("admin.series.volumes.bookstore_links.validation.invalid"),
         locale,
       }),
       ok: false,
@@ -468,7 +471,7 @@ export const setVolumeBookstoreLinksAction = async (
 
   if (parsed.data.bookstoreLinks.length > MAX_VOLUME_BOOKSTORE_LINKS) {
     return {
-      message: t("admin.series.volumes.bookstore_links.limit", {
+      message: t("admin.series.volumes.bookstore_links.validation.limit", {
         max: MAX_VOLUME_BOOKSTORE_LINKS,
       }),
       ok: false,
@@ -629,7 +632,7 @@ export const updateVolumeCoverAction = async (
 
   if (!coverImage) {
     return {
-      message: t("admin.series.volumes.cover.choice_required"),
+      message: t("admin.series.volumes.cover.validation.choice_required"),
       ok: false,
     };
   }

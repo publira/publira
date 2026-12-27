@@ -86,7 +86,7 @@ const VerificationResult = ({
         }
       >
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-          <Message message="storefront.auth.fields.invalid_token" />
+          <Message message="storefront.auth.fields.validation.invalid_token" />
         </Suspense>
       </VerificationOutcome>
     );

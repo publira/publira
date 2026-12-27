@@ -233,7 +233,7 @@ const slugInvalidMessage = (
       RPC_FIELD_VIOLATION_REASON.pageSlugReserved
     )
   ) {
-    return t("admin.pages.slug_reserved");
+    return t("admin.pages.errors.slug_reserved");
   }
 
   if (
@@ -243,11 +243,11 @@ const slugInvalidMessage = (
       RPC_FIELD_VIOLATION_REASON.pageSlugUnreachable
     )
   ) {
-    return t("admin.pages.slug_unreachable");
+    return t("admin.pages.errors.slug_unreachable");
   }
 
   return rpcErrorHasFieldViolation(cause, "slug")
-    ? t("admin.pages.slug_invalid")
+    ? t("admin.pages.errors.slug_invalid")
     : t("errors.validation");
 };
 
@@ -266,13 +266,13 @@ const mapErrorToMessage = async (
   return rpcErrorMessage(cause, fallbackMessage, {
     locale,
     overrides: {
-      conflict: t("admin.pages.slug_conflict"),
+      conflict: t("admin.pages.errors.slug_conflict"),
       // A page form is slug + title + body; only the slug has rules worth
       // spelling out, and the server identifies it in BadRequest details.
       "invalid-argument": slugInvalidMessage(cause, t),
-      "not-found": t("admin.pages.not_found"),
+      "not-found": t("admin.pages.errors.not_found"),
       precondition: rpcErrorHasReason(cause, RPC_ERROR_REASON.pageLimit)
-        ? t("admin.pages.limit_reached")
+        ? t("admin.pages.errors.limit_reached")
         : undefined,
     },
   });
@@ -376,7 +376,7 @@ const mapVersionReadErrorToMessage = async (
 
   return rpcErrorMessage(cause, fallbackMessage, {
     locale,
-    overrides: { "not-found": t("admin.pages.not_found") },
+    overrides: { "not-found": t("admin.pages.errors.not_found") },
   });
 };
 
@@ -829,7 +829,7 @@ export const getPageVersion = async (
     const version = await readPageVersion(input, sessionId);
 
     if (!version?.id?.trim()) {
-      return { message: t("admin.pages.not_found"), ok: false };
+      return { message: t("admin.pages.errors.not_found"), ok: false };
     }
 
     return { ok: true, version: mapPageVersion(version) };
@@ -1303,9 +1303,9 @@ const mapTranslationErrorToMessage = async (
   return rpcErrorMessage(cause, fallbackMessage, {
     locale,
     overrides: {
-      conflict: t("admin.pages.translations.already_exists"),
-      "not-found": t("admin.pages.not_found"),
-      precondition: t("admin.pages.translations.last_translation"),
+      conflict: t("admin.pages.translations.errors.already_exists"),
+      "not-found": t("admin.pages.errors.not_found"),
+      precondition: t("admin.pages.translations.errors.last_translation"),
     },
   });
 };
@@ -1430,17 +1430,17 @@ const pageDeletionRefusals = (
   reference?: PageDeletionReference;
 }[] => [
   {
-    message: t("admin.pages.delete.refused.published"),
+    message: t("admin.pages.delete.errors.published"),
     reason: RPC_ERROR_REASON.pagePublished,
     reference: "unpublish",
   },
   {
-    message: t("admin.pages.delete.refused.legal_page"),
+    message: t("admin.pages.delete.errors.legal_page"),
     reason: RPC_ERROR_REASON.pageIsLegalPage,
     reference: "legal_pages",
   },
   {
-    message: t("admin.pages.delete.refused.agreed_to"),
+    message: t("admin.pages.delete.errors.agreed_to"),
     reason: RPC_ERROR_REASON.pageAgreedTo,
   },
 ];
@@ -1491,8 +1491,8 @@ export const deletePage = async (
       message: rpcErrorMessage(error, t("admin.pages.delete.failed"), {
         locale,
         overrides: {
-          "not-found": t("admin.pages.delete.not_found"),
-          precondition: t("admin.pages.delete.refused.kept"),
+          "not-found": t("admin.pages.delete.errors.not_found"),
+          precondition: t("admin.pages.delete.errors.kept"),
         },
       }),
       ok: false,

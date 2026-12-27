@@ -29,10 +29,12 @@ export const googleClientFormSchema = async (locale: Locale) => {
         .string()
         .regex(
           GOOGLE_CLIENT_ID_RE,
-          t("platform.sign_in.google.client_id_invalid")
+          t("platform.sign_in.google.validation.client_id_invalid")
         )
     ),
-    revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+    revision: revisionFormSchema(
+      t("platform.policy.validation.revision_invalid")
+    ),
   });
 };
 
@@ -47,12 +49,14 @@ export const microsoftClientFormSchema = async (locale: Locale) => {
 
   return z.object({
     clientId: microsoftIdFormSchema(
-      t("platform.sign_in.microsoft.client_id_invalid")
+      t("platform.sign_in.microsoft.validation.client_id_invalid")
     ),
     directoryId: microsoftIdFormSchema(
-      t("platform.sign_in.microsoft.directory_id_invalid")
+      t("platform.sign_in.microsoft.validation.directory_id_invalid")
     ),
-    revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+    revision: revisionFormSchema(
+      t("platform.policy.validation.revision_invalid")
+    ),
   });
 };
 
@@ -66,7 +70,9 @@ export const removeClientFormSchema = async (locale: Locale) => {
 
   return z.object({
     provider: z.enum(SIGN_IN_PROVIDERS),
-    revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+    revision: revisionFormSchema(
+      t("platform.policy.validation.revision_invalid")
+    ),
   });
 };
 
@@ -80,6 +86,8 @@ export const passwordSignInFormSchema = async (locale: Locale) => {
 
   return z.object({
     passwordSignIn: z.enum(["off", "on"]),
-    revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+    revision: revisionFormSchema(
+      t("platform.policy.validation.revision_invalid")
+    ),
   });
 };

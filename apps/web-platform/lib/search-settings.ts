@@ -458,7 +458,7 @@ const writeFailure = async (
         ...settingsFields,
         ...analysisFields.map((field) => ({ field })),
       ],
-      preconditionMessage: t("platform.search.save_conflict"),
+      preconditionMessage: t("platform.search.errors.save_conflict"),
     }),
     ok: false,
   };
@@ -597,7 +597,9 @@ export const updatePlatformSearchSettings = async (
     ) {
       return {
         fieldErrors: {
-          password: t("platform.search.credentials.password_url_changed"),
+          password: t(
+            "platform.search.credentials.errors.password_url_changed"
+          ),
         },
         message: t("errors.validation"),
         ok: false,

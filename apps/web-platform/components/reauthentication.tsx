@@ -81,7 +81,7 @@ const ProviderProblemMessage = ({
     case "unavailable": {
       return (
         <ClientMessage
-          message="platform.auth.providers.unavailable"
+          message="platform.auth.providers.errors.unavailable"
           values={values}
         />
       );
@@ -97,9 +97,7 @@ const ProviderProblemMessage = ({
     }
 
     default: {
-      return (
-        <ClientMessage message="platform.reauthentication.errors.failed" />
-      );
+      return <ClientMessage message="platform.reauthentication.failed" />;
     }
   }
 };

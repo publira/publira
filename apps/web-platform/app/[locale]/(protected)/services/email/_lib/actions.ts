@@ -78,7 +78,7 @@ const smtpFormSchema = async (locale: Locale) => {
     encryption: z.preprocess(
       (value) => (isFormText(value) ? value.trim().toLowerCase() : value),
       z.enum(["none", "starttls", "tls"], {
-        error: t("platform.settings.encryption_required"),
+        error: t("platform.settings.validation.encryption_required"),
       })
     ),
     fromAddress: optionalTrimmedString(),
@@ -88,7 +88,7 @@ const smtpFormSchema = async (locale: Locale) => {
       z.string()
     ),
     passwordMode: secretFormModeSchema,
-    port: intFormSchema(t("platform.settings.port_invalid"), {
+    port: intFormSchema(t("platform.settings.validation.port_invalid"), {
       fallback: 587,
       max: 65_535,
       min: 1,
@@ -111,7 +111,9 @@ const smtpSaveFormSchema = async (locale: Locale) => {
   ]);
 
   return schema.extend({
-    revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+    revision: revisionFormSchema(
+      t("platform.policy.validation.revision_invalid")
+    ),
   });
 };
 

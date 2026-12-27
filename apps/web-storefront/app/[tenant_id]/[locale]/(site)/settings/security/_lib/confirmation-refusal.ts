@@ -27,12 +27,12 @@ export const confirmationRefusalMessage = (
   if (rpcErrorDisposition(error) === "invalid-argument") {
     if ("password" in confirmation) {
       if (rpcErrorHasFieldViolation(error, "password")) {
-        return t("storefront.settings.confirm_wrong_password");
+        return t("storefront.settings.errors.confirm_wrong_password");
       }
     } else if ("passkeyCredential" in confirmation) {
       return t("storefront.settings.passkey_confirm_failed");
     } else {
-      return t("storefront.settings.confirm_unconfirmed");
+      return t("storefront.settings.errors.confirm_unconfirmed");
     }
   }
 

@@ -74,7 +74,10 @@ export const verifyMfaAction = async (
   );
 
   if (!parsed.success) {
-    return { message: t("storefront.auth.two_step.code_required"), ok: false };
+    return {
+      message: t("storefront.auth.two_step.validation.code_required"),
+      ok: false,
+    };
   }
 
   const { code, locale, method, tenantId } = parsed.data;

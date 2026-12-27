@@ -24,7 +24,7 @@ export const passwordRefusalMessage = (
       RPC_FIELD_VIOLATION_REASON.passwordTooShort
     )
   ) {
-    return t("platform.auth.fields.password_too_short", {
+    return t("platform.auth.fields.validation.password_too_short", {
       count: PASSWORD_MIN_LENGTH,
     });
   }
@@ -36,7 +36,7 @@ export const passwordRefusalMessage = (
       RPC_FIELD_VIOLATION_REASON.passwordTooLong
     )
   ) {
-    return t("platform.auth.fields.password_too_long");
+    return t("platform.auth.fields.validation.password_too_long");
   }
 
   return undefined;

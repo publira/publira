@@ -68,7 +68,7 @@ export const CreditShareSummary = ({ total }: { total: CreditShareTotal }) => {
     return (
       <div aria-live="polite">
         <FormMessage variant="destructive">
-          <ClientMessage message="admin.series.form.creators_share_invalid" />
+          <ClientMessage message="admin.series.form.validation.creators_share_invalid" />
         </FormMessage>
       </div>
     );

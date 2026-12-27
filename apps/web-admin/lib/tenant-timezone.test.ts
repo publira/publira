@@ -113,7 +113,7 @@ describe("tenant-timezone", () => {
     [
       "an unstructured validation error",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
     ],
   ] as const)("localizes %s", async (_name, error, message) => {
     mockUpdateTenantTimezoneApi.mockRejectedValueOnce(error);

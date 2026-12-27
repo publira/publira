@@ -204,7 +204,7 @@ return {
   message: rpcErrorMessage(error, t("admin.creators.accounts.link_failed"), {
     locale,
     overrides: {
-      precondition: t("admin.creators.accounts.reader_not_active"),
+      precondition: t("admin.creators.accounts.errors.reader_not_active"),
     },
   }),
   ok: false,

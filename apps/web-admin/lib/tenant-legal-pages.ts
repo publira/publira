@@ -102,11 +102,11 @@ const refusedPageMessage = (
   t: AdminMessageAccessor
 ): string | undefined => {
   if (rpcErrorHasFieldViolation(cause, "terms_page_id")) {
-    return t("admin.settings.legal_pages.validation.terms_unavailable");
+    return t("admin.settings.legal_pages.errors.terms_unavailable");
   }
 
   if (rpcErrorHasFieldViolation(cause, "privacy_page_id")) {
-    return t("admin.settings.legal_pages.validation.privacy_unavailable");
+    return t("admin.settings.legal_pages.errors.privacy_unavailable");
   }
 
   return undefined;

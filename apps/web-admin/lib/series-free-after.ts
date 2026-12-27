@@ -91,7 +91,7 @@ const mapUpdateErrorToMessage = async (
 
   return rpcErrorMessage(cause, t("admin.series.free_after.save_failed"), {
     locale,
-    overrides: { "not-found": t("admin.series.not_found") },
+    overrides: { "not-found": t("admin.series.errors.not_found") },
   });
 };
 
@@ -131,7 +131,7 @@ const getSeriesFreeAfterSettingsForTenant = async (
         t("admin.series.free_after.load_failed"),
         {
           locale,
-          overrides: { "not-found": t("admin.series.not_found") },
+          overrides: { "not-found": t("admin.series.errors.not_found") },
         }
       ),
       ok: false,

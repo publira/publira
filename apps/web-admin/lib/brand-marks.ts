@@ -137,14 +137,14 @@ const brandMarkOverrides = (
   let precondition: string | undefined;
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.brandMarkTermsNotAccepted)) {
-    precondition = t("admin.settings.brand_marks.terms_required");
+    precondition = t("admin.settings.brand_marks.validation.terms_required");
   } else if (mentionsStorageNotConfigured(cause)) {
     precondition = t("admin.errors.storage_not_configured");
   }
 
   return {
     "invalid-argument": rpcErrorHasFieldViolation(cause, "image_data")
-      ? t("admin.settings.brand_marks.rejected")
+      ? t("admin.settings.brand_marks.errors.rejected")
       : undefined,
     precondition,
   };

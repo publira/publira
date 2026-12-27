@@ -35,7 +35,7 @@ const createOperatorFormSchema = async (locale: Locale) => {
     emailFormSchema(locale),
   ]);
 
-  const requiredAll = t("platform.operators.required_all");
+  const requiredAll = t("platform.operators.validation.required_all");
 
   return z.object({
     email,

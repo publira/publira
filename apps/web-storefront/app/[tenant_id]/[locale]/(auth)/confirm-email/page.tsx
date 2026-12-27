@@ -51,7 +51,9 @@ const ConfirmEmailSentence = ({
     }
 
     case "invalid_link": {
-      return <Message message="storefront.auth.fields.invalid_token" />;
+      return (
+        <Message message="storefront.auth.fields.validation.invalid_token" />
+      );
     }
 
     case "pending_current_email": {

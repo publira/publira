@@ -56,7 +56,7 @@ const TurnOffNeedsClient = () => (
   <div className="flex flex-wrap items-center justify-end gap-3">
     <p className="text-sm text-muted-foreground">
       <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-        <Message message="platform.sign_in.password.client_required" />
+        <Message message="platform.sign_in.password.errors.client_required" />
       </Suspense>
     </p>
     <Suspense fallback={<SkeletonButton className="w-24" />}>

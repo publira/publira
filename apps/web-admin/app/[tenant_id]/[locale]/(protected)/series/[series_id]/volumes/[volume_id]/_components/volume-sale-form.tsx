@@ -72,7 +72,7 @@ export const VolumeSaleForm = ({
             {!volume.published && isEmpty ? (
               <p className="text-sm text-muted-foreground">
                 <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-                  <Message message="admin.series.volumes.sale.no_episodes" />
+                  <Message message="admin.series.volumes.sale.errors.no_episodes" />
                 </Suspense>
               </p>
             ) : null}

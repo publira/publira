@@ -280,11 +280,11 @@ const readerModerationRefusal = async (
   const t = await getMessagesFor(locale);
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.ownAccount)) {
-    return t("admin.readers.own_account");
+    return t("admin.readers.errors.own_account");
   }
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.lastTenantAdmin)) {
-    return t("admin.readers.last_tenant_admin");
+    return t("admin.readers.errors.last_tenant_admin");
   }
 
   return undefined;
@@ -334,7 +334,7 @@ export const setReaderBirthDate = async (
         locale,
         // The date is the only field staff type, so a refusal is about it.
         overrides: {
-          "invalid-argument": t("admin.readers.birth_date_invalid"),
+          "invalid-argument": t("admin.readers.validation.birth_date_invalid"),
         },
       }),
       ok: false,
@@ -405,10 +405,10 @@ const resetReaderMfaRefusal = async (
   const t = await getMessagesFor(locale);
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.ownAccount)) {
-    return t("admin.readers.mfa_remove_own_account");
+    return t("admin.readers.errors.mfa_remove_own_account");
   }
 
-  return t("admin.readers.mfa_remove_not_set_up");
+  return t("admin.readers.errors.mfa_remove_not_set_up");
 };
 
 /**

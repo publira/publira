@@ -94,14 +94,14 @@ const existingTicketMessage = async (
   const t = await getMessagesFor(locale);
 
   if (status === "active") {
-    return t("admin.access_tickets.existing_active");
+    return t("admin.access_tickets.errors.existing_active");
   }
 
   if (status === "expired") {
-    return t("admin.access_tickets.existing_expired");
+    return t("admin.access_tickets.errors.existing_expired");
   }
 
-  return t("admin.access_tickets.existing_ticket");
+  return t("admin.access_tickets.errors.existing_ticket");
 };
 
 /**

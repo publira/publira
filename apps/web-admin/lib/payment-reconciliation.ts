@@ -378,7 +378,7 @@ export const listPaymentReconciliationFindings = async (
       ...emptyCursorPageTokens,
       findings: [],
       message: isMissingResourceRpcError(error)
-        ? t("admin.reconciliation.findings.not_found")
+        ? t("admin.reconciliation.findings.errors.not_found")
         : rpcErrorMessage(
             error,
             t("admin.reconciliation.findings.list_failed"),
@@ -435,14 +435,14 @@ export const startPaymentReconciliation = async (
         // any other refused date ends after today.
         overrides: {
           "invalid-argument": rpcErrorHasFieldViolation(error, "start_date")
-            ? t("admin.reconciliation.period.too_early")
-            : t("admin.reconciliation.period.future"),
+            ? t("admin.reconciliation.period.errors.too_early")
+            : t("admin.reconciliation.period.errors.future"),
           precondition: rpcErrorHasReason(
             error,
             RPC_ERROR_REASON.paymentReconciliationLimit
           )
-            ? t("admin.reconciliation.limit_reached")
-            : t("admin.reconciliation.no_source"),
+            ? t("admin.reconciliation.errors.limit_reached")
+            : t("admin.reconciliation.errors.no_source"),
         },
       }),
       ok: false,

@@ -174,8 +174,8 @@ const clientIdInvalidMessage = async (
   const t = await getMessagesFor(locale);
 
   return provider === "google"
-    ? t("platform.sign_in.google.client_id_invalid")
-    : t("platform.sign_in.microsoft.client_id_invalid");
+    ? t("platform.sign_in.google.validation.client_id_invalid")
+    : t("platform.sign_in.microsoft.validation.client_id_invalid");
 };
 
 /**
@@ -216,8 +216,8 @@ export const savePlatformSignInSettings = async (
       return {
         message:
           "provider" in update
-            ? t("platform.sign_in.password.last_client")
-            : t("platform.sign_in.password.client_required"),
+            ? t("platform.sign_in.password.errors.last_client")
+            : t("platform.sign_in.password.errors.client_required"),
         ok: false,
       };
     }
@@ -238,7 +238,9 @@ export const savePlatformSignInSettings = async (
     if (rpcErrorHasFieldViolation(error, "microsoft.directory_id")) {
       return {
         fieldErrors: {
-          directory_id: t("platform.sign_in.microsoft.directory_id_invalid"),
+          directory_id: t(
+            "platform.sign_in.microsoft.validation.directory_id_invalid"
+          ),
         },
         message: t("errors.validation"),
         ok: false,
@@ -250,7 +252,7 @@ export const savePlatformSignInSettings = async (
         error,
         locale,
         t("platform.sign_in.save_failed"),
-        { preconditionMessage: t("platform.sign_in.save_conflict") }
+        { preconditionMessage: t("platform.sign_in.errors.save_conflict") }
       ),
       ok: false,
     };

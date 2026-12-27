@@ -354,10 +354,10 @@ export const createWebhookEndpoint = (
         error,
         RPC_ERROR_REASON.webhookEndpointLimit
       )
-        ? t("admin.settings.webhooks.limit_reached", {
+        ? t("admin.settings.webhooks.errors.limit_reached", {
             count: MAX_WEBHOOK_ENDPOINTS,
           })
-        : t("admin.settings.webhooks.encryption_unavailable"),
+        : t("admin.settings.webhooks.errors.encryption_unavailable"),
     }),
     request: (options) =>
       apiClient.webhooks.createWebhookEndpoint(
@@ -393,7 +393,7 @@ export const updateWebhookEndpoint = (
     failed: (t) => t("admin.settings.webhooks.save_failed"),
     overrides: (error, t) => ({
       "invalid-argument": endpointInvalidArgument(error, t),
-      "not-found": t("admin.settings.webhooks.already_gone"),
+      "not-found": t("admin.settings.webhooks.errors.already_gone"),
     }),
     request: (options) =>
       apiClient.webhooks.updateWebhookEndpoint(
@@ -426,8 +426,8 @@ export const rotateWebhookSecret = (
     locale,
     failed: (t) => t("admin.settings.webhooks.rotate_failed"),
     overrides: (_, t) => ({
-      "not-found": t("admin.settings.webhooks.already_gone"),
-      precondition: t("admin.settings.webhooks.encryption_unavailable"),
+      "not-found": t("admin.settings.webhooks.errors.already_gone"),
+      precondition: t("admin.settings.webhooks.errors.encryption_unavailable"),
     }),
     request: (options) =>
       apiClient.webhooks.rotateWebhookSecret(
@@ -457,7 +457,7 @@ export const deleteWebhookEndpoint = (
     locale,
     failed: (t) => t("admin.settings.webhooks.delete_failed"),
     overrides: (_, t) => ({
-      "not-found": t("admin.settings.webhooks.already_gone"),
+      "not-found": t("admin.settings.webhooks.errors.already_gone"),
     }),
     request: (options) =>
       apiClient.webhooks.deleteWebhookEndpoint(
@@ -477,7 +477,7 @@ export const sendTestWebhook = (
     locale,
     failed: (t) => t("admin.settings.webhooks.test_failed"),
     overrides: (_, t) => ({
-      "not-found": t("admin.settings.webhooks.already_gone"),
+      "not-found": t("admin.settings.webhooks.errors.already_gone"),
     }),
     request: (options) =>
       apiClient.webhooks.sendTestWebhook(
@@ -503,8 +503,8 @@ export const resendWebhookDelivery = (
     locale,
     failed: (t) => t("admin.settings.webhooks.deliveries.resend_failed"),
     overrides: (_, t) => ({
-      "not-found": t("admin.settings.webhooks.deliveries.already_gone"),
-      precondition: t("admin.settings.webhooks.deliveries.not_dead"),
+      "not-found": t("admin.settings.webhooks.deliveries.errors.already_gone"),
+      precondition: t("admin.settings.webhooks.deliveries.errors.not_dead"),
     }),
     request: (options) =>
       apiClient.webhooks.resendWebhookDelivery(

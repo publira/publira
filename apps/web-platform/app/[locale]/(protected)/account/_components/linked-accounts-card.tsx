@@ -81,7 +81,7 @@ export const LinkedAccountRow = ({
       {identity && isOnlySignInMethod ? (
         <p className="text-xs text-muted-foreground">
           <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-            <Message message="platform.settings.linked.last_method" />
+            <Message message="platform.settings.linked.errors.last_method" />
           </Suspense>
         </p>
       ) : null}

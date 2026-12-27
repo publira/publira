@@ -37,7 +37,7 @@ const confirmPasswordFormSchema = async (locale: Locale) => {
       token: await authTokenFormSchema(locale),
     })
     .refine((value) => value.password === value.confirmPassword, {
-      error: t("admin.auth.confirm_password.password_mismatch"),
+      error: t("admin.auth.confirm_password.validation.password_mismatch"),
       path: ["confirmPassword"],
     });
 };

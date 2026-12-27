@@ -143,7 +143,7 @@ const refusedTipAmounts = (
     return;
   }
 
-  const tipAmountsError = t("admin.settings.tips.validation.amounts_refused", {
+  const tipAmountsError = t("admin.settings.tips.errors.amounts_refused", {
     max: MAX_TIP_AMOUNTS,
   });
 

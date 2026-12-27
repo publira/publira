@@ -184,7 +184,7 @@ export const ReaderIconPresetGallery = async ({
           <FormMessage>
             <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
               <Message
-                message="admin.settings.reader_icons.presets.limit_reached"
+                message="admin.settings.reader_icons.presets.errors.limit_reached"
                 values={{ limit: READER_ICON_PRESET_LIMIT }}
               />
             </Suspense>

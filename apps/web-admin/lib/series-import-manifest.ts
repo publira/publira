@@ -587,45 +587,45 @@ const seriesImportFileProblemText = (
 ): string => {
   switch (problem.code) {
     case "episodes_required": {
-      return t("admin.series.import.problem.episodes_required");
+      return t("admin.series.import.validation.episodes_required");
     }
 
     case "episodes_too_many": {
-      return t("admin.series.import.problem.episodes_too_many", {
+      return t("admin.series.import.validation.episodes_too_many", {
         count: SERIES_IMPORT_MAX_EPISODES,
       });
     }
 
     case "manifest_duplicated": {
-      return t("admin.series.import.problem.manifest_duplicated");
+      return t("admin.series.import.validation.manifest_duplicated");
     }
 
     case "manifest_invalid": {
-      return t("admin.series.import.problem.manifest_invalid");
+      return t("admin.series.import.validation.manifest_invalid");
     }
 
     case "manifest_missing": {
-      return t("admin.series.import.problem.manifest_missing");
+      return t("admin.series.import.validation.manifest_missing");
     }
 
     case "manifest_too_large": {
-      return t("admin.series.import.problem.manifest_too_large");
+      return t("admin.series.import.validation.manifest_too_large");
     }
 
     case "series_mismatch": {
-      return t("admin.series.import.problem.series_mismatch");
+      return t("admin.series.import.validation.series_mismatch");
     }
 
     case "series_required": {
-      return t("admin.series.import.problem.series_required");
+      return t("admin.series.import.validation.series_required");
     }
 
     case "version_unsupported": {
-      return t("admin.series.import.problem.version_unsupported");
+      return t("admin.series.import.validation.version_unsupported");
     }
 
     case "zip_invalid": {
-      return t("admin.series.import.problem.zip_invalid");
+      return t("admin.series.import.validation.zip_invalid");
     }
 
     default: {
@@ -641,87 +641,89 @@ export const seriesImportProblemText = (
 ): string => {
   switch (problem.code) {
     case "episode_field_invalid": {
-      return t("admin.series.import.problem.episode_field_invalid", {
+      return t("admin.series.import.validation.episode_field_invalid", {
         episode: problem.episode,
         field: problem.field,
       });
     }
 
     case "episode_unknown_key": {
-      return t("admin.series.import.problem.episode_unknown_key", {
+      return t("admin.series.import.validation.episode_unknown_key", {
         episode: problem.episode,
         key: problem.key,
       });
     }
 
     case "page_duplicated": {
-      return t("admin.series.import.problem.page_duplicated", {
+      return t("admin.series.import.validation.page_duplicated", {
         episode: problem.episode,
         path: problem.path,
       });
     }
 
     case "page_missing": {
-      return t("admin.series.import.problem.page_missing", {
+      return t("admin.series.import.validation.page_missing", {
         episode: problem.episode,
         path: problem.path,
       });
     }
 
     case "page_not_image": {
-      return t("admin.series.import.problem.page_not_image", {
+      return t("admin.series.import.validation.page_not_image", {
         episode: problem.episode,
         path: problem.path,
       });
     }
 
     case "page_too_large": {
-      return t("admin.series.import.problem.page_too_large", {
+      return t("admin.series.import.validation.page_too_large", {
         episode: problem.episode,
         path: problem.path,
       });
     }
 
     case "page_unreadable": {
-      return t("admin.series.import.problem.page_unreadable", {
+      return t("admin.series.import.validation.page_unreadable", {
         episode: problem.episode,
         path: problem.path,
       });
     }
 
     case "pages_required": {
-      return t("admin.series.import.problem.pages_required", {
+      return t("admin.series.import.validation.pages_required", {
         episode: problem.episode,
       });
     }
 
     case "pages_too_many": {
-      return t("admin.series.import.problem.pages_too_many", {
+      return t("admin.series.import.validation.pages_too_many", {
         count: SERIES_IMPORT_MAX_EPISODE_PAGES,
         episode: problem.episode,
       });
     }
 
     case "scheduled_at_passed": {
-      return t("admin.series.import.problem.scheduled_at_passed", {
+      return t("admin.series.import.validation.scheduled_at_passed", {
         episode: problem.episode,
       });
     }
 
     case "series_field_invalid": {
-      return t("admin.series.import.problem.series_field_invalid", {
+      return t("admin.series.import.validation.series_field_invalid", {
         field: problem.field,
       });
     }
 
     case "series_unknown_key": {
-      return t("admin.series.import.problem.series_unknown_key", {
+      return t("admin.series.import.validation.series_unknown_key", {
         key: problem.key,
       });
     }
 
     case "unknown_key": {
-      return t("admin.series.import.problem.unknown_key", { key: problem.key });
+      return t("admin.series.import.validation.unknown_key", {
+        key: problem.key,
+      });
     }
 
     default: {

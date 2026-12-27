@@ -236,13 +236,17 @@ export const createInitialUser = async ({
     // The list offers the runtime's currencies, which the server's table can
     // lag behind; every other field it refuses keeps the shared copy.
     if (rpcErrorHasFieldViolation(error, "default_currency")) {
-      overrides["invalid-argument"] = t("platform.settings.currency_invalid");
+      overrides["invalid-argument"] = t(
+        "platform.settings.errors.currency_invalid"
+      );
     }
 
     // The browser's tz database can name a zone the server's cannot load, and
     // the operator can pick another from the same list.
     if (rpcErrorHasFieldViolation(error, "default_timezone")) {
-      overrides["invalid-argument"] = t("platform.auth.setup.timezone_invalid");
+      overrides["invalid-argument"] = t(
+        "platform.auth.setup.validation.timezone_invalid"
+      );
     }
 
     const helpLinkBaseRefused = rpcErrorHasFieldViolation(
@@ -252,7 +256,7 @@ export const createInitialUser = async ({
 
     if (helpLinkBaseRefused) {
       overrides["invalid-argument"] = t(
-        "platform.help_links.custom_base_url_invalid"
+        "platform.help_links.validation.custom_base_url_invalid"
       );
     }
 
@@ -262,11 +266,10 @@ export const createInitialUser = async ({
       overrides["invalid-argument"] = passwordRefusal;
     }
 
-    const message = rpcErrorMessage(
-      error,
-      t("platform.auth.errors.setup_failed"),
-      { locale, overrides }
-    );
+    const message = rpcErrorMessage(error, t("platform.auth.setup_failed"), {
+      locale,
+      overrides,
+    });
 
     return {
       // `already_exists` is only ever raised here for "setup already completed"

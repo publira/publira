@@ -455,7 +455,7 @@ export const resolveCommentReport = async (
           // The report was decided between the queue being rendered and the
           // button being pressed — another moderator got there first.
           overrides: {
-            precondition: t("admin.comments.reports.already_decided"),
+            precondition: t("admin.comments.reports.errors.already_decided"),
           },
         }
       ),
@@ -618,7 +618,7 @@ export const moderateComment = async (
           // The comment moved between the screen being rendered and the button
           // being pressed — another moderator got there first.
           overrides: {
-            precondition: t("admin.comments.already_moved"),
+            precondition: t("admin.comments.errors.already_moved"),
           },
         }
       ),

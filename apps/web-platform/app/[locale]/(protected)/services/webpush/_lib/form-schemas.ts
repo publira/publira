@@ -45,15 +45,17 @@ export const webPushFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
-    revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+    revision: revisionFormSchema(
+      t("platform.policy.validation.revision_invalid")
+    ),
     subject: z.preprocess(
       (value) => (isFormText(value) ? value.trim() : ""),
       z
         .string()
-        .min(1, t("platform.webpush.form.subject_required"))
+        .min(1, t("platform.webpush.form.validation.subject_required"))
         .refine(
           (value) => value === "" || isWebPushSubject(value),
-          t("platform.webpush.form.subject_invalid")
+          t("platform.webpush.form.validation.subject_invalid")
         )
     ),
   });

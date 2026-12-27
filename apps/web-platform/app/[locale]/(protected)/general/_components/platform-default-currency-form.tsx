@@ -87,7 +87,7 @@ export const PlatformDefaultCurrencyForm = async ({
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 {locked ? (
-                  <Message message="platform.settings.default_currency_locked" />
+                  <Message message="platform.settings.errors.default_currency_locked" />
                 ) : (
                   <Message message="platform.settings.default_currency_help" />
                 )}

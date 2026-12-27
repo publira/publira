@@ -88,7 +88,7 @@ const tenantSmtpFormSchema = async (locale: Locale) => {
       passwordMode: secretFormModeSchema,
       // Absent is 0, which the API reads as no port given.
       port: optionalBoundedIntFormSchema(
-        t("admin.settings.email.port_invalid"),
+        t("admin.settings.email.validation.port_invalid"),
         {
           max: 65_535,
           min: 1,
@@ -146,7 +146,10 @@ const parseExpectedRevision = async (formData: FormData, locale: Locale) => {
         (value) => (isFormText(value) ? value.trim() : ""),
         z
           .string()
-          .regex(/^\d{1,19}$/u, t("admin.settings.policy.revision_invalid"))
+          .regex(
+            /^\d{1,19}$/u,
+            t("admin.settings.policy.validation.revision_invalid")
+          )
           .transform(BigInt)
       ),
     })

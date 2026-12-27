@@ -38,7 +38,7 @@ const siteSettingsSchema = async (locale: Locale) => {
       (value) => (value === "" ? undefined : value),
       z
         .enum(getLocales(), {
-          error: t("admin.settings.site.locale_not_offered"),
+          error: t("admin.settings.site.validation.locale_not_offered"),
         })
         .optional()
     ),

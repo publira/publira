@@ -93,7 +93,7 @@ const mapUpdateErrorToMessage = async (
 
   return rpcErrorMessage(cause, t("admin.series.wait_free.save_failed"), {
     locale,
-    overrides: { "not-found": t("admin.series.not_found") },
+    overrides: { "not-found": t("admin.series.errors.not_found") },
   });
 };
 
@@ -130,7 +130,7 @@ const getSeriesWaitFreeSettingsForTenant = async (
     return {
       message: rpcErrorMessage(error, t("admin.series.wait_free.load_failed"), {
         locale,
-        overrides: { "not-found": t("admin.series.not_found") },
+        overrides: { "not-found": t("admin.series.errors.not_found") },
       }),
       ok: false,
       unexpected: rpcErrorDisposition(error) === "unexpected",

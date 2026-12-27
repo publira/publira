@@ -218,7 +218,7 @@ export const VolumeBookstoreLinksEditor = ({
         {full ? (
           <p className="text-xs text-muted-foreground">
             <ClientMessage
-              message="admin.series.volumes.bookstore_links.limit"
+              message="admin.series.volumes.bookstore_links.validation.limit"
               values={{ max: MAX_VOLUME_BOOKSTORE_LINKS }}
             />
           </p>

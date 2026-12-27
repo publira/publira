@@ -119,7 +119,7 @@ const PurchasesContent = async ({
   let listErrorMessage: string | undefined;
 
   if (!listResult) {
-    listErrorMessage = t("admin.purchases.period_invalid");
+    listErrorMessage = t("admin.purchases.validation.period_invalid");
   } else if (!listResult.ok) {
     listErrorMessage = listResult.message;
   }

@@ -30,14 +30,14 @@ const refusedFields = (
   cause: unknown
 ): PasswordChangeFieldErrors | undefined => {
   if (rpcErrorHasFieldViolation(cause, "current_password")) {
-    return { currentPassword: t("platform.settings.wrong_password") };
+    return { currentPassword: t("platform.settings.errors.wrong_password") };
   }
 
   if (rpcErrorHasFieldViolation(cause, "new_password")) {
     return {
       newPassword:
         passwordRefusalMessage(t, cause, "new_password") ??
-        t("platform.settings.password_change_unchanged"),
+        t("platform.settings.validation.password_change_unchanged"),
     };
   }
 

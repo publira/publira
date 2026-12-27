@@ -153,19 +153,19 @@ final class AppMessages {
     return _format('errors.rpc.forbidden');
   }
 
-  /// `errors.rpc.invalid-argument`
+  /// `errors.rpc.invalid_argument`
   String get errorsRpcInvalidArgument {
-    return _format('errors.rpc.invalid-argument');
+    return _format('errors.rpc.invalid_argument');
   }
 
-  /// `errors.rpc.not-found`
+  /// `errors.rpc.not_found`
   String get errorsRpcNotFound {
-    return _format('errors.rpc.not-found');
+    return _format('errors.rpc.not_found');
   }
 
-  /// `errors.rpc.rate-limited`
+  /// `errors.rpc.rate_limited`
   String get errorsRpcRateLimited {
-    return _format('errors.rpc.rate-limited');
+    return _format('errors.rpc.rate_limited');
   }
 
   /// `errors.rpc.unauthenticated`
@@ -5187,9 +5187,9 @@ const _jaSources = <String, String>{
   'errors.disallowed_value': '許可されていない値です。別の値を選んでください。',
   'errors.rpc.conflict': '重複するデータがあるため保存できません。内容を変えて再試行してください。',
   'errors.rpc.forbidden': 'この操作を行う権限がありません。戻るか、権限のあるアカウントでログインしてください。',
-  'errors.rpc.invalid-argument': '入力内容に誤りがあります。内容を確認して再試行してください。',
-  'errors.rpc.not-found': '対象が見つかりません。一覧に戻って開き直してください。',
-  'errors.rpc.rate-limited': '短時間に操作が集中しています。少し時間をおいて再試行してください。',
+  'errors.rpc.invalid_argument': '入力内容に誤りがあります。内容を確認して再試行してください。',
+  'errors.rpc.not_found': '対象が見つかりません。一覧に戻って開き直してください。',
+  'errors.rpc.rate_limited': '短時間に操作が集中しています。少し時間をおいて再試行してください。',
   'errors.rpc.unauthenticated': 'セッションが無効です。再ログインしてください。',
   'errors.rpc.unavailable': 'サーバーに接続できませんでした。時間をおいて再試行してください。',
   'errors.smtp_test.authentication': 'SMTP認証に失敗しました。SMTPの設定を確認して再試行してください。',
@@ -6313,11 +6313,11 @@ const _enSources = <String, String>{
       'Cannot save because this data already exists. Change the values and try again.',
   'errors.rpc.forbidden':
       'You do not have permission to perform this action. Go back or use an account that does.',
-  'errors.rpc.invalid-argument':
+  'errors.rpc.invalid_argument':
       'The submitted values are invalid. Check them and try again.',
-  'errors.rpc.not-found':
+  'errors.rpc.not_found':
       'The requested item could not be found. Go back and open it from the list.',
-  'errors.rpc.rate-limited':
+  'errors.rpc.rate_limited':
       'Too many requests in a short time. Please wait a moment and try again.',
   'errors.rpc.unauthenticated':
       'Your session is no longer valid. Please sign in again.',
@@ -7655,9 +7655,9 @@ const _koSources = <String, String>{
   'errors.disallowed_value': '허용되지 않는 값입니다.',
   'errors.rpc.conflict': '중복된 데이터가 있어 저장할 수 없습니다.',
   'errors.rpc.forbidden': '이 작업을 수행할 권한이 없습니다.',
-  'errors.rpc.invalid-argument': '입력한 내용에 오류가 있습니다.',
-  'errors.rpc.not-found': '대상을 찾을 수 없습니다.',
-  'errors.rpc.rate-limited': '짧은 시간에 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+  'errors.rpc.invalid_argument': '입력한 내용에 오류가 있습니다.',
+  'errors.rpc.not_found': '대상을 찾을 수 없습니다.',
+  'errors.rpc.rate_limited': '짧은 시간에 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
   'errors.rpc.unauthenticated': '세션이 유효하지 않습니다. 다시 로그인해 주세요.',
   'errors.rpc.unavailable': '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'errors.smtp_test.authentication': 'SMTP 인증에 실패했습니다',
@@ -8803,9 +8803,9 @@ const _zhHansSources = <String, String>{
   'errors.disallowed_value': '这个值不被允许。',
   'errors.rpc.conflict': '该数据已存在，无法保存。',
   'errors.rpc.forbidden': '您没有执行此操作的权限。',
-  'errors.rpc.invalid-argument': '提交的内容有误。',
-  'errors.rpc.not-found': '找不到目标对象。',
-  'errors.rpc.rate-limited': '短时间内的请求过多。请稍后再试。',
+  'errors.rpc.invalid_argument': '提交的内容有误。',
+  'errors.rpc.not_found': '找不到目标对象。',
+  'errors.rpc.rate_limited': '短时间内的请求过多。请稍后再试。',
   'errors.rpc.unauthenticated': '会话已失效。请重新登录。',
   'errors.rpc.unavailable': '无法连接到服务器。请稍后再试。',
   'errors.smtp_test.authentication': 'SMTP认证失败。',
@@ -9831,9 +9831,9 @@ const _zhHantSources = <String, String>{
   'errors.disallowed_value': '這個值不被允許。',
   'errors.rpc.conflict': '該資料已存在，無法儲存。',
   'errors.rpc.forbidden': '您沒有執行此操作的權限。',
-  'errors.rpc.invalid-argument': '送出的內容有誤。',
-  'errors.rpc.not-found': '找不到目標項目。',
-  'errors.rpc.rate-limited': '短時間內的請求過多。請稍後再試。',
+  'errors.rpc.invalid_argument': '送出的內容有誤。',
+  'errors.rpc.not_found': '找不到目標項目。',
+  'errors.rpc.rate_limited': '短時間內的請求過多。請稍後再試。',
   'errors.rpc.unauthenticated': '登入狀態已失效。請重新登入。',
   'errors.rpc.unavailable': '無法連線到伺服器。請稍後再試。',
   'errors.smtp_test.authentication': 'SMTP驗證失敗。',

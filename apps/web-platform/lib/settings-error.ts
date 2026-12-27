@@ -46,14 +46,14 @@ export const platformSettingsFailureMessage = async (
     disposition === "precondition" &&
     rpcErrorHasReason(cause, RPC_ERROR_REASON.defaultCurrencyLocked)
   ) {
-    return t("platform.settings.default_currency_locked");
+    return t("platform.settings.errors.default_currency_locked");
   }
 
   if (
     disposition === "precondition" &&
     rpcErrorHasReason(cause, RPC_ERROR_REASON.secretEncryptionUnavailable)
   ) {
-    return t("platform.common.secret_encryption_unavailable");
+    return t("platform.errors.secret_encryption_unavailable");
   }
 
   const overrides = options.preconditionMessage

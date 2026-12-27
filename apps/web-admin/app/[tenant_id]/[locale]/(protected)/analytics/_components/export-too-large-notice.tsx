@@ -32,7 +32,7 @@ export const ExportTooLargeNotice = ({
     <FormMessage variant="destructive">
       <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
         <Message
-          message="admin.analytics.export.too_large"
+          message="admin.analytics.export.errors.too_large"
           values={{ max_rows: maxRows }}
         />
       </Suspense>
