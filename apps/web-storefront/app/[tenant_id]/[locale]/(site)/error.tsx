@@ -33,8 +33,8 @@ import { LocaleLink } from "#components/locale-link";
  * part is upstream behaviour, not wiring to fix here: an on-demand render that
  * throws skips both boundaries (vercel/next.js#62046 for `generateStaticParams`,
  * vercel/next.js#96567 for `"use cache"`), and this build answers plain text
- * rather than #62046's built-in error page only because it has no pages-router
- * `/_error` to fall back to. The measurements live in
+ * rather than vercel/next.js#62046's built-in error page only because it has no
+ * pages-router `/_error` to fall back to. The measurements live in
  * `e2e/tests/catalog.error-boundary.spec.ts`.
  */
 const SiteError = ({

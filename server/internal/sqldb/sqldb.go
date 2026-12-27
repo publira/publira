@@ -6,8 +6,8 @@
 // per tenant (internal/tenantconn) come from the same pool and are
 // instrumented along with it.
 //
-// Span names and attributes follow the observability specification agreed
-// in https://github.com/publira/publira/issues/502.
+// Span names and attributes follow the "Distributed tracing
+// (OpenTelemetry)" section of server/README.md.
 package sqldb
 
 import (

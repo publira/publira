@@ -24,6 +24,9 @@ const storefrontUrl = (pathname: string): string =>
 /** The path the mailed link points at, on the tenant's own domain. */
 const CONFIRM_EMAIL_PATH = "/confirm-email";
 
+const REQUESTED_MESSAGE =
+  "We sent a confirmation email to both your current and your new address. Open both links to finish the change.";
+
 const CHANGED_MESSAGE = "Your email address has been changed.";
 
 const PENDING_CURRENT_EMAIL_MESSAGE =
@@ -41,14 +44,7 @@ const memberEmail = (): string =>
     WHERE public_id = '${EMAIL_CHANGE_MEMBER.publicId}';
   `);
 
-/**
- * Sign in and ask `/settings/security` to move the account to `newEmail`.
- *
- * The Action reports itself by redirecting back with `status` in the query.
- * The rendered flash is not asserted: `settings/layout.tsx` draws it from a
- * `searchParams` prop the App Router never hands a layout, so nothing reaches
- * the screen — see https://github.com/publira/publira/issues/1489.
- */
+/** Sign in and ask `/settings/security` to move the account to `newEmail`. */
 const requestEmailChange = async (
   page: Page,
   currentEmail: string,
@@ -74,6 +70,9 @@ const requestEmailChange = async (
     .click();
 
   await page.waitForURL(/[?&]notice=email_change_requested(?:&|$)/u);
+  await expect(
+    page.getByRole("status").filter({ hasText: REQUESTED_MESSAGE })
+  ).toBeVisible();
 };
 
 /** The token out of the confirmation link mailed to `recipient`. */

@@ -241,14 +241,13 @@ test.describe("web-admin display language", () => {
 
 /**
  * The login screen has no session, so it has no operator to have made a
- * choice. It renders in what the tenant saved, which is read from the public
- * `GetTenant` — and the two seeded tenants save different languages, so the
- * same screen answers in two of them.
+ * choice. It renders in what the tenant saved, which the proxy reads with the
+ * tenant behind the host — and the two seeded tenants save different languages,
+ * so the same screen answers in two of them.
  *
- * Two tenants rather than one tenant edited mid-run: that read is a shared
- * `"use cache"` entry with `cacheLife("hours")`, dropped by the tag the admin
- * API revalidates, and the E2E stack runs the APIs without the revalidation
- * settings — https://github.com/publira/publira/issues/1509.
+ * Two tenants rather than one tenant edited mid-run: the specs that run beside
+ * this one read the seed tenant's console in English.
+ * `admin.tenant-languages.spec.ts` changes the default of a tenant of its own.
  */
 test.describe("web-admin default language", () => {
   test.beforeAll(() => {
