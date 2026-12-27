@@ -434,7 +434,7 @@ func newNotificationEmailHandler(
 				NotificationType: notificationType,
 				SubjectKey:       subjectKey,
 				AfterUserID:      cursor.UserID,
-				PageSize:         paging.pageSize,
+				Limit:            paging.pageSize,
 			})
 			if err != nil {
 				return fmt.Errorf("list notification email recipients: %w", err)

@@ -203,8 +203,8 @@ SELECT EXISTS (
 -- to cancel and names no Stripe subscription.
 SELECT stripe_subscription_id::text
 FROM billed_subscriptions
-WHERE tenant_id = $1
-    AND user_id = $2
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id')
     AND stripe_subscription_id IS NOT NULL
 ORDER BY created_at,
     id;

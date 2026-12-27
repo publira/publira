@@ -38,7 +38,7 @@ type HasUserRecommendFeaturesParams struct {
 //
 //	HasUserRecommendFeatures
 //	  -> user_recommend_features_pkey
-//	ListMyRecommendedSeriesIDs / ListMyRecommendedSeriesIDsReversed
+//	ListMyRecommendedSeriesIDsAsc / ListMyRecommendedSeriesIDsDesc
 //	  -> no index for the scan; scores one tenant's published series against
 //	     one reader's features (see the note there)
 //
@@ -52,7 +52,7 @@ func (q *Queries) HasUserRecommendFeatures(ctx context.Context, arg HasUserRecom
 	return has_features, err
 }
 
-const ListMyRecommendedSeriesIDs = `-- name: ListMyRecommendedSeriesIDs :many
+const ListMyRecommendedSeriesIDsAsc = `-- name: ListMyRecommendedSeriesIDsAsc :many
 WITH reader_series AS (
     SELECT (entry->>'series_id')::uuid AS series_id,
         sum(
@@ -204,7 +204,7 @@ ORDER BY engaged ASC,
 LIMIT $7
 `
 
-type ListMyRecommendedSeriesIDsParams struct {
+type ListMyRecommendedSeriesIDsAscParams struct {
 	CursorID          uuid.NullUUID `json:"cursor_id"`
 	CursorEngaged     sql.NullInt32 `json:"cursor_engaged"`
 	CursorScore       sql.NullInt64 `json:"cursor_score"`
@@ -219,7 +219,7 @@ type ListMyRecommendedSeriesIDsParams struct {
 	Surface           string        `json:"surface"`
 }
 
-type ListMyRecommendedSeriesIDsRow struct {
+type ListMyRecommendedSeriesIDsAscRow struct {
 	ID         uuid.UUID `json:"id"`
 	Engaged    int32     `json:"engaged"`
 	Score      int64     `json:"score"`
@@ -237,7 +237,7 @@ type ListMyRecommendedSeriesIDsRow struct {
 // point is a whole number and the reader's weighing of their own signals is
 // the one the tenant-wide ranking applies to everyone's. A candidate scores
 // the sum, over the reader's series other than itself, of that worth times
-// what the two share, by the 3 / 2 / 1 rule ListRelatedSeriesIDs scores by.
+// what the two share, by the 3 / 2 / 1 rule ListRelatedSeriesIDsDesc scores by.
 // Excluding the candidate itself keeps a series from recommending itself: one
 // the reader engaged with is scored only by what it shares with their others.
 //
@@ -261,8 +261,8 @@ type ListMyRecommendedSeriesIDsRow struct {
 // No index serves this: the leading sort keys are computed per row. The scan is
 // bounded by one tenant's published series, each scored by four lookups
 // against at most DefaultTopSeriesLimit reader series.
-func (q *Queries) ListMyRecommendedSeriesIDs(ctx context.Context, arg ListMyRecommendedSeriesIDsParams) ([]ListMyRecommendedSeriesIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListMyRecommendedSeriesIDs,
+func (q *Queries) ListMyRecommendedSeriesIDsAsc(ctx context.Context, arg ListMyRecommendedSeriesIDsAscParams) ([]ListMyRecommendedSeriesIDsAscRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListMyRecommendedSeriesIDsAsc,
 		arg.CursorID,
 		arg.CursorEngaged,
 		arg.CursorScore,
@@ -280,9 +280,9 @@ func (q *Queries) ListMyRecommendedSeriesIDs(ctx context.Context, arg ListMyReco
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListMyRecommendedSeriesIDsRow
+	var items []ListMyRecommendedSeriesIDsAscRow
 	for rows.Next() {
-		var i ListMyRecommendedSeriesIDsRow
+		var i ListMyRecommendedSeriesIDsAscRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Engaged,
@@ -302,7 +302,7 @@ func (q *Queries) ListMyRecommendedSeriesIDs(ctx context.Context, arg ListMyReco
 	return items, nil
 }
 
-const ListMyRecommendedSeriesIDsReversed = `-- name: ListMyRecommendedSeriesIDsReversed :many
+const ListMyRecommendedSeriesIDsDesc = `-- name: ListMyRecommendedSeriesIDsDesc :many
 WITH reader_series AS (
     SELECT (entry->>'series_id')::uuid AS series_id,
         sum(
@@ -454,7 +454,7 @@ ORDER BY engaged DESC,
 LIMIT $7
 `
 
-type ListMyRecommendedSeriesIDsReversedParams struct {
+type ListMyRecommendedSeriesIDsDescParams struct {
 	CursorID          uuid.NullUUID `json:"cursor_id"`
 	CursorEngaged     sql.NullInt32 `json:"cursor_engaged"`
 	CursorScore       sql.NullInt64 `json:"cursor_score"`
@@ -469,17 +469,17 @@ type ListMyRecommendedSeriesIDsReversedParams struct {
 	Surface           string        `json:"surface"`
 }
 
-type ListMyRecommendedSeriesIDsReversedRow struct {
+type ListMyRecommendedSeriesIDsDescRow struct {
 	ID         uuid.UUID `json:"id"`
 	Engaged    int32     `json:"engaged"`
 	Score      int64     `json:"score"`
 	Popularity int64     `json:"popularity"`
 }
 
-// ListMyRecommendedSeriesIDs walked the other way. It exists only to build a
+// ListMyRecommendedSeriesIDsAsc walked the other way. It exists only to build a
 // previous page; the order it describes is the same one.
-func (q *Queries) ListMyRecommendedSeriesIDsReversed(ctx context.Context, arg ListMyRecommendedSeriesIDsReversedParams) ([]ListMyRecommendedSeriesIDsReversedRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListMyRecommendedSeriesIDsReversed,
+func (q *Queries) ListMyRecommendedSeriesIDsDesc(ctx context.Context, arg ListMyRecommendedSeriesIDsDescParams) ([]ListMyRecommendedSeriesIDsDescRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListMyRecommendedSeriesIDsDesc,
 		arg.CursorID,
 		arg.CursorEngaged,
 		arg.CursorScore,
@@ -497,9 +497,9 @@ func (q *Queries) ListMyRecommendedSeriesIDsReversed(ctx context.Context, arg Li
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListMyRecommendedSeriesIDsReversedRow
+	var items []ListMyRecommendedSeriesIDsDescRow
 	for rows.Next() {
-		var i ListMyRecommendedSeriesIDsReversedRow
+		var i ListMyRecommendedSeriesIDsDescRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Engaged,

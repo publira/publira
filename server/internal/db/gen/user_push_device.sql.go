@@ -155,7 +155,7 @@ type ListPushDevicesForNotificationParams struct {
 	SubjectKey       string    `json:"subject_key"`
 	AfterUserID      uuid.UUID `json:"after_user_id"`
 	AfterToken       string    `json:"after_token"`
-	PageSize         int32     `json:"page_size"`
+	Limit            int32     `json:"limit"`
 }
 
 type ListPushDevicesForNotificationRow struct {
@@ -195,7 +195,7 @@ func (q *Queries) ListPushDevicesForNotification(ctx context.Context, arg ListPu
 		arg.SubjectKey,
 		arg.AfterUserID,
 		arg.AfterToken,
-		arg.PageSize,
+		arg.Limit,
 	)
 	if err != nil {
 		return nil, err

@@ -268,7 +268,7 @@ FROM continue_from cf
         AND rp.episode_id = e.id
         AND reader_may_open_episode(sqlc.arg('tenant_id'), sqlc.arg('user_id')::uuid, e.id)
 WHERE (
-        sqlc.narg('cursor_last_activity_at')::timestamptz IS NULL
+        sqlc.narg('cursor_series_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (cf.last_activity_at, cf.series_id) <= (
@@ -395,7 +395,7 @@ FROM continue_from cf
         AND rp.episode_id = e.id
         AND reader_may_open_episode(sqlc.arg('tenant_id'), sqlc.arg('user_id')::uuid, e.id)
 WHERE (
-        sqlc.narg('cursor_last_activity_at')::timestamptz IS NULL
+        sqlc.narg('cursor_series_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (cf.last_activity_at, cf.series_id) >= (

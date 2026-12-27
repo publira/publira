@@ -53,8 +53,8 @@ SELECT e.id AS episode_id,
 FROM episodes e
 JOIN episode_eye_catch_images i ON i.id = e.eye_catch_image_id
 JOIN episode_eye_catch_image_variants v ON v.episode_eye_catch_image_id = i.id
-WHERE e.tenant_id = @tenant_id
-    AND e.id = ANY(@episode_ids::uuid[])
+WHERE e.tenant_id = sqlc.arg('tenant_id')
+    AND e.id = ANY(sqlc.arg('episode_ids')::uuid[])
 ORDER BY e.id,
     v.variant_type,
     v.width;

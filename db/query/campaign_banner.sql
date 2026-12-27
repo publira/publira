@@ -15,7 +15,7 @@ SELECT b.id,
     b.updated_at
 FROM campaign_banners b
     LEFT JOIN campaign_banner_images bi ON bi.id = b.image_id
-WHERE b.tenant_id = $1
+WHERE b.tenant_id = sqlc.arg('tenant_id')
 ORDER BY b.display_order ASC,
     b.id ASC;
 
@@ -167,7 +167,7 @@ SELECT b.id,
     bi.updated_at AS image_updated_at
 FROM campaign_banners b
     JOIN campaign_banner_images bi ON bi.id = b.image_id
-WHERE b.tenant_id = $1
+WHERE b.tenant_id = sqlc.arg('tenant_id')
     AND b.is_published
     AND b.starts_at <= NOW()
     AND b.ends_at > NOW()

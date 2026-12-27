@@ -225,7 +225,7 @@ WHERE d.tenant_id = sqlc.arg('tenant_id')::uuid
         OR d.status = sqlc.narg('status')::text
     )
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (d.created_at, d.id) <= (
@@ -268,7 +268,7 @@ WHERE d.tenant_id = sqlc.arg('tenant_id')::uuid
         OR d.status = sqlc.narg('status')::text
     )
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (d.created_at, d.id) >= (

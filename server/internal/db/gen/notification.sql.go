@@ -477,7 +477,7 @@ type ListNotificationEmailRecipientsParams struct {
 	NotificationType string    `json:"notification_type"`
 	SubjectKey       string    `json:"subject_key"`
 	AfterUserID      uuid.UUID `json:"after_user_id"`
-	PageSize         int32     `json:"page_size"`
+	Limit            int32     `json:"limit"`
 }
 
 type ListNotificationEmailRecipientsRow struct {
@@ -513,7 +513,7 @@ func (q *Queries) ListNotificationEmailRecipients(ctx context.Context, arg ListN
 		arg.NotificationType,
 		arg.SubjectKey,
 		arg.AfterUserID,
-		arg.PageSize,
+		arg.Limit,
 	)
 	if err != nil {
 		return nil, err

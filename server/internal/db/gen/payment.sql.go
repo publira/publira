@@ -962,19 +962,19 @@ WHERE p.tenant_id = $2
         )
     )
     AND (
-        $6::timestamptz IS NULL
+        $6::uuid IS NULL
         OR (
             $7::boolean
             AND (p.purchased_at, p.id) >= (
-                $6::timestamptz,
-                $8::uuid
+                $8::timestamptz,
+                $6::uuid
             )
         )
         OR (
             NOT $7::boolean
             AND (p.purchased_at, p.id) > (
-                $6::timestamptz,
-                $8::uuid
+                $8::timestamptz,
+                $6::uuid
             )
         )
     )
@@ -989,9 +989,9 @@ type ListMyPurchasesAscParams struct {
 	UserID            uuid.UUID     `json:"user_id"`
 	Kinds             []string      `json:"kinds"`
 	Surface           string        `json:"surface"`
-	CursorPurchasedAt sql.NullTime  `json:"cursor_purchased_at"`
-	CursorInclusive   bool          `json:"cursor_inclusive"`
 	CursorID          uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive   bool          `json:"cursor_inclusive"`
+	CursorPurchasedAt sql.NullTime  `json:"cursor_purchased_at"`
 	Limit             int32         `json:"limit"`
 }
 
@@ -1043,9 +1043,9 @@ func (q *Queries) ListMyPurchasesAsc(ctx context.Context, arg ListMyPurchasesAsc
 		arg.UserID,
 		pq.Array(arg.Kinds),
 		arg.Surface,
-		arg.CursorPurchasedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorPurchasedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -1207,19 +1207,19 @@ WHERE p.tenant_id = $2
         )
     )
     AND (
-        $6::timestamptz IS NULL
+        $6::uuid IS NULL
         OR (
             $7::boolean
             AND (p.purchased_at, p.id) <= (
-                $6::timestamptz,
-                $8::uuid
+                $8::timestamptz,
+                $6::uuid
             )
         )
         OR (
             NOT $7::boolean
             AND (p.purchased_at, p.id) < (
-                $6::timestamptz,
-                $8::uuid
+                $8::timestamptz,
+                $6::uuid
             )
         )
     )
@@ -1234,9 +1234,9 @@ type ListMyPurchasesDescParams struct {
 	UserID            uuid.UUID     `json:"user_id"`
 	Kinds             []string      `json:"kinds"`
 	Surface           string        `json:"surface"`
-	CursorPurchasedAt sql.NullTime  `json:"cursor_purchased_at"`
-	CursorInclusive   bool          `json:"cursor_inclusive"`
 	CursorID          uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive   bool          `json:"cursor_inclusive"`
+	CursorPurchasedAt sql.NullTime  `json:"cursor_purchased_at"`
 	Limit             int32         `json:"limit"`
 }
 
@@ -1295,9 +1295,9 @@ func (q *Queries) ListMyPurchasesDesc(ctx context.Context, arg ListMyPurchasesDe
 		arg.UserID,
 		pq.Array(arg.Kinds),
 		arg.Surface,
-		arg.CursorPurchasedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorPurchasedAt,
 		arg.Limit,
 	)
 	if err != nil {

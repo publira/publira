@@ -436,7 +436,7 @@ WHERE n.tenant_id = sqlc.arg('tenant_id')
         ELSE false
     END
 ORDER BY n.user_id
-LIMIT sqlc.arg('page_size');
+LIMIT sqlc.arg('limit');
 
 -- name: GetStaffNotificationEmailed :one
 -- Worker mail: the row a member of staff holds under one subject, and whether

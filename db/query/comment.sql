@@ -75,7 +75,7 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
     AND c.episode_id = sqlc.arg('episode_id')
     AND c.status = 'published'
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (c.created_at, c.id) <= (
@@ -116,7 +116,7 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
     AND c.episode_id = sqlc.arg('episode_id')
     AND c.status = 'published'
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (c.created_at, c.id) >= (
@@ -181,7 +181,7 @@ FROM credited cr
     CROSS JOIN LATERAL series_translation_for(sr.id, sqlc.arg('locale')::text) srtr
 WHERE c.status = 'published'
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (c.created_at, c.id) <= (
@@ -241,7 +241,7 @@ FROM credited cr
     CROSS JOIN LATERAL series_translation_for(sr.id, sqlc.arg('locale')::text) srtr
 WHERE c.status = 'published'
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (c.created_at, c.id) >= (
@@ -315,7 +315,7 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
     AND c.episode_id = sqlc.arg('episode_id')
     AND c.status IN ('pending', 'hidden')
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (c.created_at, c.id) <= (
@@ -355,7 +355,7 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
     AND c.episode_id = sqlc.arg('episode_id')
     AND c.status IN ('pending', 'hidden')
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (c.created_at, c.id) >= (
@@ -436,7 +436,7 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
     AND (sqlc.narg('series_id')::uuid IS NULL OR e.series_id = sqlc.narg('series_id')::uuid)
     AND (sqlc.narg('user_id')::uuid IS NULL OR c.user_id = sqlc.narg('user_id')::uuid)
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (c.created_at, c.id) <= (
@@ -489,7 +489,7 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
     AND (sqlc.narg('series_id')::uuid IS NULL OR e.series_id = sqlc.narg('series_id')::uuid)
     AND (sqlc.narg('user_id')::uuid IS NULL OR c.user_id = sqlc.narg('user_id')::uuid)
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (c.created_at, c.id) >= (

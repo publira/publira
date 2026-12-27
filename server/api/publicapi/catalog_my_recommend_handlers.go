@@ -131,9 +131,9 @@ func (s *apiServer) readerRecommendedPageRows(
 	reversed bool,
 	keys readerRecommendedCursorKeys,
 	limit int32,
-) ([]dbmodels.ListMyRecommendedSeriesIDsRow, error) {
+) ([]dbmodels.ListMyRecommendedSeriesIDsAscRow, error) {
 	queries := s.queriesFor(ctx)
-	params := dbmodels.ListMyRecommendedSeriesIDsParams{
+	params := dbmodels.ListMyRecommendedSeriesIDsAscParams{
 		CursorEngaged:     keys.engaged,
 		CursorID:          keys.id,
 		CursorInclusive:   keys.inclusive,
@@ -148,18 +148,18 @@ func (s *apiServer) readerRecommendedPageRows(
 		UserID:            userID,
 	}
 	if reversed {
-		backward, err := queries.ListMyRecommendedSeriesIDsReversed(ctx, dbmodels.ListMyRecommendedSeriesIDsReversedParams(params))
+		backward, err := queries.ListMyRecommendedSeriesIDsDesc(ctx, dbmodels.ListMyRecommendedSeriesIDsDescParams(params))
 		if err != nil {
 			return nil, err
 		}
-		rows := make([]dbmodels.ListMyRecommendedSeriesIDsRow, 0, len(backward))
+		rows := make([]dbmodels.ListMyRecommendedSeriesIDsAscRow, 0, len(backward))
 		for _, row := range backward {
-			rows = append(rows, dbmodels.ListMyRecommendedSeriesIDsRow(row))
+			rows = append(rows, dbmodels.ListMyRecommendedSeriesIDsAscRow(row))
 		}
 		return rows, nil
 	}
 
-	return queries.ListMyRecommendedSeriesIDs(ctx, params)
+	return queries.ListMyRecommendedSeriesIDsAsc(ctx, params)
 }
 
 // readerRecommendedSeriesPage answers one page of the reader's own order. Like
@@ -228,7 +228,7 @@ func (s *apiServer) readerRecommendedSeriesPage(
 // ListMyRecommendedSeries orders the tenant's published series for the
 // authenticated member from the features the daily batch built for them, and
 // pages through the result. The scoring rule is stated on the RPC and carried
-// out by ListMyRecommendedSeriesIDs.
+// out by ListMyRecommendedSeriesIDsAsc.
 //
 // A member without current features is answered with exactly the page
 // ListRecommendedSeries would give, so the only difference a new account sees

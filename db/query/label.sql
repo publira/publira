@@ -110,7 +110,7 @@ SELECT id,
     height
 FROM label_image_variants
 WHERE tenant_id = sqlc.arg('tenant_id')
-    AND label_image_id = ANY(@image_ids::uuid[])
+    AND label_image_id = ANY(sqlc.arg('image_ids')::uuid[])
 ORDER BY label_image_id,
     variant_type,
     width;

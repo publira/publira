@@ -85,7 +85,7 @@ func TestListPushDevicesForNotificationPagesInRecipientOrder(t *testing.T) {
 			SubjectKey:       subjectKey,
 			AfterUserID:      afterUser,
 			AfterToken:       afterToken,
-			PageSize:         2,
+			Limit:            2,
 		})
 		if err != nil {
 			t.Fatalf("ListPushDevicesForNotification: %v", err)
@@ -220,7 +220,7 @@ func TestListPushDevicesForNotificationReachesTheSurfacesItIsShownOn(t *testing.
 			NotificationType: "episode_published",
 			SubjectKey:       subjectKey,
 			AfterUserID:      uuid.Nil,
-			PageSize:         10,
+			Limit:            10,
 		})
 		if err != nil {
 			t.Fatalf("ListPushDevicesForNotification %s: %v", subjectKey, err)

@@ -388,19 +388,19 @@ FROM (
                 AND pes.surface = $4::text
         )
 ) AS updates
-WHERE $5::timestamptz IS NULL
+WHERE $5::uuid IS NULL
     OR (
         $6::boolean
         AND (published_at, episode_id) >= (
-            $5::timestamptz,
-            $7::uuid
+            $7::timestamptz,
+            $5::uuid
         )
     )
     OR (
         NOT $6::boolean
         AND (published_at, episode_id) > (
-            $5::timestamptz,
-            $7::uuid
+            $7::timestamptz,
+            $5::uuid
         )
     )
 ORDER BY published_at ASC,
@@ -413,9 +413,9 @@ type ListMyFollowUpdatesAscParams struct {
 	TenantID          uuid.UUID     `json:"tenant_id"`
 	UserID            uuid.UUID     `json:"user_id"`
 	Surface           string        `json:"surface"`
-	CursorPublishedAt sql.NullTime  `json:"cursor_published_at"`
-	CursorInclusive   bool          `json:"cursor_inclusive"`
 	CursorEpisodeID   uuid.NullUUID `json:"cursor_episode_id"`
+	CursorInclusive   bool          `json:"cursor_inclusive"`
+	CursorPublishedAt sql.NullTime  `json:"cursor_published_at"`
 	Limit             int32         `json:"limit"`
 }
 
@@ -436,9 +436,9 @@ func (q *Queries) ListMyFollowUpdatesAsc(ctx context.Context, arg ListMyFollowUp
 		arg.TenantID,
 		arg.UserID,
 		arg.Surface,
-		arg.CursorPublishedAt,
-		arg.CursorInclusive,
 		arg.CursorEpisodeID,
+		arg.CursorInclusive,
+		arg.CursorPublishedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -525,19 +525,19 @@ FROM (
                 AND pes.surface = $4::text
         )
 ) AS updates
-WHERE $5::timestamptz IS NULL
+WHERE $5::uuid IS NULL
     OR (
         $6::boolean
         AND (published_at, episode_id) <= (
-            $5::timestamptz,
-            $7::uuid
+            $7::timestamptz,
+            $5::uuid
         )
     )
     OR (
         NOT $6::boolean
         AND (published_at, episode_id) < (
-            $5::timestamptz,
-            $7::uuid
+            $7::timestamptz,
+            $5::uuid
         )
     )
 ORDER BY published_at DESC,
@@ -550,9 +550,9 @@ type ListMyFollowUpdatesDescParams struct {
 	TenantID          uuid.UUID     `json:"tenant_id"`
 	UserID            uuid.UUID     `json:"user_id"`
 	Surface           string        `json:"surface"`
-	CursorPublishedAt sql.NullTime  `json:"cursor_published_at"`
-	CursorInclusive   bool          `json:"cursor_inclusive"`
 	CursorEpisodeID   uuid.NullUUID `json:"cursor_episode_id"`
+	CursorInclusive   bool          `json:"cursor_inclusive"`
+	CursorPublishedAt sql.NullTime  `json:"cursor_published_at"`
 	Limit             int32         `json:"limit"`
 }
 
@@ -597,9 +597,9 @@ func (q *Queries) ListMyFollowUpdatesDesc(ctx context.Context, arg ListMyFollowU
 		arg.TenantID,
 		arg.UserID,
 		arg.Surface,
-		arg.CursorPublishedAt,
-		arg.CursorInclusive,
 		arg.CursorEpisodeID,
+		arg.CursorInclusive,
+		arg.CursorPublishedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -924,21 +924,21 @@ FROM (
                 AND pss.surface = $3::text
         )
 ) AS follows
-WHERE $4::timestamptz IS NULL
+WHERE $4::uuid IS NULL
     OR (
         $5::boolean
         AND (created_at, target_type, target_id) >= (
-            $4::timestamptz,
-            $6::text,
-            $7::uuid
+            $6::timestamptz,
+            $7::text,
+            $4::uuid
         )
     )
     OR (
         NOT $5::boolean
         AND (created_at, target_type, target_id) > (
-            $4::timestamptz,
-            $6::text,
-            $7::uuid
+            $6::timestamptz,
+            $7::text,
+            $4::uuid
         )
     )
 ORDER BY created_at ASC,
@@ -951,10 +951,10 @@ type ListUserFollowsByCreatedAtAscParams struct {
 	TenantID         uuid.UUID      `json:"tenant_id"`
 	UserID           uuid.UUID      `json:"user_id"`
 	Surface          string         `json:"surface"`
-	CursorCreatedAt  sql.NullTime   `json:"cursor_created_at"`
-	CursorInclusive  bool           `json:"cursor_inclusive"`
-	CursorTargetType sql.NullString `json:"cursor_target_type"`
 	CursorTargetID   uuid.NullUUID  `json:"cursor_target_id"`
+	CursorInclusive  bool           `json:"cursor_inclusive"`
+	CursorCreatedAt  sql.NullTime   `json:"cursor_created_at"`
+	CursorTargetType sql.NullString `json:"cursor_target_type"`
 	Limit            int32          `json:"limit"`
 }
 
@@ -971,10 +971,10 @@ func (q *Queries) ListUserFollowsByCreatedAtAsc(ctx context.Context, arg ListUse
 		arg.TenantID,
 		arg.UserID,
 		arg.Surface,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
-		arg.CursorTargetType,
 		arg.CursorTargetID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
+		arg.CursorTargetType,
 		arg.Limit,
 	)
 	if err != nil {
@@ -1056,21 +1056,21 @@ FROM (
                 AND pss.surface = $3::text
         )
 ) AS follows
-WHERE $4::timestamptz IS NULL
+WHERE $4::uuid IS NULL
     OR (
         $5::boolean
         AND (created_at, target_type, target_id) <= (
-            $4::timestamptz,
-            $6::text,
-            $7::uuid
+            $6::timestamptz,
+            $7::text,
+            $4::uuid
         )
     )
     OR (
         NOT $5::boolean
         AND (created_at, target_type, target_id) < (
-            $4::timestamptz,
-            $6::text,
-            $7::uuid
+            $6::timestamptz,
+            $7::text,
+            $4::uuid
         )
     )
 ORDER BY created_at DESC,
@@ -1083,10 +1083,10 @@ type ListUserFollowsByCreatedAtDescParams struct {
 	TenantID         uuid.UUID      `json:"tenant_id"`
 	UserID           uuid.UUID      `json:"user_id"`
 	Surface          string         `json:"surface"`
-	CursorCreatedAt  sql.NullTime   `json:"cursor_created_at"`
-	CursorInclusive  bool           `json:"cursor_inclusive"`
-	CursorTargetType sql.NullString `json:"cursor_target_type"`
 	CursorTargetID   uuid.NullUUID  `json:"cursor_target_id"`
+	CursorInclusive  bool           `json:"cursor_inclusive"`
+	CursorCreatedAt  sql.NullTime   `json:"cursor_created_at"`
+	CursorTargetType sql.NullString `json:"cursor_target_type"`
 	Limit            int32          `json:"limit"`
 }
 
@@ -1108,10 +1108,10 @@ func (q *Queries) ListUserFollowsByCreatedAtDesc(ctx context.Context, arg ListUs
 		arg.TenantID,
 		arg.UserID,
 		arg.Surface,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
-		arg.CursorTargetType,
 		arg.CursorTargetID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
+		arg.CursorTargetType,
 		arg.Limit,
 	)
 	if err != nil {

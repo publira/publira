@@ -139,7 +139,7 @@ func (e *Endpoint) mailed(t *testing.T, tenant testutil.Tenant, reader testutil.
 			TenantID:         tenant.ID,
 			NotificationType: "announcement_posted",
 			SubjectKey:       subject,
-			PageSize:         10,
+			Limit:            10,
 		})
 		if err != nil {
 			t.Fatalf("ListNotificationEmailRecipients: %v", err)

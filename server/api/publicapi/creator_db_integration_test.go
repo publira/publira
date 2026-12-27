@@ -282,6 +282,80 @@ func TestDBCreatorServiceAnswersALinkedReaderAboutTheirOwnCreator(t *testing.T) 
 	}
 }
 
+// The closed months, and the creator's lines of one, are read a page at a time
+// in both directions. The co-author's lines take line numbers between the
+// creator's, so the lines are paged by the numbers and not by their count.
+func TestDBCreatorServicePagesStatementsAndLinesBothWays(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	f := env.seedCreatorPages(t, "CRPAGEP")
+	env.setCreatorPages(t, f.tenant.ID, true, true)
+	client := env.creatorClient()
+	ctx := testutil.WithBearer(context.Background(), tokenFor(t, f.tenant, f.reader))
+
+	lastMonth, err := royalties.ParsePeriod(f.closedPeriod)
+	if err != nil {
+		t.Fatalf("parse the closed period: %v", err)
+	}
+	monthBefore := lastMonth.AddDate(0, -1, 0)
+	for _, episode := range []testutil.Episode{f.firstEpisode, f.secondEpisode} {
+		if _, err := env.PG.DB.ExecContext(ctx, `
+			INSERT INTO purchases (id, tenant_id, user_id, episode_id, price_at_purchase, purchased_at, currency)
+			VALUES ($1, $2, $3, $4, 500, $5, $6)
+		`, uuid.Must(uuid.NewV7()), f.tenant.ID, f.reader.ID, episode.ID, monthBefore.Add(36*time.Hour), env.PG.TenantCurrency(t, f.tenant.ID)); err != nil {
+			t.Fatalf("insert a sale of the month before: %v", err)
+		}
+	}
+	if _, err := royalties.CloseStatement(ctx, env.PG.DB,
+		royalties.Month{TenantID: f.tenant.ID, Period: monthBefore, TimeZone: "UTC"}, uuid.NullUUID{}, nil,
+	); err != nil {
+		t.Fatalf("close the month before: %v", err)
+	}
+	olderPeriod := royalties.FormatPeriod(monthBefore)
+
+	assertStatementPage := func(name, token, period string, hasPrevious, hasNext bool) *publirav1.ListMyCreatorStatementsResponse {
+		t.Helper()
+		page, err := client.ListMyCreatorStatements(ctx, &publirav1.ListMyCreatorStatementsRequest{
+			Tenant: tenantContext(f.tenant), CreatorId: f.creator.ID.String(), Limit: 1, Token: token,
+		})
+		if err != nil {
+			t.Fatalf("ListMyCreatorStatements, %s: %v", name, err)
+		}
+		if len(page.Statements) != 1 || page.Statements[0].Period != period ||
+			(page.PreviousToken != "") != hasPrevious || (page.NextToken != "") != hasNext {
+			t.Fatalf("%s = %v (%q, %q), want %s alone", name, page.Statements, page.PreviousToken, page.NextToken, period)
+		}
+		return page
+	}
+	newest := assertStatementPage("first page of statements", "", f.closedPeriod, false, true)
+	oldest := assertStatementPage("second page of statements", newest.NextToken, olderPeriod, true, false)
+	assertStatementPage("page of statements back", oldest.PreviousToken, f.closedPeriod, false, true)
+
+	linePage := func(name, token string, hasPrevious, hasNext bool) *publirav1.GetMyCreatorStatementResponse {
+		t.Helper()
+		page, err := client.GetMyCreatorStatement(ctx, &publirav1.GetMyCreatorStatementRequest{
+			Tenant: tenantContext(f.tenant), CreatorId: f.creator.ID.String(), Period: olderPeriod, Limit: 1, Token: token,
+		})
+		if err != nil {
+			t.Fatalf("GetMyCreatorStatement, %s: %v", name, err)
+		}
+		if len(page.Lines) != 1 || (page.PreviousToken != "") != hasPrevious || (page.NextToken != "") != hasNext {
+			t.Fatalf("%s = %v (%q, %q), want one line", name, page.Lines, page.PreviousToken, page.NextToken)
+		}
+		return page
+	}
+	firstLine := linePage("first page of lines", "", false, true)
+	secondLine := linePage("second page of lines", firstLine.NextToken, true, false)
+	if first, second := firstLine.Lines[0].EpisodePublicId, secondLine.Lines[0].EpisodePublicId; first == second {
+		t.Fatalf("both pages hold the line of %s, want one line of each episode", first)
+	}
+	back := linePage("page of lines back", secondLine.PreviousToken, false, true)
+	if got, want := back.Lines[0].EpisodePublicId, firstLine.Lines[0].EpisodePublicId; got != want {
+		t.Fatalf("page of lines back = %s, want %s", got, want)
+	}
+}
+
 // pagingTokenForAnotherCreator rebuilds a token of the creator's list with the
 // same boundary, as the co-author's list would name it.
 func pagingTokenForAnotherCreator(t *testing.T, token string, f creatorPagesFixture) string {

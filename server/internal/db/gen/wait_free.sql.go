@@ -405,19 +405,19 @@ FROM wait_free_ticket_states w
 WHERE w.tenant_id = $1
     AND w.user_id = $2
     AND (
-        $3::timestamptz IS NULL
+        $3::uuid IS NULL
         OR (
             $4::boolean
             AND (w.next_available_at, w.series_id) >= (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
         OR (
             NOT $4::boolean
             AND (w.next_available_at, w.series_id) > (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
     )
@@ -429,9 +429,9 @@ LIMIT $6
 type ListReaderWaitFreeStatesAscParams struct {
 	TenantID              uuid.UUID     `json:"tenant_id"`
 	UserID                uuid.UUID     `json:"user_id"`
-	CursorNextAvailableAt sql.NullTime  `json:"cursor_next_available_at"`
-	CursorInclusive       bool          `json:"cursor_inclusive"`
 	CursorSeriesID        uuid.NullUUID `json:"cursor_series_id"`
+	CursorInclusive       bool          `json:"cursor_inclusive"`
+	CursorNextAvailableAt sql.NullTime  `json:"cursor_next_available_at"`
 	Limit                 int32         `json:"limit"`
 }
 
@@ -450,9 +450,9 @@ func (q *Queries) ListReaderWaitFreeStatesAsc(ctx context.Context, arg ListReade
 	rows, err := q.db.QueryContext(ctx, ListReaderWaitFreeStatesAsc,
 		arg.TenantID,
 		arg.UserID,
-		arg.CursorNextAvailableAt,
-		arg.CursorInclusive,
 		arg.CursorSeriesID,
+		arg.CursorInclusive,
+		arg.CursorNextAvailableAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -499,19 +499,19 @@ FROM wait_free_ticket_states w
 WHERE w.tenant_id = $1
     AND w.user_id = $2
     AND (
-        $3::timestamptz IS NULL
+        $3::uuid IS NULL
         OR (
             $4::boolean
             AND (w.next_available_at, w.series_id) <= (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
         OR (
             NOT $4::boolean
             AND (w.next_available_at, w.series_id) < (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
     )
@@ -523,9 +523,9 @@ LIMIT $6
 type ListReaderWaitFreeStatesDescParams struct {
 	TenantID              uuid.UUID     `json:"tenant_id"`
 	UserID                uuid.UUID     `json:"user_id"`
-	CursorNextAvailableAt sql.NullTime  `json:"cursor_next_available_at"`
-	CursorInclusive       bool          `json:"cursor_inclusive"`
 	CursorSeriesID        uuid.NullUUID `json:"cursor_series_id"`
+	CursorInclusive       bool          `json:"cursor_inclusive"`
+	CursorNextAvailableAt sql.NullTime  `json:"cursor_next_available_at"`
 	Limit                 int32         `json:"limit"`
 }
 
@@ -552,9 +552,9 @@ func (q *Queries) ListReaderWaitFreeStatesDesc(ctx context.Context, arg ListRead
 	rows, err := q.db.QueryContext(ctx, ListReaderWaitFreeStatesDesc,
 		arg.TenantID,
 		arg.UserID,
-		arg.CursorNextAvailableAt,
-		arg.CursorInclusive,
 		arg.CursorSeriesID,
+		arg.CursorInclusive,
+		arg.CursorNextAvailableAt,
 		arg.Limit,
 	)
 	if err != nil {

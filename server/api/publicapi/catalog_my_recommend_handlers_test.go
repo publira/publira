@@ -107,7 +107,7 @@ func TestListMyRecommendedSeriesOrdersByTheReadersFeatures(t *testing.T) {
 	fixture.expectFeatures(true)
 	// The fourth argument onwards: no cursor, one row past the page, and the
 	// reader's own row read under the version this build writes.
-	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDs)).
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDsAsc)).
 		WithArgs(uuid.NullUUID{}, sql.NullInt32{}, sql.NullInt64{}, sql.NullInt64{}, false, sql.NullTime{}, int32(3),
 			fixture.tenantID, fixture.userID, int32(recommendfeatures.FeatureVersion), "UTC", "web").
 		WillReturnRows(readerScoredSeriesIDRows(first, second, beyond))
@@ -147,7 +147,7 @@ func TestListMyRecommendedSeriesReadsTheBackwardDirectionReversed(t *testing.T) 
 	publishedAt := fixture.now.Add(-time.Hour)
 
 	fixture.expectFeatures(true)
-	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDsReversed)).
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDsDesc)).
 		WithArgs(
 			uuid.NullUUID{UUID: boundary.id, Valid: true},
 			sql.NullInt32{Int32: 0, Valid: true},
@@ -182,7 +182,7 @@ func TestListMyRecommendedSeriesRecoversOnceFromAnEmptyPage(t *testing.T) {
 	publishedAt := fixture.now.Add(-time.Hour)
 
 	fixture.expectFeatures(true)
-	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDs)).
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDsAsc)).
 		WithArgs(
 			uuid.NullUUID{UUID: boundary.id, Valid: true},
 			sql.NullInt32{Int32: 1, Valid: true},
@@ -227,7 +227,7 @@ func TestListMyRecommendedSeriesFallsBackToTheTenantOrderWithoutFeatures(t *test
 
 	fixture.expectFeatures(false)
 	expectRankingSnapshotLookup(fixture.mock, fixture.tenantID, fixture.now, rankingItemsJSON(ranked))
-	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDs)).
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDsAsc)).
 		WithArgs(nil, nil, false, nil, int32(2), rankingItemsJSON(ranked), fixture.tenantID, "web").
 		WillReturnRows(recommendedSeriesIDRows(
 			rankedID{id: ranked, rank: 1},

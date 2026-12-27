@@ -590,11 +590,11 @@ FROM royalty_statements rs
 LEFT JOIN users u ON u.tenant_id = rs.tenant_id AND u.id = rs.closed_by_user_id
 WHERE rs.tenant_id = sqlc.arg('tenant_id')
     AND (
-        NOT sqlc.arg('has_cursor')::boolean
-        OR rs.period < sqlc.arg('cursor_period')::date
+        sqlc.narg('cursor_period')::date IS NULL
+        OR rs.period < sqlc.narg('cursor_period')::date
     )
 ORDER BY rs.period DESC
-LIMIT sqlc.arg('row_limit');
+LIMIT sqlc.arg('limit');
 
 -- name: ListRoyaltyStatementsAsc :many
 -- ListRoyaltyStatementsDesc walked backwards, for a previous-page token.
@@ -605,9 +605,12 @@ SELECT
 FROM royalty_statements rs
 LEFT JOIN users u ON u.tenant_id = rs.tenant_id AND u.id = rs.closed_by_user_id
 WHERE rs.tenant_id = sqlc.arg('tenant_id')
-    AND rs.period > sqlc.arg('cursor_period')::date
+    AND (
+        sqlc.narg('cursor_period')::date IS NULL
+        OR rs.period > sqlc.narg('cursor_period')::date
+    )
 ORDER BY rs.period ASC
-LIMIT sqlc.arg('row_limit');
+LIMIT sqlc.arg('limit');
 
 -- name: ListRoyaltyStatementLinesAsc :many
 -- The lines of a statement in the order they were closed in, with the public
@@ -628,9 +631,12 @@ LEFT JOIN creator_roles r ON r.tenant_id = l.tenant_id AND r.id = l.role_id
 LEFT JOIN royalty_statements adjusted ON adjusted.tenant_id = l.tenant_id AND adjusted.id = l.adjusted_statement_id
 WHERE l.tenant_id = sqlc.arg('tenant_id')
     AND l.statement_id = sqlc.arg('statement_id')
-    AND l.line_number > sqlc.arg('after_line_number')::integer
+    AND (
+        sqlc.narg('cursor_line_number')::integer IS NULL
+        OR l.line_number > sqlc.narg('cursor_line_number')::integer
+    )
 ORDER BY l.line_number ASC
-LIMIT sqlc.arg('row_limit');
+LIMIT sqlc.arg('limit');
 
 -- name: ListRoyaltyStatementLinesDesc :many
 -- ListRoyaltyStatementLinesAsc walked backwards, for a previous-page token.
@@ -649,9 +655,12 @@ LEFT JOIN creator_roles r ON r.tenant_id = l.tenant_id AND r.id = l.role_id
 LEFT JOIN royalty_statements adjusted ON adjusted.tenant_id = l.tenant_id AND adjusted.id = l.adjusted_statement_id
 WHERE l.tenant_id = sqlc.arg('tenant_id')
     AND l.statement_id = sqlc.arg('statement_id')
-    AND l.line_number < sqlc.arg('before_line_number')::integer
+    AND (
+        sqlc.narg('cursor_line_number')::integer IS NULL
+        OR l.line_number < sqlc.narg('cursor_line_number')::integer
+    )
 ORDER BY l.line_number DESC
-LIMIT sqlc.arg('row_limit');
+LIMIT sqlc.arg('limit');
 
 -- name: ListRoyaltyStatementLinesForExport :many
 -- Every line of a statement as it was closed, for the CSV export. It reads the
@@ -667,7 +676,7 @@ LEFT JOIN royalty_statements adjusted ON adjusted.tenant_id = l.tenant_id AND ad
 WHERE l.tenant_id = sqlc.arg('tenant_id')
     AND l.statement_id = sqlc.arg('statement_id')
 ORDER BY l.line_number ASC
-LIMIT sqlc.arg('row_limit');
+LIMIT sqlc.arg('limit');
 
 -- name: EraseTenantRoyaltyStatements :one
 -- Deletes up to batch_size rows of a tenant marked for deletion from one of

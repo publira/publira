@@ -1009,19 +1009,19 @@ WHERE r.tenant_id = $2
             AND pes.surface = $4::text
     )
     AND (
-        $5::timestamptz IS NULL
+        $5::uuid IS NULL
         OR (
             $6::boolean
             AND (r.read_at, r.id) >= (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
         OR (
             NOT $6::boolean
             AND (r.read_at, r.id) > (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
     )
@@ -1035,9 +1035,9 @@ type ListMyEpisodeReadsAscParams struct {
 	TenantID        uuid.UUID     `json:"tenant_id"`
 	UserID          uuid.UUID     `json:"user_id"`
 	Surface         string        `json:"surface"`
-	CursorReadAt    sql.NullTime  `json:"cursor_read_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorReadAt    sql.NullTime  `json:"cursor_read_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -1064,9 +1064,9 @@ func (q *Queries) ListMyEpisodeReadsAsc(ctx context.Context, arg ListMyEpisodeRe
 		arg.TenantID,
 		arg.UserID,
 		arg.Surface,
-		arg.CursorReadAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorReadAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -1133,19 +1133,19 @@ WHERE r.tenant_id = $2
             AND pes.surface = $4::text
     )
     AND (
-        $5::timestamptz IS NULL
+        $5::uuid IS NULL
         OR (
             $6::boolean
             AND (r.read_at, r.id) <= (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
         OR (
             NOT $6::boolean
             AND (r.read_at, r.id) < (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
     )
@@ -1159,9 +1159,9 @@ type ListMyEpisodeReadsDescParams struct {
 	TenantID        uuid.UUID     `json:"tenant_id"`
 	UserID          uuid.UUID     `json:"user_id"`
 	Surface         string        `json:"surface"`
-	CursorReadAt    sql.NullTime  `json:"cursor_read_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorReadAt    sql.NullTime  `json:"cursor_read_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -1203,9 +1203,9 @@ func (q *Queries) ListMyEpisodeReadsDesc(ctx context.Context, arg ListMyEpisodeR
 		arg.TenantID,
 		arg.UserID,
 		arg.Surface,
-		arg.CursorReadAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorReadAt,
 		arg.Limit,
 	)
 	if err != nil {

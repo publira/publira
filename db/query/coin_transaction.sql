@@ -156,7 +156,7 @@ WHERE ct.tenant_id = sqlc.arg('tenant_id')
     -- The cast keeps this a plain uuid: a deleted reader's NULL is nobody's history.
     AND ct.user_id = sqlc.arg('user_id')::uuid
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (ct.created_at, ct.id) <= (
@@ -215,7 +215,7 @@ FROM coin_transactions ct
 WHERE ct.tenant_id = sqlc.arg('tenant_id')
     AND ct.user_id = sqlc.arg('user_id')::uuid
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (ct.created_at, ct.id) >= (

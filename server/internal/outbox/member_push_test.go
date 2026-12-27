@@ -600,7 +600,7 @@ func (s *stubPushDeviceQuerier) ListPushDevicesForNotification(
 	after := dbmodels.ListPushDevicesForNotificationRow{UserID: arg.AfterUserID, Token: arg.AfterToken}
 	var page []dbmodels.ListPushDevicesForNotificationRow
 	for _, device := range devices {
-		if compareRecipientAndToken(device, after) > 0 && len(page) < int(arg.PageSize) {
+		if compareRecipientAndToken(device, after) > 0 && len(page) < int(arg.Limit) {
 			page = append(page, device)
 		}
 	}

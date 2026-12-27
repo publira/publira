@@ -3,7 +3,7 @@
 -- added them.
 SELECT *
 FROM tenant_payment_providers
-WHERE tenant_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
 ORDER BY created_at,
     id;
 

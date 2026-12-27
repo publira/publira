@@ -319,7 +319,7 @@ SELECT tenant_image_id,
     height
 FROM tenant_image_variants
 WHERE tenant_id = sqlc.arg('tenant_id')
-    AND tenant_image_id = ANY(@image_ids::uuid [])
+    AND tenant_image_id = ANY(sqlc.arg('image_ids')::uuid [])
 ORDER BY tenant_image_id,
     variant_type;
 

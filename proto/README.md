@@ -159,6 +159,17 @@ Go encoding and validation live in [server/internal/pagination](../server/intern
 - **Do not branch `ORDER BY` on a runtime parameter.** `CASE WHEN $1 THEN ... END` does not align with index ordering, which can force a full sort before `LIMIT` and defeat keyset pagination. Use separate queries with a fixed `ORDER BY` for each order.
 - If a list row is expensive (`json_agg` or multiple `LEFT JOIN`s), make the keyset scan a lightweight query that returns only IDs, then fetch display data by ID. This keeps one heavy query while each sort-order query stays short. `ListPublishedSeries` uses this pattern (`ListActiveSeriesIDsBy*` and `ListActiveSeriesByIDs` in `db/query/published_series.sql`).
 
+### SQL queries
+
+Every paginated query under `db/query/` spells its arguments one way, so that a handler fills them without reading the SQL first:
+
+- **First page.** The cursor's arguments are nullable, `sqlc.narg('cursor_<key>')`, one per sort key, and the first page leaves all of them NULL. The query tests the **last sort key**, the tiebreaker, and no other: `sqlc.narg('cursor_id')::uuid IS NULL OR ...`. A list whose only sort key is unique, such as the period of a royalty statement, tests that key. Do not add a `has_cursor` flag, and do not stand in a sentinel such as a nil UUID or `0` for “no cursor.”
+- **Direction.** The two queries of a list end in `Asc` and `Desc` (before `AcrossTenants`, where a query has that suffix), after the direction of the **first** sort key: `ListRelatedSeriesIDsDesc` sorts by `score DESC` and `ListRelatedSeriesIDsAsc` reads the same list backwards. Neither is named after its role, as `Reversed` would be, because which of the two reads forwards depends on the list.
+- **Page size.** The argument is `sqlc.arg('limit')`.
+- **Arguments.** Name them with `sqlc.arg` and `sqlc.narg`, never with `@name`. A positional `$1` is left only in queries that are not lists; do not copy it into a new one.
+
+A worker's batch scan is not a list a client pages through: it only moves forward, holds its own position, and issues no token. It may keep `after_<key>` arguments that start from a value sorting below every row, as `ListPushDevicesForNotification` in `db/query/user_push_device.sql` does. Its page size is still `limit`.
+
 ### Lists with selectable ordering
 
 - Put the **order name** (such as `published_at_desc`) in the first token key. The same token points to a different position if its order changes, so reject a token whose name does not match with `invalid_argument`. Silently reinterpreting it can jump to a non-existent page.

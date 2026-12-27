@@ -25,7 +25,7 @@ SELECT sp.id,
             AND s.status IN ('trialing', 'active', 'past_due')
     ) AS subscriber_count
 FROM subscription_plans sp
-WHERE sp.tenant_id = $1
+WHERE sp.tenant_id = sqlc.arg('tenant_id')
 ORDER BY sp.created_at ASC,
     sp.id ASC;
 
@@ -36,7 +36,7 @@ SELECT sp.id,
     sp.public_id,
     sp.name
 FROM subscription_plans sp
-WHERE sp.tenant_id = $1
+WHERE sp.tenant_id = sqlc.arg('tenant_id')
 ORDER BY sp.created_at ASC,
     sp.id ASC;
 
@@ -81,7 +81,7 @@ SELECT id,
     recurring_interval_count,
     scope
 FROM subscription_plans
-WHERE tenant_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
     AND is_published
 ORDER BY created_at ASC,
     id ASC;

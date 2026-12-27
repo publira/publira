@@ -1082,16 +1082,19 @@ LEFT JOIN creator_roles r ON r.tenant_id = l.tenant_id AND r.id = l.role_id
 LEFT JOIN royalty_statements adjusted ON adjusted.tenant_id = l.tenant_id AND adjusted.id = l.adjusted_statement_id
 WHERE l.tenant_id = $1
     AND l.statement_id = $2
-    AND l.line_number > $3::integer
+    AND (
+        $3::integer IS NULL
+        OR l.line_number > $3::integer
+    )
 ORDER BY l.line_number ASC
 LIMIT $4
 `
 
 type ListRoyaltyStatementLinesAscParams struct {
-	TenantID        uuid.UUID `json:"tenant_id"`
-	StatementID     uuid.UUID `json:"statement_id"`
-	AfterLineNumber int32     `json:"after_line_number"`
-	RowLimit        int32     `json:"row_limit"`
+	TenantID         uuid.UUID     `json:"tenant_id"`
+	StatementID      uuid.UUID     `json:"statement_id"`
+	CursorLineNumber sql.NullInt32 `json:"cursor_line_number"`
+	Limit            int32         `json:"limit"`
 }
 
 type ListRoyaltyStatementLinesAscRow struct {
@@ -1130,8 +1133,8 @@ func (q *Queries) ListRoyaltyStatementLinesAsc(ctx context.Context, arg ListRoya
 	rows, err := q.db.QueryContext(ctx, ListRoyaltyStatementLinesAsc,
 		arg.TenantID,
 		arg.StatementID,
-		arg.AfterLineNumber,
-		arg.RowLimit,
+		arg.CursorLineNumber,
+		arg.Limit,
 	)
 	if err != nil {
 		return nil, err
@@ -1197,16 +1200,19 @@ LEFT JOIN creator_roles r ON r.tenant_id = l.tenant_id AND r.id = l.role_id
 LEFT JOIN royalty_statements adjusted ON adjusted.tenant_id = l.tenant_id AND adjusted.id = l.adjusted_statement_id
 WHERE l.tenant_id = $1
     AND l.statement_id = $2
-    AND l.line_number < $3::integer
+    AND (
+        $3::integer IS NULL
+        OR l.line_number < $3::integer
+    )
 ORDER BY l.line_number DESC
 LIMIT $4
 `
 
 type ListRoyaltyStatementLinesDescParams struct {
-	TenantID         uuid.UUID `json:"tenant_id"`
-	StatementID      uuid.UUID `json:"statement_id"`
-	BeforeLineNumber int32     `json:"before_line_number"`
-	RowLimit         int32     `json:"row_limit"`
+	TenantID         uuid.UUID     `json:"tenant_id"`
+	StatementID      uuid.UUID     `json:"statement_id"`
+	CursorLineNumber sql.NullInt32 `json:"cursor_line_number"`
+	Limit            int32         `json:"limit"`
 }
 
 type ListRoyaltyStatementLinesDescRow struct {
@@ -1243,8 +1249,8 @@ func (q *Queries) ListRoyaltyStatementLinesDesc(ctx context.Context, arg ListRoy
 	rows, err := q.db.QueryContext(ctx, ListRoyaltyStatementLinesDesc,
 		arg.TenantID,
 		arg.StatementID,
-		arg.BeforeLineNumber,
-		arg.RowLimit,
+		arg.CursorLineNumber,
+		arg.Limit,
 	)
 	if err != nil {
 		return nil, err
@@ -1309,7 +1315,7 @@ LIMIT $3
 type ListRoyaltyStatementLinesForExportParams struct {
 	TenantID    uuid.UUID `json:"tenant_id"`
 	StatementID uuid.UUID `json:"statement_id"`
-	RowLimit    int32     `json:"row_limit"`
+	Limit       int32     `json:"limit"`
 }
 
 type ListRoyaltyStatementLinesForExportRow struct {
@@ -1343,7 +1349,7 @@ type ListRoyaltyStatementLinesForExportRow struct {
 // handler reads one line more than an export may hold, to tell a statement
 // that fills the file from one that would overflow it.
 func (q *Queries) ListRoyaltyStatementLinesForExport(ctx context.Context, arg ListRoyaltyStatementLinesForExportParams) ([]ListRoyaltyStatementLinesForExportRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRoyaltyStatementLinesForExport, arg.TenantID, arg.StatementID, arg.RowLimit)
+	rows, err := q.db.QueryContext(ctx, ListRoyaltyStatementLinesForExport, arg.TenantID, arg.StatementID, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -1434,15 +1440,18 @@ SELECT
 FROM royalty_statements rs
 LEFT JOIN users u ON u.tenant_id = rs.tenant_id AND u.id = rs.closed_by_user_id
 WHERE rs.tenant_id = $1
-    AND rs.period > $2::date
+    AND (
+        $2::date IS NULL
+        OR rs.period > $2::date
+    )
 ORDER BY rs.period ASC
 LIMIT $3
 `
 
 type ListRoyaltyStatementsAscParams struct {
-	TenantID     uuid.UUID `json:"tenant_id"`
-	CursorPeriod time.Time `json:"cursor_period"`
-	RowLimit     int32     `json:"row_limit"`
+	TenantID     uuid.UUID    `json:"tenant_id"`
+	CursorPeriod sql.NullTime `json:"cursor_period"`
+	Limit        int32        `json:"limit"`
 }
 
 type ListRoyaltyStatementsAscRow struct {
@@ -1469,7 +1478,7 @@ type ListRoyaltyStatementsAscRow struct {
 
 // ListRoyaltyStatementsDesc walked backwards, for a previous-page token.
 func (q *Queries) ListRoyaltyStatementsAsc(ctx context.Context, arg ListRoyaltyStatementsAscParams) ([]ListRoyaltyStatementsAscRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRoyaltyStatementsAsc, arg.TenantID, arg.CursorPeriod, arg.RowLimit)
+	rows, err := q.db.QueryContext(ctx, ListRoyaltyStatementsAsc, arg.TenantID, arg.CursorPeriod, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -1520,18 +1529,17 @@ FROM royalty_statements rs
 LEFT JOIN users u ON u.tenant_id = rs.tenant_id AND u.id = rs.closed_by_user_id
 WHERE rs.tenant_id = $1
     AND (
-        NOT $2::boolean
-        OR rs.period < $3::date
+        $2::date IS NULL
+        OR rs.period < $2::date
     )
 ORDER BY rs.period DESC
-LIMIT $4
+LIMIT $3
 `
 
 type ListRoyaltyStatementsDescParams struct {
-	TenantID     uuid.UUID `json:"tenant_id"`
-	HasCursor    bool      `json:"has_cursor"`
-	CursorPeriod time.Time `json:"cursor_period"`
-	RowLimit     int32     `json:"row_limit"`
+	TenantID     uuid.UUID    `json:"tenant_id"`
+	CursorPeriod sql.NullTime `json:"cursor_period"`
+	Limit        int32        `json:"limit"`
 }
 
 type ListRoyaltyStatementsDescRow struct {
@@ -1559,12 +1567,7 @@ type ListRoyaltyStatementsDescRow struct {
 // Newest month first. The period is unique per tenant, so it alone is the
 // keyset.
 func (q *Queries) ListRoyaltyStatementsDesc(ctx context.Context, arg ListRoyaltyStatementsDescParams) ([]ListRoyaltyStatementsDescRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRoyaltyStatementsDesc,
-		arg.TenantID,
-		arg.HasCursor,
-		arg.CursorPeriod,
-		arg.RowLimit,
-	)
+	rows, err := q.db.QueryContext(ctx, ListRoyaltyStatementsDesc, arg.TenantID, arg.CursorPeriod, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
