@@ -328,9 +328,9 @@ export const EpisodeCreditsRangeForm = ({
       canSubmit={canSubmit}
       credit={credit}
       creatorItems={creatorItems}
-      creatorRolesEmpty={roleItems.length === 0}
+      creatorRolesEmpty={!creatorRolesErrorMessage && roleItems.length === 0}
       creatorRolesErrorMessage={creatorRolesErrorMessage}
-      creatorsEmpty={creatorItems.length === 0}
+      creatorsEmpty={!creatorsErrorMessage && creatorItems.length === 0}
       creatorsErrorMessage={creatorsErrorMessage}
       episodes={episodes}
       episodesEmpty={

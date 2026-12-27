@@ -9,7 +9,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
@@ -104,44 +104,36 @@ const creators = [
 
 const creatorRoles = [{ id: "ROLE_ARTIST", name: "Artist" }];
 
+type FormProps = ComponentProps<typeof EpisodeCreditsRangeForm>;
+
+const rangeForm = (props: Partial<FormProps> = {}) => (
+  <EpisodeCreditsRangeForm
+    action={() => Promise.resolve(null)}
+    canChangePublished
+    canSetShare
+    creatorRoles={creatorRoles}
+    creators={creators}
+    episodes={episodes}
+    isEpisodePending={false}
+    onRetryEpisodes={() => {}}
+    seriesId="SERIES001"
+    {...props}
+  />
+);
+
 const render = ({
-  action = () => Promise.resolve(null),
-  canChangePublished = true,
-  canSetShare = true,
-  formEpisodes = episodes,
   initialSelectedIds = [],
-}: {
-  action?: (
-    prevState: BulkEditEpisodeCreditsActionState,
-    formData: FormData
-  ) => Promise<BulkEditEpisodeCreditsActionState>;
-  canChangePublished?: boolean;
-  canSetShare?: boolean;
-  formEpisodes?: typeof episodes;
-  initialSelectedIds?: readonly string[];
-} = {}) =>
-  renderBase(
-    <EpisodeCreditsRangeForm
-      action={action}
-      canChangePublished={canChangePublished}
-      canSetShare={canSetShare}
-      creatorRoles={creatorRoles}
-      creators={creators}
-      episodes={formEpisodes}
-      isEpisodePending={false}
-      onRetryEpisodes={() => {}}
-      seriesId="SERIES001"
-    />,
-    {
-      wrapper: ({ children }) => (
-        <AdminLocaleTestProvider locale="en">
-          <EpisodeSelectionProvider initialSelectedIds={initialSelectedIds}>
-            {children}
-          </EpisodeSelectionProvider>
-        </AdminLocaleTestProvider>
-      ),
-    }
-  );
+  ...props
+}: Partial<FormProps> & { initialSelectedIds?: readonly string[] } = {}) =>
+  renderBase(rangeForm(props), {
+    wrapper: ({ children }) => (
+      <AdminLocaleTestProvider locale="en">
+        <EpisodeSelectionProvider initialSelectedIds={initialSelectedIds}>
+          {children}
+        </EpisodeSelectionProvider>
+      </AdminLocaleTestProvider>
+    ),
+  });
 
 const episodeCheckbox = (publicId: string, title: string) =>
   screen.getByRole<HTMLInputElement>("checkbox", {
@@ -438,6 +430,67 @@ describe("EpisodeCreditsRangeForm", () => {
       )
     ).toBeDefined();
     expect(applyButton().hasAttribute("disabled")).toBe(true);
+  });
+
+  describe("telling an empty list from one that could not be read", () => {
+    const lists: {
+      emptyCopy: string;
+      emptyProps: Partial<FormProps>;
+      errorProps: Partial<FormProps>;
+      list: string;
+    }[] = [
+      {
+        emptyCopy: "No authors are available. Create an author first.",
+        emptyProps: { creators: [] },
+        errorProps: { creatorsErrorMessage: "Not read." },
+        list: "authors",
+      },
+      {
+        emptyCopy:
+          "This tenant has no author roles. Create one on the author roles page first.",
+        emptyProps: { creatorRoles: [] },
+        errorProps: { creatorRolesErrorMessage: "Not read." },
+        list: "author roles",
+      },
+      {
+        emptyCopy: "This series has no episodes.",
+        emptyProps: { episodes: [] },
+        errorProps: { episodesErrorMessage: "Not read." },
+        list: "episodes",
+      },
+    ];
+
+    it.each(lists)(
+      "says there are no $list when the list was read and is empty",
+      ({ emptyCopy, emptyProps }) => {
+        render(emptyProps);
+
+        expect(screen.getByText(emptyCopy)).toBeDefined();
+        expect(screen.queryByText("No matching episodes found.")).toBeNull();
+      }
+    );
+
+    it.each(lists)(
+      "shows only the error when the $list could not be read",
+      ({ emptyCopy, emptyProps, errorProps }) => {
+        render({ ...emptyProps, ...errorProps });
+
+        expect(screen.getByText("Not read.")).toBeDefined();
+        expect(screen.queryByText(emptyCopy)).toBeNull();
+        expect(screen.queryByText("No matching episodes found.")).toBeNull();
+      }
+    );
+
+    it("says no episode matches when the search leaves none of those read", () => {
+      render();
+
+      fireEvent.change(
+        screen.getByRole("searchbox", { name: "Filter episodes" }),
+        { target: { value: "no such episode" } }
+      );
+
+      expect(screen.getByText("No matching episodes found.")).toBeDefined();
+    });
   });
 
   // The Action carries the operation, the credit, and the selection the form

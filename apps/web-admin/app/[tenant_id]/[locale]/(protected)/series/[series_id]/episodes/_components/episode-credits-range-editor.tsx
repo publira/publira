@@ -378,7 +378,9 @@ const EpisodeSelectionFields = ({
           {t("admin.series.episodes.credits.episodes_empty")}
         </p>
       ) : null}
-      {!isEpisodePending && !episodesEmpty && visibleEpisodes.length === 0 ? (
+      {!isEpisodePending &&
+      episodes.length > 0 &&
+      visibleEpisodes.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           {t("admin.series.episodes.credits.selection_no_match")}
         </p>
