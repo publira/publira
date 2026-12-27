@@ -1,3 +1,4 @@
+import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
@@ -8,12 +9,6 @@ import { updateSeriesFreeAfterSettingsAction } from "../../_lib/actions";
 import { SeriesFreeAfterForm } from "./series-free-after-form";
 import * as SeriesFreeRule from "./series-free-rule";
 
-const SeriesFreeAfterLoadErrorTitle = () => (
-  <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-    <Message message="admin.series.free_after.load_error" />
-  </Suspense>
-);
-
 const SeriesFreeAfterData = async ({
   seriesId,
   seriesPublicId,
@@ -23,8 +18,13 @@ const SeriesFreeAfterData = async ({
 
   if (!result.ok) {
     return (
-      <SeriesFreeRule.LoadError message={result.message}>
-        <SeriesFreeAfterLoadErrorTitle />
+      <SeriesFreeRule.LoadError>
+        <SectionError.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="admin.series.free_after.load_error" />
+          </Suspense>
+        </SectionError.Title>
+        <SectionError.Description>{result.message}</SectionError.Description>
       </SeriesFreeRule.LoadError>
     );
   }
@@ -48,7 +48,13 @@ export const SeriesFreeAfterSection = ({
   seriesPublicId,
   tenantId,
 }: SeriesFreeRule.Target) => (
-  <SeriesFreeRule.Section title={<SeriesFreeAfterLoadErrorTitle />}>
+  <SeriesFreeRule.Section
+    title={
+      <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+        <Message message="admin.series.free_after.load_error" />
+      </Suspense>
+    }
+  >
     <SeriesFreeAfterData
       seriesId={seriesId}
       seriesPublicId={seriesPublicId}

@@ -39,18 +39,9 @@ const SeriesFreeRuleSection = ({
  * the form on, and a save from defaults would write them over the one the
  * series holds.
  */
-const SeriesFreeRuleLoadError = ({
-  children,
-  message,
-}: {
-  children: ReactNode;
-  message: string;
-}) => (
+const SeriesFreeRuleLoadError = ({ children }: { children: ReactNode }) => (
   <SectionError.Root>
-    <SectionError.Heading>
-      <SectionError.Title>{children}</SectionError.Title>
-      <SectionError.Description>{message}</SectionError.Description>
-    </SectionError.Heading>
+    <SectionError.Heading>{children}</SectionError.Heading>
   </SectionError.Root>
 );
 
