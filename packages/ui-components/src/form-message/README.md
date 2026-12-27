@@ -33,4 +33,6 @@ import {
 
 ## Props
 
-`FormMessage` takes the props of a `<p>` and `variant`. `FormMessageRegion` takes the message as `children`, `variant`, and `className`, which styles the message rather than the region; `null`, `false`, `undefined`, and `""` leave the region empty.
+`variant` is `"destructive"`, `"info"`, `"success"`, or `"warning"`, and `"info"` when omitted. It sets the colour of the message and the icon before it.
+
+`FormMessage` takes `variant` and the props of a `<p>` except `role`, which is always `status`. `FormMessageRegion` takes the message as `children`, `variant`, and `className`, which styles the message rather than the region; `null`, `false`, `undefined`, and `""` leave the region empty.

@@ -69,4 +69,12 @@ import {
 
 ## Props
 
-See the implementation for the props of the Skeleton components.
+| Component | Element | Props |
+| --- | --- | --- |
+| `Skeleton` | `<div>` | those of a `<div>` |
+| `SkeletonLine` | `<span>` | those of a `<span>` |
+| `SkeletonButton` | `<span>` | `size`, `"sm"`, `"md"`, `"lg"`, or `"icon"` (default `"md"`), and those of a `<span>` |
+| `SkeletonText` | `<div>` | `lines`, how many lines to draw (default `3`), the last one shorter than the rest, and those of a `<div>` |
+| `SkeletonCard` | `<div>` | those of a `<div>` |
+
+`Skeleton`, `SkeletonLine`, and `SkeletonButton` are always `aria-hidden`, and so is every placeholder inside `SkeletonText` and `SkeletonCard`.
