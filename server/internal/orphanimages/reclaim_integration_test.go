@@ -44,11 +44,12 @@ func TestReclaimerRunIntegration(t *testing.T) {
 	episode := env.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODE00001"})
 	creator := env.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATOR00001"})
 	genre := env.SeedGenre(t, tenant.ID, testutil.GenreSeed{PublicID: "GENRE0000001", Name: "Fantasy"})
+	volume := env.SeedVolume(t, tenant.ID, series.ID, testutil.VolumeSeed{PublicID: "VOLUME000001"})
 	reader := env.SeedEndUser(t, tenant.ID, "READER000001", "reader@example.com", "Reader")
 	formerReader := env.SeedEndUser(t, tenant.ID, "READER000002", "former@example.com", "Former Reader")
 
-	// Every image an entity still points at, one per table that holds object
-	// keys. None of these may be touched by a run.
+	// Every image an entity still points at, one per image table and one per
+	// slot of the tenant's theme. None of these may be touched by a run.
 	liveCreatorIcon := "tenants/TENANT001/creators/CREATOR00001/live-original.webp"
 	seedCreatorImage(t, env.DB, tenant.ID, creator.ID, liveCreatorIcon, true)
 	liveSeriesEyeCatch := "tenants/TENANT001/series/SERIES000001/live-portrait.webp"
@@ -57,10 +58,14 @@ func TestReclaimerRunIntegration(t *testing.T) {
 	seedLabelImage(t, env.DB, tenant.ID, label.ID, liveLabelEyeCatch, true)
 	liveGenreEyeCatch := "tenants/TENANT001/genres/GENRE0000001/live-portrait.webp"
 	seedGenreImage(t, env.DB, tenant.ID, genre.ID, liveGenreEyeCatch, true)
+	liveVolumeCover := "tenants/TENANT001/volumes/VOLUME000001/live-portrait.webp"
+	seedVolumeCoverImage(t, env.DB, tenant.ID, volume.ID, liveVolumeCover, true)
 	liveBanner := env.SeedCampaignBanner(t, tenant.ID, testutil.CampaignBannerSeed{PublicID: "BANNER000001"})
 	liveBannerImage := liveBanner.ObjectKey
 	liveTenantIcon := "tenants/TENANT001/icons/live-icon.webp"
 	seedTenantImage(t, env.DB, tenant.ID, "icon", liveTenantIcon, true)
+	liveTenantLogo := "tenants/TENANT001/logos/live-original.webp"
+	seedTenantImage(t, env.DB, tenant.ID, "logo", liveTenantLogo, true)
 	liveTenantSignInImage := "tenants/TENANT001/sign-in-images/live-original.jpg"
 	seedTenantImage(t, env.DB, tenant.ID, "sign_in", liveTenantSignInImage, true)
 	// A brand mark's image, which the mark points at rather than the theme.
@@ -98,6 +103,17 @@ func TestReclaimerRunIntegration(t *testing.T) {
 	supersededCreatorIcon := "tenants/TENANT001/creators/CREATOR00001/superseded-original.webp"
 	supersededImageID := seedCreatorImage(t, env.DB, tenant.ID, creator.ID, supersededCreatorIcon, false)
 
+	// The images a series, a label, a volume, and the tenant's theme were
+	// pointed away from when the console replaced them.
+	replacedSeriesEyeCatch := "tenants/TENANT001/series/SERIES000001/replaced-portrait.webp"
+	replacedSeriesImageID := seedSeriesImage(t, env.DB, tenant.ID, series.ID, replacedSeriesEyeCatch, false)
+	replacedLabelEyeCatch := "tenants/TENANT001/labels/LABEL0000001/replaced-portrait.webp"
+	replacedLabelImageID := seedLabelImage(t, env.DB, tenant.ID, label.ID, replacedLabelEyeCatch, false)
+	replacedVolumeCover := "tenants/TENANT001/volumes/VOLUME000001/replaced-portrait.webp"
+	replacedVolumeCoverImageID := seedVolumeCoverImage(t, env.DB, tenant.ID, volume.ID, replacedVolumeCover, false)
+	replacedTenantLogo := "tenants/TENANT001/logos/replaced-original.webp"
+	replacedTenantImageID := seedTenantImage(t, env.DB, tenant.ID, "logo", replacedTenantLogo, false)
+
 	// The eye-catch a genre let go of when the console cleared it.
 	clearedGenreEyeCatch := "tenants/TENANT001/genres/GENRE0000001/cleared-portrait.webp"
 	clearedImageID := seedGenreImage(t, env.DB, tenant.ID, genre.ID, clearedGenreEyeCatch, false)
@@ -122,12 +138,33 @@ func TestReclaimerRunIntegration(t *testing.T) {
 	// rows that would have named it were never committed.
 	abandonedObject := "tenants/TENANT001/series/SERIES000001/rolled-back-portrait.webp"
 
-	stored := []string{
-		liveCreatorIcon, liveSeriesEyeCatch, liveLabelEyeCatch, liveGenreEyeCatch, liveTenantIcon,
-		liveEpisodePage, liveEpisodeEyeCatch, liveReaderIcon, supersededCreatorIcon, clearedGenreEyeCatch,
-		removedEpisodeEyeCatch, supersededReaderIcon, removedReaderIcon, abandonedObject, unpickedPreset, deletedPreset,
-		liveBannerImage, replacedBannerImage, liveTenantSignInImage, removedTenantSignInImage, liveBrandMark,
+	kept := []string{
+		liveCreatorIcon, liveSeriesEyeCatch, liveLabelEyeCatch, liveGenreEyeCatch, liveVolumeCover, liveBannerImage,
+		liveTenantIcon, liveTenantLogo, liveTenantSignInImage, liveBrandMark, liveEpisodePage, liveEpisodeEyeCatch,
+		liveReaderIcon, unpickedPreset,
 	}
+	orphaned := []string{
+		deletedPreset, removedTenantSignInImage, supersededCreatorIcon, replacedSeriesEyeCatch, replacedLabelEyeCatch,
+		replacedVolumeCover, replacedTenantLogo, clearedGenreEyeCatch, removedEpisodeEyeCatch, replacedBannerImage,
+		supersededReaderIcon, removedReaderIcon, abandonedObject,
+	}
+	unreferencedRows := []struct {
+		table string
+		id    uuid.UUID
+	}{
+		{"creator_images", supersededImageID},
+		{"series_images", replacedSeriesImageID},
+		{"label_images", replacedLabelImageID},
+		{"volume_cover_images", replacedVolumeCoverImageID},
+		{"tenant_images", replacedTenantImageID},
+		{"genre_images", clearedImageID},
+		{"episode_eye_catch_images", removedEpisodeEyeCatchID},
+		{"campaign_banner_images", replacedBannerImageID},
+		{"user_images", supersededUserImageID},
+		{"user_images", removedUserImageID},
+	}
+
+	stored := slices.Concat(kept, orphaned)
 	for _, key := range stored {
 		if _, err := store.Upload(ctx, storage.UploadRequest{
 			ObjectKey:   key,
@@ -173,40 +210,25 @@ func TestReclaimerRunIntegration(t *testing.T) {
 		t.Fatalf("page count = %d, want %d pages of %d objects", result.PageCount, want, pageSize)
 	}
 
-	if result.RowCount != 6 {
-		t.Fatalf("row count = %d, want the superseded creator image, the cleared genre image, the removed episode eye-catch, the replaced banner image, and the replaced and the removed reader icon", result.RowCount)
+	for _, row := range unreferencedRows {
+		if imageRowExists(t, env.DB, row.table, row.id) {
+			t.Errorf("the unreferenced %s row survived the run", row.table)
+		}
 	}
-	if result.DeletedCount != 9 {
-		t.Fatalf("deleted count = %d, want the superseded, the cleared, the removed eye-catch's, the replaced banner's, the replaced, the removed icon's, the deleted preset's, the removed sign-in image's, and the abandoned object", result.DeletedCount)
+	if got, want := listKeys(t, ctx, store), slices.Sorted(slices.Values(kept)); !slices.Equal(got, want) {
+		t.Errorf("stored keys = %v, want %v", got, want)
 	}
-	if result.ScannedCount != int64(len(stored)) {
-		t.Fatalf("scanned count = %d, want %d", result.ScannedCount, len(stored))
+	if want := int64(len(unreferencedRows)); result.RowCount != want {
+		t.Errorf("row count = %d, want %d", result.RowCount, want)
 	}
-
-	want := slices.Sorted(slices.Values([]string{
-		liveCreatorIcon, liveSeriesEyeCatch, liveLabelEyeCatch, liveGenreEyeCatch, liveTenantIcon, liveEpisodePage,
-		liveEpisodeEyeCatch, liveReaderIcon, unpickedPreset, liveBannerImage, liveTenantSignInImage, liveBrandMark,
-	}))
-	if got := listKeys(t, ctx, store); !slices.Equal(got, want) {
-		t.Fatalf("stored keys = %v, want %v", got, want)
+	if want := int64(len(orphaned)); result.DeletedCount != want {
+		t.Errorf("deleted count = %d, want %d", result.DeletedCount, want)
 	}
-	if imageRowExists(t, env.DB, "creator_images", supersededImageID) {
-		t.Fatal("the superseded creator_images row survived the run")
+	if want := int64(len(stored)); result.ScannedCount != want {
+		t.Errorf("scanned count = %d, want %d", result.ScannedCount, want)
 	}
-	if imageRowExists(t, env.DB, "genre_images", clearedImageID) {
-		t.Fatal("the cleared genre_images row survived the run")
-	}
-	if imageRowExists(t, env.DB, "episode_eye_catch_images", removedEpisodeEyeCatchID) {
-		t.Fatal("the removed episode_eye_catch_images row survived the run")
-	}
-	if imageRowExists(t, env.DB, "campaign_banner_images", replacedBannerImageID) {
-		t.Fatal("the replaced campaign_banner_images row survived the run")
-	}
-	if imageRowExists(t, env.DB, "user_images", supersededUserImageID) {
-		t.Fatal("the replaced user_images row survived the run")
-	}
-	if imageRowExists(t, env.DB, "user_images", removedUserImageID) {
-		t.Fatal("the removed user_images row survived the run")
+	if t.Failed() {
+		t.FailNow()
 	}
 
 	// Reclamation is idempotent: with nothing left unreferenced, a second run
@@ -338,6 +360,27 @@ func seedGenreImage(t *testing.T, db *sql.DB, tenantID, genreID uuid.UUID, objec
 	`, uuid.Must(uuid.NewV7()), tenantID, imageID, objectKey)
 	if inUse {
 		exec(t, db, `UPDATE genres SET eye_catch_image_id = $1 WHERE id = $2`, imageID, genreID)
+	}
+	return imageID
+}
+
+func seedVolumeCoverImage(t *testing.T, db *sql.DB, tenantID, volumeID uuid.UUID, objectKey string, inUse bool) uuid.UUID {
+	t.Helper()
+
+	imageID := uuid.Must(uuid.NewV7())
+	exec(t, db, `
+		INSERT INTO volume_cover_images (id, tenant_id, volume_id)
+		VALUES ($1, $2, $3)
+	`, imageID, tenantID, volumeID)
+	exec(t, db, `
+		INSERT INTO volume_cover_image_variants (
+			id, tenant_id, volume_cover_image_id, label, variant_type, storage_provider,
+			object_key, content_type, file_size_bytes, width, height
+		)
+		VALUES ($1, $2, $3, 'portrait-640', 'portrait', 's3', $4, 'image/webp', 1024, 640, 960)
+	`, uuid.Must(uuid.NewV7()), tenantID, imageID, objectKey)
+	if inUse {
+		exec(t, db, `UPDATE volumes SET cover_image_id = $1 WHERE id = $2`, imageID, volumeID)
 	}
 	return imageID
 }

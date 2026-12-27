@@ -188,7 +188,7 @@ So a new kind of stored object either records its key in one of the existing `*_
 
 An aggregate that carries an image in that shape — the owner, `<owner>_images`, `<owner>_image_variants` — stores, replaces, and reads it through `internal/ownerimages`, contributing an `ownerimages.Owner` over its own generated queries rather than another copy of the upload sequence. The package keeps the object key layout the sweep and the image routes rely on, so a new owner gets it without spelling it out.
 
-No lint covers this. The reclamation logic is `internal/orphanimages`, documented in [`cmd/publiractl/README.md`](cmd/publiractl/README.md).
+`TestTheOrphanImageSweepReadsEveryTableWithAnObjectKey` in `internal/db` fails on a table with an `object_key` column that `ListReferencedObjectKeysAcrossTenants` does not read. Nothing catches a key kept in a column of another name, or in no row at all. A new image table also gets a live and a replaced image in `TestReclaimerRunIntegration`. The reclamation logic is `internal/orphanimages`, documented in [`cmd/publiractl/README.md`](cmd/publiractl/README.md).
 
 ## A reader-writable RPC charges the shared flood control
 
