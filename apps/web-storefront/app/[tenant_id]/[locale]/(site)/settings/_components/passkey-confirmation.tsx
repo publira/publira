@@ -106,7 +106,7 @@ const PasskeyConfirmation = ({
           const name = error instanceof Error ? error.name : "";
           setFailure(
             name === "NotAllowedError" || name === "AbortError"
-              ? t("storefront.settings.passkey_confirm_cancelled")
+              ? t("storefront.settings.errors.passkey_confirm_cancelled")
               : t("storefront.settings.passkey_confirm_failed")
           );
 

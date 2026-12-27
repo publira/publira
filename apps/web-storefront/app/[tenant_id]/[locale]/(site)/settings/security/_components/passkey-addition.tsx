@@ -86,7 +86,7 @@ const ceremonyFailureMessage = (
   const name = cause instanceof Error ? cause.name : "";
 
   if (name === "NotAllowedError" || name === "AbortError") {
-    return t("storefront.settings.passkey_add_cancelled");
+    return t("storefront.settings.errors.passkey_add_cancelled");
   }
 
   if (name === "InvalidStateError") {
@@ -147,7 +147,7 @@ const confirmWithPasskey = async (
     return {
       message:
         name === "NotAllowedError" || name === "AbortError"
-          ? t("storefront.settings.passkey_confirm_cancelled")
+          ? t("storefront.settings.errors.passkey_confirm_cancelled")
           : t("storefront.settings.passkey_confirm_failed"),
       ok: false,
     };
