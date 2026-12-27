@@ -132,11 +132,11 @@ enum ConfirmationRefusal {
   passkeyNone;
 
   String copy(AppMessages messages) => switch (this) {
-    wrongPassword => messages.stepConfirmationWrongPassword,
-    unconfirmed => messages.stepConfirmationUnconfirmed,
-    passkeyCancelled => messages.passkeysConfirmCancelled,
+    wrongPassword => messages.stepConfirmationErrorsWrongPassword,
+    unconfirmed => messages.stepConfirmationErrorsUnconfirmed,
+    passkeyCancelled => messages.passkeysErrorsConfirmCancelled,
     passkeyFailed => messages.passkeysConfirmFailed,
-    passkeyNone => messages.passkeysConfirmNone,
+    passkeyNone => messages.passkeysErrorsConfirmNone,
   };
 }
 
@@ -243,8 +243,9 @@ class _AccountConfirmationFormState extends State<AccountConfirmationForm> {
         textInputAction: detail == null
             ? TextInputAction.done
             : TextInputAction.next,
-        validator: (value) =>
-            (value ?? '').isEmpty ? messages.authPasswordRequired : null,
+        validator: (value) => (value ?? '').isEmpty
+            ? messages.authValidationPasswordRequired
+            : null,
         onFieldSubmitted: detail == null ? (_) => _choosePassword() : null,
       ),
       if (detail != null) ...[const SizedBox(height: 16), detail],

@@ -569,10 +569,11 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
   String _failureCopy(AppMessages messages, ScreenFailure<_Failure> failure) {
     return authFailureCopy(messages, failure.kind, switch (failure.reason) {
       _Failure.enableFailed => messages.twoStepVerificationEnableFailed,
-      _Failure.setUpInConsole => messages.twoStepVerificationSetUpInConsole,
+      _Failure.setUpInConsole =>
+        messages.twoStepVerificationErrorsSetUpInConsole,
       _Failure.regenerateFailed => messages.twoStepVerificationRegenerateFailed,
-      _Failure.invalidCode => messages.twoStepInvalidCode,
-      _Failure.locked => messages.twoStepLocked,
+      _Failure.invalidCode => messages.twoStepErrorsInvalidCode,
+      _Failure.locked => messages.twoStepErrorsLocked,
     });
   }
 }
@@ -743,11 +744,12 @@ class _DisableFormState extends State<_DisableForm> {
       ConfirmationRefused(:final refusal) => refusal.copy(messages),
       ConfirmationFailed(:final kind) => switch (kind) {
         AuthFailureKind.mfaInvalidCode =>
-          messages.twoStepInvalidCodeOrRecoveryCode,
-        AuthFailureKind.mfaLocked => messages.twoStepLocked,
+          messages.twoStepErrorsInvalidCodeOrRecoveryCode,
+        AuthFailureKind.mfaLocked => messages.twoStepErrorsLocked,
         // A code is refused as the two above, so this is the provider's token:
         // it is another account's, or did not verify.
-        AuthFailureKind.invalidInput => messages.stepConfirmationUnconfirmed,
+        AuthFailureKind.invalidInput =>
+          messages.stepConfirmationErrorsUnconfirmed,
         _ => authFailureCopy(
           messages,
           kind,

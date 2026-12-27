@@ -154,9 +154,9 @@ class _TipCreatorsButtonState extends State<TipCreatorsButton> {
         case PurchaseFailureKind.rateLimited:
           tell(messages.errorsRpcRateLimited);
         case PurchaseFailureKind.storeUnavailable:
-          tell(messages.purchaseStoreUnavailable);
+          tell(messages.purchaseErrorsStoreUnavailable);
         case PurchaseFailureKind.notSold:
-          tell(messages.tipNotSoldInApp);
+          tell(messages.tipErrorsNotSoldInApp);
         case PurchaseFailureKind.alreadyPurchased ||
             PurchaseFailureKind.gone ||
             PurchaseFailureKind.notSettled ||

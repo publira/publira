@@ -214,7 +214,8 @@ class _AccountBirthDateRowState extends State<AccountBirthDateRow> {
       setState(() {
         _saving = false;
         _failure = switch (failure.kind) {
-          AuthFailureKind.birthDateInvalid => messages.accountBirthDateInvalid,
+          AuthFailureKind.birthDateInvalid =>
+            messages.accountErrorsBirthDateInvalid,
           _ => authFailureCopy(
             messages,
             failure.kind,

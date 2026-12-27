@@ -634,9 +634,9 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
           title: episode.title,
         ),
         EpisodeDownloadFailureKind.notReadable =>
-          messages.seriesSaveOfflineNotReadable(title: episode.title),
+          messages.seriesErrorsSaveOfflineNotReadable(title: episode.title),
         EpisodeDownloadFailureKind.storage =>
-          messages.seriesSaveOfflineNoStorage(title: episode.title),
+          messages.seriesErrorsSaveOfflineNoStorage(title: episode.title),
       };
     }
     // The save outlives the screen, and so does the messenger it reports to,

@@ -184,7 +184,7 @@ class _ContinueSignUpScreenState extends State<ContinueSignUpScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AutospacedText(
-          messages.continueSignUpExpired,
+          messages.continueSignUpErrorsExpired,
           key: const ValueKey('continue-sign-up-expired'),
         ),
         const SizedBox(height: 24),
@@ -219,15 +219,15 @@ class _ContinueSignUpScreenState extends State<ContinueSignUpScreen> {
             AutospacedText(
               switch (failure) {
                 AuthFailureKind.birthDateInvalid =>
-                  messages.accountBirthDateInvalid,
+                  messages.accountErrorsBirthDateInvalid,
                 AuthFailureKind.consentRequired =>
-                  messages.signUpConsentChanged,
+                  messages.signUpErrorsConsentChanged,
                 AuthFailureKind.providerRefused =>
-                  messages.signInProviderRefused,
+                  messages.signInErrorsProviderRefused,
                 _ => authFailureCopy(
                   messages,
                   failure,
-                  messages.continueSignUpExpired,
+                  messages.continueSignUpErrorsExpired,
                 ),
               },
               key: const ValueKey('continue-sign-up-error'),
@@ -236,7 +236,7 @@ class _ContinueSignUpScreenState extends State<ContinueSignUpScreen> {
           ] else if (_legalPagesChanged) ...[
             const SizedBox(height: 16),
             AutospacedText(
-              messages.signUpConsentChanged,
+              messages.signUpErrorsConsentChanged,
               key: const ValueKey('sign-up-consent-changed'),
               style: TextStyle(color: error),
             ),

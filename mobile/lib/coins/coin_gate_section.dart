@@ -102,7 +102,7 @@ class _CoinGateSectionState extends State<CoinGateSection> {
       }
       switch (failure.kind) {
         case CoinFailureKind.priceChanged:
-          say(messages.coinsPriceChanged(coinName: offer.coinName));
+          say(messages.coinsErrorsPriceChanged(coinName: offer.coinName));
           widget.onChanged();
         case CoinFailureKind.alreadyOpen:
           widget.onOpened();

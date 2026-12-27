@@ -133,7 +133,7 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
       await auth.unlinkIdentity(provider, confirmation);
       copy = messages.linkedAccountsUnlinked;
     } on PasskeyCancelled {
-      copy = messages.passkeysConfirmCancelled;
+      copy = messages.passkeysErrorsConfirmCancelled;
     } on PasskeyFailure {
       copy = messages.passkeysConfirmFailed;
     } on AuthFailure catch (failure) {
@@ -142,8 +142,8 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
           : refusedConfirmationCopy(messages, confirmation, failure);
       copy = switch (failure.kind) {
         _ when refused != null => refused,
-        AuthFailureKind.passkeyNotFound => messages.passkeysConfirmNone,
-        AuthFailureKind.lastSignInMethod => messages.linkedAccountsLast,
+        AuthFailureKind.passkeyNotFound => messages.passkeysErrorsConfirmNone,
+        AuthFailureKind.lastSignInMethod => messages.linkedAccountsErrorsLast,
         _ => authFailureCopy(
           messages,
           failure.kind,
@@ -179,18 +179,18 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
     } on ProviderSignInCancelled {
       copy = null;
     } on ProviderSignInFailure {
-      copy = messages.signInProviderUnavailable;
+      copy = messages.signInErrorsProviderUnavailable;
     } on AuthFailure catch (failure) {
       copy = switch (failure.kind) {
         AuthFailureKind.linkedToAnotherAccount =>
-          messages.linkedAccountsLinkAnotherAccount(provider: name),
+          messages.linkedAccountsErrorsLinkAnotherAccount(provider: name),
         AuthFailureKind.providerAlreadyLinked =>
-          messages.linkedAccountsLinkAlreadyLinked(provider: name),
-        AuthFailureKind.invalidInput => messages.linkedAccountsLinkUnverified(
-          provider: name,
-        ),
+          messages.linkedAccountsErrorsLinkAlreadyLinked(provider: name),
+        AuthFailureKind.invalidInput =>
+          messages.linkedAccountsErrorsLinkUnverified(provider: name),
         // The tenant stopped offering the provider after the screen read it.
-        AuthFailureKind.providerRefused => messages.signInProviderUnavailable,
+        AuthFailureKind.providerRefused =>
+          messages.signInErrorsProviderUnavailable,
         _ => authFailureCopy(
           messages,
           failure.kind,
@@ -324,7 +324,7 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: AutospacedText(
-            messages.linkedAccountsLast,
+            messages.linkedAccountsErrorsLast,
             key: const ValueKey('linked-accounts-last'),
             style: theme.textTheme.bodySmall,
           ),

@@ -235,7 +235,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             const SizedBox(height: 16),
           ] else if (_legalPagesChanged) ...[
             AutospacedText(
-              messages.signUpConsentChanged,
+              messages.signUpErrorsConsentChanged,
               key: const ValueKey('sign-up-consent-changed'),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
@@ -338,9 +338,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {
     return switch (failure) {
-      AuthFailureKind.emailRefused => messages.authEmailRefused,
+      AuthFailureKind.emailRefused => messages.authErrorsEmailRefused,
       AuthFailureKind.emailDisposableDomain =>
-        messages.authEmailDisposableDomain,
+        messages.authErrorsEmailDisposableDomain,
       _ => authFailureCopy(messages, failure, messages.signUpFailed),
     };
   }

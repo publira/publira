@@ -120,9 +120,9 @@ class _AccountDataExportSectionState extends State<AccountDataExportSection> {
     } on AuthFailure catch (failure) {
       report(switch (failure.kind) {
         AuthFailureKind.dataExportInProgress =>
-          messages.accountDataExportInProgress,
+          messages.accountErrorsDataExportInProgress,
         AuthFailureKind.storageNotConfigured =>
-          messages.accountDataExportStorageUnavailable,
+          messages.accountErrorsDataExportStorageUnavailable,
         _ => authFailureCopy(
           messages,
           failure.kind,
@@ -170,7 +170,7 @@ class _AccountDataExportSectionState extends State<AccountDataExportSection> {
       );
     } on AuthFailure catch (failure) {
       report(switch (failure.kind) {
-        AuthFailureKind.dataExportGone => messages.accountDataExportGone,
+        AuthFailureKind.dataExportGone => messages.accountErrorsDataExportGone,
         _ => authFailureCopy(
           messages,
           failure.kind,

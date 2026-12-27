@@ -128,7 +128,7 @@ class ConsentField extends StatelessWidget {
       initialValue: false,
       validator: (value) => value ?? false
           ? null
-          : requiredMessage ?? messages.signUpConsentRequired,
+          : requiredMessage ?? messages.signUpValidationConsentRequired,
       builder: (field) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

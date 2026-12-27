@@ -239,7 +239,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             autofillHints: const [AutofillHints.password],
             textInputAction: TextInputAction.next,
             validator: (value) => (value ?? '').trim().isEmpty
-                ? messages.authPasswordRequired
+                ? messages.authValidationPasswordRequired
                 : null,
           ),
           const SizedBox(height: 16),
@@ -263,7 +263,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               // The API refuses this too, on a field this screen does not
               // read, so the reason is given before the request is sent.
               if (password.trim() == _currentController.text.trim()) {
-                return messages.changePasswordUnchanged;
+                return messages.changePasswordValidationUnchanged;
               }
               return null;
             },
@@ -300,7 +300,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {
     return switch (failure) {
-      AuthFailureKind.wrongPassword => messages.stepConfirmationWrongPassword,
+      AuthFailureKind.wrongPassword =>
+        messages.stepConfirmationErrorsWrongPassword,
       _ => authFailureCopy(messages, failure, messages.changePasswordFailed),
     };
   }

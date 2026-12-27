@@ -237,12 +237,15 @@ class _ProviderSignInButtonsState extends State<ProviderSignInButtons> {
           const SizedBox(height: 8),
           AutospacedText(
             authFailureCopy(messages, failure.kind, switch (failure.reason) {
-              _Failure.refused => messages.signInProviderRefused,
-              _Failure.unavailable => messages.signInProviderUnavailable,
+              _Failure.refused => messages.signInErrorsProviderRefused,
+              _Failure.unavailable => messages.signInErrorsProviderUnavailable,
               _Failure.failed => messages.signInProviderFailed,
-              _Failure.emailNotVerified => messages.signInEmailNotVerified,
-              _Failure.accountSuspended => messages.signInAccountSuspended,
-              _Failure.passkeyCancelled => messages.signInPasskeyCancelled,
+              _Failure.emailNotVerified =>
+                messages.signInErrorsEmailNotVerified,
+              _Failure.accountSuspended =>
+                messages.signInErrorsAccountSuspended,
+              _Failure.passkeyCancelled =>
+                messages.signInErrorsPasskeyCancelled,
               _Failure.passkeyFailed => messages.signInPasskeyFailed,
             }),
             key: const ValueKey('provider-sign-in-error'),

@@ -161,8 +161,8 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {
     return switch (failure) {
-      AuthFailureKind.linkInvalid => messages.confirmEmailInvalidToken,
-      AuthFailureKind.linkExpired => messages.confirmEmailExpired,
+      AuthFailureKind.linkInvalid => messages.confirmEmailErrorsInvalidToken,
+      AuthFailureKind.linkExpired => messages.confirmEmailErrorsExpired,
       _ => authFailureCopy(messages, failure, messages.confirmEmailFailed),
     };
   }

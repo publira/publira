@@ -256,12 +256,14 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
         case PurchaseFailureKind.storeUnavailable:
           messenger.showSnackBar(
             SnackBar(
-              content: AutospacedText(messages.purchaseStoreUnavailable),
+              content: AutospacedText(messages.purchaseErrorsStoreUnavailable),
             ),
           );
         case PurchaseFailureKind.notSold:
           messenger.showSnackBar(
-            SnackBar(content: AutospacedText(messages.purchaseNotSoldInApp)),
+            SnackBar(
+              content: AutospacedText(messages.purchaseErrorsNotSoldInApp),
+            ),
           );
         case PurchaseFailureKind.promotionCodeInvalid ||
             PurchaseFailureKind.promotionCodeExpired ||
@@ -327,7 +329,7 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
     final loading = prices.connectionState == ConnectionState.waiting;
     final price = loading ? null : prices.data?[widget.storeProductId];
     if (!free && price == null) {
-      final message = messages.purchaseNotSoldInApp;
+      final message = messages.purchaseErrorsNotSoldInApp;
       return _renderButton(
         enabled: false,
         label: loading

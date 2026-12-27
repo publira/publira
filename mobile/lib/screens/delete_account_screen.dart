@@ -375,10 +375,11 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       ConfirmationRefused(:final refusal) => refusal.copy(messages),
       ConfirmationFailed(:final kind) => switch (kind) {
         AuthFailureKind.lastTenantAdmin =>
-          messages.deleteAccountLastTenantAdmin,
+          messages.deleteAccountErrorsLastTenantAdmin,
         // The provider's token is all a deletion sends that the API refuses
         // this way: it is another account's, or did not verify.
-        AuthFailureKind.invalidInput => messages.stepConfirmationUnconfirmed,
+        AuthFailureKind.invalidInput =>
+          messages.stepConfirmationErrorsUnconfirmed,
         _ => authFailureCopy(messages, kind, messages.deleteAccountFailed),
       },
     };

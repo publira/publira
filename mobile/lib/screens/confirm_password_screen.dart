@@ -140,8 +140,8 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
       return [
         AutospacedText(
           failure == AuthFailureKind.linkExpired
-              ? messages.confirmPasswordExpired
-              : messages.confirmPasswordInvalidToken,
+              ? messages.confirmPasswordErrorsExpired
+              : messages.confirmPasswordErrorsInvalidToken,
           key: const ValueKey('confirm-password-link-error'),
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),

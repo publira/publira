@@ -347,7 +347,7 @@ class _NotificationSwitch extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final failure = switch (push.failure) {
-      PushFailure.denied => messages.accountNotificationsDenied,
+      PushFailure.denied => messages.accountErrorsNotificationsDenied,
       PushFailure.unavailable => messages.accountNotificationsUnavailable,
       null => null,
     };

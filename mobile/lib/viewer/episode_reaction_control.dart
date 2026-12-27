@@ -186,7 +186,7 @@ class _EpisodeReactionControlState extends State<EpisodeReactionControl> {
         key: const ValueKey('episode-reaction-reader-is-staff'),
         padding: const EdgeInsets.only(bottom: 24),
         child: AutospacedText(
-          messages.viewerReactionReaderIsStaff,
+          messages.viewerReactionErrorsReaderIsStaff,
           textAlign: TextAlign.center,
           // Set like the author's note on the same end panel.
           style: Theme.of(
@@ -268,9 +268,9 @@ class _EpisodeReactionControlState extends State<EpisodeReactionControl> {
           AutospacedText(
             key: const ValueKey('episode-reaction-error'),
             refusedAsCredited
-                ? messages.viewerReactionReaderCredited
+                ? messages.viewerReactionErrorsReaderCredited
                 : refusedAsStaff
-                ? messages.viewerReactionReaderIsStaff
+                ? messages.viewerReactionErrorsReaderIsStaff
                 : catalogFailureCopy(
                     messages,
                     error,

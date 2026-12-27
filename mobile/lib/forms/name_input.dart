@@ -9,10 +9,10 @@ const maxDisplayNameLength = 100;
 String? validateDisplayName(AppMessages messages, String value) {
   final name = value.trim();
   if (name.isEmpty) {
-    return messages.authNameRequired;
+    return messages.authValidationNameRequired;
   }
   if (name.runes.length > maxDisplayNameLength) {
-    return messages.authNameTooLong;
+    return messages.authValidationNameTooLong;
   }
   return null;
 }

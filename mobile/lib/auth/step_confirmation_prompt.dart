@@ -79,11 +79,11 @@ String? refusedConfirmationCopy(
 ) {
   return switch ((confirmation, failure.kind)) {
     (ConfirmedByPassword(), AuthFailureKind.wrongPassword) =>
-      messages.stepConfirmationWrongPassword,
+      messages.stepConfirmationErrorsWrongPassword,
     (ConfirmedByPasskey(), AuthFailureKind.invalidInput) =>
       messages.passkeysConfirmFailed,
     (ConfirmedBySignIn(), AuthFailureKind.invalidInput) =>
-      messages.stepConfirmationUnconfirmed,
+      messages.stepConfirmationErrorsUnconfirmed,
     _ => null,
   };
 }
@@ -170,7 +170,7 @@ class _StepConfirmationDialogState extends State<_StepConfirmationDialog> {
                 autofillHints: const [AutofillHints.password],
                 textInputAction: TextInputAction.done,
                 validator: (value) => (value ?? '').isEmpty
-                    ? messages.authPasswordRequired
+                    ? messages.authValidationPasswordRequired
                     : null,
                 onFieldSubmitted: (_) => _submitPassword(),
               ),
