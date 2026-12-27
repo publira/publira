@@ -387,17 +387,21 @@ func myCreatorStatementOf(row dbmodels.ListMyCreatorStatementsDescRow) *publirav
 
 // decodeCreatorStatementCursor reads the period a ListMyCreatorStatements token
 // points at.
-func decodeCreatorStatementCursor(listKey pagination.ListKey, cursor pagination.Cursor) (time.Time, error) {
+func decodeCreatorStatementCursor(listKey pagination.ListKey, cursor pagination.Cursor) (sql.NullTime, error) {
 	cursor, err := listKey.Decode(cursor)
 	if err != nil {
-		return time.Time{}, err
+		return sql.NullTime{}, err
 	}
 	reader := cursor.Reader()
-	period := reader.Text()
+	key := reader.Text()
 	if err := reader.End(); err != nil {
-		return time.Time{}, err
+		return sql.NullTime{}, err
 	}
-	return royalties.ParsePeriod(period)
+	period, err := royalties.ParsePeriod(key)
+	if err != nil {
+		return sql.NullTime{}, err
+	}
+	return sql.NullTime{Time: period, Valid: true}, nil
 }
 
 // ListMyCreatorStatements lists every closed month with the creator's part of
@@ -421,7 +425,7 @@ func (s *apiServer) ListMyCreatorStatements(
 
 	listKey := pagination.NewListKey(creatorStatementsListOrder).Value("creator", creatorID.String())
 	limit := pagination.NormalizeLimit(req.Limit, defaultCreatorPagePageSize, maxCreatorPagePageSize)
-	cursor, cursorPeriod, err := rpcerrors.DecodePageToken(req.Token, func(cursor pagination.Cursor) (time.Time, error) {
+	cursor, cursorPeriod, err := rpcerrors.DecodePageToken(req.Token, func(cursor pagination.Cursor) (sql.NullTime, error) {
 		return decodeCreatorStatementCursor(listKey, cursor)
 	})
 	if err != nil {
@@ -436,7 +440,7 @@ func (s *apiServer) ListMyCreatorStatements(
 			UserID:       reader.user.ID,
 			CreatorID:    creatorID,
 			CursorPeriod: cursorPeriod,
-			RowLimit:     limit + 1,
+			Limit:        limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list the creator's statements", err,
@@ -450,9 +454,8 @@ func (s *apiServer) ListMyCreatorStatements(
 			TenantID:     reader.tenant.ID,
 			UserID:       reader.user.ID,
 			CreatorID:    creatorID,
-			HasCursor:    !cursor.IsZero(),
 			CursorPeriod: cursorPeriod,
-			RowLimit:     limit + 1,
+			Limit:        limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list the creator's statements", err,
@@ -505,20 +508,20 @@ func myCreatorStatementLineOf(row dbmodels.ListMyCreatorStatementLinesAscRow) *p
 
 // decodeCreatorStatementLineCursor reads the line number a GetMyCreatorStatement
 // token points at.
-func decodeCreatorStatementLineCursor(listKey pagination.ListKey, cursor pagination.Cursor) (int32, error) {
+func decodeCreatorStatementLineCursor(listKey pagination.ListKey, cursor pagination.Cursor) (sql.NullInt32, error) {
 	cursor, err := listKey.Decode(cursor)
 	if err != nil {
-		return 0, err
+		return sql.NullInt32{}, err
 	}
 	reader := cursor.Reader()
 	line := reader.Int32()
 	if err := reader.End(); err != nil {
-		return 0, err
+		return sql.NullInt32{}, err
 	}
 	if line < 0 {
-		return 0, pagination.ErrInvalidToken
+		return sql.NullInt32{}, pagination.ErrInvalidToken
 	}
-	return line, nil
+	return sql.NullInt32{Int32: line, Valid: true}, nil
 }
 
 // GetMyCreatorStatement answers the creator's part of one closed month and a
@@ -549,7 +552,7 @@ func (s *apiServer) GetMyCreatorStatement(
 		Value("creator", creatorID.String()).
 		Value("period", periodKey)
 	limit := pagination.NormalizeLimit(req.Limit, defaultCreatorPagePageSize, maxCreatorPagePageSize)
-	cursor, cursorLine, err := rpcerrors.DecodePageToken(req.Token, func(cursor pagination.Cursor) (int32, error) {
+	cursor, cursorLine, err := rpcerrors.DecodePageToken(req.Token, func(cursor pagination.Cursor) (sql.NullInt32, error) {
 		return decodeCreatorStatementLineCursor(listKey, cursor)
 	})
 	if err != nil {
@@ -578,8 +581,8 @@ func (s *apiServer) GetMyCreatorStatement(
 			StatementID:      header.ID,
 			UserID:           reader.user.ID,
 			CreatorID:        creatorID,
-			BeforeLineNumber: cursorLine,
-			RowLimit:         limit + 1,
+			CursorLineNumber: cursorLine,
+			Limit:            limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list the creator's statement lines", err,
@@ -590,12 +593,12 @@ func (s *apiServer) GetMyCreatorStatement(
 		}
 	} else {
 		rows, err = queries.ListMyCreatorStatementLinesAsc(ctx, dbmodels.ListMyCreatorStatementLinesAscParams{
-			TenantID:        reader.tenant.ID,
-			StatementID:     header.ID,
-			UserID:          reader.user.ID,
-			CreatorID:       creatorID,
-			AfterLineNumber: cursorLine,
-			RowLimit:        limit + 1,
+			TenantID:         reader.tenant.ID,
+			StatementID:      header.ID,
+			UserID:           reader.user.ID,
+			CreatorID:        creatorID,
+			CursorLineNumber: cursorLine,
+			Limit:            limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list the creator's statement lines", err,

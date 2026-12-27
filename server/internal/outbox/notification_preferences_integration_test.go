@@ -252,7 +252,7 @@ func (f notificationPreferencesFixture) pushedTokens(t *testing.T, ctx context.C
 		SubjectKey:       subjectKey,
 		AfterUserID:      uuid.Nil,
 		AfterToken:       "",
-		PageSize:         50,
+		Limit:            50,
 	})
 	if err != nil {
 		t.Fatalf("ListPushDevicesForNotification: %v", err)

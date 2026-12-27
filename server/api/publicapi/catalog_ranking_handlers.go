@@ -374,9 +374,9 @@ func (s *apiServer) rankedSeriesPageRows(
 	reversed bool,
 	keys rankedSeriesCursorKeys,
 	limit int32,
-) ([]dbmodels.ListRankedSeriesIDsRow, error) {
+) ([]dbmodels.ListRankedSeriesIDsAscRow, error) {
 	queries := s.queriesFor(ctx)
-	params := dbmodels.ListRankedSeriesIDsParams{
+	params := dbmodels.ListRankedSeriesIDsAscParams{
 		Surface:         leaderboard.surface,
 		AgeRating:       leaderboard.ageRating,
 		GenreID:         leaderboard.genreID,
@@ -388,18 +388,18 @@ func (s *apiServer) rankedSeriesPageRows(
 		TenantID:        tenantID,
 	}
 	if reversed {
-		backward, err := queries.ListRankedSeriesIDsReversed(ctx, dbmodels.ListRankedSeriesIDsReversedParams(params))
+		backward, err := queries.ListRankedSeriesIDsDesc(ctx, dbmodels.ListRankedSeriesIDsDescParams(params))
 		if err != nil {
 			return nil, err
 		}
-		rows := make([]dbmodels.ListRankedSeriesIDsRow, 0, len(backward))
+		rows := make([]dbmodels.ListRankedSeriesIDsAscRow, 0, len(backward))
 		for _, row := range backward {
-			rows = append(rows, dbmodels.ListRankedSeriesIDsRow(row))
+			rows = append(rows, dbmodels.ListRankedSeriesIDsAscRow(row))
 		}
 		return rows, nil
 	}
 
-	return queries.ListRankedSeriesIDs(ctx, params)
+	return queries.ListRankedSeriesIDsAsc(ctx, params)
 }
 
 // ListRankedSeries pages through the latest ranking snapshot of one period, one

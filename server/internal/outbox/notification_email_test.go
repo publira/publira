@@ -80,7 +80,7 @@ func (s *stubNotificationEmailQuerier) ListNotificationEmailRecipients(
 			continue
 		}
 		page = append(page, recipient)
-		if int32(len(page)) == arg.PageSize {
+		if int32(len(page)) == arg.Limit {
 			break
 		}
 	}

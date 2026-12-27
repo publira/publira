@@ -361,19 +361,19 @@ FROM coin_transactions ct
 WHERE ct.tenant_id = $3
     AND ct.user_id = $4::uuid
     AND (
-        $5::timestamptz IS NULL
+        $5::uuid IS NULL
         OR (
             $6::boolean
             AND (ct.created_at, ct.id) >= (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
         OR (
             NOT $6::boolean
             AND (ct.created_at, ct.id) > (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
     )
@@ -387,9 +387,9 @@ type ListCoinTransactionsAscParams struct {
 	Locale          string        `json:"locale"`
 	TenantID        uuid.UUID     `json:"tenant_id"`
 	UserID          uuid.UUID     `json:"user_id"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -419,9 +419,9 @@ func (q *Queries) ListCoinTransactionsAsc(ctx context.Context, arg ListCoinTrans
 		arg.Locale,
 		arg.TenantID,
 		arg.UserID,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -503,19 +503,19 @@ WHERE ct.tenant_id = $3
     -- The cast keeps this a plain uuid: a deleted reader's NULL is nobody's history.
     AND ct.user_id = $4::uuid
     AND (
-        $5::timestamptz IS NULL
+        $5::uuid IS NULL
         OR (
             $6::boolean
             AND (ct.created_at, ct.id) <= (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
         OR (
             NOT $6::boolean
             AND (ct.created_at, ct.id) < (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
     )
@@ -529,9 +529,9 @@ type ListCoinTransactionsDescParams struct {
 	Locale          string        `json:"locale"`
 	TenantID        uuid.UUID     `json:"tenant_id"`
 	UserID          uuid.UUID     `json:"user_id"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -564,9 +564,9 @@ func (q *Queries) ListCoinTransactionsDesc(ctx context.Context, arg ListCoinTran
 		arg.Locale,
 		arg.TenantID,
 		arg.UserID,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {

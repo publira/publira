@@ -42,7 +42,7 @@ SELECT p.id AS reader_icon_preset_id,
 FROM reader_icon_presets p
     JOIN reader_icon_preset_variants v ON v.tenant_id = p.tenant_id
         AND v.reader_icon_preset_id = p.id
-WHERE p.tenant_id = $1
+WHERE p.tenant_id = sqlc.arg('tenant_id')
 ORDER BY p.created_at,
     p.id,
     v.width DESC,
@@ -65,8 +65,8 @@ FOR UPDATE;
 -- The foreign key would clear them on the delete too, but without saying which.
 UPDATE users
 SET icon_preset_id = NULL
-WHERE tenant_id = @tenant_id
-    AND icon_preset_id = @reader_icon_preset_id
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND icon_preset_id = sqlc.arg('reader_icon_preset_id')
 RETURNING id;
 
 -- name: DeleteReaderIconPreset :execrows
@@ -81,10 +81,10 @@ WHERE tenant_id = $1
 -- one icon, so an upload it elected is cleared with it and left for the orphan
 -- sweep. A preset the tenant does not hold fails the foreign key.
 UPDATE users
-SET icon_preset_id = @icon_preset_id,
+SET icon_preset_id = sqlc.arg('icon_preset_id'),
     icon_image_id = NULL
-WHERE tenant_id = @tenant_id
-    AND id = @id;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: GetReaderIconPresetImageForTenant :one
 -- The stored object behind a preset, for image-server. A deleted preset answers

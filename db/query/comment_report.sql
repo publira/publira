@@ -251,7 +251,7 @@ FROM episode_comment_reports r
 WHERE r.tenant_id = sqlc.arg('tenant_id')
     AND (sqlc.narg('status')::text IS NULL OR r.status = sqlc.narg('status')::text)
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (r.created_at, r.id) <= (
@@ -324,7 +324,7 @@ FROM episode_comment_reports r
 WHERE r.tenant_id = sqlc.arg('tenant_id')
     AND (sqlc.narg('status')::text IS NULL OR r.status = sqlc.narg('status')::text)
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (r.created_at, r.id) >= (

@@ -72,7 +72,7 @@ func TestEpisodeReadListReturnsTheReadersOwnHistory(t *testing.T) {
 	expectMemberScope(mock, userID)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyEpisodeReadsDesc)).
-		WithArgs("ja", tenantID, userID, "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, "web", uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(addEpisodeReadRow(episodeReadRows(), readID, now))
 	expectNoEpisodeEyeCatches(mock, tenantID)
 
@@ -125,9 +125,9 @@ func TestEpisodeReadListForwardPageReturnsNeighborTokens(t *testing.T) {
 			tenantID,
 			userID,
 			"web",
-			sql.NullTime{Time: cursorAt, Valid: true},
-			false,
 			uuid.NullUUID{UUID: cursorID, Valid: true},
+			false,
+			sql.NullTime{Time: cursorAt, Valid: true},
 			int32(3),
 		).
 		WillReturnRows(addEpisodeReadRow(addEpisodeReadRow(addEpisodeReadRow(episodeReadRows(), firstID, firstAt), secondID, secondAt), extraID, secondAt.Add(-time.Minute)))
@@ -170,9 +170,9 @@ func TestEpisodeReadListBackwardPageReturnsDisplayOrderAndNeighborTokens(t *test
 			tenantID,
 			userID,
 			"web",
-			sql.NullTime{Time: cursorAt, Valid: true},
-			false,
 			uuid.NullUUID{UUID: cursorID, Valid: true},
+			false,
+			sql.NullTime{Time: cursorAt, Valid: true},
 			int32(3),
 		).
 		WillReturnRows(addEpisodeReadRow(addEpisodeReadRow(addEpisodeReadRow(episodeReadRows(), oldestID, oldestAt), middleID, middleAt), newestID, middleAt.Add(time.Minute)))
@@ -240,9 +240,9 @@ func TestEpisodeReadListEmptyPagesReturnRecoveryTokens(t *testing.T) {
 					tenantID,
 					userID,
 					"web",
-					sql.NullTime{Time: cursorAt, Valid: true},
-					tt.inclusive,
 					uuid.NullUUID{UUID: cursorID, Valid: true},
+					tt.inclusive,
+					sql.NullTime{Time: cursorAt, Valid: true},
 					int32(3),
 				).
 				WillReturnRows(episodeReadRows())

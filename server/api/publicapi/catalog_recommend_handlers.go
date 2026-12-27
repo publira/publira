@@ -155,9 +155,9 @@ func (s *apiServer) recommendedSeriesPageRows(
 	reversed bool,
 	keys recommendedCursorKeys,
 	limit int32,
-) ([]dbmodels.ListRecommendedSeriesIDsRow, error) {
+) ([]dbmodels.ListRecommendedSeriesIDsAscRow, error) {
 	queries := s.queriesFor(ctx)
-	params := dbmodels.ListRecommendedSeriesIDsParams{
+	params := dbmodels.ListRecommendedSeriesIDsAscParams{
 		Surface:           surface,
 		CursorID:          keys.id,
 		CursorInclusive:   keys.inclusive,
@@ -168,18 +168,18 @@ func (s *apiServer) recommendedSeriesPageRows(
 		TenantID:          tenantID,
 	}
 	if reversed {
-		backward, err := queries.ListRecommendedSeriesIDsReversed(ctx, dbmodels.ListRecommendedSeriesIDsReversedParams(params))
+		backward, err := queries.ListRecommendedSeriesIDsDesc(ctx, dbmodels.ListRecommendedSeriesIDsDescParams(params))
 		if err != nil {
 			return nil, err
 		}
-		rows := make([]dbmodels.ListRecommendedSeriesIDsRow, 0, len(backward))
+		rows := make([]dbmodels.ListRecommendedSeriesIDsAscRow, 0, len(backward))
 		for _, row := range backward {
-			rows = append(rows, dbmodels.ListRecommendedSeriesIDsRow(row))
+			rows = append(rows, dbmodels.ListRecommendedSeriesIDsAscRow(row))
 		}
 		return rows, nil
 	}
 
-	return queries.ListRecommendedSeriesIDs(ctx, params)
+	return queries.ListRecommendedSeriesIDsAsc(ctx, params)
 }
 
 // ListRecommendedSeries orders a tenant's published series by the latest

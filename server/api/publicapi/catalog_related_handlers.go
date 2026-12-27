@@ -118,9 +118,9 @@ func (s *apiServer) relatedSeriesPageRows(
 	reversed bool,
 	keys relatedSeriesCursorKeys,
 	limit int32,
-) ([]dbmodels.ListRelatedSeriesIDsRow, error) {
+) ([]dbmodels.ListRelatedSeriesIDsDescRow, error) {
 	queries := s.queriesFor(ctx)
-	params := dbmodels.ListRelatedSeriesIDsParams{
+	params := dbmodels.ListRelatedSeriesIDsDescParams{
 		Surface:           surface,
 		CursorID:          keys.id,
 		CursorInclusive:   keys.inclusive,
@@ -133,18 +133,18 @@ func (s *apiServer) relatedSeriesPageRows(
 		TenantID:          tenantID,
 	}
 	if reversed {
-		backward, err := queries.ListRelatedSeriesIDsReversed(ctx, dbmodels.ListRelatedSeriesIDsReversedParams(params))
+		backward, err := queries.ListRelatedSeriesIDsAsc(ctx, dbmodels.ListRelatedSeriesIDsAscParams(params))
 		if err != nil {
 			return nil, err
 		}
-		rows := make([]dbmodels.ListRelatedSeriesIDsRow, 0, len(backward))
+		rows := make([]dbmodels.ListRelatedSeriesIDsDescRow, 0, len(backward))
 		for _, row := range backward {
-			rows = append(rows, dbmodels.ListRelatedSeriesIDsRow(row))
+			rows = append(rows, dbmodels.ListRelatedSeriesIDsDescRow(row))
 		}
 		return rows, nil
 	}
 
-	return queries.ListRelatedSeriesIDs(ctx, params)
+	return queries.ListRelatedSeriesIDsDesc(ctx, params)
 }
 
 // ListRelatedSeries orders a tenant's other published series by what they share

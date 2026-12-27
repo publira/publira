@@ -74,7 +74,7 @@ RETURNING *;
 -- name: ListPlatformUserRoles :many
 SELECT role
 FROM platform_user_roles
-WHERE platform_user_id = $1
+WHERE platform_user_id = sqlc.arg('platform_user_id')
 ORDER BY role;
 
 -- Worker fan-out: every platform user that holds a role is an operator.
@@ -223,4 +223,4 @@ FROM (
             )
     ) events
 ORDER BY occurred_at DESC
-LIMIT $1;
+LIMIT sqlc.arg('limit');

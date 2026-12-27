@@ -36,7 +36,7 @@ RETURNING *;
 -- Every locale's name of the tenant's coin, oldest first.
 SELECT *
 FROM tenant_coin_name_translations
-WHERE tenant_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
 ORDER BY created_at,
     id;
 

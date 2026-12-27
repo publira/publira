@@ -547,7 +547,7 @@ func saleRecordedAfterItsMonthWasClosed(t *testing.T, f royaltyTenant, prefix st
 	augustLines, err := dbmodels.New(pg.DB).ListRoyaltyStatementLinesForExport(ctx, dbmodels.ListRoyaltyStatementLinesForExportParams{
 		TenantID:    f.id,
 		StatementID: august.ID,
-		RowLimit:    csvexport.MaxRows,
+		Limit:       csvexport.MaxRows,
 	})
 	if err != nil {
 		t.Fatalf("read August's lines: %v", err)
@@ -568,7 +568,7 @@ func saleRecordedAfterItsMonthWasClosed(t *testing.T, f royaltyTenant, prefix st
 	octoberLines, err := dbmodels.New(pg.DB).ListRoyaltyStatementLinesForExport(ctx, dbmodels.ListRoyaltyStatementLinesForExportParams{
 		TenantID:    f.id,
 		StatementID: october.ID,
-		RowLimit:    csvexport.MaxRows,
+		Limit:       csvexport.MaxRows,
 	})
 	if err != nil {
 		t.Fatalf("read October's lines: %v", err)

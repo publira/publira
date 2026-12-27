@@ -186,7 +186,7 @@ func newMemberPushNotificationHandler(cfg HandlerConfig, queries pushDeviceQueri
 				SubjectKey:       subjectKey,
 				AfterUserID:      cursor.UserID,
 				AfterToken:       cursor.Token,
-				PageSize:         paging.pageSize,
+				Limit:            paging.pageSize,
 			})
 			if err != nil {
 				return fmt.Errorf("list push devices: %w", err)

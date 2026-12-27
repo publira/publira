@@ -75,7 +75,7 @@ func TestCatalogListRelatedSeriesLeadsWithTheScoredRows(t *testing.T) {
 	// The scoring is decided in SQL, so the snapshot items and the subject id go
 	// to the query untouched. The fourth id is the over-fetched one that says
 	// another page exists.
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDs)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDsDesc)).
 		WithArgs(nil, nil, nil, false, nil, int32(4), tenantID, subjectID, rankingItemsJSON(unrelated), "web").
 		WillReturnRows(relatedSeriesIDRows(
 			scoredID{id: sameCreator, score: 3, sortRank: unrankedSortRank},
@@ -124,7 +124,7 @@ func TestCatalogListRelatedSeriesDefaultsToTheStripSize(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectSubjectSeriesLookup(mock, tenantID, subjectID)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON())
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDs)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDsDesc)).
 		WithArgs(nil, nil, nil, false, nil, defaultRelatedSeriesPageSize+1, tenantID, subjectID, rankingItemsJSON(), "web").
 		WillReturnRows(relatedSeriesIDRows())
 
@@ -164,7 +164,7 @@ func TestCatalogListRelatedSeriesPagesOnTheScoreAndTheRank(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectSubjectSeriesLookup(mock, tenantID, subjectID)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON())
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDs)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDsDesc)).
 		WithArgs(
 			boundary,
 			int32(2),
@@ -291,7 +291,7 @@ func TestCatalogListRelatedSeriesRecoversFromAnEmptyPage(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectSubjectSeriesLookup(mock, tenantID, subjectID)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON())
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDs)).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDsDesc)).
 		WithArgs(boundary, int32(3), int32(1), false, now, int32(2), tenantID, subjectID, rankingItemsJSON(), "web").
 		WillReturnRows(relatedSeriesIDRows())
 

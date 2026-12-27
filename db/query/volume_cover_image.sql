@@ -46,8 +46,8 @@ SELECT id,
     width,
     height
 FROM volume_cover_image_variants
-WHERE tenant_id = @tenant_id
-    AND volume_cover_image_id = ANY(@image_ids::uuid[])
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND volume_cover_image_id = ANY(sqlc.arg('image_ids')::uuid[])
 ORDER BY volume_cover_image_id,
     variant_type,
     width;

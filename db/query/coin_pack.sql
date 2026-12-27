@@ -2,7 +2,7 @@
 -- The packs the tenant has not retired, in the order it sells them.
 SELECT *
 FROM tenant_coin_packs
-WHERE tenant_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
     AND retired_at IS NULL
 ORDER BY sort_order,
     id;
@@ -99,7 +99,7 @@ WHERE tenant_id = $1
 -- The packs a reader can buy now, in the order the tenant sells them.
 SELECT *
 FROM tenant_coin_packs
-WHERE tenant_id = $1
+WHERE tenant_id = sqlc.arg('tenant_id')
     AND retired_at IS NULL
     AND on_sale
 ORDER BY sort_order,

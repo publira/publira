@@ -384,7 +384,7 @@ func (s *adminServer) ListRoyaltyStatements(
 		ascending, err := s.queriesFor(ctx).ListRoyaltyStatementsAsc(ctx, dbmodels.ListRoyaltyStatementsAscParams{
 			TenantID:     tenant.ID,
 			CursorPeriod: cursorPeriod,
-			RowLimit:     limit + 1,
+			Limit:        limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list royalty statements", err, "tenant_id", tenant.ID.String())
@@ -395,9 +395,8 @@ func (s *adminServer) ListRoyaltyStatements(
 	} else {
 		rows, err = s.queriesFor(ctx).ListRoyaltyStatementsDesc(ctx, dbmodels.ListRoyaltyStatementsDescParams{
 			TenantID:     tenant.ID,
-			HasCursor:    !cursor.IsZero(),
 			CursorPeriod: cursorPeriod,
-			RowLimit:     limit + 1,
+			Limit:        limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list royalty statements", err, "tenant_id", tenant.ID.String())
@@ -439,7 +438,7 @@ func (s *adminServer) GetRoyaltyStatement(
 	periodKey := royalties.FormatPeriod(period)
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultRoyaltyPageSize, maxRoyaltyPageSize)
-	cursor, cursorLine, err := rpcerrors.DecodePageToken(req.Token, func(cursor pagination.Cursor) (int32, error) {
+	cursor, cursorLine, err := rpcerrors.DecodePageToken(req.Token, func(cursor pagination.Cursor) (sql.NullInt32, error) {
 		return decodeRoyaltyLineCursor(cursor, periodKey)
 	})
 	if err != nil {
@@ -462,8 +461,8 @@ func (s *adminServer) GetRoyaltyStatement(
 		descending, err := s.queriesFor(ctx).ListRoyaltyStatementLinesDesc(ctx, dbmodels.ListRoyaltyStatementLinesDescParams{
 			TenantID:         tenant.ID,
 			StatementID:      header.ID,
-			BeforeLineNumber: cursorLine,
-			RowLimit:         limit + 1,
+			CursorLineNumber: cursorLine,
+			Limit:            limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list royalty statement lines", err, "tenant_id", tenant.ID.String(), "period", periodKey)
@@ -473,10 +472,10 @@ func (s *adminServer) GetRoyaltyStatement(
 		}
 	} else {
 		rows, err = s.queriesFor(ctx).ListRoyaltyStatementLinesAsc(ctx, dbmodels.ListRoyaltyStatementLinesAscParams{
-			TenantID:        tenant.ID,
-			StatementID:     header.ID,
-			AfterLineNumber: cursorLine,
-			RowLimit:        limit + 1,
+			TenantID:         tenant.ID,
+			StatementID:      header.ID,
+			CursorLineNumber: cursorLine,
+			Limit:            limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list royalty statement lines", err, "tenant_id", tenant.ID.String(), "period", periodKey)
@@ -573,7 +572,7 @@ func (s *adminServer) ExportRoyaltyStatement(
 	lines, err := s.queriesFor(ctx).ListRoyaltyStatementLinesForExport(ctx, dbmodels.ListRoyaltyStatementLinesForExportParams{
 		TenantID:    tenant.ID,
 		StatementID: header.ID,
-		RowLimit:    int32(s.exportRows) + 1,
+		Limit:       int32(s.exportRows) + 1,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list royalty statement lines", err, "tenant_id", tenant.ID.String(), "period", periodKey)
@@ -763,32 +762,32 @@ func nullPeriodString(period sql.NullTime) string {
 
 // decodeRoyaltyStatementCursor reads the period a ListRoyaltyStatements token
 // points at.
-func decodeRoyaltyStatementCursor(cursor pagination.Cursor) (time.Time, error) {
+func decodeRoyaltyStatementCursor(cursor pagination.Cursor) (sql.NullTime, error) {
 	if len(cursor.Keys) != 1 {
-		return time.Time{}, pagination.ErrInvalidToken
+		return sql.NullTime{}, pagination.ErrInvalidToken
 	}
 	period, err := royalties.ParsePeriod(cursor.Keys[0])
 	if err != nil {
-		return time.Time{}, pagination.ErrInvalidToken
+		return sql.NullTime{}, pagination.ErrInvalidToken
 	}
-	return period, nil
+	return sql.NullTime{Time: period, Valid: true}, nil
 }
 
 // decodeRoyaltyLineCursor reads the line number a GetRoyaltyStatement token
 // points at. The token names the period of the statement whose lines it pages,
 // so one issued for another statement is refused.
-func decodeRoyaltyLineCursor(cursor pagination.Cursor, period string) (int32, error) {
+func decodeRoyaltyLineCursor(cursor pagination.Cursor, period string) (sql.NullInt32, error) {
 	if len(cursor.Keys) != 2 {
-		return 0, pagination.ErrInvalidToken
+		return sql.NullInt32{}, pagination.ErrInvalidToken
 	}
 	if cursor.Keys[0] != period {
-		return 0, pagination.ErrListMismatch
+		return sql.NullInt32{}, pagination.ErrListMismatch
 	}
 	line, err := strconv.ParseInt(cursor.Keys[1], 10, 32)
 	if err != nil || line < 0 {
-		return 0, pagination.ErrInvalidToken
+		return sql.NullInt32{}, pagination.ErrInvalidToken
 	}
-	return int32(line), nil
+	return sql.NullInt32{Int32: int32(line), Valid: true}, nil
 }
 
 func royaltyStatementOf(row dbmodels.ListRoyaltyStatementsDescRow) dbmodels.RoyaltyStatement {
