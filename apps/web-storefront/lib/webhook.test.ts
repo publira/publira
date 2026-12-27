@@ -49,7 +49,7 @@ describe("resolveWebhookTenantId", () => {
     await expect(resolveWebhookTenantId(notification())).resolves.toBe(
       TENANT_ID
     );
-    expect(mockResolveTenant).toHaveBeenCalledWith(["shop.example.test"]);
+    expect(mockResolveTenant).toHaveBeenCalledWith("shop.example.test");
   });
 
   it("answers 404 for a host no tenant has", async () => {

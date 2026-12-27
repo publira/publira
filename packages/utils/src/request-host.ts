@@ -66,45 +66,10 @@ export const getRequestScheme = (headers: HeadersLike): string | null =>
   )?.toLowerCase() ?? null;
 
 /**
- * The host without the trailing dot of a fully qualified name, keeping its
- * port, or `null` when it has no such dot or nothing is left without it.
+ * {@link getRequestHost} in the form a tenant's host is stored in: in lower
+ * case and without the trailing dot of a fully qualified name, since
+ * `shop.example.` names the same host as `shop.example`, keeping its port.
+ * `null` when the request names no host.
  */
-const undottedHost = (host: string): string | null => {
-  const colon = host.lastIndexOf(":");
-  // The colon of a bracketed IPv6 address is not a port's.
-  const hasPort = colon !== -1 && !host.slice(colon).includes("]");
-  const name = hasPort ? host.slice(0, colon) : host;
-  const port = hasPort ? host.slice(colon) : "";
-
-  if (!name.endsWith(".") || name.length === 1) {
-    return null;
-  }
-
-  return name.slice(0, -1) + port;
-};
-
-/**
- * The stored tenant domains {@link getRequestHost} can match, in the order
- * the domain lookup tries them.
- *
- * A fully qualified name such as `shop.example.` names the same host as
- * `shop.example`, which is the form a tenant's host is stored in, so a host
- * with a trailing dot is followed by the same host without it.
- */
-export const getTenantDomainCandidates = (headers: HeadersLike): string[] => {
-  const host = getRequestHost(headers);
-
-  if (!host) {
-    return [];
-  }
-
-  const normalized = normalizeHost(host);
-
-  if (normalized.length === 0) {
-    return [];
-  }
-
-  const undotted = undottedHost(normalized);
-
-  return undotted === null ? [normalized] : [normalized, undotted];
-};
+export const getTenantHost = (headers: HeadersLike): string | null =>
+  normalizeHost(getRequestHost(headers) ?? "") || null;

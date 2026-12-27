@@ -79,12 +79,10 @@ export const clearTenantRoutingCache = (): void => {
   tenantRoutingCache().clear();
 };
 
-const readTenantRouting = async (
-  domainCandidates: readonly string[]
-): Promise<TenantRouting> => {
+const readTenantRouting = async (host: string): Promise<TenantRouting> => {
   try {
     const response = await apiClient.auth.getTenantByDomain({
-      domains: [...domainCandidates],
+      domains: [host],
     });
 
     return {
@@ -119,13 +117,13 @@ const readTenantRouting = async (
  * copy at once.
  */
 export const resolveTenantRouting = async (
-  domainCandidates: readonly string[]
+  host: string | null
 ): Promise<TenantRouting | typeof SUSPENDED_TENANT> => {
-  if (domainCandidates.length === 0) {
+  if (!host) {
     return { defaultLocale: null, tenantId: null };
   }
 
-  return await tenantRoutingCache().get(domainCandidates.join("\0"), {
+  return await tenantRoutingCache().get(host, {
     onFailure: (error, held) => {
       if (isTenantSuspendedRpcError(error)) {
         return SUSPENDED_TENANT;
@@ -139,7 +137,7 @@ export const resolveTenantRouting = async (
 
       throw error;
     },
-    read: () => readTenantRouting(domainCandidates),
+    read: () => readTenantRouting(host),
   });
 };
 

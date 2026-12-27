@@ -1,6 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import { sharedMessage } from "@publira/i18n/catalog";
-import { getTenantDomainCandidates } from "@publira/utils/request-host";
+import { getTenantHost } from "@publira/utils/request-host";
 import { suspendedTenantLocale } from "@publira/utils/suspended-tenant";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -107,9 +107,7 @@ export const handlePageUpload = async (
   let tenantId: string | null;
 
   try {
-    const routing = await resolveTenantRouting(
-      getTenantDomainCandidates(request.headers)
-    );
+    const routing = await resolveTenantRouting(getTenantHost(request.headers));
 
     // The screen the upload was sent from was open when the tenant was
     // suspended. Its next navigation lands on the page the proxy answers for

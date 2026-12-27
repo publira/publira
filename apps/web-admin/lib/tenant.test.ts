@@ -3,7 +3,7 @@ import {
   ConnectError,
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
-import { getTenantDomainCandidates } from "@publira/utils/request-host";
+import { getTenantHost } from "@publira/utils/request-host";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockGetTenantByDomain, mockReadTagRevalidatedAt } = vi.hoisted(() => ({
@@ -25,13 +25,9 @@ vi.mock("@publira/next-cache-handlers/tags", () => ({
   readTagRevalidatedAt: mockReadTagRevalidatedAt,
 }));
 
-const NORMALIZED_TENANT_ID = "018f0e6a-1000-7000-8000-000000000002";
-const LEGACY_TENANT_ID = "018f0e6a-1000-7000-8000-000000000003";
+const STORED_TENANT_ID = "018f0e6a-1000-7000-8000-000000000002";
 
-/**
- * Answers the first candidate a tenant's console host is stored as, in the
- * order the request lists them, the way `GetTenantByDomain` does.
- */
+/** Answers the console hosts in `stored` the way `GetTenantByDomain` does. */
 const storeConsoleHosts = (stored: Record<string, string>) => {
   mockGetTenantByDomain.mockImplementation(
     ({ domains = [] }: { domains?: string[] }) => {
@@ -49,9 +45,7 @@ const storeConsoleHosts = (stored: Record<string, string>) => {
 const resolveHost = async (host: string) => {
   const { resolveTenantRouting } = await import("./tenant");
 
-  return resolveTenantRouting(
-    getTenantDomainCandidates(new Headers({ Host: host }))
-  );
+  return resolveTenantRouting(getTenantHost(new Headers({ Host: host })));
 };
 
 describe("tenant", () => {
@@ -75,7 +69,7 @@ describe("tenant", () => {
     const { resolveTenantRouting } = await import("./tenant");
 
     await expect(
-      resolveTenantRouting(["admin.example.com"])
+      resolveTenantRouting("admin.example.com")
     ).resolves.toMatchObject({
       tenantId: "018f0e6a-1000-7000-8000-000000000001",
     });
@@ -99,7 +93,7 @@ describe("tenant", () => {
     const { resolveTenantRouting } = await import("./tenant");
 
     await expect(
-      resolveTenantRouting(["admin.example.com"])
+      resolveTenantRouting("admin.example.com")
     ).resolves.toMatchObject({ defaultLocale: "en" });
   });
 
@@ -112,7 +106,7 @@ describe("tenant", () => {
     const { resolveTenantRouting } = await import("./tenant");
 
     await expect(
-      resolveTenantRouting(["admin.example.com"])
+      resolveTenantRouting("admin.example.com")
     ).resolves.toMatchObject({
       defaultLocale: null,
       tenantId: "018f0e6a-1000-7000-8000-000000000001",
@@ -127,7 +121,7 @@ describe("tenant", () => {
     const { resolveTenantRouting } = await import("./tenant");
 
     await expect(
-      resolveTenantRouting(["admin.unknown.example"])
+      resolveTenantRouting("admin.unknown.example")
     ).resolves.toEqual({ defaultLocale: null, tenantId: null });
   });
 
@@ -153,15 +147,15 @@ describe("tenant", () => {
 
     const { resolveTenantRouting, SUSPENDED_TENANT } = await import("./tenant");
 
-    await expect(resolveTenantRouting(["admin.paused.example"])).resolves.toBe(
+    await expect(resolveTenantRouting("admin.paused.example")).resolves.toBe(
       SUSPENDED_TENANT
     );
-    await expect(
-      resolveTenantRouting(["admin.paused.example"])
-    ).resolves.toEqual({
-      defaultLocale: "en",
-      tenantId: "018f0e6a-1000-7000-8000-000000000001",
-    });
+    await expect(resolveTenantRouting("admin.paused.example")).resolves.toEqual(
+      {
+        defaultLocale: "en",
+        tenantId: "018f0e6a-1000-7000-8000-000000000001",
+      }
+    );
     expect(mockGetTenantByDomain).toHaveBeenCalledTimes(2);
   });
 
@@ -170,7 +164,7 @@ describe("tenant", () => {
 
     const { resolveTenantRouting } = await import("./tenant");
 
-    await expect(resolveTenantRouting(["admin.example.com"])).rejects.toThrow(
+    await expect(resolveTenantRouting("admin.example.com")).rejects.toThrow(
       "db timeout"
     );
   });
@@ -188,25 +182,25 @@ describe("tenant", () => {
       await import("./tenant");
 
     await expect(
-      resolveTenantRouting(["admin.saved.example"])
+      resolveTenantRouting("admin.saved.example")
     ).resolves.toMatchObject({ defaultLocale: "en", tenantId: saved });
     await expect(
-      resolveTenantRouting(["admin.other.example"])
+      resolveTenantRouting("admin.other.example")
     ).resolves.toMatchObject({ defaultLocale: "ja", tenantId: other });
 
     // The first answer is what a later request would keep for the TTL.
     await expect(
-      resolveTenantRouting(["admin.saved.example"])
+      resolveTenantRouting("admin.saved.example")
     ).resolves.toMatchObject({ defaultLocale: "en" });
     expect(mockGetTenantByDomain).toHaveBeenCalledTimes(2);
 
     forgetTenantRouting(`  ${saved}  `);
 
     await expect(
-      resolveTenantRouting(["admin.saved.example"])
+      resolveTenantRouting("admin.saved.example")
     ).resolves.toMatchObject({ defaultLocale: "ja", tenantId: saved });
     await expect(
-      resolveTenantRouting(["admin.other.example"])
+      resolveTenantRouting("admin.other.example")
     ).resolves.toMatchObject({ defaultLocale: "ja", tenantId: other });
     expect(mockGetTenantByDomain).toHaveBeenCalledTimes(3);
   });
@@ -221,7 +215,7 @@ describe("tenant", () => {
     const first = await import("./tenant");
 
     await expect(
-      first.resolveTenantRouting(["admin.shared.example"])
+      first.resolveTenantRouting("admin.shared.example")
     ).resolves.toMatchObject({ defaultLocale: "en", tenantId });
 
     vi.resetModules();
@@ -229,7 +223,7 @@ describe("tenant", () => {
     const second = await import("./tenant");
 
     await expect(
-      second.resolveTenantRouting(["admin.shared.example"])
+      second.resolveTenantRouting("admin.shared.example")
     ).resolves.toMatchObject({ defaultLocale: "en", tenantId });
     expect(mockGetTenantByDomain).toHaveBeenCalledTimes(1);
 
@@ -239,7 +233,7 @@ describe("tenant", () => {
     const third = await import("./tenant");
 
     await expect(
-      third.resolveTenantRouting(["admin.shared.example"])
+      third.resolveTenantRouting("admin.shared.example")
     ).resolves.toMatchObject({ defaultLocale: "ja", tenantId });
     expect(mockGetTenantByDomain).toHaveBeenCalledTimes(2);
   });
@@ -254,13 +248,13 @@ describe("tenant", () => {
     const { resolveTenantRouting } = await import("./tenant");
 
     await expect(
-      resolveTenantRouting(["admin.saved.example"])
+      resolveTenantRouting("admin.saved.example")
     ).resolves.toMatchObject({ defaultLocale: "en", tenantId });
 
     mockReadTagRevalidatedAt.mockResolvedValue(Number.MAX_SAFE_INTEGER);
 
     await expect(
-      resolveTenantRouting(["admin.saved.example"])
+      resolveTenantRouting("admin.saved.example")
     ).resolves.toMatchObject({ defaultLocale: "ja", tenantId });
     expect(mockGetTenantByDomain).toHaveBeenCalledTimes(2);
     expect(mockReadTagRevalidatedAt).toHaveBeenCalledWith(
@@ -278,10 +272,10 @@ describe("tenant", () => {
 
     const { resolveTenantRouting } = await import("./tenant");
 
-    await resolveTenantRouting(["admin.saved.example"]);
+    await resolveTenantRouting("admin.saved.example");
     mockReadTagRevalidatedAt.mockResolvedValue(undefined);
     await expect(
-      resolveTenantRouting(["admin.saved.example"])
+      resolveTenantRouting("admin.saved.example")
     ).resolves.toMatchObject({ defaultLocale: "en", tenantId });
     expect(mockGetTenantByDomain).toHaveBeenCalledOnce();
   });
@@ -295,8 +289,8 @@ describe("tenant", () => {
 
     await expect(
       Promise.all([
-        resolveTenantRouting(["admin.busy.example"]),
-        resolveTenantRouting(["admin.busy.example"]),
+        resolveTenantRouting("admin.busy.example"),
+        resolveTenantRouting("admin.busy.example"),
       ])
     ).resolves.toEqual([
       { defaultLocale: "en", tenantId },
@@ -312,8 +306,8 @@ describe("tenant", () => {
 
     const { resolveTenantRouting } = await import("./tenant");
 
-    await resolveTenantRouting(["admin.unknown.example"]);
-    await resolveTenantRouting(["admin.unknown.example"]);
+    await resolveTenantRouting("admin.unknown.example");
+    await resolveTenantRouting("admin.unknown.example");
 
     expect(mockGetTenantByDomain).toHaveBeenCalledOnce();
     expect(mockReadTagRevalidatedAt).not.toHaveBeenCalled();
@@ -328,11 +322,11 @@ describe("tenant", () => {
 
     const { resolveTenantRouting } = await import("./tenant");
 
-    await resolveTenantRouting(["admin.saved.example"]);
+    await resolveTenantRouting("admin.saved.example");
     mockReadTagRevalidatedAt.mockResolvedValue(Number.MAX_SAFE_INTEGER);
 
     await expect(
-      resolveTenantRouting(["admin.saved.example"])
+      resolveTenantRouting("admin.saved.example")
     ).resolves.toMatchObject({ defaultLocale: "en", tenantId });
     expect(mockGetTenantByDomain).toHaveBeenCalledTimes(2);
   });
@@ -358,56 +352,29 @@ describe("tenant", () => {
 
     const { resolveTenantRouting, SUSPENDED_TENANT } = await import("./tenant");
 
-    await resolveTenantRouting(["admin.paused.example"]);
+    await resolveTenantRouting("admin.paused.example");
     mockReadTagRevalidatedAt.mockResolvedValue(Number.MAX_SAFE_INTEGER);
 
-    await expect(resolveTenantRouting(["admin.paused.example"])).resolves.toBe(
+    await expect(resolveTenantRouting("admin.paused.example")).resolves.toBe(
       SUSPENDED_TENANT
     );
   });
 
   describe("a request for a fully qualified host", () => {
     it("reaches the tenant whose console host is stored without the dot", async () => {
-      storeConsoleHosts({ "admin.shop.example:3080": NORMALIZED_TENANT_ID });
+      storeConsoleHosts({ "admin.shop.example:3080": STORED_TENANT_ID });
 
       await expect(resolveHost("admin.shop.example.:3080")).resolves.toEqual({
         defaultLocale: "en",
-        tenantId: NORMALIZED_TENANT_ID,
+        tenantId: STORED_TENANT_ID,
       });
       expect(mockGetTenantByDomain).toHaveBeenCalledWith({
-        domains: ["admin.shop.example.:3080", "admin.shop.example:3080"],
-      });
-    });
-
-    it("prefers a console host still stored with its dot", async () => {
-      storeConsoleHosts({
-        "console.shop.example": NORMALIZED_TENANT_ID,
-        "console.shop.example.": LEGACY_TENANT_ID,
-      });
-
-      await expect(resolveHost("console.shop.example.")).resolves.toEqual({
-        defaultLocale: "en",
-        tenantId: LEGACY_TENANT_ID,
-      });
-    });
-
-    it("looks up an undotted console host as it is", async () => {
-      storeConsoleHosts({
-        "console.shop.example": NORMALIZED_TENANT_ID,
-        "console.shop.example.": LEGACY_TENANT_ID,
-      });
-
-      await expect(resolveHost("console.shop.example")).resolves.toEqual({
-        defaultLocale: "en",
-        tenantId: NORMALIZED_TENANT_ID,
-      });
-      expect(mockGetTenantByDomain).toHaveBeenCalledWith({
-        domains: ["console.shop.example"],
+        domains: ["admin.shop.example:3080"],
       });
     });
 
     it("resolves an unknown dotted console host to no tenant", async () => {
-      storeConsoleHosts({ "console.shop.example": NORMALIZED_TENANT_ID });
+      storeConsoleHosts({ "console.shop.example": STORED_TENANT_ID });
 
       await expect(resolveHost("console.unknown.example.")).resolves.toEqual({
         defaultLocale: null,

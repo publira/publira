@@ -68,9 +68,7 @@ describe("getAccessToken", () => {
     mockCookies.mockResolvedValueOnce(cookieStore(sealed));
 
     await expect(getAccessToken()).resolves.toBe("access-token");
-    expect(mockResolveTenantRouting).toHaveBeenCalledWith([
-      "admin.example.com",
-    ]);
+    expect(mockResolveTenantRouting).toHaveBeenCalledWith("admin.example.com");
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({
       stale: Number.POSITIVE_INFINITY,
     });

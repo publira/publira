@@ -3,7 +3,7 @@ import {
   ConnectError,
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
-import { getTenantDomainCandidates } from "@publira/utils/request-host";
+import { getTenantHost } from "@publira/utils/request-host";
 import { describe, expect, it, vi } from "vitest";
 
 import { createTenantResolver, SUSPENDED_TENANT } from "./tenant-resolution";
@@ -48,7 +48,7 @@ const setupRevalidation = (revalidatedAt: () => number | undefined) => {
 };
 
 describe("createTenantResolver", () => {
-  it("If the candidate is empty, do not call the API and return null", async () => {
+  it("If the request names no host, do not call the API and return null", async () => {
     const getTenantByDomain = vi.fn();
 
     const resolver = createTenantResolver(
@@ -56,7 +56,7 @@ describe("createTenantResolver", () => {
       { max: 10, ttl: 1000 }
     );
 
-    await expect(resolver([])).resolves.toBeNull();
+    await expect(resolver(null)).resolves.toBeNull();
     expect(getTenantByDomain).not.toHaveBeenCalled();
   });
 
@@ -72,7 +72,7 @@ describe("createTenantResolver", () => {
       { max: 10, ttl: 10_000 }
     );
 
-    await expect(resolver(["en.example.com"])).resolves.toEqual({
+    await expect(resolver("en.example.com")).resolves.toEqual({
       defaultLocale: "en",
       supportedLocales: ["en"],
       tenantId: "018f0e6a-1000-7000-8000-000000000001",
@@ -91,7 +91,7 @@ describe("createTenantResolver", () => {
       { max: 10, ttl: 10_000 }
     );
 
-    await expect(resolver(["ko.example.com"])).resolves.toMatchObject({
+    await expect(resolver("ko.example.com")).resolves.toMatchObject({
       supportedLocales: ["ja", "en", "ko"],
     });
   });
@@ -108,7 +108,7 @@ describe("createTenantResolver", () => {
       { max: 10, ttl: 10_000 }
     );
 
-    await expect(resolver(["fr.example.com"])).rejects.toThrow(
+    await expect(resolver("fr.example.com")).rejects.toThrow(
       "tenant supported locale is not supported: fr"
     );
   });
@@ -124,7 +124,7 @@ describe("createTenantResolver", () => {
       { max: 10, ttl: 10_000 }
     );
 
-    await expect(resolver(["fr.example.com"])).rejects.toThrow(
+    await expect(resolver("fr.example.com")).rejects.toThrow(
       "tenant default locale is not supported: fr"
     );
   });
@@ -140,12 +140,12 @@ describe("createTenantResolver", () => {
       { max: 10, ttl: 10_000 }
     );
 
-    await expect(resolver(["a.example.com", "example.com"])).resolves.toEqual({
+    await expect(resolver("a.example.com")).resolves.toEqual({
       defaultLocale: "ja",
       supportedLocales: ["ja"],
       tenantId: "018f0e6a-1000-7000-8000-000000000001",
     });
-    await expect(resolver(["a.example.com", "example.com"])).resolves.toEqual({
+    await expect(resolver("a.example.com")).resolves.toEqual({
       defaultLocale: "ja",
       supportedLocales: ["ja"],
       tenantId: "018f0e6a-1000-7000-8000-000000000001",
@@ -164,8 +164,8 @@ describe("createTenantResolver", () => {
       { max: 10, ttl: 10_000 }
     );
 
-    await expect(resolver(["unknown.example.com"])).resolves.toBeNull();
-    await expect(resolver(["unknown.example.com"])).resolves.toBeNull();
+    await expect(resolver("unknown.example.com")).resolves.toBeNull();
+    await expect(resolver("unknown.example.com")).resolves.toBeNull();
 
     expect(getTenantByDomain).toHaveBeenCalledOnce();
   });
@@ -180,10 +180,10 @@ describe("createTenantResolver", () => {
       { max: 10, ttl: 10_000 }
     );
 
-    await expect(resolver(["flaky.example.com"])).rejects.toThrow(
+    await expect(resolver("flaky.example.com")).rejects.toThrow(
       "upstream down"
     );
-    await expect(resolver(["flaky.example.com"])).rejects.toThrow(
+    await expect(resolver("flaky.example.com")).rejects.toThrow(
       "upstream down"
     );
 
@@ -215,10 +215,10 @@ describe("createTenantResolver", () => {
       { max: 10, ttl: 10_000 }
     );
 
-    await expect(resolver(["paused.example.com"])).resolves.toBe(
+    await expect(resolver("paused.example.com")).resolves.toBe(
       SUSPENDED_TENANT
     );
-    await expect(resolver(["paused.example.com"])).resolves.toEqual({
+    await expect(resolver("paused.example.com")).resolves.toEqual({
       defaultLocale: "en",
       supportedLocales: ["en"],
       tenantId: "tenant-1",
@@ -233,7 +233,7 @@ describe("createTenantResolver", () => {
     const { advance, getTenantByDomain, now, readRevalidatedAt, resolver } =
       setupRevalidation(() => revalidatedAt);
 
-    await resolver(["shop.example.com"]);
+    await resolver("shop.example.com");
     advance(10);
     // The console saved the languages: Korean is switched off.
     revalidatedAt = now();
@@ -244,7 +244,7 @@ describe("createTenantResolver", () => {
     });
     advance(10);
 
-    await expect(resolver(["shop.example.com"])).resolves.toMatchObject({
+    await expect(resolver("shop.example.com")).resolves.toMatchObject({
       supportedLocales: ["ja", "en"],
     });
     expect(getTenantByDomain).toHaveBeenCalledTimes(2);
@@ -258,7 +258,7 @@ describe("createTenantResolver", () => {
       () => revalidatedAt
     );
 
-    await resolver(["shop.example.com"]);
+    await resolver("shop.example.com");
     advance(10);
     revalidatedAt = now();
     getTenantByDomain.mockRejectedValueOnce(
@@ -266,7 +266,7 @@ describe("createTenantResolver", () => {
     );
     advance(10);
 
-    await expect(resolver(["shop.example.com"])).resolves.toMatchObject({
+    await expect(resolver("shop.example.com")).resolves.toMatchObject({
       supportedLocales: ["ja", "en", "ko"],
       tenantId: TENANT_ID,
     });
@@ -280,7 +280,7 @@ describe("createTenantResolver", () => {
       () => revalidatedAt
     );
 
-    await resolver(["shop.example.com"]);
+    await resolver("shop.example.com");
     advance(10);
     revalidatedAt = now();
     getTenantByDomain.mockRejectedValueOnce(
@@ -298,16 +298,14 @@ describe("createTenantResolver", () => {
     );
     advance(10);
 
-    await expect(resolver(["shop.example.com"])).resolves.toBe(
-      SUSPENDED_TENANT
-    );
+    await expect(resolver("shop.example.com")).resolves.toBe(SUSPENDED_TENANT);
   });
 
   it("keeps a held tenant whose site tag has not moved since the lookup", async () => {
     const { getTenantByDomain, resolver } = setupRevalidation(() => 0);
 
-    await resolver(["shop.example.com"]);
-    await resolver(["shop.example.com"]);
+    await resolver("shop.example.com");
+    await resolver("shop.example.com");
 
     expect(getTenantByDomain).toHaveBeenCalledOnce();
   });
@@ -315,8 +313,8 @@ describe("createTenantResolver", () => {
   it("keeps a held tenant when Redis cannot be read", async () => {
     const { getTenantByDomain, resolver } = setupRevalidation(() => {});
 
-    await resolver(["shop.example.com"]);
-    await resolver(["shop.example.com"]);
+    await resolver("shop.example.com");
+    await resolver("shop.example.com");
 
     expect(getTenantByDomain).toHaveBeenCalledOnce();
   });
@@ -325,8 +323,8 @@ describe("createTenantResolver", () => {
     const { getTenantByDomain, resolver } = setupRevalidation(() => 0);
 
     const tenants = await Promise.all([
-      resolver(["shop.example.com"]),
-      resolver(["shop.example.com"]),
+      resolver("shop.example.com"),
+      resolver("shop.example.com"),
     ]);
 
     expect(tenants).toEqual([
@@ -348,18 +346,15 @@ describe("createTenantResolver", () => {
       { readRevalidatedAt, max: 10, ttl: 10_000 }
     );
 
-    await resolver(["unknown.example.com"]);
-    await resolver(["unknown.example.com"]);
+    await resolver("unknown.example.com");
+    await resolver("unknown.example.com");
 
     expect(getTenantByDomain).toHaveBeenCalledOnce();
     expect(readRevalidatedAt).not.toHaveBeenCalled();
   });
 });
 
-/**
- * A domain lookup over `stored`, answering the first candidate a tenant holds
- * in the order the request lists them, the way `GetTenantByDomain` does.
- */
+/** A domain lookup over `stored`, answering the way `GetTenantByDomain` does. */
 const storedHostLookup = (stored: Record<string, string>) =>
   vi.fn().mockImplementation(({ domains = [] }: { domains?: string[] }) => {
     const tenantId = domains
@@ -375,8 +370,7 @@ const storedHostLookup = (stored: Record<string, string>) =>
         });
   });
 
-const NORMALIZED_TENANT_ID = "018f0e6a-1000-7000-8000-000000000002";
-const LEGACY_TENANT_ID = "018f0e6a-1000-7000-8000-000000000003";
+const STORED_TENANT_ID = "018f0e6a-1000-7000-8000-000000000002";
 
 const resolveHost = async (stored: Record<string, string>, host: string) => {
   const getTenantByDomain = storedHostLookup(stored);
@@ -386,9 +380,7 @@ const resolveHost = async (stored: Record<string, string>, host: string) => {
     { max: 10, ttl: 10_000 }
   );
 
-  const tenant = await resolver(
-    getTenantDomainCandidates(new Headers({ Host: host }))
-  );
+  const tenant = await resolver(getTenantHost(new Headers({ Host: host })));
 
   return { getTenantByDomain, tenant };
 };
@@ -396,46 +388,19 @@ const resolveHost = async (stored: Record<string, string>, host: string) => {
 describe("resolving a request for a fully qualified host", () => {
   it("reaches the tenant whose host is stored without the dot", async () => {
     const { getTenantByDomain, tenant } = await resolveHost(
-      { "shop.example:3080": NORMALIZED_TENANT_ID },
+      { "shop.example:3080": STORED_TENANT_ID },
       "shop.example.:3080"
     );
 
-    expect(tenant).toMatchObject({ tenantId: NORMALIZED_TENANT_ID });
+    expect(tenant).toMatchObject({ tenantId: STORED_TENANT_ID });
     expect(getTenantByDomain).toHaveBeenCalledWith({
-      domains: ["shop.example.:3080", "shop.example:3080"],
-    });
-  });
-
-  it("prefers a host still stored with its dot", async () => {
-    const { tenant } = await resolveHost(
-      {
-        "shop.example": NORMALIZED_TENANT_ID,
-        "shop.example.": LEGACY_TENANT_ID,
-      },
-      "shop.example."
-    );
-
-    expect(tenant).toMatchObject({ tenantId: LEGACY_TENANT_ID });
-  });
-
-  it("looks up an undotted host as it is", async () => {
-    const { getTenantByDomain, tenant } = await resolveHost(
-      {
-        "shop.example": NORMALIZED_TENANT_ID,
-        "shop.example.": LEGACY_TENANT_ID,
-      },
-      "shop.example"
-    );
-
-    expect(tenant).toMatchObject({ tenantId: NORMALIZED_TENANT_ID });
-    expect(getTenantByDomain).toHaveBeenCalledWith({
-      domains: ["shop.example"],
+      domains: ["shop.example:3080"],
     });
   });
 
   it("resolves an unknown dotted host to no tenant", async () => {
     const { tenant } = await resolveHost(
-      { "shop.example": NORMALIZED_TENANT_ID },
+      { "shop.example": STORED_TENANT_ID },
       "unknown.example."
     );
 
