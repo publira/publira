@@ -3,27 +3,23 @@ import {
   GoogleTagServingMode as RpcGoogleTagServingMode,
 } from "@publira/api-client/admin/types";
 import type { TenantAnalyticsSettings as RpcTenantAnalyticsSettings } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-  rpcErrorHasFieldViolation,
-} from "@publira/api-client/errors";
+import { rpcErrorHasFieldViolation } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import type { AdminMessageAccessor } from "./messages";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import type {
   GoogleTagConsentMode,
   GoogleTagServingMode,
@@ -48,15 +44,16 @@ export type TenantAnalyticsSettingsFieldErrors = Partial<
   Record<TenantAnalyticsSettingsField, string>
 >;
 
-export type TenantAnalyticsSettingsResult =
-  | { ok: true; settings: TenantAnalyticsSettings }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: TenantAnalyticsSettingsFieldErrors;
-      /** Set by the read only; the update path throws instead. */
-      requiresSignIn?: boolean;
-    };
+export type GetTenantAnalyticsSettingsResult = SettingsReadResult<{
+  settings: TenantAnalyticsSettings;
+}>;
+
+export type UpdateTenantAnalyticsSettingsResult = SettingsRequestResult<
+  { settings: TenantAnalyticsSettings },
+  {
+    fieldErrors: TenantAnalyticsSettingsFieldErrors;
+  }
+>;
 
 export const tenantAnalyticsSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "console-analytics-settings");
@@ -111,7 +108,7 @@ const toTenantAnalyticsSettings = (
   const servingMode = toServingMode(settings?.servingMode);
 
   if (consentMode === undefined || servingMode === undefined) {
-    return undefined;
+    return;
   }
 
   return {
@@ -129,76 +126,44 @@ const getTenantAnalyticsSettingsForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<TenantAnalyticsSettingsResult>> => {
+): Promise<CachedRead<GetTenantAnalyticsSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantAnalyticsSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantAnalyticsSettings(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    const settings = toTenantAnalyticsSettings(response.settings);
-
-    if (settings === undefined) {
-      dropFailedCacheEntry();
-
-      return {
-        message: t("admin.settings.google_tag.load_failed"),
-        ok: false,
-        requiresSignIn: false,
-      };
-    }
-
-    return { ok: true, settings };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.google_tag.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.google_tag.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantAnalyticsSettings(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantAnalyticsSettingsCacheTag(tenantId)],
+    toData: (response) => {
+      const settings = toTenantAnalyticsSettings(response.settings);
+
+      if (settings === undefined) {
+        return;
+      }
+
+      return { settings };
+    },
+  });
 };
 
-export const getTenantAnalyticsSettings = async (
+export const getTenantAnalyticsSettings = (
   tenantId: string,
   locale: Locale
-): Promise<TenantAnalyticsSettingsResult> =>
-  settleCachedRead(
-    await getTenantAnalyticsSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+): Promise<GetTenantAnalyticsSettingsResult> =>
+  settleSettingsRead((sessionId) =>
+    getTenantAnalyticsSettingsForSession(tenantId, locale, sessionId)
   );
 
 /** The fields the API refused, in the words the form uses for them. */
 const refusedFieldErrors = (
   cause: unknown,
   input: UpdateTenantAnalyticsSettingsInput,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
+  t: AdminMessageAccessor
 ): TenantAnalyticsSettingsFieldErrors | undefined => {
   const fieldErrors: TenantAnalyticsSettingsFieldErrors = {};
 
@@ -245,24 +210,22 @@ const refusedFieldErrors = (
 };
 
 /** Writes every field but the gateway path, which the API generates. */
-export const updateTenantAnalyticsSettings = async (
+export const updateTenantAnalyticsSettings = (
   input: UpdateTenantAnalyticsSettingsInput,
   locale: Locale
-): Promise<TenantAnalyticsSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantAnalyticsSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.google_tag.save_failed"),
+    refused: (error, t) => {
+      const fieldErrors = refusedFieldErrors(error, input, t);
 
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response =
-      await apiClient.tenantSettings.updateTenantAnalyticsSettings(
+      if (fieldErrors) {
+        return { fieldErrors, message: t("errors.validation") };
+      }
+    },
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantAnalyticsSettings(
         {
           regenerateGatewayPath: input.regenerateGatewayPath,
           settings: {
@@ -273,37 +236,17 @@ export const updateTenantAnalyticsSettings = async (
             serverContainerUrl: input.settings.serverContainerUrl,
             servingMode: SERVING_MODE_ENUM[input.settings.servingMode],
           },
-          tenant: { tenantId: normalizedTenantId },
+          tenant: { tenantId: input.tenantId },
         },
-        withSessionHeaders(sessionId)
-      );
-
-    const settings = toTenantAnalyticsSettings(response.settings);
-
-    if (settings === undefined) {
-      return {
-        message: t("admin.settings.google_tag.save_failed"),
-        ok: false,
-      };
-    }
-
-    return { ok: true, settings };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-    const fieldErrors = refusedFieldErrors(error, input, t);
-
-    if (fieldErrors) {
-      return { fieldErrors, message: t("errors.validation"), ok: false };
-    }
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.google_tag.save_failed"),
-        { locale }
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => {
+      const settings = toTenantAnalyticsSettings(response.settings);
+
+      if (settings === undefined) {
+        return;
+      }
+
+      return { settings };
+    },
+  });

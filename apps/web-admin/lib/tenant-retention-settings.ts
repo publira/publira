@@ -2,25 +2,20 @@ import type {
   RetentionPeriods,
   TenantRetentionOverrides as TenantRetentionOverridesMessage,
 } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-} from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 /** How long each kind of record is kept, in whole days. */
 export interface TenantRetentionPeriods {
@@ -41,17 +36,9 @@ export interface TenantRetentionSettings {
 }
 
 export type GetTenantRetentionSettingsResult =
-  | ({ ok: true } & TenantRetentionSettings)
-  | {
-      ok: false;
-      message: string;
-      /** No periods: a failed read has nothing the screen could offer for editing. */
-      requiresSignIn: boolean;
-    };
+  SettingsReadResult<TenantRetentionSettings>;
 
-export type UpdateTenantRetentionSettingsResult =
-  | { ok: true }
-  | { ok: false; message: string };
+export type UpdateTenantRetentionSettingsResult = SettingsRequestResult;
 
 /**
  * Tag the screen's cached read carries, so `updateTag` in the Server Action
@@ -101,113 +88,61 @@ const getTenantRetentionSettingsForSession = async (
 ): Promise<CachedRead<GetTenantRetentionSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantRetentionSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantRetentionSettings(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      ok: true,
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.policy.retention.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantRetentionSettings(
+        { tenant: { tenantId } },
+        options
+      ),
+    tags: [tenantRetentionSettingsCacheTag(tenantId)],
+    toData: (response) => ({
       overrides: toRetentionOverrides(response.overrides),
       platformDefaults: toRetentionPeriods(response.platformDefaults),
       revision: response.revision,
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.policy.retention.load_failed"),
-        { locale }
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    }),
+  });
 };
 
-export const getTenantRetentionSettings = async (
+export const getTenantRetentionSettings = (
   tenantId: string,
   locale: Locale
 ): Promise<GetTenantRetentionSettingsResult> =>
-  settleCachedRead(
-    await getTenantRetentionSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantRetentionSettingsForSession(tenantId, locale, sessionId)
   );
 
-export const updateTenantRetentionSettings = async (
+export const updateTenantRetentionSettings = (
   input: {
     expectedRevision: bigint;
     overrides: TenantRetentionOverrides;
     tenantId: string;
   },
   locale: Locale
-): Promise<UpdateTenantRetentionSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    await apiClient.tenantSettings.updateTenantRetentionSettings(
-      {
-        expectedRevision: input.expectedRevision,
-        // Every field is written: one left out clears that override.
-        overrides: {
-          contentEventDays: input.overrides.contentEventDays,
-          dailyRankingSnapshotDays: input.overrides.dailyRankingSnapshotDays,
-          weeklyRankingSnapshotDays: input.overrides.weeklyRankingSnapshotDays,
-          withdrawnCommentDays: input.overrides.withdrawnCommentDays,
-        },
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.policy.retention.save_failed"),
+): Promise<UpdateTenantRetentionSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.policy.retention.save_failed"),
+    overrides: (_, t) => ({
+      precondition: t("admin.settings.policy.save_conflict"),
+    }),
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantRetentionSettings(
         {
-          locale,
+          expectedRevision: input.expectedRevision,
+          // Every field is written: one left out clears that override.
           overrides: {
-            precondition: t("admin.settings.policy.save_conflict"),
+            contentEventDays: input.overrides.contentEventDays,
+            dailyRankingSnapshotDays: input.overrides.dailyRankingSnapshotDays,
+            weeklyRankingSnapshotDays:
+              input.overrides.weeklyRankingSnapshotDays,
+            withdrawnCommentDays: input.overrides.withdrawnCommentDays,
           },
-        }
+          tenant: { tenantId: input.tenantId },
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: () => ({}),
+  });

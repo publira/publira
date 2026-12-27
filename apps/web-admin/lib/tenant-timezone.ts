@@ -1,23 +1,20 @@
-import {
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-} from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { DEFAULT_TIME_ZONE } from "@publira/utils";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { getMessagesFor } from "./messages";
 import { getTenantPublicInfo } from "./public-api";
-import { getAccessToken } from "./session";
-import { settingsFailureMessage } from "./settings-error";
+import { settingsRefusal } from "./settings-error";
+import { requestSettings } from "./settings-request";
+import type { SettingsRequestResult } from "./settings-request";
 
 export type GetTenantTimezoneResult =
   | { ok: true; timezone: string }
   | { ok: false; message: string };
 
-export type UpdateTenantTimezoneResult =
-  | { ok: true; timezone: string }
-  | { ok: false; message: string };
+export type UpdateTenantTimezoneResult = SettingsRequestResult<{
+  timezone: string;
+}>;
 
 /**
  * The saved zone, for the settings screen that edits it.
@@ -74,54 +71,32 @@ export const getTenantDisplayTimeZone = async (
   tenantId: string
 ): Promise<string> => (await readTenantTimeZone(tenantId)) ?? DEFAULT_TIME_ZONE;
 
-export const updateTenantTimezone = async (
+export const updateTenantTimezone = (
   input: {
     tenantId: string;
     timezone: string;
   },
   locale: Locale
-): Promise<UpdateTenantTimezoneResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.tenantSettings.updateTenantTimezone(
-      {
-        tenant: { tenantId: normalizedTenantId },
-        timezone: input.timezone,
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      ok: true,
-      timezone: response.timezone.trim() || DEFAULT_TIME_ZONE,
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.timezone.save_failed"),
-        locale,
-        [
-          {
-            field: "timezone",
-            message: t("admin.settings.timezone.validation.invalid"),
-          },
-        ]
+): Promise<UpdateTenantTimezoneResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.timezone.save_failed"),
+    refused: (error, t) =>
+      settingsRefusal(error, [
+        {
+          field: "timezone",
+          message: t("admin.settings.timezone.validation.invalid"),
+        },
+      ]),
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantTimezone(
+        {
+          tenant: { tenantId: input.tenantId },
+          timezone: input.timezone,
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => ({
+      timezone: response.timezone.trim() || DEFAULT_TIME_ZONE,
+    }),
+  });

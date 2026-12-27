@@ -1,24 +1,19 @@
 import type { CommentMode } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-} from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import { TENANT_COMMENT_MODE_ENUM } from "./tenant-comment-mode-enum";
 import type { TenantCommentMode } from "./tenant-comment-settings-shared";
 
@@ -30,22 +25,10 @@ export interface TenantCommentSettings {
 }
 
 export type GetTenantCommentSettingsResult =
-  | ({ ok: true } & TenantCommentSettings)
-  | {
-      ok: false;
-      message: string;
-      /**
-       * No settings. A read that failed has no saved policy to report, and the
-       * settings screen would otherwise offer to save values nobody chose over
-       * the stored ones — turning commenting off for a tenant that had it on,
-       * or removing comments at a threshold the tenant never picked.
-       */
-      requiresSignIn: boolean;
-    };
+  SettingsReadResult<TenantCommentSettings>;
 
 export type UpdateTenantCommentSettingsResult =
-  | ({ ok: true } & TenantCommentSettings)
-  | { ok: false; message: string };
+  SettingsRequestResult<TenantCommentSettings>;
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
@@ -73,127 +56,69 @@ const getTenantCommentSettingsForSession = async (
 ): Promise<CachedRead<GetTenantCommentSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.comments.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantCommentSettings(
+        {
+          tenant: { tenantId },
+        },
+        options
+      ),
+    tags: [tenantCommentSettingsCacheTag(tenantId)],
+    toData: (response) => {
+      const commentMode = toTenantCommentMode(response.commentMode);
 
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantCommentSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantCommentSettings(
-      {
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    const commentMode = toTenantCommentMode(response.commentMode);
-
-    if (commentMode === undefined) {
-      dropFailedCacheEntry();
+      if (commentMode === undefined) {
+        return;
+      }
 
       return {
-        message: t("admin.settings.comments.load_failed"),
-        ok: false,
-        requiresSignIn: false,
+        commentMode,
+        autoHideReportThreshold: response.autoHideReportThreshold,
       };
-    }
-
-    return {
-      commentMode,
-      autoHideReportThreshold: response.autoHideReportThreshold,
-      ok: true,
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.comments.load_failed"),
-        {
-          locale,
-        }
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    },
+  });
 };
 
-export const getTenantCommentSettings = async (
+export const getTenantCommentSettings = (
   tenantId: string,
   locale: Locale
 ): Promise<GetTenantCommentSettingsResult> =>
-  settleCachedRead(
-    await getTenantCommentSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantCommentSettingsForSession(tenantId, locale, sessionId)
   );
 
-export const updateTenantCommentSettings = async (
+export const updateTenantCommentSettings = (
   input: {
     tenantId: string;
   } & TenantCommentSettings,
   locale: Locale
-): Promise<UpdateTenantCommentSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.tenantSettings.updateTenantCommentSettings(
-      {
-        autoHideReportThreshold: input.autoHideReportThreshold,
-        commentMode: TENANT_COMMENT_MODE_ENUM[input.commentMode],
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    const saved = toTenantCommentMode(response.commentMode);
-
-    if (saved === undefined) {
-      return { message: t("admin.settings.comments.save_failed"), ok: false };
-    }
-
-    return {
-      autoHideReportThreshold: response.autoHideReportThreshold,
-      commentMode: saved,
-      ok: true,
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.comments.save_failed"),
+): Promise<UpdateTenantCommentSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.comments.save_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantCommentSettings(
         {
-          locale,
-        }
+          autoHideReportThreshold: input.autoHideReportThreshold,
+          commentMode: TENANT_COMMENT_MODE_ENUM[input.commentMode],
+          tenant: { tenantId: input.tenantId },
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => {
+      const saved = toTenantCommentMode(response.commentMode);
+
+      if (saved === undefined) {
+        return;
+      }
+
+      return {
+        autoHideReportThreshold: response.autoHideReportThreshold,
+        commentMode: saved,
+      };
+    },
+  });

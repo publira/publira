@@ -124,7 +124,7 @@ describe("tenant-sign-up-settings", () => {
         {
           closedMessage: "Back in spring.",
           signUpOpen: false,
-          tenantId: " TENANT001 ",
+          tenantId: "TENANT001",
         },
         "en"
       )

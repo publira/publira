@@ -4,11 +4,8 @@ import type {
   CoinNameTranslation as RpcCoinNameTranslation,
   TenantCoinSettings as RpcTenantCoinSettings,
 } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
+import type { RpcErrorMessageOverrides } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_METADATA,
   RPC_ERROR_REASON,
   rpcErrorDisposition,
@@ -19,19 +16,22 @@ import {
 import { getLocaleLabel, parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
-import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { readCurrency } from "./price";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 /** One language's word for the tenant's coins. */
 export interface CoinName {
@@ -97,32 +97,18 @@ export interface CoinPackInput {
  */
 export type CoinSettingsFieldErrors = Partial<Record<string, string>>;
 
-export type CoinSettingsResult =
-  | ({ ok: true } & CoinSettingsRead)
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: CoinSettingsFieldErrors;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn?: boolean;
-    };
+export type GetCoinSettingsResult = SettingsReadResult<CoinSettingsRead>;
 
-export type ListCoinPacksResult =
-  | { ok: true; packs: CoinPackItem[] }
-  | {
-      ok: false;
-      message: string;
-      packs: CoinPackItem[];
-      requiresSignIn?: boolean;
-    };
+export type UpdateCoinSettingsResult = SettingsRequestResult<
+  CoinSettingsRead,
+  { fieldErrors: CoinSettingsFieldErrors }
+>;
 
-export type SaveCoinPackResult =
-  | { ok: true; pack: CoinPackItem }
-  | { ok: false; message: string };
+export type ListCoinPacksResult = SettingsReadResult<{ packs: CoinPackItem[] }>;
 
-export type RetireCoinPackResult =
-  | { ok: true }
-  | { ok: false; message: string };
+export type SaveCoinPackResult = SettingsRequestResult<{ pack: CoinPackItem }>;
+
+export type RetireCoinPackResult = SettingsRequestResult;
 
 /** Which of the states the console names the tenant's coins are in. */
 export type CoinStatus = "not_selling" | "off" | "selling";
@@ -268,55 +254,30 @@ const getCoinSettingsForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<CoinSettingsResult>> => {
+): Promise<CachedRead<GetCoinSettingsResult>> => {
   "use cache: private";
   // Whether the platform allows tenant coins is the Platform Console's to
   // change, and nothing in this app clears this tag when it does, so a browser
   // asks again once its copy is a minute old.
   cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(coinsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.coins.getTenantCoinSettings(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, ...toCoinSettingsRead(response) };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(error, t("admin.coins.load_failed"), {
-        locale,
-      }),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.coins.load_failed"),
+    request: (options) =>
+      apiClient.coins.getTenantCoinSettings({ tenant: { tenantId } }, options),
+    tags: [coinsCacheTag(tenantId)],
+    toData: toCoinSettingsRead,
+  });
 };
 
-export const getCoinSettings = async (
+export const getCoinSettings = (
   tenantId: string,
   locale: Locale
-): Promise<CoinSettingsResult> =>
-  settleCachedRead(
-    await getCoinSettingsForSession(tenantId, locale, await getAccessToken())
+): Promise<GetCoinSettingsResult> =>
+  settleSettingsRead((sessionId) =>
+    getCoinSettingsForSession(tenantId, locale, sessionId)
   );
 
 const listCoinPacksForSession = async (
@@ -326,50 +287,23 @@ const listCoinPacksForSession = async (
 ): Promise<CachedRead<ListCoinPacksResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      packs: [],
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(coinsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.coins.listCoinPacks(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, packs: (response.packs ?? []).map(toCoinPack) };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(error, t("admin.coins.packs.list_failed"), {
-        locale,
-      }),
-      ok: false,
-      packs: [],
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.coins.packs.list_failed"),
+    request: (options) =>
+      apiClient.coins.listCoinPacks({ tenant: { tenantId } }, options),
+    tags: [coinsCacheTag(tenantId)],
+    toData: (response) => ({ packs: (response.packs ?? []).map(toCoinPack) }),
+  });
 };
 
-export const listCoinPacks = async (
+export const listCoinPacks = (
   tenantId: string,
   locale: Locale
 ): Promise<ListCoinPacksResult> =>
-  settleCachedRead(
-    await listCoinPacksForSession(tenantId, locale, await getAccessToken())
+  settleSettingsRead((sessionId) =>
+    listCoinPacksForSession(tenantId, locale, sessionId)
   );
 
 /**
@@ -451,27 +385,23 @@ const refusedSettingsFieldErrors = (
  */
 const cannotTurnOnMessage = async (
   tenantId: string,
-  sessionId: string,
+  locale: Locale,
   t: AdminMessageAccessor
 ): Promise<string> => {
-  try {
-    const response = await apiClient.coins.getTenantCoinSettings(
-      { tenant: { tenantId } },
-      withSessionHeaders(sessionId)
-    );
+  const current = await requestSettings({
+    locale,
+    failed: () => t("admin.coins.load_failed"),
+    request: (options) =>
+      apiClient.coins.getTenantCoinSettings({ tenant: { tenantId } }, options),
+    toData: toCoinSettingsRead,
+  });
 
-    if (!response.platformAllowsCoins) {
-      return t("admin.coins.settings.not_allowed");
-    }
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-  }
-
-  return t("admin.coins.settings.cannot_sell");
+  return current.ok && !current.platformAllowsCoins
+    ? t("admin.coins.settings.not_allowed")
+    : t("admin.coins.settings.cannot_sell");
 };
 
-export const updateCoinSettings = async (
+export const updateCoinSettings = (
   input: {
     tenantId: string;
     settings: CoinSettings;
@@ -483,143 +413,135 @@ export const updateCoinSettings = async (
     defaultLocale: Locale;
   },
   locale: Locale
-): Promise<CoinSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const tenantId = input.tenantId.trim();
-
-  if (!tenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
+): Promise<UpdateCoinSettingsResult> => {
   const { settings } = input;
 
-  try {
-    const response = await apiClient.coins.updateTenantCoinSettings(
-      {
-        currency: input.currency,
-        settings: {
-          coinUnitAmount: settings.coinUnitAmount,
-          contact: settings.contact,
-          enabled: settings.enabled,
-          expiryDays: settings.expiryDays,
-          issuerName: settings.issuerName,
-          names: settings.names.map(({ locale: code, name }) => ({
-            locale: code,
-            name,
-          })),
-          notice: settings.notice,
-          selling: settings.selling,
-          termsUrl: settings.termsUrl,
+  return requestSettings({
+    locale,
+    failed: (t) => t("admin.coins.settings.save_failed"),
+    refused: async (error, t) => {
+      const coinName = { coin_name: input.coinName };
+
+      if (rpcErrorHasFieldViolation(error, "currency")) {
+        return {
+          fieldErrors: {
+            coinUnitAmount: t("admin.price.currency_changed"),
+          },
+          message: t("errors.validation"),
+        };
+      }
+
+      const fieldErrors = refusedSettingsFieldErrors(
+        error,
+        settings.names,
+        input.defaultLocale,
+        t
+      );
+
+      if (fieldErrors) {
+        return { fieldErrors, message: t("errors.validation") };
+      }
+
+      const readerCount = rpcErrorReasonMetadataNumber(
+        error,
+        RPC_ERROR_REASON.coinBalancesOutstanding,
+        RPC_ERROR_METADATA.readerCount
+      );
+
+      if (
+        readerCount !== null ||
+        rpcErrorHasReason(error, RPC_ERROR_REASON.coinBalancesOutstanding)
+      ) {
+        return {
+          fieldErrors: {
+            enabled: t("admin.coins.settings.balances_outstanding", {
+              ...coinName,
+              count: readerCount ?? 0,
+            }),
+          },
+          message: t("errors.validation"),
+        };
+      }
+
+      if (rpcErrorHasReason(error, RPC_ERROR_REASON.coinUnitAmountFixed)) {
+        return {
+          fieldErrors: {
+            coinUnitAmount: t(
+              "admin.coins.settings.unit_amount_fixed",
+              coinName
+            ),
+          },
+          message: t("errors.validation"),
+        };
+      }
+
+      if (rpcErrorDisposition(error) === "precondition") {
+        return {
+          fieldErrors: {
+            enabled: await cannotTurnOnMessage(input.tenantId, locale, t),
+          },
+          message: t("errors.validation"),
+        };
+      }
+    },
+    request: (options) =>
+      apiClient.coins.updateTenantCoinSettings(
+        {
+          currency: input.currency,
+          settings: {
+            coinUnitAmount: settings.coinUnitAmount,
+            contact: settings.contact,
+            enabled: settings.enabled,
+            expiryDays: settings.expiryDays,
+            issuerName: settings.issuerName,
+            names: settings.names.map(({ locale: code, name }) => ({
+              locale: code,
+              name,
+            })),
+            notice: settings.notice,
+            selling: settings.selling,
+            termsUrl: settings.termsUrl,
+          },
+          tenant: { tenantId: input.tenantId },
         },
-        tenant: { tenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, ...toCoinSettingsRead(response) };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-    const coinName = { coin_name: input.coinName };
-
-    if (rpcErrorHasFieldViolation(error, "currency")) {
-      return {
-        fieldErrors: {
-          coinUnitAmount: t("admin.price.currency_changed"),
-        },
-        message: t("errors.validation"),
-        ok: false,
-      };
-    }
-
-    const fieldErrors = refusedSettingsFieldErrors(
-      error,
-      settings.names,
-      input.defaultLocale,
-      t
-    );
-
-    if (fieldErrors) {
-      return { fieldErrors, message: t("errors.validation"), ok: false };
-    }
-
-    const readerCount = rpcErrorReasonMetadataNumber(
-      error,
-      RPC_ERROR_REASON.coinBalancesOutstanding,
-      RPC_ERROR_METADATA.readerCount
-    );
-
-    if (
-      readerCount !== null ||
-      rpcErrorHasReason(error, RPC_ERROR_REASON.coinBalancesOutstanding)
-    ) {
-      return {
-        fieldErrors: {
-          enabled: t("admin.coins.settings.balances_outstanding", {
-            ...coinName,
-            count: readerCount ?? 0,
-          }),
-        },
-        message: t("errors.validation"),
-        ok: false,
-      };
-    }
-
-    if (rpcErrorHasReason(error, RPC_ERROR_REASON.coinUnitAmountFixed)) {
-      return {
-        fieldErrors: {
-          coinUnitAmount: t("admin.coins.settings.unit_amount_fixed", coinName),
-        },
-        message: t("errors.validation"),
-        ok: false,
-      };
-    }
-
-    if (rpcErrorDisposition(error) === "precondition") {
-      return {
-        fieldErrors: {
-          enabled: await cannotTurnOnMessage(tenantId, sessionId, t),
-        },
-        message: t("errors.validation"),
-        ok: false,
-      };
-    }
-
-    return {
-      message: rpcErrorMessage(error, t("admin.coins.settings.save_failed"), {
-        locale,
-      }),
-      ok: false,
-    };
-  }
+        options
+      ),
+    toData: toCoinSettingsRead,
+  });
 };
 
-/** The wording of a refused pack write, for the field or the rule it broke. */
-const packErrorMessage = (
+/** The wording of a refused pack write, for the rule it broke. */
+const packRefusal = (
   cause: unknown,
   coinName: string,
-  t: AdminMessageAccessor,
-  locale: Locale,
-  fallback: string
-): string => {
+  t: AdminMessageAccessor
+): { message: string } | undefined => {
   if (rpcErrorHasFieldViolation(cause, "pack.currency")) {
-    return t("admin.price.currency_changed");
+    return { message: t("admin.price.currency_changed") };
   }
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.coinPackSold)) {
-    return t("admin.coins.packs.validation.sold", { coin_name: coinName });
+    return {
+      message: t("admin.coins.packs.validation.sold", { coin_name: coinName }),
+    };
   }
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.coinPackLimit)) {
-    return t("admin.coins.packs.validation.limit", {
-      count: COIN_PACK_LIMIT,
-    });
+    return {
+      message: t("admin.coins.packs.validation.limit", {
+        count: COIN_PACK_LIMIT,
+      }),
+    };
   }
 
+  return undefined;
+};
+
+const packOverrides = (
+  cause: unknown,
+  coinName: string,
+  t: AdminMessageAccessor
+): RpcErrorMessageOverrides => {
   let invalidArgument = t("errors.validation");
 
   if (rpcErrorHasFieldViolation(cause, "pack.coins")) {
@@ -634,13 +556,10 @@ const packErrorMessage = (
     invalidArgument = t("admin.coins.packs.validation.price_invalid");
   }
 
-  return rpcErrorMessage(cause, fallback, {
-    locale,
-    overrides: {
-      "invalid-argument": invalidArgument,
-      "not-found": t("admin.coins.packs.not_found"),
-    },
-  });
+  return {
+    "invalid-argument": invalidArgument,
+    "not-found": t("admin.coins.packs.not_found"),
+  };
 };
 
 const toPackInput = (pack: CoinPackInput) => ({
@@ -652,50 +571,30 @@ const toPackInput = (pack: CoinPackInput) => ({
   sortOrder: pack.sortOrder,
 });
 
-export const createCoinPack = async (
+export const createCoinPack = (
   input: { tenantId: string; pack: CoinPackInput; coinName: string },
   locale: Locale
-): Promise<SaveCoinPackResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const tenantId = input.tenantId.trim();
-
-  if (!tenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.coins.createCoinPack(
-      { pack: toPackInput(input.pack), tenant: { tenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    if (!response.pack) {
-      return { message: t("admin.coins.packs.save_failed"), ok: false };
-    }
-
-    return { ok: true, pack: toCoinPack(response.pack) };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: packErrorMessage(
-        error,
-        input.coinName,
-        t,
-        locale,
-        t("admin.coins.packs.save_failed")
+): Promise<SaveCoinPackResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.coins.packs.save_failed"),
+    overrides: (error, t) => packOverrides(error, input.coinName, t),
+    refused: (error, t) => packRefusal(error, input.coinName, t),
+    request: (options) =>
+      apiClient.coins.createCoinPack(
+        { pack: toPackInput(input.pack), tenant: { tenantId: input.tenantId } },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => {
+      if (!response.pack) {
+        return;
+      }
 
-export const updateCoinPack = async (
+      return { pack: toCoinPack(response.pack) };
+    },
+  });
+
+export const updateCoinPack = (
   input: {
     tenantId: string;
     id: string;
@@ -703,90 +602,47 @@ export const updateCoinPack = async (
     coinName: string;
   },
   locale: Locale
-): Promise<SaveCoinPackResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const tenantId = input.tenantId.trim();
-
-  if (!tenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.coins.updateCoinPack(
-      {
-        coinPackId: input.id,
-        pack: toPackInput(input.pack),
-        tenant: { tenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    if (!response.pack) {
-      return { message: t("admin.coins.packs.save_failed"), ok: false };
-    }
-
-    return { ok: true, pack: toCoinPack(response.pack) };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: packErrorMessage(
-        error,
-        input.coinName,
-        t,
-        locale,
-        t("admin.coins.packs.save_failed")
+): Promise<SaveCoinPackResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.coins.packs.save_failed"),
+    overrides: (error, t) => packOverrides(error, input.coinName, t),
+    refused: (error, t) => packRefusal(error, input.coinName, t),
+    request: (options) =>
+      apiClient.coins.updateCoinPack(
+        {
+          coinPackId: input.id,
+          pack: toPackInput(input.pack),
+          tenant: { tenantId: input.tenantId },
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => {
+      if (!response.pack) {
+        return;
+      }
+
+      return { pack: toCoinPack(response.pack) };
+    },
+  });
 
 /**
  * The packs as the API holds them now, read past every cache: a write that
  * keeps a sold pack's price or places a pack after the others decides from
  * this, never from the list the screen was rendered from.
  */
-export const readCoinPacksForWrite = async (
+export const readCoinPacksForWrite = (
   tenantId: string,
   locale: Locale
-): Promise<ListCoinPacksResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<SettingsRequestResult<{ packs: CoinPackItem[] }>> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.coins.packs.list_failed"),
 
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false, packs: [] };
-  }
-
-  try {
-    const response = await apiClient.coins.listCoinPacks(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, packs: (response.packs ?? []).map(toCoinPack) };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(error, t("admin.coins.packs.list_failed"), {
-        locale,
-      }),
-      ok: false,
-      packs: [],
-    };
-  }
-};
+    request: (options) =>
+      apiClient.coins.listCoinPacks({ tenant: { tenantId } }, options),
+    toData: (response) => ({ packs: (response.packs ?? []).map(toCoinPack) }),
+  });
 
 /**
  * Puts the packs in the order `ids` names, in one write that changes only
@@ -795,78 +651,40 @@ export const readCoinPacksForWrite = async (
  * precondition when it no longer matches, so a list someone else has changed
  * in the meantime is reported rather than merged.
  */
-export const reorderCoinPacks = async (
+export const reorderCoinPacks = (
   input: { tenantId: string; ids: string[]; expectedIds: string[] },
   locale: Locale
-): Promise<RetireCoinPackResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<RetireCoinPackResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.coins.packs.reorder_failed"),
+    overrides: (_, t) => ({
+      precondition: t("admin.coins.packs.reorder_changed"),
+    }),
+    request: (options) =>
+      apiClient.coins.reorderCoinPacks(
+        {
+          coinPackIds: input.ids,
+          expectedCoinPackIds: input.expectedIds,
+          tenant: { tenantId: input.tenantId },
+        },
+        options
+      ),
+    toData: () => ({}),
+  });
 
-  const tenantId = input.tenantId.trim();
-
-  if (!tenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    await apiClient.coins.reorderCoinPacks(
-      {
-        coinPackIds: input.ids,
-        expectedCoinPackIds: input.expectedIds,
-        tenant: { tenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(error, t("admin.coins.packs.reorder_failed"), {
-        locale,
-        overrides: { precondition: t("admin.coins.packs.reorder_changed") },
-      }),
-      ok: false,
-    };
-  }
-};
-
-export const retireCoinPack = async (
+export const retireCoinPack = (
   input: { tenantId: string; id: string },
   locale: Locale
-): Promise<RetireCoinPackResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const tenantId = input.tenantId.trim();
-
-  if (!tenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    await apiClient.coins.retireCoinPack(
-      { coinPackId: input.id, tenant: { tenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(error, t("admin.coins.packs.retire_failed"), {
-        locale,
-        overrides: { "not-found": t("admin.coins.packs.not_found") },
-      }),
-      ok: false,
-    };
-  }
-};
+): Promise<RetireCoinPackResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.coins.packs.retire_failed"),
+    overrides: (_, t) => ({ "not-found": t("admin.coins.packs.not_found") }),
+    request: (options) =>
+      apiClient.coins.retireCoinPack(
+        { coinPackId: input.id, tenant: { tenantId: input.tenantId } },
+        options
+      ),
+    toData: () => ({}),
+  });

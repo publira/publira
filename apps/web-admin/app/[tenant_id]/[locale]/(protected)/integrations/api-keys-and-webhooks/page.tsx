@@ -21,7 +21,7 @@ import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
 } from "#lib/auth-session";
-import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
+import { DEFAULT_PAGE_SIZE, emptyCursorPageTokens } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getTenantId } from "#lib/tenant-id";
@@ -82,8 +82,8 @@ const ApiKeysContent = async ({
 
   return (
     <ApiKeysSection
-      {...apiKeyPageHrefs(params, result)}
-      apiKeys={result.apiKeys}
+      {...apiKeyPageHrefs(params, result.ok ? result : emptyCursorPageTokens)}
+      apiKeys={result.ok ? result.apiKeys : []}
       loadErrorMessage={result.ok ? undefined : result.message}
       locale={locale}
       pageSize={DEFAULT_PAGE_SIZE}
@@ -106,7 +106,7 @@ const WebhookEndpointsContent = async () => {
 
   return (
     <WebhookEndpointsSection
-      endpoints={result.endpoints}
+      endpoints={result.ok ? result.endpoints : []}
       loadErrorMessage={result.ok ? undefined : result.message}
       locale={locale}
       tenantId={tenantId}
@@ -135,8 +135,8 @@ const WebhookDeliveriesContent = async ({
 
   return (
     <WebhookDeliveriesSection
-      {...deliveryPageHrefs(params, result)}
-      deliveries={result.deliveries}
+      {...deliveryPageHrefs(params, result.ok ? result : emptyCursorPageTokens)}
+      deliveries={result.ok ? result.deliveries : []}
       keysToken={params.keysToken}
       listErrorMessage={result.ok ? undefined : result.message}
       locale={locale}

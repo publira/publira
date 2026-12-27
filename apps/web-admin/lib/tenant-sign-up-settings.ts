@@ -1,24 +1,19 @@
 import type { TenantSignUpSettings as RpcTenantSignUpSettings } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-  rpcErrorHasFieldViolation,
-} from "@publira/api-client/errors";
+import { rpcErrorHasFieldViolation } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import { MAX_SIGN_UP_CLOSED_MESSAGE_LENGTH } from "./tenant-sign-up-settings-shared";
 
 /** Whether the tenant takes new readers, and what its site says if not. */
@@ -31,27 +26,17 @@ export interface TenantSignUpSettings {
   signUpOpen: boolean;
 }
 
-export type GetTenantSignUpSettingsResult =
-  | { ok: true; settings: TenantSignUpSettings }
-  | {
-      ok: false;
-      message: string;
-      /**
-       * No settings. A read that failed has no saved state to report, and a
-       * card offering to save one would open sign-up for a tenant that closed
-       * it, or close it for one that did not.
-       */
-      requiresSignIn: boolean;
-    };
+export type GetTenantSignUpSettingsResult = SettingsReadResult<{
+  settings: TenantSignUpSettings;
+}>;
 
-export type UpdateTenantSignUpSettingsResult =
-  | { ok: true; settings: TenantSignUpSettings }
-  | {
-      ok: false;
-      message: string;
-      /** The server refused the message, worded for the field. */
-      closedMessageError?: string;
-    };
+export type UpdateTenantSignUpSettingsResult = SettingsRequestResult<
+  { settings: TenantSignUpSettings },
+  {
+    /** The server refused the message, worded for the field. */
+    closedMessageError: string;
+  }
+>;
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
@@ -85,118 +70,71 @@ const getTenantSignUpSettingsForSession = async (
 ): Promise<CachedRead<GetTenantSignUpSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.sign_up.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantSignUpSettings(
+        { tenant: { tenantId } },
+        options
+      ),
+    tags: [tenantSignUpSettingsCacheTag(tenantId)],
+    toData: (response) => {
+      const settings = toTenantSignUpSettings(response.settings);
 
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
+      if (!settings) {
+        return;
+      }
 
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantSignUpSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantSignUpSettings(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    const settings = toTenantSignUpSettings(response.settings);
-
-    if (!settings) {
-      dropFailedCacheEntry();
-
-      return {
-        message: t("admin.settings.sign_up.load_failed"),
-        ok: false,
-        requiresSignIn: false,
-      };
-    }
-
-    return { ok: true, settings };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(error, t("admin.settings.sign_up.load_failed"), {
-        locale,
-      }),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+      return { settings };
+    },
+  });
 };
 
-export const getTenantSignUpSettings = async (
+export const getTenantSignUpSettings = (
   tenantId: string,
   locale: Locale
 ): Promise<GetTenantSignUpSettingsResult> =>
-  settleCachedRead(
-    await getTenantSignUpSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantSignUpSettingsForSession(tenantId, locale, sessionId)
   );
 
-export const updateTenantSignUpSettings = async (
+export const updateTenantSignUpSettings = (
   input: { tenantId: string } & TenantSignUpSettings,
   locale: Locale
-): Promise<UpdateTenantSignUpSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantSignUpSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.sign_up.save_failed"),
+    refused: (error, t) => {
+      if (rpcErrorHasFieldViolation(error, "settings.closed_message")) {
+        const closedMessageError = t(
+          "admin.settings.sign_up.validation.message_too_long",
+          { max: MAX_SIGN_UP_CLOSED_MESSAGE_LENGTH }
+        );
 
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.tenantSettings.updateTenantSignUpSettings(
-      {
-        settings: {
-          closedMessage: input.closedMessage,
-          signUpOpen: input.signUpOpen,
+        return { closedMessageError, message: closedMessageError };
+      }
+    },
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantSignUpSettings(
+        {
+          settings: {
+            closedMessage: input.closedMessage,
+            signUpOpen: input.signUpOpen,
+          },
+          tenant: { tenantId: input.tenantId },
         },
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
+        options
+      ),
+    toData: (response) => {
+      const settings = toTenantSignUpSettings(response.settings);
 
-    const settings = toTenantSignUpSettings(response.settings);
+      if (!settings) {
+        return;
+      }
 
-    if (!settings) {
-      return { message: t("admin.settings.sign_up.save_failed"), ok: false };
-    }
-
-    return { ok: true, settings };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    if (rpcErrorHasFieldViolation(error, "settings.closed_message")) {
-      const closedMessageError = t(
-        "admin.settings.sign_up.validation.message_too_long",
-        { max: MAX_SIGN_UP_CLOSED_MESSAGE_LENGTH }
-      );
-
-      return { closedMessageError, message: closedMessageError, ok: false };
-    }
-
-    return {
-      message: rpcErrorMessage(error, t("admin.settings.sign_up.save_failed"), {
-        locale,
-      }),
-      ok: false,
-    };
-  }
-};
+      return { settings };
+    },
+  });

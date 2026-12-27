@@ -6,39 +6,31 @@ import {
   WebhookDeliveryStatus,
   WebhookEventType,
 } from "@publira/api-client/admin/webhook";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
-  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
-import {
-  cursorPageRequest,
-  cursorPageTokens,
-  emptyCursorPageTokens,
-} from "./cursor-page";
+import { cursorPageRequest, cursorPageTokens } from "./cursor-page";
 import type { AdminMessageAccessor } from "./messages";
-import { getMessagesFor } from "./messages";
-import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { getAccessToken } from "./session";
-import { stepUpCallOptions } from "./step-up";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 /** How many endpoints a tenant keeps at most; the server refuses a sixth. */
 export const MAX_WEBHOOK_ENDPOINTS = 5;
@@ -143,45 +135,29 @@ export interface WebhookDeliveryItem {
   updatedAt: string;
 }
 
-export type ListWebhookEndpointsResult =
-  | { endpoints: WebhookEndpointItem[]; ok: true }
-  | {
-      endpoints: WebhookEndpointItem[];
-      message: string;
-      ok: false;
-      requiresSignIn?: boolean;
-    };
+export type ListWebhookEndpointsResult = SettingsReadResult<{
+  endpoints: WebhookEndpointItem[];
+}>;
 
-export type ListWebhookDeliveriesResult = CursorPageTokens &
-  (
-    | { deliveries: WebhookDeliveryItem[]; ok: true }
-    | {
-        deliveries: WebhookDeliveryItem[];
-        message: string;
-        ok: false;
-        requiresSignIn?: boolean;
-      }
-  );
+export type ListWebhookDeliveriesResult = SettingsReadResult<
+  { deliveries: WebhookDeliveryItem[] } & CursorPageTokens
+>;
 
-export interface WebhookFailure {
-  message: string;
-  ok: false;
-}
-
-export type SaveWebhookEndpointResult =
-  | { endpoint: WebhookEndpointItem; ok: true }
-  | WebhookFailure;
+export type SaveWebhookEndpointResult = SettingsRequestResult<{
+  endpoint: WebhookEndpointItem;
+}>;
 
 /** An endpoint created or rotated, with the secret answered this once. */
-export type WebhookSecretResult =
-  | { endpoint: WebhookEndpointItem; ok: true; secret: string }
-  | WebhookFailure;
+export type WebhookSecretResult = SettingsRequestResult<{
+  endpoint: WebhookEndpointItem;
+  secret: string;
+}>;
 
-export type WebhookDeliveryResult =
-  | { delivery: WebhookDeliveryItem; ok: true }
-  | WebhookFailure;
+export type WebhookDeliveryResult = SettingsRequestResult<{
+  delivery: WebhookDeliveryItem;
+}>;
 
-export type DeleteWebhookEndpointResult = { ok: true } | WebhookFailure;
+export type DeleteWebhookEndpointResult = SettingsRequestResult;
 
 /** The tag the endpoint list carries; only this console changes it. */
 export const webhookEndpointsCacheTag = (tenantId: string): string =>
@@ -253,16 +229,6 @@ const toWebhookDeliveryItem = (
   updatedAt: delivery.updatedAt ?? "",
 });
 
-/** Who is asking, and for which tenant; empty values sign the caller out. */
-const resolveCaller = async (tenantId: string, locale: Locale) => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  return { normalizedTenantId: tenantId.trim(), sessionId, t };
-};
-
 const listWebhookEndpointsForSession = async (
   tenantId: string,
   locale: Locale,
@@ -270,60 +236,29 @@ const listWebhookEndpointsForSession = async (
 ): Promise<CachedRead<ListWebhookEndpointsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      endpoints: [],
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(webhookEndpointsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.webhooks.listWebhookEndpoints(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      endpoints: response.endpoints.map(toWebhookEndpointItem),
-      ok: true,
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      endpoints: [],
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.webhooks.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.webhooks.load_failed"),
+    request: (options) =>
+      apiClient.webhooks.listWebhookEndpoints(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [webhookEndpointsCacheTag(tenantId)],
+    toData: (response) => ({
+      endpoints: response.endpoints.map(toWebhookEndpointItem),
+    }),
+  });
 };
 
 /** Every endpoint of the tenant's, oldest first. */
-export const listWebhookEndpoints = async (
+export const listWebhookEndpoints = (
   tenantId: string,
   locale: Locale
 ): Promise<ListWebhookEndpointsResult> =>
-  settleCachedRead(
-    await listWebhookEndpointsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    listWebhookEndpointsForSession(tenantId, locale, sessionId)
   );
 
 export interface ListWebhookDeliveriesOptions extends CursorPageOptions {
@@ -338,73 +273,39 @@ const listWebhookDeliveriesForSession = async (
   sessionId: string
 ): Promise<CachedRead<ListWebhookDeliveriesResult>> => {
   "use cache: private";
-
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      ...emptyCursorPageTokens,
-      deliveries: [],
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(webhookDeliveriesCacheTag(normalizedTenantId));
   cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
-  try {
-    const response = await apiClient.webhooks.listWebhookDeliveries(
-      {
-        ...cursorPageRequest(options),
-        status: options.status
-          ? DELIVERY_STATUS_ENUM[options.status]
-          : WebhookDeliveryStatus.UNSPECIFIED,
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.webhooks.deliveries.load_failed"),
+    request: (callOptions) =>
+      apiClient.webhooks.listWebhookDeliveries(
+        {
+          ...cursorPageRequest(options),
+          status: options.status
+            ? DELIVERY_STATUS_ENUM[options.status]
+            : WebhookDeliveryStatus.UNSPECIFIED,
+          tenant: { tenantId },
+        },
+        callOptions
+      ),
+    tags: [webhookDeliveriesCacheTag(tenantId)],
+    toData: (response) => ({
       ...cursorPageTokens(response),
       deliveries: response.deliveries.map(toWebhookDeliveryItem),
-      ok: true,
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      ...emptyCursorPageTokens,
-      deliveries: [],
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.webhooks.deliveries.load_failed"),
-        { locale }
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    }),
+  });
 };
 
 /** One page of the tenant's deliveries, newest first. */
-export const listWebhookDeliveries = async (
+export const listWebhookDeliveries = (
   tenantId: string,
   locale: Locale,
   options: ListWebhookDeliveriesOptions = {}
 ): Promise<ListWebhookDeliveriesResult> =>
-  settleCachedRead(
-    await listWebhookDeliveriesForSession(
-      tenantId,
-      locale,
-      options,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    listWebhookDeliveriesForSession(tenantId, locale, options, sessionId)
   );
 
 export interface WebhookEndpointInput {
@@ -440,314 +341,181 @@ const endpointInvalidArgument = (
 };
 
 /** Saves a new endpoint and answers its signing secret, this once. */
-export const createWebhookEndpoint = async (
+export const createWebhookEndpoint = (
   input: WebhookEndpointInput,
   locale: Locale
-): Promise<WebhookSecretResult> => {
-  const { normalizedTenantId, sessionId, t } = await resolveCaller(
-    input.tenantId,
-    locale
-  );
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.webhooks.createWebhookEndpoint(
-      {
-        enabled: input.enabled,
-        eventTypes: toRpcEventTypes(input),
-        tenant: { tenantId: normalizedTenantId },
-        url: input.url,
-      },
-      await stepUpCallOptions(sessionId)
-    );
-
-    if (!response.endpoint || !response.secret) {
-      return {
-        message: t("admin.settings.webhooks.create_failed"),
-        ok: false,
-      };
-    }
-
-    return {
-      endpoint: toWebhookEndpointItem(response.endpoint),
-      ok: true,
-      secret: response.secret,
-    };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
+): Promise<WebhookSecretResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.webhooks.create_failed"),
+    overrides: (error, t) => ({
+      "invalid-argument": endpointInvalidArgument(error, t),
+      precondition: rpcErrorHasReason(
         error,
-        t("admin.settings.webhooks.create_failed"),
+        RPC_ERROR_REASON.webhookEndpointLimit
+      )
+        ? t("admin.settings.webhooks.limit_reached", {
+            count: MAX_WEBHOOK_ENDPOINTS,
+          })
+        : t("admin.settings.webhooks.encryption_unavailable"),
+    }),
+    request: (options) =>
+      apiClient.webhooks.createWebhookEndpoint(
         {
-          locale,
-          overrides: {
-            "invalid-argument": endpointInvalidArgument(error, t),
-            precondition: rpcErrorHasReason(
-              error,
-              RPC_ERROR_REASON.webhookEndpointLimit
-            )
-              ? t("admin.settings.webhooks.limit_reached", {
-                  count: MAX_WEBHOOK_ENDPOINTS,
-                })
-              : t("admin.settings.webhooks.encryption_unavailable"),
-          },
-        }
+          enabled: input.enabled,
+          eventTypes: toRpcEventTypes(input),
+          tenant: { tenantId: input.tenantId },
+          url: input.url,
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    stepUp: true,
+    toData: (response) => {
+      if (!response.endpoint || !response.secret) {
+        return;
+      }
+
+      return {
+        endpoint: toWebhookEndpointItem(response.endpoint),
+        secret: response.secret,
+      };
+    },
+  });
 
 /** Replaces an endpoint's URL, events, and whether it is enabled. */
-export const updateWebhookEndpoint = async (
+export const updateWebhookEndpoint = (
   endpointId: string,
   input: WebhookEndpointInput,
   locale: Locale
-): Promise<SaveWebhookEndpointResult> => {
-  const { normalizedTenantId, sessionId, t } = await resolveCaller(
-    input.tenantId,
-    locale
-  );
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.webhooks.updateWebhookEndpoint(
-      {
-        endpointId,
-        enabled: input.enabled,
-        eventTypes: toRpcEventTypes(input),
-        tenant: { tenantId: normalizedTenantId },
-        url: input.url,
-      },
-      await stepUpCallOptions(sessionId)
-    );
-
-    if (!response.endpoint) {
-      return { message: t("admin.settings.webhooks.save_failed"), ok: false };
-    }
-
-    return { endpoint: toWebhookEndpointItem(response.endpoint), ok: true };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.webhooks.save_failed"),
+): Promise<SaveWebhookEndpointResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.webhooks.save_failed"),
+    overrides: (error, t) => ({
+      "invalid-argument": endpointInvalidArgument(error, t),
+      "not-found": t("admin.settings.webhooks.already_gone"),
+    }),
+    request: (options) =>
+      apiClient.webhooks.updateWebhookEndpoint(
         {
-          locale,
-          overrides: {
-            "invalid-argument": endpointInvalidArgument(error, t),
-            "not-found": t("admin.settings.webhooks.already_gone"),
-          },
-        }
+          endpointId,
+          enabled: input.enabled,
+          eventTypes: toRpcEventTypes(input),
+          tenant: { tenantId: input.tenantId },
+          url: input.url,
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    stepUp: true,
+    toData: (response) => {
+      if (!response.endpoint) {
+        return;
+      }
+
+      return { endpoint: toWebhookEndpointItem(response.endpoint) };
+    },
+  });
 
 /** Replaces an endpoint's signing secret and answers the new one, this once. */
-export const rotateWebhookSecret = async (
+export const rotateWebhookSecret = (
   tenantId: string,
   endpointId: string,
   locale: Locale
-): Promise<WebhookSecretResult> => {
-  const { normalizedTenantId, sessionId, t } = await resolveCaller(
-    tenantId,
-    locale
-  );
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.webhooks.rotateWebhookSecret(
-      { endpointId, tenant: { tenantId: normalizedTenantId } },
-      await stepUpCallOptions(sessionId)
-    );
-
-    if (!response.endpoint || !response.secret) {
-      return {
-        message: t("admin.settings.webhooks.rotate_failed"),
-        ok: false,
-      };
-    }
-
-    return {
-      endpoint: toWebhookEndpointItem(response.endpoint),
-      ok: true,
-      secret: response.secret,
-    };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.webhooks.rotate_failed"),
-        {
-          locale,
-          overrides: {
-            "not-found": t("admin.settings.webhooks.already_gone"),
-            precondition: t("admin.settings.webhooks.encryption_unavailable"),
-          },
-        }
+): Promise<WebhookSecretResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.webhooks.rotate_failed"),
+    overrides: (_, t) => ({
+      "not-found": t("admin.settings.webhooks.already_gone"),
+      precondition: t("admin.settings.webhooks.encryption_unavailable"),
+    }),
+    request: (options) =>
+      apiClient.webhooks.rotateWebhookSecret(
+        { endpointId, tenant: { tenantId } },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    stepUp: true,
+    toData: (response) => {
+      if (!response.endpoint || !response.secret) {
+        return;
+      }
+
+      return {
+        endpoint: toWebhookEndpointItem(response.endpoint),
+        secret: response.secret,
+      };
+    },
+  });
 
 /** Deletes an endpoint and every delivery owed to it. */
-export const deleteWebhookEndpoint = async (
+export const deleteWebhookEndpoint = (
   tenantId: string,
   endpointId: string,
   locale: Locale
-): Promise<DeleteWebhookEndpointResult> => {
-  const { normalizedTenantId, sessionId, t } = await resolveCaller(
-    tenantId,
-    locale
-  );
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    await apiClient.webhooks.deleteWebhookEndpoint(
-      { endpointId, tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.webhooks.delete_failed"),
-        {
-          locale,
-          overrides: {
-            "not-found": t("admin.settings.webhooks.already_gone"),
-          },
-        }
+): Promise<DeleteWebhookEndpointResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.webhooks.delete_failed"),
+    overrides: (_, t) => ({
+      "not-found": t("admin.settings.webhooks.already_gone"),
+    }),
+    request: (options) =>
+      apiClient.webhooks.deleteWebhookEndpoint(
+        { endpointId, tenant: { tenantId } },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: () => ({}),
+  });
 
 /** Owes the endpoint a `webhook.test` event, listed with the other deliveries. */
-export const sendTestWebhook = async (
+export const sendTestWebhook = (
   tenantId: string,
   endpointId: string,
   locale: Locale
-): Promise<WebhookDeliveryResult> => {
-  const { normalizedTenantId, sessionId, t } = await resolveCaller(
-    tenantId,
-    locale
-  );
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.webhooks.sendTestWebhook(
-      { endpointId, tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    if (!response.delivery) {
-      return { message: t("admin.settings.webhooks.test_failed"), ok: false };
-    }
-
-    return { delivery: toWebhookDeliveryItem(response.delivery), ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.webhooks.test_failed"),
-        {
-          locale,
-          overrides: {
-            "not-found": t("admin.settings.webhooks.already_gone"),
-          },
-        }
+): Promise<WebhookDeliveryResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.webhooks.test_failed"),
+    overrides: (_, t) => ({
+      "not-found": t("admin.settings.webhooks.already_gone"),
+    }),
+    request: (options) =>
+      apiClient.webhooks.sendTestWebhook(
+        { endpointId, tenant: { tenantId } },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => {
+      if (!response.delivery) {
+        return;
+      }
+
+      return { delivery: toWebhookDeliveryItem(response.delivery) };
+    },
+  });
 
 /** Owes a dead delivery again, with a budget of attempts of its own. */
-export const resendWebhookDelivery = async (
+export const resendWebhookDelivery = (
   tenantId: string,
   deliveryId: string,
   locale: Locale
-): Promise<WebhookDeliveryResult> => {
-  const { normalizedTenantId, sessionId, t } = await resolveCaller(
-    tenantId,
-    locale
-  );
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.webhooks.resendWebhookDelivery(
-      { deliveryId, tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    if (!response.delivery) {
-      return {
-        message: t("admin.settings.webhooks.deliveries.resend_failed"),
-        ok: false,
-      };
-    }
-
-    return { delivery: toWebhookDeliveryItem(response.delivery), ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.webhooks.deliveries.resend_failed"),
-        {
-          locale,
-          overrides: {
-            "not-found": t("admin.settings.webhooks.deliveries.already_gone"),
-            precondition: t("admin.settings.webhooks.deliveries.not_dead"),
-          },
-        }
+): Promise<WebhookDeliveryResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.webhooks.deliveries.resend_failed"),
+    overrides: (_, t) => ({
+      "not-found": t("admin.settings.webhooks.deliveries.already_gone"),
+      precondition: t("admin.settings.webhooks.deliveries.not_dead"),
+    }),
+    request: (options) =>
+      apiClient.webhooks.resendWebhookDelivery(
+        { deliveryId, tenant: { tenantId } },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => {
+      if (!response.delivery) {
+        return;
+      }
+
+      return { delivery: toWebhookDeliveryItem(response.delivery) };
+    },
+  });

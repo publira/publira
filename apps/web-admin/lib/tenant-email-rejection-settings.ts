@@ -1,26 +1,23 @@
 import type { TenantEmailRejectionSettings as RpcTenantEmailRejectionSettings } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
-  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import { MAX_EMAIL_REJECTION_ENTRIES } from "./tenant-email-rejection-settings-shared";
 
 /** What the tenant refuses at reader sign-up and at a reader's email change. */
@@ -33,24 +30,26 @@ export interface TenantEmailRejectionSettings {
   entries: string[];
 }
 
-export type TenantEmailRejectionSettingsResult =
-  | {
-      ok: true;
-      settings: TenantEmailRejectionSettings;
-      /**
-       * Whether the platform policy names a disposable-domain list. While it
-       * does not, the switch is stored and refuses nothing.
-       */
-      disposableDomainListAvailable: boolean;
-    }
-  | {
-      ok: false;
-      message: string;
-      /** The refusal of the list itself, worded for the field. */
-      entriesError?: string;
-      /** Set by the read only; the update path throws instead. */
-      requiresSignIn?: boolean;
-    };
+/** What a read and a save both answer. */
+interface TenantEmailRejectionSettingsData {
+  settings: TenantEmailRejectionSettings;
+  /**
+   * Whether the platform policy names a disposable-domain list. While it does
+   * not, the switch is stored and refuses nothing.
+   */
+  disposableDomainListAvailable: boolean;
+}
+
+export type GetTenantEmailRejectionSettingsResult =
+  SettingsReadResult<TenantEmailRejectionSettingsData>;
+
+export type UpdateTenantEmailRejectionSettingsResult = SettingsRequestResult<
+  TenantEmailRejectionSettingsData,
+  {
+    /** The refusal of the list itself, worded for the field. */
+    entriesError: string;
+  }
+>;
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
@@ -79,53 +78,27 @@ const getTenantEmailRejectionSettingsForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<TenantEmailRejectionSettingsResult>> => {
+): Promise<CachedRead<GetTenantEmailRejectionSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantEmailRejectionSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response =
-      await apiClient.tenantSettings.getTenantEmailRejectionSettings(
-        { tenant: { tenantId: normalizedTenantId } },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.email_rejection.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantEmailRejectionSettings(
+        { tenant: { tenantId } },
+        options
+      ),
+    tags: [tenantEmailRejectionSettingsCacheTag(tenantId)],
+    toData: (response) => ({
       disposableDomainListAvailable: response.disposableDomainListAvailable,
-      ok: true,
       settings: toTenantEmailRejectionSettings(
         response.settings,
         response.revision
       ),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.email_rejection.load_failed"),
-        { locale }
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    }),
+  });
 };
 
 /**
@@ -133,88 +106,61 @@ const getTenantEmailRejectionSettingsForSession = async (
  * calls it for one and renders the card read-only for anyone else without
  * asking: a refusal there says nothing the read-only notice does not.
  */
-export const getTenantEmailRejectionSettings = async (
+export const getTenantEmailRejectionSettings = (
   tenantId: string,
   locale: Locale
-): Promise<TenantEmailRejectionSettingsResult> =>
-  settleCachedRead(
-    await getTenantEmailRejectionSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+): Promise<GetTenantEmailRejectionSettingsResult> =>
+  settleSettingsRead((sessionId) =>
+    getTenantEmailRejectionSettingsForSession(tenantId, locale, sessionId)
   );
 
 /** Replaces the whole setting: the list sent is the list stored. */
-export const updateTenantEmailRejectionSettings = async (
+export const updateTenantEmailRejectionSettings = (
   input: { expectedRevision: bigint; tenantId: string } & Omit<
     TenantEmailRejectionSettings,
     "revision"
   >,
   locale: Locale
-): Promise<TenantEmailRejectionSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantEmailRejectionSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.email_rejection.save_failed"),
+    refused: (error, t) => {
+      if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
+        const message = t("admin.settings.email_rejection.conflict");
 
-  const normalizedTenantId = input.tenantId.trim();
+        return { message };
+      }
 
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
+      // The Action checks each line by the server's rule first, so this is a
+      // line the two rules read differently; the server's answer is the one
+      // that stands, and it does not say which line it refused.
+      if (rpcErrorHasFieldViolation(error, "settings.entries")) {
+        const entriesError = t(
+          "admin.settings.email_rejection.validation.entries_refused",
+          { max: MAX_EMAIL_REJECTION_ENTRIES }
+        );
 
-  try {
-    const response =
-      await apiClient.tenantSettings.updateTenantEmailRejectionSettings(
+        return { entriesError, message: entriesError };
+      }
+    },
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantEmailRejectionSettings(
         {
           expectedRevision: input.expectedRevision,
           settings: {
             entries: input.entries,
             rejectDisposableDomains: input.rejectDisposableDomains,
           },
-          tenant: { tenantId: normalizedTenantId },
+          tenant: { tenantId: input.tenantId },
         },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
+        options
+      ),
+    toData: (response) => ({
       disposableDomainListAvailable: response.disposableDomainListAvailable,
-      ok: true,
       settings: toTenantEmailRejectionSettings(
         response.settings,
         response.revision
       ),
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
-      const message = t("admin.settings.email_rejection.conflict");
-
-      return { message, ok: false };
-    }
-
-    // The Action checks each line by the server's rule first, so this is a
-    // line the two rules read differently; the server's answer is the one
-    // that stands, and it does not say which line it refused.
-    if (rpcErrorHasFieldViolation(error, "settings.entries")) {
-      const entriesError = t(
-        "admin.settings.email_rejection.validation.entries_refused",
-        { max: MAX_EMAIL_REJECTION_ENTRIES }
-      );
-
-      return { entriesError, message: entriesError, ok: false };
-    }
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.email_rejection.save_failed"),
-        { locale }
-      ),
-      ok: false,
-    };
-  }
-};
+    }),
+  });

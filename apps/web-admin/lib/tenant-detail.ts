@@ -45,20 +45,18 @@ const readTenantForSession = async (
 ): Promise<CachedRead<GetTenantForSessionResult>> => {
   "use cache: private";
 
-  const normalizedTenantId = tenantId.trim();
+  cacheTag(tenantDetailCacheTag(tenantId));
 
-  if (!normalizedTenantId || !sessionId) {
+  if (!sessionId) {
     dropFailedCacheEntry();
 
-    return { ok: false, requiresSignIn: !sessionId };
+    return { ok: false, requiresSignIn: true };
   }
-
-  cacheTag(tenantDetailCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.auth.getTenant(
       {
-        tenant: { tenantId: normalizedTenantId },
+        tenant: { tenantId },
       },
       withSessionHeaders(sessionId)
     );

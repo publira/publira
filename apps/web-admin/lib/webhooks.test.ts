@@ -219,9 +219,11 @@ describe("webhooks", () => {
 
     const result = await listWebhookEndpoints("TENANT001", "en");
 
-    expect(result.endpoints[0]).toMatchObject({
-      eventTypes: ["purchase.completed"],
-      unknownEventTypes: [99],
+    expect(result).toMatchObject({
+      endpoints: [
+        { eventTypes: ["purchase.completed"], unknownEventTypes: [99] },
+      ],
+      ok: true,
     });
   });
 

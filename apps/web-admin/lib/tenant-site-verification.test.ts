@@ -61,7 +61,7 @@ describe("tenant-site-verification", () => {
     const { getTenantSiteVerification } =
       await import("./tenant-site-verification");
 
-    const result = await getTenantSiteVerification(" TENANT001 ", "en");
+    const result = await getTenantSiteVerification("TENANT001", "en");
 
     expect(result).toEqual({
       ok: true,
@@ -160,7 +160,7 @@ describe("tenant-site-verification", () => {
       await import("./tenant-site-verification");
 
     const result = await updateTenantSiteVerification(
-      { bing: "", google: "aBc-123", tenantId: " TENANT001 " },
+      { bing: "", google: "aBc-123", tenantId: "TENANT001" },
       "en"
     );
 

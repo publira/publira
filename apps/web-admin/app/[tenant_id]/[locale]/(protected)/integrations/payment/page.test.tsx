@@ -106,6 +106,7 @@ describe("IntegrationsPaymentPage", () => {
     vi.mocked(getTenantPurchaseSettings).mockResolvedValue({
       message: DENIED,
       ok: false,
+      requiresSignIn: false,
     });
 
     await renderResolvedServerComponent(IntegrationsPaymentPage());
@@ -126,11 +127,16 @@ describe("IntegrationsPaymentPage", () => {
       held: { currency: "JPY", currencyLocked: false, providers: [] },
       ok: true,
     });
-    vi.mocked(listPaymentProviders).mockResolvedValue({ message, ok: false });
+    vi.mocked(listPaymentProviders).mockResolvedValue({
+      message,
+      ok: false,
+      requiresSignIn: false,
+    });
     vi.mocked(getTenantCurrency).mockResolvedValue("JPY");
     vi.mocked(getTenantPurchaseSettings).mockResolvedValue({
       message: DENIED,
       ok: false,
+      requiresSignIn: false,
     });
 
     await renderResolvedServerComponent(IntegrationsPaymentPage());

@@ -4,23 +4,16 @@ import type {
   TenantPaymentProviderSettings as RpcTenantPaymentProviderSettings,
 } from "@publira/api-client/admin/types";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   RPC_FIELD_VIOLATION_REASON,
-  rpcErrorDisposition,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import type { ProviderCredentialUpdate } from "@publira/utils/provider-credential-form";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import type { withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
@@ -29,14 +22,20 @@ import type {
   PaymentProvider,
   TenantPaymentProviders,
 } from "./payment-settings-shared";
-import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
 import {
   secretEncryptionUnavailableCopy,
-  settingsFailureMessage,
+  settingsRefusal,
 } from "./settings-error";
-import { stepUpCallOptions } from "./step-up";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 export type {
   PaymentCredentialField,
@@ -46,35 +45,27 @@ export type {
   TenantPaymentProviders,
 } from "./payment-settings-shared";
 
-export type TenantPaymentProvidersResult =
-  | { ok: true; held: TenantPaymentProviders }
-  | {
-      ok: false;
-      message: string;
-      /**
-       * The API rejected the session while reading the providers — the page
-       * raises the login redirect. A save throws instead, so only
-       * {@link listTenantPaymentProviders} ever sets it.
-       */
-      requiresSignIn?: boolean;
-    };
+export type TenantPaymentProvidersResult = SettingsReadResult<{
+  held: TenantPaymentProviders;
+}>;
 
-export type RemoveTenantPaymentProviderResult =
-  | {
-      ok: true;
-      held: TenantPaymentProviders;
-      /** The tenant still holds the provider, removed, rather than deleted. */
-      retired: boolean;
-    }
-  | { ok: false; message: string };
+export type UpsertTenantPaymentProviderResult = SettingsRequestResult<{
+  held: TenantPaymentProviders;
+}>;
 
-export type PaymentProvidersResult =
-  | { ok: true; providers: PaymentProvider[] }
-  | { ok: false; message: string; requiresSignIn?: boolean };
+export type RemoveTenantPaymentProviderResult = SettingsRequestResult<{
+  held: TenantPaymentProviders;
+  /** The tenant still holds the provider, removed, rather than deleted. */
+  retired: boolean;
+}>;
 
-export type PaymentProviderResult =
-  | { ok: true; provider: PaymentProvider }
-  | { ok: false; message: string };
+export type PaymentProvidersResult = SettingsReadResult<{
+  providers: PaymentProvider[];
+}>;
+
+export type PaymentProviderResult = SettingsRequestResult<{
+  provider: PaymentProvider;
+}>;
 
 /**
  * Tag the payments screen's cached reads carry, so `updateTag` in the Server
@@ -188,17 +179,18 @@ const toPaymentProvider = (provider: RawPaymentProvider): PaymentProvider => ({
   webhookPath: provider.webhookPath ?? "",
 });
 
-const requestPaymentProviders = async (
+const requestPaymentProviders = (
   tenantId: string,
-  sessionId: string
-): Promise<PaymentProvider[]> => {
-  const response = await apiClient.paymentSettings.listPaymentProviders(
+  options: ReturnType<typeof withSessionHeaders>
+) =>
+  apiClient.paymentSettings.listPaymentProviders(
     { tenant: { tenantId } },
-    withSessionHeaders(sessionId)
+    options
   );
 
-  return (response.providers ?? []).map(toPaymentProvider);
-};
+const toPaymentProviders = (response: { providers: RawPaymentProvider[] }) => ({
+  providers: (response.providers ?? []).map(toPaymentProvider),
+});
 
 const listTenantPaymentProvidersForSession = async (
   tenantId: string,
@@ -212,55 +204,27 @@ const listTenantPaymentProvidersForSession = async (
   // again once its copy is a minute old.
   cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantPaymentSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.paymentSettings.listTenantPaymentProviders(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { held: toTenantPaymentProviders(response), ok: true };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.payment.load_failed"),
-        locale
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.payment.load_failed"),
+    request: (options) =>
+      apiClient.paymentSettings.listTenantPaymentProviders(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantPaymentSettingsCacheTag(tenantId)],
+    toData: (response) => ({ held: toTenantPaymentProviders(response) }),
+  });
 };
 
 /** Every payment provider the tenant holds, removed ones included. */
-export const listTenantPaymentProviders = async (
+export const listTenantPaymentProviders = (
   tenantId: string,
   locale: Locale
 ): Promise<TenantPaymentProvidersResult> =>
-  settleCachedRead(
-    await listTenantPaymentProvidersForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    listTenantPaymentProvidersForSession(tenantId, locale, sessionId)
   );
 
 const listPaymentProvidersForSession = async (
@@ -270,53 +234,23 @@ const listPaymentProvidersForSession = async (
 ): Promise<CachedRead<PaymentProvidersResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantPaymentSettingsCacheTag(normalizedTenantId));
-
-  try {
-    return {
-      ok: true,
-      providers: await requestPaymentProviders(normalizedTenantId, sessionId),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.payment.load_failed"),
-        locale
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.payment.load_failed"),
+    request: (options) => requestPaymentProviders(tenantId, options),
+    tags: [tenantPaymentSettingsCacheTag(tenantId)],
+    toData: toPaymentProviders,
+  });
 };
 
 /** The providers the server registers, for the provider select. */
-export const listPaymentProviders = async (
+export const listPaymentProviders = (
   tenantId: string,
   locale: Locale
 ): Promise<PaymentProvidersResult> =>
-  settleCachedRead(
-    await listPaymentProvidersForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    listPaymentProvidersForSession(tenantId, locale, sessionId)
   );
 
 /**
@@ -329,49 +263,36 @@ export const getPaymentProvider = async (
   providerId: string,
   locale: Locale
 ): Promise<PaymentProviderResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+  const result = await requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.payment.save_failed"),
+    refused: (error, t) => settingsRefusal(error, paymentSaveRefusals(t)),
+    request: (options) => requestPaymentProviders(tenantId, options),
+    toData: toPaymentProviders,
+  });
 
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
+  if (!result.ok) {
+    return result;
   }
 
-  try {
-    const providers = await requestPaymentProviders(
-      normalizedTenantId,
-      sessionId
-    );
+  const provider = result.providers.find(
+    (candidate) => candidate.id === providerId
+  );
 
-    const provider = providers.find((candidate) => candidate.id === providerId);
-
-    return provider
-      ? { ok: true, provider }
-      : {
-          message: t("admin.settings.payment.validation.provider_invalid"),
-          ok: false,
-        };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.payment.save_failed"),
-        locale,
-        paymentSaveRefusals(t)
-      ),
-      ok: false,
-    };
+  if (provider) {
+    return { ok: true, provider };
   }
+
+  const t = await getMessagesFor(locale);
+
+  return {
+    message: t("admin.settings.payment.validation.provider_invalid"),
+    ok: false,
+  };
 };
 
 /** Adds `input.provider` beside the others, or saves the one the tenant holds. */
-export const upsertTenantPaymentProvider = async (
+export const upsertTenantPaymentProvider = (
   input: {
     tenantId: string;
     provider: string;
@@ -381,93 +302,46 @@ export const upsertTenantPaymentProvider = async (
     currency: string;
   },
   locale: Locale
-): Promise<TenantPaymentProvidersResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response =
-      await apiClient.paymentSettings.upsertTenantPaymentProvider(
+): Promise<UpsertTenantPaymentProviderResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.payment.save_failed"),
+    refused: (error, t) => settingsRefusal(error, paymentSaveRefusals(t)),
+    request: (options) =>
+      apiClient.paymentSettings.upsertTenantPaymentProvider(
         {
           currency: input.currency,
           enabled: input.enabled,
           fields: input.fields,
           provider: input.provider,
-          tenant: { tenantId: normalizedTenantId },
+          tenant: { tenantId: input.tenantId },
         },
-        await stepUpCallOptions(sessionId)
-      );
-
-    return { held: toTenantPaymentProviders(response), ok: true };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.payment.save_failed"),
-        locale,
-        paymentSaveRefusals(t)
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    stepUp: true,
+    toData: (response) => ({ held: toTenantPaymentProviders(response) }),
+  });
 
 /**
  * Removes a provider the tenant holds: the first time it is kept, removed, for
  * what it already took, and again it is deleted once nothing it sold in the
  * last year can still be refunded.
  */
-export const removeTenantPaymentProvider = async (
+export const removeTenantPaymentProvider = (
   input: { tenantId: string; provider: string },
   locale: Locale
-): Promise<RemoveTenantPaymentProviderResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response =
-      await apiClient.paymentSettings.removeTenantPaymentProvider(
-        { provider: input.provider, tenant: { tenantId: normalizedTenantId } },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
-      held: toTenantPaymentProviders(response),
-      ok: true,
-      retired: Boolean(response.retired),
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.payment.remove_failed"),
-        locale,
-        paymentRemoveRefusals(t)
+): Promise<RemoveTenantPaymentProviderResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.payment.remove_failed"),
+    refused: (error, t) => settingsRefusal(error, paymentRemoveRefusals(t)),
+    request: (options) =>
+      apiClient.paymentSettings.removeTenantPaymentProvider(
+        { provider: input.provider, tenant: { tenantId: input.tenantId } },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => ({
+      held: toTenantPaymentProviders(response),
+      retired: Boolean(response.retired),
+    }),
+  });

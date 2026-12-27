@@ -544,7 +544,7 @@ describe("getTenantEmailSender", () => {
       fromAddress: "noreply@mail.example.com",
     });
 
-    const result = await getTenantEmailSender(" TENANT001 ", "en");
+    const result = await getTenantEmailSender("TENANT001", "en");
 
     expect(result).toEqual({
       fromAddress: "noreply@mail.example.com",

@@ -61,7 +61,7 @@ describe("tenant-tax-settings", () => {
 
     const { getTenantTaxSettings } = await import("./tenant-tax-settings");
 
-    await expect(getTenantTaxSettings(" TENANT001 ", "en")).resolves.toEqual({
+    await expect(getTenantTaxSettings("TENANT001", "en")).resolves.toEqual({
       ok: true,
       settings: {
         invoiceLegalName: "Example Publishing Inc.",
@@ -142,7 +142,7 @@ describe("tenant-tax-settings", () => {
           invoiceLegalName: "Example Publishing Inc.",
           invoiceRegistrationNumber: "",
           taxRateBps: null,
-          tenantId: " TENANT001 ",
+          tenantId: "TENANT001",
           withholdingRateBps: 1021,
         },
         "en"

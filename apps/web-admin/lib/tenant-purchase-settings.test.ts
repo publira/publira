@@ -114,6 +114,7 @@ describe("tenant-purchase-settings", () => {
       message:
         "Could not load where episodes are sold. Please try again later.",
       ok: false,
+      requiresSignIn: false,
     });
   });
 
@@ -137,6 +138,7 @@ describe("tenant-purchase-settings", () => {
       message:
         "Could not load where episodes are sold. Please try again later.",
       ok: false,
+      requiresSignIn: false,
     });
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
@@ -295,7 +297,7 @@ describe("tenant-purchase-settings", () => {
 
     const result = await updateTenantTipSettings(
       {
-        tenantId: " TENANT001 ",
+        tenantId: "TENANT001",
         tips: { amounts: [100, 300, 1000], enabled: true },
       },
       "en"
@@ -316,76 +318,6 @@ describe("tenant-purchase-settings", () => {
     });
   });
 
-  it("writes the tips beside the other settings as the API answers them now when it has no save of the tips alone", async () => {
-    mockUpdateTenantTipSettingsApi.mockRejectedValueOnce(
-      new ConnectError("not implemented", Code.Unimplemented)
-    );
-    mockGetTenantPurchaseSettingsApi.mockResolvedValueOnce({
-      settings: {
-        appStoreUrl: "https://apps.apple.com/app/id123",
-        googlePlayUrl: "",
-        purchaseAvailability: SurfaceAvailability.APP,
-        tips: { amounts: [], enabled: false },
-      },
-    });
-    mockUpdateTenantPurchaseSettingsApi.mockResolvedValueOnce({
-      settings: {
-        appStoreUrl: "https://apps.apple.com/app/id123",
-        googlePlayUrl: "",
-        purchaseAvailability: SurfaceAvailability.APP,
-        tips: { amounts: [100, 300, 1000], enabled: true },
-      },
-    });
-
-    const { updateTenantTipSettings } =
-      await import("./tenant-purchase-settings");
-
-    const result = await updateTenantTipSettings(
-      {
-        tenantId: "TENANT001",
-        tips: { amounts: [100, 300, 1000], enabled: true },
-      },
-      "en"
-    );
-
-    expect(mockUpdateTenantPurchaseSettingsApi).toHaveBeenCalledWith(
-      {
-        settings: {
-          appStoreUrl: "https://apps.apple.com/app/id123",
-          googlePlayUrl: "",
-          purchaseAvailability: SurfaceAvailability.APP,
-          tips: { amounts: [100, 300, 1000], enabled: true },
-        },
-        tenant: { tenantId: "TENANT001" },
-      },
-      { headers: { Authorization: "Bearer session-token" } }
-    );
-    expect(result).toMatchObject({
-      ok: true,
-      settings: { tips: { amounts: [100, 300, 1000], enabled: true } },
-    });
-  });
-
-  it("writes no tips when it has no save of the tips alone and the other settings could not be read", async () => {
-    mockUpdateTenantTipSettingsApi.mockRejectedValueOnce(
-      new ConnectError("not implemented", Code.Unimplemented)
-    );
-    mockGetTenantPurchaseSettingsApi.mockRejectedValueOnce(
-      new ConnectError("purchase settings unavailable", Code.Unavailable)
-    );
-
-    const { updateTenantTipSettings } =
-      await import("./tenant-purchase-settings");
-
-    const result = await updateTenantTipSettings(
-      { tenantId: "TENANT001", tips: { amounts: [100], enabled: true } },
-      "en"
-    );
-
-    expect(result).toMatchObject({ ok: false });
-    expect(mockUpdateTenantPurchaseSettingsApi).not.toHaveBeenCalled();
-  });
-
   it("names the tip amounts the API refused", async () => {
     mockUpdateTenantTipSettingsApi.mockRejectedValueOnce(
       fieldViolation("tips.amounts")
@@ -403,34 +335,6 @@ describe("tenant-purchase-settings", () => {
       "Check Tip amounts. Enter up to 6 amounts, each above 0 and none twice, and at least one while tips are on.";
 
     expect(result).toEqual({ message, ok: false, tipAmountsError: message });
-  });
-
-  it("names the tip amounts the API refused beside the other settings", async () => {
-    mockUpdateTenantTipSettingsApi.mockRejectedValueOnce(
-      new ConnectError("not implemented", Code.Unimplemented)
-    );
-    mockGetTenantPurchaseSettingsApi.mockResolvedValueOnce({
-      settings: {
-        purchaseAvailability: SurfaceAvailability.ALL,
-        tips: { amounts: [], enabled: false },
-      },
-    });
-    mockUpdateTenantPurchaseSettingsApi.mockRejectedValueOnce(
-      fieldViolation("settings.tips.amounts")
-    );
-
-    const { updateTenantTipSettings } =
-      await import("./tenant-purchase-settings");
-
-    const result = await updateTenantTipSettings(
-      { tenantId: "TENANT001", tips: { amounts: [100], enabled: true } },
-      "en"
-    );
-
-    expect(result).toMatchObject({
-      ok: false,
-      tipAmountsError: expect.any(String),
-    });
   });
 
   it("words a failure the API gave no reason for as the tips'", async () => {

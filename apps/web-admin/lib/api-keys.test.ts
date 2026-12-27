@@ -148,9 +148,9 @@ describe("api-keys", () => {
 
     const result = await listApiKeys("TENANT001", "en");
 
-    expect(result.apiKeys[0]).toMatchObject({
-      scopes: ["catalog"],
-      unknownScopes: [99],
+    expect(result).toMatchObject({
+      apiKeys: [{ scopes: ["catalog"], unknownScopes: [99] }],
+      ok: true,
     });
   });
 
@@ -162,11 +162,10 @@ describe("api-keys", () => {
 
     const result = await listApiKeys("TENANT001", "en");
 
-    expect(result).toMatchObject({
-      apiKeys: [],
-      nextToken: "",
+    expect(result).toEqual({
+      message: expect.any(String),
       ok: false,
-      previousToken: "",
+      requiresSignIn: false,
     });
   });
 

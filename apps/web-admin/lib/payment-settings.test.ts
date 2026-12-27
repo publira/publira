@@ -577,7 +577,7 @@ describe("payment-settings", () => {
     const { removeTenantPaymentProvider } = await import("./payment-settings");
 
     const result = await removeTenantPaymentProvider(
-      { provider: "payjp", tenantId: " TENANT001 " },
+      { provider: "payjp", tenantId: "TENANT001" },
       "en"
     );
 

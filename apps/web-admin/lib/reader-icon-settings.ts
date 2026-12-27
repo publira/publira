@@ -1,25 +1,15 @@
 import { ReaderIconPolicy } from "@publira/api-client/admin/types";
 import type { ReaderIconPreset } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
-  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
   mentionsIconRejection,
@@ -27,27 +17,26 @@ import {
 } from "./image-rejection";
 import { toIconVariants } from "./image-variant";
 import type { IconVariantItem } from "./image-variant";
-import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import { READER_ICON_PRESET_LIMIT } from "./reader-icon-settings-shared";
 import type { TenantReaderIconPolicy } from "./reader-icon-settings-shared";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
-export type GetTenantReaderIconPolicyResult =
-  | { ok: true; policy: TenantReaderIconPolicy }
-  | {
-      ok: false;
-      message: string;
-      /**
-       * No policy. A read that failed has no saved choice to report, and the
-       * card would otherwise offer to save one nobody chose over the stored
-       * one — and a narrower one clears the icons readers show.
-       */
-      requiresSignIn: boolean;
-    };
+export type GetTenantReaderIconPolicyResult = SettingsReadResult<{
+  policy: TenantReaderIconPolicy;
+}>;
 
-export type UpdateTenantReaderIconPolicyResult =
-  | { ok: true; policy: TenantReaderIconPolicy }
-  | { ok: false; message: string };
+export type UpdateTenantReaderIconPolicyResult = SettingsRequestResult<{
+  policy: TenantReaderIconPolicy;
+}>;
 
 /** An icon the tenant offers its readers to pick. */
 export interface ReaderIconPresetItem {
@@ -56,13 +45,11 @@ export interface ReaderIconPresetItem {
   variants: IconVariantItem[];
 }
 
-export type ListReaderIconPresetsResult =
-  | { ok: true; presets: ReaderIconPresetItem[] }
-  | { ok: false; message: string; requiresSignIn: boolean };
+export type ListReaderIconPresetsResult = SettingsReadResult<{
+  presets: ReaderIconPresetItem[];
+}>;
 
-export type ReaderIconPresetWriteResult =
-  | { ok: true }
-  | { ok: false; message: string };
+export type ReaderIconPresetWriteResult = SettingsRequestResult;
 
 /**
  * Tag the reader icon tab's cached policy read carries, so `updateTag` in the
@@ -113,66 +100,34 @@ const getTenantReaderIconPolicyForSession = async (
 ): Promise<CachedRead<GetTenantReaderIconPolicyResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantReaderIconPolicyCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantReaderIconPolicy(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    const policy = toTenantReaderIconPolicy(response.policy);
-
-    if (policy === undefined) {
-      dropFailedCacheEntry();
-
-      return {
-        message: t("admin.settings.reader_icons.policy.load_failed"),
-        ok: false,
-        requiresSignIn: false,
-      };
-    }
-
-    return { ok: true, policy };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.reader_icons.policy.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.reader_icons.policy.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantReaderIconPolicy(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantReaderIconPolicyCacheTag(tenantId)],
+    toData: (response) => {
+      const policy = toTenantReaderIconPolicy(response.policy);
+
+      if (policy === undefined) {
+        return;
+      }
+
+      return { policy };
+    },
+  });
 };
 
-export const getTenantReaderIconPolicy = async (
+export const getTenantReaderIconPolicy = (
   tenantId: string,
   locale: Locale
 ): Promise<GetTenantReaderIconPolicyResult> =>
-  settleCachedRead(
-    await getTenantReaderIconPolicyForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantReaderIconPolicyForSession(tenantId, locale, sessionId)
   );
 
 const listReaderIconPresetsForSession = async (
@@ -182,120 +137,66 @@ const listReaderIconPresetsForSession = async (
 ): Promise<CachedRead<ListReaderIconPresetsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantReaderIconPresetsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.listReaderIconPresets(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      ok: true,
-      presets: response.presets.map(toReaderIconPresetItem),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.reader_icons.presets.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.reader_icons.presets.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.listReaderIconPresets(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantReaderIconPresetsCacheTag(tenantId)],
+    toData: (response) => ({
+      presets: response.presets.map(toReaderIconPresetItem),
+    }),
+  });
 };
 
-export const listReaderIconPresets = async (
+export const listReaderIconPresets = (
   tenantId: string,
   locale: Locale
 ): Promise<ListReaderIconPresetsResult> =>
-  settleCachedRead(
-    await listReaderIconPresetsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    listReaderIconPresetsForSession(tenantId, locale, sessionId)
   );
 
-export const updateTenantReaderIconPolicy = async (
+export const updateTenantReaderIconPolicy = (
   input: { policy: TenantReaderIconPolicy; tenantId: string },
   locale: Locale
-): Promise<UpdateTenantReaderIconPolicyResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantReaderIconPolicyResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.reader_icons.policy.save_failed"),
 
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response =
-      await apiClient.tenantSettings.updateTenantReaderIconPolicy(
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantReaderIconPolicy(
         {
           policy: READER_ICON_POLICY_ENUM[input.policy],
-          tenant: { tenantId: normalizedTenantId },
+          tenant: { tenantId: input.tenantId },
         },
-        withSessionHeaders(sessionId)
-      );
-
-    const saved = toTenantReaderIconPolicy(response.policy);
-
-    if (saved === undefined) {
-      return {
-        message: t("admin.settings.reader_icons.policy.save_failed"),
-        ok: false,
-      };
-    }
-
-    return { ok: true, policy: saved };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.reader_icons.policy.save_failed"),
-        { locale }
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => {
+      const saved = toTenantReaderIconPolicy(response.policy);
+
+      if (saved === undefined) {
+        return;
+      }
+
+      return { policy: saved };
+    },
+  });
 
 /**
  * A `failed_precondition` refusal of a preset upload names one of two causes,
  * each only someone else can clear: the platform has no object store, or the
  * tenant holds as many presets as it may.
  */
-const uploadPreconditionMessage = async (
+const uploadPreconditionMessage = (
   cause: unknown,
-  locale: Locale
-): Promise<string | undefined> => {
-  const t = await getMessagesFor(locale);
-
+  t: AdminMessageAccessor
+): string | undefined => {
   if (mentionsStorageNotConfigured(cause)) {
     return t("admin.errors.storage_not_configured");
   }
@@ -315,97 +216,47 @@ const uploadPreconditionMessage = async (
  * square from is refused on `icon_data`, or on `icon_crop` when the rectangle
  * is at fault; the console sends no rectangle, so both mean the image itself.
  */
-export const uploadReaderIconPreset = async (
+export const uploadReaderIconPreset = (
   input: { iconContentType: string; iconData: Uint8Array; tenantId: string },
   locale: Locale
-): Promise<ReaderIconPresetWriteResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    await apiClient.tenantSettings.uploadReaderIconPreset(
-      {
-        iconContentType: input.iconContentType,
-        iconData: input.iconData,
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.reader_icons.presets.upload_failed"),
+): Promise<ReaderIconPresetWriteResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.reader_icons.presets.upload_failed"),
+    overrides: (error, t) => ({
+      "invalid-argument":
+        mentionsIconRejection(error) ||
+        rpcErrorHasFieldViolation(error, "icon_crop")
+          ? t("admin.settings.reader_icons.presets.rejected")
+          : undefined,
+      precondition: uploadPreconditionMessage(error, t),
+    }),
+    request: (options) =>
+      apiClient.tenantSettings.uploadReaderIconPreset(
         {
-          locale,
-          overrides: {
-            "invalid-argument":
-              mentionsIconRejection(error) ||
-              rpcErrorHasFieldViolation(error, "icon_crop")
-                ? t("admin.settings.reader_icons.presets.rejected")
-                : undefined,
-            precondition: await uploadPreconditionMessage(error, locale),
-          },
-        }
+          iconContentType: input.iconContentType,
+          iconData: input.iconData,
+          tenant: { tenantId: input.tenantId },
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: () => ({}),
+  });
 
-export const deleteReaderIconPreset = async (
+export const deleteReaderIconPreset = (
   input: { presetId: string; tenantId: string },
   locale: Locale
-): Promise<ReaderIconPresetWriteResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    await apiClient.tenantSettings.deleteReaderIconPreset(
-      { presetId: input.presetId, tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.reader_icons.presets.delete_failed"),
-        {
-          locale,
-          overrides: {
-            "not-found": t(
-              "admin.settings.reader_icons.presets.already_deleted"
-            ),
-          },
-        }
+): Promise<ReaderIconPresetWriteResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.reader_icons.presets.delete_failed"),
+    overrides: (_, t) => ({
+      "not-found": t("admin.settings.reader_icons.presets.already_deleted"),
+    }),
+    request: (options) =>
+      apiClient.tenantSettings.deleteReaderIconPreset(
+        { presetId: input.presetId, tenant: { tenantId: input.tenantId } },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: () => ({}),
+  });
