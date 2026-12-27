@@ -36,6 +36,7 @@ var episodeChangeAuditWrites = []string{
 	"UpdateEpisodeLayout",
 	"UpdateEpisodeAvailability",
 	"UpdateEpisodePurchaseAvailability",
+	"UpdateEpisodeText",
 	"ReorderEpisodeImages",
 	"DeleteEpisodeImage",
 	"ReplaceEpisodeImage",
@@ -120,6 +121,7 @@ func (f *episodeChangeAuditFixture) writeAll(t *testing.T) map[string]error {
 		EpisodeId:            f.episodeID("UpdateEpisodePurchaseAvailability"),
 		PurchaseAvailability: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB,
 	})
+	_, errs["UpdateEpisodeText"] = client.UpdateEpisodeText(ctx, &publiraadminv1.UpdateEpisodeTextRequest{Tenant: tenant, EpisodeId: f.episodeID("UpdateEpisodeText"), Text: novelText("body")})
 	reordered := f.pages["ReorderEpisodeImages"]
 	_, errs["ReorderEpisodeImages"] = client.ReorderEpisodeImages(ctx, &publiraadminv1.ReorderEpisodeImagesRequest{
 		Tenant:    tenant,
@@ -201,6 +203,7 @@ func TestDBEpisodeWritesWriteTheirEntryWithTheChange(t *testing.T) {
 		"UpdateEpisodeLayout",
 		"UpdateEpisodeAvailability",
 		"UpdateEpisodePurchaseAvailability",
+		"UpdateEpisodeText",
 		"ReorderEpisodeImages",
 		"DeleteEpisodeImage",
 		"ReplaceEpisodeImage",
@@ -304,6 +307,7 @@ func TestDBEpisodeWritesRollBackWhenTheirEntryCannotBeWritten(t *testing.T) {
 		{"SELECT count(*) FROM episodes WHERE id = $1 AND reading_direction IS NULL", []any{id("UpdateEpisodeLayout")}, 1},
 		{"SELECT count(*) FROM episodes WHERE id = $1 AND availability IS NULL", []any{id("UpdateEpisodeAvailability")}, 1},
 		{"SELECT count(*) FROM episodes WHERE id = $1 AND purchase_availability IS NULL", []any{id("UpdateEpisodePurchaseAvailability")}, 1},
+		{"SELECT count(*) FROM episode_texts WHERE episode_id = $1", []any{id("UpdateEpisodeText")}, 0},
 		{"SELECT count(*) FROM episode_images WHERE id = $1 AND display_order = 1", []any{f.pages["ReorderEpisodeImages"][0]}, 1},
 		{"SELECT count(*) FROM episode_images WHERE id = $1", []any{f.pages["DeleteEpisodeImage"][0]}, 1},
 		{"SELECT count(*) FROM episode_images WHERE id = $1", []any{f.pages["ReplaceEpisodeImage"][0]}, 1},

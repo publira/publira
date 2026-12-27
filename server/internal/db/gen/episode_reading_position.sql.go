@@ -621,10 +621,11 @@ func (q *Queries) ListMyRecentSeriesDesc(ctx context.Context, arg ListMyRecentSe
 const SaveEpisodeReadingPosition = `-- name: SaveEpisodeReadingPosition :one
 WITH readable AS (
     SELECT e.id,
-        (
+        COALESCE(e.text_block_count, (
             SELECT COUNT(*)
             FROM episode_pages(e.id)
-        )::integer AS page_count
+        ))::integer AS page_count,
+        e.text_block_count IS NOT NULL AS text_body
     FROM episodes e
     WHERE e.tenant_id = $1
         AND e.id = $2
@@ -638,17 +639,19 @@ WITH readable AS (
     LIMIT 1
 ),
 saved AS (
-    INSERT INTO episode_reading_positions (tenant_id, user_id, episode_id, page_index, page_count)
-    SELECT $1, $4, r.id, $5::integer, r.page_count
+    INSERT INTO episode_reading_positions (tenant_id, user_id, episode_id, page_index, page_count, text_body)
+    SELECT $1, $4, r.id, $5::integer, r.page_count, r.text_body
     FROM readable r
     WHERE $5::integer >= 0
         AND $5::integer < r.page_count
     ON CONFLICT (tenant_id, user_id, episode_id) DO UPDATE
     SET page_index = EXCLUDED.page_index,
         page_count = EXCLUDED.page_count,
+        text_body = EXCLUDED.text_body,
         updated_at = CASE
             WHEN episode_reading_positions.page_index = EXCLUDED.page_index
                 AND episode_reading_positions.page_count = EXCLUDED.page_count
+                AND episode_reading_positions.text_body = EXCLUDED.text_body
             THEN episode_reading_positions.updated_at
             ELSE NOW()
         END
@@ -685,7 +688,7 @@ type SaveEpisodeReadingPositionRow struct {
 //
 // The page count comes from the episode's own pages rather than from the
 // client: it is what the reader is allowed to be inside, and the caller has no
-// standing to widen it.
+// standing to widen it. A text body's blocks count as its pages.
 //
 // readable answers "may this reader open this episode, and how long is it",
 // which is the whole not-found decision; saved is empty when the page is

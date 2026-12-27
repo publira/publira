@@ -72,6 +72,12 @@ const (
 	// AdminSeriesServiceReplaceEpisodeImageProcedure is the procedure name of the AdminSeriesService's
 	// ReplaceEpisodeImage RPC.
 	AdminSeriesServiceReplaceEpisodeImageProcedure = "/publira.admin.v1.AdminSeriesService/ReplaceEpisodeImage"
+	// AdminSeriesServiceGetEpisodeTextProcedure is the procedure name of the AdminSeriesService's
+	// GetEpisodeText RPC.
+	AdminSeriesServiceGetEpisodeTextProcedure = "/publira.admin.v1.AdminSeriesService/GetEpisodeText"
+	// AdminSeriesServiceUpdateEpisodeTextProcedure is the procedure name of the AdminSeriesService's
+	// UpdateEpisodeText RPC.
+	AdminSeriesServiceUpdateEpisodeTextProcedure = "/publira.admin.v1.AdminSeriesService/UpdateEpisodeText"
 	// AdminSeriesServiceUpdateEpisodePublishScheduleProcedure is the procedure name of the
 	// AdminSeriesService's UpdateEpisodePublishSchedule RPC.
 	AdminSeriesServiceUpdateEpisodePublishScheduleProcedure = "/publira.admin.v1.AdminSeriesService/UpdateEpisodePublishSchedule"
@@ -311,6 +317,20 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_admin_v1_series_proto.Services().ByName("AdminSeriesService").Methods().ByName("ReplaceEpisodeImage"),
 			Procedure:  AdminSeriesServiceReplaceEpisodeImageProcedure,
+		}
+	})
+	adminSeriesServiceGetEpisodeTextSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_series_proto.Services().ByName("AdminSeriesService").Methods().ByName("GetEpisodeText"),
+			Procedure:  AdminSeriesServiceGetEpisodeTextProcedure,
+		}
+	})
+	adminSeriesServiceUpdateEpisodeTextSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_series_proto.Services().ByName("AdminSeriesService").Methods().ByName("UpdateEpisodeText"),
+			Procedure:  AdminSeriesServiceUpdateEpisodeTextProcedure,
 		}
 	})
 	adminSeriesServiceUpdateEpisodePublishScheduleSpec = sync.OnceValue(func() connect.Spec {
@@ -637,7 +657,9 @@ type AdminSeriesServiceClient interface {
 	// up in several requests. An archive unpacks to at most 1000 images, adding
 	// up to at most 256 MiB, and one past either bound is invalid_argument too.
 	// An upload that would take the episode past 1000 pages is
-	// failed_precondition with the EPISODE_PAGE_LIMIT reason.
+	// failed_precondition with the EPISODE_PAGE_LIMIT reason, and one to an
+	// episode whose body is text is failed_precondition with the
+	// EPISODE_HAS_TEXT reason.
 	// A request past what such an upload takes in the JSON encoding is
 	// resource_exhausted, refused while it is read.
 	//
@@ -653,13 +675,20 @@ type AdminSeriesServiceClient interface {
 	DeleteEpisodeImage(context.Context, *v1.DeleteEpisodeImageRequest) (*v1.DeleteEpisodeImageResponse, error)
 	// Minimum role: tenant_editor.
 	ReplaceEpisodeImage(context.Context, *v1.ReplaceEpisodeImageRequest) (*v1.ReplaceEpisodeImageResponse, error)
+	// Minimum role: tenant_auditor.
+	GetEpisodeText(context.Context, *v1.GetEpisodeTextRequest) (*v1.GetEpisodeTextResponse, error)
+	// An episode that has pages is failed_precondition with the EPISODE_HAS_PAGES
+	// reason: a body is one or the other, and the pages are deleted first.
+	//
+	// Minimum role: tenant_editor.
+	UpdateEpisodeText(context.Context, *v1.UpdateEpisodeTextRequest) (*v1.UpdateEpisodeTextResponse, error)
 	// An empty scheduled_at takes the episode back to a draft, and a time still
 	// ahead schedules it, taking it off the site until then if it is published.
 	// A time that has passed publishes a draft or scheduled episode at once and
 	// tells its followers, and leaves an episode already published as it is. An
-	// episode with no pages is never published: a time that has passed schedules
-	// it instead, and the scheduled publication job publishes it once its first
-	// page is uploaded.
+	// episode with no pages and no text is never published: a time that has
+	// passed schedules it instead, and the scheduled publication job publishes
+	// it once its first page is uploaded or its text is saved.
 	//
 	// While the tenant requires review, a time schedules the episode and submits
 	// it for review instead, whether it has passed or not, unless the episode is
@@ -795,7 +824,9 @@ type AdminSeriesServiceHandler interface {
 	// up in several requests. An archive unpacks to at most 1000 images, adding
 	// up to at most 256 MiB, and one past either bound is invalid_argument too.
 	// An upload that would take the episode past 1000 pages is
-	// failed_precondition with the EPISODE_PAGE_LIMIT reason.
+	// failed_precondition with the EPISODE_PAGE_LIMIT reason, and one to an
+	// episode whose body is text is failed_precondition with the
+	// EPISODE_HAS_TEXT reason.
 	// A request past what such an upload takes in the JSON encoding is
 	// resource_exhausted, refused while it is read.
 	//
@@ -811,13 +842,20 @@ type AdminSeriesServiceHandler interface {
 	DeleteEpisodeImage(context.Context, *v1.DeleteEpisodeImageRequest) (*v1.DeleteEpisodeImageResponse, error)
 	// Minimum role: tenant_editor.
 	ReplaceEpisodeImage(context.Context, *v1.ReplaceEpisodeImageRequest) (*v1.ReplaceEpisodeImageResponse, error)
+	// Minimum role: tenant_auditor.
+	GetEpisodeText(context.Context, *v1.GetEpisodeTextRequest) (*v1.GetEpisodeTextResponse, error)
+	// An episode that has pages is failed_precondition with the EPISODE_HAS_PAGES
+	// reason: a body is one or the other, and the pages are deleted first.
+	//
+	// Minimum role: tenant_editor.
+	UpdateEpisodeText(context.Context, *v1.UpdateEpisodeTextRequest) (*v1.UpdateEpisodeTextResponse, error)
 	// An empty scheduled_at takes the episode back to a draft, and a time still
 	// ahead schedules it, taking it off the site until then if it is published.
 	// A time that has passed publishes a draft or scheduled episode at once and
 	// tells its followers, and leaves an episode already published as it is. An
-	// episode with no pages is never published: a time that has passed schedules
-	// it instead, and the scheduled publication job publishes it once its first
-	// page is uploaded.
+	// episode with no pages and no text is never published: a time that has
+	// passed schedules it instead, and the scheduled publication job publishes
+	// it once its first page is uploaded or its text is saved.
 	//
 	// While the tenant requires review, a time schedules the episode and submits
 	// it for review instead, whether it has passed or not, unless the episode is
@@ -939,6 +977,8 @@ func RegisterAdminSeriesServiceHandler(server *connect.Server, svc AdminSeriesSe
 		connect.Method{Spec: adminSeriesServiceDeleteEpisodeSpec(), Handler: adapter.deleteEpisode},
 		connect.Method{Spec: adminSeriesServiceDeleteEpisodeImageSpec(), Handler: adapter.deleteEpisodeImage},
 		connect.Method{Spec: adminSeriesServiceReplaceEpisodeImageSpec(), Handler: adapter.replaceEpisodeImage},
+		connect.Method{Spec: adminSeriesServiceGetEpisodeTextSpec(), Handler: adapter.getEpisodeText},
+		connect.Method{Spec: adminSeriesServiceUpdateEpisodeTextSpec(), Handler: adapter.updateEpisodeText},
 		connect.Method{Spec: adminSeriesServiceUpdateEpisodePublishScheduleSpec(), Handler: adapter.updateEpisodePublishSchedule},
 		connect.Method{Spec: adminSeriesServiceSubmitEpisodeForReviewSpec(), Handler: adapter.submitEpisodeForReview},
 		connect.Method{Spec: adminSeriesServiceApproveEpisodeSpec(), Handler: adapter.approveEpisode},
@@ -1049,6 +1089,14 @@ func (UnimplementedAdminSeriesServiceHandler) DeleteEpisodeImage(context.Context
 
 func (UnimplementedAdminSeriesServiceHandler) ReplaceEpisodeImage(context.Context, *v1.ReplaceEpisodeImageRequest) (*v1.ReplaceEpisodeImageResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminSeriesService.ReplaceEpisodeImage is not implemented")
+}
+
+func (UnimplementedAdminSeriesServiceHandler) GetEpisodeText(context.Context, *v1.GetEpisodeTextRequest) (*v1.GetEpisodeTextResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminSeriesService.GetEpisodeText is not implemented")
+}
+
+func (UnimplementedAdminSeriesServiceHandler) UpdateEpisodeText(context.Context, *v1.UpdateEpisodeTextRequest) (*v1.UpdateEpisodeTextResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminSeriesService.UpdateEpisodeText is not implemented")
 }
 
 func (UnimplementedAdminSeriesServiceHandler) UpdateEpisodePublishSchedule(context.Context, *v1.UpdateEpisodePublishScheduleRequest) (*v1.UpdateEpisodePublishScheduleResponse, error) {
@@ -1346,6 +1394,22 @@ func (c *adminSeriesServiceClient) DeleteEpisodeImage(ctx context.Context, req *
 func (c *adminSeriesServiceClient) ReplaceEpisodeImage(ctx context.Context, req *v1.ReplaceEpisodeImageRequest) (*v1.ReplaceEpisodeImageResponse, error) {
 	var res v1.ReplaceEpisodeImageResponse
 	if err := c.client.CallUnary(ctx, adminSeriesServiceReplaceEpisodeImageSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminSeriesServiceClient) GetEpisodeText(ctx context.Context, req *v1.GetEpisodeTextRequest) (*v1.GetEpisodeTextResponse, error) {
+	var res v1.GetEpisodeTextResponse
+	if err := c.client.CallUnary(ctx, adminSeriesServiceGetEpisodeTextSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminSeriesServiceClient) UpdateEpisodeText(ctx context.Context, req *v1.UpdateEpisodeTextRequest) (*v1.UpdateEpisodeTextResponse, error) {
+	var res v1.UpdateEpisodeTextResponse
+	if err := c.client.CallUnary(ctx, adminSeriesServiceUpdateEpisodeTextSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1875,6 +1939,30 @@ func (h adminSeriesServiceHandler) replaceEpisodeImage(ctx context.Context, _ co
 		return err
 	}
 	res, err := h.svc.ReplaceEpisodeImage(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminSeriesServiceHandler) getEpisodeText(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetEpisodeTextRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetEpisodeText(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminSeriesServiceHandler) updateEpisodeText(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateEpisodeTextRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateEpisodeText(ctx, &req)
 	if err != nil {
 		return err
 	}

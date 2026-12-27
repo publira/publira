@@ -860,6 +860,7 @@ type Querier interface {
 	// after the episode is deleted, which takes the store intents that named such
 	// a code with it.
 	DeleteEpisodePromotionCodes(ctx context.Context, arg DeleteEpisodePromotionCodesParams) error
+	DeleteEpisodeText(ctx context.Context, arg DeleteEpisodeTextParams) error
 	DeleteEpisodeTranslation(ctx context.Context, arg DeleteEpisodeTranslationParams) (int64, error)
 	// Removes at most chunk_size of the tenant's events older than cutoff. The
 	// ordered subquery is what keeps a chunk bounded:
@@ -1347,7 +1348,8 @@ type Querier interface {
 	// a period of the tenant's days, from the episode_page_reach_stats rows
 	// aggregate-content-stats rebuilds. Those rows are already tenant days, so the
 	// period is a range of stat_date and needs no zone.
-	// The episode a report names, and the pages it has now.
+	// The episode a report names, and the pages it has now: 100 for a text body,
+	// the parts RebuildEpisodePageReachStats files it in.
 	GetEpisodePageCountByID(ctx context.Context, arg GetEpisodePageCountByIDParams) (GetEpisodePageCountByIDRow, error)
 	// One page's preview source: the smallest stored rendition of a page that is
 	// among the first `page_count` of its episode. A later page is no row at all,
@@ -1385,6 +1387,12 @@ type Querier interface {
 	// The episode an image upload names and the series it belongs to, so an
 	// upload that also names a series is refused for an episode of another one.
 	GetEpisodeSeriesByIDForTenant(ctx context.Context, arg GetEpisodeSeriesByIDForTenantParams) (GetEpisodeSeriesByIDForTenantRow, error)
+	// The text body of an episode, which an episode has instead of page images.
+	// episodes.text_block_count says whether it has one and how long it is, and the
+	// two writes here keep it in step with the row they write.
+	// The whole body. Whether the caller may show all of it, only its opening, or
+	// none is the caller's to have decided.
+	GetEpisodeTextByEpisodeID(ctx context.Context, arg GetEpisodeTextByEpisodeIDParams) (json.RawMessage, error)
 	// The checkout the reader last let expire on the episode, which the next
 	// checkout's idempotency key names. No row is a reader who has let none expire.
 	GetExpiredCheckoutID(ctx context.Context, arg GetExpiredCheckoutIDParams) (string, error)
@@ -5239,9 +5247,9 @@ type Querier interface {
 	ProviderPaymentMayBeTenants(ctx context.Context, arg ProviderPaymentMayBeTenantsParams) (bool, error)
 	// The console's publication of an episode given a time that has already
 	// passed: what MarkEpisodePublished does once the time is reached, done in the
-	// write that saves it. An episode with no pages is scheduled for that time
-	// instead, as a time still ahead would schedule it, and the scheduled
-	// publication job publishes it once its first page is there.
+	// write that saves it. An episode with no body, neither pages nor text, is
+	// scheduled for that time instead, as a time still ahead would schedule it, and
+	// the scheduled publication job publishes it once its body is there.
 	//
 	// published answers whether this write published the episode, which is what
 	// tells the caller its followers have news. An episode already published is
@@ -5324,6 +5332,14 @@ type Querier interface {
 	// is the readers stopped at it or after it. The stops are counted first and
 	// summed from the furthest page down, rather than every reader being spread
 	// over every page they passed.
+	//
+	// A text body may have ten thousand blocks, and a row for each of them every
+	// day would be a table of its own that no chart could show. It is filed as 100
+	// equal parts instead: a reader stopped at a block is at the part that block
+	// ends in, so the last block is the last part however few blocks there are.
+	// The parts are of the blocks the body had when the position was saved, and
+	// whether it was a text is the position's own to say: the episode may have been
+	// given the other kind of body since.
 	RebuildEpisodePageReachStats(ctx context.Context, arg RebuildEpisodePageReachStatsParams) (int64, error)
 	// Rolls content_daily_stats up over the trailing window. viewer_days sums a
 	// per-day distinct count, so a reader who came back on five days counts five
@@ -5723,7 +5739,7 @@ type Querier interface {
 	//
 	// The page count comes from the episode's own pages rather than from the
 	// client: it is what the reader is allowed to be inside, and the caller has no
-	// standing to widen it.
+	// standing to widen it. A text body's blocks count as its pages.
 	//
 	// readable answers "may this reader open this episode, and how long is it",
 	// which is the whole not-found decision; saved is empty when the page is
@@ -5734,6 +5750,9 @@ type Querier interface {
 	// writes the current page on a timer would otherwise reorder the reader's
 	// recent activity without the reader having moved.
 	SaveEpisodeReadingPosition(ctx context.Context, arg SaveEpisodeReadingPositionParams) (SaveEpisodeReadingPositionRow, error)
+	// Writes the body in place of the one the episode has, if any, and answers the
+	// episodes it wrote to: none when the tenant has no such episode.
+	SaveEpisodeText(ctx context.Context, arg SaveEpisodeTextParams) (int64, error)
 	// Stores the currency the tenant sells in, and creates the tenant's settings
 	// row with it when there is none yet.
 	SaveTenantCurrency(ctx context.Context, arg SaveTenantCurrencyParams) error

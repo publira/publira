@@ -99,6 +99,7 @@ func TestDBDeleteEpisodeTakesWhatIsItsOwn(t *testing.T) {
 
 	f.env.PG.SeedEpisodeTranslation(t, tenantID, episode.ID, "en", "Chapter in English")
 	f.env.PG.SeedEpisodeImage(t, tenantID, episode.ID, 0)
+	f.env.PG.SeedEpisodeText(t, tenantID, episode.ID, "Body of the chapter")
 	f.env.PG.SeedEpisodeCreator(t, tenantID, episode.ID, creator.ID, "")
 	f.env.PG.SeedEpisodeFreeWindow(t, tenantID, episode.ID, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
 	f.env.PG.SeedEpisodeCampaignPrice(t, tenantID, episode.ID, 60, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
@@ -140,6 +141,7 @@ func TestDBDeleteEpisodeTakesWhatIsItsOwn(t *testing.T) {
 		"episode_listings WHERE episode_id = $1",
 		"episode_translations WHERE episode_id = $1",
 		"episode_images WHERE episode_id = $1",
+		"episode_texts WHERE episode_id = $1",
 		"episode_creators WHERE episode_id = $1",
 		"episode_free_windows WHERE episode_id = $1",
 		"episode_campaign_prices WHERE episode_id = $1",

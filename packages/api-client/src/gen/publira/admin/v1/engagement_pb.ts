@@ -46,7 +46,8 @@ export type EpisodeReadThrough = Message<"publira.admin.v1.EpisodeReadThrough"> 
   episodeTitle: string;
 
   /**
-   * Members who finished this episode for the first time during the period.
+   * Members who finished this episode for the first time during the period: who
+   * reached its last page, or the end of a text body.
    *
    * @generated from field: int64 complete_count = 5;
    */
@@ -835,6 +836,11 @@ export const GetAudienceStatsResponseSchema: GenMessage<GetAudienceStatsResponse
 /**
  * How many of an episode's readers reached one of its pages.
  *
+ * A text body has no pages, and its blocks are too many and too uneven to
+ * chart, so it is reported as 100 equal parts of its blocks: page_index 0 is
+ * the first hundredth of the text and page_index 99 the last. A reader has
+ * reached the part the block they stopped at ends in.
+ *
  * @generated from message publira.admin.v1.EpisodePageReach
  */
 export type EpisodePageReach = Message<"publira.admin.v1.EpisodePageReach"> & {
@@ -920,8 +926,8 @@ export type GetEpisodeDropOffResponse = Message<"publira.admin.v1.GetEpisodeDrop
   pages: EpisodePageReach[];
 
   /**
-   * The pages the episode has now. A page past them was reached before the
-   * episode lost pages.
+   * The pages the episode has now, and 100 for a text body. A page past them
+   * was reached before the episode lost pages.
    *
    * @generated from field: int32 page_count = 2;
    */

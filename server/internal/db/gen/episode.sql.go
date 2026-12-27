@@ -58,7 +58,7 @@ INSERT INTO episodes (
         purchase_availability
     )
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, series_id, public_id, order_index, created_at, tenant_id, reading_direction, spread_start_index, availability, purchase_availability, eye_catch_image_id, translation_deleted_at
+RETURNING id, series_id, public_id, order_index, created_at, tenant_id, reading_direction, spread_start_index, availability, purchase_availability, eye_catch_image_id, translation_deleted_at, text_block_count
 `
 
 type CreateEpisodeBaseParams struct {
@@ -95,6 +95,7 @@ func (q *Queries) CreateEpisodeBase(ctx context.Context, arg CreateEpisodeBasePa
 		&i.PurchaseAvailability,
 		&i.EyeCatchImageID,
 		&i.TranslationDeletedAt,
+		&i.TextBlockCount,
 	)
 	return i, err
 }
@@ -132,6 +133,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -175,6 +177,7 @@ type GetEpisodeByIDForTenantRow struct {
 	RentalPrice                  sql.NullInt32  `json:"rental_price"`
 	RentalPeriodHours            sql.NullInt32  `json:"rental_period_hours"`
 	PreviewPageCount             int32          `json:"preview_page_count"`
+	HasText                      bool           `json:"has_text"`
 	Status                       string         `json:"status"`
 	ScheduledAt                  sql.NullTime   `json:"scheduled_at"`
 	PublishedAt                  sql.NullTime   `json:"published_at"`
@@ -201,6 +204,7 @@ func (q *Queries) GetEpisodeByIDForTenant(ctx context.Context, arg GetEpisodeByI
 		&i.RentalPrice,
 		&i.RentalPeriodHours,
 		&i.PreviewPageCount,
+		&i.HasText,
 		&i.Status,
 		&i.ScheduledAt,
 		&i.PublishedAt,
@@ -226,6 +230,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -265,6 +270,7 @@ type GetEpisodeByPublicIDForTenantAndSeriesRow struct {
 	RentalPrice                  sql.NullInt32  `json:"rental_price"`
 	RentalPeriodHours            sql.NullInt32  `json:"rental_period_hours"`
 	PreviewPageCount             int32          `json:"preview_page_count"`
+	HasText                      bool           `json:"has_text"`
 	Status                       string         `json:"status"`
 	ScheduledAt                  sql.NullTime   `json:"scheduled_at"`
 	PublishedAt                  sql.NullTime   `json:"published_at"`
@@ -290,6 +296,7 @@ func (q *Queries) GetEpisodeByPublicIDForTenantAndSeries(ctx context.Context, ar
 		&i.RentalPrice,
 		&i.RentalPeriodHours,
 		&i.PreviewPageCount,
+		&i.HasText,
 		&i.Status,
 		&i.ScheduledAt,
 		&i.PublishedAt,
@@ -307,7 +314,8 @@ func (q *Queries) GetEpisodeByPublicIDForTenantAndSeries(ctx context.Context, ar
 const GetEpisodeSeriesByIDForTenant = `-- name: GetEpisodeSeriesByIDForTenant :one
 SELECT e.id,
     e.public_id,
-    e.series_id
+    e.series_id,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text
 FROM episodes e
 WHERE e.tenant_id = $1
     AND e.id = $2
@@ -323,6 +331,7 @@ type GetEpisodeSeriesByIDForTenantRow struct {
 	ID       uuid.UUID `json:"id"`
 	PublicID string    `json:"public_id"`
 	SeriesID uuid.UUID `json:"series_id"`
+	HasText  bool      `json:"has_text"`
 }
 
 // The episode an image upload names and the series it belongs to, so an
@@ -330,7 +339,12 @@ type GetEpisodeSeriesByIDForTenantRow struct {
 func (q *Queries) GetEpisodeSeriesByIDForTenant(ctx context.Context, arg GetEpisodeSeriesByIDForTenantParams) (GetEpisodeSeriesByIDForTenantRow, error) {
 	row := q.db.QueryRowContext(ctx, GetEpisodeSeriesByIDForTenant, arg.TenantID, arg.ID)
 	var i GetEpisodeSeriesByIDForTenantRow
-	err := row.Scan(&i.ID, &i.PublicID, &i.SeriesID)
+	err := row.Scan(
+		&i.ID,
+		&i.PublicID,
+		&i.SeriesID,
+		&i.HasText,
+	)
 	return i, err
 }
 
@@ -442,6 +456,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -537,6 +552,7 @@ type GetPublishedEpisodeForTenantRow struct {
 	RentalPrice                  sql.NullInt32  `json:"rental_price"`
 	RentalPeriodHours            sql.NullInt32  `json:"rental_period_hours"`
 	PreviewPageCount             int32          `json:"preview_page_count"`
+	HasText                      bool           `json:"has_text"`
 	Status                       string         `json:"status"`
 	ScheduledAt                  sql.NullTime   `json:"scheduled_at"`
 	PublishedAt                  sql.NullTime   `json:"published_at"`
@@ -585,6 +601,7 @@ func (q *Queries) GetPublishedEpisodeForTenant(ctx context.Context, arg GetPubli
 		&i.RentalPrice,
 		&i.RentalPeriodHours,
 		&i.PreviewPageCount,
+		&i.HasText,
 		&i.Status,
 		&i.ScheduledAt,
 		&i.PublishedAt,
@@ -669,6 +686,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -698,6 +716,7 @@ type ListEpisodesBySeriesForTenantRow struct {
 	RentalPrice        sql.NullInt32  `json:"rental_price"`
 	RentalPeriodHours  sql.NullInt32  `json:"rental_period_hours"`
 	PreviewPageCount   int32          `json:"preview_page_count"`
+	HasText            bool           `json:"has_text"`
 	Status             string         `json:"status"`
 	ScheduledAt        sql.NullTime   `json:"scheduled_at"`
 	PublishedAt        sql.NullTime   `json:"published_at"`
@@ -728,6 +747,7 @@ func (q *Queries) ListEpisodesBySeriesForTenant(ctx context.Context, arg ListEpi
 			&i.RentalPrice,
 			&i.RentalPeriodHours,
 			&i.PreviewPageCount,
+			&i.HasText,
 			&i.Status,
 			&i.ScheduledAt,
 			&i.PublishedAt,
@@ -756,6 +776,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -809,6 +830,7 @@ type ListEpisodesBySeriesForTenantAscRow struct {
 	RentalPrice        sql.NullInt32  `json:"rental_price"`
 	RentalPeriodHours  sql.NullInt32  `json:"rental_period_hours"`
 	PreviewPageCount   int32          `json:"preview_page_count"`
+	HasText            bool           `json:"has_text"`
 	Status             string         `json:"status"`
 	ScheduledAt        sql.NullTime   `json:"scheduled_at"`
 	PublishedAt        sql.NullTime   `json:"published_at"`
@@ -847,6 +869,7 @@ func (q *Queries) ListEpisodesBySeriesForTenantAsc(ctx context.Context, arg List
 			&i.RentalPrice,
 			&i.RentalPeriodHours,
 			&i.PreviewPageCount,
+			&i.HasText,
 			&i.Status,
 			&i.ScheduledAt,
 			&i.PublishedAt,
@@ -875,6 +898,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -928,6 +952,7 @@ type ListEpisodesBySeriesForTenantDescRow struct {
 	RentalPrice        sql.NullInt32  `json:"rental_price"`
 	RentalPeriodHours  sql.NullInt32  `json:"rental_period_hours"`
 	PreviewPageCount   int32          `json:"preview_page_count"`
+	HasText            bool           `json:"has_text"`
 	Status             string         `json:"status"`
 	ScheduledAt        sql.NullTime   `json:"scheduled_at"`
 	PublishedAt        sql.NullTime   `json:"published_at"`
@@ -961,6 +986,7 @@ func (q *Queries) ListEpisodesBySeriesForTenantDesc(ctx context.Context, arg Lis
 			&i.RentalPrice,
 			&i.RentalPeriodHours,
 			&i.PreviewPageCount,
+			&i.HasText,
 			&i.Status,
 			&i.ScheduledAt,
 			&i.PublishedAt,
@@ -1208,7 +1234,8 @@ func (q *Queries) ListRecentEpisodesForDashboard(ctx context.Context, arg ListRe
 
 const LockEpisodeByIDForTenant = `-- name: LockEpisodeByIDForTenant :one
 SELECT id,
-    public_id
+    public_id,
+    (text_block_count IS NOT NULL)::boolean AS has_text
 FROM episodes
 WHERE tenant_id = $1
     AND id = $2
@@ -1223,6 +1250,7 @@ type LockEpisodeByIDForTenantParams struct {
 type LockEpisodeByIDForTenantRow struct {
 	ID       uuid.UUID `json:"id"`
 	PublicID string    `json:"public_id"`
+	HasText  bool      `json:"has_text"`
 }
 
 // Lock the episode row so two calls that rewrite a set hanging off it — its
@@ -1246,7 +1274,7 @@ type LockEpisodeByIDForTenantRow struct {
 func (q *Queries) LockEpisodeByIDForTenant(ctx context.Context, arg LockEpisodeByIDForTenantParams) (LockEpisodeByIDForTenantRow, error) {
 	row := q.db.QueryRowContext(ctx, LockEpisodeByIDForTenant, arg.TenantID, arg.ID)
 	var i LockEpisodeByIDForTenantRow
-	err := row.Scan(&i.ID, &i.PublicID)
+	err := row.Scan(&i.ID, &i.PublicID, &i.HasText)
 	return i, err
 }
 

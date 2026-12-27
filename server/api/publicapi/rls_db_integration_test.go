@@ -420,6 +420,7 @@ func TestDBPublicRoleSeesNothingWithoutTenantSetting(t *testing.T) {
 	seed("sign-in nonce", "INSERT INTO sign_in_nonces (tenant_id, nonce_hash, expires_at) VALUES ($1, 'nonce-hash', NOW() + INTERVAL '1 hour')", first.ID)
 	seed("signed-out session", "INSERT INTO user_signed_out_sessions (jti, tenant_id, user_id, expires_at) VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')", uuid.Must(uuid.NewV7()), first.ID, member.ID)
 	env.PG.SeedEpisodeImage(t, first.ID, episode.ID, 1)
+	env.PG.SeedEpisodeText(t, first.ID, freeEpisode.ID, "Tenant A text")
 	announcementID := insertAnnouncement(t, env, first.ID, "/series/SERIESA00001", "Tenant A Announcement")
 	seed("announcement read", "INSERT INTO announcement_reads (announcement_id, tenant_id, user_id) VALUES ($1, $2, $3)", announcementID, first.ID, member.ID)
 	seed("notification settings", "INSERT INTO user_notification_settings (tenant_id, user_id, email_notifications_enabled) VALUES ($1, $2, false)", first.ID, member.ID)

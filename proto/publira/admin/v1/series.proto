@@ -648,9 +648,10 @@ message CreateEpisodeRequest {
   int32 price = 5;
   int32 reading_period_hours = 6;
   // RFC 3339. Empty creates a draft, and any time schedules the episode. An
-  // episode is never published while it has no pages, and a new one has none,
+  // episode is never published while it has no body, and a new one has none,
   // so a time at or before the request schedules it too: the scheduled
-  // publication job publishes it once its first page is uploaded. While the
+  // publication job publishes it once its first page is uploaded or its text
+  // is saved. While the
   // tenant requires review, a time also submits it for review, as
   // UpdateEpisodePublishSchedule does.
   string scheduled_at = 7;
@@ -818,6 +819,35 @@ message ReplaceEpisodeImageResponse {
   // The episode's pages in reading order, the new one in the place of the one
   // it replaced.
   repeated publira.types.v1.EpisodeImage images = 1;
+}
+
+message GetEpisodeTextRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  string episode_id = 2;
+}
+
+message GetEpisodeTextResponse {
+  // Unset on an episode with no text body.
+  publira.types.v1.EpisodeText text = 1;
+}
+
+// Replaces the whole text body of an episode, which makes it one whose
+// Episode.body_kind is EPISODE_BODY_KIND_TEXT.
+message UpdateEpisodeTextRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  string episode_id = 2;
+  // At most 10000 blocks and 200000 characters, readings included, holding at
+  // least one character that is not white space. A text past those, or one that
+  // breaks a rule EpisodeText states, is invalid_argument naming this field.
+  //
+  // Unset, or with no blocks, takes the text body away, after which the episode
+  // has no body and may be given pages.
+  publira.types.v1.EpisodeText text = 3;
+}
+
+message UpdateEpisodeTextResponse {
+  // The text as it was stored. Unset when it was taken away.
+  publira.types.v1.EpisodeText text = 1;
 }
 
 message UpdateEpisodePublishScheduleRequest {
@@ -1656,7 +1686,9 @@ service AdminSeriesService {
   // up in several requests. An archive unpacks to at most 1000 images, adding
   // up to at most 256 MiB, and one past either bound is invalid_argument too.
   // An upload that would take the episode past 1000 pages is
-  // failed_precondition with the EPISODE_PAGE_LIMIT reason.
+  // failed_precondition with the EPISODE_PAGE_LIMIT reason, and one to an
+  // episode whose body is text is failed_precondition with the
+  // EPISODE_HAS_TEXT reason.
   // A request past what such an upload takes in the JSON encoding is
   // resource_exhausted, refused while it is read.
   //
@@ -1672,13 +1704,20 @@ service AdminSeriesService {
   rpc DeleteEpisodeImage(DeleteEpisodeImageRequest) returns (DeleteEpisodeImageResponse) {}
   // Minimum role: tenant_editor.
   rpc ReplaceEpisodeImage(ReplaceEpisodeImageRequest) returns (ReplaceEpisodeImageResponse) {}
+  // Minimum role: tenant_auditor.
+  rpc GetEpisodeText(GetEpisodeTextRequest) returns (GetEpisodeTextResponse) {}
+  // An episode that has pages is failed_precondition with the EPISODE_HAS_PAGES
+  // reason: a body is one or the other, and the pages are deleted first.
+  //
+  // Minimum role: tenant_editor.
+  rpc UpdateEpisodeText(UpdateEpisodeTextRequest) returns (UpdateEpisodeTextResponse) {}
   // An empty scheduled_at takes the episode back to a draft, and a time still
   // ahead schedules it, taking it off the site until then if it is published.
   // A time that has passed publishes a draft or scheduled episode at once and
   // tells its followers, and leaves an episode already published as it is. An
-  // episode with no pages is never published: a time that has passed schedules
-  // it instead, and the scheduled publication job publishes it once its first
-  // page is uploaded.
+  // episode with no pages and no text is never published: a time that has
+  // passed schedules it instead, and the scheduled publication job publishes
+  // it once its first page is uploaded or its text is saved.
   //
   // While the tenant requires review, a time schedules the episode and submits
   // it for review instead, whether it has passed or not, unless the episode is

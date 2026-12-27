@@ -213,7 +213,8 @@ type EpisodeReadThrough struct {
 	SeriesTitle     string                 `protobuf:"bytes,2,opt,name=series_title,json=seriesTitle,proto3" json:"series_title,omitempty"`
 	EpisodePublicId string                 `protobuf:"bytes,3,opt,name=episode_public_id,json=episodePublicId,proto3" json:"episode_public_id,omitempty"`
 	EpisodeTitle    string                 `protobuf:"bytes,4,opt,name=episode_title,json=episodeTitle,proto3" json:"episode_title,omitempty"`
-	// Members who finished this episode for the first time during the period.
+	// Members who finished this episode for the first time during the period: who
+	// reached its last page, or the end of a text body.
 	CompleteCount int64 `protobuf:"varint,5,opt,name=complete_count,json=completeCount,proto3" json:"complete_count,omitempty"`
 	// Views of this episode by signed-in members during the period.
 	MemberViewCount int64 `protobuf:"varint,6,opt,name=member_view_count,json=memberViewCount,proto3" json:"member_view_count,omitempty"`
@@ -1498,6 +1499,11 @@ func (x *GetAudienceStatsResponse) GetNextToken() string {
 }
 
 // How many of an episode's readers reached one of its pages.
+//
+// A text body has no pages, and its blocks are too many and too uneven to
+// chart, so it is reported as 100 equal parts of its blocks: page_index 0 is
+// the first hundredth of the text and page_index 99 the last. A reader has
+// reached the part the block they stopped at ends in.
 type EpisodePageReach struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Zero-based, so the episode's last page is page_count - 1.
@@ -1638,8 +1644,8 @@ type GetEpisodeDropOffResponse struct {
 	// counted once on each, at the page they stopped at that day. Today, and a
 	// day still waiting for its rebuild, counts no reader yet.
 	Pages []*EpisodePageReach `protobuf:"bytes,1,rep,name=pages,proto3" json:"pages,omitempty"`
-	// The pages the episode has now. A page past them was reached before the
-	// episode lost pages.
+	// The pages the episode has now, and 100 for a text body. A page past them
+	// was reached before the episode lost pages.
 	PageCount int32 `protobuf:"varint,2,opt,name=page_count,json=pageCount,proto3" json:"page_count,omitempty"`
 	// The period the request asked for, echoed back.
 	StartDate string `protobuf:"bytes,3,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`

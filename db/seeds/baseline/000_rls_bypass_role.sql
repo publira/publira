@@ -722,8 +722,8 @@ GRANT UPDATE (tenant_id) ON tenant_coin_config TO publira_public;
 -- was never granted fails in its integration test rather than in production.
 --
 -- Reads: the due listings, whether their tenant requires review before one is
--- published, and whether each has a page with a stored rendition to publish,
--- series, windows, pinned and campaign banners, campaign prices, the
+-- published, and whether each has a text or a page with a stored rendition to
+-- publish, series, windows, pinned and campaign banners, campaign prices, the
 -- free-after-publication rules, the catalog rows the log lines name, the
 -- recipients each notification fans out to and the preferences that decide
 -- whether it is listed in their inbox, and the views that decide which episodes

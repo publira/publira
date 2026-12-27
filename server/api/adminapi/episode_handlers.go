@@ -20,6 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/episodeimages"
+	"github.com/publira/publira/server/internal/episodetext"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/pagination"
@@ -77,6 +78,7 @@ type episodePageRow struct {
 	rentalPrice        sql.NullInt32
 	rentalPeriodHours  sql.NullInt32
 	previewPageCount   int32
+	hasText            bool
 	status             string
 	scheduledAt        sql.NullTime
 	publishedAt        sql.NullTime
@@ -97,6 +99,7 @@ func (r episodePageRow) toProto() (*publiratypesv1.Episode, error) {
 		RentalPrice:        r.rentalPrice,
 		RentalPeriodHours:  r.rentalPeriodHours,
 		PreviewPageCount:   r.previewPageCount,
+		BodyKind:           protomapper.EpisodeBodyKind(r.hasText),
 	})
 	if err := setEpisodeAvailability(episode, r.availability); err != nil {
 		return nil, err
@@ -145,6 +148,7 @@ func mapEpisodeAscRows(rows []dbmodels.ListEpisodesBySeriesForTenantAscRow) []ep
 			rentalPrice:        row.RentalPrice,
 			rentalPeriodHours:  row.RentalPeriodHours,
 			previewPageCount:   row.PreviewPageCount,
+			hasText:            row.HasText,
 			status:             row.Status,
 			scheduledAt:        row.ScheduledAt,
 			publishedAt:        row.PublishedAt,
@@ -167,6 +171,7 @@ func mapEpisodeDescRows(rows []dbmodels.ListEpisodesBySeriesForTenantDescRow) []
 			rentalPrice:        row.RentalPrice,
 			rentalPeriodHours:  row.RentalPeriodHours,
 			previewPageCount:   row.PreviewPageCount,
+			hasText:            row.HasText,
 			status:             row.Status,
 			scheduledAt:        row.ScheduledAt,
 			publishedAt:        row.PublishedAt,
@@ -679,8 +684,8 @@ func (s *adminServer) CreateEpisode(
 		return nil, err
 	}
 	// A time schedules the episode even when it has already passed: a new
-	// episode has no pages, and none is published before its first page is
-	// there, so the scheduled publication job publishes it then.
+	// episode has no body, and none is published before its first page or its
+	// text is there, so the scheduled publication job publishes it then.
 	status := "draft"
 	if scheduledAt.Valid {
 		status = "scheduled"
@@ -757,6 +762,7 @@ func (s *adminServer) CreateEpisode(
 		RentalPrice:        listing.RentalPrice,
 		RentalPeriodHours:  listing.RentalPeriodHours,
 		PreviewPageCount:   listing.PreviewPageCount,
+		BodyKind:           protomapper.EpisodeBodyKind(false),
 	})
 	if err := setEpisodeAvailability(episode, base.Availability); err != nil {
 		return nil, s.internalError(ctx, "episode holds an availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", base.PublicID)
@@ -849,11 +855,15 @@ func (s *adminServer) UploadEpisodeImages(
 				// Another upload to the episode may have added pages since this
 				// one was checked. The episode is locked before its listing, the
 				// order every other write to its pages and credits takes them in.
-				if _, err := q.LockEpisodeByIDForTenant(txCtx, dbmodels.LockEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: page.EpisodeID}); err != nil {
+				locked, err := q.LockEpisodeByIDForTenant(txCtx, dbmodels.LockEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: page.EpisodeID})
+				if err != nil {
 					if errors.Is(err, sql.ErrNoRows) {
 						return nil, connect.NewError(connect.CodeNotFound, "episode not found")
 					}
 					return nil, s.internalDBError(ctx, "failed to lock episode for page upload", err, "tenant_id", tenant.ID.String(), "episode_id", page.EpisodeID.String())
+				}
+				if locked.HasText {
+					return nil, episodetext.RefusePages()
 				}
 				if err := episodeimages.CheckRoom(txCtx, q, tenant.ID, page.EpisodeID, 1); err != nil {
 					return nil, err

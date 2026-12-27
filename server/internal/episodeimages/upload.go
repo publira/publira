@@ -14,6 +14,7 @@ import (
 
 	"github.com/publira/publira/server/internal/archiveimages"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/episodetext"
 	"github.com/publira/publira/server/internal/epubimages"
 	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -160,6 +161,8 @@ func (s Service) Upload(ctx context.Context, req UploadRequest) ([]StoredPage, u
 		return nil, uuid.Nil, err
 	}
 
+	// Asked before anything is stored, so an episode whose body is text costs no
+	// upload. WritePage asks again once it holds the episode.
 	episodeID, episodePublicID, err := s.resolveEpisode(ctx, req.Tenant.ID, req.SeriesID, req.EpisodeID)
 	if err != nil {
 		return nil, uuid.Nil, err
@@ -265,6 +268,9 @@ func (s Service) resolveEpisode(ctx context.Context, tenantID, seriesID, episode
 	}
 	if seriesID != uuid.Nil && episode.SeriesID != seriesID {
 		return uuid.Nil, "", connect.NewError(connect.CodeNotFound, "episode not found")
+	}
+	if episode.HasText {
+		return uuid.Nil, "", episodetext.RefusePages()
 	}
 	return episode.ID, episode.PublicID, nil
 }

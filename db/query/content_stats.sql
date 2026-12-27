@@ -494,14 +494,28 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 -- is the readers stopped at it or after it. The stops are counted first and
 -- summed from the furthest page down, rather than every reader being spread
 -- over every page they passed.
+--
+-- A text body may have ten thousand blocks, and a row for each of them every
+-- day would be a table of its own that no chart could show. It is filed as 100
+-- equal parts instead: a reader stopped at a block is at the part that block
+-- ends in, so the last block is the last part however few blocks there are.
+-- The parts are of the blocks the body had when the position was saved, and
+-- whether it was a text is the position's own to say: the episode may have been
+-- given the other kind of body since.
 -- name: RebuildEpisodePageReachStats :execrows
 WITH stops AS (
-    SELECT rp.episode_id, rp.page_index, count(*) AS reader_count
+    SELECT rp.episode_id, reached.page_index, count(*) AS reader_count
     FROM episode_reading_positions rp
+    CROSS JOIN LATERAL (
+        SELECT CASE
+            WHEN rp.text_body THEN ((rp.page_index + 1) * 100 - 1) / rp.page_count
+            ELSE rp.page_index
+        END AS page_index
+    ) reached
     WHERE rp.tenant_id = sqlc.arg('tenant_id')
         AND rp.updated_at >= (sqlc.arg('stat_date')::date::timestamp AT TIME ZONE sqlc.arg('time_zone')::text)
         AND rp.updated_at < ((sqlc.arg('stat_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('time_zone')::text)
-    GROUP BY rp.episode_id, rp.page_index
+    GROUP BY rp.episode_id, reached.page_index
 ), furthest AS (
     SELECT episode_id, max(page_index) AS page_index
     FROM stops
@@ -525,12 +539,18 @@ FROM page_reach;
 
 -- name: ReadRebuiltEpisodePageReachStats :many
 WITH stops AS (
-    SELECT rp.episode_id, rp.page_index, count(*) AS reader_count
+    SELECT rp.episode_id, reached.page_index, count(*) AS reader_count
     FROM episode_reading_positions rp
+    CROSS JOIN LATERAL (
+        SELECT CASE
+            WHEN rp.text_body THEN ((rp.page_index + 1) * 100 - 1) / rp.page_count
+            ELSE rp.page_index
+        END AS page_index
+    ) reached
     WHERE rp.tenant_id = sqlc.arg('tenant_id')
         AND rp.updated_at >= (sqlc.arg('stat_date')::date::timestamp AT TIME ZONE sqlc.arg('time_zone')::text)
         AND rp.updated_at < ((sqlc.arg('stat_date')::date + 1)::timestamp AT TIME ZONE sqlc.arg('time_zone')::text)
-    GROUP BY rp.episode_id, rp.page_index
+    GROUP BY rp.episode_id, reached.page_index
 ), furthest AS (
     SELECT episode_id, max(page_index) AS page_index
     FROM stops

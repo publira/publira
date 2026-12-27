@@ -62,6 +62,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -90,6 +91,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -132,6 +134,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -211,7 +214,8 @@ WHERE e.tenant_id = sqlc.arg('tenant_id')
 -- waits for a row the inserting one already holds, as a page reorder waits for
 -- the listing that a review submission holds while it inserts its round.
 SELECT id,
-    public_id
+    public_id,
+    (text_block_count IS NOT NULL)::boolean AS has_text
 FROM episodes
 WHERE tenant_id = $1
     AND id = $2
@@ -266,6 +270,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -298,7 +303,8 @@ LIMIT 1;
 -- upload that also names a series is refused for an episode of another one.
 SELECT e.id,
     e.public_id,
-    e.series_id
+    e.series_id,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text
 FROM episodes e
 WHERE e.tenant_id = $1
     AND e.id = $2
@@ -314,6 +320,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,
@@ -352,6 +359,7 @@ SELECT e.id,
     el.rental_price,
     el.rental_period_hours,
     el.preview_page_count,
+    (e.text_block_count IS NOT NULL)::boolean AS has_text,
     el.status,
     el.scheduled_at,
     el.published_at,

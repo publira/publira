@@ -1892,6 +1892,8 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
     $core.Iterable<$0.EpisodeImage>? previewPages,
     $core.Iterable<$core.int>? tipAmounts,
     $core.String? entitlementEndsAt,
+    $0.EpisodeText? text,
+    $0.EpisodeText? previewText,
   }) {
     final result = GetEpisodeDetailResponse._();
     if (episode != null) result.episode = episode;
@@ -1909,6 +1911,8 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
     if (previewPages != null) result.previewPages.addAll(previewPages);
     if (tipAmounts != null) result.tipAmounts.addAll(tipAmounts);
     if (entitlementEndsAt != null) result.entitlementEndsAt = entitlementEndsAt;
+    if (text != null) result.text = text;
+    if (previewText != null) result.previewText = previewText;
     return result;
   }
 
@@ -1950,6 +1954,10 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
         subBuilder: $0.EpisodeImage.$_createMessage)
     ..p<$core.int>(13, _omitFieldNames ? '' : 'tipAmounts', $pb.PbFieldType.K3)
     ..aOS(14, _omitFieldNames ? '' : 'entitlementEndsAt')
+    ..aOM<$0.EpisodeText>(15, _omitFieldNames ? '' : 'text',
+        subBuilder: $0.EpisodeText.$_createMessage)
+    ..aOM<$0.EpisodeText>(16, _omitFieldNames ? '' : 'previewText',
+        subBuilder: $0.EpisodeText.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2002,6 +2010,7 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   /// Body images. Empty when access is EPISODE_ACCESS_LOCKED or
   /// EPISODE_ACCESS_AGE_RESTRICTED; preview_images stands in for them there,
   /// and preview_pages for as many of them as the episode opens as a preview.
+  /// Empty as well on an episode whose body is text, along with those two.
   @$pb.TagNumber(3)
   $pb.PbList<$0.EpisodeImage> get images => $_getList(2);
 
@@ -2147,6 +2156,41 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   $core.bool hasEntitlementEndsAt() => $_has(13);
   @$pb.TagNumber(14)
   void clearEntitlementEndsAt() => $_clearField(14);
+
+  /// The whole body of an episode whose Episode.body_kind is
+  /// EPISODE_BODY_KIND_TEXT. Unset when access is EPISODE_ACCESS_LOCKED or
+  /// EPISODE_ACCESS_AGE_RESTRICTED, as `images` is empty, and on an episode made
+  /// of pages.
+  @$pb.TagNumber(15)
+  $0.EpisodeText get text => $_getN(14);
+  @$pb.TagNumber(15)
+  set text($0.EpisodeText value) => $_setField(15, value);
+  @$pb.TagNumber(15)
+  $core.bool hasText() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearText() => $_clearField(15);
+  @$pb.TagNumber(15)
+  $0.EpisodeText ensureText() => $_ensure(14);
+
+  /// The opening of a text body the reader may not open, in place of `text`: at
+  /// most 200 characters and at most a fifth of the body, readings included in
+  /// both, so that a short one is not given away, cut inside a paragraph where
+  /// that is where it ends.
+  /// Unset when the body is too short to open any of it.
+  ///
+  /// Set only when access is EPISODE_ACCESS_LOCKED. An excerpt is readable,
+  /// which preview_images are not, so a reader the tenant's age rule stops is
+  /// answered none of it.
+  @$pb.TagNumber(16)
+  $0.EpisodeText get previewText => $_getN(15);
+  @$pb.TagNumber(16)
+  set previewText($0.EpisodeText value) => $_setField(16, value);
+  @$pb.TagNumber(16)
+  $core.bool hasPreviewText() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearPreviewText() => $_clearField(16);
+  @$pb.TagNumber(16)
+  $0.EpisodeText ensurePreviewText() => $_ensure(15);
 }
 
 /// A creator that currently has at least one published series.
@@ -6529,6 +6573,13 @@ class MarkEpisodeAsReadResponse extends $pb.GeneratedMessage {
 /// last page is page_count - 1; page_count is what the episode held when the
 /// position was saved, which is what lets a client show progress without
 /// reading the episode itself.
+///
+/// In a text body the blocks of its EpisodeText count as the pages: page_index
+/// is the index of the block at the top of what the reader sees, and page_count
+/// is how many blocks the body has. A block stays the same one whatever size the
+/// text is shown at, so the position survives a change of font size or screen.
+/// A reader who has reached the end is on the last block, wherever the top of
+/// their screen is.
 class ReadingPosition extends $pb.GeneratedMessage {
   factory ReadingPosition({
     $core.int? pageIndex,
@@ -6697,8 +6748,8 @@ class SaveReadingPositionRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   $0.TenantContext ensureTenant() => $_ensure(0);
 
-  /// The zero-based page the member stopped on. A page outside the episode is
-  /// invalid_argument.
+  /// The zero-based page the member stopped on, or the block of a text body, as
+  /// ReadingPosition says. One outside the episode is invalid_argument.
   @$pb.TagNumber(3)
   $core.int get pageIndex => $_getIZ(1);
   @$pb.TagNumber(3)

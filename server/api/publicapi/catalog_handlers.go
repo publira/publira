@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/episodetext"
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/pagination"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -1150,6 +1151,11 @@ func (s *apiServer) GetEpisodeDetail(
 		EntitlementEndsAt: entitlementEndsAt,
 	}
 	res.FreeUntil = episode.FreeUntil
+	if row.HasText {
+		if err := s.fillEpisodeText(ctx, tenant.ID, row.ID, res); err != nil {
+			return nil, err
+		}
+	}
 	if includeImages {
 		pages, listErr := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: row.ID})
 		if listErr != nil {
@@ -1223,6 +1229,35 @@ func (s *apiServer) GetEpisodeDetail(
 	res.TipAmounts = tipAmounts
 
 	return res, nil
+}
+
+// fillEpisodeText puts the text body of an episode on the answer, as much of it
+// as the access already on the answer opens. A reader the age rule stops is
+// given none of it: the excerpt can be read, unlike the blurred pages that
+// stand in for an image body.
+func (s *apiServer) fillEpisodeText(ctx context.Context, tenantID, episodeID uuid.UUID, res *publirav1.GetEpisodeDetailResponse) error {
+	if res.Access == publirav1.EpisodeAccess_EPISODE_ACCESS_AGE_RESTRICTED {
+		return nil
+	}
+	body, err := episodetext.Load(ctx, s.queriesFor(ctx), tenantID, episodeID)
+	if err != nil {
+		return s.internalDBError(ctx, "failed to load episode text", err, "tenant_id", tenantID.String(), "episode_id", episodeID.String())
+	}
+	shown := body
+	open := res.Access == publirav1.EpisodeAccess_EPISODE_ACCESS_FREE || res.Access == publirav1.EpisodeAccess_EPISODE_ACCESS_ENTITLED
+	if !open {
+		shown = body.Excerpt()
+	}
+	text, err := shown.Proto()
+	if err != nil {
+		return s.internalError(ctx, "episode text holds a block this build does not know", err, "tenant_id", tenantID.String(), "episode_id", episodeID.String())
+	}
+	if open {
+		res.Text = text
+	} else {
+		res.PreviewText = text
+	}
+	return nil
 }
 
 // episodeEntitlementSourceFromGrantKind maps an episode_grants kind to

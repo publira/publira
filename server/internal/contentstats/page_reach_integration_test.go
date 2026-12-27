@@ -151,3 +151,48 @@ func TestRunFilesHowFarTheDaysReadersGot(t *testing.T) {
 		t.Fatalf("page reach of the 29th = %v, want %v", got, want)
 	}
 }
+
+// A text body is filed as 100 equal parts whatever its number of blocks, and
+// the last block is the last part. The position says which kind of body it was
+// saved in, so an episode given the other kind since is filed as it was read.
+func TestRunFilesATextInAHundredParts(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
+	tenant := pg.SeedTenant(t, "REACHTENANT1", "reach.example.com", "Reach Tenant")
+	setTenantTimeZone(t, pg.DB, tenant.ID, "UTC")
+	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "REACHSERIES1"})
+	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "REACHEPISOD1"})
+	// Read as pages before it was given a text.
+	converted := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "REACHEPISOD2"})
+	pg.SeedEpisodeText(t, tenant.ID, converted.ID, "1", "2", "3")
+	// The third block of ten ends in the thirtieth part.
+	for suffix, block := range map[string]int{"1": 2, "2": 9} {
+		reader := pg.SeedEndUser(t, tenant.ID, "REACHREADER"+suffix, "reader"+suffix+"@reach.example.com", "Reader "+suffix)
+		savePosition(t, pg.DB, tenant.ID, reader.ID, episode.ID, block, statDate.Add(12*time.Hour))
+		savePosition(t, pg.DB, tenant.ID, reader.ID, converted.ID, block, statDate.Add(12*time.Hour))
+	}
+	// The episode the text was read in has none by the time of the rebuild.
+	if _, err := pg.DB.ExecContext(context.Background(), "UPDATE episode_reading_positions SET text_body = true WHERE episode_id = $1", episode.ID); err != nil {
+		t.Fatalf("mark the positions as saved in a text: %v", err)
+	}
+
+	if _, err := newAggregator(pg.OpenContentStatsDB(t)).Run(context.Background(), Options{StatDate: statDate}); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	want := make([]int64, 100)
+	for part := range want {
+		want[part] = 1
+		if part < 30 {
+			want[part] = 2
+		}
+	}
+	reach := loadPageReach(t, pg.DB, tenant.ID, statDate)
+	if got := reach[episode.ID]; !reflect.DeepEqual(got, want) {
+		t.Errorf("page reach of the text = %v, want %v", got, want)
+	}
+	if got, want := reach[converted.ID], []int64{2, 2, 2, 1, 1, 1, 1, 1, 1, 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("page reach of the pages = %v, want %v", got, want)
+	}
+}

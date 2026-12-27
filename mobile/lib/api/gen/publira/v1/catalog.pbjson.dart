@@ -874,6 +874,22 @@ const GetEpisodeDetailResponse$json = {
       '5': 9,
       '10': 'entitlementEndsAt'
     },
+    {
+      '1': 'text',
+      '3': 15,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.EpisodeText',
+      '10': 'text'
+    },
+    {
+      '1': 'preview_text',
+      '3': 16,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.EpisodeText',
+      '10': 'previewText'
+    },
   ],
 };
 
@@ -893,7 +909,10 @@ final $typed_data.Uint8List getEpisodeDetailResponseDescriptor = $convert.base64
     'doYm9yUg9uZXh0RnJlZUVwaXNvZGUSKwoRcHVibGlzaGVkX2xvY2FsZXMYCyADKAlSEHB1Ymxp'
     'c2hlZExvY2FsZXMSQwoNcHJldmlld19wYWdlcxgMIAMoCzIeLnB1YmxpcmEudHlwZXMudjEuRX'
     'Bpc29kZUltYWdlUgxwcmV2aWV3UGFnZXMSHwoLdGlwX2Ftb3VudHMYDSADKAVSCnRpcEFtb3Vu'
-    'dHMSLgoTZW50aXRsZW1lbnRfZW5kc19hdBgOIAEoCVIRZW50aXRsZW1lbnRFbmRzQXQ=');
+    'dHMSLgoTZW50aXRsZW1lbnRfZW5kc19hdBgOIAEoCVIRZW50aXRsZW1lbnRFbmRzQXQSMQoEdG'
+    'V4dBgPIAEoCzIdLnB1YmxpcmEudHlwZXMudjEuRXBpc29kZVRleHRSBHRleHQSQAoMcHJldmll'
+    'd190ZXh0GBAgASgLMh0ucHVibGlyYS50eXBlcy52MS5FcGlzb2RlVGV4dFILcHJldmlld1RleH'
+    'Q=');
 
 @$core.Deprecated('Use publishedCreatorDescriptor instead')
 const PublishedCreator$json = {
@@ -4449,6 +4468,11 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.publira.v1.GetEpisodeDetailResponse': GetEpisodeDetailResponse$json,
   '.publira.types.v1.EpisodeImage': $0.EpisodeImage$json,
   '.publira.v1.EpisodeNeighbor': EpisodeNeighbor$json,
+  '.publira.types.v1.EpisodeText': $0.EpisodeText$json,
+  '.publira.types.v1.EpisodeTextBlock': $0.EpisodeTextBlock$json,
+  '.publira.types.v1.EpisodeTextParagraph': $0.EpisodeTextParagraph$json,
+  '.publira.types.v1.EpisodeTextRun': $0.EpisodeTextRun$json,
+  '.publira.types.v1.EpisodeTextHeading': $0.EpisodeTextHeading$json,
   '.publira.v1.ListPublishedCreatorsRequest': ListPublishedCreatorsRequest$json,
   '.publira.v1.ListPublishedCreatorsResponse':
       ListPublishedCreatorsResponse$json,

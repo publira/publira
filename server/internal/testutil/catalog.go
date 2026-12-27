@@ -743,6 +743,30 @@ func (e *PostgresEnv) SeedEpisode(t *testing.T, tenantID, seriesID uuid.UUID, se
 	return Episode{ID: episodeID, PublicID: publicID, Title: title, Price: seed.Price}
 }
 
+// SeedEpisodeText gives the episode a text body of one paragraph for each of
+// paragraphs, as episodetext stores it.
+func (e *PostgresEnv) SeedEpisodeText(t *testing.T, tenantID, episodeID uuid.UUID, paragraphs ...string) {
+	t.Helper()
+	e.requireDB(t)
+
+	ctx, cancel := seedContext()
+	defer cancel()
+
+	if _, err := e.DB.ExecContext(ctx, `
+		INSERT INTO episode_texts (tenant_id, episode_id, blocks)
+		SELECT $1, $2, jsonb_agg(
+			jsonb_build_object('kind', 'paragraph', 'runs', jsonb_build_array(jsonb_build_object('text', paragraph)))
+			ORDER BY place
+		)
+		FROM unnest($3::text[]) WITH ORDINALITY AS body(paragraph, place)
+	`, tenantID, episodeID, pq.Array(paragraphs)); err != nil {
+		t.Fatalf("insert episode_texts for episode %s: %v", episodeID, err)
+	}
+	if _, err := e.DB.ExecContext(ctx, "UPDATE episodes SET text_block_count = $2 WHERE id = $1", episodeID, len(paragraphs)); err != nil {
+		t.Fatalf("set text_block_count of episode %s: %v", episodeID, err)
+	}
+}
+
 // SeedEpisodeImage inserts one page image of the episode together with a single
 // variant, which is what the image listing query joins against. Returns the
 // episode_images id.

@@ -34,20 +34,20 @@ func wantEpisodePublicationRevalidateTags(tenantID uuid.UUID) []string {
 	}
 }
 
-var getEpisodeByIDColumns = []string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}
+var getEpisodeByIDColumns = []string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}
 
 func expectPublishedEpisodeLookup(mock sqlmock.Sqlmock, tenantID uuid.UUID, availability any) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows(getEpisodeByIDColumns).
-			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "published", nil, time.Now().UTC(), nil, nil, nil, nil, availability, nil, "all", testSeriesID))
+			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), false, "published", nil, time.Now().UTC(), nil, nil, nil, nil, availability, nil, "all", testSeriesID))
 }
 
 // expectEpisodeLock expects the lookup that finds testEpisodeID and locks it.
 func expectEpisodeLock(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockEpisodeByIDForTenant)).
 		WithArgs(tenantID, testEpisodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id"}).AddRow(testEpisodeID, "EPISODE001"))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "has_text"}).AddRow(testEpisodeID, "EPISODE001", false))
 }
 
 var episodeTranslationColumns = []string{"id", "episode_id", "tenant_id", "locale", "title", "created_at", "updated_at"}
@@ -267,7 +267,7 @@ func TestUpdateEpisodePublishScheduleRevalidatesTheSeriesDetailAndLists(t *testi
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows(getEpisodeByIDColumns).
-			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), "scheduled", scheduledAt, nil, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
+			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(100), int32(24), nil, nil, int32(0), false, "scheduled", scheduledAt, nil, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
 	expectCatalogIndexSync(mock, tenantID, "series", testSeriesID)
 	expectNoEpisodeUnpublishedWebhooks(mock, tenantID)
 	expectAdminAuditLogInsert(mock)
@@ -367,7 +367,7 @@ func TestUpdateEpisodeTitleOfNoEpisodeIsNotFound(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockEpisodeByIDForTenant)).
 		WithArgs(tenantID, testEpisodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id"}))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "has_text"}))
 	mock.ExpectRollback()
 
 	req := &publiraadminv1.UpdateEpisodeTitleRequest{
@@ -434,7 +434,7 @@ func TestUpdateEpisodePricingWritesTheRental(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 		WithArgs(tenantID, testEpisodeID).
 		WillReturnRows(sqlmock.NewRows(getEpisodeByIDColumns).
-			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(500), nil, int32(200), int32(48), int32(0), "published", nil, now, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
+			AddRow(testEpisodeID, "EPISODE001", "Episode", int32(1), int32(500), nil, int32(200), int32(48), int32(0), false, "published", nil, now, nil, nil, nil, nil, nil, nil, "all", testSeriesID))
 	expectCatalogIndexSync(mock, tenantID, "series", testSeriesID)
 	expectNoEpisodeReviewReopened(mock, tenantID)
 	expectAdminAuditLogInsert(mock)

@@ -114,9 +114,9 @@ RETURNING (old.status = 'published')::boolean AS withdraws_publication,
 -- name: PublishEpisodeNowByIDForTenant :one
 -- The console's publication of an episode given a time that has already
 -- passed: what MarkEpisodePublished does once the time is reached, done in the
--- write that saves it. An episode with no pages is scheduled for that time
--- instead, as a time still ahead would schedule it, and the scheduled
--- publication job publishes it once its first page is there.
+-- write that saves it. An episode with no body, neither pages nor text, is
+-- scheduled for that time instead, as a time still ahead would schedule it, and
+-- the scheduled publication job publishes it once its body is there.
 --
 -- published answers whether this write published the episode, which is what
 -- tells the caller its followers have news. An episode already published is

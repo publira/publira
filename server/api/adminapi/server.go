@@ -472,14 +472,20 @@ const (
 	// the one page image it carries, in the base64 of the JSON encoding as
 	// well, and the fields sent beside it.
 	episodePageReadMaxBytes = (imageproc.MaxUploadBytes+2)/3*4 + rpcmiddleware.DefaultReadMaxBytes
+	// episodeTextReadMaxBytes is what UpdateEpisodeText reads of a request: the
+	// longest text episodetext takes, in the JSON encoding as well, which names
+	// the fields of every run and comes to about 7 MB when every character is a
+	// run of its own.
+	episodeTextReadMaxBytes = 8 * rpcmiddleware.DefaultReadMaxBytes
 )
 
 // readLimits are the procedures of this namespace that read more of one
 // request than rpcmiddleware.DefaultReadMaxBytes: the ones whose request
-// carries an upload.
+// carries an upload, or an episode's whole text.
 var readLimits = map[string]int{
 	publiraadminv1connect.AdminSeriesServiceUploadEpisodeImagesProcedure:                     episodeUploadReadMaxBytes,
 	publiraadminv1connect.AdminSeriesServiceReplaceEpisodeImageProcedure:                     episodePageReadMaxBytes,
+	publiraadminv1connect.AdminSeriesServiceUpdateEpisodeTextProcedure:                       episodeTextReadMaxBytes,
 	publiraadminv1connect.AdminSeriesServiceCreateSeriesProcedure:                            imageUploadReadMaxBytes,
 	publiraadminv1connect.AdminSeriesServiceUpdateSeriesProcedure:                            imageUploadReadMaxBytes,
 	publiraadminv1connect.AdminSeriesServiceUploadSeriesEyeCatchImageProcedure:               imageUploadReadMaxBytes,

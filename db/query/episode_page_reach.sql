@@ -4,13 +4,17 @@
 -- period is a range of stat_date and needs no zone.
 
 -- name: GetEpisodePageCountByID :one
--- The episode a report names, and the pages it has now.
+-- The episode a report names, and the pages it has now: 100 for a text body,
+-- the parts RebuildEpisodePageReachStats files it in.
 SELECT e.id,
     e.public_id,
-    (
-        SELECT count(*)
-        FROM episode_pages(e.id)
-    )::integer AS page_count
+    CASE
+        WHEN e.text_block_count IS NOT NULL THEN 100
+        ELSE (
+            SELECT count(*)
+            FROM episode_pages(e.id)
+        )
+    END::integer AS page_count
 FROM episodes e
 WHERE e.tenant_id = sqlc.arg('tenant_id')
     AND e.id = sqlc.arg('id');

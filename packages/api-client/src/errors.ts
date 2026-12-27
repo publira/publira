@@ -41,6 +41,8 @@ export const RPC_ERROR_REASON = {
   dataExportInProgress: "DATA_EXPORT_IN_PROGRESS",
   defaultCurrencyLocked: "DEFAULT_CURRENCY_LOCKED",
   episodeAccessTicketIssued: "EPISODE_ACCESS_TICKET_ISSUED",
+  episodeHasPages: "EPISODE_HAS_PAGES",
+  episodeHasText: "EPISODE_HAS_TEXT",
   episodeInPublishedVolume: "EPISODE_IN_PUBLISHED_VOLUME",
   episodeOnRoyaltyStatement: "EPISODE_ON_ROYALTY_STATEMENT",
   episodePageLimit: "EPISODE_PAGE_LIMIT",

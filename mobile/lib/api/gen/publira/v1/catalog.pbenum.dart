@@ -73,8 +73,8 @@ class EpisodeAccess extends $pb.ProtobufEnum {
   /// reader has not: they are reading as a guest, have given no birth date, or
   /// are younger than the rating asks for. It outranks the three above, so a
   /// free body and a purchased one are both withheld, and it is answered the
-  /// same way as EPISODE_ACCESS_LOCKED — no images and no media token, and the
-  /// same preview_images.
+  /// same way as EPISODE_ACCESS_LOCKED — no images, no text, and no media
+  /// token, and the same preview_images — but with no preview_text.
   static const EpisodeAccess EPISODE_ACCESS_AGE_RESTRICTED =
       EpisodeAccess._(4, _omitEnumNames ? '' : 'EPISODE_ACCESS_AGE_RESTRICTED');
 

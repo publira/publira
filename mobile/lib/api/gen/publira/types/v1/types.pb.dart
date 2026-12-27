@@ -1815,6 +1815,7 @@ class Episode extends $pb.GeneratedMessage {
     $core.int? previewPageCount,
     EpisodeReview? review,
     $core.String? storeProductId,
+    EpisodeBodyKind? bodyKind,
   }) {
     final result = Episode._();
     if (publicId != null) result.publicId = publicId;
@@ -1850,6 +1851,7 @@ class Episode extends $pb.GeneratedMessage {
     if (previewPageCount != null) result.previewPageCount = previewPageCount;
     if (review != null) result.review = review;
     if (storeProductId != null) result.storeProductId = storeProductId;
+    if (bodyKind != null) result.bodyKind = bodyKind;
     return result;
   }
 
@@ -1903,6 +1905,8 @@ class Episode extends $pb.GeneratedMessage {
     ..aOM<EpisodeReview>(28, _omitFieldNames ? '' : 'review',
         subBuilder: EpisodeReview.$_createMessage)
     ..aOS(29, _omitFieldNames ? '' : 'storeProductId')
+    ..aE<EpisodeBodyKind>(30, _omitFieldNames ? '' : 'bodyKind',
+        enumValues: EpisodeBodyKind.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2290,6 +2294,385 @@ class Episode extends $pb.GeneratedMessage {
   $core.bool hasStoreProductId() => $_has(28);
   @$pb.TagNumber(29)
   void clearStoreProductId() => $_clearField(29);
+
+  /// What the episode's body is made of, which says whether a viewer reads
+  /// GetEpisodeDetailResponse.images or its text. An episode with no body yet is
+  /// EPISODE_BODY_KIND_IMAGES. The layout and preview_page_count are about
+  /// pages, and mean nothing on a text body.
+  ///
+  /// Set on GetEpisodeDetail and on the console's reads of one episode and of a
+  /// series' episodes; unspecified elsewhere.
+  @$pb.TagNumber(30)
+  EpisodeBodyKind get bodyKind => $_getN(29);
+  @$pb.TagNumber(30)
+  set bodyKind(EpisodeBodyKind value) => $_setField(30, value);
+  @$pb.TagNumber(30)
+  $core.bool hasBodyKind() => $_has(29);
+  @$pb.TagNumber(30)
+  void clearBodyKind() => $_clearField(30);
+}
+
+/// The text of an episode, as blocks in reading order. It carries what the text
+/// is and no markup: how a heading, a reading, or an emphasis looks is the
+/// viewer's to decide.
+class EpisodeText extends $pb.GeneratedMessage {
+  factory EpisodeText({
+    $core.Iterable<EpisodeTextBlock>? blocks,
+  }) {
+    final result = EpisodeText._();
+    if (blocks != null) result.blocks.addAll(blocks);
+    return result;
+  }
+
+  EpisodeText._();
+
+  factory EpisodeText.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EpisodeText()..mergeFromBuffer(data, registry);
+  factory EpisodeText.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EpisodeText()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EpisodeText',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'publira.types.v1'),
+      createEmptyInstance: EpisodeText.$_createMessage)
+    ..pPM<EpisodeTextBlock>(1, _omitFieldNames ? '' : 'blocks',
+        subBuilder: EpisodeTextBlock.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EpisodeText clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EpisodeText copyWith(void Function(EpisodeText) updates) =>
+      super.copyWith((message) => updates(message as EpisodeText))
+          as EpisodeText;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use EpisodeText() / EpisodeText.new instead')
+  static EpisodeText create() => EpisodeText._();
+  static $pb.GeneratedMessage $_createMessage() => EpisodeText._();
+  @$core.override
+  EpisodeText createEmptyInstance() => EpisodeText._();
+  @$core.pragma('dart2js:noInline')
+  static EpisodeText getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<EpisodeText>(
+          EpisodeText.$_createMessage);
+  static EpisodeText? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<EpisodeTextBlock> get blocks => $_getList(0);
+}
+
+enum EpisodeTextBlock_Block { paragraph, heading, notSet }
+
+/// One block of an episode's text. A viewer passes over a block that sets
+/// neither, which is one a later release added.
+class EpisodeTextBlock extends $pb.GeneratedMessage {
+  factory EpisodeTextBlock({
+    EpisodeTextParagraph? paragraph,
+    EpisodeTextHeading? heading,
+  }) {
+    final result = EpisodeTextBlock._();
+    if (paragraph != null) result.paragraph = paragraph;
+    if (heading != null) result.heading = heading;
+    return result;
+  }
+
+  EpisodeTextBlock._();
+
+  factory EpisodeTextBlock.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EpisodeTextBlock()..mergeFromBuffer(data, registry);
+  factory EpisodeTextBlock.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EpisodeTextBlock()..mergeFromJson(json, registry);
+
+  static const $core.Map<$core.int, EpisodeTextBlock_Block>
+      _EpisodeTextBlock_BlockByTag = {
+    1: EpisodeTextBlock_Block.paragraph,
+    2: EpisodeTextBlock_Block.heading,
+    0: EpisodeTextBlock_Block.notSet
+  };
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EpisodeTextBlock',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'publira.types.v1'),
+      createEmptyInstance: EpisodeTextBlock.$_createMessage)
+    ..oo(0, [1, 2])
+    ..aOM<EpisodeTextParagraph>(1, _omitFieldNames ? '' : 'paragraph',
+        subBuilder: EpisodeTextParagraph.$_createMessage)
+    ..aOM<EpisodeTextHeading>(2, _omitFieldNames ? '' : 'heading',
+        subBuilder: EpisodeTextHeading.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EpisodeTextBlock clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EpisodeTextBlock copyWith(void Function(EpisodeTextBlock) updates) =>
+      super.copyWith((message) => updates(message as EpisodeTextBlock))
+          as EpisodeTextBlock;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use EpisodeTextBlock() / EpisodeTextBlock.new instead')
+  static EpisodeTextBlock create() => EpisodeTextBlock._();
+  static $pb.GeneratedMessage $_createMessage() => EpisodeTextBlock._();
+  @$core.override
+  EpisodeTextBlock createEmptyInstance() => EpisodeTextBlock._();
+  @$core.pragma('dart2js:noInline')
+  static EpisodeTextBlock getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<EpisodeTextBlock>(
+          EpisodeTextBlock.$_createMessage);
+  static EpisodeTextBlock? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  @$pb.TagNumber(2)
+  EpisodeTextBlock_Block whichBlock() =>
+      _EpisodeTextBlock_BlockByTag[$_whichOneof(0)]!;
+  @$pb.TagNumber(1)
+  @$pb.TagNumber(2)
+  void clearBlock() => $_clearField($_whichOneof(0));
+
+  @$pb.TagNumber(1)
+  EpisodeTextParagraph get paragraph => $_getN(0);
+  @$pb.TagNumber(1)
+  set paragraph(EpisodeTextParagraph value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasParagraph() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearParagraph() => $_clearField(1);
+  @$pb.TagNumber(1)
+  EpisodeTextParagraph ensureParagraph() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  EpisodeTextHeading get heading => $_getN(1);
+  @$pb.TagNumber(2)
+  set heading(EpisodeTextHeading value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasHeading() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearHeading() => $_clearField(2);
+  @$pb.TagNumber(2)
+  EpisodeTextHeading ensureHeading() => $_ensure(1);
+}
+
+class EpisodeTextParagraph extends $pb.GeneratedMessage {
+  factory EpisodeTextParagraph({
+    $core.Iterable<EpisodeTextRun>? runs,
+  }) {
+    final result = EpisodeTextParagraph._();
+    if (runs != null) result.runs.addAll(runs);
+    return result;
+  }
+
+  EpisodeTextParagraph._();
+
+  factory EpisodeTextParagraph.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EpisodeTextParagraph()..mergeFromBuffer(data, registry);
+  factory EpisodeTextParagraph.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EpisodeTextParagraph()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EpisodeTextParagraph',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'publira.types.v1'),
+      createEmptyInstance: EpisodeTextParagraph.$_createMessage)
+    ..pPM<EpisodeTextRun>(1, _omitFieldNames ? '' : 'runs',
+        subBuilder: EpisodeTextRun.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EpisodeTextParagraph clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EpisodeTextParagraph copyWith(void Function(EpisodeTextParagraph) updates) =>
+      super.copyWith((message) => updates(message as EpisodeTextParagraph))
+          as EpisodeTextParagraph;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use EpisodeTextParagraph() / EpisodeTextParagraph.new instead')
+  static EpisodeTextParagraph create() => EpisodeTextParagraph._();
+  static $pb.GeneratedMessage $_createMessage() => EpisodeTextParagraph._();
+  @$core.override
+  EpisodeTextParagraph createEmptyInstance() => EpisodeTextParagraph._();
+  @$core.pragma('dart2js:noInline')
+  static EpisodeTextParagraph getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<EpisodeTextParagraph>(
+          EpisodeTextParagraph.$_createMessage);
+  static EpisodeTextParagraph? _defaultInstance;
+
+  /// Empty for a blank line, such as the one between two scenes.
+  @$pb.TagNumber(1)
+  $pb.PbList<EpisodeTextRun> get runs => $_getList(0);
+}
+
+class EpisodeTextHeading extends $pb.GeneratedMessage {
+  factory EpisodeTextHeading({
+    $core.int? level,
+    $core.Iterable<EpisodeTextRun>? runs,
+  }) {
+    final result = EpisodeTextHeading._();
+    if (level != null) result.level = level;
+    if (runs != null) result.runs.addAll(runs);
+    return result;
+  }
+
+  EpisodeTextHeading._();
+
+  factory EpisodeTextHeading.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EpisodeTextHeading()..mergeFromBuffer(data, registry);
+  factory EpisodeTextHeading.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EpisodeTextHeading()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EpisodeTextHeading',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'publira.types.v1'),
+      createEmptyInstance: EpisodeTextHeading.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'level')
+    ..pPM<EpisodeTextRun>(2, _omitFieldNames ? '' : 'runs',
+        subBuilder: EpisodeTextRun.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EpisodeTextHeading clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EpisodeTextHeading copyWith(void Function(EpisodeTextHeading) updates) =>
+      super.copyWith((message) => updates(message as EpisodeTextHeading))
+          as EpisodeTextHeading;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use EpisodeTextHeading() / EpisodeTextHeading.new instead')
+  static EpisodeTextHeading create() => EpisodeTextHeading._();
+  static $pb.GeneratedMessage $_createMessage() => EpisodeTextHeading._();
+  @$core.override
+  EpisodeTextHeading createEmptyInstance() => EpisodeTextHeading._();
+  @$core.pragma('dart2js:noInline')
+  static EpisodeTextHeading getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<EpisodeTextHeading>(
+          EpisodeTextHeading.$_createMessage);
+  static EpisodeTextHeading? _defaultInstance;
+
+  /// 1 for the highest level through 6 for the lowest, as in HTML.
+  @$pb.TagNumber(1)
+  $core.int get level => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set level($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasLevel() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearLevel() => $_clearField(1);
+
+  /// Never empty.
+  @$pb.TagNumber(2)
+  $pb.PbList<EpisodeTextRun> get runs => $_getList(1);
+}
+
+/// A stretch of text that is read and shown one way. A block's text is its runs
+/// put together, with nothing between them.
+class EpisodeTextRun extends $pb.GeneratedMessage {
+  factory EpisodeTextRun({
+    $core.String? text,
+    $core.String? ruby,
+    $core.bool? emphasis,
+  }) {
+    final result = EpisodeTextRun._();
+    if (text != null) result.text = text;
+    if (ruby != null) result.ruby = ruby;
+    if (emphasis != null) result.emphasis = emphasis;
+    return result;
+  }
+
+  EpisodeTextRun._();
+
+  factory EpisodeTextRun.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EpisodeTextRun()..mergeFromBuffer(data, registry);
+  factory EpisodeTextRun.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EpisodeTextRun()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EpisodeTextRun',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'publira.types.v1'),
+      createEmptyInstance: EpisodeTextRun.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'text')
+    ..aOS(2, _omitFieldNames ? '' : 'ruby')
+    ..aOB(3, _omitFieldNames ? '' : 'emphasis')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EpisodeTextRun clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EpisodeTextRun copyWith(void Function(EpisodeTextRun) updates) =>
+      super.copyWith((message) => updates(message as EpisodeTextRun))
+          as EpisodeTextRun;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use EpisodeTextRun() / EpisodeTextRun.new instead')
+  static EpisodeTextRun create() => EpisodeTextRun._();
+  static $pb.GeneratedMessage $_createMessage() => EpisodeTextRun._();
+  @$core.override
+  EpisodeTextRun createEmptyInstance() => EpisodeTextRun._();
+  @$core.pragma('dart2js:noInline')
+  static EpisodeTextRun getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<EpisodeTextRun>(
+          EpisodeTextRun.$_createMessage);
+  static EpisodeTextRun? _defaultInstance;
+
+  /// Never empty. A line feed is a line break inside the block, and no other
+  /// control character appears.
+  @$pb.TagNumber(1)
+  $core.String get text => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set text($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasText() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearText() => $_clearField(1);
+
+  /// The reading shown beside `text`, as furigana is, and empty for text with
+  /// none.
+  @$pb.TagNumber(2)
+  $core.String get ruby => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set ruby($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasRuby() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearRuby() => $_clearField(2);
+
+  /// Whether the author stressed the text. A viewer marks it the way its
+  /// language does, such as with dots beside Japanese and in italics in English.
+  @$pb.TagNumber(3)
+  $core.bool get emphasis => $_getBF(2);
+  @$pb.TagNumber(3)
+  set emphasis($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasEmphasis() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearEmphasis() => $_clearField(3);
 }
 
 /// The latest round of an episode's review.

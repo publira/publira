@@ -48,7 +48,7 @@ func TestReplaceEpisodeCreditsLocksTheEpisodeBeforeReadingItsCredits(t *testing.
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockEpisodeByIDForTenant)).
 		WithArgs(tenantID, episodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id"}).AddRow(episodeID, "EP001"))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "has_text"}).AddRow(episodeID, "EP001", false))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeCreatorsByEpisodeIDs)).
 		WillReturnRows(episodeCreditRows())
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteEpisodeCreatorsByEpisodeID)).
@@ -119,7 +119,7 @@ func TestReplaceEpisodeCreditsRollsBackWhenTheCacheInvalidationCannotBeRecorded(
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockEpisodeByIDForTenant)).
 		WithArgs(tenantID, episodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id"}).AddRow(episodeID, "EP001"))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "has_text"}).AddRow(episodeID, "EP001", false))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeCreatorsByEpisodeIDs)).
 		WillReturnRows(episodeCreditRows())
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteEpisodeCreatorsByEpisodeID)).
@@ -186,7 +186,7 @@ func TestReplaceEpisodeCreditsRollsBackWhenACreditNamesAnUnknownSource(t *testin
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockEpisodeByIDForTenant)).
 		WithArgs(tenantID, episodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id"}).AddRow(episodeID, "EP001"))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "has_text"}).AddRow(episodeID, "EP001", false))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeCreatorsByEpisodeIDs)).
 		WillReturnRows(episodeCreditRows())
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteEpisodeCreatorsByEpisodeID)).
