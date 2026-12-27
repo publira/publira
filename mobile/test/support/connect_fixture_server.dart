@@ -1018,8 +1018,8 @@ class ConnectFixtureServer {
   String? androidApplicationId;
 
   /// The ID tokens a provider has issued, keyed by the token itself, which
-  /// `LoginWithIdToken`, `RequestEmailChange`, and `DeleteMe` accept for the
-  /// nonce they carry.
+  /// `LoginWithIdToken`, `RequestEmailChange`, `DisableMfa`, and `DeleteMe`
+  /// accept for the nonce they carry.
   final idTokens = <String, FixtureIdToken>{};
 
   /// The provider accounts linked to the member, keyed by provider, as
@@ -1042,8 +1042,8 @@ class ConnectFixtureServer {
   var passkeyLimit = 10;
 
   /// The assertions `FinishPasskeyLogin` signs the member in for, and
-  /// `RequestEmailChange` and `DeleteMe` take as the member's confirmation.
-  /// Anything else is refused as an unknown passkey is.
+  /// `RequestEmailChange`, `DisableMfa`, and `DeleteMe` take as the member's
+  /// confirmation. Anything else is refused as an unknown passkey is.
   final memberPasskeyAssertions = <String>{};
 
   /// The credentials `FinishPasskeyRegistration` refuses as ones the tenant
@@ -2161,15 +2161,19 @@ class ConnectFixtureServer {
       if (!await _writeUnlessAuthorized(request)) {
         return;
       }
-      if (body.password != memberCurrentPassword) {
-        await _writeWrongPassword(request, 'password');
-        return;
-      }
-      if (!await _writeUnlessMfaCodeRefused(
-        request,
-        body.code,
-        recovery: true,
-      )) {
+      if (!await _writeUnlessStepConfirmed(
+            request,
+            password: body.password,
+            provider: body.hasProvider() ? body.provider : null,
+            idToken: body.idToken,
+            nonce: body.nonce,
+            passkeyCredentialJson: body.passkeyCredentialJson,
+          ) ||
+          !await _writeUnlessMfaCodeRefused(
+            request,
+            body.code,
+            recovery: true,
+          )) {
         return;
       }
       memberMfaEnabled = false;
@@ -5357,10 +5361,10 @@ class ConnectFixtureServer {
     await _writeMessage(request, pb.DeleteMeResponse());
   }
 
-  /// Checks the confirmation a step that adds or takes away a way to sign in
-  /// is sent with, as the API does: exactly one of the password, a fresh
-  /// sign-in, or a passkey assertion, and one that does not verify is
-  /// `invalid_argument` on its field. Reports whether the request may go on.
+  /// Checks the confirmation a step that adds or takes away a way to sign in,
+  /// or turns two-step verification off, is sent with, as the API does:
+  /// exactly one of the password, a fresh sign-in, or a passkey assertion.
+  /// Reports whether the request may go on.
   Future<bool> _writeUnlessStepConfirmed(
     HttpRequest request, {
     required String password,

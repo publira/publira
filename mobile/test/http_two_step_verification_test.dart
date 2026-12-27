@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:publira/api/gen/publira/v1/auth.pb.dart' as pb;
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/auth/http_auth_repository.dart';
+import 'package:publira/auth/identity_provider.dart';
+import 'package:publira/auth/provider_sign_in.dart';
 import 'package:publira/auth/two_step_verification.dart';
 import 'package:publira/config.dart';
 
@@ -212,6 +215,150 @@ void main() {
         failsWith(AuthFailureKind.mfaInvalidCode),
       );
       expect((await auth.readMfaStatus(member)).enabled, isTrue);
+    });
+  });
+
+  group('turning two-step verification off with a linked provider', () {
+    const credential = ProviderCredential(
+      provider: IdentityProvider.google,
+      idToken: 'google-id-token-1',
+      nonce: 'google-nonce-1',
+    );
+    const linked = FixtureIdToken(
+      provider: pb.IdentityProvider.IDENTITY_PROVIDER_GOOGLE,
+      subject: 'google-subject-1',
+      email: 'member@gmail.example',
+      nonce: 'google-nonce-1',
+    );
+
+    setUp(() {
+      server
+        ..memberHasPassword = false
+        ..memberMfaEnabled = true
+        ..memberIdentities[linked.provider] = linked
+        ..idTokens[credential.idToken] = linked;
+    });
+
+    test('sends the credential and the code', () async {
+      await auth.disableMfaWithProvider(
+        member,
+        credential: credential,
+        code: ConnectFixtureServer.mfaCode,
+      );
+
+      expect(server.memberMfaEnabled, isFalse);
+      final request = server.mfaDisableRequests.single;
+      expect(request.provider, linked.provider);
+      expect(request.idToken, credential.idToken);
+      expect(request.nonce, credential.nonce);
+      expect(request.code, ConnectFixtureServer.mfaCode);
+    });
+
+    test('maps a wrong code to mfaInvalidCode and keeps the session', () async {
+      await expectLater(
+        auth.disableMfaWithProvider(
+          member,
+          credential: credential,
+          code: '000000',
+        ),
+        failsWith(AuthFailureKind.mfaInvalidCode),
+      );
+
+      expect((await auth.readMfaStatus(member)).enabled, isTrue);
+    });
+
+    test('maps a token the API cannot verify to invalidInput while the '
+        'session is still accepted', () async {
+      await expectLater(
+        auth.disableMfaWithProvider(
+          member,
+          credential: const ProviderCredential(
+            provider: IdentityProvider.google,
+            idToken: 'forged-token',
+            nonce: 'google-nonce-1',
+          ),
+          code: ConnectFixtureServer.mfaCode,
+        ),
+        failsWith(AuthFailureKind.invalidInput),
+      );
+
+      expect((await auth.readMfaStatus(member)).enabled, isTrue);
+    });
+
+    test('maps a session the API no longer accepts to sessionExpired', () {
+      server.activeAccessToken = 'another-session';
+
+      expect(
+        auth.disableMfaWithProvider(
+          member,
+          credential: credential,
+          code: ConnectFixtureServer.mfaCode,
+        ),
+        failsWith(AuthFailureKind.sessionExpired),
+      );
+    });
+  });
+
+  group('turning two-step verification off with a passkey', () {
+    const credentialJson = '{"id":"member-passkey"}';
+
+    setUp(() {
+      server
+        ..memberHasPassword = false
+        ..memberMfaEnabled = true
+        ..memberPasskeyAssertions.add(credentialJson);
+    });
+
+    test('sends the assertion and the code', () async {
+      await auth.disableMfaWithPasskey(
+        member,
+        credentialJson: credentialJson,
+        code: ConnectFixtureServer.mfaCode,
+      );
+
+      expect(server.memberMfaEnabled, isFalse);
+      final request = server.mfaDisableRequests.single;
+      expect(request.passkeyCredentialJson, credentialJson);
+      expect(request.code, ConnectFixtureServer.mfaCode);
+    });
+
+    test('maps a wrong code to mfaInvalidCode and keeps the session', () async {
+      await expectLater(
+        auth.disableMfaWithPasskey(
+          member,
+          credentialJson: credentialJson,
+          code: '000000',
+        ),
+        failsWith(AuthFailureKind.mfaInvalidCode),
+      );
+
+      expect((await auth.readMfaStatus(member)).enabled, isTrue);
+    });
+
+    test('maps an assertion the API does not take to passkeyRefused', () async {
+      await expectLater(
+        auth.disableMfaWithPasskey(
+          member,
+          credentialJson: '{"id":"unknown-passkey"}',
+          code: ConnectFixtureServer.mfaCode,
+        ),
+        failsWith(AuthFailureKind.passkeyRefused),
+      );
+
+      expect((await auth.readMfaStatus(member)).enabled, isTrue);
+    });
+
+    test('maps a session the API no longer accepts to sessionExpired', () {
+      server.activeAccessToken = 'another-session';
+
+      expect(
+        auth.disableMfaWithPasskey(
+          member,
+          credentialJson: credentialJson,
+          code: ConnectFixtureServer.mfaCode,
+        ),
+        failsWith(AuthFailureKind.sessionExpired),
+      );
     });
   });
 }
