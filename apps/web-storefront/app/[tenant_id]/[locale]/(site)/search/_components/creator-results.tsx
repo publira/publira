@@ -1,7 +1,6 @@
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import * as ListPagination from "#components/list-pagination";
@@ -38,25 +37,7 @@ export const CreatorResultsSkeleton = () => (
   </div>
 );
 
-/**
- * The pagination's `<nav>`, and the one place this group resolves the accessor
- * for a value that cannot be a node: an `aria-label`. The key stays written out
- * here, beside the call that reads it.
- */
-const CreatorPaginationNav = async ({ children }: { children: ReactNode }) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root
-      aria-label={t("storefront.search.creators_pagination_aria")}
-    >
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-/** The two directions, written once for both places this group shows them. */
-const CreatorPagination = ({
+const CreatorPagination = async ({
   nextToken,
   previousToken,
   query,
@@ -64,38 +45,34 @@ const CreatorPagination = ({
   nextToken: string;
   previousToken: string;
   query: string;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <CreatorPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={
-            previousToken
-              ? searchPageHref({
-                  query,
-                  kind: "creators",
-                  token: previousToken,
-                })
-              : ""
-          }
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={
-            nextToken
-              ? searchPageHref({ query, kind: "creators", token: nextToken })
-              : ""
-          }
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </CreatorPaginationNav>
-  </Suspense>
-);
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root
+      aria-label={t("storefront.search.creators_pagination_aria")}
+    >
+      <ListPagination.Previous
+        href={
+          previousToken
+            ? searchPageHref({
+                query,
+                kind: "creators",
+                token: previousToken,
+              })
+            : ""
+        }
+      />
+      <ListPagination.Next
+        href={
+          nextToken
+            ? searchPageHref({ query, kind: "creators", token: nextToken })
+            : ""
+        }
+      />
+    </ListPagination.Root>
+  );
+};
 
 /**
  * The credited creators whose name matches the keyword. This is the group that
@@ -172,11 +149,13 @@ export const CreatorResults = async ({
           </EmptyState.Description>
         </EmptyState.Root>
         {previousToken || nextToken ? (
-          <CreatorPagination
-            nextToken={nextToken}
-            previousToken={previousToken}
-            query={query}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <CreatorPagination
+              nextToken={nextToken}
+              previousToken={previousToken}
+              query={query}
+            />
+          </Suspense>
         ) : (
           <p>
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -232,11 +211,13 @@ export const CreatorResults = async ({
           </p>
         )
       ) : (
-        <CreatorPagination
-          nextToken={nextToken}
-          previousToken={previousToken}
-          query={query}
-        />
+        <Suspense fallback={<ListPagination.Skeleton />}>
+          <CreatorPagination
+            nextToken={nextToken}
+            previousToken={previousToken}
+            query={query}
+          />
+        </Suspense>
       )}
     </div>
   );

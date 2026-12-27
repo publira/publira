@@ -17,7 +17,6 @@ import {
 } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { z } from "zod";
 
@@ -403,14 +402,35 @@ const StatementDownloadFailed = async (props: StatementPageProps) => {
   );
 };
 
-const LinesPaginationNav = async ({ children }: { children: ReactNode }) => {
+const LinesPagination = async ({
+  creatorId,
+  nextToken,
+  period,
+  previousToken,
+}: {
+  creatorId: string;
+  nextToken: string;
+  period: string;
+  previousToken: string;
+}) => {
   const t = await getMessages();
 
   return (
     <ListPagination.Root
       aria-label={t("storefront.my_creator.lines_pagination_aria")}
     >
-      {children}
+      <ListPagination.Previous
+        href={
+          previousToken
+            ? creatorStatementHref(creatorId, period, previousToken)
+            : ""
+        }
+      />
+      <ListPagination.Next
+        href={
+          nextToken ? creatorStatementHref(creatorId, period, nextToken) : ""
+        }
+      />
     </ListPagination.Root>
   );
 };
@@ -435,30 +455,12 @@ const StatementLinesSection = async (props: StatementPageProps) => {
       />
       {previousToken || nextToken ? (
         <Suspense fallback={<ListPagination.Skeleton />}>
-          <LinesPaginationNav>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-              <ListPagination.Step
-                href={
-                  previousToken
-                    ? creatorStatementHref(creatorId, period, previousToken)
-                    : ""
-                }
-              >
-                <Message message="storefront.common.previous_page" />
-              </ListPagination.Step>
-            </Suspense>
-            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-              <ListPagination.Step
-                href={
-                  nextToken
-                    ? creatorStatementHref(creatorId, period, nextToken)
-                    : ""
-                }
-              >
-                <Message message="storefront.common.next_page" />
-              </ListPagination.Step>
-            </Suspense>
-          </LinesPaginationNav>
+          <LinesPagination
+            creatorId={creatorId}
+            nextToken={nextToken}
+            period={period}
+            previousToken={previousToken}
+          />
         </Suspense>
       ) : null}
     </>

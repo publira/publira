@@ -1,7 +1,6 @@
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { EyeCatchThumbnail } from "#components/eye-catch-thumbnail";
@@ -36,25 +35,7 @@ export const LabelResultsSkeleton = () => (
   </div>
 );
 
-/**
- * The pagination's `<nav>`, and the one place this group resolves the accessor
- * for a value that cannot be a node: an `aria-label`. The key stays written out
- * here, beside the call that reads it.
- */
-const LabelPaginationNav = async ({ children }: { children: ReactNode }) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root
-      aria-label={t("storefront.search.labels_pagination_aria")}
-    >
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-/** The two directions, written once for both places this group shows them. */
-const LabelPagination = ({
+const LabelPagination = async ({
   nextToken,
   previousToken,
   query,
@@ -62,34 +43,30 @@ const LabelPagination = ({
   nextToken: string;
   previousToken: string;
   query: string;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <LabelPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={
-            previousToken
-              ? searchPageHref({ query, kind: "labels", token: previousToken })
-              : ""
-          }
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={
-            nextToken
-              ? searchPageHref({ query, kind: "labels", token: nextToken })
-              : ""
-          }
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </LabelPaginationNav>
-  </Suspense>
-);
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root
+      aria-label={t("storefront.search.labels_pagination_aria")}
+    >
+      <ListPagination.Previous
+        href={
+          previousToken
+            ? searchPageHref({ query, kind: "labels", token: previousToken })
+            : ""
+        }
+      />
+      <ListPagination.Next
+        href={
+          nextToken
+            ? searchPageHref({ query, kind: "labels", token: nextToken })
+            : ""
+        }
+      />
+    </ListPagination.Root>
+  );
+};
 
 /**
  * The labels whose name matches the keyword, narrowed to the ones that still
@@ -165,11 +142,13 @@ export const LabelResults = async ({
           </EmptyState.Description>
         </EmptyState.Root>
         {previousToken || nextToken ? (
-          <LabelPagination
-            nextToken={nextToken}
-            previousToken={previousToken}
-            query={query}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <LabelPagination
+              nextToken={nextToken}
+              previousToken={previousToken}
+              query={query}
+            />
+          </Suspense>
         ) : (
           <p>
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -223,11 +202,13 @@ export const LabelResults = async ({
           </p>
         )
       ) : (
-        <LabelPagination
-          nextToken={nextToken}
-          previousToken={previousToken}
-          query={query}
-        />
+        <Suspense fallback={<ListPagination.Skeleton />}>
+          <LabelPagination
+            nextToken={nextToken}
+            previousToken={previousToken}
+            query={query}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -3,7 +3,6 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import * as ListPagination from "#components/list-pagination";
@@ -110,22 +109,7 @@ const SeriesListFilters = async ({
   );
 };
 
-/**
- * The pagination's `<nav>`, and the one component on this screen that resolves
- * the accessor: an `aria-label` cannot be a node.
- */
-const SeriesPaginationNav = async ({ children }: { children: ReactNode }) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root aria-label={t("storefront.series.pagination_aria")}>
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-/** The two directions, written once for both places this screen shows them. */
-const SeriesPagination = ({
+const SeriesPagination = async ({
   nextToken,
   previousToken,
   query,
@@ -133,30 +117,24 @@ const SeriesPagination = ({
   nextToken: string;
   previousToken: string;
   query: SeriesListSearchParams;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <SeriesPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={
-            previousToken
-              ? seriesListHref({ ...query, token: previousToken })
-              : ""
-          }
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={nextToken ? seriesListHref({ ...query, token: nextToken }) : ""}
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </SeriesPaginationNav>
-  </Suspense>
-);
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root aria-label={t("storefront.series.pagination_aria")}>
+      <ListPagination.Previous
+        href={
+          previousToken
+            ? seriesListHref({ ...query, token: previousToken })
+            : ""
+        }
+      />
+      <ListPagination.Next
+        href={nextToken ? seriesListHref({ ...query, token: nextToken }) : ""}
+      />
+    </ListPagination.Root>
+  );
+};
 
 const SeriesListData = async ({
   searchParams,
@@ -246,11 +224,13 @@ const SeriesListData = async ({
           </EmptyState.Description>
         </EmptyState.Root>
         {previousToken || nextToken ? (
-          <SeriesPagination
-            nextToken={nextToken}
-            previousToken={previousToken}
-            query={query}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <SeriesPagination
+              nextToken={nextToken}
+              previousToken={previousToken}
+              query={query}
+            />
+          </Suspense>
         ) : (
           <p>
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -271,11 +251,13 @@ const SeriesListData = async ({
     <div className="grid gap-8">
       <SeriesShelf.Root locale={locale} series={series} />
 
-      <SeriesPagination
-        nextToken={nextToken}
-        previousToken={previousToken}
-        query={query}
-      />
+      <Suspense fallback={<ListPagination.Skeleton />}>
+        <SeriesPagination
+          nextToken={nextToken}
+          previousToken={previousToken}
+          query={query}
+        />
+      </Suspense>
     </div>
   );
 };

@@ -5,7 +5,6 @@ import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import * as ListPagination from "#components/list-pagination";
@@ -62,15 +61,12 @@ export const generateMetadata = async (): Promise<Metadata> => {
  * one part of this page a visitor with no session has none of.
  */
 
-/**
- * The pagination's `<nav>`, and the one component on this screen that resolves
- * the accessor: an `aria-label` cannot be a node. The key stays written out
- * here, beside the call that reads it.
- */
-const AnnouncementsPaginationNav = async ({
-  children,
+const AnnouncementsPagination = async ({
+  nextToken,
+  previousToken,
 }: {
-  children: ReactNode;
+  nextToken: string;
+  previousToken: string;
 }) => {
   const t = await getMessages();
 
@@ -78,38 +74,15 @@ const AnnouncementsPaginationNav = async ({
     <ListPagination.Root
       aria-label={t("storefront.announcements.pagination_aria")}
     >
-      {children}
+      <ListPagination.Previous
+        href={previousToken ? announcementsListHref(previousToken) : ""}
+      />
+      <ListPagination.Next
+        href={nextToken ? announcementsListHref(nextToken) : ""}
+      />
     </ListPagination.Root>
   );
 };
-
-/** The two directions, written once for both places this screen shows them. */
-const AnnouncementsPagination = ({
-  nextToken,
-  previousToken,
-}: {
-  nextToken: string;
-  previousToken: string;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <AnnouncementsPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={previousToken ? announcementsListHref(previousToken) : ""}
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={nextToken ? announcementsListHref(nextToken) : ""}
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </AnnouncementsPaginationNav>
-  </Suspense>
-);
 
 const AnnouncementsEmptyState = ({
   nextToken,
@@ -161,10 +134,12 @@ const AnnouncementsEmptyState = ({
         )}
       </EmptyState.Root>
       {previousToken || nextToken ? (
-        <AnnouncementsPagination
-          nextToken={nextToken}
-          previousToken={previousToken}
-        />
+        <Suspense fallback={<ListPagination.Skeleton />}>
+          <AnnouncementsPagination
+            nextToken={nextToken}
+            previousToken={previousToken}
+          />
+        </Suspense>
       ) : null}
     </div>
   );
@@ -334,10 +309,12 @@ const AnnouncementsSection = async ({
               </article>
             ))}
           </div>
-          <AnnouncementsPagination
-            nextToken={nextToken}
-            previousToken={previousToken}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <AnnouncementsPagination
+              nextToken={nextToken}
+              previousToken={previousToken}
+            />
+          </Suspense>
         </div>
       ) : null}
     </section>

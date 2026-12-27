@@ -6,7 +6,6 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { z } from "zod";
 
@@ -135,28 +134,7 @@ const GenreDetailSkeleton = () => (
   </div>
 );
 
-/**
- * The pagination's `<nav>`, and the one component on this screen that resolves
- * the accessor: an `aria-label` cannot be a node. The key stays written out
- * here, beside the call that reads it.
- */
-const GenreSeriesPaginationNav = async ({
-  children,
-}: {
-  children: ReactNode;
-}) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root
-      aria-label={t("storefront.genres.series_pagination_aria")}
-    >
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-const GenreSeriesPagination = ({
+const GenreSeriesPagination = async ({
   genreId,
   nextToken,
   previousToken,
@@ -166,34 +144,30 @@ const GenreSeriesPagination = ({
   nextToken: string;
   previousToken: string;
   query: GenreDetailSearchParams;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <GenreSeriesPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={
-            previousToken
-              ? genreDetailHref(genreId, { ...query, token: previousToken })
-              : ""
-          }
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={
-            nextToken
-              ? genreDetailHref(genreId, { ...query, token: nextToken })
-              : ""
-          }
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </GenreSeriesPaginationNav>
-  </Suspense>
-);
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root
+      aria-label={t("storefront.genres.series_pagination_aria")}
+    >
+      <ListPagination.Previous
+        href={
+          previousToken
+            ? genreDetailHref(genreId, { ...query, token: previousToken })
+            : ""
+        }
+      />
+      <ListPagination.Next
+        href={
+          nextToken
+            ? genreDetailHref(genreId, { ...query, token: nextToken })
+            : ""
+        }
+      />
+    </ListPagination.Root>
+  );
+};
 
 const GenreSeries = async ({
   genreId,
@@ -279,12 +253,14 @@ const GenreSeries = async ({
           </EmptyState.Description>
         </EmptyState.Root>
         {previousToken || nextToken ? (
-          <GenreSeriesPagination
-            genreId={genreId}
-            nextToken={nextToken}
-            previousToken={previousToken}
-            query={query}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <GenreSeriesPagination
+              genreId={genreId}
+              nextToken={nextToken}
+              previousToken={previousToken}
+              query={query}
+            />
+          </Suspense>
         ) : (
           <p>
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -304,12 +280,14 @@ const GenreSeries = async ({
   return (
     <div className="grid gap-8">
       <SeriesShelf.Root locale={locale} series={series} />
-      <GenreSeriesPagination
-        genreId={genreId}
-        nextToken={nextToken}
-        previousToken={previousToken}
-        query={query}
-      />
+      <Suspense fallback={<ListPagination.Skeleton />}>
+        <GenreSeriesPagination
+          genreId={genreId}
+          nextToken={nextToken}
+          previousToken={previousToken}
+          query={query}
+        />
+      </Suspense>
     </div>
   );
 };

@@ -5,7 +5,6 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { z } from "zod";
 
@@ -125,28 +124,7 @@ const LabelDetailSkeleton = () => (
   </div>
 );
 
-/**
- * The pagination's `<nav>`, and the one component on this screen that resolves
- * the accessor: an `aria-label` cannot be a node. The key stays written out
- * here, beside the call that reads it.
- */
-const LabelSeriesPaginationNav = async ({
-  children,
-}: {
-  children: ReactNode;
-}) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root
-      aria-label={t("storefront.labels.series_pagination_aria")}
-    >
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-const LabelSeriesPagination = ({
+const LabelSeriesPagination = async ({
   labelId,
   nextToken,
   previousToken,
@@ -154,26 +132,22 @@ const LabelSeriesPagination = ({
   labelId: string;
   nextToken: string;
   previousToken: string;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <LabelSeriesPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={previousToken ? labelDetailHref(labelId, previousToken) : ""}
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={nextToken ? labelDetailHref(labelId, nextToken) : ""}
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </LabelSeriesPaginationNav>
-  </Suspense>
-);
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root
+      aria-label={t("storefront.labels.series_pagination_aria")}
+    >
+      <ListPagination.Previous
+        href={previousToken ? labelDetailHref(labelId, previousToken) : ""}
+      />
+      <ListPagination.Next
+        href={nextToken ? labelDetailHref(labelId, nextToken) : ""}
+      />
+    </ListPagination.Root>
+  );
+};
 
 const LabelRelatedSeries = async ({
   label,
@@ -210,11 +184,13 @@ const LabelRelatedSeries = async ({
           </EmptyState.Description>
         </EmptyState.Root>
         {label.previousToken || label.nextToken ? (
-          <LabelSeriesPagination
-            labelId={label.id}
-            nextToken={label.nextToken}
-            previousToken={label.previousToken}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <LabelSeriesPagination
+              labelId={label.id}
+              nextToken={label.nextToken}
+              previousToken={label.previousToken}
+            />
+          </Suspense>
         ) : (
           <p>
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -234,11 +210,13 @@ const LabelRelatedSeries = async ({
   return (
     <div className="grid gap-8">
       <SeriesShelf.Root locale={locale} series={label.series} />
-      <LabelSeriesPagination
-        labelId={label.id}
-        nextToken={label.nextToken}
-        previousToken={label.previousToken}
-      />
+      <Suspense fallback={<ListPagination.Skeleton />}>
+        <LabelSeriesPagination
+          labelId={label.id}
+          nextToken={label.nextToken}
+          previousToken={label.previousToken}
+        />
+      </Suspense>
     </div>
   );
 };
