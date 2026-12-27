@@ -16,7 +16,23 @@ import (
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 )
 
-type recordingMailer struct{ sent []internalsmtp.RenderedEmail }
+// MailerSession is the session of a mailer a test stands in for: it hands the
+// mailer each mail on its own.
+type MailerSession struct {
+	Mailer   internalsmtp.RenderedSender
+	Settings emailsettings.SMTPSettings
+}
+
+func (s MailerSession) SendRenderedEmail(ctx context.Context, recipient string, email internalsmtp.RenderedEmail) error {
+	return s.Mailer.SendRenderedEmail(ctx, s.Settings, recipient, email)
+}
+
+func (MailerSession) Close() {}
+
+type recordingMailer struct {
+	internalsmtp.RenderedSender
+	sent []internalsmtp.RenderedEmail
+}
 
 func (m *recordingMailer) SendRenderedEmail(
 	_ context.Context,
@@ -288,6 +304,7 @@ func TestDeliverEmailBlocksOnAServerWantingASignIn(t *testing.T) {
 
 // refusingMailer answers every mail with err.
 type refusingMailer struct {
+	internalsmtp.RenderedSender
 	err   error
 	sends int
 }

@@ -22,7 +22,6 @@ import (
 
 	"golang.org/x/net/idna"
 
-	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/publicaddr"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -40,6 +39,10 @@ type Sender interface {
 // composed one, an HTML alternative beside it.
 type RenderedSender interface {
 	SendRenderedEmail(ctx context.Context, settings emailsettings.SMTPSettings, recipient string, email RenderedEmail) error
+	// NewSession answers a [Session] that sends several mails through the
+	// server settings name. It reaches the server at the first mail, so the
+	// settings are judged there too.
+	NewSession(settings emailsettings.SMTPSettings) Session
 }
 
 type RenderedEmail struct {
@@ -80,10 +83,11 @@ type Header struct {
 
 type Client struct {
 	DialTimeout time.Duration
-	// ConversationTimeout bounds a whole send, from the dial to the server's
-	// answer to the message, whatever deadline the caller's context carries or
-	// lacks. A server that takes the connection and then says nothing would
-	// otherwise hold the connection and the goroutine for as long as it likes.
+	// ConversationTimeout bounds the send of one mail, from the dial, when it
+	// needs one, to the server's answer to the message, whatever deadline the
+	// caller's context carries or lacks. A server that takes the connection and
+	// then says nothing would otherwise hold the connection and the goroutine
+	// for as long as it likes.
 	ConversationTimeout time.Duration
 	// AllowedAddresses are the addresses and ranges a tenant's SMTP server may
 	// be reached at besides public ones. The platform's settings are dialled
@@ -104,88 +108,9 @@ func (c *Client) SendEmail(ctx context.Context, settings emailsettings.SMTPSetti
 }
 
 func (c *Client) SendRenderedEmail(ctx context.Context, settings emailsettings.SMTPSettings, recipient string, email RenderedEmail) error {
-	settings = emailsettings.Normalize(settings)
-	if err := emailsettings.Validate(settings, true); err != nil {
-		return err
-	}
-	recipient, err := emailaddress.Parse(recipient)
-	if err != nil {
-		return err
-	}
-	if strings.TrimSpace(email.Subject) == "" {
-		return errors.New("subject is required")
-	}
-	if strings.ContainsAny(email.Subject, "\r\n") {
-		return errors.New("subject must not contain CR/LF")
-	}
-	if strings.TrimSpace(email.Text) == "" {
-		return errors.New("body is required")
-	}
-	if err := validateMailHeaders(email); err != nil {
-		return err
-	}
-
-	if c.ConversationTimeout > 0 {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, c.ConversationTimeout)
-		defer cancel()
-	}
-	return conversationError(ctx, c.converse(ctx, settings, recipient, email))
-}
-
-// converse holds one SMTP conversation that delivers email to recipient.
-func (c *Client) converse(ctx context.Context, settings emailsettings.SMTPSettings, recipient string, email RenderedEmail) error {
-	addr := net.JoinHostPort(settings.Host, fmt.Sprintf("%d", settings.Port))
-	client, conn, release, err := openClient(ctx, c.dialFor(settings), c.DialTimeout, addr, settings)
-	if err != nil {
-		return err
-	}
-	defer release()
-	defer conn.Close()   //nolint:errcheck
-	defer client.Close() //nolint:errcheck
-	defer client.Quit()  //nolint:errcheck
-
-	// A saved username the server offers no AUTH for is refused rather than
-	// dropped, so a misconfigured relay does not silently take mail unauthenticated.
-	if settings.Username != "" {
-		if ok, _ := client.Extension("AUTH"); !ok {
-			return &StageError{Stage: StageAuth, Err: ErrAuthNotOffered}
-		}
-		if err := client.Auth(smtp.PlainAuth("", settings.Username, settings.Password, settings.Host)); err != nil {
-			return &StageError{Stage: StageAuth, Err: err}
-		}
-	}
-
-	if err := client.Mail(settings.FromAddress); err != nil {
-		return &StageError{Stage: StageMail, Err: err}
-	}
-	if err := client.Rcpt(recipient); err != nil {
-		// A 530 answers for the server, which wants a sign-in before it relays
-		// anything, rather than for the recipient's mailbox.
-		if reply, ok := errors.AsType[*textproto.Error](err); ok && !AuthenticationRequired(err) {
-			return &RecipientRefusedError{Code: reply.Code, Err: err}
-		}
-		return &StageError{Stage: StageRcpt, Err: err}
-	}
-
-	bodyWriter, err := client.Data()
-	if err != nil {
-		return &StageError{Stage: StageData, Err: err}
-	}
-
-	message, err := buildMessage(settings, recipient, email)
-	if err != nil {
-		return err
-	}
-	if _, err := io.WriteString(bodyWriter, message); err != nil {
-		_ = bodyWriter.Close()
-		return &StageError{Stage: StageData, Err: err}
-	}
-	if err := bodyWriter.Close(); err != nil {
-		return &StageError{Stage: StageData, Err: err}
-	}
-
-	return nil
+	session := c.NewSession(settings)
+	defer session.Close()
+	return session.SendRenderedEmail(ctx, recipient, email)
 }
 
 // RecipientRefusedError is the server's reply refusing the recipient of a
@@ -226,9 +151,11 @@ const (
 	// StageSTARTTLS is the STARTTLS command and the handshake that follows it.
 	StageSTARTTLS Stage = "starttls"
 	StageAuth     Stage = "auth"
-	StageMail     Stage = "mail"
-	StageRcpt     Stage = "rcpt"
-	StageData     Stage = "data"
+	// StageMail is starting a mail: MAIL FROM, and before it the RSET that
+	// clears the mail before it on a connection a [Session] reuses.
+	StageMail Stage = "mail"
+	StageRcpt Stage = "rcpt"
+	StageData Stage = "data"
 )
 
 var (
@@ -560,9 +487,9 @@ func (c *Client) dialFor(settings emailsettings.SMTPSettings) dialFunc {
 // openClient dials the server and binds the connection to ctx, since net/smtp
 // reads and writes it without looking at a context: the connection carries
 // ctx's deadline and is closed when ctx is done. For implicit TLS, timeout
-// bounds the dial and the handshake together. The caller calls release once
-// the conversation is over; on an error, openClient has already closed the
-// connection and released it.
+// bounds the dial and the handshake together. The caller calls release once it
+// is done with ctx; on an error, openClient has already closed the connection
+// and released it.
 func openClient(ctx context.Context, dial dialFunc, timeout time.Duration, addr string, settings emailsettings.SMTPSettings) (*smtp.Client, net.Conn, func(), error) {
 	switch settings.Encryption {
 	case "tls", "starttls", "none":
@@ -609,13 +536,13 @@ func openClient(ctx context.Context, dial dialFunc, timeout time.Duration, addr 
 	return client, conn, release, nil
 }
 
-// bindToContext gives conn ctx's deadline and closes it when ctx is done, so a
-// cancelled send stops reading at once rather than at the deadline. The
-// returned func undoes the second once the conversation no longer needs it.
+// bindToContext gives conn ctx's deadline, or none when ctx has none, and
+// closes it when ctx is done, so a cancelled send stops reading at once rather
+// than at the deadline. The returned func undoes the second once the
+// conversation no longer needs it.
 func bindToContext(ctx context.Context, conn net.Conn) func() {
-	if deadline, ok := ctx.Deadline(); ok {
-		_ = conn.SetDeadline(deadline)
-	}
+	deadline, _ := ctx.Deadline()
+	_ = conn.SetDeadline(deadline)
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	return func() { stop() }
 }

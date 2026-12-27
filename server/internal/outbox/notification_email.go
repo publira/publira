@@ -307,7 +307,8 @@ type notificationEmailPaging struct {
 	// time for the next one.
 	sendTimeout time.Duration
 	// reserve is the time the run needs besides its sends: recording the
-	// cursor, and the worker's own write once the run returns.
+	// cursor, closing the connection to the relay, and the worker's own write
+	// once the run returns.
 	reserve time.Duration
 }
 
@@ -403,6 +404,9 @@ func newNotificationEmailHandler(
 			return nil
 		}
 
+		run := newMailRun(cfg, delivery.settings)
+		defer run.close()
+
 		// A mailed row is marked, so a retry mails nobody twice; the cursor only
 		// keeps a run from asking again about a recipient it failed, and says
 		// whether any run of this pass failed one. A pass that failed somebody
@@ -450,7 +454,7 @@ func newNotificationEmailHandler(
 					return ErrResume
 				}
 				attempted++
-				sentAt, err := sendNotificationEmail(ctx, cfg, queries, delivery, references, links, compose, recipient, paging.sendTimeout)
+				sentAt, err := sendNotificationEmail(ctx, run, queries, delivery, references, links, compose, recipient, paging.sendTimeout)
 				if _, isRefusal := errors.AsType[*internalsmtp.RecipientRefusedError](err); isRefusal {
 					refused++
 				}
@@ -542,7 +546,7 @@ func mailReferences(ctx context.Context, queries notificationEmailQuerier, regis
 // by that id.
 func sendNotificationEmail(
 	ctx context.Context,
-	cfg HandlerConfig,
+	run *mailRun,
 	queries notificationEmailQuerier,
 	delivery tenantDelivery,
 	references func(messageID string) []internalsmtp.Header,
@@ -580,7 +584,7 @@ func sendNotificationEmail(
 	if err != nil {
 		return time.Time{}, fmt.Errorf("record notification email delivery: %w", err)
 	}
-	return sentAt, deliverEmailWithHeaders(sendCtx, cfg, delivery.settings, recipient.Email, notificationEmailRequest(delivery, email),
+	return sentAt, run.deliver(sendCtx, recipient.Email, notificationEmailRequest(delivery, email),
 		mailHeaders{
 			MessageID:           messageID,
 			ListUnsubscribe:     email.unsubscribe,

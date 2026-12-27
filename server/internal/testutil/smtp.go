@@ -34,15 +34,18 @@ type SMTPServer struct {
 	Host string
 	Port int32
 
-	offersAuth  bool
-	implicitTLS bool
-	noSTARTTLS  bool
-	certificate func() (tls.Certificate, error)
-	maxVersion  uint16
-	mu          sync.Mutex
-	messages    []string
-	logins      []SMTPLogin
-	refusals    map[string]string
+	offersAuth         bool
+	implicitTLS        bool
+	noSTARTTLS         bool
+	certificate        func() (tls.Certificate, error)
+	maxVersion         uint16
+	mailsPerConnection int
+	unansweredMail     int
+	mu                 sync.Mutex
+	connections        int
+	messages           []string
+	logins             []SMTPLogin
+	refusals           map[string]string
 }
 
 // SMTPLogin is a set of credentials a client authenticated with.
@@ -51,7 +54,8 @@ type SMTPLogin struct {
 	Password string
 }
 
-// SMTPServerOption changes how an [SMTPServer] encrypts its connections.
+// SMTPServerOption changes how an [SMTPServer] encrypts its connections, or
+// how long it keeps them.
 type SMTPServerOption func(*SMTPServer)
 
 // SMTPImplicitTLS makes the server speak TLS from the first byte, as a
@@ -85,6 +89,18 @@ func SMTPMisnamedCertificate() SMTPServerOption {
 // such as [tls.VersionTLS11], and any older one.
 func SMTPMaxTLSVersion(version uint16) SMTPServerOption {
 	return func(s *SMTPServer) { s.maxVersion = version }
+}
+
+// SMTPMailsPerConnection makes the server take limit mails on a connection
+// and answer the next MAIL FROM by closing it, as a server that caps them does.
+func SMTPMailsPerConnection(limit int) SMTPServerOption {
+	return func(s *SMTPServer) { s.mailsPerConnection = limit }
+}
+
+// SMTPUnansweredMail makes the server keep the message of the nth mail it
+// takes, counting from one, and close the connection without answering for it.
+func SMTPUnansweredMail(n int) SMTPServerOption {
+	return func(s *SMTPServer) { s.unansweredMail = n }
 }
 
 // StartSMTPServer serves until the test ends.
@@ -133,6 +149,13 @@ func (s *SMTPServer) Messages() []string {
 	return append([]string(nil), s.messages...)
 }
 
+// Connections is how many connections the server took so far.
+func (s *SMTPServer) Connections() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.connections
+}
+
 // RefuseRecipient answers RCPT TO for address with reply, a whole SMTP reply
 // line such as "550 5.1.1 No such user".
 func (s *SMTPServer) RefuseRecipient(address, reply string) {
@@ -165,7 +188,12 @@ func (s *SMTPServer) tlsConfig() (*tls.Config, error) {
 
 func (s *SMTPServer) serve(conn net.Conn) {
 	defer func() { _ = conn.Close() }()
+	s.mu.Lock()
+	s.connections++
+	s.mu.Unlock()
 	encrypted := false
+	// A mail is open from its MAIL FROM until its DATA ends or an RSET.
+	mailOpen, mails := false, 0
 	if s.implicitTLS {
 		config, err := s.tlsConfig()
 		if err != nil {
@@ -250,7 +278,22 @@ func (s *SMTPServer) serve(conn net.Conn) {
 				continue
 			}
 			reply("250 OK")
-		case "MAIL", "RSET", "NOOP":
+		case "MAIL":
+			if mailOpen {
+				reply("503 5.5.1 Nested MAIL command")
+				continue
+			}
+			if s.mailsPerConnection > 0 && mails == s.mailsPerConnection {
+				reply("421 4.7.0 Too many mails on this connection")
+				return
+			}
+			mailOpen = true
+			mails++
+			reply("250 OK")
+		case "RSET":
+			mailOpen = false
+			reply("250 OK")
+		case "NOOP":
 			reply("250 OK")
 		case "DATA":
 			reply("354 End data with <CR><LF>.<CR><LF>")
@@ -267,7 +310,12 @@ func (s *SMTPServer) serve(conn net.Conn) {
 			}
 			s.mu.Lock()
 			s.messages = append(s.messages, data.String())
+			unanswered := len(s.messages) == s.unansweredMail
 			s.mu.Unlock()
+			if unanswered {
+				return
+			}
+			mailOpen = false
 			reply("250 OK")
 		case "QUIT":
 			reply("221 Bye")

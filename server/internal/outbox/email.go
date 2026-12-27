@@ -2,6 +2,7 @@ package outbox
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -79,13 +80,103 @@ func deliverEmailWithHeaders(
 	request emailrenderer.Request,
 	headers mailHeaders,
 ) error {
-	recipient, err := emailaddress.Parse(recipient)
-	if err != nil {
-		return Undeliverable(fmt.Errorf("send %s email: the recipient is not an address: %w", request.Template, err))
+	compose := func() (internalsmtp.RenderedEmail, error) { return composeEmail(ctx, cfg, request) }
+	send := func(recipient string, email internalsmtp.RenderedEmail) error {
+		return cfg.Mailer.SendRenderedEmail(ctx, settings, recipient, email)
 	}
+	return deliverComposed(recipient, request.Template, headers, compose, send)
+}
+
+// mailRun delivers the mails one run of a handler sends to several people, as
+// [deliverEmailWithHeaders] delivers one: over one connection to the SMTP
+// server, and composing the mails of equal requests once. Its handler closes it
+// when the run ends.
+type mailRun struct {
+	cfg     HandlerConfig
+	session internalsmtp.Session
+	// composed is every mail composed so far, by its request as JSON.
+	composed map[string]internalsmtp.RenderedEmail
+}
+
+func newMailRun(cfg HandlerConfig, settings emailsettings.SMTPSettings) *mailRun {
+	return &mailRun{
+		cfg:      cfg,
+		session:  cfg.Mailer.NewSession(settings),
+		composed: map[string]internalsmtp.RenderedEmail{},
+	}
+}
+
+func (r *mailRun) close() { r.session.Close() }
+
+func (r *mailRun) deliver(ctx context.Context, recipient string, request emailrenderer.Request, headers mailHeaders) error {
+	compose := func() (internalsmtp.RenderedEmail, error) { return r.compose(ctx, request) }
+	send := func(recipient string, email internalsmtp.RenderedEmail) error {
+		return r.session.SendRenderedEmail(ctx, recipient, email)
+	}
+	return deliverComposed(recipient, request.Template, headers, compose, send)
+}
+
+// compose is composeEmail, answering a request it composed before with the
+// same mail. A request that failed is composed again.
+func (r *mailRun) compose(ctx context.Context, request emailrenderer.Request) (internalsmtp.RenderedEmail, error) {
+	key, err := json.Marshal(request)
+	if err != nil {
+		return internalsmtp.RenderedEmail{}, Permanent(fmt.Errorf("encode %s email request: %w", request.Template, err))
+	}
+	if email, ok := r.composed[string(key)]; ok {
+		return email, nil
+	}
+	email, err := composeEmail(ctx, r.cfg, request)
+	if err != nil {
+		return internalsmtp.RenderedEmail{}, err
+	}
+	r.composed[string(key)] = email
+	return email, nil
+}
+
+// composeEmail words the mail request asks for, in text and, with a renderer
+// that takes the request, in HTML.
+func composeEmail(ctx context.Context, cfg HandlerConfig, request emailrenderer.Request) (internalsmtp.RenderedEmail, error) {
 	email, err := emailCopy(request)
 	if err != nil {
-		return Permanent(err)
+		return internalsmtp.RenderedEmail{}, Permanent(err)
+	}
+	if cfg.Renderer == nil {
+		return email, nil
+	}
+	rendered, err := cfg.Renderer.Render(ctx, request)
+	switch {
+	case connect.CodeOf(err) == connect.CodeInvalidArgument:
+		cfg.Logger.WarnContext(ctx, "email renderer refused the mail; sending it as text alone",
+			"template", request.Template,
+			"locale", request.Locale,
+			"error", err,
+		)
+	case err != nil:
+		return internalsmtp.RenderedEmail{}, fmt.Errorf("render %s email: %w", request.Template, err)
+	case strings.TrimSpace(rendered.HTML) == "":
+		return internalsmtp.RenderedEmail{}, fmt.Errorf("render %s email: the renderer returned no html", request.Template)
+	default:
+		email.HTML = rendered.HTML
+	}
+	return email, nil
+}
+
+// deliverComposed hands the mail compose answers to send under headers, and
+// answers a failure as [deliverEmail] says.
+func deliverComposed(
+	recipient, template string,
+	headers mailHeaders,
+	compose func() (internalsmtp.RenderedEmail, error),
+	send func(recipient string, email internalsmtp.RenderedEmail) error,
+) error {
+	recipient, err := emailaddress.Parse(recipient)
+	if err != nil {
+		return Undeliverable(fmt.Errorf("send %s email: the recipient is not an address: %w", template, err))
+	}
+	email, err := compose()
+	if err != nil {
+		return err
 	}
 	email.ReplyTo = headers.ReplyTo
 	email.MessageID = headers.MessageID
@@ -94,26 +185,9 @@ func deliverEmailWithHeaders(
 	email.ListUnsubscribe = headers.ListUnsubscribe
 	email.ListUnsubscribePost = headers.ListUnsubscribePost
 	email.Headers = headers.Extra
-	if cfg.Renderer != nil {
-		rendered, err := cfg.Renderer.Render(ctx, request)
-		switch {
-		case connect.CodeOf(err) == connect.CodeInvalidArgument:
-			cfg.Logger.WarnContext(ctx, "email renderer refused the mail; sending it as text alone",
-				"template", request.Template,
-				"locale", request.Locale,
-				"error", err,
-			)
-		case err != nil:
-			return fmt.Errorf("render %s email: %w", request.Template, err)
-		case strings.TrimSpace(rendered.HTML) == "":
-			return fmt.Errorf("render %s email: the renderer returned no html", request.Template)
-		default:
-			email.HTML = rendered.HTML
-		}
-	}
 
-	if err := cfg.Mailer.SendRenderedEmail(ctx, settings, recipient, email); err != nil {
-		err = fmt.Errorf("send %s email: %w", request.Template, err)
+	if err := send(recipient, email); err != nil {
+		err = fmt.Errorf("send %s email: %w", template, err)
 		if internalsmtp.AuthenticationRequired(err) {
 			return Blocked(err)
 		}
