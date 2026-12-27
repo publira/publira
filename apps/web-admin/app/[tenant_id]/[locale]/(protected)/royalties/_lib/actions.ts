@@ -1,7 +1,6 @@
 "use server";
 
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
@@ -35,13 +34,12 @@ export const closeRoyaltyStatementAction = async (
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
-  const closeFailed = t("admin.royalties.close_failed");
 
   const parsed = z
     .object({
       payout: z
-        .string(closeFailed)
-        .regex(/^-?\d+$/u, closeFailed)
+        .string()
+        .regex(/^-?\d+$/u)
         .transform(BigInt),
       period: royaltyPeriodSchema,
     })
@@ -53,7 +51,7 @@ export const closeRoyaltyStatementAction = async (
     );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return { message: t("admin.royalties.close_failed"), ok: false };
   }
 
   const { payout, period } = parsed.data;
