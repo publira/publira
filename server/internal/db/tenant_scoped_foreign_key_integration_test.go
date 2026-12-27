@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -452,6 +453,9 @@ func TestCrossTenantParentReferencesAreRejected(t *testing.T) {
 // unless it is told which one to null. tenant_id is NOT NULL on every child
 // below, so the untold form would turn deleting an image into an error instead
 // of clearing the row that elected it.
+//
+// The cases are examples of what a deletion leaves behind.
+// TestEveryTenantScopedSetNullKeepsTenantID holds every reference to it.
 func TestDeletingAnElectedParentNullsOnlyTheReference(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
@@ -597,6 +601,85 @@ func TestDeletingAnElectedParentNullsOnlyTheReference(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The catalog is read here for the same reason as in
+// TestEveryTenantScopedForeignKeyNamesTenantID: a reference added after this
+// test was written is the case a list would miss.
+func TestEveryTenantScopedSetNullKeepsTenantID(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if offenders := setNullForeignKeysClearingTenantID(t, ctx, pg.DB); len(offenders) > 0 {
+		t.Errorf("references whose ON DELETE SET NULL also nulls tenant_id, want SET NULL (<the referencing column>):\n\t%s", strings.Join(offenders, "\n\t"))
+	}
+
+	// The check reports the shapes a migration could add, and nothing else.
+	mustExec(t, ctx, pg.DB, `
+		CREATE TABLE set_null_probe (
+			tenant_id uuid REFERENCES tenants (id) ON DELETE SET NULL,
+			unnamed_user_id uuid,
+			both_named_user_id uuid,
+			named_user_id uuid,
+			cascading_user_id uuid,
+			CONSTRAINT unnamed FOREIGN KEY (tenant_id, unnamed_user_id) REFERENCES users (tenant_id, id) ON DELETE SET NULL,
+			CONSTRAINT both_named FOREIGN KEY (tenant_id, both_named_user_id) REFERENCES users (tenant_id, id) ON DELETE SET NULL (tenant_id, both_named_user_id),
+			CONSTRAINT named FOREIGN KEY (tenant_id, named_user_id) REFERENCES users (tenant_id, id) ON DELETE SET NULL (named_user_id),
+			CONSTRAINT cascading FOREIGN KEY (tenant_id, cascading_user_id) REFERENCES users (tenant_id, id) ON DELETE CASCADE
+		)
+	`)
+	var probed []string
+	for _, foreignKey := range setNullForeignKeysClearingTenantID(t, ctx, pg.DB) {
+		if strings.HasPrefix(foreignKey, "set_null_probe.") {
+			probed = append(probed, foreignKey)
+		}
+	}
+	if want := []string{"set_null_probe.both_named", "set_null_probe.unnamed"}; !slices.Equal(probed, want) {
+		t.Errorf("references of set_null_probe that null tenant_id = %v, want %v", probed, want)
+	}
+}
+
+// setNullForeignKeysClearingTenantID lists, as table.constraint, the composite
+// foreign keys naming the child's tenant_id whose ON DELETE SET NULL nulls it
+// along with the reference.
+func setNullForeignKeysClearingTenantID(t *testing.T, ctx context.Context, db *sql.DB) []string {
+	t.Helper()
+
+	rows, err := db.QueryContext(ctx, `
+		SELECT con.conrelid::regclass::text || '.' || con.conname
+		FROM pg_constraint con
+		JOIN pg_attribute tenant
+			ON tenant.attrelid = con.conrelid AND tenant.attname = 'tenant_id'
+		WHERE con.contype = 'f'
+			AND con.connamespace = 'public'::regnamespace
+			AND con.confdeltype = 'n'
+			AND cardinality(con.conkey) > 1
+			AND tenant.attnum = ANY (con.conkey)
+			-- confdelsetcols is NULL when the constraint names no column, which
+			-- is the form that nulls every one of them.
+			AND (con.confdelsetcols IS NULL OR tenant.attnum = ANY (con.confdelsetcols))
+		ORDER BY 1
+	`)
+	if err != nil {
+		t.Fatalf("list the references that null tenant_id: %v", err)
+	}
+	defer rows.Close() //nolint:errcheck
+
+	var foreignKeys []string
+	for rows.Next() {
+		var foreignKey string
+		if err := rows.Scan(&foreignKey); err != nil {
+			t.Fatalf("scan a reference: %v", err)
+		}
+		foreignKeys = append(foreignKeys, foreignKey)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read the references: %v", err)
+	}
+	return foreignKeys
 }
 
 // One tenant holding a row of every kind the cases above pair across tenants.
