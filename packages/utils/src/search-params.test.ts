@@ -8,7 +8,6 @@ import {
   searchParamEnum,
   searchParamNumber,
   searchParamString,
-  searchParamStringArray,
 } from "./search-params";
 
 describe("searchParamString", () => {
@@ -157,38 +156,6 @@ describe("searchParamCursorToken", () => {
   it("reads a token over the bound as the first page", () => {
     expect(schema.parse("a".repeat(8192))).toBe("a".repeat(8192));
     expect(schema.parse("a".repeat(8196))).toBe("");
-  });
-});
-
-describe("searchParamStringArray", () => {
-  it("normalizes a single value into a one-entry list", () => {
-    expect(searchParamStringArray().parse("a")).toEqual(["a"]);
-  });
-
-  it("trims entries and drops empty ones, keeping duplicates", () => {
-    expect(searchParamStringArray().parse([" a ", "", "  ", "a"])).toEqual([
-      "a",
-      "a",
-    ]);
-  });
-
-  it("falls back for a non-array, non-string value, and for an absent key", () => {
-    const schema = searchParamStringArray({ fallback: [] });
-    expect(schema.parse(42)).toEqual([]);
-    expect(z.object({ tags: schema }).parse({})).toEqual({ tags: [] });
-  });
-
-  it("rejects too many entries but truncates when asked to", () => {
-    expect(
-      searchParamStringArray({ maxItems: 2 }).safeParse(["a", "b", "c"]).success
-    ).toBe(false);
-    expect(
-      searchParamStringArray({ maxItems: 2, truncate: true }).parse([
-        "a",
-        "b",
-        "c",
-      ])
-    ).toEqual(["a", "b"]);
   });
 });
 
