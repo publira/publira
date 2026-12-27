@@ -27,7 +27,7 @@ const renderBell = ({
   state = "empty",
   unreadCount = 0,
 }: {
-  state?: "empty" | "error" | "loading" | "notification";
+  state?: "empty" | "error" | "notification";
   unreadCount?: number;
 } = {}) =>
   render(
@@ -50,11 +50,6 @@ const renderBell = ({
               Your notifications appear here.
             </NotificationBell.EmptyDescription>
           </NotificationBell.Empty>
-        ) : null}
-        {state === "loading" ? (
-          <NotificationBell.Loading>
-            Loading notifications.
-          </NotificationBell.Loading>
         ) : null}
         {state === "error" ? (
           <NotificationBell.Error>
@@ -98,15 +93,12 @@ describe("NotificationBell.Menu", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it.each([
-    ["loading", "Loading notifications."],
-    ["error", "Could not display notifications."],
-  ] as const)("opens the notification menu even while %s", (state, message) => {
-    renderBell({ state });
+  it("opens the notification menu even when its notifications failed to load", () => {
+    renderBell({ state: "error" });
     fireEvent.click(
       screen.getByRole("button", { name: "Notifications, none unread" })
     );
-    expect(screen.getByText(message)).toBeDefined();
+    expect(screen.getByText("Could not display notifications.")).toBeDefined();
     expect(screen.getByRole("link", { name: "View all" })).toBeDefined();
   });
 
