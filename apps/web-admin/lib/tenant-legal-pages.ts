@@ -1,4 +1,7 @@
-import type { TenantLegalPage as RpcTenantLegalPage } from "@publira/api-client/admin/types";
+import type {
+  TenantLegalPage as RpcTenantLegalPage,
+  TenantLegalPages as RpcTenantLegalPages,
+} from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   isUnauthenticatedRpcError,
@@ -44,6 +47,11 @@ type RawTenantLegalPage = Pick<
   "pageId" | "published" | "slug" | "title"
 >;
 
+type RawTenantLegalPages = Pick<
+  RpcTenantLegalPages,
+  "privacyPage" | "termsPage"
+>;
+
 const toTenantLegalPage = (page: RawTenantLegalPage | undefined) =>
   page?.pageId
     ? {
@@ -55,9 +63,7 @@ const toTenantLegalPage = (page: RawTenantLegalPage | undefined) =>
     : undefined;
 
 const toTenantLegalPages = (
-  pages:
-    | { termsPage?: RawTenantLegalPage; privacyPage?: RawTenantLegalPage }
-    | undefined
+  pages: RawTenantLegalPages | undefined
 ): TenantLegalPages => ({
   privacyPage: toTenantLegalPage(pages?.privacyPage),
   termsPage: toTenantLegalPage(pages?.termsPage),

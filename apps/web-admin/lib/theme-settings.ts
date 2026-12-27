@@ -1,4 +1,7 @@
-import type { TenantThemePalette } from "@publira/api-client/admin/types";
+import type {
+  TenantTheme as RpcTenantTheme,
+  TenantThemePalette,
+} from "@publira/api-client/admin/types";
 import {
   isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
@@ -185,8 +188,9 @@ const signInImageRefusals = (t: AdminMessageAccessor) =>
     brandingStorageRefusal(t),
   ] satisfies readonly SettingsRefusalCopy[];
 
-const toTenantTheme = (theme?: Partial<TenantTheme> | null): TenantTheme =>
-  resolveTenantThemeColors(theme);
+const toTenantTheme = (
+  theme?: Pick<RpcTenantTheme, keyof TenantTheme>
+): TenantTheme => resolveTenantThemeColors(theme);
 
 const toTenantThemeColors = (
   palette?: Pick<TenantThemePalette, keyof TenantThemeColors> | null
