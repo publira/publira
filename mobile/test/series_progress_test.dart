@@ -200,13 +200,13 @@ void main() {
     await scrollToEpisode(tester, 1);
     await pumpUntilFound(tester, finishedMark(1));
 
-    expect(actionLabel(tester), 'Read from episode 1');
-
     await tester.scrollUntilVisible(
       readingAction,
       -200,
       scrollable: seriesBody,
     );
+    expect(actionLabel(tester), 'Read from episode 1');
+
     await tapReachable(tester, readingAction);
     await pumpUntilRouteSettled(
       tester,

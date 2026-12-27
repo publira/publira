@@ -6,45 +6,34 @@ import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/age_rating_gate.dart';
-import 'package:publira/catalog/campaign_price_note.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
-import 'package:publira/catalog/catalog_shelf.dart';
 import 'package:publira/catalog/catalog_states.dart';
-import 'package:publira/catalog/creator_credits.dart';
-import 'package:publira/catalog/episode_cover.dart';
-import 'package:publira/catalog/eye_catch.dart';
-import 'package:publira/catalog/eye_catch_cover.dart';
-import 'package:publira/catalog/free_until_badge.dart';
 import 'package:publira/catalog/one_off_read.dart';
 import 'package:publira/catalog/window_end_timer.dart';
 import 'package:publira/content_views/content_view_recorder.dart';
 import 'package:publira/content_views/content_view_repository.dart';
-import 'package:publira/follow/follow_control.dart';
-import 'package:publira/follow/follow_repository.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
-import 'package:publira/links/follow_tenant_link.dart';
 import 'package:publira/links/link_scope.dart';
-import 'package:publira/links/tenant_link.dart';
 import 'package:publira/models/episode_detail.dart';
-import 'package:publira/models/follow.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/offline/episode_downloader.dart';
 import 'package:publira/offline/offline_library.dart';
 import 'package:publira/offline/offline_scope.dart';
-import 'package:publira/purchase/buy_bundle_button.dart';
-import 'package:publira/purchase/buy_episode_button.dart';
 import 'package:publira/purchase/payment_lock.dart';
 import 'package:publira/purchase/promotion_code.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/selling_terms.dart';
-import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/router.dart';
+import 'package:publira/screens/series_detail/episode_offers.dart';
+import 'package:publira/screens/series_detail/related_series_shelf.dart';
+import 'package:publira/screens/series_detail/series_episode_row.dart';
+import 'package:publira/screens/series_detail/series_header.dart';
+import 'package:publira/screens/series_detail/series_remainder.dart';
+import 'package:publira/screens/series_detail/series_volumes.dart';
 import 'package:publira/typography/autospaced_text.dart';
-import 'package:publira/typography/autospaced_tooltip.dart';
 
 /// Series detail. Loads the published series and its episodes from the API,
 /// and shows its loading, not-found, and network-error states.
@@ -226,12 +215,6 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
 
   /// What this reader may do with each episode, keyed by public id.
   Map<String, EpisodeAccess> get _access => _holdings?.access ?? const {};
-
-  /// Whether the reader's plan is what opens [episode], which its row says in
-  /// place of a price they are not charged.
-  bool _includedInPlan(EpisodeItem episode) =>
-      _holdings?.entitlementSources[episode.id] ==
-      EpisodeEntitlementSource.subscription;
 
   /// The tenant's selling terms, which the rows and the volumes offer a
   /// purchase by.
@@ -515,7 +498,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
               if (holdings?.access[episode.id] == EpisodeAccess.locked &&
                   episode.price > 0 &&
                   episode.purchaseSurface != EpisodePurchaseSurface.web)
-                _storeProductFor(episode, now),
+                EpisodeOffers.storeProductFor(episode, now),
           })
         : null;
     setState(() {
@@ -544,61 +527,6 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     if (purchase != null) {
       unawaited(_loadPurchase(purchase, _readerId));
     }
-  }
-
-  /// Whether this reader would buy [episode], since the API has answered that
-  /// they cannot open it and the tenant sells it in the app.
-  bool _buyable(EpisodeItem episode) =>
-      _terms.acceptsPayments &&
-      episode.price > 0 &&
-      episode.purchaseSurface != EpisodePurchaseSurface.web &&
-      _access[episode.id] == EpisodeAccess.locked;
-
-  String _storeProductFor(EpisodeItem episode, DateTime now) =>
-      episodeStoreProductId(
-        episode.storeProductId,
-        episode.campaignAt(now)?.price ?? episode.price,
-      );
-
-  /// The campaign open on [episode] at [now], for a row that quotes its price,
-  /// and `null` for any other row. A free window open over a campaign still
-  /// opens the episode to everyone, so it wins; a row of an episode the
-  /// reader's plan opens, or of one sold on the website alone, names that
-  /// instead of a price, and a row with no currency shows none.
-  EpisodeCampaign? _quotedCampaign(EpisodeItem episode, DateTime now) {
-    if (episode.isFreeAt(now) ||
-        _includedInPlan(episode) ||
-        _terms.currency == null &&
-            !(_terms.sellsInStore && _buyable(episode)) ||
-        _terms.acceptsPayments &&
-            episode.purchaseSurface == EpisodePurchaseSurface.web) {
-      return null;
-    }
-    return episode.campaignAt(now);
-  }
-
-  /// What renting [episode] costs and for how long, for a row the reader
-  /// could rent it from at [now], and `null` for any other row. Such a row
-  /// offers no purchase of its own: the reader picks one of the two at the
-  /// episode, where both are offered side by side.
-  String? _rentalOffer(
-    AppMessages messages,
-    EpisodeItem episode,
-    DateTime now,
-  ) {
-    if (episode.isFreeAt(now) ||
-        !_terms.sellsOnWeb ||
-        !episode.isRented ||
-        !_buyable(episode)) {
-      return null;
-    }
-    final period = messages.purchaseRentalPeriod(
-      hours: episode.rentalPeriodHours,
-    );
-    final price = messages.formatPrice(episode.rentalPrice, _terms.currency!);
-    return _terms.taxIncluded
-        ? messages.purchaseRentForTaxIncluded(period: period, price: price)
-        : messages.purchaseRentFor(period: period, price: price);
   }
 
   /// Where [readerId] stands in the series. A guest has no place to keep, so
@@ -753,595 +681,86 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     });
   }
 
-  /// What the screen says to a reader the browser has just sent back from a
-  /// checkout of a volume or of the rest of the series, and `null` for any
-  /// other reader.
-  ///
-  /// A success is worded as a payment still being applied, and stays up: the
-  /// purchase is recorded by the payment provider's notification, which the
-  /// screen reads again for without knowing what was bought.
-  Widget? _checkoutNotice(AppMessages messages) {
-    final theme = Theme.of(context);
-    return switch (widget.checkout) {
-      CheckoutOutcome.success when AuthScope.of(context).isSignedIn => Column(
-        key: const ValueKey('series-checkout-confirming'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AutospacedText(
-            messages.seriesCheckoutSuccess,
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            key: const ValueKey('series-checkout-check-again'),
-            onPressed: _reloadPurchase,
-            child: AutospacedText(messages.purchaseCheckAgain),
-          ),
-        ],
-      ),
-      CheckoutOutcome.cancelled => AutospacedText(
-        key: const ValueKey('series-checkout-cancelled'),
-        messages.purchaseCancelled,
-        style: theme.textTheme.bodyMedium,
-      ),
-      _ => null,
-    };
-  }
-
-  /// What a volume's card offers this reader: that they already own every
-  /// episode in it, which is said whether or not the tenant sells it; the
-  /// purchase where the app sells through the web checkout; and the website
-  /// named without a link where it sells through the store, which has no
-  /// product for a volume. `null` while what the reader owns is unknown.
-  Widget? _volumeControl(AppMessages messages, VolumeItem volume) {
-    final holdings = _holdings;
-    if (holdings == null) {
-      return null;
-    }
-    if (holdings.owns(volume)) {
-      return AutospacedText(
-        key: ValueKey('volume-owned-${volume.publicId}'),
-        messages.seriesVolumeOwned,
-      );
-    }
-    if (!_terms.acceptsPayments) {
-      return null;
-    }
-    if (!_terms.sellsOnWeb) {
-      return AutospacedText(
-        key: ValueKey('volume-sold-on-web-${volume.publicId}'),
-        messages.purchaseSoldOnWeb,
-      );
-    }
-    final sale = PromotionCodeSale.volume(volume.id);
-    final quote = _promotion.quoteOf(sale);
-    final currency = _terms.currency;
-    final code = _promotion.codeFor(sale);
-    // Without a code the card's own line names the price, so the button need
-    // not. With one the button says what the checkout will charge.
-    final discounted = quote != null && currency != null;
-    return BuyBundleButton(
-      key: ValueKey('volume-buy-${volume.publicId}'),
-      label: !discounted
-          ? messages.seriesVolumeBuy
-          : _terms.taxIncluded
-          ? messages.purchaseBuyTaxIncluded(
-              price: messages.formatPrice(quote.price, currency),
-            )
-          : messages.purchaseBuy(
-              price: messages.formatPrice(quote.price, currency),
-            ),
-      listPrice: discounted
-          ? messages.formatPrice(quote.listPrice, currency)
-          : null,
-      start: (repository, _, provider) => repository.startVolumeCheckout(
-        volume.id,
-        promotionCode: code,
-        provider: provider,
-      ),
-      onRefused: _reloadPurchase,
-      onOpened: _checkoutOpened,
-      lock: _volumePaymentLock,
-      onPromotionCodeRefused: (reason) => setState(() {
-        _promotion = RefusedPromotionCode(
-          code: _promotion.code,
-          reason: reason,
-        );
-      }),
-    );
-  }
-
-  /// The field for a promotion code, once above the volumes, for a signed-in
-  /// reader who can still buy one of them: `null` for anyone else, and where
-  /// the tenant sells through the store, which has no product for a volume.
-  /// The rest of the series takes no code.
-  ///
-  /// One lookup quotes [promotionCodeMaxSales] volumes, which is also the most
-  /// the server lets a series hold. A volume past that keeps its price and is
-  /// bought without the code: a second call would spend another of the few
-  /// lookups a reader has.
-  Widget? _volumePromotionCodeField() {
-    final holdings = _holdings;
-    if (holdings == null ||
-        !_terms.acceptsPayments ||
-        !_terms.acceptsPromotionCodes ||
-        !_terms.sellsOnWeb ||
-        !AuthScope.of(context).isSignedIn) {
-      return null;
-    }
-    final sales = [
-      for (final volume in widget.detail.volumes)
-        if (!holdings.owns(volume)) PromotionCodeSale.volume(volume.id),
-    ].take(promotionCodeMaxSales).toList();
-    if (sales.isEmpty) {
-      return null;
-    }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: PromotionCodeField(
-        sales: sales,
-        store: false,
-        state: _promotion,
-        onChanged: (state) => setState(() {
-          _promotion = state;
-        }),
-        lock: _volumePaymentLock,
-      ),
-    );
-  }
-
-  /// Every episode of the series the reader does not own yet, in one checkout,
-  /// where the app sells through the web checkout and the API quotes a sale:
-  /// how many, at what price, and what the series takes off buying them one
-  /// by one. A quote that could not be read says so in its place.
-  Widget? _remainderOffer(AppMessages messages) {
-    final currency = _terms.currency;
-    if (!_terms.acceptsPayments || !_terms.sellsOnWeb || currency == null) {
-      return null;
-    }
-    if (_holdingsFailed) {
-      return _PurchaseStateFailure(
-        key: const ValueKey('series-remainder-failed'),
-        message: messages.seriesRemainderFailed,
-      );
-    }
-    final remainder = _holdings?.remainder;
-    if (remainder == null) {
-      return null;
-    }
-    final theme = Theme.of(context);
-    final price = messages.formatPrice(remainder.price, currency);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          BuyBundleButton(
-            key: const ValueKey('series-remainder-buy'),
-            label: _terms.taxIncluded
-                ? messages.seriesRemainderBuyTaxIncluded(
-                    count: remainder.episodeCount,
-                    price: price,
-                  )
-                : messages.seriesRemainderBuy(
-                    count: remainder.episodeCount,
-                    price: price,
-                  ),
-            start: (repository, locale, provider) =>
-                repository.startSeriesRemainderCheckout(
-                  widget.detail.series.internalId,
-                  locale: locale,
-                  provider: provider,
-                ),
-            onRefused: _reloadPurchase,
-            onOpened: _checkoutOpened,
-          ),
-          if (remainder.discountPercent > 0) ...[
-            const SizedBox(height: 4),
-            AutospacedText(
-              key: const ValueKey('series-remainder-discount'),
-              messages.seriesRemainderDiscount(
-                listPrice: messages.formatPrice(remainder.listPrice, currency),
-                percent: messages.formatPercent(remainder.discountPercent),
-              ),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final messages = AppMessages.of(context);
     final series = widget.detail.series;
-    final fallbackLanguage = series.fallbackLanguage(
-      Localizations.localeOf(context),
-    );
-    // A build with no follow repository offers none of this, so neither the
-    // control nor the author rows it would sit in are put on the screen.
-    final follows = FollowScope.maybeOf(context) != null;
+    final volumes = widget.detail.volumes;
+    final episodes = widget.detail.episodes;
     final downloader = OfflineScope.downloaderOf(context);
-    final offer = _progress.offerIn(widget.detail.episodes);
-    // A window that closed since the series was read leaves the row priced
-    // again the next time the screen is drawn.
-    final now = DateTime.now();
+    final offers = EpisodeOffers(holdings: _holdings, terms: _terms);
 
     return CustomScrollView(
       key: const ValueKey('series-detail-body'),
       slivers: [
         SliverPadding(
           key: _topKey,
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          sliver: SeriesHeader(
+            series: series,
+            checkout: widget.checkout,
+            ownRating: _ownRating,
+            ownRatingFailed: _ownRatingFailed,
+            offer: _progress.offerIn(episodes),
+            onRead: (episode) => unawaited(
+              _openEpisode(AppRoutes.episodeViewerPath(series.id, episode.id)),
+            ),
+            onCheckAgain: _reloadPurchase,
+          ),
+        ),
+        if (volumes.isNotEmpty)
+          SliverPadding(
+            key: const ValueKey('series-volumes'),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SeriesVolumes(
+              series: series,
+              volumes: volumes,
+              holdings: _holdings,
+              holdingsFailed: _holdingsFailed,
+              terms: _terms,
+              promotion: _promotion,
+              lock: _volumePaymentLock,
+              onPromotionChanged: (promotion) => setState(() {
+                _promotion = promotion;
+              }),
+              onOpened: _checkoutOpened,
+              onRefused: _reloadPurchase,
+            ),
+          ),
+        SliverPadding(
+          key: const ValueKey('series-episodes'),
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
           sliver: SliverList.list(
             children: [
-              if (_checkoutNotice(messages) case final notice?)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: notice,
-                ),
-              if (fallbackLanguage != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: AutospacedText(
-                    messages.seriesFallbackNotice(language: fallbackLanguage),
-                    key: const ValueKey('series-fallback-notice'),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              // 16:9 is the shape of the rendition, and on a phone it is what the
-              // banner takes. The cap is for the wide screen a tablet or a
-              // desktop window gives it, where the same ratio would push the
-              // synopsis and the episodes off the first screen.
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 220),
-                child: EyeCatchCover(
-                  kind: 'series',
-                  id: series.id,
-                  variants: series.eyeCatchVariants,
-                  requestHeaders: series.imageRequestHeaders,
-                  preferredTypes: const [eyeCatchLandscape, eyeCatchPortrait],
-                  aspectRatio: 16 / 9,
-                ),
-              ),
-              const SizedBox(height: 16),
-              AutospacedText(
-                series.title,
-                locale: series.textLocale,
-                style: theme.textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-              _SeriesRating(
-                series: series,
-                ownRating: _ownRating,
-                ownRatingFailed: _ownRatingFailed,
-              ),
-              if (series.creators.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                CreatorCredits(
-                  key: const ValueKey('series-creators'),
-                  credits: series.creators,
-                  style: theme.textTheme.bodyMedium,
-                  onCreatorTap: (creator) => context.pushInTab(
-                    AppRoutes.creatorDetailPath(creator.id),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              AutospacedText(
-                messages.seriesEpisodeCount(count: series.episodeCount),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-              if (series.labelName.isNotEmpty ||
-                  series.status != null ||
-                  series.scheduleWeekdays.isNotEmpty ||
-                  messages.seriesAgeRatingLabel(series.ageRating) != null) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  key: const ValueKey('series-classification'),
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (series.labelName.isNotEmpty)
-                      _SeriesLabel(series: series),
-                    if (series.status != null)
-                      AutospacedText(
-                        key: const ValueKey('series-status'),
-                        messages.seriesStatusLabel(series.status!),
-                        style: theme.textTheme.labelLarge,
-                      ),
-                    if (messages.seriesAgeRatingLabel(series.ageRating)
-                        case final rating?)
-                      AutospacedText(
-                        key: const ValueKey('series-age-rating'),
-                        rating,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.colorScheme.error,
-                        ),
-                      ),
-                    if (series.scheduleWeekdays.isNotEmpty)
-                      AutospacedText(
-                        key: const ValueKey('series-schedule'),
-                        messages.seriesSchedule(
-                          weekdays: messages.formatList([
-                            for (final weekday in series.scheduleWeekdays)
-                              messages.formatWeekday(weekday),
-                          ]),
-                        ),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-              // Where a reader goes next when this work is not the one: the
-              // tenant's own genres first, then the words an editor wrote on the
-              // series, told apart by the mark in front of a tag.
-              if (series.genres.isNotEmpty || series.tags.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  key: const ValueKey('series-genres-tags'),
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final genre in series.genres)
-                      ActionChip(
-                        key: ValueKey('series-genre-${genre.id}'),
-                        label: AutospacedText(
-                          genre.name,
-                          locale: genre.textLocale,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () => context.pushInTab(
-                          AppRoutes.genreDetailPath(genre.id),
-                        ),
-                      ),
-                    for (final tag in series.tags)
-                      ActionChip(
-                        key: ValueKey('series-tag-${tag.slug}'),
-                        avatar: const Icon(Icons.tag),
-                        label: AutospacedText(tag.name),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () => context.pushInTab(
-                          AppRoutes.tagDetailPath(tag.slug),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-              // The way into the work: the episode this reader stopped in or is due
-              // next, and the first one for a guest and for a reader who has read
-              // nothing yet. It takes the tenant's secondary colour, as the
-              // storefront's does, so it is not one more button like the follow
-              // control under it.
-              if (offer != null) ...[
-                const SizedBox(height: 16),
-                FilledButton(
-                  key: const ValueKey('series-reading-action'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: theme.colorScheme.secondary,
-                    foregroundColor: theme.colorScheme.onSecondary,
-                  ),
-                  onPressed: () => unawaited(
-                    _openEpisode(
-                      AppRoutes.episodeViewerPath(series.id, offer.episode.id),
-                    ),
-                  ),
-                  child: AutospacedText(
-                    offer.isContinuation
-                        ? messages.seriesContinueReading
-                        : messages.seriesReadFromFirst,
-                  ),
-                ),
-              ],
-              if (follows) ...[
-                const SizedBox(height: 16),
-                FollowControl(
-                  kind: FollowTargetKind.series,
-                  targetId: series.internalId,
-                  targetName: series.title,
-                ),
-              ],
-              if (series.description.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                AutospacedText(
-                  series.description,
-                  locale: series.textLocale,
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ],
-              // Each author is followed on their own, and the row opens the author.
-              if (follows && series.creators.isNotEmpty) ...[
-                const SizedBox(height: 24),
-                AutospacedText(
-                  messages.seriesCreatorsHeading,
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                // A person credited in two roles is still one person to follow.
-                for (final creator in {
-                  for (final credit in series.creators) credit.id: credit,
-                }.values)
-                  ListTile(
-                    key: ValueKey('series-creator-${creator.id}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: AutospacedText(creator.name),
-                    trailing: FollowControl(
-                      kind: FollowTargetKind.creator,
-                      targetId: creator.internalId,
-                      targetName: creator.name,
-                    ),
-                    onTap: () => context.pushInTab(
-                      AppRoutes.creatorDetailPath(creator.id),
-                    ),
-                  ),
-              ],
-              if (widget.detail.volumes.isNotEmpty) ...[
-                const SizedBox(height: 24),
-                AutospacedText(
-                  messages.seriesVolumesHeading,
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                if (_holdingsFailed)
-                  _PurchaseStateFailure(
-                    key: const ValueKey('series-volumes-ownership-failed'),
-                    message: messages.seriesVolumeOwnershipFailed,
-                  ),
-                ?_volumePromotionCodeField(),
-                for (final volume in widget.detail.volumes)
-                  _VolumeTile(
-                    volume: volume,
-                    series: series,
-                    currency: _terms.currency,
-                    taxIncluded: _terms.taxIncluded,
-                    control: _volumeControl(messages, volume),
-                  ),
-              ],
-              const SizedBox(height: 24),
               AutospacedText(
                 messages.seriesEpisodesHeading,
-                style: theme.textTheme.titleMedium,
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              ?_remainderOffer(messages),
-              if (widget.detail.episodes.isEmpty)
+              SeriesRemainder(
+                seriesInternalId: series.internalId,
+                remainder: _holdings?.remainder,
+                holdingsFailed: _holdingsFailed,
+                terms: _terms,
+                onOpened: _checkoutOpened,
+                onRefused: _reloadPurchase,
+              ),
+              if (episodes.isEmpty)
                 AutospacedText(messages.seriesEpisodesEmpty)
               else
-                for (final (episode, freeUntil, campaign, rental) in [
-                  for (final episode in widget.detail.episodes)
-                    (
-                      episode,
-                      episode.isFreeAt(now) ? episode.freeUntil : null,
-                      _quotedCampaign(episode, now),
-                      _rentalOffer(messages, episode, now),
-                    ),
-                ])
-                  ListTile(
+                for (final episode in episodes)
+                  SeriesEpisodeRow(
                     key: ValueKey('episode-tile-${episode.id}'),
-                    contentPadding: EdgeInsets.zero,
-                    // A finished row steps back, so the episodes still ahead are the
-                    // ones that stand out.
-                    textColor: _progress.finishedEpisodeIds.contains(episode.id)
-                        ? theme.colorScheme.onSurfaceVariant
-                        : null,
-                    leading: EpisodeCover(
-                      episodeId: episode.id,
-                      variants: episode.eyeCatchVariants,
-                      seriesVariants: series.eyeCatchVariants,
-                      requestHeaders: series.imageRequestHeaders,
-                    ),
-                    title: AutospacedText(
-                      episode.title,
-                      locale: episode.textLocale,
-                    ),
-                    // Any subtitle makes the row two lines tall, so a row with
-                    // nothing to say under its title is given none.
-                    subtitle:
-                        freeUntil == null &&
-                            campaign == null &&
-                            rental == null &&
-                            !_progress.finishedEpisodeIds.contains(episode.id)
-                        ? null
-                        : _EpisodeSubtitle(
-                            episodeId: episode.id,
-                            finished: _progress.finishedEpisodeIds.contains(
-                              episode.id,
-                            ),
-                            freeUntil: freeUntil,
-                            campaign: campaign == null
-                                ? null
-                                : CampaignPriceNote(
-                                    key: ValueKey(
-                                      'episode-campaign-${episode.id}',
-                                    ),
-                                    price: episode.price,
-                                    currency:
-                                        _terms.sellsInStore && _buyable(episode)
-                                        ? null
-                                        : _terms.currency,
-                                    endsAt: campaign.endsAt,
-                                  ),
-                            rental: rental,
-                          ),
-                    trailing: _EpisodeTrailing(
-                      // An open window makes the episode free to read, so the
-                      // row shows until when in its subtitle rather than a
-                      // price nobody is charged.
-                      price: freeUntil == null
-                          ? campaign?.price ?? episode.price
-                          : 0,
-                      currency: _terms.currency,
-                      taxIncluded: _terms.taxIncluded,
-                      soldOnWeb:
-                          _terms.acceptsPayments &&
-                          episode.purchaseSurface == EpisodePurchaseSurface.web,
-                      includedInPlan: _includedInPlan(episode),
-                      saved: _saved.contains(episode.id),
-                      download: downloader == null || !_canSave(episode)
-                          ? null
-                          : _SaveOfflineButton(
-                              downloader: downloader,
-                              seriesId: series.id,
-                              episode: episode,
-                              saved: _saved.contains(episode.id),
-                              onSave: () =>
-                                  unawaited(_saveOffline(downloader, episode)),
-                            ),
-                      buy:
-                          freeUntil == null &&
-                              rental == null &&
-                              _buyable(episode)
-                          ? BuyEpisodeButton(
-                              episodeId: episode.id,
-                              episodeInternalId: episode.internalId,
-                              price: campaign?.price ?? episode.price,
-                              currency: _terms.currency,
-                              taxIncluded: _terms.taxIncluded,
-                              storeProductId: _terms.sellsInStore
-                                  ? _storeProductFor(episode, now)
-                                  : null,
-                              storePrices: _storePrices,
-                              compact: true,
-                              signInReturnTo: AppRoutes.episodeViewerPath(
-                                series.id,
-                                episode.id,
-                              ),
-                              onAlreadyPurchased: () => unawaited(
-                                _openEpisode(
-                                  AppRoutes.episodeViewerPath(
-                                    series.id,
-                                    episode.id,
-                                  ),
-                                ),
-                              ),
-                              onStorePurchase: () => unawaited(
-                                _openEpisode(
-                                  AppRoutes.episodeViewerPath(
-                                    series.id,
-                                    episode.id,
-                                    checkout: CheckoutOutcome.success,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : null,
-                    ),
-                    onTap: () => unawaited(
-                      _openEpisode(
-                        AppRoutes.episodeViewerPath(series.id, episode.id),
-                      ),
-                    ),
+                    episode: episode,
+                    series: series,
+                    offers: offers,
+                    finished: _progress.finishedEpisodeIds.contains(episode.id),
+                    saved: _saved.contains(episode.id),
+                    storePrices: _storePrices,
+                    downloader: _canSave(episode) ? downloader : null,
+                    onOpen: (location) => unawaited(_openEpisode(location)),
+                    onSave: (downloader) =>
+                        unawaited(_saveOffline(downloader, episode)),
                   ),
             ],
           ),
@@ -1351,552 +770,9 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
         // stopping short of it.
         SliverPadding(
           padding: const EdgeInsets.only(bottom: 8),
-          sliver: SliverToBoxAdapter(
-            child: _RelatedSeriesShelf(series: series),
-          ),
+          sliver: SliverToBoxAdapter(child: RelatedSeriesShelf(series: series)),
         ),
       ],
-    );
-  }
-}
-
-/// As many related series as every shelf of the catalog holds, so the row
-/// scrolls the same distance as they do.
-const _relatedSeriesLimit = 10;
-
-/// The tenant's other series, most related first, as the storefront's series
-/// page lists them under the series: where a reader goes on to once this one
-/// is not, or no longer, the one.
-///
-/// A suggestion is worth nothing to say nothing about, so the row and its
-/// heading are drawn only when the API answers with series. A tenant with this
-/// one series alone is shown no row, and neither is a reader whose read
-/// failed: the screen they came for is whole without it, as the storefront's
-/// page is.
-class _RelatedSeriesShelf extends StatelessWidget {
-  const _RelatedSeriesShelf({required this.series});
-
-  final SeriesItem series;
-
-  @override
-  Widget build(BuildContext context) {
-    final messages = AppMessages.of(context);
-    return CatalogShelf<SeriesItem>(
-      sectionKey: 'series-related',
-      heading: messages.seriesRelatedHeading,
-      // Nothing in the row depends on who is reading, so a sign-in or a
-      // sign-out leaves it as it is.
-      reloadToken: series.internalId,
-      // A copy saved on this device before the internal id was kept names no
-      // series the API can score against.
-      load: (catalog, locale) async => series.internalId.isEmpty
-          ? const []
-          : catalog.listRelatedSeries(
-              series.internalId,
-              limit: _relatedSeriesLimit,
-              locale: locale,
-            ),
-      cardBuilder: (context, item) => SeriesShelfCard(
-        key: ValueKey('series-related-${item.id}'),
-        series: item,
-        subtitle: item.creators.isEmpty
-            ? null
-            : CreatorCredits(credits: item.creators),
-        onTap: () => context.pushInTab(AppRoutes.seriesDetailPath(item.id)),
-      ),
-    );
-  }
-}
-
-/// The label a series is published under, which leads to the label's other
-/// series. A copy saved on this device before the label's public id was kept
-/// names it and leads nowhere, since the screen is addressed by that id.
-class _SeriesLabel extends StatelessWidget {
-  const _SeriesLabel({required this.series});
-
-  final SeriesItem series;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (series.labelId.isEmpty) {
-      return AutospacedText(
-        key: const ValueKey('series-label'),
-        series.labelName,
-        style: theme.textTheme.labelLarge,
-      );
-    }
-    return TextButton(
-      key: const ValueKey('series-label'),
-      style: TextButton.styleFrom(
-        padding: EdgeInsets.zero,
-        textStyle: theme.textTheme.labelLarge,
-        visualDensity: VisualDensity.compact,
-      ),
-      onPressed: () =>
-          context.pushInTab(AppRoutes.labelDetailPath(series.labelId)),
-      child: AutospacedText(series.labelName),
-    );
-  }
-}
-
-/// The series' rating from every reader who reacted to it, this reader's own
-/// beside it, and how a rating comes about, which the storefront says under
-/// both too: a series is rated through its episodes, never directly.
-class _SeriesRating extends StatelessWidget {
-  const _SeriesRating({
-    required this.series,
-    required this.ownRating,
-    required this.ownRatingFailed,
-  });
-
-  final SeriesItem series;
-  final double? ownRating;
-  final bool ownRatingFailed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final messages = AppMessages.of(context);
-    final style = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    final figures = [
-      if (series.ratingCount > 0)
-        AutospacedText(
-          key: const ValueKey('series-rating'),
-          messages.seriesRating(
-            average: messages.formatRatingAverage(series.ratingAverage),
-            count: series.ratingCount,
-          ),
-          style: style,
-        ),
-      if (ownRating case final rating?)
-        AutospacedText(
-          key: const ValueKey('series-rating-own'),
-          messages.seriesRatingOwn(
-            average: messages.formatRatingAverage(rating),
-          ),
-          style: style,
-        ),
-      if (ownRatingFailed)
-        AutospacedText(
-          key: const ValueKey('series-rating-own-failed'),
-          messages.seriesRatingOwnFailed,
-          style: style,
-        ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (figures.isNotEmpty) ...[
-          Wrap(spacing: 16, runSpacing: 4, children: figures),
-          const SizedBox(height: 4),
-        ],
-        AutospacedText(
-          key: const ValueKey('series-rating-explanation'),
-          messages.seriesRatingExplanation,
-          style: style,
-        ),
-      ],
-    );
-  }
-}
-
-/// Why a purchase that depends on what the reader holds is not offered: the
-/// read of it failed.
-class _PurchaseStateFailure extends StatelessWidget {
-  const _PurchaseStateFailure({super.key, required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: AutospacedText(
-        message,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.error,
-        ),
-      ),
-    );
-  }
-}
-
-/// One volume of the series: its cover, its title, how many episodes it holds
-/// and what it costs, [control] under them, and the bookstores selling its
-/// printed book under that.
-class _VolumeTile extends StatelessWidget {
-  const _VolumeTile({
-    required this.volume,
-    required this.series,
-    required this.currency,
-    required this.taxIncluded,
-    required this.control,
-  });
-
-  final VolumeItem volume;
-  final SeriesItem series;
-
-  /// The currency the price is shown in, or `null` while the tenant's could
-  /// not be read, when the card shows no price.
-  final String? currency;
-
-  /// Whether the price says it includes tax.
-  final bool taxIncluded;
-
-  /// What the reader can do about the volume, or `null` for nothing.
-  final Widget? control;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final messages = AppMessages.of(context);
-    final currency = this.currency;
-    final control = this.control;
-    return Padding(
-      key: ValueKey('series-volume-${volume.publicId}'),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // A volume is a book, so its cover stands upright, and the series'
-          // eye-catch stands in where it has none.
-          SizedBox(
-            width: 64,
-            child: EyeCatchCover(
-              kind: 'volume',
-              id: volume.publicId,
-              variants: volume.coverVariants.isEmpty
-                  ? series.eyeCatchVariants
-                  : volume.coverVariants,
-              requestHeaders: series.imageRequestHeaders,
-              preferredTypes: const [eyeCatchPortrait, eyeCatchSquare],
-              aspectRatio: 3 / 4,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AutospacedText(volume.title, style: theme.textTheme.titleSmall),
-                const SizedBox(height: 4),
-                AutospacedText(
-                  messages.formatDetails([
-                    messages.seriesEpisodeCount(
-                      count: volume.episodeIds.length,
-                    ),
-                    if (currency != null)
-                      messages.formatOfferedPrice(
-                        volume.price,
-                        currency,
-                        taxIncluded: taxIncluded,
-                      ),
-                  ]),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (control != null) ...[const SizedBox(height: 8), control],
-                if (volume.bookstoreLinks.isNotEmpty)
-                  _BookstoreLinks(volume: volume),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The bookstores selling [volume]'s printed book, under **Buy the book**, a
-/// button each in the order the console saved them.
-///
-/// Each opens in the system browser and never inside the app, so a bookstore
-/// the reader is signed in to there keeps that session. A run with no browser
-/// shows none of them.
-class _BookstoreLinks extends StatelessWidget {
-  const _BookstoreLinks({required this.volume});
-
-  final VolumeItem volume;
-
-  @override
-  Widget build(BuildContext context) {
-    if (LinkScope.maybeOf(context)?.browser == null) {
-      return const SizedBox.shrink();
-    }
-    final theme = Theme.of(context);
-    final messages = AppMessages.of(context);
-    return Padding(
-      key: ValueKey('volume-bookstore-links-${volume.publicId}'),
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AutospacedText(
-            messages.seriesVolumeBookstoreLinksHeading,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final (index, link) in volume.bookstoreLinks.indexed)
-                OutlinedButton.icon(
-                  key: ValueKey(
-                    'volume-bookstore-link-${volume.publicId}-$index',
-                  ),
-                  icon: const Icon(Icons.open_in_new),
-                  label: AutospacedText(link.label),
-                  onPressed: () =>
-                      followTenantLink(context, ExternalDestination(link.url)),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The mark on an episode row this reader has finished, in words as well as
-/// ink, so a screen reader says it too.
-class _FinishedMark extends StatelessWidget {
-  const _FinishedMark({required this.episodeId});
-
-  final String episodeId;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      key: ValueKey('episode-finished-$episodeId'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.check_circle_outline, size: 16),
-        const SizedBox(width: 4),
-        AutospacedText(AppMessages.of(context).seriesEpisodeFinished),
-      ],
-    );
-  }
-}
-
-/// What stands under an episode's title: until when a free window keeps it
-/// free, or a campaign undercuts its price, what renting it costs, and whether
-/// the reader has finished it.
-class _EpisodeSubtitle extends StatelessWidget {
-  const _EpisodeSubtitle({
-    required this.episodeId,
-    required this.finished,
-    required this.freeUntil,
-    required this.campaign,
-    required this.rental,
-  });
-
-  final String episodeId;
-  final bool finished;
-
-  /// The end of the window open on the episode, or `null` when none is.
-  final DateTime? freeUntil;
-
-  /// The regular price and the end of the campaign the row quotes, or `null`
-  /// when it quotes none.
-  final Widget? campaign;
-
-  /// The rental the reader could take, worded, or `null` when there is none.
-  final String? rental;
-
-  @override
-  Widget build(BuildContext context) {
-    final freeUntil = this.freeUntil;
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (freeUntil != null)
-            FreeUntilBadge(
-              key: ValueKey('episode-free-until-$episodeId'),
-              freeUntil: freeUntil,
-            ),
-          ?campaign,
-          if (rental case final rental?)
-            AutospacedText(key: ValueKey('episode-rental-$episodeId'), rental),
-          if (finished) _FinishedMark(episodeId: episodeId),
-        ],
-      ),
-    );
-  }
-}
-
-/// Price and offline mark of one episode row.
-///
-/// The mark is what tells a reader, before they lose their connection, which
-/// episodes this device can still open once they have.
-class _EpisodeTrailing extends StatelessWidget {
-  const _EpisodeTrailing({
-    required this.price,
-    required this.currency,
-    required this.taxIncluded,
-    required this.soldOnWeb,
-    required this.includedInPlan,
-    required this.saved,
-    required this.download,
-    required this.buy,
-  });
-
-  final int price;
-
-  /// The currency [price] is shown in, or `null` while the tenant's could not
-  /// be read, when the row shows no price.
-  final String? currency;
-
-  /// Whether [price] says it includes tax.
-  final bool taxIncluded;
-
-  /// Whether the episode is sold on the website alone, which the row says in
-  /// place of a price the app cannot take.
-  final bool soldOnWeb;
-
-  /// Whether the reader's plan opens the episode, which the row says in place
-  /// of a price they are not charged.
-  final bool includedInPlan;
-  final bool saved;
-
-  /// The way to save the episode, which stands in for the mark where there is
-  /// one.
-  final Widget? download;
-
-  /// The purchase this reader is offered, which names the price itself and so
-  /// stands in place of it.
-  final Widget? buy;
-
-  @override
-  Widget build(BuildContext context) {
-    final buy = this.buy;
-    final download = this.download;
-    if (!saved && download == null && price <= 0) {
-      return const SizedBox.shrink();
-    }
-    final messages = AppMessages.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (download != null)
-          download
-        else if (saved)
-          const _SavedOfflineMark(),
-        if (buy != null)
-          buy
-        else if (price > 0 && includedInPlan)
-          AutospacedText(
-            key: const ValueKey('episode-included-in-plan'),
-            messages.purchaseIncludedInPlan,
-          )
-        else if (price > 0 && soldOnWeb)
-          AutospacedText(
-            key: const ValueKey('episode-sold-on-web'),
-            messages.purchaseSoldOnWeb,
-          )
-        else if (price > 0 && currency != null)
-          AutospacedText(
-            messages.formatOfferedPrice(
-              price,
-              currency!,
-              taxIncluded: taxIncluded,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// The mark on an episode this device can open without a network.
-class _SavedOfflineMark extends StatelessWidget {
-  const _SavedOfflineMark();
-
-  @override
-  Widget build(BuildContext context) {
-    // The save action's box and icon size, so a row that turns from one into
-    // the other keeps its icon where it was.
-    return SizedBox.square(
-      key: const ValueKey('episode-saved-offline'),
-      dimension: kMinInteractiveDimension,
-      child: Center(
-        child: Icon(
-          Icons.offline_pin_outlined,
-          // The mark is the only thing that says this episode still opens
-          // without a network, so it has to reach a screen reader too.
-          semanticLabel: AppMessages.of(context).seriesSavedOffline,
-        ),
-      ),
-    );
-  }
-}
-
-/// Saves one episode for offline reading, shows how far that has come while
-/// it runs, and gives way to the saved mark once it is done.
-class _SaveOfflineButton extends StatelessWidget {
-  const _SaveOfflineButton({
-    required this.downloader,
-    required this.seriesId,
-    required this.episode,
-    required this.saved,
-    required this.onSave,
-  });
-
-  final EpisodeDownloader downloader;
-  final String seriesId;
-  final EpisodeItem episode;
-  final bool saved;
-  final VoidCallback onSave;
-
-  @override
-  Widget build(BuildContext context) {
-    final messages = AppMessages.of(context);
-    return ListenableBuilder(
-      listenable: downloader,
-      builder: (context, _) {
-        final progress = downloader.progressOf(seriesId, episode.id);
-        // The body is filed before its pages arrive, so a save still running
-        // keeps its progress up over the mark.
-        if (progress != null) {
-          return Padding(
-            key: ValueKey('episode-saving-offline-${episode.id}'),
-            padding: const EdgeInsets.all(12),
-            child: SizedBox.square(
-              dimension: 24,
-              child: CircularProgressIndicator(
-                // Nothing is known until the episode has been read and its
-                // pages counted.
-                value: progress == 0 ? null : progress,
-                strokeWidth: 2,
-                semanticsLabel: messages.seriesSavingOffline(
-                  title: episode.title,
-                ),
-              ),
-            ),
-          );
-        }
-        if (saved) {
-          return const _SavedOfflineMark();
-        }
-        return AutospacedTooltip(
-          message: messages.seriesSaveOfflineAria(title: episode.title),
-          child: IconButton(
-            key: ValueKey('episode-save-offline-${episode.id}'),
-            icon: const Icon(Icons.download_outlined),
-            onPressed: onSave,
-          ),
-        );
-      },
     );
   }
 }
