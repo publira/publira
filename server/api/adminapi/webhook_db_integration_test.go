@@ -960,12 +960,16 @@ func TestDBCommentPostedIsOwedOnceWhenACommentIsApproved(t *testing.T) {
 	}
 
 	// A comment hidden while it waited goes back to waiting when restored, and
-	// one its writer withdrew cannot be approved: neither became visible.
+	// neither one hidden again nor one its writer withdrew can be approved:
+	// neither became visible.
 	hidden := fixture.seedComment(t, "CWHHIDDEN01", "pending")
 	for _, action := range []string{"hide", "restore", "hide"} {
 		if err := moderate(action, hidden.ID.String()); err != nil {
 			t.Fatalf("%s the waiting comment: %v", action, err)
 		}
+	}
+	if err := moderate("approve", hidden.ID.String()); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("ApproveComment on a hidden comment error = %v, want failed_precondition", err)
 	}
 	withdrawn := fixture.seedComment(t, "CWHWITHDRW1", "pending")
 	fixture.withdrawComment(t, withdrawn.ID)

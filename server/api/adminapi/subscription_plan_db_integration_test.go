@@ -519,11 +519,17 @@ func TestDBListSubscriptionPlanNamesAnswersThePlansByNameAlone(t *testing.T) {
 		t.Fatalf("call ListSubscriptionPlanNames: %v", err)
 	}
 	defer raw.Body.Close() //nolint:errcheck
+	if raw.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want %d", raw.StatusCode, http.StatusOK)
+	}
 	var answer struct {
 		Plans []map[string]json.RawMessage `json:"plans"`
 	}
 	if err := json.NewDecoder(raw.Body).Decode(&answer); err != nil {
 		t.Fatalf("decode the answer: %v", err)
+	}
+	if len(answer.Plans) != len(want) {
+		t.Fatalf("plans over the wire = %v, want %d", answer.Plans, len(want))
 	}
 	for _, plan := range answer.Plans {
 		keys := slices.Sorted(maps.Keys(plan))
