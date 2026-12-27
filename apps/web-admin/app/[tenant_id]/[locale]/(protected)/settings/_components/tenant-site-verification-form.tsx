@@ -1,6 +1,3 @@
-import * as ConsoleSection from "@publira/layouts/admin/console-section";
-import * as ActionForm from "@publira/ui-components/action-form";
-import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
@@ -9,6 +6,7 @@ import { StoredFields } from "#components/stored-fields";
 import type { TenantSiteVerification } from "#lib/tenant-site-verification";
 
 import { updateTenantSiteVerificationAction } from "../_lib/site-verification-actions";
+import * as SettingsCard from "./settings-card";
 import { TenantSiteVerificationFields } from "./tenant-site-verification-fields";
 
 interface TenantSiteVerificationFormProps {
@@ -27,73 +25,46 @@ export const TenantSiteVerificationForm = ({
   initialSiteVerification,
   loadErrorMessage,
   tenantId,
-}: TenantSiteVerificationFormProps) => {
-  // A save writes both codes, so without the saved ones it would clear the
-  // tenant's; editing stays closed until the read succeeds.
-  const fieldsDisabled = !canEdit || initialSiteVerification === undefined;
+}: TenantSiteVerificationFormProps) => (
+  <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
+    <SettingsCard.Header>
+      <SettingsCard.Title>
+        <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+          <Message message="admin.settings.site_verification.title" />
+        </Suspense>
+      </SettingsCard.Title>
+      <SettingsCard.Description>
+        <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+          <Message message="admin.settings.site_verification.description" />
+        </Suspense>
+      </SettingsCard.Description>
+    </SettingsCard.Header>
+    <SettingsCard.Form action={updateTenantSiteVerificationAction}>
+      <input name="tenant_id" type="hidden" value={tenantId} />
 
-  return (
-    <ConsoleSection.Root>
-      <ConsoleSection.Header>
-        <ConsoleSection.Heading>
-          <ConsoleSection.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-              <Message message="admin.settings.site_verification.title" />
-            </Suspense>
-          </ConsoleSection.Title>
-          <ConsoleSection.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              <Message message="admin.settings.site_verification.description" />
-            </Suspense>
-          </ConsoleSection.Description>
-        </ConsoleSection.Heading>
-      </ConsoleSection.Header>
-      <ActionForm.Root
-        action={updateTenantSiteVerificationAction}
-        className="grid gap-4 sm:max-w-lg"
-      >
-        <input name="tenant_id" type="hidden" value={tenantId} />
+      <SettingsCard.Fieldset>
+        <StoredFields stored={initialSiteVerification}>
+          <TenantSiteVerificationFields
+            initialSiteVerification={initialSiteVerification}
+          />
+        </StoredFields>
+      </SettingsCard.Fieldset>
 
-        <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <StoredFields stored={initialSiteVerification}>
-            <TenantSiteVerificationFields
-              initialSiteVerification={initialSiteVerification}
-            />
-          </StoredFields>
-        </ActionForm.Fieldset>
+      <SettingsCard.Notices>
+        <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+          <Message message="admin.settings.site_verification.load_error_hint" />
+        </Suspense>
+      </SettingsCard.Notices>
 
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
-        {loadErrorMessage ? (
-          <FormMessage variant="destructive">
-            <span className="block">{loadErrorMessage}</span>
-            <span className="block">
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message message="admin.settings.site_verification.load_error_hint" />
-              </Suspense>
-            </span>
-          </FormMessage>
-        ) : null}
-
-        <div className="mt-2 flex justify-end gap-2">
-          <Suspense fallback={<SkeletonButton className="w-56" />}>
-            <ActionForm.Submit disabled={fieldsDisabled}>
-              <ActionForm.Idle>
-                <Message message="admin.settings.site_verification.submit" />
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Message message="admin.settings.saving" />
-              </ActionForm.Pending>
-            </ActionForm.Submit>
-          </Suspense>
-        </div>
-      </ActionForm.Root>
-    </ConsoleSection.Root>
-  );
-};
+      <SettingsCard.Actions>
+        <Suspense fallback={<SkeletonButton className="w-56" />}>
+          <SettingsCard.Submit>
+            <SettingsCard.SubmitLabel>
+              <Message message="admin.settings.site_verification.submit" />
+            </SettingsCard.SubmitLabel>
+          </SettingsCard.Submit>
+        </Suspense>
+      </SettingsCard.Actions>
+    </SettingsCard.Form>
+  </SettingsCard.Root>
+);

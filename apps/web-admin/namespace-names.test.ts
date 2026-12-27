@@ -20,8 +20,9 @@ import * as SeriesEyeCatch from "./app/[tenant_id]/[locale]/(protected)/series/_
 import * as SeriesSchedule from "./app/[tenant_id]/[locale]/(protected)/series/_components/series-schedule-field";
 import * as MfaSettingsOutcome from "./app/[tenant_id]/[locale]/(protected)/settings/_components/mfa-settings-outcome";
 import * as PasskeyAddition from "./app/[tenant_id]/[locale]/(protected)/settings/_components/passkey-addition";
+import * as SettingsCard from "./app/[tenant_id]/[locale]/(protected)/settings/_components/settings-card";
 import * as LegalPage from "./app/[tenant_id]/[locale]/(protected)/settings/_components/tenant-legal-page-picker";
-import * as PolicyOverride from "./app/[tenant_id]/[locale]/(protected)/settings/policy/_components/policy-override-group";
+import * as PolicyLimit from "./app/[tenant_id]/[locale]/(protected)/settings/policy/_components/policy-limit";
 import * as ReaderIconPolicySelection from "./app/[tenant_id]/[locale]/(protected)/settings/reader-icons/_components/reader-icon-policy-selection";
 import * as SubscriptionPlanScope from "./app/[tenant_id]/[locale]/(protected)/subscription-plans/_components/subscription-plan-scope";
 import * as MfaEnrollSteps from "./app/[tenant_id]/[locale]/mfa/_components/mfa-enroll-steps";
@@ -67,7 +68,7 @@ const namespaces = {
   PageDraft,
   PaginationFooter,
   PasskeyAddition,
-  PolicyOverride,
+  PolicyLimit,
   ReaderIconPolicySelection,
   RefundDraft,
   RoyaltyCloseMode,
@@ -75,6 +76,7 @@ const namespaces = {
   SeriesCreatorCredits,
   SeriesEyeCatch,
   SeriesSchedule,
+  SettingsCard,
   SmtpOverride,
   SmtpPassword,
   SmtpTest,

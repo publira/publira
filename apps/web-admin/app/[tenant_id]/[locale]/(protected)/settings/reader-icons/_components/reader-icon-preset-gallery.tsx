@@ -1,4 +1,3 @@
-import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as Field from "@publira/ui-components/field";
@@ -14,6 +13,7 @@ import { getMessages } from "#lib/get-messages";
 import type { ReaderIconPresetItem } from "#lib/reader-icon-settings";
 import { READER_ICON_PRESET_LIMIT } from "#lib/reader-icon-settings-shared";
 
+import * as SettingsCard from "../../_components/settings-card";
 import { uploadReaderIconPresetAction } from "../_lib/actions";
 import { ReaderIconPresetDeleteButton } from "./reader-icon-preset-delete-button";
 
@@ -44,27 +44,23 @@ export const ReaderIconPresetGallery = async ({
   const atLimit =
     !listErrorMessage && presets.length >= READER_ICON_PRESET_LIMIT;
 
-  const uploadDisabled = !canEdit || atLimit;
-
   return (
-    <ConsoleSection.Root>
-      <ConsoleSection.Header>
-        <ConsoleSection.Heading>
-          <ConsoleSection.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
-              <Message message="admin.settings.reader_icons.presets.title" />
-            </Suspense>
-          </ConsoleSection.Title>
-          <ConsoleSection.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              <Message
-                message="admin.settings.reader_icons.presets.description"
-                values={{ limit: READER_ICON_PRESET_LIMIT }}
-              />
-            </Suspense>
-          </ConsoleSection.Description>
-        </ConsoleSection.Heading>
-      </ConsoleSection.Header>
+    <SettingsCard.Root canEdit={canEdit} disabled={atLimit}>
+      <SettingsCard.Header>
+        <SettingsCard.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+            <Message message="admin.settings.reader_icons.presets.title" />
+          </Suspense>
+        </SettingsCard.Title>
+        <SettingsCard.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message
+              message="admin.settings.reader_icons.presets.description"
+              values={{ limit: READER_ICON_PRESET_LIMIT }}
+            />
+          </Suspense>
+        </SettingsCard.Description>
+      </SettingsCard.Header>
 
       {listErrorMessage ? (
         <SectionError.Root>
@@ -154,13 +150,10 @@ export const ReaderIconPresetGallery = async ({
         </ul>
       ) : null}
 
-      <ActionForm.Root
-        action={uploadReaderIconPresetAction}
-        className="grid gap-4 sm:max-w-lg"
-      >
+      <SettingsCard.Form action={uploadReaderIconPresetAction}>
         <input name="tenant_id" type="hidden" value={tenantId} />
 
-        <ActionForm.Fieldset disabled={uploadDisabled}>
+        <SettingsCard.Fieldset>
           <Field.Root>
             <Field.Label>
               <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
@@ -180,15 +173,9 @@ export const ReaderIconPresetGallery = async ({
               </Field.Description>
             </Field.Content>
           </Field.Root>
-        </ActionForm.Fieldset>
+        </SettingsCard.Fieldset>
 
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
+        <SettingsCard.Notices />
 
         {canEdit && atLimit ? (
           <FormMessage>
@@ -201,19 +188,19 @@ export const ReaderIconPresetGallery = async ({
           </FormMessage>
         ) : null}
 
-        <div className="flex justify-end gap-2">
+        <SettingsCard.Actions className="mt-0">
           <Suspense fallback={<SkeletonButton className="w-32" />}>
-            <ActionForm.Submit disabled={uploadDisabled}>
+            <SettingsCard.Submit>
               <ActionForm.Idle>
                 <Message message="admin.settings.reader_icons.presets.submit" />
               </ActionForm.Idle>
               <ActionForm.Pending>
                 <Message message="admin.settings.reader_icons.presets.uploading" />
               </ActionForm.Pending>
-            </ActionForm.Submit>
+            </SettingsCard.Submit>
           </Suspense>
-        </div>
-      </ActionForm.Root>
-    </ConsoleSection.Root>
+        </SettingsCard.Actions>
+      </SettingsCard.Form>
+    </SettingsCard.Root>
   );
 };

@@ -1,7 +1,4 @@
-import * as ConsoleSection from "@publira/layouts/admin/console-section";
-import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
@@ -11,6 +8,7 @@ import { StoredFields } from "#components/stored-fields";
 
 import { updateTenantEpisodeReviewSettingsAction } from "../_lib/episode-review-settings-actions";
 import * as EpisodeReviewSwitch from "./episode-review-switch";
+import * as SettingsCard from "./settings-card";
 
 const FORM_ID = "tenant-episode-review-settings-form";
 
@@ -32,40 +30,30 @@ export const TenantEpisodeReviewSettingsForm = ({
   loadErrorMessage,
   tenantId,
 }: TenantEpisodeReviewSettingsFormProps) => {
-  // Without the saved choice a save would turn review off over a tenant that
-  // requires it, so editing stays closed until the read succeeds.
-  const fieldsDisabled = !canEdit || Boolean(loadErrorMessage);
-
   const submitLabel = (
     <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-      <ActionForm.Idle>
+      <SettingsCard.SubmitLabel>
         <Message message="admin.settings.episode_review.submit" />
-      </ActionForm.Idle>
-      <ActionForm.Pending>
-        <Message message="admin.settings.saving" />
-      </ActionForm.Pending>
+      </SettingsCard.SubmitLabel>
     </Suspense>
   );
 
   return (
-    <ConsoleSection.Root>
-      <ConsoleSection.Header>
-        <ConsoleSection.Heading>
-          <ConsoleSection.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
-              <Message message="admin.settings.episode_review.title" />
-            </Suspense>
-          </ConsoleSection.Title>
-          <ConsoleSection.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              <Message message="admin.settings.episode_review.description" />
-            </Suspense>
-          </ConsoleSection.Description>
-        </ConsoleSection.Heading>
-      </ConsoleSection.Header>
-      <ActionForm.Root
+    <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
+      <SettingsCard.Header>
+        <SettingsCard.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
+            <Message message="admin.settings.episode_review.title" />
+          </Suspense>
+        </SettingsCard.Title>
+        <SettingsCard.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.episode_review.description" />
+          </Suspense>
+        </SettingsCard.Description>
+      </SettingsCard.Header>
+      <SettingsCard.Form
         action={updateTenantEpisodeReviewSettingsAction}
-        className="grid gap-4 sm:max-w-lg"
         id={FORM_ID}
       >
         <input name="tenant_id" type="hidden" value={tenantId} />
@@ -74,10 +62,7 @@ export const TenantEpisodeReviewSettingsForm = ({
           <EpisodeReviewSwitch.Root
             saved={initialEpisodeReviewRequired ?? false}
           >
-            <ActionForm.Fieldset
-              className="grid gap-4"
-              disabled={fieldsDisabled}
-            >
+            <SettingsCard.Fieldset>
               <Field.Root>
                 <div className="flex items-center gap-2">
                   <EpisodeReviewSwitch.Checkbox
@@ -96,36 +81,21 @@ export const TenantEpisodeReviewSettingsForm = ({
                   </Suspense>
                 </Field.Description>
               </Field.Root>
-            </ActionForm.Fieldset>
+            </SettingsCard.Fieldset>
 
-            {canEdit ? null : (
-              <FormMessage variant="destructive">
-                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                  <Message message="admin.settings.admin_only" />
-                </Suspense>
-              </FormMessage>
-            )}
+            <SettingsCard.Notices>
+              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                <Message message="admin.settings.episode_review.load_error_hint" />
+              </Suspense>
+            </SettingsCard.Notices>
 
-            {loadErrorMessage ? (
-              <FormMessage variant="destructive">
-                <span className="block">{loadErrorMessage}</span>
-                <span className="block">
-                  <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                    <Message message="admin.settings.episode_review.load_error_hint" />
-                  </Suspense>
-                </span>
-              </FormMessage>
-            ) : null}
-
-            <div className="mt-2 flex justify-end gap-2">
+            <SettingsCard.Actions>
               <EpisodeReviewSwitch.WhenChanging change="none">
-                <ActionForm.Submit disabled={fieldsDisabled}>
-                  {submitLabel}
-                </ActionForm.Submit>
+                <SettingsCard.Submit>{submitLabel}</SettingsCard.Submit>
               </EpisodeReviewSwitch.WhenChanging>
 
               <EpisodeReviewSwitch.WhenChanging change="turnOn">
-                <ActionForm.Fieldset disabled={fieldsDisabled}>
+                <SettingsCard.Fieldset>
                   <ConfirmButton.Dialog form={FORM_ID}>
                     <ConfirmButton.Trigger variant="default">
                       {submitLabel}
@@ -158,11 +128,11 @@ export const TenantEpisodeReviewSettingsForm = ({
                       </ConfirmButton.Footer>
                     </ConfirmButton.Content>
                   </ConfirmButton.Dialog>
-                </ActionForm.Fieldset>
+                </SettingsCard.Fieldset>
               </EpisodeReviewSwitch.WhenChanging>
 
               <EpisodeReviewSwitch.WhenChanging change="turnOff">
-                <ActionForm.Fieldset disabled={fieldsDisabled}>
+                <SettingsCard.Fieldset>
                   <ConfirmButton.Dialog form={FORM_ID}>
                     <ConfirmButton.Trigger variant="default">
                       {submitLabel}
@@ -195,12 +165,12 @@ export const TenantEpisodeReviewSettingsForm = ({
                       </ConfirmButton.Footer>
                     </ConfirmButton.Content>
                   </ConfirmButton.Dialog>
-                </ActionForm.Fieldset>
+                </SettingsCard.Fieldset>
               </EpisodeReviewSwitch.WhenChanging>
-            </div>
+            </SettingsCard.Actions>
           </EpisodeReviewSwitch.Root>
         </StoredFields>
-      </ActionForm.Root>
-    </ConsoleSection.Root>
+      </SettingsCard.Form>
+    </SettingsCard.Root>
   );
 };

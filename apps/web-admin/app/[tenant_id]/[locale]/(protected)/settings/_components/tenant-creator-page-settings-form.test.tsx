@@ -8,12 +8,14 @@ import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
-  render,
+  render as renderBase,
   screen,
   waitFor,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 
 import { TenantCreatorPageSettingsForm } from "./tenant-creator-page-settings-form";
 
@@ -51,6 +53,9 @@ vi.mock("#components/message", () => ({
     values?: MessageValues;
   }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
+
+const render = (ui: ReactNode) =>
+  renderBase(ui, { wrapper: AdminPageTestProvider });
 
 const renderCard = async (ui: ReactNode) => {
   render(ui);
