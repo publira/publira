@@ -501,3 +501,76 @@ JOIN LATERAL (
 WHERE ci.id = $1
     AND ci.tenant_id = $2
 LIMIT 1;
+
+-- name: ListPublishedSeriesIDsByCreatorTitleAsc :many
+-- The related series of a creator detail page. A keyset scan on title + id.
+-- Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by creator.
+-- Backward calls ListPublishedSeriesIDsByCreatorTitleDesc, and the caller
+-- sorts the rows back.
+SELECT s.id
+FROM series s
+    CROSS JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) tr
+    JOIN series_creators sc ON sc.series_id = s.id
+WHERE sc.creator_id = sqlc.arg('creator_id')
+    AND s.tenant_id = sqlc.arg('tenant_id')
+    AND EXISTS (
+        SELECT 1
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
+    )
+    AND (
+        sqlc.narg('cursor_id')::uuid IS NULL
+        OR (
+            sqlc.arg('cursor_inclusive')::boolean
+            AND (tr.title, s.id) >= (
+                sqlc.narg('cursor_title')::text,
+                sqlc.narg('cursor_id')::uuid
+            )
+        )
+        OR (
+            NOT sqlc.arg('cursor_inclusive')::boolean
+            AND (tr.title, s.id) > (
+                sqlc.narg('cursor_title')::text,
+                sqlc.narg('cursor_id')::uuid
+            )
+        )
+    )
+ORDER BY tr.title ASC,
+    s.id ASC
+LIMIT sqlc.arg('limit');
+
+-- name: ListPublishedSeriesIDsByCreatorTitleDesc :many
+-- The backward direction of ListPublishedSeriesIDsByCreatorTitleAsc.
+SELECT s.id
+FROM series s
+    CROSS JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) tr
+    JOIN series_creators sc ON sc.series_id = s.id
+WHERE sc.creator_id = sqlc.arg('creator_id')
+    AND s.tenant_id = sqlc.arg('tenant_id')
+    AND EXISTS (
+        SELECT 1
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
+    )
+    AND (
+        sqlc.narg('cursor_id')::uuid IS NULL
+        OR (
+            sqlc.arg('cursor_inclusive')::boolean
+            AND (tr.title, s.id) <= (
+                sqlc.narg('cursor_title')::text,
+                sqlc.narg('cursor_id')::uuid
+            )
+        )
+        OR (
+            NOT sqlc.arg('cursor_inclusive')::boolean
+            AND (tr.title, s.id) < (
+                sqlc.narg('cursor_title')::text,
+                sqlc.narg('cursor_id')::uuid
+            )
+        )
+    )
+ORDER BY tr.title DESC,
+    s.id DESC
+LIMIT sqlc.arg('limit');

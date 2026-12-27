@@ -7,9 +7,257 @@ package dbmodels
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
+
+const ApplyUnappliedRefundToPurchase = `-- name: ApplyUnappliedRefundToPurchase :one
+WITH held AS (
+    SELECT r.tenant_id,
+        r.provider,
+        r.provider_payment_id,
+        r.refunded_amount,
+        r.currency
+    FROM unapplied_refunds r
+    WHERE r.tenant_id = $1
+        AND r.provider = $2::text
+        AND r.provider_payment_id = $3::text
+),
+refund AS (
+    SELECT p.id,
+        COALESCE(p.refunded_amount, 0)::integer AS previous_amount,
+        LEAST(
+            p.price_at_purchase,
+            GREATEST(
+                COALESCE(p.refunded_amount, 0),
+                COALESCE(
+                    CASE
+                        WHEN held.currency = p.currency THEN held.refunded_amount
+                    END,
+                    p.price_at_purchase
+                )
+            )
+        ) AS amount
+    FROM purchases p
+        JOIN held ON held.tenant_id = p.tenant_id
+            AND held.provider = p.provider
+            AND held.provider_payment_id = p.provider_payment_id
+)
+UPDATE purchases p
+SET refunded_amount = refund.amount,
+    refunded_at = CASE
+        WHEN refund.amount >= p.price_at_purchase THEN COALESCE(p.refunded_at, NOW())
+        ELSE p.refunded_at
+    END,
+    revoked_at = CASE
+        WHEN refund.amount >= p.price_at_purchase THEN COALESCE(p.revoked_at, NOW())
+        ELSE p.revoked_at
+    END,
+    revocation_reason = CASE
+        WHEN refund.amount >= p.price_at_purchase THEN COALESCE(p.revocation_reason, 'refund')
+        ELSE p.revocation_reason
+    END
+FROM refund
+WHERE p.id = refund.id
+RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at, p.staff_refund_recorded_attempts, refund.previous_amount
+`
+
+type ApplyUnappliedRefundToPurchaseParams struct {
+	TenantID          uuid.UUID `json:"tenant_id"`
+	Provider          string    `json:"provider"`
+	ProviderPaymentID string    `json:"provider_payment_id"`
+}
+
+type ApplyUnappliedRefundToPurchaseRow struct {
+	Purchase       Purchase `json:"purchase"`
+	PreviousAmount int32    `json:"previous_amount"`
+}
+
+// Writes a held refund onto the purchase that has since been created, by the
+// same rules RecordRefundOnPurchase uses. Nothing matches when no refund is
+// held for the payment, which is the ordinary case.
+//
+// The held row is left for the caller to delete once this has committed. A
+// crash in between costs a repeat of an update that is idempotent, whereas
+// deleting here would lose the refund if the update never landed.
+//
+// previous_amount is the total recorded before this write, as
+// RecordRefundOnPurchase answers it.
+func (q *Queries) ApplyUnappliedRefundToPurchase(ctx context.Context, arg ApplyUnappliedRefundToPurchaseParams) (ApplyUnappliedRefundToPurchaseRow, error) {
+	row := q.db.QueryRowContext(ctx, ApplyUnappliedRefundToPurchase, arg.TenantID, arg.Provider, arg.ProviderPaymentID)
+	var i ApplyUnappliedRefundToPurchaseRow
+	err := row.Scan(
+		&i.Purchase.ID,
+		&i.Purchase.UserID,
+		&i.Purchase.EpisodeID,
+		&i.Purchase.PriceAtPurchase,
+		&i.Purchase.ExpiresAt,
+		&i.Purchase.PurchasedAt,
+		&i.Purchase.TenantID,
+		&i.Purchase.ProviderCheckoutID,
+		&i.Purchase.ProviderPaymentID,
+		&i.Purchase.RefundedAmount,
+		&i.Purchase.RefundedAt,
+		&i.Purchase.Store,
+		&i.Purchase.StoreTransactionID,
+		&i.Purchase.IsTest,
+		&i.Purchase.Provider,
+		&i.Purchase.Currency,
+		&i.Purchase.RevokedAt,
+		&i.Purchase.RevocationReason,
+		&i.Purchase.StaffRefundAttempt,
+		&i.Purchase.DisputeLostAt,
+		&i.Purchase.Kind,
+		&i.Purchase.VolumeID,
+		&i.Purchase.SeriesBundleID,
+		&i.Purchase.ProviderPromotionCodeID,
+		&i.Purchase.CoinPackID,
+		&i.Purchase.StaffRefundRequestedAmount,
+		&i.Purchase.TaxRateBps,
+		&i.Purchase.TaxAmount,
+		&i.Purchase.ListPrice,
+		&i.Purchase.PromotionCodeID,
+		&i.Purchase.DisputedAt,
+		pq.Array(&i.Purchase.StaffRefundRecordedAttempts),
+		&i.PreviousAmount,
+	)
+	return i, err
+}
+
+const ClearStaffRefundInPart = `-- name: ClearStaffRefundInPart :one
+UPDATE purchases
+SET staff_refund_requested_amount = NULL,
+    staff_refund_attempt = staff_refund_attempt + CASE WHEN $1::boolean THEN 1 ELSE 0 END
+WHERE tenant_id = $2
+    AND id = $3
+    AND staff_refund_attempt = $4::integer
+    AND staff_refund_requested_amount = $5::integer
+RETURNING id
+`
+
+type ClearStaffRefundInPartParams struct {
+	NextAttempt     bool      `json:"next_attempt"`
+	TenantID        uuid.UUID `json:"tenant_id"`
+	ID              uuid.UUID `json:"id"`
+	Attempt         int32     `json:"attempt"`
+	RequestedAmount int32     `json:"requested_amount"`
+}
+
+// Takes back the mark RequestStaffRefundInPart made when the refund it was
+// made for did not happen, and moves the purchase on to staff's next attempt
+// when next_attempt is set: the provider refused or failed the refund, and
+// under the same idempotency key would only answer that again. A mark the
+// provider's notification has cleared since, or another request's, is left
+// alone: the mark is the attempt's as well as the amount's, since a refused
+// request's next attempt can ask for the same amount while a slower request of
+// the refused one is still to hear the refusal.
+func (q *Queries) ClearStaffRefundInPart(ctx context.Context, arg ClearStaffRefundInPartParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, ClearStaffRefundInPart,
+		arg.NextAttempt,
+		arg.TenantID,
+		arg.ID,
+		arg.Attempt,
+		arg.RequestedAmount,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const HoldUnappliedRefund = `-- name: HoldUnappliedRefund :exec
+INSERT INTO unapplied_refunds (
+    tenant_id,
+    provider,
+    provider_payment_id,
+    refunded_amount,
+    currency
+)
+VALUES (
+    $1,
+    $2::text,
+    $3::text,
+    $4::integer,
+    $5::text
+)
+ON CONFLICT (tenant_id, provider, provider_payment_id) DO
+UPDATE
+SET refunded_amount = CASE
+        WHEN unapplied_refunds.refunded_amount IS NULL
+            OR EXCLUDED.refunded_amount IS NULL
+            OR unapplied_refunds.currency <> EXCLUDED.currency THEN NULL
+        ELSE GREATEST(unapplied_refunds.refunded_amount, EXCLUDED.refunded_amount)
+    END,
+    currency = CASE
+        WHEN unapplied_refunds.refunded_amount IS NULL
+            OR EXCLUDED.refunded_amount IS NULL
+            OR unapplied_refunds.currency <> EXCLUDED.currency THEN NULL
+        ELSE EXCLUDED.currency
+    END,
+    received_at = NOW()
+`
+
+type HoldUnappliedRefundParams struct {
+	TenantID          uuid.UUID      `json:"tenant_id"`
+	Provider          string         `json:"provider"`
+	ProviderPaymentID string         `json:"provider_payment_id"`
+	RefundedAmount    sql.NullInt32  `json:"refunded_amount"`
+	Currency          sql.NullString `json:"currency"`
+}
+
+// Keeps a refund whose purchase is not here yet, so the notification that
+// creates the purchase can still apply it. The provider's payment is the
+// identity, so a repeated delivery updates the row rather than adding one.
+//
+// A NULL amount means the event reported none, which is applied as a refund of
+// the whole price; it therefore outranks any number on a later merge, as two
+// amounts in different currencies do, since neither can be added to the
+// other, and between two numbers in one currency the larger wins, because the
+// provider reports the total refunded so far.
+func (q *Queries) HoldUnappliedRefund(ctx context.Context, arg HoldUnappliedRefundParams) error {
+	_, err := q.db.ExecContext(ctx, HoldUnappliedRefund,
+		arg.TenantID,
+		arg.Provider,
+		arg.ProviderPaymentID,
+		arg.RefundedAmount,
+		arg.Currency,
+	)
+	return err
+}
+
+const LiftStaffRevocation = `-- name: LiftStaffRevocation :one
+UPDATE purchases
+SET revoked_at = NULL,
+    revocation_reason = NULL,
+    staff_refund_attempt = staff_refund_attempt + CASE WHEN $1::boolean THEN 1 ELSE 0 END
+WHERE tenant_id = $2
+    AND id = $3
+    AND revocation_reason = 'staff'
+    AND refunded_at IS NULL
+    AND disputed_at IS NULL
+    AND dispute_lost_at IS NULL
+RETURNING id
+`
+
+type LiftStaffRevocationParams struct {
+	NextAttempt bool      `json:"next_attempt"`
+	TenantID    uuid.UUID `json:"tenant_id"`
+	ID          uuid.UUID `json:"id"`
+}
+
+// Takes back the revocation RevokePurchaseForStaff made when the refund it was
+// made for did not happen, and moves the purchase on to staff's next attempt
+// when next_attempt is set: the provider refused or failed the refund, and
+// under the same idempotency key would only answer that again. A purchase a
+// refund has covered in full since, one whose payment has been disputed, or
+// one that something else revoked, is left alone.
+func (q *Queries) LiftStaffRevocation(ctx context.Context, arg LiftStaffRevocationParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, LiftStaffRevocation, arg.NextAttempt, arg.TenantID, arg.ID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
 
 const LockPaymentRefund = `-- name: LockPaymentRefund :exec
 SELECT pg_advisory_xact_lock(hashtextextended(
@@ -30,4 +278,420 @@ type LockPaymentRefundParams struct {
 func (q *Queries) LockPaymentRefund(ctx context.Context, arg LockPaymentRefundParams) error {
 	_, err := q.db.ExecContext(ctx, LockPaymentRefund, arg.TenantID, arg.Provider, arg.PaymentID)
 	return err
+}
+
+const RecordFailedRefundOnPurchase = `-- name: RecordFailedRefundOnPurchase :one
+UPDATE purchases p
+SET refunded_amount = LEAST(p.price_at_purchase, $1::integer),
+    refunded_at = CASE
+        WHEN $1::integer >= p.price_at_purchase THEN p.refunded_at
+    END,
+    revoked_at = CASE
+        WHEN $1::integer < p.price_at_purchase
+            AND p.revocation_reason IN ('refund', 'staff')
+            AND p.disputed_at IS NULL
+            AND p.dispute_lost_at IS NULL THEN NULL
+        ELSE p.revoked_at
+    END,
+    revocation_reason = CASE
+        WHEN $1::integer < p.price_at_purchase
+            AND p.revocation_reason IN ('refund', 'staff')
+            AND p.disputed_at IS NULL
+            AND p.dispute_lost_at IS NULL THEN NULL
+        ELSE p.revocation_reason
+    END,
+    staff_refund_attempt = p.staff_refund_attempt + CASE
+        WHEN $1::integer < p.price_at_purchase
+            AND p.revocation_reason = 'staff'
+            AND p.disputed_at IS NULL
+            AND p.dispute_lost_at IS NULL THEN 1
+        WHEN p.staff_refund_requested_amount IS NOT NULL
+            AND $2::text = format('publira-purchase-refund-%s-%s', p.id, p.staff_refund_attempt) THEN 1
+        ELSE 0
+    END,
+    staff_refund_requested_amount = CASE
+        WHEN $2::text = format('publira-purchase-refund-%s-%s', p.id, p.staff_refund_attempt) THEN NULL
+        ELSE p.staff_refund_requested_amount
+    END
+WHERE p.tenant_id = $3
+    AND p.provider = $4::text
+    AND p.provider_payment_id = $5::text
+    AND p.currency = $6::text
+RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at, p.staff_refund_recorded_attempts
+`
+
+type RecordFailedRefundOnPurchaseParams struct {
+	RefundedAmount    int32     `json:"refunded_amount"`
+	RefundKey         string    `json:"refund_key"`
+	TenantID          uuid.UUID `json:"tenant_id"`
+	Provider          string    `json:"provider"`
+	ProviderPaymentID string    `json:"provider_payment_id"`
+	Currency          string    `json:"currency"`
+}
+
+// Records that a refund of the purchase's payment failed after the provider
+// accepted it, taking the total that stays refunded from the provider as it
+// now stands, up to the price, which is the one place a recorded amount goes
+// down. Once that
+// total falls short of the price, the purchase is no longer refunded in full,
+// and a revocation that came from a refund, the provider's or the one staff
+// asked for, is lifted with it, so the reader keeps what they still pay for,
+// and lifting staff's moves the purchase on to staff's next attempt, which a
+// new request is sent under: the provider would answer the failed one again.
+// A refund in part staff asked for that is waiting for the provider stops
+// waiting for the same reason, and moves the purchase on to the next attempt,
+// when the failed refund is that one: refund_key is the key the failed refund
+// carries, and the waiting one carries the idempotency key of the purchase's
+// current attempt, as paymentprovider.StaffRefundKey spells it. Any other
+// failed refund, such as an earlier one whose notification arrives late or
+// again, leaves it waiting, since a new attempt would send its amount under a
+// new key while the provider may still make the one waiting.
+// A total of nothing is still recorded as an amount rather than as no refund:
+// royalty_uncarried_refunds reads a purchase with an amount, which is how a
+// refund a closed statement already carried is carried back. A dispute keeps
+// its revocation, and so does a purchase whose payment has been disputed,
+// whatever revoked it. Nothing matches a payment of another tenant,
+// another provider, no purchase here, or a total in a currency other than the
+// purchase's, which says nothing comparable to its price.
+func (q *Queries) RecordFailedRefundOnPurchase(ctx context.Context, arg RecordFailedRefundOnPurchaseParams) (Purchase, error) {
+	row := q.db.QueryRowContext(ctx, RecordFailedRefundOnPurchase,
+		arg.RefundedAmount,
+		arg.RefundKey,
+		arg.TenantID,
+		arg.Provider,
+		arg.ProviderPaymentID,
+		arg.Currency,
+	)
+	var i Purchase
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.EpisodeID,
+		&i.PriceAtPurchase,
+		&i.ExpiresAt,
+		&i.PurchasedAt,
+		&i.TenantID,
+		&i.ProviderCheckoutID,
+		&i.ProviderPaymentID,
+		&i.RefundedAmount,
+		&i.RefundedAt,
+		&i.Store,
+		&i.StoreTransactionID,
+		&i.IsTest,
+		&i.Provider,
+		&i.Currency,
+		&i.RevokedAt,
+		&i.RevocationReason,
+		&i.StaffRefundAttempt,
+		&i.DisputeLostAt,
+		&i.Kind,
+		&i.VolumeID,
+		&i.SeriesBundleID,
+		&i.ProviderPromotionCodeID,
+		&i.CoinPackID,
+		&i.StaffRefundRequestedAmount,
+		&i.TaxRateBps,
+		&i.TaxAmount,
+		&i.ListPrice,
+		&i.PromotionCodeID,
+		&i.DisputedAt,
+		pq.Array(&i.StaffRefundRecordedAttempts),
+	)
+	return i, err
+}
+
+const RecordRefundOnPurchase = `-- name: RecordRefundOnPurchase :one
+WITH refund AS (
+    SELECT p.id,
+        COALESCE(p.refunded_amount, 0)::integer AS previous_amount,
+        LEAST(
+            p.price_at_purchase,
+            GREATEST(
+                COALESCE(p.refunded_amount, 0),
+                COALESCE(
+                    CASE
+                        WHEN $1::text = p.currency THEN $2::integer
+                    END,
+                    p.price_at_purchase
+                )
+            )
+        ) AS amount
+    FROM purchases p
+    WHERE p.tenant_id = $3
+        AND p.provider = $4::text
+        AND p.provider_payment_id = $5::text
+)
+UPDATE purchases p
+SET refunded_amount = refund.amount,
+    refunded_at = CASE
+        WHEN refund.amount >= p.price_at_purchase THEN COALESCE(p.refunded_at, NOW())
+        ELSE p.refunded_at
+    END,
+    revoked_at = CASE
+        WHEN refund.amount >= p.price_at_purchase THEN COALESCE(p.revoked_at, NOW())
+        ELSE p.revoked_at
+    END,
+    revocation_reason = CASE
+        WHEN refund.amount >= p.price_at_purchase THEN COALESCE(p.revocation_reason, 'refund')
+        ELSE p.revocation_reason
+    END
+FROM refund
+WHERE p.id = refund.id
+RETURNING p.id, p.user_id, p.episode_id, p.price_at_purchase, p.expires_at, p.purchased_at, p.tenant_id, p.provider_checkout_id, p.provider_payment_id, p.refunded_amount, p.refunded_at, p.store, p.store_transaction_id, p.is_test, p.provider, p.currency, p.revoked_at, p.revocation_reason, p.staff_refund_attempt, p.dispute_lost_at, p.kind, p.volume_id, p.series_bundle_id, p.provider_promotion_code_id, p.coin_pack_id, p.staff_refund_requested_amount, p.tax_rate_bps, p.tax_amount, p.list_price, p.promotion_code_id, p.disputed_at, p.staff_refund_recorded_attempts, refund.previous_amount
+`
+
+type RecordRefundOnPurchaseParams struct {
+	Currency          sql.NullString `json:"currency"`
+	RefundedAmount    sql.NullInt32  `json:"refunded_amount"`
+	TenantID          uuid.UUID      `json:"tenant_id"`
+	Provider          string         `json:"provider"`
+	ProviderPaymentID string         `json:"provider_payment_id"`
+}
+
+type RecordRefundOnPurchaseRow struct {
+	Purchase       Purchase `json:"purchase"`
+	PreviousAmount int32    `json:"previous_amount"`
+}
+
+// Records what the provider has refunded against one purchase, matched by the
+// payment the refund notification names. Nothing matches when the payment
+// belongs to another tenant, another provider, or no purchase here, and the
+// caller reads that empty result as a delivery it has no sale for.
+//
+// The amount the provider reports is cumulative over every refund against the
+// payment, so GREATEST keeps an out-of-order delivery from walking it back,
+// LEAST keeps it within the price, which is all a refund can take back, and
+// an event that reports no amount at all, or one in a currency other than the
+// purchase's, which says nothing comparable to its price, is recorded as a
+// refund of the whole price. refunded_at follows from the amount rather than from the event:
+// it is set once the refunded total reaches what was paid, and a repeated
+// delivery of the same refund leaves the instant already stored. The same
+// moment revokes the purchase, unless something revoked it first, whose reason
+// it keeps.
+//
+// A refund in part staff asked for keeps waiting whatever total is recorded:
+// the total counts every refund of the payment, one made in the provider's
+// dashboard among them, so only SettleStaffRefundInPart, once the provider
+// answers that the refund made under its key is on the payment, ends it.
+//
+// previous_amount is the total recorded before this write, so the caller can
+// tell a refund that added to it from a delivery of one already recorded.
+func (q *Queries) RecordRefundOnPurchase(ctx context.Context, arg RecordRefundOnPurchaseParams) (RecordRefundOnPurchaseRow, error) {
+	row := q.db.QueryRowContext(ctx, RecordRefundOnPurchase,
+		arg.Currency,
+		arg.RefundedAmount,
+		arg.TenantID,
+		arg.Provider,
+		arg.ProviderPaymentID,
+	)
+	var i RecordRefundOnPurchaseRow
+	err := row.Scan(
+		&i.Purchase.ID,
+		&i.Purchase.UserID,
+		&i.Purchase.EpisodeID,
+		&i.Purchase.PriceAtPurchase,
+		&i.Purchase.ExpiresAt,
+		&i.Purchase.PurchasedAt,
+		&i.Purchase.TenantID,
+		&i.Purchase.ProviderCheckoutID,
+		&i.Purchase.ProviderPaymentID,
+		&i.Purchase.RefundedAmount,
+		&i.Purchase.RefundedAt,
+		&i.Purchase.Store,
+		&i.Purchase.StoreTransactionID,
+		&i.Purchase.IsTest,
+		&i.Purchase.Provider,
+		&i.Purchase.Currency,
+		&i.Purchase.RevokedAt,
+		&i.Purchase.RevocationReason,
+		&i.Purchase.StaffRefundAttempt,
+		&i.Purchase.DisputeLostAt,
+		&i.Purchase.Kind,
+		&i.Purchase.VolumeID,
+		&i.Purchase.SeriesBundleID,
+		&i.Purchase.ProviderPromotionCodeID,
+		&i.Purchase.CoinPackID,
+		&i.Purchase.StaffRefundRequestedAmount,
+		&i.Purchase.TaxRateBps,
+		&i.Purchase.TaxAmount,
+		&i.Purchase.ListPrice,
+		&i.Purchase.PromotionCodeID,
+		&i.Purchase.DisputedAt,
+		pq.Array(&i.Purchase.StaffRefundRecordedAttempts),
+		&i.PreviousAmount,
+	)
+	return i, err
+}
+
+const RecordStaffRefundAttempt = `-- name: RecordStaffRefundAttempt :one
+UPDATE purchases
+SET staff_refund_recorded_attempts = array_append(staff_refund_recorded_attempts, $1::integer)
+WHERE tenant_id = $2
+    AND id = $3
+    AND NOT $1::integer = ANY(staff_refund_recorded_attempts)
+RETURNING id
+`
+
+type RecordStaffRefundAttemptParams struct {
+	Attempt  int32     `json:"attempt"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+// Adds attempt to the attempts whose refund the audit log holds, for the
+// request that writes that refund's entry in the same transaction. It answers
+// no row when the attempt is there already: another request that heard the
+// same refund wrote its entry, which a request racing that one finds once it
+// commits.
+func (q *Queries) RecordStaffRefundAttempt(ctx context.Context, arg RecordStaffRefundAttemptParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, RecordStaffRefundAttempt, arg.Attempt, arg.TenantID, arg.ID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const ReleaseUnappliedRefund = `-- name: ReleaseUnappliedRefund :exec
+DELETE FROM unapplied_refunds
+WHERE tenant_id = $1
+    AND provider = $2::text
+    AND provider_payment_id = $3::text
+`
+
+type ReleaseUnappliedRefundParams struct {
+	TenantID          uuid.UUID `json:"tenant_id"`
+	Provider          string    `json:"provider"`
+	ProviderPaymentID string    `json:"provider_payment_id"`
+}
+
+func (q *Queries) ReleaseUnappliedRefund(ctx context.Context, arg ReleaseUnappliedRefundParams) error {
+	_, err := q.db.ExecContext(ctx, ReleaseUnappliedRefund, arg.TenantID, arg.Provider, arg.ProviderPaymentID)
+	return err
+}
+
+const ReplaceUnappliedRefund = `-- name: ReplaceUnappliedRefund :exec
+UPDATE unapplied_refunds
+SET refunded_amount = $1::integer,
+    currency = $2::text,
+    received_at = NOW()
+WHERE tenant_id = $3
+    AND provider = $4::text
+    AND provider_payment_id = $5::text
+`
+
+type ReplaceUnappliedRefundParams struct {
+	RefundedAmount    int32     `json:"refunded_amount"`
+	Currency          string    `json:"currency"`
+	TenantID          uuid.UUID `json:"tenant_id"`
+	Provider          string    `json:"provider"`
+	ProviderPaymentID string    `json:"provider_payment_id"`
+}
+
+// Sets a held refund to the total that stays refunded once one of the refunds
+// it counted has failed, the one place a held amount goes down. Nothing is
+// held for the payment in the ordinary case, and nothing changes then.
+func (q *Queries) ReplaceUnappliedRefund(ctx context.Context, arg ReplaceUnappliedRefundParams) error {
+	_, err := q.db.ExecContext(ctx, ReplaceUnappliedRefund,
+		arg.RefundedAmount,
+		arg.Currency,
+		arg.TenantID,
+		arg.Provider,
+		arg.ProviderPaymentID,
+	)
+	return err
+}
+
+const RequestStaffRefundInPart = `-- name: RequestStaffRefundInPart :one
+UPDATE purchases
+SET staff_refund_requested_amount = $1::integer
+WHERE tenant_id = $2
+    AND id = $3
+    AND staff_refund_requested_amount IS NULL
+    AND revocation_reason IS NULL
+    AND refunded_at IS NULL
+    AND COALESCE(refunded_amount, 0) + $1::integer < price_at_purchase
+RETURNING staff_refund_attempt
+`
+
+type RequestStaffRefundInPartParams struct {
+	Amount   int32     `json:"amount"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+// Marks a refund in part of amount as asked of the provider, before it is
+// asked, and answers the attempt the request belongs to, whose idempotency key
+// it is sent under. The purchase keeps opening its episode. It answers no row
+// when there is nothing for this call to mark: a refund in part is waiting
+// already, which a second request racing the first finds once that one
+// commits, something revoked the purchase, or the amount no longer leaves part
+// of the price unrefunded.
+func (q *Queries) RequestStaffRefundInPart(ctx context.Context, arg RequestStaffRefundInPartParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, RequestStaffRefundInPart, arg.Amount, arg.TenantID, arg.ID)
+	var staff_refund_attempt int32
+	err := row.Scan(&staff_refund_attempt)
+	return staff_refund_attempt, err
+}
+
+const RevokePurchaseForStaff = `-- name: RevokePurchaseForStaff :one
+UPDATE purchases
+SET revoked_at = COALESCE(revoked_at, NOW()),
+    revocation_reason = 'staff'
+WHERE tenant_id = $1
+    AND id = $2
+    AND revocation_reason IS DISTINCT FROM 'staff'
+    AND revocation_reason IS DISTINCT FROM 'dispute'
+    AND staff_refund_requested_amount IS NULL
+RETURNING staff_refund_attempt
+`
+
+type RevokePurchaseForStaffParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+}
+
+// Revokes a purchase staff are about to refund, before the provider is asked,
+// so that whatever the provider reports about the refund lands on a purchase
+// already revoked. It answers no row when there is nothing for this call to
+// change: staff revoked it already, which a second request racing the first
+// finds once that one commits, the reader's dispute revoked it first, which
+// the dispute keeps, or a refund in part staff asked for is waiting for the
+// provider, whose idempotency key this refund would be sent under. A refund
+// recorded first gives way to staff while its instant stays. It answers the
+// attempt the refund is sent under, as it stands on the row rather than on an
+// earlier read of it, which a refund in part settled since has moved on.
+func (q *Queries) RevokePurchaseForStaff(ctx context.Context, arg RevokePurchaseForStaffParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, RevokePurchaseForStaff, arg.TenantID, arg.ID)
+	var staff_refund_attempt int32
+	err := row.Scan(&staff_refund_attempt)
+	return staff_refund_attempt, err
+}
+
+const SettleStaffRefundInPart = `-- name: SettleStaffRefundInPart :one
+UPDATE purchases
+SET staff_refund_requested_amount = NULL,
+    staff_refund_attempt = staff_refund_attempt + 1
+WHERE tenant_id = $1
+    AND id = $2
+    AND staff_refund_attempt = $3::integer
+    AND staff_refund_requested_amount IS NOT NULL
+RETURNING id
+`
+
+type SettleStaffRefundInPartParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
+	Attempt  int32     `json:"attempt"`
+}
+
+// Ends the wait of the refund in part staff asked for under attempt, once the
+// provider has answered that the refund that attempt's key made is on the
+// payment, and moves the purchase on to staff's next attempt, whose key the
+// provider has not answered yet. The refunded amount is the notification's to
+// record. It answers no row when the purchase has moved on from that attempt
+// already, as a repeated notification finds it.
+func (q *Queries) SettleStaffRefundInPart(ctx context.Context, arg SettleStaffRefundInPartParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, SettleStaffRefundInPart, arg.TenantID, arg.ID, arg.Attempt)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }

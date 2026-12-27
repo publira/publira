@@ -8,6 +8,7 @@ package dbmodels
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -134,9 +135,26 @@ type CountRankableContentDailyStatsParams struct {
 	AgeRating   sql.NullString `json:"age_rating"`
 }
 
-// The ranking snapshots (server/internal/contentranking): building one
-// window's leaderboard from content_daily_stats, and purging the periods past
-// their retention.
+// The ranking snapshots: building one window's leaderboard from
+// content_daily_stats and purging the periods past their retention, both for
+// server/internal/contentranking, and the reads of a snapshot and of the
+// series it ranks.
+//
+// Expected plans of the reads (an empty table may still seq-scan; SET
+// enable_seqscan = off in the integration test confirms the index is
+// eligible):
+//
+//	GetLatestContentRankingSnapshot
+//	  -> idx_content_ranking_snapshots_unique or
+//	     idx_content_ranking_snapshots_tenant_leaderboard_computed for the
+//	     scan, then a sort by period (see the note there)
+//	GetContentRankingSnapshotByID
+//	  -> content_ranking_snapshots_pkey
+//	ListLatestContentRankingSnapshots
+//	  -> idx_content_ranking_snapshots_tenant_leaderboard_computed for the scan,
+//	     then a sort by period (see the note there)
+//	ListRankedSeriesIDsAsc / ListRankedSeriesIDsDesc
+//	  -> no index; expands one snapshot's items (see the note there)
 //
 // A leaderboard is narrowed by three optional conditions, each of which NULL
 // lifts. genre_id admits only a published series of that genre. surface admits
@@ -220,6 +238,470 @@ func (q *Queries) DeleteExpiredContentRankingSnapshots(ctx context.Context, arg 
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const GetContentRankingSnapshotByID = `-- name: GetContentRankingSnapshotByID :one
+SELECT id, tenant_id, ranking_key, period_start, period_end, entity_type, items, algorithm_version, computed_at, genre_id, surface, age_rating
+FROM content_ranking_snapshots
+WHERE tenant_id = $1
+    AND id = $2
+    AND genre_id IS NOT DISTINCT FROM $3::uuid
+    AND surface = $4::text
+    AND age_rating = $5::text
+    AND ranking_key = $6
+    AND entity_type = $7
+`
+
+type GetContentRankingSnapshotByIDParams struct {
+	TenantID   uuid.UUID     `json:"tenant_id"`
+	ID         uuid.UUID     `json:"id"`
+	GenreID    uuid.NullUUID `json:"genre_id"`
+	Surface    string        `json:"surface"`
+	AgeRating  string        `json:"age_rating"`
+	RankingKey string        `json:"ranking_key"`
+	EntityType string        `json:"entity_type"`
+}
+
+// One snapshot named by a pagination token, refused unless it belongs to the
+// ranking the request asked for.
+//
+// Every page after the first is pinned to the snapshot the first page came
+// from, so a numbered chart cannot take its positions from two different runs
+// when the batch lands mid-pagination. This is the read that pins it.
+//
+// ranking_key, entity_type, the genre, the surface, and the age rating are checked here rather than after
+// the row comes back: an id is the only part of a token a client could put
+// there on purpose, and a snapshot of another ranking has to be no answer
+// rather than a chart served under the wrong heading. A snapshot the retention
+// purge has already dropped is the same no answer, and the caller rejects the
+// token instead of silently continuing in a newer ranking.
+func (q *Queries) GetContentRankingSnapshotByID(ctx context.Context, arg GetContentRankingSnapshotByIDParams) (ContentRankingSnapshot, error) {
+	row := q.db.QueryRowContext(ctx, GetContentRankingSnapshotByID,
+		arg.TenantID,
+		arg.ID,
+		arg.GenreID,
+		arg.Surface,
+		arg.AgeRating,
+		arg.RankingKey,
+		arg.EntityType,
+	)
+	var i ContentRankingSnapshot
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.RankingKey,
+		&i.PeriodStart,
+		&i.PeriodEnd,
+		&i.EntityType,
+		&i.Items,
+		&i.AlgorithmVersion,
+		&i.ComputedAt,
+		&i.GenreID,
+		&i.Surface,
+		&i.AgeRating,
+	)
+	return i, err
+}
+
+const GetLatestContentRankingSnapshot = `-- name: GetLatestContentRankingSnapshot :one
+SELECT id, tenant_id, ranking_key, period_start, period_end, entity_type, items, algorithm_version, computed_at, genre_id, surface, age_rating
+FROM content_ranking_snapshots
+WHERE tenant_id = $1
+    AND genre_id IS NULL
+    AND surface = $2::text
+    AND age_rating IS NULL
+    AND ranking_key = $3
+    AND entity_type = $4
+ORDER BY period_start DESC, period_end DESC, computed_at DESC, id DESC
+LIMIT 1
+`
+
+type GetLatestContentRankingSnapshotParams struct {
+	TenantID   uuid.UUID `json:"tenant_id"`
+	Surface    string    `json:"surface"`
+	RankingKey string    `json:"ranking_key"`
+	EntityType string    `json:"entity_type"`
+}
+
+// The newest snapshot of one surface for one ranking key and entity type,
+// ranking every age rating together, whichever algorithm version produced it.
+// This is the order the recommendation list is built on, which lists the whole
+// catalogue rather than the leaderboard of one rating. A reader on a request
+// path cannot know which day the last batch run covered, so it asks for the
+// newest period instead of naming period bounds.
+//
+// The order is by period, as in ListLatestContentRankingSnapshots: a backfill
+// recomputing an older period is written after the current one, and must not
+// become the latest ranking. computed_at then decides between computations of
+// the newest period, so a bumped algorithm_version, which files its snapshots
+// beside the old ones rather than replacing them, wins there because it was
+// computed later; id breaks a tie between two written in the same instant.
+//
+// No index serves the order. Both idx_content_ranking_snapshots_unique and
+// idx_content_ranking_snapshots_tenant_leaderboard_computed hold every column
+// of the predicate, so either narrows the scan to this one leaderboard, and
+// what is left is the periods purge-content-rankings has not yet dropped — a
+// sort over days, not over rows. The unique index leads with ranking_key and
+// the period, so the planner can walk it backwards and stop at the newest
+// period.
+func (q *Queries) GetLatestContentRankingSnapshot(ctx context.Context, arg GetLatestContentRankingSnapshotParams) (ContentRankingSnapshot, error) {
+	row := q.db.QueryRowContext(ctx, GetLatestContentRankingSnapshot,
+		arg.TenantID,
+		arg.Surface,
+		arg.RankingKey,
+		arg.EntityType,
+	)
+	var i ContentRankingSnapshot
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.RankingKey,
+		&i.PeriodStart,
+		&i.PeriodEnd,
+		&i.EntityType,
+		&i.Items,
+		&i.AlgorithmVersion,
+		&i.ComputedAt,
+		&i.GenreID,
+		&i.Surface,
+		&i.AgeRating,
+	)
+	return i, err
+}
+
+const ListLatestContentRankingSnapshots = `-- name: ListLatestContentRankingSnapshots :many
+SELECT DISTINCT ON (period_start, period_end) id, tenant_id, ranking_key, period_start, period_end, entity_type, items, algorithm_version, computed_at, genre_id, surface, age_rating
+FROM content_ranking_snapshots
+WHERE tenant_id = $1
+    AND (
+        ($2::uuid IS NULL AND genre_id IS NULL)
+        OR genre_id = $2::uuid
+    )
+    AND surface = $3::text
+    AND age_rating = $4::text
+    AND ranking_key = $5
+    AND entity_type = $6
+    AND (
+        $7::date IS NULL
+        OR period_start < $7::date
+    )
+ORDER BY period_start DESC, period_end DESC, computed_at DESC, id DESC
+LIMIT $8
+`
+
+type ListLatestContentRankingSnapshotsParams struct {
+	TenantID          uuid.UUID     `json:"tenant_id"`
+	GenreID           uuid.NullUUID `json:"genre_id"`
+	Surface           string        `json:"surface"`
+	AgeRating         string        `json:"age_rating"`
+	RankingKey        string        `json:"ranking_key"`
+	EntityType        string        `json:"entity_type"`
+	BeforePeriodStart sql.NullTime  `json:"before_period_start"`
+	Limit             int32         `json:"limit"`
+}
+
+// The newest computation of each period for one genre, surface, age rating,
+// and ranking key, newest period first. A ranking screen takes two of them:
+// the period to show, and the one before it, which is where a position's
+// previous rank comes from. A NULL genre_id is the tenant-wide ranking, so a
+// genre's chart and its movement markers never borrow a period from the
+// tenant-wide one or the other way round.
+//
+// DISTINCT ON is what makes those two different periods. algorithm_version is
+// part of the snapshot's unique key, so a bumped version files its
+// recomputation of a period beside the old one rather than replacing it, and a
+// plain "newest two rows" would hand the screen one period twice and report
+// movement between two computations of the same window.
+//
+// The order is by period rather than by computed_at for the same reason the
+// screen is about windows at all: a backfill recomputing an older period is
+// written after the current one, and must not become the latest ranking.
+// computed_at then decides which computation of a period survives DISTINCT ON,
+// and id breaks a tie between two written in the same instant.
+//
+// before_period_start asks for the periods strictly older than one already in
+// hand. That is how a page pinned to a snapshot finds the period its movement
+// markers compare against, without assuming the run before it was yesterday's.
+// NULL asks for the newest periods.
+//
+// No index serves the order.
+// idx_content_ranking_snapshots_tenant_leaderboard_computed narrows the scan to
+// one tenant's genre, surface, age rating, and ranking key, and what is left is
+// the periods purge-content-rankings has not yet dropped — a sort over days, not
+// over rows. The genre predicate is spelled as two branches rather than IS NOT
+// DISTINCT FROM, which no btree index serves; the planner drops the branch the
+// bound value rules out.
+func (q *Queries) ListLatestContentRankingSnapshots(ctx context.Context, arg ListLatestContentRankingSnapshotsParams) ([]ContentRankingSnapshot, error) {
+	rows, err := q.db.QueryContext(ctx, ListLatestContentRankingSnapshots,
+		arg.TenantID,
+		arg.GenreID,
+		arg.Surface,
+		arg.AgeRating,
+		arg.RankingKey,
+		arg.EntityType,
+		arg.BeforePeriodStart,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ContentRankingSnapshot
+	for rows.Next() {
+		var i ContentRankingSnapshot
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.RankingKey,
+			&i.PeriodStart,
+			&i.PeriodEnd,
+			&i.EntityType,
+			&i.Items,
+			&i.AlgorithmVersion,
+			&i.ComputedAt,
+			&i.GenreID,
+			&i.Surface,
+			&i.AgeRating,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListRankedSeriesIDsAsc = `-- name: ListRankedSeriesIDsAsc :many
+WITH ranked AS (
+    SELECT (item->>'entity_id')::uuid AS entity_id,
+        min((item->>'rank')::int)::int AS rank
+    FROM jsonb_array_elements($1::jsonb) AS item
+    WHERE item->>'rank' IS NOT NULL
+    GROUP BY (item->>'entity_id')::uuid
+)
+SELECT r.entity_id AS id, r.rank
+FROM ranked r
+    JOIN series s ON s.tenant_id = $2 AND s.id = r.entity_id
+    LEFT JOIN series_listings sl ON sl.series_id = s.id
+WHERE COALESCE(sl.age_rating, 'all') = $3::text
+    AND EXISTS (
+        SELECT 1
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $4::text
+    )
+    AND (
+        $5::uuid IS NULL
+        OR EXISTS (
+            SELECT 1
+            FROM series_genres sg
+            WHERE sg.series_id = s.id
+                AND sg.genre_id = $5::uuid
+        )
+    )
+    AND (
+        $6::uuid IS NULL
+        OR (
+            $7::boolean
+            AND (r.rank, r.entity_id) >= (
+                $8::int,
+                $6::uuid
+            )
+        )
+        OR (
+            NOT $7::boolean
+            AND (r.rank, r.entity_id) > (
+                $8::int,
+                $6::uuid
+            )
+        )
+    )
+ORDER BY r.rank ASC, r.entity_id ASC
+LIMIT $9
+`
+
+type ListRankedSeriesIDsAscParams struct {
+	RankingItems    json.RawMessage `json:"ranking_items"`
+	TenantID        uuid.UUID       `json:"tenant_id"`
+	AgeRating       string          `json:"age_rating"`
+	Surface         string          `json:"surface"`
+	GenreID         uuid.NullUUID   `json:"genre_id"`
+	CursorID        uuid.NullUUID   `json:"cursor_id"`
+	CursorInclusive bool            `json:"cursor_inclusive"`
+	CursorRank      sql.NullInt32   `json:"cursor_rank"`
+	Limit           int32           `json:"limit"`
+}
+
+type ListRankedSeriesIDsAscRow struct {
+	ID   uuid.UUID `json:"id"`
+	Rank int32     `json:"rank"`
+}
+
+// The keyset scan behind the ranking screen: one snapshot's items, in the
+// positions it recorded, restricted to the series that are still published on
+// the surface, still carry the age rating the snapshot was cut for, and, for a
+// genre's snapshot, still belong to that genre.
+//
+// Unlike ListRecommendedSeriesIDsAsc this scan starts from the snapshot rather
+// than from the catalogue, so an unpublished series does not move the ones
+// behind it: it drops out and leaves its position empty. The ranks are the
+// snapshot's own and are never renumbered here. The snapshot was cut for the
+// surface, the rating, and the genre, so only a series whose availability,
+// rating, or genres changed since the batch ran leaves such a gap. A series
+// without a listing is all-ages, as it is everywhere else. A NULL genre_id is
+// the tenant-wide ranking, which asks for no genre.
+//
+// Duplicate entity ids are folded with min() exactly as the recommendation
+// scan folds them, which is also what makes entity_id unique in the result.
+// An item carrying no rank has no position to show and is left out; the
+// recommendation list keeps such an item because it sorts the whole catalogue
+// and can put it with the unranked, and this list cannot.
+//
+// (rank, entity_id) is the sort key. A rank is unique within a snapshot the
+// batch wrote, and entity_id keeps the key unique even in one that repeats a
+// position, so the keyset scan can neither skip nor repeat a series.
+//
+// No index serves this: the sort key comes from the snapshot's JSONB. The scan
+// is bounded by one snapshot's items (50 by default), each joined to one series
+// row by primary key, and for a genre to one series_genres row by
+// series_genres_pkey.
+func (q *Queries) ListRankedSeriesIDsAsc(ctx context.Context, arg ListRankedSeriesIDsAscParams) ([]ListRankedSeriesIDsAscRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListRankedSeriesIDsAsc,
+		arg.RankingItems,
+		arg.TenantID,
+		arg.AgeRating,
+		arg.Surface,
+		arg.GenreID,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorRank,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRankedSeriesIDsAscRow
+	for rows.Next() {
+		var i ListRankedSeriesIDsAscRow
+		if err := rows.Scan(&i.ID, &i.Rank); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListRankedSeriesIDsDesc = `-- name: ListRankedSeriesIDsDesc :many
+WITH ranked AS (
+    SELECT (item->>'entity_id')::uuid AS entity_id,
+        min((item->>'rank')::int)::int AS rank
+    FROM jsonb_array_elements($1::jsonb) AS item
+    WHERE item->>'rank' IS NOT NULL
+    GROUP BY (item->>'entity_id')::uuid
+)
+SELECT r.entity_id AS id, r.rank
+FROM ranked r
+    JOIN series s ON s.tenant_id = $2 AND s.id = r.entity_id
+    LEFT JOIN series_listings sl ON sl.series_id = s.id
+WHERE COALESCE(sl.age_rating, 'all') = $3::text
+    AND EXISTS (
+        SELECT 1
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $4::text
+    )
+    AND (
+        $5::uuid IS NULL
+        OR EXISTS (
+            SELECT 1
+            FROM series_genres sg
+            WHERE sg.series_id = s.id
+                AND sg.genre_id = $5::uuid
+        )
+    )
+    AND (
+        $6::uuid IS NULL
+        OR (
+            $7::boolean
+            AND (r.rank, r.entity_id) <= (
+                $8::int,
+                $6::uuid
+            )
+        )
+        OR (
+            NOT $7::boolean
+            AND (r.rank, r.entity_id) < (
+                $8::int,
+                $6::uuid
+            )
+        )
+    )
+ORDER BY r.rank DESC, r.entity_id DESC
+LIMIT $9
+`
+
+type ListRankedSeriesIDsDescParams struct {
+	RankingItems    json.RawMessage `json:"ranking_items"`
+	TenantID        uuid.UUID       `json:"tenant_id"`
+	AgeRating       string          `json:"age_rating"`
+	Surface         string          `json:"surface"`
+	GenreID         uuid.NullUUID   `json:"genre_id"`
+	CursorID        uuid.NullUUID   `json:"cursor_id"`
+	CursorInclusive bool            `json:"cursor_inclusive"`
+	CursorRank      sql.NullInt32   `json:"cursor_rank"`
+	Limit           int32           `json:"limit"`
+}
+
+type ListRankedSeriesIDsDescRow struct {
+	ID   uuid.UUID `json:"id"`
+	Rank int32     `json:"rank"`
+}
+
+// ListRankedSeriesIDsAsc walked the other way, to build a previous page. The
+// order it describes is the same one.
+func (q *Queries) ListRankedSeriesIDsDesc(ctx context.Context, arg ListRankedSeriesIDsDescParams) ([]ListRankedSeriesIDsDescRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListRankedSeriesIDsDesc,
+		arg.RankingItems,
+		arg.TenantID,
+		arg.AgeRating,
+		arg.Surface,
+		arg.GenreID,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorRank,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRankedSeriesIDsDescRow
+	for rows.Next() {
+		var i ListRankedSeriesIDsDescRow
+		if err := rows.Scan(&i.ID, &i.Rank); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const RebuildContentRankingSnapshot = `-- name: RebuildContentRankingSnapshot :one
