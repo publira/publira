@@ -16,8 +16,3 @@ export const TENANT_AGE_VERIFICATIONS = [
   "r18",
   "r15_and_r18",
 ] as const satisfies readonly TenantAgeVerification[];
-
-export const isTenantAgeVerification = (
-  value: string
-): value is TenantAgeVerification =>
-  TENANT_AGE_VERIFICATIONS.some((rule) => rule === value);

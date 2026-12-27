@@ -2,11 +2,11 @@ import type { Locale } from "@publira/i18n";
 import { z } from "zod";
 
 import { isFormText, optionalBoundedIntFormSchema } from "#lib/form-schemas";
+import { MAX_INT32 } from "#lib/int32";
 import { getMessagesFor } from "#lib/messages";
 import type { TenantCommunityLimitOverrides } from "#lib/tenant-community-limits";
 import type { HourDayLimit, MinuteDayLimit } from "#lib/tenant-policy-shared";
 import {
-  MAX_COMMUNITY_LIMIT,
   MAX_DUPLICATE_COMMENT_WINDOW_MINUTES,
   MAX_RETENTION_DAYS,
   MIN_CONTENT_EVENT_DAYS,
@@ -33,7 +33,8 @@ const limitSchema = (t: Translate, setting: string) =>
   optionalBoundedIntFormSchema(
     t("admin.settings.policy.community.validation.limit_invalid", { setting }),
     {
-      max: MAX_COMMUNITY_LIMIT,
+      // The API refuses a limit above the platform's, which binds first.
+      max: MAX_INT32,
       maxMessage: t(
         "admin.settings.policy.community.validation.limit_too_large",
         { setting }

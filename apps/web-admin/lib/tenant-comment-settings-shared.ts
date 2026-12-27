@@ -17,11 +17,6 @@ export const TENANT_COMMENT_MODES = [
   "approval_required",
 ] as const satisfies readonly TenantCommentMode[];
 
-export const isTenantCommentMode = (
-  value: string
-): value is TenantCommentMode =>
-  TENANT_COMMENT_MODES.some((mode) => mode === value);
-
 /**
  * The largest automatic removal threshold the card offers, mirroring the
  * ceiling the Go server enforces. The field is validated here only so an

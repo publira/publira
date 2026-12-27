@@ -7,10 +7,8 @@ import { Switch } from "@publira/ui-components/switch";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import {
-  MAX_WAIT_FREE_EXCLUDED_LATEST_COUNT,
-  MAX_WAIT_FREE_HOURS,
-} from "#lib/series-wait-free-shared";
+import { MAX_INT32 } from "#lib/int32";
+import { MAX_WAIT_FREE_HOURS } from "#lib/series-wait-free-shared";
 import type { SeriesWaitFreeSettings } from "#lib/series-wait-free-shared";
 
 interface SeriesWaitFreeFormProps {
@@ -148,7 +146,7 @@ export const SeriesWaitFreeForm = ({
             <Input
               className="sm:max-w-40"
               defaultValue={initialSettings.excludedLatestCount}
-              max={MAX_WAIT_FREE_EXCLUDED_LATEST_COUNT}
+              max={MAX_INT32}
               min={0}
               name="excluded_latest_count"
               required

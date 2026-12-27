@@ -7,10 +7,8 @@ import { Switch } from "@publira/ui-components/switch";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import {
-  MAX_FREE_AFTER_DAYS,
-  MAX_FREE_AFTER_EXCLUDED_LATEST_COUNT,
-} from "#lib/series-free-after-shared";
+import { MAX_INT32 } from "#lib/int32";
+import { MAX_FREE_AFTER_DAYS } from "#lib/series-free-after-shared";
 import type { SeriesFreeAfterSettings } from "#lib/series-free-after-shared";
 
 interface SeriesFreeAfterFormProps {
@@ -120,7 +118,7 @@ export const SeriesFreeAfterForm = ({
             <Input
               className="sm:max-w-40"
               defaultValue={initialSettings.excludedLatestCount}
-              max={MAX_FREE_AFTER_EXCLUDED_LATEST_COUNT}
+              max={MAX_INT32}
               min={0}
               name="excluded_latest_count"
               required
