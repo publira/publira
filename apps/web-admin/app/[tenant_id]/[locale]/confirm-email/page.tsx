@@ -26,13 +26,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("admin.auth.confirm_email.title") };
 };
 
-interface ConfirmEmailPageProps {
-  params: Promise<{ tenant_id: string }>;
-  searchParams: Promise<{
-    status?: string;
-    token?: string;
-  }>;
-}
+type ConfirmEmailPageProps = PageProps<"/[tenant_id]/[locale]/confirm-email">;
 
 /**
  * What the confirmation link turned out to be. The branch is a decision about

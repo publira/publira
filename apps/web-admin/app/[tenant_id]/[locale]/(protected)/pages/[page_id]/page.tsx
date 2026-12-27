@@ -70,13 +70,7 @@ import { PageDeleteDialog } from "./_components/page-delete-dialog";
 import { PageTranslationAddForm } from "./_components/page-translation-add-form";
 import { PageTranslationDeleteButton } from "./_components/page-translation-delete-button";
 
-interface EditPagePageProps {
-  params: Promise<{
-    page_id: string;
-    tenant_id: string;
-  }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}
+type EditPagePageProps = PageProps<"/[tenant_id]/[locale]/pages/[page_id]">;
 
 const editPageParamsSchema = z.object({
   page_id: routeParamString(),

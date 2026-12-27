@@ -30,13 +30,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
   };
 };
 
-interface ConfirmPasswordPageProps {
-  params: Promise<{ tenant_id: string }>;
-  searchParams: Promise<{
-    status?: string;
-    token?: string;
-  }>;
-}
+type ConfirmPasswordPageProps =
+  PageProps<"/[tenant_id]/[locale]/confirm-password">;
 
 /** Why the link cannot be used. */
 const FailureReason = ({ status }: { status: "expired" | "invalid" }) =>

@@ -32,14 +32,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("admin.auth.accept_invite.title") };
 };
 
-interface AcceptInvitePageProps {
-  params: Promise<{ tenant_id: string }>;
-  searchParams: Promise<{
-    notice?: string;
-    provider?: string;
-    token?: string;
-  }>;
-}
+type AcceptInvitePageProps = PageProps<"/[tenant_id]/[locale]/accept-invite">;
 
 /**
  * An invitation that cannot be used, and the one way on from it. Every such

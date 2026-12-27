@@ -45,15 +45,7 @@ import {
 } from "../_lib/actions";
 import { LabelDeleteDialog } from "./_components/label-delete-dialog";
 
-interface EditLabelPageProps {
-  params: Promise<{
-    label_id: string;
-    tenant_id: string;
-  }>;
-  searchParams: Promise<{
-    tab?: string;
-  }>;
-}
+type EditLabelPageProps = PageProps<"/[tenant_id]/[locale]/labels/[label_id]">;
 
 const editLabelParamsSchema = z.object({
   label_id: routeParamString(),
