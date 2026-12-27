@@ -37,6 +37,7 @@ import {
   trimmedStringListFormSchema,
 } from "#lib/form-schemas";
 import { imageUploadFileSchema } from "#lib/image-upload";
+import { MAX_INT32 } from "#lib/int32";
 import { getMessagesFor } from "#lib/messages";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
 import { purchasesCacheTag } from "#lib/purchase";
@@ -64,18 +65,12 @@ import {
   seriesFreeAfterSettingsCacheTag,
   updateSeriesFreeAfterSettings,
 } from "#lib/series-free-after";
-import {
-  MAX_FREE_AFTER_DAYS,
-  MAX_FREE_AFTER_EXCLUDED_LATEST_COUNT,
-} from "#lib/series-free-after-shared";
+import { MAX_FREE_AFTER_DAYS } from "#lib/series-free-after-shared";
 import {
   seriesWaitFreeSettingsCacheTag,
   updateSeriesWaitFreeSettings,
 } from "#lib/series-wait-free";
-import {
-  MAX_WAIT_FREE_EXCLUDED_LATEST_COUNT,
-  MAX_WAIT_FREE_HOURS,
-} from "#lib/series-wait-free-shared";
+import { MAX_WAIT_FREE_HOURS } from "#lib/series-wait-free-shared";
 import { SURFACE_AVAILABILITIES } from "#lib/surface-availability";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 import { translationEditPath } from "#lib/translation-locales";
@@ -815,7 +810,7 @@ const waitFreeSettingsSchema = async (locale: Locale) => {
     enabled: checkboxOnFormSchema,
     excludedLatestCount: boundedIntFormSchema(
       t("admin.series.wait_free.validation.excluded_latest_count_invalid"),
-      { max: MAX_WAIT_FREE_EXCLUDED_LATEST_COUNT, min: 0 }
+      { max: MAX_INT32, min: 0 }
     ),
     rechargeHours: boundedIntFormSchema(
       t("admin.series.wait_free.validation.recharge_hours_invalid", { max }),
@@ -887,7 +882,7 @@ const freeAfterSettingsSchema = async (locale: Locale) => {
     enabled: checkboxOnFormSchema,
     excludedLatestCount: boundedIntFormSchema(
       t("admin.series.free_after.validation.excluded_latest_count_invalid"),
-      { max: MAX_FREE_AFTER_EXCLUDED_LATEST_COUNT, min: 0 }
+      { max: MAX_INT32, min: 0 }
     ),
     seriesId: requiredRecordId(t("admin.series.validation.id_missing")),
     seriesPublicId: requiredPublicId(t("admin.series.validation.id_missing")),

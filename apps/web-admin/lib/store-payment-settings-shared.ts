@@ -7,11 +7,6 @@ export const APP_PURCHASE_ROUTES = ["external_checkout", "store"] as const;
 
 export type AppPurchaseRouteValue = (typeof APP_PURCHASE_ROUTES)[number];
 
-export const isAppPurchaseRouteValue = (
-  value: string
-): value is AppPurchaseRouteValue =>
-  APP_PURCHASE_ROUTES.some((route) => route === value);
-
 export interface TenantAppStorePaymentSettings {
   enabled: boolean;
   issuerId: string;

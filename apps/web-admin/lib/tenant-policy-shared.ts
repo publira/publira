@@ -16,9 +16,6 @@ export interface HourDayLimit {
   perHour: number;
 }
 
-/** The largest limit the API can carry (`int32`); the platform value binds first. */
-export const MAX_COMMUNITY_LIMIT = 2_147_483_647;
-
 /** Mirrors `platformpolicy.MaxDuplicateCommentWindow` (one week). */
 export const MAX_DUPLICATE_COMMENT_WINDOW_MINUTES = 10_080;
 
