@@ -95,15 +95,15 @@ interface CardProps {
   title: string;
 }
 
+/** Whether the brand line is the site's name in text rather than its logo. */
+const isBrandName = (brand: CardProps["brand"]): brand is string =>
+  typeof brand === "string";
+
 /**
  * The card itself, in the subset of CSS `ImageResponse` lays out: a band of
  * the tenant's primary colour, the subject in its foreground on its
  * background, and its brand underneath.
  */
-/** Whether the brand line is the site's name in text rather than its logo. */
-const isBrandName = (brand: CardProps["brand"]): brand is string =>
-  typeof brand === "string";
-
 const Card = ({ brand, colors, eyebrow, fontFamily, title }: CardProps) => (
   <div
     style={{
