@@ -1295,6 +1295,7 @@ Map<String, EpisodeDetail> fixtureEpisodes({
       bodies[episodeKey(item.id, episode.id)] = EpisodeDetail(
         episode: episode,
         seriesId: item.id,
+        seriesInternalId: fixtureInternalId(item.id),
         seriesTitle: item.title,
         seriesEyeCatchVariants: item.eyeCatchVariants,
         access: access,

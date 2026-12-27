@@ -220,9 +220,17 @@
     {
       "name": "Related series at the end of a series' last episode",
       "web": {
-        "routes": ["[locale]/(site)/series/[series_id]/episodes/[episode_id]"]
+        "routes": ["[locale]/(site)/series/[series_id]/episodes/[episode_id]"],
+        "rpcs": ["ListRelatedSeries"]
       },
-      "exception": "Not in the app yet: #8309."
+      "mobile": {
+        "routes": ["/series/:seriesId/episodes/:episodeId"],
+        "rpcs": ["ListRelatedSeries"]
+      },
+      "tests": [
+        "the last episode of a series offers related ones to go on to",
+        "an episode with a next one offers no related series"
+      ]
     },
     {
       "name": "Recommended series: the reader's own order, and the shelf a tenant with no chart shows in its place",

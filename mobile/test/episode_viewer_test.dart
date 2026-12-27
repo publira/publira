@@ -1229,6 +1229,146 @@ void main() {
     await pumpUntilNoPendingFrameCallbacks(tester);
   });
 
+  group('related series at the end', () {
+    final lastEpisodeId = '$seriesId-ep-10';
+    final kitchen = fixtureSeries[1];
+    final related = find.byKey(const ValueKey('episode-end-related'));
+    final loading = find.byKey(const ValueKey('episode-end-related-loading'));
+    final heading = find.text('You may also like');
+    final card = find.byKey(ValueKey('episode-end-related-${kitchen.id}'));
+
+    setUp(() {
+      openEpisode(lastEpisodeId);
+      catalog.relatedSeries = {
+        fixtureInternalId(seriesId): fixtureSeries.sublist(1),
+      };
+    });
+
+    /// The reads the panel made, told by their size from those of the series
+    /// screen, which stands under a reader opened by its location.
+    List<({String seriesId, int limit})> panelRequests() => [
+      ...catalog.relatedSeriesRequests.where((request) => request.limit == 3),
+    ];
+
+    void expectNoRow() {
+      expect(related, findsNothing);
+      expect(loading, findsNothing);
+      expect(heading, findsNothing);
+    }
+
+    testWidgets('the last episode offers them and opens each one', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await pumpUntilFound(tester, pageView);
+      await turnToEnd(tester);
+      await pumpUntilFound(tester, related);
+
+      expect(panelRequests(), [
+        (seriesId: fixtureInternalId(seriesId), limit: 3),
+      ]);
+      expect(find.descendant(of: related, matching: heading), findsOne);
+      for (final series in fixtureSeries.sublist(1)) {
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey('episode-end-related-${series.id}')),
+            matching: find.text(series.title),
+          ),
+          findsOne,
+        );
+      }
+
+      await tapReachable(tester, card);
+      await pumpUntilTrue(
+        tester,
+        () => router.state.uri.path == AppRoutes.seriesDetailPath(kitchen.id),
+        description: 'the related series to open',
+      );
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(const ValueKey('series-detail-body')),
+      );
+
+      // The series was pushed over the reader, so the way back is the end
+      // panel it was taken from.
+      await tester.pageBack();
+      await pumpUntilRouteSettled(tester, endPanel);
+      expect(related, findsOne);
+    });
+
+    testWidgets('a swipe across the row turns back to the pages', (
+      tester,
+    ) async {
+      catalog.relatedSeries = {
+        fixtureInternalId(seriesId): [
+          for (var index = 1; index <= 3; index++)
+            SeriesItem(
+              id: 'related-$index',
+              title: 'Related Series $index',
+              description: '',
+              episodeCount: 1,
+            ),
+        ],
+      };
+      await pumpApp(tester);
+      await pumpUntilFound(tester, pageView);
+      await turnToEnd(tester);
+      await pumpUntilFound(tester, related);
+
+      // The episode reads right to left, so the page before is on the right.
+      await tester.fling(
+        find.byKey(const ValueKey('episode-end-related-related-2')),
+        const Offset(-300, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+
+      expect(endPanel.hitTestable(), findsNothing);
+      expect(find.text('3 / 3'), findsOne);
+    });
+
+    testWidgets('an episode with a next one offers none', (tester) async {
+      openEpisode('$seriesId-ep-9');
+      await pumpApp(tester);
+      await pumpUntilFound(tester, pageView);
+      await turnToEnd(tester);
+      await pumpUntilNoPendingFrameCallbacks(tester);
+
+      expect(find.text('Up next'), findsOne);
+      expect(panelRequests(), isEmpty);
+      expectNoRow();
+    });
+
+    testWidgets('a series without related works shows no row', (tester) async {
+      catalog.relatedSeries = const {};
+      await pumpApp(tester);
+      await pumpUntilFound(tester, pageView);
+      await turnToEnd(tester);
+      await pumpUntilNoPendingFrameCallbacks(tester);
+
+      expect(panelRequests(), hasLength(1));
+      expectNoRow();
+    });
+
+    testWidgets('a read that failed leaves the panel whole', (tester) async {
+      catalog.relatedSeriesError = const CatalogFailure(
+        CatalogFailureKind.network,
+      );
+      await pumpApp(tester);
+      await pumpUntilFound(tester, pageView);
+      await turnToEnd(tester);
+      await pumpUntilNoPendingFrameCallbacks(tester);
+
+      expect(panelRequests(), hasLength(1));
+      expectNoRow();
+      expect(find.text('You are up to date'), findsOne);
+      expect(
+        find.byKey(const ValueKey('episode-end-back-to-series')),
+        findsOne,
+      );
+    });
+  });
+
   testWidgets('a next episode saved on the device is marked', (tester) async {
     final next = fixtureDetail(fixtureSeries.first).episodes[1];
     await offline.writeEpisode(
@@ -1498,6 +1638,22 @@ void main() {
           Colors.white24,
         ),
       );
+    });
+
+    testWidgets('the related series read on the black reader', (tester) async {
+      openEpisode('$seriesId-ep-10');
+      catalog.relatedSeries = {
+        fixtureInternalId(seriesId): fixtureSeries.sublist(1),
+      };
+      await pumpDarkTenant(tester);
+      final related = find.byKey(const ValueKey('episode-end-related'));
+      await pumpUntilFound(tester, related);
+
+      final colors = paintedIn(tester, related);
+      expect(colors, isNotEmpty);
+      for (final color in colors) {
+        expect(contrastOnBlack(color), greaterThan(4.5));
+      }
     });
 
     testWidgets('a reaction that failed says so legibly', (tester) async {

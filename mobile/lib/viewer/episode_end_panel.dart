@@ -7,15 +7,16 @@ import 'package:publira/models/series_item.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/tip_creators_button.dart';
 import 'package:publira/typography/autospaced_text.dart';
+import 'package:publira/viewer/episode_end_related_series.dart';
 import 'package:publira/viewer/episode_reaction_control.dart';
 import 'package:publira/viewer/episode_reader.dart';
 
 /// What the reader is offered once the pages run out: the next episode
 /// `GetEpisodeDetail` names, with what it costs, and the first free episode
 /// after this one where that is a different episode, or, after the last
-/// published episode of a series, the news that there is none yet, a tip to
-/// the episode's Authors where the tenant takes one, and the way back to the
-/// series either way.
+/// published episode of a series, the news that there is none yet and the
+/// series related to it, a tip to the episode's Authors where the tenant takes
+/// one, and the way back to the series either way.
 ///
 /// It is a screen of the reader past the last page rather than a page of the
 /// episode, so the counter along the bottom and the position the reader keeps
@@ -30,6 +31,7 @@ class EpisodeEndPanel extends StatelessWidget {
     this.taxIncluded = false,
     required this.onOpenNext,
     required this.onOpenComments,
+    required this.onOpenSeries,
     required this.onBackToSeries,
   });
 
@@ -64,6 +66,9 @@ class EpisodeEndPanel extends StatelessWidget {
   /// pages on purpose: what a reader has to say about an episode comes after
   /// they have read it, and the screen past the last page is where they have.
   final VoidCallback? onOpenComments;
+
+  /// Opens one of the related series offered after the last published episode.
+  final ValueChanged<SeriesItem> onOpenSeries;
 
   final VoidCallback onBackToSeries;
 
@@ -185,6 +190,14 @@ class EpisodeEndPanel extends StatelessWidget {
                 onPressed: onOpenComments,
                 icon: const Icon(Icons.mode_comment_outlined),
                 label: AutospacedText(messages.commentsTitle),
+              ),
+            // While there is a next episode the panel makes one offer, and
+            // other series beside it would turn that into a choice. A copy
+            // read off the device names no series the API can score against.
+            if (next == null && detail.seriesInternalId.isNotEmpty)
+              EpisodeEndRelatedSeries(
+                seriesInternalId: detail.seriesInternalId,
+                onOpen: onOpenSeries,
               ),
             TextButton(
               key: const ValueKey('episode-end-back-to-series'),
