@@ -3,23 +3,15 @@ import type {
   MailEventSettings as RpcMailEventSettings,
 } from "@publira/api-client/admin/types";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   RPC_FIELD_VIOLATION_REASON,
-  rpcErrorDisposition,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import type { ProviderCredentialUpdate } from "@publira/utils/provider-credential-form";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import type { withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type {
   MailEventProvider,
@@ -27,14 +19,20 @@ import type {
 } from "./mail-event-settings-shared";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
-import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
 import {
   secretEncryptionUnavailableCopy,
-  settingsFailureMessage,
+  settingsRefusal,
 } from "./settings-error";
-import { stepUpCallOptions } from "./step-up";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 export interface UpdateTenantMailEventSettingsInput {
   tenantId: string;
@@ -45,30 +43,21 @@ export interface UpdateTenantMailEventSettingsInput {
   expectedRevision: bigint;
 }
 
-export type TenantMailEventSettingsResult =
-  | { ok: true; settings: TenantMailEventSettings }
-  | {
-      ok: false;
-      message: string;
-      /**
-       * The API rejected the session while reading the settings — the page
-       * raises the login redirect. The update path throws instead, so only
-       * {@link getTenantMailEventSettings} ever sets it.
-       */
-      requiresSignIn?: boolean;
-    };
+export type TenantMailEventSettingsResult = SettingsReadResult<{
+  settings: TenantMailEventSettings;
+}>;
 
-export type UpdateTenantMailEventSettingsResult =
-  | { ok: true; settings: TenantMailEventSettings }
-  | { ok: false; message: string };
+export type UpdateTenantMailEventSettingsResult = SettingsRequestResult<{
+  settings: TenantMailEventSettings;
+}>;
 
-export type MailEventProvidersResult =
-  | { ok: true; providers: MailEventProvider[] }
-  | { ok: false; message: string; requiresSignIn?: boolean };
+export type MailEventProvidersResult = SettingsReadResult<{
+  providers: MailEventProvider[];
+}>;
 
-export type MailEventProviderResult =
-  | { ok: true; provider: MailEventProvider }
-  | { ok: false; message: string };
+export type MailEventProviderResult = SettingsRequestResult<{
+  provider: MailEventProvider;
+}>;
 
 /**
  * Tag the email screen's mail event reads carry, so `updateTag` in the Server
@@ -160,17 +149,20 @@ const toMailEventProvider = (
   webhookPath: provider.webhookPath ?? "",
 });
 
-const requestMailEventProviders = async (
+const requestMailEventProviders = (
   tenantId: string,
-  sessionId: string
-): Promise<MailEventProvider[]> => {
-  const response = await apiClient.mailEventSettings.listMailEventProviders(
+  options: ReturnType<typeof withSessionHeaders>
+) =>
+  apiClient.mailEventSettings.listMailEventProviders(
     { tenant: { tenantId } },
-    withSessionHeaders(sessionId)
+    options
   );
 
-  return (response.providers ?? []).map(toMailEventProvider);
-};
+const toMailEventProviders = (response: {
+  providers: RawMailEventProvider[];
+}) => ({
+  providers: (response.providers ?? []).map(toMailEventProvider),
+});
 
 const getTenantMailEventSettingsForSession = async (
   tenantId: string,
@@ -179,58 +171,28 @@ const getTenantMailEventSettingsForSession = async (
 ): Promise<CachedRead<TenantMailEventSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantMailEventSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response =
-      await apiClient.mailEventSettings.getTenantMailEventSettings(
-        { tenant: { tenantId: normalizedTenantId } },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
-      ok: true,
-      settings: toTenantMailEventSettings(response.settings),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.mail_events.load_failed"),
-        locale
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.mail_events.load_failed"),
+    request: (options) =>
+      apiClient.mailEventSettings.getTenantMailEventSettings(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantMailEventSettingsCacheTag(tenantId)],
+    toData: (response) => ({
+      settings: toTenantMailEventSettings(response.settings),
+    }),
+  });
 };
 
-export const getTenantMailEventSettings = async (
+export const getTenantMailEventSettings = (
   tenantId: string,
   locale: Locale
 ): Promise<TenantMailEventSettingsResult> =>
-  settleCachedRead(
-    await getTenantMailEventSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantMailEventSettingsForSession(tenantId, locale, sessionId)
   );
 
 const listMailEventProvidersForSession = async (
@@ -240,53 +202,23 @@ const listMailEventProvidersForSession = async (
 ): Promise<CachedRead<MailEventProvidersResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantMailEventSettingsCacheTag(normalizedTenantId));
-
-  try {
-    return {
-      ok: true,
-      providers: await requestMailEventProviders(normalizedTenantId, sessionId),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.mail_events.load_failed"),
-        locale
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.mail_events.load_failed"),
+    request: (options) => requestMailEventProviders(tenantId, options),
+    tags: [tenantMailEventSettingsCacheTag(tenantId)],
+    toData: toMailEventProviders,
+  });
 };
 
 /** The providers the server registers, for the provider select. */
-export const listMailEventProviders = async (
+export const listMailEventProviders = (
   tenantId: string,
   locale: Locale
 ): Promise<MailEventProvidersResult> =>
-  settleCachedRead(
-    await listMailEventProvidersForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    listMailEventProvidersForSession(tenantId, locale, sessionId)
   );
 
 /**
@@ -299,92 +231,55 @@ export const getMailEventProvider = async (
   providerId: string,
   locale: Locale
 ): Promise<MailEventProviderResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+  const result = await requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.mail_events.save_failed"),
+    refused: (error, t) => settingsRefusal(error, mailEventSaveRefusals(t)),
+    request: (options) => requestMailEventProviders(tenantId, options),
+    toData: toMailEventProviders,
+  });
 
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
+  if (!result.ok) {
+    return result;
   }
 
-  try {
-    const providers = await requestMailEventProviders(
-      normalizedTenantId,
-      sessionId
-    );
+  const provider = result.providers.find(
+    (candidate) => candidate.id === providerId
+  );
 
-    const provider = providers.find((candidate) => candidate.id === providerId);
-
-    return provider
-      ? { ok: true, provider }
-      : {
-          message: t("admin.settings.mail_events.validation.provider_invalid"),
-          ok: false,
-        };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.mail_events.save_failed"),
-        locale,
-        mailEventSaveRefusals(t)
-      ),
-      ok: false,
-    };
+  if (provider) {
+    return { ok: true, provider };
   }
+
+  const t = await getMessagesFor(locale);
+
+  return {
+    message: t("admin.settings.mail_events.validation.provider_invalid"),
+    ok: false,
+  };
 };
 
-export const updateTenantMailEventSettings = async (
+export const updateTenantMailEventSettings = (
   input: UpdateTenantMailEventSettingsInput,
   locale: Locale
-): Promise<UpdateTenantMailEventSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response =
-      await apiClient.mailEventSettings.updateTenantMailEventSettings(
+): Promise<UpdateTenantMailEventSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.mail_events.save_failed"),
+    refused: (error, t) => settingsRefusal(error, mailEventSaveRefusals(t)),
+    request: (options) =>
+      apiClient.mailEventSettings.updateTenantMailEventSettings(
         {
           enabled: input.enabled,
           expectedRevision: input.expectedRevision,
           fields: input.fields,
           provider: input.provider,
-          tenant: { tenantId: normalizedTenantId },
+          tenant: { tenantId: input.tenantId },
         },
-        await stepUpCallOptions(sessionId)
-      );
-
-    return {
-      ok: true,
-      settings: toTenantMailEventSettings(response.settings),
-    };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.mail_events.save_failed"),
-        locale,
-        mailEventSaveRefusals(t)
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    stepUp: true,
+    toData: (response) => ({
+      settings: toTenantMailEventSettings(response.settings),
+    }),
+  });

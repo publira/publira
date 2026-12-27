@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 
 import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
-import type { TenantDarkThemeSettingsResult } from "#lib/theme-settings";
+import type { GetTenantDarkThemeSettingsResult } from "#lib/theme-settings";
 
 import {
   deleteTenantDarkThemeAction,
@@ -26,7 +26,7 @@ import * as ThemeSettings from "./theme-settings-fields";
 
 interface ThemeSettingsFormProps {
   /** The dark palette's read, which can fail while the light palette loads. */
-  darkTheme: TenantDarkThemeSettingsResult;
+  darkTheme: GetTenantDarkThemeSettingsResult;
   initialTheme: TenantTheme;
   tenantId: string;
 }

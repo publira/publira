@@ -203,7 +203,7 @@ describe("reader-icon-settings", () => {
 
       expect(
         await updateTenantReaderIconPolicy(
-          { policy: "disabled", tenantId: " TENANT001 " },
+          { policy: "disabled", tenantId: "TENANT001" },
           "en"
         )
       ).toEqual({ ok: true, policy: "disabled" });

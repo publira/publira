@@ -1,43 +1,28 @@
 import { AgeVerification } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-} from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import type { TenantAgeVerification } from "./tenant-age-verification-shared";
 
-export type GetTenantAgeVerificationResult =
-  | { ok: true; ageVerification: TenantAgeVerification }
-  | {
-      ok: false;
-      message: string;
-      /**
-       * No rule. A read that failed has no saved policy to report, and the
-       * settings screen would otherwise offer to save a value nobody chose over
-       * the stored one — opening a tenant's `r18` catalogue to readers who have
-       * proven nothing, or closing it to every reader with no date on file.
-       */
-      requiresSignIn: boolean;
-    };
+export type GetTenantAgeVerificationResult = SettingsReadResult<{
+  ageVerification: TenantAgeVerification;
+}>;
 
-export type UpdateTenantAgeVerificationResult =
-  | { ok: true; ageVerification: TenantAgeVerification }
-  | { ok: false; message: string };
+export type UpdateTenantAgeVerificationResult = SettingsRequestResult<{
+  ageVerification: TenantAgeVerification;
+}>;
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
@@ -71,115 +56,60 @@ const getTenantAgeVerificationForSession = async (
 ): Promise<CachedRead<GetTenantAgeVerificationResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantAgeVerificationCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantAgeVerification(
-      {
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    const ageVerification = toTenantAgeVerification(response.ageVerification);
-
-    if (ageVerification === undefined) {
-      dropFailedCacheEntry();
-
-      return {
-        message: t("admin.settings.age_verification.load_failed"),
-        ok: false,
-        requiresSignIn: false,
-      };
-    }
-
-    return { ageVerification, ok: true };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.age_verification.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.age_verification.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantAgeVerification(
+        {
+          tenant: { tenantId },
+        },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantAgeVerificationCacheTag(tenantId)],
+    toData: (response) => {
+      const ageVerification = toTenantAgeVerification(response.ageVerification);
+
+      if (ageVerification === undefined) {
+        return;
+      }
+
+      return { ageVerification };
+    },
+  });
 };
 
-export const getTenantAgeVerification = async (
+export const getTenantAgeVerification = (
   tenantId: string,
   locale: Locale
 ): Promise<GetTenantAgeVerificationResult> =>
-  settleCachedRead(
-    await getTenantAgeVerificationForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantAgeVerificationForSession(tenantId, locale, sessionId)
   );
 
-export const updateTenantAgeVerification = async (
+export const updateTenantAgeVerification = (
   input: { tenantId: string; ageVerification: TenantAgeVerification },
   locale: Locale
-): Promise<UpdateTenantAgeVerificationResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.tenantSettings.updateTenantAgeVerification(
-      {
-        ageVerification: AGE_VERIFICATION_ENUM[input.ageVerification],
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    const saved = toTenantAgeVerification(response.ageVerification);
-
-    if (saved === undefined) {
-      return {
-        message: t("admin.settings.age_verification.save_failed"),
-        ok: false,
-      };
-    }
-
-    return { ageVerification: saved, ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.age_verification.save_failed"),
-        { locale }
+): Promise<UpdateTenantAgeVerificationResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.age_verification.save_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantAgeVerification(
+        {
+          ageVerification: AGE_VERIFICATION_ENUM[input.ageVerification],
+          tenant: { tenantId: input.tenantId },
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => {
+      const saved = toTenantAgeVerification(response.ageVerification);
+
+      if (saved === undefined) {
+        return;
+      }
+
+      return { ageVerification: saved };
+    },
+  });

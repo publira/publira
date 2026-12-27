@@ -3,23 +3,16 @@ import type {
   TenantInboundEmailSettings as RpcTenantInboundEmailSettings,
 } from "@publira/api-client/admin/types";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_FIELD_VIOLATION_REASON,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import type { ProviderCredentialUpdate } from "@publira/utils/provider-credential-form";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import type { withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type {
   InboundEmailProvider,
@@ -27,14 +20,21 @@ import type {
 } from "./inbound-email-settings-shared";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
-import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
 import {
   secretEncryptionUnavailableCopy,
-  settingsFailureMessage,
+  settingsRefusal,
 } from "./settings-error";
-import { stepUpCallOptions } from "./step-up";
+import {
+  readSettings,
+  readSettingsUncached,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 export type {
   InboundEmailCredentialField,
@@ -56,39 +56,29 @@ export interface UpdateTenantInboundEmailSettingsInput {
   fields: ProviderCredentialUpdate[];
 }
 
-export type TenantInboundEmailSettingsResult =
-  | { ok: true; settings: TenantInboundEmailSettings }
-  | {
-      ok: false;
-      message: string;
-      /**
-       * The API rejected the session while reading the settings — the page
-       * raises the login redirect. The update path throws instead, so only
-       * {@link getTenantInboundEmailSettings} ever sets it.
-       */
-      requiresSignIn?: boolean;
-    };
+export type TenantInboundEmailSettingsResult = SettingsReadResult<{
+  settings: TenantInboundEmailSettings;
+}>;
 
-export type TenantInboundEmailReadinessResult =
-  | { ok: true; ready: boolean }
-  | { ok: false; message: string; requiresSignIn: boolean };
+export type TenantInboundEmailReadinessResult = SettingsReadResult<{
+  ready: boolean;
+}>;
 
-export type UpdateTenantInboundEmailSettingsResult =
-  | { ok: true; settings: TenantInboundEmailSettings }
-  | {
-      ok: false;
-      message: string;
-      /** Set when the server refused the domain as not a domain name. */
-      domainInvalid?: boolean;
-    };
+export type UpdateTenantInboundEmailSettingsResult = SettingsRequestResult<
+  { settings: TenantInboundEmailSettings },
+  {
+    /** Set when the server refused the domain as not a domain name. */
+    domainInvalid: boolean;
+  }
+>;
 
-export type InboundEmailProvidersResult =
-  | { ok: true; providers: InboundEmailProvider[] }
-  | { ok: false; message: string; requiresSignIn?: boolean };
+export type InboundEmailProvidersResult = SettingsReadResult<{
+  providers: InboundEmailProvider[];
+}>;
 
-export type InboundEmailProviderResult =
-  | { ok: true; provider: InboundEmailProvider }
-  | { ok: false; message: string };
+export type InboundEmailProviderResult = SettingsRequestResult<{
+  provider: InboundEmailProvider;
+}>;
 
 /**
  * Tag the email screen's inbound email reads carry, so `updateTag` in the
@@ -179,18 +169,20 @@ const toInboundEmailProvider = (
   webhookPath: provider.webhookPath ?? "",
 });
 
-const requestInboundEmailProviders = async (
+const requestInboundEmailProviders = (
   tenantId: string,
-  sessionId: string
-): Promise<InboundEmailProvider[]> => {
-  const response =
-    await apiClient.inboundEmailSettings.listInboundEmailProviders(
-      { tenant: { tenantId } },
-      withSessionHeaders(sessionId)
-    );
+  options: ReturnType<typeof withSessionHeaders>
+) =>
+  apiClient.inboundEmailSettings.listInboundEmailProviders(
+    { tenant: { tenantId } },
+    options
+  );
 
-  return (response.providers ?? []).map(toInboundEmailProvider);
-};
+const toInboundEmailProviders = (response: {
+  providers: RawInboundEmailProvider[];
+}) => ({
+  providers: (response.providers ?? []).map(toInboundEmailProvider),
+});
 
 const getTenantInboundEmailSettingsForSession = async (
   tenantId: string,
@@ -199,58 +191,28 @@ const getTenantInboundEmailSettingsForSession = async (
 ): Promise<CachedRead<TenantInboundEmailSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantInboundEmailSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response =
-      await apiClient.inboundEmailSettings.getTenantInboundEmailSettings(
-        { tenant: { tenantId: normalizedTenantId } },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
-      ok: true,
-      settings: toTenantInboundEmailSettings(response.settings),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.inbound_email.load_failed"),
-        locale
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.inbound_email.load_failed"),
+    request: (options) =>
+      apiClient.inboundEmailSettings.getTenantInboundEmailSettings(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantInboundEmailSettingsCacheTag(tenantId)],
+    toData: (response) => ({
+      settings: toTenantInboundEmailSettings(response.settings),
+    }),
+  });
 };
 
-export const getTenantInboundEmailSettings = async (
+export const getTenantInboundEmailSettings = (
   tenantId: string,
   locale: Locale
 ): Promise<TenantInboundEmailSettingsResult> =>
-  settleCachedRead(
-    await getTenantInboundEmailSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantInboundEmailSettingsForSession(tenantId, locale, sessionId)
   );
 
 /**
@@ -263,47 +225,20 @@ export const getTenantInboundEmailSettings = async (
  * browser that filled it, and `updateTag` from another administrator's save
  * never reaches it.
  */
-export const getTenantInboundEmailReadiness = async (
+export const getTenantInboundEmailReadiness = (
   tenantId: string,
   locale: Locale
-): Promise<TenantInboundEmailReadinessResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  try {
-    const response =
-      await apiClient.inboundEmailSettings.getTenantInboundEmailSettings(
-        { tenant: { tenantId: normalizedTenantId } },
-        withSessionHeaders(sessionId)
-      );
-
-    return { ok: true, ready: Boolean(response.settings?.ready) };
-  } catch (error) {
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.inbound_email.load_failed"),
-        locale
+): Promise<TenantInboundEmailReadinessResult> =>
+  readSettingsUncached({
+    locale,
+    failed: (t) => t("admin.settings.inbound_email.load_failed"),
+    request: (options) =>
+      apiClient.inboundEmailSettings.getTenantInboundEmailSettings(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-    };
-  }
-};
+    toData: (response) => ({ ready: Boolean(response.settings?.ready) }),
+  });
 
 const listInboundEmailProvidersForSession = async (
   tenantId: string,
@@ -312,56 +247,23 @@ const listInboundEmailProvidersForSession = async (
 ): Promise<CachedRead<InboundEmailProvidersResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantInboundEmailSettingsCacheTag(normalizedTenantId));
-
-  try {
-    return {
-      ok: true,
-      providers: await requestInboundEmailProviders(
-        normalizedTenantId,
-        sessionId
-      ),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.inbound_email.load_failed"),
-        locale
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.inbound_email.load_failed"),
+    request: (options) => requestInboundEmailProviders(tenantId, options),
+    tags: [tenantInboundEmailSettingsCacheTag(tenantId)],
+    toData: toInboundEmailProviders,
+  });
 };
 
 /** The providers the server registers, for the provider select. */
-export const listInboundEmailProviders = async (
+export const listInboundEmailProviders = (
   tenantId: string,
   locale: Locale
 ): Promise<InboundEmailProvidersResult> =>
-  settleCachedRead(
-    await listInboundEmailProvidersForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    listInboundEmailProvidersForSession(tenantId, locale, sessionId)
   );
 
 /**
@@ -374,105 +276,67 @@ export const getInboundEmailProvider = async (
   providerId: string,
   locale: Locale
 ): Promise<InboundEmailProviderResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+  const result = await requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.inbound_email.save_failed"),
+    refused: (error, t) => settingsRefusal(error, inboundEmailSaveRefusals(t)),
+    request: (options) => requestInboundEmailProviders(tenantId, options),
+    toData: toInboundEmailProviders,
+  });
 
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
+  if (!result.ok) {
+    return result;
   }
 
-  try {
-    const providers = await requestInboundEmailProviders(
-      normalizedTenantId,
-      sessionId
-    );
+  const provider = result.providers.find(
+    (candidate) => candidate.id === providerId
+  );
 
-    const provider = providers.find((candidate) => candidate.id === providerId);
-
-    return provider
-      ? { ok: true, provider }
-      : {
-          message: t(
-            "admin.settings.inbound_email.validation.provider_invalid"
-          ),
-          ok: false,
-        };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.inbound_email.save_failed"),
-        locale,
-        inboundEmailSaveRefusals(t)
-      ),
-      ok: false,
-    };
+  if (provider) {
+    return { ok: true, provider };
   }
+
+  const t = await getMessagesFor(locale);
+
+  return {
+    message: t("admin.settings.inbound_email.validation.provider_invalid"),
+    ok: false,
+  };
 };
 
-export const updateTenantInboundEmailSettings = async (
+export const updateTenantInboundEmailSettings = (
   input: UpdateTenantInboundEmailSettingsInput,
   locale: Locale
-): Promise<UpdateTenantInboundEmailSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantInboundEmailSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.inbound_email.save_failed"),
+    refused: (error, t) => {
+      if (
+        rpcErrorDisposition(error) === "invalid-argument" &&
+        rpcErrorHasFieldViolation(error, "domain")
+      ) {
+        return {
+          domainInvalid: true,
+          message: t("errors.validation"),
+        };
+      }
 
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response =
-      await apiClient.inboundEmailSettings.updateTenantInboundEmailSettings(
+      return settingsRefusal(error, inboundEmailSaveRefusals(t));
+    },
+    request: (options) =>
+      apiClient.inboundEmailSettings.updateTenantInboundEmailSettings(
         {
           domain: input.domain,
           enabled: input.enabled,
           fields: input.fields,
           provider: input.provider,
-          tenant: { tenantId: normalizedTenantId },
+          tenant: { tenantId: input.tenantId },
         },
-        await stepUpCallOptions(sessionId)
-      );
-
-    return {
-      ok: true,
-      settings: toTenantInboundEmailSettings(response.settings),
-    };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    if (
-      rpcErrorDisposition(error) === "invalid-argument" &&
-      rpcErrorHasFieldViolation(error, "domain")
-    ) {
-      return {
-        domainInvalid: true,
-        message: t("errors.validation"),
-        ok: false,
-      };
-    }
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.inbound_email.save_failed"),
-        locale,
-        inboundEmailSaveRefusals(t)
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    stepUp: true,
+    toData: (response) => ({
+      settings: toTenantInboundEmailSettings(response.settings),
+    }),
+  });

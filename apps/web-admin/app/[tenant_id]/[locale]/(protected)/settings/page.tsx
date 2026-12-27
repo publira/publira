@@ -29,7 +29,7 @@ import { getTenantCommentSettings } from "#lib/tenant-comment-settings";
 import { getTenantCrawlerSettings } from "#lib/tenant-crawler-settings";
 import { getTenantCreatorPageSettings } from "#lib/tenant-creator-page-settings";
 import { getTenantEmailRejectionSettings } from "#lib/tenant-email-rejection-settings";
-import type { TenantEmailRejectionSettingsResult } from "#lib/tenant-email-rejection-settings";
+import type { GetTenantEmailRejectionSettingsResult } from "#lib/tenant-email-rejection-settings";
 import { getTenantEpisodeReviewSettings } from "#lib/tenant-episode-review-settings";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantLegalPages } from "#lib/tenant-legal-pages";
@@ -183,12 +183,12 @@ const readEmailRejectionSettings = async (
   tenantId: string,
   locale: Locale,
   canEdit: Promise<boolean>
-): Promise<TenantEmailRejectionSettingsResult | null> =>
+): Promise<GetTenantEmailRejectionSettingsResult | null> =>
   (await canEdit) ? getTenantEmailRejectionSettings(tenantId, locale) : null;
 
 /** The card's saved state, or what it says about the read that failed. */
 const emailRejectionFormState = (
-  result: TenantEmailRejectionSettingsResult | null
+  result: GetTenantEmailRejectionSettingsResult | null
 ) =>
   result?.ok
     ? {

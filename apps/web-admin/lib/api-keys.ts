@@ -1,35 +1,26 @@
 import { ApiKeyScope } from "@publira/api-client/admin/api-key";
 import type { ApiKey } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-  rpcErrorHasFieldViolation,
-} from "@publira/api-client/errors";
+import { rpcErrorHasFieldViolation } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
+import { cursorPageRequest, cursorPageTokens } from "./cursor-page";
+import type { AdminMessageAccessor } from "./messages";
 import {
-  cursorPageRequest,
-  cursorPageTokens,
-  emptyCursorPageTokens,
-} from "./cursor-page";
-import { getMessagesFor } from "./messages";
-import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { getAccessToken } from "./session";
-import { stepUpCallOptions } from "./step-up";
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 /**
  * What a key may call: the catalog's reads, the purchases and their buyers, or
@@ -69,24 +60,16 @@ export interface ApiKeyItem {
   unknownScopes: number[];
 }
 
-export type ListApiKeysResult = CursorPageTokens &
-  (
-    | { apiKeys: ApiKeyItem[]; ok: true }
-    | {
-        apiKeys: ApiKeyItem[];
-        message: string;
-        ok: false;
-        requiresSignIn?: boolean;
-      }
-  );
+export type ListApiKeysResult = SettingsReadResult<
+  { apiKeys: ApiKeyItem[] } & CursorPageTokens
+>;
 
-export type CreateApiKeyResult =
-  | { apiKey: ApiKeyItem; key: string; ok: true }
-  | { message: string; ok: false };
+export type CreateApiKeyResult = SettingsRequestResult<{
+  apiKey: ApiKeyItem;
+  key: string;
+}>;
 
-export type RevokeApiKeyResult =
-  | { apiKey: ApiKeyItem; ok: true }
-  | { message: string; ok: false };
+export type RevokeApiKeyResult = SettingsRequestResult<{ apiKey: ApiKeyItem }>;
 
 /**
  * The tag the key list carries. A request made with a key moves its
@@ -126,70 +109,36 @@ const listApiKeysForSession = async (
   sessionId: string
 ): Promise<CachedRead<ListApiKeysResult>> => {
   "use cache: private";
-
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      ...emptyCursorPageTokens,
-      apiKeys: [],
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(apiKeysCacheTag(normalizedTenantId));
   cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
-  try {
-    const response = await apiClient.apiKeys.listApiKeys(
-      {
-        ...cursorPageRequest(options),
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.api_keys.load_failed"),
+    request: (callOptions) =>
+      apiClient.apiKeys.listApiKeys(
+        {
+          ...cursorPageRequest(options),
+          tenant: { tenantId },
+        },
+        callOptions
+      ),
+    tags: [apiKeysCacheTag(tenantId)],
+    toData: (response) => ({
       ...cursorPageTokens(response),
       apiKeys: response.apiKeys.map(toApiKeyItem),
-      ok: true,
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      ...emptyCursorPageTokens,
-      apiKeys: [],
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.api_keys.load_failed"),
-        { locale }
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    }),
+  });
 };
 
 /** One page of the tenant's keys, revoked ones included, newest first. */
-export const listApiKeys = async (
+export const listApiKeys = (
   tenantId: string,
   locale: Locale,
   options: CursorPageOptions = {}
 ): Promise<ListApiKeysResult> =>
-  settleCachedRead(
-    await listApiKeysForSession(
-      tenantId,
-      locale,
-      options,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    listApiKeysForSession(tenantId, locale, options, sessionId)
   );
 
 export interface CreateApiKeyInput {
@@ -198,118 +147,80 @@ export interface CreateApiKeyInput {
   tenantId: string;
 }
 
+/** The wording of an `invalid_argument`, by the field the server names. */
+const createInvalidArgument = (
+  cause: unknown,
+  t: AdminMessageAccessor
+): string => {
+  if (rpcErrorHasFieldViolation(cause, "name")) {
+    return t("admin.settings.api_keys.validation.name_length");
+  }
+
+  if (rpcErrorHasFieldViolation(cause, "scopes")) {
+    return t("admin.settings.api_keys.validation.scopes_required");
+  }
+
+  return t("admin.settings.api_keys.validation.invalid");
+};
+
 /**
  * Creates a key and answers it whole, the one time it exists outside the
  * server: only its hash is kept there.
  */
-export const createApiKey = async (
+export const createApiKey = (
   input: CreateApiKeyInput,
   locale: Locale
-): Promise<CreateApiKeyResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.apiKeys.createApiKey(
-      {
-        name: input.name,
-        scopes: input.scopes.map((scope) => SCOPE_ENUM[scope]),
-        tenant: { tenantId: normalizedTenantId },
-      },
-      await stepUpCallOptions(sessionId)
-    );
-
-    if (!response.apiKey || !response.key) {
-      return {
-        message: t("admin.settings.api_keys.create_failed"),
-        ok: false,
-      };
-    }
-
-    return {
-      apiKey: toApiKeyItem(response.apiKey),
-      key: response.key,
-      ok: true,
-    };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    let invalidArgument = t("admin.settings.api_keys.validation.invalid");
-
-    if (rpcErrorHasFieldViolation(error, "name")) {
-      invalidArgument = t("admin.settings.api_keys.validation.name_length");
-    } else if (rpcErrorHasFieldViolation(error, "scopes")) {
-      invalidArgument = t("admin.settings.api_keys.validation.scopes_required");
-    }
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.api_keys.create_failed"),
-        { locale, overrides: { "invalid-argument": invalidArgument } }
+): Promise<CreateApiKeyResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.api_keys.create_failed"),
+    overrides: (error, t) => ({
+      "invalid-argument": createInvalidArgument(error, t),
+    }),
+    request: (options) =>
+      apiClient.apiKeys.createApiKey(
+        {
+          name: input.name,
+          scopes: input.scopes.map((scope) => SCOPE_ENUM[scope]),
+          tenant: { tenantId: input.tenantId },
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    stepUp: true,
+    toData: (response) => {
+      if (!response.apiKey || !response.key) {
+        return;
+      }
+
+      return {
+        apiKey: toApiKeyItem(response.apiKey),
+        key: response.key,
+      };
+    },
+  });
 
 /** Refuses the key from now on. One already revoked is answered as it stands. */
-export const revokeApiKey = async (
+export const revokeApiKey = (
   tenantId: string,
   apiKeyId: string,
   locale: Locale
-): Promise<RevokeApiKeyResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.apiKeys.revokeApiKey(
-      { apiKeyId, tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    if (!response.apiKey) {
-      return {
-        message: t("admin.settings.api_keys.revoke_failed"),
-        ok: false,
-      };
-    }
-
-    return { apiKey: toApiKeyItem(response.apiKey), ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.api_keys.revoke_failed"),
-        {
-          locale,
-          overrides: {
-            "not-found": t("admin.settings.api_keys.already_gone"),
-          },
-        }
+): Promise<RevokeApiKeyResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.api_keys.revoke_failed"),
+    overrides: (_, t) => ({
+      "not-found": t("admin.settings.api_keys.already_gone"),
+    }),
+    request: (options) =>
+      apiClient.apiKeys.revokeApiKey(
+        { apiKeyId, tenant: { tenantId } },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => {
+      if (!response.apiKey) {
+        return;
+      }
+
+      return { apiKey: toApiKeyItem(response.apiKey) };
+    },
+  });

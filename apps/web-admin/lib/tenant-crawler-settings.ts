@@ -3,29 +3,27 @@ import type {
   KnownCrawler as RpcKnownCrawler,
   TenantCrawlerSettings as RpcTenantCrawlerSettings,
 } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
-  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import type { AdminMessageAccessor } from "./messages";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import type {
   CrawlerPurpose,
   KnownCrawler,
@@ -42,32 +40,23 @@ export interface TenantCrawlerSettings {
   excludedPaths: string[];
 }
 
-export type TenantCrawlerSettingsResult =
-  | {
-      ok: true;
-      settings: TenantCrawlerSettings;
-      /** Every crawler the setting may name, grouped by purpose. */
-      knownCrawlers: KnownCrawler[];
-    }
-  | {
-      ok: false;
-      message: string;
-      /** Set by the read only; the update path throws instead. */
-      requiresSignIn?: boolean;
-    };
+export type TenantCrawlerSettingsResult = SettingsReadResult<{
+  /** Every crawler the setting may name, grouped by purpose. */
+  knownCrawlers: KnownCrawler[];
+  settings: TenantCrawlerSettings;
+}>;
 
 /** Refusals worded for the part of the card each belongs to. */
 export type TenantCrawlerSettingsFieldErrors = Partial<
   Record<"excludedPaths" | "excludedUserAgents", string>
 >;
 
-export type UpdateTenantCrawlerSettingsResult =
-  | { ok: true; settings: TenantCrawlerSettings }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: TenantCrawlerSettingsFieldErrors;
-    };
+export type UpdateTenantCrawlerSettingsResult = SettingsRequestResult<
+  { settings: TenantCrawlerSettings },
+  {
+    fieldErrors: TenantCrawlerSettingsFieldErrors;
+  }
+>;
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
@@ -118,59 +107,30 @@ const getTenantCrawlerSettingsForSession = async (
 ): Promise<CachedRead<TenantCrawlerSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantCrawlerSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantCrawlerSettings(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      knownCrawlers: (response.knownCrawlers ?? []).map(toKnownCrawler),
-      ok: true,
-      settings: toTenantCrawlerSettings(response.settings, response.revision),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.crawlers.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.crawlers.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantCrawlerSettings(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantCrawlerSettingsCacheTag(tenantId)],
+    toData: (response) => ({
+      knownCrawlers: (response.knownCrawlers ?? []).map(toKnownCrawler),
+      settings: toTenantCrawlerSettings(response.settings, response.revision),
+    }),
+  });
 };
 
 /** Read by every role the console admits, and saved by a tenant admin alone. */
-export const getTenantCrawlerSettings = async (
+export const getTenantCrawlerSettings = (
   tenantId: string,
   locale: Locale
 ): Promise<TenantCrawlerSettingsResult> =>
-  settleCachedRead(
-    await getTenantCrawlerSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantCrawlerSettingsForSession(tenantId, locale, sessionId)
   );
 
 /**
@@ -182,7 +142,7 @@ export const getTenantCrawlerSettings = async (
 const refusedField = (
   cause: unknown,
   input: Pick<TenantCrawlerSettings, "excludedPaths" | "excludedUserAgents">,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
+  t: AdminMessageAccessor
 ):
   | { field: keyof TenantCrawlerSettingsFieldErrors; message: string }
   | undefined => {
@@ -223,69 +183,45 @@ const refusedField = (
 };
 
 /** Replaces the whole setting: the lists sent are the lists stored. */
-export const updateTenantCrawlerSettings = async (
+export const updateTenantCrawlerSettings = (
   input: { expectedRevision: bigint; tenantId: string } & Omit<
     TenantCrawlerSettings,
     "revision"
   >,
   locale: Locale
-): Promise<UpdateTenantCrawlerSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantCrawlerSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.crawlers.save_failed"),
+    refused: (error, t) => {
+      if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
+        return {
+          message: t("admin.settings.crawlers.conflict"),
+        };
+      }
 
-  const normalizedTenantId = input.tenantId.trim();
+      const refused = refusedField(error, input, t);
 
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.tenantSettings.updateTenantCrawlerSettings(
-      {
-        expectedRevision: input.expectedRevision,
-        settings: {
-          excludedPaths: input.excludedPaths,
-          excludedUserAgents: input.excludedUserAgents,
+      if (refused) {
+        return {
+          fieldErrors: { [refused.field]: refused.message },
+          message: refused.message,
+        };
+      }
+    },
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantCrawlerSettings(
+        {
+          expectedRevision: input.expectedRevision,
+          settings: {
+            excludedPaths: input.excludedPaths,
+            excludedUserAgents: input.excludedUserAgents,
+          },
+          tenant: { tenantId: input.tenantId },
         },
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      ok: true,
-      settings: toTenantCrawlerSettings(response.settings, response.revision),
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
-      return {
-        message: t("admin.settings.crawlers.conflict"),
-        ok: false,
-      };
-    }
-
-    const refused = refusedField(error, input, t);
-
-    if (refused) {
-      return {
-        fieldErrors: { [refused.field]: refused.message },
-        message: refused.message,
-        ok: false,
-      };
-    }
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.crawlers.save_failed"),
-        { locale }
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => ({
+      settings: toTenantCrawlerSettings(response.settings, response.revision),
+    }),
+  });

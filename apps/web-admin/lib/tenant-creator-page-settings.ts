@@ -1,22 +1,17 @@
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-} from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 /** Whether the tenant shows Author pages, and whether those include sales. */
 export interface TenantCreatorPageSettings {
@@ -25,21 +20,10 @@ export interface TenantCreatorPageSettings {
 }
 
 export type GetTenantCreatorPageSettingsResult =
-  | ({ ok: true } & TenantCreatorPageSettings)
-  | {
-      ok: false;
-      message: string;
-      /**
-       * No settings. A read that failed has no saved choice to report, and the
-       * settings screen would otherwise offer to save both switches off over
-       * whatever the tenant had turned on.
-       */
-      requiresSignIn: boolean;
-    };
+  SettingsReadResult<TenantCreatorPageSettings>;
 
 export type UpdateTenantCreatorPageSettingsResult =
-  | ({ ok: true } & TenantCreatorPageSettings)
-  | { ok: false; message: string };
+  SettingsRequestResult<TenantCreatorPageSettings>;
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
@@ -56,105 +40,51 @@ const getTenantCreatorPageSettingsForSession = async (
 ): Promise<CachedRead<GetTenantCreatorPageSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantCreatorPageSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response =
-      await apiClient.tenantSettings.getTenantCreatorPageSettings(
-        { tenant: { tenantId: normalizedTenantId } },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.creator_pages.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantCreatorPageSettings(
+        { tenant: { tenantId } },
+        options
+      ),
+    tags: [tenantCreatorPageSettingsCacheTag(tenantId)],
+    toData: (response) => ({
       creatorPagesEnabled: response.creatorPagesEnabled,
       creatorPagesShowSales: response.creatorPagesShowSales,
-      ok: true,
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.creator_pages.load_failed"),
-        { locale }
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    }),
+  });
 };
 
-export const getTenantCreatorPageSettings = async (
+export const getTenantCreatorPageSettings = (
   tenantId: string,
   locale: Locale
 ): Promise<GetTenantCreatorPageSettingsResult> =>
-  settleCachedRead(
-    await getTenantCreatorPageSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantCreatorPageSettingsForSession(tenantId, locale, sessionId)
   );
 
-export const updateTenantCreatorPageSettings = async (
+export const updateTenantCreatorPageSettings = (
   input: {
     tenantId: string;
   } & TenantCreatorPageSettings,
   locale: Locale
-): Promise<UpdateTenantCreatorPageSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response =
-      await apiClient.tenantSettings.updateTenantCreatorPageSettings(
+): Promise<UpdateTenantCreatorPageSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.creator_pages.save_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantCreatorPageSettings(
         {
           creatorPagesEnabled: input.creatorPagesEnabled,
           creatorPagesShowSales: input.creatorPagesShowSales,
-          tenant: { tenantId: normalizedTenantId },
+          tenant: { tenantId: input.tenantId },
         },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
+        options
+      ),
+    toData: (response) => ({
       creatorPagesEnabled: response.creatorPagesEnabled,
       creatorPagesShowSales: response.creatorPagesShowSales,
-      ok: true,
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.creator_pages.save_failed"),
-        { locale }
-      ),
-      ok: false,
-    };
-  }
-};
+    }),
+  });

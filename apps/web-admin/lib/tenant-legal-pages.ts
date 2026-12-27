@@ -2,37 +2,32 @@ import type {
   TenantLegalPage as RpcTenantLegalPage,
   TenantLegalPages as RpcTenantLegalPages,
 } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-  rpcErrorHasFieldViolation,
-} from "@publira/api-client/errors";
+import { rpcErrorHasFieldViolation } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import { pagesCacheTag } from "./page";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import type { TenantLegalPages } from "./tenant-legal-pages-shared";
 
-export type TenantLegalPagesResult =
-  | { ok: true; pages: TenantLegalPages }
-  | {
-      ok: false;
-      message: string;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn?: boolean;
-    };
+export type GetTenantLegalPagesResult = SettingsReadResult<{
+  pages: TenantLegalPages;
+}>;
+
+export type UpdateTenantLegalPagesResult = SettingsRequestResult<{
+  pages: TenantLegalPages;
+}>;
 
 /**
  * Tag the settings screen's read carries. The read also carries the page list's
@@ -73,118 +68,71 @@ const getTenantLegalPagesForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<TenantLegalPagesResult>> => {
+): Promise<CachedRead<GetTenantLegalPagesResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantLegalPagesCacheTag(normalizedTenantId));
-  cacheTag(pagesCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantLegalPages(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, pages: toTenantLegalPages(response.pages) };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.legal_pages.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.legal_pages.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantLegalPages(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantLegalPagesCacheTag(tenantId), pagesCacheTag(tenantId)],
+    toData: (response) => ({ pages: toTenantLegalPages(response.pages) }),
+  });
 };
 
-export const getTenantLegalPages = async (
+export const getTenantLegalPages = (
   tenantId: string,
   locale: Locale
-): Promise<TenantLegalPagesResult> =>
-  settleCachedRead(
-    await getTenantLegalPagesForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+): Promise<GetTenantLegalPagesResult> =>
+  settleSettingsRead((sessionId) =>
+    getTenantLegalPagesForSession(tenantId, locale, sessionId)
   );
+
+/**
+ * The server refuses a page that is not a published page of this tenant, which
+ * happens when it was unpublished or deleted after the screen loaded.
+ */
+const refusedPageMessage = (
+  cause: unknown,
+  t: AdminMessageAccessor
+): string | undefined => {
+  if (rpcErrorHasFieldViolation(cause, "terms_page_id")) {
+    return t("admin.settings.legal_pages.validation.terms_unavailable");
+  }
+
+  if (rpcErrorHasFieldViolation(cause, "privacy_page_id")) {
+    return t("admin.settings.legal_pages.validation.privacy_unavailable");
+  }
+
+  return undefined;
+};
 
 /**
  * Writes both nominations. An empty id clears that nomination.
  */
-export const updateTenantLegalPages = async (
+export const updateTenantLegalPages = (
   input: { tenantId: string; termsPageId: string; privacyPageId: string },
   locale: Locale
-): Promise<TenantLegalPagesResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.tenantSettings.updateTenantLegalPages(
-      {
-        privacyPageId: input.privacyPageId,
-        tenant: { tenantId: normalizedTenantId },
-        termsPageId: input.termsPageId,
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, pages: toTenantLegalPages(response.pages) };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-    // The server refuses a page that is not a published page of this tenant,
-    // which happens when it was unpublished or deleted after the screen loaded.
-    let pageMessage: string | undefined;
-
-    if (rpcErrorHasFieldViolation(error, "terms_page_id")) {
-      pageMessage = t(
-        "admin.settings.legal_pages.validation.terms_unavailable"
-      );
-    } else if (rpcErrorHasFieldViolation(error, "privacy_page_id")) {
-      pageMessage = t(
-        "admin.settings.legal_pages.validation.privacy_unavailable"
-      );
-    }
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.legal_pages.save_failed"),
+): Promise<UpdateTenantLegalPagesResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.legal_pages.save_failed"),
+    overrides: (error, t) => ({
+      "invalid-argument": refusedPageMessage(error, t),
+    }),
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantLegalPages(
         {
-          locale,
-          overrides: pageMessage
-            ? { "invalid-argument": pageMessage }
-            : undefined,
-        }
+          privacyPageId: input.privacyPageId,
+          tenant: { tenantId: input.tenantId },
+          termsPageId: input.termsPageId,
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => ({ pages: toTenantLegalPages(response.pages) }),
+  });

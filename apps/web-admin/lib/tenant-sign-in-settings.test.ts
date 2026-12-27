@@ -99,7 +99,7 @@ const INPUT: UpdateTenantSignInSettingsInput = {
     clientSecret: { mode: 2, value: "client-secret" },
     enabled: true,
   },
-  tenantId: " TENANT001 ",
+  tenantId: "TENANT001",
 };
 
 const fieldViolation = (field: string) =>

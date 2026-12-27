@@ -64,7 +64,7 @@ describe("tenant-email-rejection-settings", () => {
     const { getTenantEmailRejectionSettings } =
       await import("./tenant-email-rejection-settings");
 
-    const result = await getTenantEmailRejectionSettings(" TENANT001 ", "en");
+    const result = await getTenantEmailRejectionSettings("TENANT001", "en");
 
     expect(result).toEqual({
       disposableDomainListAvailable: true,
@@ -177,7 +177,7 @@ describe("tenant-email-rejection-settings", () => {
         entries: ["Refused.Example", "refused.example"],
         expectedRevision: 4n,
         rejectDisposableDomains: true,
-        tenantId: " TENANT001 ",
+        tenantId: "TENANT001",
       },
       "en"
     );

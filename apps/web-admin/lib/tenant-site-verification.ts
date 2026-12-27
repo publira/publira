@@ -1,24 +1,19 @@
 import type { TenantSiteVerification as RpcTenantSiteVerification } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-  rpcErrorHasFieldViolation,
-} from "@publira/api-client/errors";
+import { rpcErrorHasFieldViolation } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import { siteVerificationCodeMessage } from "./tenant-site-verification-shared";
 
 /** The codes the storefront proves the site is the tenant's with. */
@@ -29,27 +24,21 @@ export interface TenantSiteVerification {
   bing: string;
 }
 
-export type TenantSiteVerificationResult =
-  | { ok: true; siteVerification: TenantSiteVerification }
-  | {
-      ok: false;
-      message: string;
-      /** Set by the read only; the update path throws instead. */
-      requiresSignIn?: boolean;
-    };
+export type TenantSiteVerificationResult = SettingsReadResult<{
+  siteVerification: TenantSiteVerification;
+}>;
 
 /** Refusals worded for the field each belongs to. */
 export type TenantSiteVerificationFieldErrors = Partial<
   Record<keyof TenantSiteVerification, string>
 >;
 
-export type UpdateTenantSiteVerificationResult =
-  | { ok: true; siteVerification: TenantSiteVerification }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: TenantSiteVerificationFieldErrors;
-    };
+export type UpdateTenantSiteVerificationResult = SettingsRequestResult<
+  { siteVerification: TenantSiteVerification },
+  {
+    fieldErrors: TenantSiteVerificationFieldErrors;
+  }
+>;
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
@@ -78,45 +67,20 @@ const getTenantSiteVerificationForSession = async (
 ): Promise<CachedRead<TenantSiteVerificationResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantSiteVerificationCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantSiteVerification(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      ok: true,
-      siteVerification: toTenantSiteVerification(response.siteVerification),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.site_verification.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.site_verification.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantSiteVerification(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantSiteVerificationCacheTag(tenantId)],
+    toData: (response) => ({
+      siteVerification: toTenantSiteVerification(response.siteVerification),
+    }),
+  });
 };
 
 /**
@@ -124,16 +88,12 @@ const getTenantSiteVerificationForSession = async (
  * calls it for one and renders the card read-only for anyone else without
  * asking: a refusal there says nothing the read-only notice does not.
  */
-export const getTenantSiteVerification = async (
+export const getTenantSiteVerification = (
   tenantId: string,
   locale: Locale
 ): Promise<TenantSiteVerificationResult> =>
-  settleCachedRead(
-    await getTenantSiteVerificationForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantSiteVerificationForSession(tenantId, locale, sessionId)
   );
 
 /**
@@ -163,56 +123,34 @@ const refusedField = (
 };
 
 /** Writes both codes, an empty one clearing it. */
-export const updateTenantSiteVerification = async (
+export const updateTenantSiteVerification = (
   input: { tenantId: string } & TenantSiteVerification,
   locale: Locale
-): Promise<UpdateTenantSiteVerificationResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantSiteVerificationResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.site_verification.save_failed"),
+    refused: (error, t) => {
+      const refused = refusedField(error);
 
-  const normalizedTenantId = input.tenantId.trim();
+      if (refused) {
+        const message = siteVerificationCodeMessage(t, refused, "invalid");
 
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response =
-      await apiClient.tenantSettings.updateTenantSiteVerification(
+        return { message, fieldErrors: { [refused]: message } };
+      }
+    },
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantSiteVerification(
         {
           siteVerification: {
             bingSiteVerification: input.bing,
             googleSiteVerification: input.google,
           },
-          tenant: { tenantId: normalizedTenantId },
+          tenant: { tenantId: input.tenantId },
         },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
-      ok: true,
-      siteVerification: toTenantSiteVerification(response.siteVerification),
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-    const refused = refusedField(error);
-
-    if (refused) {
-      const message = siteVerificationCodeMessage(t, refused, "invalid");
-
-      return { message, fieldErrors: { [refused]: message }, ok: false };
-    }
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.site_verification.save_failed"),
-        { locale }
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => ({
+      siteVerification: toTenantSiteVerification(response.siteVerification),
+    }),
+  });

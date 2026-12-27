@@ -5,11 +5,7 @@ import type {
   TenantStoreProduct as RpcTenantStoreProduct,
 } from "@publira/api-client/admin/types";
 import { AppPurchaseRoute } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_METADATA,
   RPC_ERROR_REASON,
   rpcErrorDisposition,
@@ -19,20 +15,22 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import type { AdminMessageAccessor } from "./messages";
 import type { SecretKeyUpdate } from "./secret-key-form";
-import { getAccessToken } from "./session";
-import { stepUpCallOptions } from "./step-up";
+import {
+  readSettings,
+  readSettingsUncached,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import type {
   AppPurchaseRouteValue,
   TenantStorePaymentSettings,
@@ -77,15 +75,16 @@ export type StorePaymentSettingsFieldErrors = Partial<
   Record<StorePaymentSettingsField, string>
 >;
 
-export type TenantStorePaymentSettingsResult =
-  | { ok: true; settings: TenantStorePaymentSettings }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: StorePaymentSettingsFieldErrors;
-      /** Set by the read only; the update path throws instead. */
-      requiresSignIn?: boolean;
-    };
+export type GetTenantStorePaymentSettingsResult = SettingsReadResult<{
+  settings: TenantStorePaymentSettings;
+}>;
+
+export type UpdateTenantStorePaymentSettingsResult = SettingsRequestResult<
+  { settings: TenantStorePaymentSettings },
+  {
+    fieldErrors: StorePaymentSettingsFieldErrors;
+  }
+>;
 
 export interface TenantStoreProduct {
   productId: string;
@@ -100,17 +99,14 @@ export interface TenantStoreProduct {
   tip: boolean;
 }
 
-export type TenantStoreProductsResult =
-  | {
-      ok: true;
-      products: TenantStoreProduct[];
-      /**
-       * The plans the app sells as a subscription in a store, in the order
-       * they were created: those naming a product in at least one.
-       */
-      subscriptionPlans: SubscriptionPlanItem[];
-    }
-  | { ok: false; message: string; requiresSignIn?: boolean };
+export type TenantStoreProductsResult = SettingsReadResult<{
+  products: TenantStoreProduct[];
+  /**
+   * The plans the app sells as a subscription in a store, in the order they
+   * were created: those naming a product in at least one.
+   */
+  subscriptionPlans: SubscriptionPlanItem[];
+}>;
 
 /**
  * The store settings read carries this tag. The app links write clears it too,
@@ -207,67 +203,37 @@ const getTenantStorePaymentSettingsForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<TenantStorePaymentSettingsResult>> => {
+): Promise<CachedRead<GetTenantStorePaymentSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantStorePaymentSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response =
-      await apiClient.paymentSettings.getTenantStorePaymentSettings(
-        { tenant: { tenantId: normalizedTenantId } },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
-      ok: true,
-      settings: toTenantStorePaymentSettings(response.settings),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.store_payment.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.store_payment.load_failed"),
+    request: (options) =>
+      apiClient.paymentSettings.getTenantStorePaymentSettings(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantStorePaymentSettingsCacheTag(tenantId)],
+    toData: (response) => ({
+      settings: toTenantStorePaymentSettings(response.settings),
+    }),
+  });
 };
 
-export const getTenantStorePaymentSettings = async (
+export const getTenantStorePaymentSettings = (
   tenantId: string,
   locale: Locale
-): Promise<TenantStorePaymentSettingsResult> =>
-  settleCachedRead(
-    await getTenantStorePaymentSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+): Promise<GetTenantStorePaymentSettingsResult> =>
+  settleSettingsRead((sessionId) =>
+    getTenantStorePaymentSettingsForSession(tenantId, locale, sessionId)
   );
 
 /** The fields the API refused, in the words the form uses for them. */
 const refusedFieldErrors = (
   cause: unknown,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
+  t: AdminMessageAccessor
 ): StorePaymentSettingsFieldErrors | undefined => {
   const fieldErrors: StorePaymentSettingsFieldErrors = {};
 
@@ -304,7 +270,7 @@ const refusedFieldErrors = (
  */
 const outstandingSubscriptionsFieldErrors = (
   cause: unknown,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
+  t: AdminMessageAccessor
 ): StorePaymentSettingsFieldErrors | undefined => {
   const appStore = RPC_ERROR_REASON.appStoreSubscriptionsOutstanding;
 
@@ -343,24 +309,36 @@ const outstandingSubscriptionsFieldErrors = (
   return undefined;
 };
 
-export const updateTenantStorePaymentSettings = async (
+export const updateTenantStorePaymentSettings = (
   input: UpdateTenantStorePaymentSettingsInput,
   locale: Locale
-): Promise<TenantStorePaymentSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantStorePaymentSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.store_payment.save_failed"),
+    refused: (error, t) => {
+      const fieldErrors =
+        refusedFieldErrors(error, t) ??
+        outstandingSubscriptionsFieldErrors(error, t);
 
-  const normalizedTenantId = input.tenantId.trim();
+      if (fieldErrors) {
+        return { fieldErrors, message: t("errors.validation") };
+      }
 
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response =
-      await apiClient.paymentSettings.updateTenantStorePaymentSettings(
+      // The other precondition this RPC has: the store route with no ready store.
+      if (rpcErrorDisposition(error) === "precondition") {
+        return {
+          fieldErrors: {
+            appPurchaseRoute: t(
+              "admin.settings.store_payment.validation.route_requires_ready_store"
+            ),
+          },
+          message: t("errors.validation"),
+        };
+      }
+    },
+    request: (options) =>
+      apiClient.paymentSettings.updateTenantStorePaymentSettings(
         {
           appPurchaseRoute: APP_PURCHASE_ROUTE_ENUM[input.appPurchaseRoute],
           appStore: {
@@ -376,102 +354,39 @@ export const updateTenantStorePaymentSettings = async (
             serviceAccountKeyUpdateMode:
               input.googlePlay.serviceAccountKey.mode,
           },
-          tenant: { tenantId: normalizedTenantId },
+          tenant: { tenantId: input.tenantId },
         },
-        await stepUpCallOptions(sessionId)
-      );
-
-    return {
-      ok: true,
-      settings: toTenantStorePaymentSettings(response.settings),
-    };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    const fieldErrors =
-      refusedFieldErrors(error, t) ??
-      outstandingSubscriptionsFieldErrors(error, t);
-
-    if (fieldErrors) {
-      return { fieldErrors, message: t("errors.validation"), ok: false };
-    }
-
-    // The other precondition this RPC has: the store route with no ready store.
-    if (rpcErrorDisposition(error) === "precondition") {
-      return {
-        fieldErrors: {
-          appPurchaseRoute: t(
-            "admin.settings.store_payment.validation.route_requires_ready_store"
-          ),
-        },
-        message: t("errors.validation"),
-        ok: false,
-      };
-    }
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.store_payment.save_failed"),
-        { locale }
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    stepUp: true,
+    toData: (response) => ({
+      settings: toTenantStorePaymentSettings(response.settings),
+    }),
+  });
 
 /**
  * The store products the catalog and the subscription plans need. Read
  * uncached: it follows every price change of every episode, and no episode
  * write clears a tag for it.
  */
-export const listTenantStoreProducts = async (
+export const listTenantStoreProducts = (
   tenantId: string,
   locale: Locale
-): Promise<TenantStoreProductsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  try {
-    const response = await apiClient.paymentSettings.listTenantStoreProducts(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      ok: true,
+): Promise<TenantStoreProductsResult> =>
+  readSettingsUncached({
+    locale,
+    failed: (t) => t("admin.settings.store_products.load_failed"),
+    request: (options) =>
+      apiClient.paymentSettings.listTenantStoreProducts(
+        { tenant: { tenantId } },
+        options
+      ),
+    toData: (response) => ({
       products: response.products.map(toTenantStoreProduct),
       subscriptionPlans: response.subscriptionPlans.flatMap((plan) =>
         plan.appStoreProductId || plan.googlePlayProductId
           ? [mapSubscriptionPlan(plan)]
           : []
       ),
-    };
-  } catch (error) {
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.store_products.load_failed"),
-        { locale }
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-    };
-  }
-};
+    }),
+  });

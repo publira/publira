@@ -1,25 +1,18 @@
 import type { TenantFcmSettings as RpcTenantFcmSettings } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-} from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { getAccessToken } from "./session";
-import { stepUpCallOptions } from "./step-up";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 /** What the console shows of the stored credentials; never the key itself. */
 export interface TenantFcmSettings {
@@ -30,9 +23,13 @@ export interface TenantFcmSettings {
   updatedAt: string;
 }
 
-export type TenantFcmSettingsResult =
-  | { ok: true; settings: TenantFcmSettings }
-  | { ok: false; message: string; requiresSignIn?: boolean };
+export type GetTenantFcmSettingsResult = SettingsReadResult<{
+  settings: TenantFcmSettings;
+}>;
+
+export type UpdateTenantFcmSettingsResult = SettingsRequestResult<{
+  settings: TenantFcmSettings;
+}>;
 
 export const tenantFcmSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "fcm-settings");
@@ -62,57 +59,31 @@ const getTenantFcmSettingsForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<TenantFcmSettingsResult>> => {
+): Promise<CachedRead<GetTenantFcmSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantFcmSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.fcmSettings.getTenantFcmSettings(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, settings: toTenantFcmSettings(response.settings) };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.mobile_push.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.mobile_push.load_failed"),
+    request: (options) =>
+      apiClient.fcmSettings.getTenantFcmSettings(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantFcmSettingsCacheTag(tenantId)],
+    toData: (response) => ({
+      settings: toTenantFcmSettings(response.settings),
+    }),
+  });
 };
 
-export const getTenantFcmSettings = async (
+export const getTenantFcmSettings = (
   tenantId: string,
   locale: Locale
-): Promise<TenantFcmSettingsResult> =>
-  settleCachedRead(
-    await getTenantFcmSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+): Promise<GetTenantFcmSettingsResult> =>
+  settleSettingsRead((sessionId) =>
+    getTenantFcmSettingsForSession(tenantId, locale, sessionId)
   );
 
 export interface SaveTenantFcmCredentialsInput {
@@ -126,91 +97,47 @@ export interface SaveTenantFcmCredentialsInput {
  * answered with the console's own copy instead: the form has already checked
  * everything it can, and what is left is a key the server could not use.
  */
-export const saveTenantFcmCredentials = async (
+export const saveTenantFcmCredentials = (
   input: SaveTenantFcmCredentialsInput,
   locale: Locale
-): Promise<TenantFcmSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.fcmSettings.saveTenantFcmCredentials(
-      {
-        projectId: input.projectId,
-        serviceAccountJson: input.serviceAccountJson,
-        tenant: { tenantId: normalizedTenantId },
-      },
-      await stepUpCallOptions(sessionId)
-    );
-
-    return { ok: true, settings: toTenantFcmSettings(response.settings) };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.mobile_push.save_failed"),
-        {
-          locale,
-          overrides: {
-            "invalid-argument": t(
-              "admin.settings.mobile_push.validation.key_invalid"
-            ),
-            precondition: t(
-              "admin.settings.mobile_push.encryption_unavailable"
-            ),
-          },
-        }
+): Promise<UpdateTenantFcmSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.mobile_push.save_failed"),
+    overrides: (_, t) => ({
+      "invalid-argument": t(
+        "admin.settings.mobile_push.validation.key_invalid"
       ),
-      ok: false,
-    };
-  }
-};
+      precondition: t("admin.settings.mobile_push.encryption_unavailable"),
+    }),
+    request: (options) =>
+      apiClient.fcmSettings.saveTenantFcmCredentials(
+        {
+          projectId: input.projectId,
+          serviceAccountJson: input.serviceAccountJson,
+          tenant: { tenantId: input.tenantId },
+        },
+        options
+      ),
+    stepUp: true,
+    toData: (response) => ({
+      settings: toTenantFcmSettings(response.settings),
+    }),
+  });
 
-export const deleteTenantFcmCredentials = async (
+export const deleteTenantFcmCredentials = (
   tenantId: string,
   locale: Locale
-): Promise<TenantFcmSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.fcmSettings.deleteTenantFcmCredentials(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, settings: toTenantFcmSettings(response.settings) };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.mobile_push.delete_failed"),
-        { locale }
+): Promise<UpdateTenantFcmSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.mobile_push.delete_failed"),
+    request: (options) =>
+      apiClient.fcmSettings.deleteTenantFcmCredentials(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => ({
+      settings: toTenantFcmSettings(response.settings),
+    }),
+  });

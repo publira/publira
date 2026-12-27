@@ -1,38 +1,31 @@
 import type { TenantEmailSettings } from "@publira/api-client/admin/types";
+import { smtpTestFailureErrorMessage } from "@publira/api-client/error-messages";
 import {
-  rpcErrorMessage,
-  smtpTestFailureErrorMessage,
-} from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   RPC_FIELD_VIOLATION_REASON,
-  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { TenantSmtpSettings } from "./email-settings-shared";
-import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
-import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
 import {
   secretEncryptionUnavailableCopy,
-  settingsFailureMessage,
+  settingsRefusal,
 } from "./settings-error";
-import { stepUpCallOptions } from "./step-up";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 export type { TenantSmtpSettings } from "./email-settings-shared";
 
@@ -68,31 +61,25 @@ export interface SendTenantSmtpTestInput {
   replyTo: string;
 }
 
-export type TenantSmtpSettingsResult =
-  | { ok: true; settings: TenantSmtpSettings }
-  | {
-      ok: false;
-      message: string;
-      /**
-       * What the save refused about one field, in the form's words. Only
-       * {@link updateTenantEmailSettings} sets it.
-       */
-      fieldErrors?: {
-        encryption?: string;
-        password?: string;
-        username?: string;
-      };
-      /**
-       * The API rejected the session while reading the settings — the page
-       * raises the login redirect. The update path throws instead, so only
-       * {@link getTenantEmailSettings} ever sets it.
-       */
-      requiresSignIn?: boolean;
-    };
+export type GetTenantEmailSettingsResult = SettingsReadResult<{
+  settings: TenantSmtpSettings;
+}>;
 
-export type TenantSmtpTestResult =
-  | { ok: true; recipientEmail: string }
-  | { ok: false; message: string };
+export type UpdateTenantEmailSettingsResult = SettingsRequestResult<
+  { settings: TenantSmtpSettings },
+  {
+    /** What the save refused about one field, in the form's words. */
+    fieldErrors: {
+      encryption?: string;
+      password?: string;
+      username?: string;
+    };
+  }
+>;
+
+export type TenantSmtpTestResult = SettingsRequestResult<{
+  recipientEmail: string;
+}>;
 
 /**
  * Tag the email screen's cached read carries, so `updateTag` in the Server
@@ -214,68 +201,39 @@ const getTenantEmailSettingsForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<TenantSmtpSettingsResult>> => {
+): Promise<CachedRead<GetTenantEmailSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantEmailSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.emailSettings.getTenantEmailSettings(
-      {
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, settings: toTenantSmtpSettings(response.settings) };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.email.failed"),
-        locale
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.email.failed"),
+    request: (options) =>
+      apiClient.emailSettings.getTenantEmailSettings(
+        {
+          tenant: { tenantId },
+        },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantEmailSettingsCacheTag(tenantId)],
+    toData: (response) => ({
+      settings: toTenantSmtpSettings(response.settings),
+    }),
+  });
 };
 
-export const getTenantEmailSettings = async (
+export const getTenantEmailSettings = (
   tenantId: string,
   locale: Locale
-): Promise<TenantSmtpSettingsResult> =>
-  settleCachedRead(
-    await getTenantEmailSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+): Promise<GetTenantEmailSettingsResult> =>
+  settleSettingsRead((sessionId) =>
+    getTenantEmailSettingsForSession(tenantId, locale, sessionId)
   );
 
-export type TenantEmailSenderResult =
-  | {
-      ok: true;
-      /** Empty when the settings in force name no sender. */
-      fromAddress: string;
-    }
-  | { ok: false; message: string; requiresSignIn?: boolean };
+export type TenantEmailSenderResult = SettingsReadResult<{
+  /** Empty when the settings in force name no sender. */
+  fromAddress: string;
+}>;
 
 const getTenantEmailSenderForSession = async (
   tenantId: string,
@@ -284,48 +242,24 @@ const getTenantEmailSenderForSession = async (
 ): Promise<CachedRead<TenantEmailSenderResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  // The sender follows the tenant's SMTP settings, so a save on the email
-  // screen has to reach this read as well. The platform's sender is saved in
-  // the platform console, which no tag of this app hears; a private entry is
-  // kept only in the browser that filled it, for the route's five-minute
-  // stale time, so that change shows within five minutes, at once on a reload.
-  // A shorter stale time would take the route out of its App Shell.
-  cacheTag(tenantEmailSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.emailSettings.getTenantEmailSender(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { fromAddress: response.fromAddress, ok: true };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.email.sender_load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.email.sender_load_failed"),
+    request: (options) =>
+      apiClient.emailSettings.getTenantEmailSender(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    // The sender follows the tenant's SMTP settings, so a save on the email
+    // screen has to reach this read as well. The platform's sender is saved in
+    // the platform console, which no tag of this app hears; a private entry is
+    // kept only in the browser that filled it, for the route's five-minute
+    // stale time, so that change shows within five minutes, at once on a reload.
+    // A shorter stale time would take the route out of its App Shell.
+    tags: [tenantEmailSettingsCacheTag(tenantId)],
+    toData: (response) => ({ fromAddress: response.fromAddress }),
+  });
 };
 
 /**
@@ -333,178 +267,136 @@ const getTenantEmailSenderForSession = async (
  * override is on, the platform's otherwise, which no other read shows a
  * tenant.
  */
-export const getTenantEmailSender = async (
+export const getTenantEmailSender = (
   tenantId: string,
   locale: Locale
 ): Promise<TenantEmailSenderResult> =>
-  settleCachedRead(
-    await getTenantEmailSenderForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantEmailSenderForSession(tenantId, locale, sessionId)
   );
 
-export const updateTenantEmailSettings = async (
+export const updateTenantEmailSettings = (
   input: UpdateTenantSmtpSettingsInput,
   locale: Locale
-): Promise<TenantSmtpSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantEmailSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.email.failed"),
+    refused: (error, t) => {
+      // The one refusal naming the username is a password, entered or kept from
+      // the stored settings, with no username to authenticate it.
+      if (rpcErrorHasFieldViolation(error, "username")) {
+        return {
+          fieldErrors: {
+            username: t("admin.settings.email.username_required_with_password"),
+          },
+          message: t("errors.validation"),
+        };
+      }
 
-  const normalizedTenantId = input.tenantId.trim();
+      const usernameRequiresTLS = smtpUsernameRequiresTLS(t);
 
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
+      if (
+        rpcErrorHasFieldViolation(
+          error,
+          usernameRequiresTLS.field,
+          usernameRequiresTLS.fieldReason
+        ) ||
+        (input.encryption === "none" &&
+          input.username.trim() !== "" &&
+          rpcErrorHasFieldViolation(error, "encryption"))
+      ) {
+        return {
+          fieldErrors: { encryption: usernameRequiresTLS.message },
+          message: t("errors.validation"),
+        };
+      }
 
-  try {
-    const response = await apiClient.emailSettings.updateTenantEmailSettings(
-      {
-        encryption: input.encryption,
-        expectedRevision: input.expectedRevision,
-        fromAddress: input.fromAddress,
-        fromName: input.fromName,
-        host: input.host,
-        password: input.password,
-        passwordUpdateMode: input.passwordUpdateMode,
-        port: input.port,
-        replyTo: input.replyTo,
-        smtpOverrideEnabled: input.smtpOverrideEnabled,
-        tenant: { tenantId: normalizedTenantId },
-        username: input.username,
-      },
-      await stepUpCallOptions(sessionId)
-    );
+      const passwordServerChanged = smtpPasswordServerChanged(t);
 
-    return { ok: true, settings: toTenantSmtpSettings(response.settings) };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
+      if (
+        rpcErrorHasFieldViolation(
+          error,
+          passwordServerChanged.field,
+          passwordServerChanged.fieldReason
+        )
+      ) {
+        return {
+          fieldErrors: { password: passwordServerChanged.message },
+          message: t("errors.validation"),
+        };
+      }
 
-    // The one refusal naming the username is a password, entered or kept from
-    // the stored settings, with no username to authenticate it.
-    if (rpcErrorHasFieldViolation(error, "username")) {
-      return {
-        fieldErrors: {
-          username: t("admin.settings.email.username_required_with_password"),
+      return settingsRefusal(error, smtpSettingsRefusals(t));
+    },
+    request: (options) =>
+      apiClient.emailSettings.updateTenantEmailSettings(
+        {
+          encryption: input.encryption,
+          expectedRevision: input.expectedRevision,
+          fromAddress: input.fromAddress,
+          fromName: input.fromName,
+          host: input.host,
+          password: input.password,
+          passwordUpdateMode: input.passwordUpdateMode,
+          port: input.port,
+          replyTo: input.replyTo,
+          smtpOverrideEnabled: input.smtpOverrideEnabled,
+          tenant: { tenantId: input.tenantId },
+          username: input.username,
         },
-        message: t("errors.validation"),
-        ok: false,
-      };
-    }
-
-    const usernameRequiresTLS = smtpUsernameRequiresTLS(t);
-
-    if (
-      rpcErrorHasFieldViolation(
-        error,
-        usernameRequiresTLS.field,
-        usernameRequiresTLS.fieldReason
-      ) ||
-      (input.encryption === "none" &&
-        input.username.trim() !== "" &&
-        rpcErrorHasFieldViolation(error, "encryption"))
-    ) {
-      return {
-        fieldErrors: { encryption: usernameRequiresTLS.message },
-        message: t("errors.validation"),
-        ok: false,
-      };
-    }
-
-    const passwordServerChanged = smtpPasswordServerChanged(t);
-
-    if (
-      rpcErrorHasFieldViolation(
-        error,
-        passwordServerChanged.field,
-        passwordServerChanged.fieldReason
-      )
-    ) {
-      return {
-        fieldErrors: { password: passwordServerChanged.message },
-        message: t("errors.validation"),
-        ok: false,
-      };
-    }
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.email.failed"),
-        locale,
-        smtpSettingsRefusals(t)
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    stepUp: true,
+    toData: (response) => ({
+      settings: toTenantSmtpSettings(response.settings),
+    }),
+  });
 
-export const sendTenantSmtpTestEmail = async (
+export const sendTenantSmtpTestEmail = (
   input: SendTenantSmtpTestInput,
   locale: Locale
-): Promise<TenantSmtpTestResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<TenantSmtpTestResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.email.failed"),
+    refused: (error, t) => {
+      const failure = smtpTestFailureErrorMessage(error, locale);
 
-  const normalizedTenantId = input.tenantId.trim();
+      if (failure) {
+        return { message: failure };
+      }
 
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.emailSettings.sendTenantSmtpTestEmail(
-      {
-        encryption: input.encryption,
-        fromAddress: input.fromAddress,
-        fromName: input.fromName,
-        host: input.host,
-        password: input.password,
-        passwordUpdateMode: input.passwordUpdateMode,
-        port: input.port,
-        recipientEmail: input.recipientEmail,
-        recipientType: input.recipientType,
-        replyTo: input.replyTo,
-        smtpOverrideEnabled: input.smtpOverrideEnabled,
-        tenant: { tenantId: normalizedTenantId },
-        username: input.username,
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, recipientEmail: response.recipientEmail };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    const rules =
-      input.encryption === "none" && input.username.trim() !== ""
-        ? [
-            {
-              field: "encryption",
-              message: smtpUsernameRequiresTLS(t).message,
-            } satisfies SettingsRefusalCopy,
-            ...smtpTestRefusals(t),
-          ]
-        : smtpTestRefusals(t);
-
-    return {
-      message:
-        smtpTestFailureErrorMessage(error, locale) ??
-        settingsFailureMessage(
-          error,
-          t("admin.settings.email.failed"),
-          locale,
-          rules
-        ),
-      ok: false,
-    };
-  }
-};
+      return settingsRefusal(error, [
+        ...(input.encryption === "none" && input.username.trim() !== ""
+          ? [
+              {
+                field: "encryption",
+                message: smtpUsernameRequiresTLS(t).message,
+              },
+            ]
+          : []),
+        ...smtpTestRefusals(t),
+      ]);
+    },
+    request: (options) =>
+      apiClient.emailSettings.sendTenantSmtpTestEmail(
+        {
+          encryption: input.encryption,
+          fromAddress: input.fromAddress,
+          fromName: input.fromName,
+          host: input.host,
+          password: input.password,
+          passwordUpdateMode: input.passwordUpdateMode,
+          port: input.port,
+          recipientEmail: input.recipientEmail,
+          recipientType: input.recipientType,
+          replyTo: input.replyTo,
+          smtpOverrideEnabled: input.smtpOverrideEnabled,
+          tenant: { tenantId: input.tenantId },
+          username: input.username,
+        },
+        options
+      ),
+    toData: (response) => ({ recipientEmail: response.recipientEmail }),
+  });

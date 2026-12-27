@@ -1,28 +1,26 @@
 import type { TenantMobileAppAssociation as RpcTenantMobileAppAssociation } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_METADATA,
   RPC_ERROR_REASON,
-  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
   rpcErrorReasonMetadataNumber,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import type { AdminMessageAccessor } from "./messages";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 /** The Android app the tenant's links open in. */
 export interface TenantAndroidAppAssociation {
@@ -42,9 +40,13 @@ export interface TenantMobileAppAssociation {
   ios?: TenantIosAppAssociation;
 }
 
-export type TenantMobileAppAssociationResult =
-  | { ok: true; association: TenantMobileAppAssociation }
-  | { ok: false; message: string; requiresSignIn?: boolean };
+export type GetTenantMobileAppAssociationResult = SettingsReadResult<{
+  association: TenantMobileAppAssociation;
+}>;
+
+export type UpdateTenantMobileAppAssociationResult = SettingsRequestResult<{
+  association: TenantMobileAppAssociation;
+}>;
 
 /** The most signing certificates the API stores for one Android app. */
 export const MAX_ANDROID_CERT_FINGERPRINTS = 10;
@@ -80,68 +82,38 @@ const getTenantMobileAppAssociationForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<TenantMobileAppAssociationResult>> => {
+): Promise<CachedRead<GetTenantMobileAppAssociationResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantMobileAppAssociationCacheTag(normalizedTenantId));
-
-  try {
-    const response =
-      await apiClient.tenantSettings.getTenantMobileAppAssociation(
-        { tenant: { tenantId: normalizedTenantId } },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
-      association: toTenantMobileAppAssociation(response.association),
-      ok: true,
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.app_links.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.app_links.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantMobileAppAssociation(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantMobileAppAssociationCacheTag(tenantId)],
+    toData: (response) => ({
+      association: toTenantMobileAppAssociation(response.association),
+    }),
+  });
 };
 
-export const getTenantMobileAppAssociation = async (
+export const getTenantMobileAppAssociation = (
   tenantId: string,
   locale: Locale
-): Promise<TenantMobileAppAssociationResult> =>
-  settleCachedRead(
-    await getTenantMobileAppAssociationForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+): Promise<GetTenantMobileAppAssociationResult> =>
+  settleSettingsRead((sessionId) =>
+    getTenantMobileAppAssociationForSession(tenantId, locale, sessionId)
   );
 
 /** Which field the API refused, as the form names it to the operator. */
 const refusedFieldMessage = (
   cause: unknown,
   association: TenantMobileAppAssociation,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
+  t: AdminMessageAccessor
 ): string | undefined => {
   if (rpcErrorHasFieldViolation(cause, "association.android.application_id")) {
     return t("admin.settings.app_links.validation.application_id_invalid");
@@ -190,7 +162,7 @@ const refusedFieldMessage = (
  */
 const outstandingSubscriptionsMessage = (
   cause: unknown,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
+  t: AdminMessageAccessor
 ): string | undefined => {
   const appStore = RPC_ERROR_REASON.appStoreSubscriptionsOutstanding;
 
@@ -226,57 +198,29 @@ const outstandingSubscriptionsMessage = (
 };
 
 /** Writes both platforms: an absent one is cleared. */
-export const updateTenantMobileAppAssociation = async (
+export const updateTenantMobileAppAssociation = (
   input: { tenantId: string; association: TenantMobileAppAssociation },
   locale: Locale
-): Promise<TenantMobileAppAssociationResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response =
-      await apiClient.tenantSettings.updateTenantMobileAppAssociation(
+): Promise<UpdateTenantMobileAppAssociationResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.app_links.save_failed"),
+    overrides: (error, t) => ({
+      "invalid-argument": refusedFieldMessage(error, input.association, t),
+      precondition: outstandingSubscriptionsMessage(error, t),
+    }),
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantMobileAppAssociation(
         {
           association: {
             android: input.association.android,
             ios: input.association.ios,
           },
-          tenant: { tenantId: normalizedTenantId },
+          tenant: { tenantId: input.tenantId },
         },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
-      association: toTenantMobileAppAssociation(response.association),
-      ok: true,
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-    const fieldMessage = refusedFieldMessage(error, input.association, t);
-    const preconditionMessage = outstandingSubscriptionsMessage(error, t);
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.app_links.save_failed"),
-        {
-          locale,
-          overrides: {
-            ...(fieldMessage && { "invalid-argument": fieldMessage }),
-            ...(preconditionMessage && { precondition: preconditionMessage }),
-          },
-        }
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => ({
+      association: toTenantMobileAppAssociation(response.association),
+    }),
+  });

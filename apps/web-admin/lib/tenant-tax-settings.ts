@@ -1,24 +1,19 @@
 import type { TenantTaxSettings as RpcTenantTaxSettings } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-  rpcErrorHasFieldViolation,
-} from "@publira/api-client/errors";
+import { rpcErrorHasFieldViolation } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 /**
  * What the tenant states about the tax its prices include, and what its
@@ -45,27 +40,19 @@ export type TenantTaxSettingsInput = Omit<
   "taxRateAppliesFrom"
 >;
 
-export type TenantTaxSettingsResult =
-  | { ok: true; settings: TenantTaxSettings }
-  | {
-      ok: false;
-      message: string;
-      /** Set by the read only; the update path throws instead. */
-      requiresSignIn?: boolean;
-    };
+export type TenantTaxSettingsResult = SettingsReadResult<{
+  settings: TenantTaxSettings;
+}>;
 
 /** Refusals worded for the field each belongs to. */
 export type TenantTaxSettingsFieldErrors = Partial<
   Record<keyof TenantTaxSettingsInput, string>
 >;
 
-export type UpdateTenantTaxSettingsResult =
-  | { ok: true; settings: TenantTaxSettings }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: TenantTaxSettingsFieldErrors;
-    };
+export type UpdateTenantTaxSettingsResult = SettingsRequestResult<
+  { settings: TenantTaxSettings },
+  { fieldErrors: TenantTaxSettingsFieldErrors }
+>;
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
@@ -100,53 +87,29 @@ const getTenantTaxSettingsForSession = async (
 ): Promise<CachedRead<TenantTaxSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantTaxSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantTaxSettings(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, settings: toTenantTaxSettings(response.settings) };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(error, t("admin.settings.tax.load_failed"), {
-        locale,
-      }),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.tax.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantTaxSettings(
+        { tenant: { tenantId } },
+        options
+      ),
+    tags: [tenantTaxSettingsCacheTag(tenantId)],
+    toData: (response) => ({
+      settings: toTenantTaxSettings(response.settings),
+    }),
+  });
 };
 
 /** Every member of staff reads the settings; a tenant admin alone saves them. */
-export const getTenantTaxSettings = async (
+export const getTenantTaxSettings = (
   tenantId: string,
   locale: Locale
 ): Promise<TenantTaxSettingsResult> =>
-  settleCachedRead(
-    await getTenantTaxSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantTaxSettingsForSession(tenantId, locale, sessionId)
   );
 
 /** The API's field paths, by the field of the card each names. */
@@ -173,50 +136,34 @@ const refusedField = (
   )?.[0];
 
 /** Writes every field; an empty one clears it, and an unset rate sets none. */
-export const updateTenantTaxSettings = async (
+export const updateTenantTaxSettings = (
   input: { tenantId: string } & TenantTaxSettingsInput,
   locale: Locale
-): Promise<UpdateTenantTaxSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantTaxSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.tax.save_failed"),
+    refused: (error, t) => {
+      const refused = refusedField(error);
 
-  const normalizedTenantId = input.tenantId.trim();
+      if (refused) {
+        const message = t("admin.settings.tax.validation.refused");
 
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.tenantSettings.updateTenantTaxSettings(
-      {
-        invoiceLegalName: input.invoiceLegalName,
-        invoiceRegistrationNumber: input.invoiceRegistrationNumber,
-        taxRateBps: input.taxRateBps ?? undefined,
-        tenant: { tenantId: normalizedTenantId },
-        withholdingRateBps: input.withholdingRateBps ?? undefined,
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, settings: toTenantTaxSettings(response.settings) };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-    const refused = refusedField(error);
-
-    if (refused) {
-      const message = t("admin.settings.tax.validation.refused");
-
-      return { message, fieldErrors: { [refused]: message }, ok: false };
-    }
-
-    return {
-      message: rpcErrorMessage(error, t("admin.settings.tax.save_failed"), {
-        locale,
-      }),
-      ok: false,
-    };
-  }
-};
+        return { message, fieldErrors: { [refused]: message } };
+      }
+    },
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantTaxSettings(
+        {
+          invoiceLegalName: input.invoiceLegalName,
+          invoiceRegistrationNumber: input.invoiceRegistrationNumber,
+          taxRateBps: input.taxRateBps ?? undefined,
+          tenant: { tenantId: input.tenantId },
+          withholdingRateBps: input.withholdingRateBps ?? undefined,
+        },
+        options
+      ),
+    toData: (response) => ({
+      settings: toTenantTaxSettings(response.settings),
+    }),
+  });

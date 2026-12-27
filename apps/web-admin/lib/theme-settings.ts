@@ -3,19 +3,11 @@ import type {
   TenantThemePalette,
 } from "@publira/api-client/admin/types";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   RPC_FIELD_VIOLATION_REASON,
-  rpcErrorDisposition,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import {
   DEFAULT_TENANT_THEME_COLORS,
   resolveTenantThemeColors,
@@ -24,15 +16,23 @@ import type {
   TenantTheme,
   TenantThemeColors,
 } from "@publira/utils/theme-css-variables";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import type { withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
-import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
-import { settingsFailureMessage } from "./settings-error";
+import { settingsRefusal } from "./settings-error";
+import {
+  attemptSettingsRead,
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import { toTenantBrandingImage } from "./tenant-branding-image";
 import type {
   TenantBrandingImage,
@@ -44,43 +44,34 @@ export interface UpdateTenantThemeSettingsInput extends TenantTheme {
   tenantId: string;
 }
 
-export type TenantThemeSettingsResult =
-  | {
-      ok: true;
-      theme: TenantTheme;
-      images: TenantBrandingImages;
-    }
-  | {
-      ok: false;
-      message: string;
-      /**
-       * The API rejected the session while reading the theme — the page raises
-       * the login redirect. The save path throws instead, so only
-       * {@link getTenantThemeSettings} ever sets it.
-       */
-      requiresSignIn?: boolean;
-    };
+export type GetTenantThemeSettingsResult = SettingsReadResult<{
+  images: TenantBrandingImages;
+  theme: TenantTheme;
+}>;
+
+export type UpdateTenantThemeSettingsResult = SettingsRequestResult<{
+  images: TenantBrandingImages;
+  theme: TenantTheme;
+}>;
 
 export interface UpdateTenantDarkThemeSettingsInput extends TenantThemeColors {
   tenantId: string;
 }
 
-export type TenantDarkThemeSettingsResult =
-  | {
-      ok: true;
-      /** `null` while the tenant has saved no dark palette. */
-      darkTheme: TenantThemeColors | null;
-    }
-  | {
-      ok: false;
-      message: string;
-      /** As {@link TenantThemeSettingsResult}'s: only the read sets it. */
-      requiresSignIn?: boolean;
-    };
+interface TenantDarkThemeSettings {
+  /** `null` while the tenant has saved no dark palette. */
+  darkTheme: TenantThemeColors | null;
+}
 
-export type TenantBrandingImageResult =
-  | { ok: true; image: TenantBrandingImage | null }
-  | { ok: false; message: string };
+export type GetTenantDarkThemeSettingsResult =
+  SettingsReadResult<TenantDarkThemeSettings>;
+
+export type UpdateTenantDarkThemeSettingsResult =
+  SettingsRequestResult<TenantDarkThemeSettings>;
+
+export type TenantBrandingImageResult = SettingsRequestResult<{
+  image: TenantBrandingImage | null;
+}>;
 
 export interface UploadTenantBrandingImageInput {
   tenantId: string;
@@ -304,63 +295,34 @@ const getTenantThemeSettingsForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<TenantThemeSettingsResult>> => {
+): Promise<CachedRead<GetTenantThemeSettingsResult>> => {
   "use cache: private";
 
-  cacheTag(tenantThemeCacheTag(tenantId));
-
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  try {
-    const response = await apiClient.theme.getTenantTheme(
-      {
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      images: toTenantBrandingImages(response.theme),
-      ok: true,
-      theme: toTenantTheme(response.theme),
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.theme.load_failed"),
-        locale
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.theme.load_failed"),
+    request: (options) =>
+      apiClient.theme.getTenantTheme(
+        {
+          tenant: { tenantId },
+        },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantThemeCacheTag(tenantId)],
+    toData: (response) => ({
+      images: toTenantBrandingImages(response.theme),
+      theme: toTenantTheme(response.theme),
+    }),
+  });
 };
 
-export const getTenantThemeSettings = async (
+export const getTenantThemeSettings = (
   tenantId: string,
   locale: Locale
-): Promise<TenantThemeSettingsResult> =>
-  settleCachedRead(
-    await getTenantThemeSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+): Promise<GetTenantThemeSettingsResult> =>
+  settleSettingsRead((sessionId) =>
+    getTenantThemeSettingsForSession(tenantId, locale, sessionId)
   );
 
 /**
@@ -372,304 +334,161 @@ export const getTenantThemeLogo = async (
   tenantId: string,
   locale: Locale
 ): Promise<TenantBrandingImage | null> => {
-  try {
-    const result = await getTenantThemeSettings(tenantId, locale);
+  const result = await attemptSettingsRead((sessionId) =>
+    getTenantThemeSettingsForSession(tenantId, locale, sessionId)
+  );
 
-    return result.ok ? result.images.logo : null;
-  } catch {
-    return null;
-  }
+  return result.ok ? result.images.logo : null;
 };
 
-export const updateTenantThemeSettings = async (
+export const updateTenantThemeSettings = (
   input: UpdateTenantThemeSettingsInput,
   locale: Locale
-): Promise<TenantThemeSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.theme.upsertTenantTheme(
-      {
-        tenant: { tenantId: normalizedTenantId },
-        theme: {
-          accentColor: input.accentColor,
-          accentForegroundColor: input.accentForegroundColor,
-          backgroundColor: input.backgroundColor,
-          borderColor: input.borderColor,
-          cardColor: input.cardColor,
-          cardForegroundColor: input.cardForegroundColor,
-          destructiveColor: input.destructiveColor,
-          destructiveForegroundColor: input.destructiveForegroundColor,
-          foregroundColor: input.foregroundColor,
-          infoColor: input.infoColor,
-          infoForegroundColor: input.infoForegroundColor,
-          inputColor: input.inputColor,
-          mutedColor: input.mutedColor,
-          mutedForegroundColor: input.mutedForegroundColor,
-          popoverColor: input.popoverColor,
-          popoverForegroundColor: input.popoverForegroundColor,
-          primaryColor: input.primaryColor,
-          primaryForegroundColor: input.primaryForegroundColor,
-          ringColor: input.ringColor,
-          sansFontFamily: input.sansFontFamily,
-          secondaryColor: input.secondaryColor,
-          secondaryForegroundColor: input.secondaryForegroundColor,
-          serifFontFamily: input.serifFontFamily,
-          successColor: input.successColor,
-          successForegroundColor: input.successForegroundColor,
-          surfaceColor: input.surfaceColor,
-          surfaceForegroundColor: input.surfaceForegroundColor,
-          warningColor: input.warningColor,
-          warningForegroundColor: input.warningForegroundColor,
+): Promise<UpdateTenantThemeSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.theme.save_failed"),
+    refused: (error, t) => settingsRefusal(error, lightThemeRefusals(t)),
+    request: (options) =>
+      apiClient.theme.upsertTenantTheme(
+        {
+          tenant: { tenantId: input.tenantId },
+          theme: {
+            accentColor: input.accentColor,
+            accentForegroundColor: input.accentForegroundColor,
+            backgroundColor: input.backgroundColor,
+            borderColor: input.borderColor,
+            cardColor: input.cardColor,
+            cardForegroundColor: input.cardForegroundColor,
+            destructiveColor: input.destructiveColor,
+            destructiveForegroundColor: input.destructiveForegroundColor,
+            foregroundColor: input.foregroundColor,
+            infoColor: input.infoColor,
+            infoForegroundColor: input.infoForegroundColor,
+            inputColor: input.inputColor,
+            mutedColor: input.mutedColor,
+            mutedForegroundColor: input.mutedForegroundColor,
+            popoverColor: input.popoverColor,
+            popoverForegroundColor: input.popoverForegroundColor,
+            primaryColor: input.primaryColor,
+            primaryForegroundColor: input.primaryForegroundColor,
+            ringColor: input.ringColor,
+            sansFontFamily: input.sansFontFamily,
+            secondaryColor: input.secondaryColor,
+            secondaryForegroundColor: input.secondaryForegroundColor,
+            serifFontFamily: input.serifFontFamily,
+            successColor: input.successColor,
+            successForegroundColor: input.successForegroundColor,
+            surfaceColor: input.surfaceColor,
+            surfaceForegroundColor: input.surfaceForegroundColor,
+            warningColor: input.warningColor,
+            warningForegroundColor: input.warningForegroundColor,
+          },
         },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      images: toTenantBrandingImages(response.theme),
-      ok: true,
-      theme: toTenantTheme(response.theme),
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.theme.save_failed"),
-        locale,
-        lightThemeRefusals(t)
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => ({
+      images: toTenantBrandingImages(response.theme),
+      theme: toTenantTheme(response.theme),
+    }),
+  });
 
 const getTenantDarkThemeSettingsForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<TenantDarkThemeSettingsResult>> => {
+): Promise<CachedRead<GetTenantDarkThemeSettingsResult>> => {
   "use cache: private";
 
-  cacheTag(tenantThemeCacheTag(tenantId));
-
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  try {
-    const response = await apiClient.theme.getTenantDarkTheme(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { darkTheme: toTenantThemeColors(response.darkTheme), ok: true };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.theme.dark.load_failed"),
-        locale
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.theme.dark.load_failed"),
+    request: (options) =>
+      apiClient.theme.getTenantDarkTheme({ tenant: { tenantId } }, options),
+    tags: [tenantThemeCacheTag(tenantId)],
+    toData: (response) => ({
+      darkTheme: toTenantThemeColors(response.darkTheme),
+    }),
+  });
 };
 
 /**
  * A failure the API classifies is worded inside the dark palette's own card,
  * which leaves the light palette, the images, and the marks editable.
  */
-export const getTenantDarkThemeSettings = async (
+export const getTenantDarkThemeSettings = (
   tenantId: string,
   locale: Locale
-): Promise<TenantDarkThemeSettingsResult> =>
-  settleCachedRead(
-    await getTenantDarkThemeSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+): Promise<GetTenantDarkThemeSettingsResult> =>
+  settleSettingsRead((sessionId) =>
+    getTenantDarkThemeSettingsForSession(tenantId, locale, sessionId)
   );
 
-export const updateTenantDarkThemeSettings = async (
+export const updateTenantDarkThemeSettings = (
   { tenantId, ...darkTheme }: UpdateTenantDarkThemeSettingsInput,
   locale: Locale
-): Promise<TenantDarkThemeSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.theme.upsertTenantDarkTheme(
-      { darkTheme, tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { darkTheme: toTenantThemeColors(response.darkTheme), ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.theme.dark.save_failed"),
-        locale,
-        darkThemeRefusals(t)
+): Promise<UpdateTenantDarkThemeSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.theme.dark.save_failed"),
+    refused: (error, t) => settingsRefusal(error, darkThemeRefusals(t)),
+    request: (options) =>
+      apiClient.theme.upsertTenantDarkTheme(
+        { darkTheme, tenant: { tenantId } },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => ({
+      darkTheme: toTenantThemeColors(response.darkTheme),
+    }),
+  });
 
-export const deleteTenantDarkThemeSettings = async (
+export const deleteTenantDarkThemeSettings = (
   tenantId: string,
   locale: Locale
-): Promise<TenantDarkThemeSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantDarkThemeSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.theme.dark.delete_failed"),
+    request: (options) =>
+      apiClient.theme.deleteTenantDarkTheme({ tenant: { tenantId } }, options),
+    toData: () => ({ darkTheme: null }),
+  });
 
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    await apiClient.theme.deleteTenantDarkTheme(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { darkTheme: null, ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.theme.dark.delete_failed"),
-        locale
-      ),
-      ok: false,
-    };
-  }
-};
-
-export const uploadTenantBrandingImage = async (
+export const uploadTenantBrandingImage = (
   input: UploadTenantBrandingImageInput,
   locale: Locale
 ): Promise<TenantBrandingImageResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
   const { copy, fromTheme, upload } = BRANDING_IMAGE_RPCS[input.kind];
 
-  try {
-    const response = await upload(
-      { tenantId: normalizedTenantId },
-      { contentType: input.imageContentType, data: input.imageData },
-      withSessionHeaders(sessionId)
-    );
-
-    return { image: fromTheme(response.theme), ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        copy(t).uploadFailed,
-        locale,
-        brandingImageRefusals(input.kind, t)
+  return requestSettings({
+    locale,
+    failed: (t) => copy(t).uploadFailed,
+    refused: (error, t) =>
+      settingsRefusal(error, brandingImageRefusals(input.kind, t)),
+    request: (options) =>
+      upload(
+        { tenantId: input.tenantId },
+        { contentType: input.imageContentType, data: input.imageData },
+        options
       ),
-      ok: false,
-    };
-  }
+    toData: (response) => ({ image: fromTheme(response.theme) }),
+  });
 };
 
-export const deleteTenantBrandingImage = async (
+export const deleteTenantBrandingImage = (
   tenantId: string,
   kind: TenantBrandingImageKind,
   locale: Locale
 ): Promise<TenantBrandingImageResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
   const { copy, fromTheme, remove } = BRANDING_IMAGE_RPCS[kind];
 
-  try {
-    const response = await remove(
-      { tenantId: normalizedTenantId },
-      withSessionHeaders(sessionId)
-    );
-
-    return { image: fromTheme(response.theme), ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        copy(t).deleteFailed,
-        locale,
-        brandingImageRefusals(kind, t)
-      ),
-      ok: false,
-    };
-  }
+  return requestSettings({
+    locale,
+    failed: (t) => copy(t).deleteFailed,
+    refused: (error, t) =>
+      settingsRefusal(error, brandingImageRefusals(kind, t)),
+    request: (options) => remove({ tenantId }, options),
+    toData: (response) => ({ image: fromTheme(response.theme) }),
+  });
 };

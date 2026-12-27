@@ -87,7 +87,7 @@ describe("tenant-crawler-settings", () => {
     const { getTenantCrawlerSettings } =
       await import("./tenant-crawler-settings");
 
-    const result = await getTenantCrawlerSettings(" TENANT001 ", "en");
+    const result = await getTenantCrawlerSettings("TENANT001", "en");
 
     expect(result).toEqual({
       knownCrawlers: [
@@ -203,7 +203,7 @@ describe("tenant-crawler-settings", () => {
         excludedPaths: ["/drafts/", "/drafts"],
         excludedUserAgents: ["GPTBot"],
         expectedRevision: 4n,
-        tenantId: " TENANT001 ",
+        tenantId: "TENANT001",
       },
       "en"
     );

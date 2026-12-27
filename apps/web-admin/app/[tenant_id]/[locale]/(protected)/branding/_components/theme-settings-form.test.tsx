@@ -705,6 +705,7 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
       darkTheme: {
         message: "Could not load the dark palette. Please try again later.",
         ok: false,
+        requiresSignIn: false,
       },
     });
 

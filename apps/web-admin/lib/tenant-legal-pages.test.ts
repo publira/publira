@@ -99,8 +99,10 @@ describe("tenant-legal-pages", () => {
     );
     // Unpublishing or renaming a page clears the page list's tag, and this
     // read reports both.
-    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:legal-pages");
-    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:console-pages");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:legal-pages",
+      "tenant:TENANT001:console-pages"
+    );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 

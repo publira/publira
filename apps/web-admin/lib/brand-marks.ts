@@ -1,29 +1,28 @@
 import type { AdminTenantBrandMark } from "@publira/api-client/admin/types";
 import { TenantBrandMarkKind } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
+import type { RpcErrorMessageOverrides } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
-  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { mentionsStorageNotConfigured } from "./image-rejection";
-import { getMessagesFor } from "./messages";
-import { getAccessToken } from "./session";
+import type { AdminMessageAccessor } from "./messages";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import { toTenantBrandingImage } from "./tenant-branding-image";
 import type { TenantBrandingImage } from "./tenant-branding-image";
 
@@ -68,18 +67,13 @@ export interface TenantBrandMark {
 
 export type TenantBrandMarks = Partial<Record<BrandMarkKind, TenantBrandMark>>;
 
-export type TenantBrandMarksResult =
-  | { ok: true; marks: TenantBrandMarks }
-  | {
-      ok: false;
-      message: string;
-      /** The API rejected the session while reading the marks. */
-      requiresSignIn?: boolean;
-    };
+export type TenantBrandMarksResult = SettingsReadResult<{
+  marks: TenantBrandMarks;
+}>;
 
-export type TenantBrandMarkResult =
-  | { ok: true; mark: TenantBrandMark | null }
-  | { ok: false; message: string };
+export type TenantBrandMarkResult = SettingsRequestResult<{
+  mark: TenantBrandMark | null;
+}>;
 
 export interface UploadTenantBrandMarkInput {
   tenantId: string;
@@ -136,12 +130,10 @@ const toTenantBrandMark = (
  * separates a rejected image from a bad kind or terms URL, which the console
  * never sends.
  */
-const parseBrandMarkErrorMessage = async (
+const brandMarkOverrides = (
   cause: unknown,
-  fallback: string,
-  locale: Locale
-): Promise<string> => {
-  const t = await getMessagesFor(locale);
+  t: AdminMessageAccessor
+): RpcErrorMessageOverrides => {
   let precondition: string | undefined;
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.brandMarkTermsNotAccepted)) {
@@ -150,15 +142,12 @@ const parseBrandMarkErrorMessage = async (
     precondition = t("admin.errors.storage_not_configured");
   }
 
-  return rpcErrorMessage(cause, fallback, {
-    locale,
-    overrides: {
-      "invalid-argument": rpcErrorHasFieldViolation(cause, "image_data")
-        ? t("admin.settings.brand_marks.rejected")
-        : undefined,
-      precondition,
-    },
-  });
+  return {
+    "invalid-argument": rpcErrorHasFieldViolation(cause, "image_data")
+      ? t("admin.settings.brand_marks.rejected")
+      : undefined,
+    precondition,
+  };
 };
 
 const getTenantBrandMarksForSession = async (
@@ -168,65 +157,39 @@ const getTenantBrandMarksForSession = async (
 ): Promise<CachedRead<TenantBrandMarksResult>> => {
   "use cache: private";
 
-  cacheTag(tenantBrandMarksCacheTag(tenantId));
-
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  try {
-    const response = await apiClient.brandMarks.listTenantBrandMarks(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    const marks: TenantBrandMarks = {};
-
-    for (const raw of response.brandMarks ?? []) {
-      const mark = toTenantBrandMark(raw);
-
-      if (mark) {
-        marks[mark.kind] = mark;
-      }
-    }
-
-    return { marks, ok: true };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.brand_marks.load_failed"),
-        { locale }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.brand_marks.load_failed"),
+    request: (options) =>
+      apiClient.brandMarks.listTenantBrandMarks(
+        { tenant: { tenantId } },
+        options
       ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    tags: [tenantBrandMarksCacheTag(tenantId)],
+    toData: (response) => {
+      const marks: TenantBrandMarks = {};
+
+      for (const raw of response.brandMarks ?? []) {
+        const mark = toTenantBrandMark(raw);
+
+        if (mark) {
+          marks[mark.kind] = mark;
+        }
+      }
+
+      return { marks };
+    },
+  });
 };
 
 /** Every mark the tenant has uploaded, keyed by its kind. */
-export const getTenantBrandMarks = async (
+export const getTenantBrandMarks = (
   tenantId: string,
   locale: Locale
 ): Promise<TenantBrandMarksResult> =>
-  settleCachedRead(
-    await getTenantBrandMarksForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantBrandMarksForSession(tenantId, locale, sessionId)
   );
 
 /**
@@ -234,88 +197,46 @@ export const getTenantBrandMarks = async (
  * the guidelines the administrator accepted. Only the Action that has checked
  * that acceptance calls it, so it always sends `termsAccepted`.
  */
-export const uploadTenantBrandMark = async (
+export const uploadTenantBrandMark = (
   input: UploadTenantBrandMarkInput,
   locale: Locale
-): Promise<TenantBrandMarkResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.brandMarks.uploadTenantBrandMark(
-      {
-        imageContentType: input.imageContentType,
-        imageData: input.imageData,
-        kind: BRAND_MARK_KIND_TO_PROTO[input.kind],
-        tenant: { tenantId: normalizedTenantId },
-        termsAccepted: true,
-        termsUrl: input.termsUrl,
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { mark: toTenantBrandMark(response.brandMark), ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: await parseBrandMarkErrorMessage(
-        error,
-        t("admin.settings.brand_marks.upload_failed"),
-        locale
+): Promise<TenantBrandMarkResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.brand_marks.upload_failed"),
+    overrides: brandMarkOverrides,
+    request: (options) =>
+      apiClient.brandMarks.uploadTenantBrandMark(
+        {
+          imageContentType: input.imageContentType,
+          imageData: input.imageData,
+          kind: BRAND_MARK_KIND_TO_PROTO[input.kind],
+          tenant: { tenantId: input.tenantId },
+          termsAccepted: true,
+          termsUrl: input.termsUrl,
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: (response) => ({ mark: toTenantBrandMark(response.brandMark) }),
+  });
 
 /** Deletes the tenant's mark of a kind together with its consent record. */
-export const deleteTenantBrandMark = async (
+export const deleteTenantBrandMark = (
   tenantId: string,
   kind: BrandMarkKind,
   locale: Locale
-): Promise<TenantBrandMarkResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    await apiClient.brandMarks.deleteTenantBrandMark(
-      {
-        kind: BRAND_MARK_KIND_TO_PROTO[kind],
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { mark: null, ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: await parseBrandMarkErrorMessage(
-        error,
-        t("admin.settings.brand_marks.delete_failed"),
-        locale
+): Promise<TenantBrandMarkResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.brand_marks.delete_failed"),
+    overrides: brandMarkOverrides,
+    request: (options) =>
+      apiClient.brandMarks.deleteTenantBrandMark(
+        {
+          kind: BRAND_MARK_KIND_TO_PROTO[kind],
+          tenant: { tenantId },
+        },
+        options
       ),
-      ok: false,
-    };
-  }
-};
+    toData: () => ({ mark: null }),
+  });

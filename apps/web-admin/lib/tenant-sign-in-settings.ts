@@ -4,31 +4,27 @@ import type {
   TenantMicrosoftSignInSettings as RpcTenantMicrosoftSignInSettings,
   TenantSignInSettings as RpcTenantSignInSettings,
 } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
-  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { getMessagesFor } from "./messages";
-import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import type { AdminMessageAccessor } from "./messages";
 import type { SecretKeyUpdate } from "./secret-key-form";
-import { getAccessToken } from "./session";
-import { stepUpCallOptions } from "./step-up";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 
 export interface TenantAppleSignInSettings {
   enabled: boolean;
@@ -99,15 +95,14 @@ export type SignInSettingsFieldErrors = Partial<
   Record<SignInSettingsField, string>
 >;
 
-export type TenantSignInSettingsResult =
-  | { ok: true; settings: TenantSignInSettings }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: SignInSettingsFieldErrors;
-      /** Set by the read only; the update path throws instead. */
-      requiresSignIn?: boolean;
-    };
+export type GetTenantSignInSettingsResult = SettingsReadResult<{
+  settings: TenantSignInSettings;
+}>;
+
+export type UpdateTenantSignInSettingsResult = SettingsRequestResult<
+  { settings: TenantSignInSettings },
+  { fieldErrors: SignInSettingsFieldErrors }
+>;
 
 export const tenantSignInSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "sign-in-settings");
@@ -183,62 +178,38 @@ const getTenantSignInSettingsForSession = async (
   tenantId: string,
   locale: Locale,
   sessionId: string
-): Promise<CachedRead<TenantSignInSettingsResult>> => {
+): Promise<CachedRead<GetTenantSignInSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantSignInSettingsCacheTag(normalizedTenantId));
-
-  try {
-    const response = await apiClient.tenantSettings.getTenantSignInSettings(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true, settings: toTenantSignInSettings(response.settings) };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(error, t("admin.settings.sign_in.load_failed"), {
-        locale,
-      }),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.sign_in.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantSignInSettings(
+        { tenant: { tenantId } },
+        options
+      ),
+    tags: [tenantSignInSettingsCacheTag(tenantId)],
+    toData: (response) => ({
+      settings: toTenantSignInSettings(response.settings),
+    }),
+  });
 };
 
-export const getTenantSignInSettings = async (
+export const getTenantSignInSettings = (
   tenantId: string,
   locale: Locale
-): Promise<TenantSignInSettingsResult> =>
-  settleCachedRead(
-    await getTenantSignInSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+): Promise<GetTenantSignInSettingsResult> =>
+  settleSettingsRead((sessionId) =>
+    getTenantSignInSettingsForSession(tenantId, locale, sessionId)
   );
 
 /** The fields the API refused, in the words the form uses for them. */
 const refusedFieldErrors = (
   cause: unknown,
   input: UpdateTenantSignInSettingsInput,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
+  t: AdminMessageAccessor
 ): SignInSettingsFieldErrors | undefined => {
   const fieldErrors: SignInSettingsFieldErrors = {};
 
@@ -285,73 +256,58 @@ const refusedFieldErrors = (
 };
 
 /** Writes every provider; each secret is kept, replaced, or cleared as its mode says. */
-export const updateTenantSignInSettings = async (
+export const updateTenantSignInSettings = (
   input: UpdateTenantSignInSettingsInput,
   locale: Locale
-): Promise<TenantSignInSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+): Promise<UpdateTenantSignInSettingsResult> =>
+  requestSettings({
+    locale,
+    failed: (t) => t("admin.settings.sign_in.save_failed"),
+    refused: (error, t) => {
+      const fieldErrors = refusedFieldErrors(error, input, t);
 
-  const normalizedTenantId = input.tenantId.trim();
+      if (fieldErrors) {
+        return { fieldErrors, message: t("errors.validation") };
+      }
 
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.tenantSettings.updateTenantSignInSettings(
-      {
-        apple: {
-          enabled: input.apple.enabled,
-          keyId: input.apple.keyId,
-          privateKey: input.apple.privateKey.value,
-          privateKeyUpdateMode: input.apple.privateKey.mode,
-          servicesId: input.apple.servicesId,
-          teamId: input.apple.teamId,
+      // The console signs in with these clients where it has none of its own, so
+      // the last one stays while its password sign-in is off.
+      if (rpcErrorHasReason(error, RPC_ERROR_REASON.signInClientRequired)) {
+        return {
+          message: t(
+            "admin.settings.console_sign_in.password.last_site_client"
+          ),
+        };
+      }
+    },
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantSignInSettings(
+        {
+          apple: {
+            enabled: input.apple.enabled,
+            keyId: input.apple.keyId,
+            privateKey: input.apple.privateKey.value,
+            privateKeyUpdateMode: input.apple.privateKey.mode,
+            servicesId: input.apple.servicesId,
+            teamId: input.apple.teamId,
+          },
+          google: {
+            enabled: input.google.enabled,
+            iosClientId: input.google.iosClientId,
+            webClientId: input.google.webClientId,
+          },
+          microsoft: {
+            clientId: input.microsoft.clientId,
+            clientSecret: input.microsoft.clientSecret.value,
+            clientSecretUpdateMode: input.microsoft.clientSecret.mode,
+            enabled: input.microsoft.enabled,
+          },
+          tenant: { tenantId: input.tenantId },
         },
-        google: {
-          enabled: input.google.enabled,
-          iosClientId: input.google.iosClientId,
-          webClientId: input.google.webClientId,
-        },
-        microsoft: {
-          clientId: input.microsoft.clientId,
-          clientSecret: input.microsoft.clientSecret.value,
-          clientSecretUpdateMode: input.microsoft.clientSecret.mode,
-          enabled: input.microsoft.enabled,
-        },
-        tenant: { tenantId: normalizedTenantId },
-      },
-      await stepUpCallOptions(sessionId)
-    );
-
-    return { ok: true, settings: toTenantSignInSettings(response.settings) };
-  } catch (error) {
-    rethrowReauthenticationRequiredRpcError(error);
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-    const fieldErrors = refusedFieldErrors(error, input, t);
-
-    if (fieldErrors) {
-      return { fieldErrors, message: t("errors.validation"), ok: false };
-    }
-
-    // The console signs in with these clients where it has none of its own, so
-    // the last one stays while its password sign-in is off.
-    if (rpcErrorHasReason(error, RPC_ERROR_REASON.signInClientRequired)) {
-      return {
-        message: t("admin.settings.console_sign_in.password.last_site_client"),
-        ok: false,
-      };
-    }
-
-    return {
-      message: rpcErrorMessage(error, t("admin.settings.sign_in.save_failed"), {
-        locale,
-      }),
-      ok: false,
-    };
-  }
-};
+        options
+      ),
+    stepUp: true,
+    toData: (response) => ({
+      settings: toTenantSignInSettings(response.settings),
+    }),
+  });

@@ -154,7 +154,7 @@ const CoinsContent = async () => {
         currency={currency}
         listErrorMessage={packsResult.ok ? undefined : packsResult.message}
         locale={locale}
-        packs={packsResult.packs}
+        packs={packsResult.ok ? packsResult.packs : []}
         savedCoinName={savedCoinName}
         tenantId={tenantId}
       />

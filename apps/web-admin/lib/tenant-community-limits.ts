@@ -4,26 +4,22 @@ import type {
   MinuteDayLimit as MinuteDayLimitMessage,
   TenantCommunityLimitOverrides as TenantCommunityLimitOverridesMessage,
 } from "@publira/api-client/admin/types";
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
-import {
-  isUnauthenticatedRpcError,
-  rethrowUnauthenticatedRpcError,
-  rethrowUnclassifiedRpcError,
-  rpcErrorDisposition,
-} from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
-import {
-  dropFailedCacheEntry,
-  settleCachedRead,
-} from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
-import { getAccessToken } from "./session";
+import {
+  readSettings,
+  requestSettings,
+  settleSettingsRead,
+} from "./settings-request";
+import type {
+  SettingsReadResult,
+  SettingsRequestResult,
+} from "./settings-request";
 import type { HourDayLimit, MinuteDayLimit } from "./tenant-policy-shared";
 
 /** The abuse-control limits a tenant's storefront is served under. */
@@ -55,17 +51,9 @@ export interface TenantCommunityLimitSettings {
 }
 
 export type GetTenantCommunityLimitSettingsResult =
-  | ({ ok: true } & TenantCommunityLimitSettings)
-  | {
-      ok: false;
-      message: string;
-      /** No limits: a failed read has nothing the screen could offer for editing. */
-      requiresSignIn: boolean;
-    };
+  SettingsReadResult<TenantCommunityLimitSettings>;
 
-export type UpdateTenantCommunityLimitSettingsResult =
-  | { ok: true }
-  | { ok: false; message: string };
+export type UpdateTenantCommunityLimitSettingsResult = SettingsRequestResult;
 
 /**
  * Tag the screen's cached read carries, so `updateTag` in the Server Action
@@ -290,61 +278,34 @@ const getTenantCommunityLimitSettingsForSession = async (
 ): Promise<CachedRead<GetTenantCommunityLimitSettingsResult>> => {
   "use cache: private";
 
-  const t = await getMessagesFor(locale);
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: !sessionId,
-    };
-  }
-
-  cacheTag(tenantCommunityLimitsCacheTag(normalizedTenantId));
-
-  try {
-    const response =
-      await apiClient.tenantSettings.getTenantCommunityLimitSettings(
-        { tenant: { tenantId: normalizedTenantId } },
-        withSessionHeaders(sessionId)
-      );
-
-    return {
-      ok: true,
+  return await readSettings({
+    locale,
+    sessionId,
+    failed: (t) => t("admin.settings.policy.community.load_failed"),
+    request: (options) =>
+      apiClient.tenantSettings.getTenantCommunityLimitSettings(
+        { tenant: { tenantId } },
+        options
+      ),
+    tags: [tenantCommunityLimitsCacheTag(tenantId)],
+    toData: (response) => ({
       overrides: toCommunityLimitOverrides(response.overrides),
       platformDefaults: toCommunityLimits(response.platformDefaults),
       revision: response.revision,
-    };
-  } catch (error) {
-    dropFailedCacheEntry();
-
-    return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.policy.community.load_failed"),
-        { locale }
-      ),
-      ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
-      unexpected: rpcErrorDisposition(error) === "unexpected",
-    };
-  }
+    }),
+  });
 };
 
-export const getTenantCommunityLimitSettings = async (
+export const getTenantCommunityLimitSettings = (
   tenantId: string,
   locale: Locale
 ): Promise<GetTenantCommunityLimitSettingsResult> =>
-  settleCachedRead(
-    await getTenantCommunityLimitSettingsForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
+  settleSettingsRead((sessionId) =>
+    getTenantCommunityLimitSettingsForSession(tenantId, locale, sessionId)
   );
+
+const saveFailed = (t: AdminMessageAccessor): string =>
+  t("admin.settings.policy.community.save_failed");
 
 /**
  * Save the tenant's own limits, reading the platform values again first so a
@@ -358,75 +319,65 @@ export const updateTenantCommunityLimitSettings = async (
   },
   locale: Locale
 ): Promise<UpdateTenantCommunityLimitSettingsResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
+  const current = await requestSettings({
+    locale,
+    failed: saveFailed,
+    request: (options) =>
+      apiClient.tenantSettings.getTenantCommunityLimitSettings(
+        { tenant: { tenantId: input.tenantId } },
+        options
+      ),
+    toData: (response) => ({
+      platformDefaults: toCommunityLimits(response.platformDefaults),
+    }),
+  });
 
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
+  if (!current.ok) {
+    return current;
   }
 
-  try {
-    const current =
-      await apiClient.tenantSettings.getTenantCommunityLimitSettings(
-        { tenant: { tenantId: normalizedTenantId } },
-        withSessionHeaders(sessionId)
-      );
+  const looser = findLooserCommunityLimit(
+    input.overrides,
+    current.platformDefaults
+  );
 
-    const looser = findLooserCommunityLimit(
-      input.overrides,
-      toCommunityLimits(current.platformDefaults)
-    );
-
-    if (looser) {
-      return {
-        message: t("admin.settings.policy.community.too_loose", {
-          setting: communityLimitName(looser, t),
-        }),
-        ok: false,
-      };
-    }
-
-    await apiClient.tenantSettings.updateTenantCommunityLimitSettings(
-      {
-        expectedRevision: input.expectedRevision,
-        // Every group is written: one left out clears that override.
-        overrides: {
-          commentPost: input.overrides.commentPost,
-          commentReport: input.overrides.commentReport,
-          contactMessagePerAccount: input.overrides.contactMessagePerAccount,
-          contactMessagePerClient: input.overrides.contactMessagePerClient,
-          duplicateCommentWindowMinutes:
-            input.overrides.duplicateCommentWindowMinutes,
-          episodeRating: input.overrides.episodeRating,
-          notificationSettings: input.overrides.notificationSettings,
-          viewerPreferences: input.overrides.viewerPreferences,
-        },
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return { ok: true };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
+  if (looser) {
+    const t = await getMessagesFor(locale);
 
     return {
-      message: rpcErrorMessage(
-        error,
-        t("admin.settings.policy.community.save_failed"),
-        {
-          locale,
-          overrides: {
-            precondition: t("admin.settings.policy.save_conflict"),
-          },
-        }
-      ),
+      message: t("admin.settings.policy.community.too_loose", {
+        setting: communityLimitName(looser, t),
+      }),
       ok: false,
     };
   }
+
+  return requestSettings({
+    locale,
+    failed: saveFailed,
+    overrides: (_, t) => ({
+      precondition: t("admin.settings.policy.save_conflict"),
+    }),
+    request: (options) =>
+      apiClient.tenantSettings.updateTenantCommunityLimitSettings(
+        {
+          expectedRevision: input.expectedRevision,
+          // Every group is written: one left out clears that override.
+          overrides: {
+            commentPost: input.overrides.commentPost,
+            commentReport: input.overrides.commentReport,
+            contactMessagePerAccount: input.overrides.contactMessagePerAccount,
+            contactMessagePerClient: input.overrides.contactMessagePerClient,
+            duplicateCommentWindowMinutes:
+              input.overrides.duplicateCommentWindowMinutes,
+            episodeRating: input.overrides.episodeRating,
+            notificationSettings: input.overrides.notificationSettings,
+            viewerPreferences: input.overrides.viewerPreferences,
+          },
+          tenant: { tenantId: input.tenantId },
+        },
+        options
+      ),
+    toData: () => ({}),
+  });
 };

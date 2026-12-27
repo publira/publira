@@ -1,4 +1,3 @@
-import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   RPC_ERROR_REASON,
   rpcErrorDisposition,
@@ -10,7 +9,6 @@ import type {
   RpcErrorReason,
   RpcFieldViolationReason,
 } from "@publira/api-client/errors";
-import type { Locale } from "@publira/i18n";
 
 import type { AdminMessageAccessor } from "./messages";
 
@@ -29,12 +27,14 @@ export const secretEncryptionUnavailableCopy = (t: AdminMessageAccessor) =>
     reason: RPC_ERROR_REASON.secretEncryptionUnavailable,
   }) satisfies SettingsRefusalCopy;
 
-export const settingsFailureMessage = (
+/**
+ * The copy of the first of `rules` a refusal matches, as the `refused` of
+ * `requestSettings`, or `undefined` for one none of them names.
+ */
+export const settingsRefusal = (
   cause: unknown,
-  fallback: string,
-  locale: Locale,
-  rules: readonly SettingsRefusalCopy[] = []
-): string => {
+  rules: readonly SettingsRefusalCopy[]
+): { message: string } | undefined => {
   const disposition = rpcErrorDisposition(cause);
 
   const rule = rules.find((candidate) => {
@@ -51,5 +51,5 @@ export const settingsFailureMessage = (
     );
   });
 
-  return rule ? rule.message : rpcErrorMessage(cause, fallback, { locale });
+  return rule && { message: rule.message };
 };
