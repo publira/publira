@@ -1,3 +1,4 @@
+import { MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 
 import type { PlatformDashboardRecentEvent } from "#lib/dashboard";
@@ -28,5 +29,5 @@ export const RecentEventTarget = ({
     );
   }
 
-  return <span>{label || "-"}</span>;
+  return <span>{label || MISSING_VALUE}</span>;
 };

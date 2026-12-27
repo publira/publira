@@ -14,7 +14,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
-import { formatDateTime } from "@publira/utils";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import {
   parseRouteParams,
   routeParamString,
@@ -435,7 +435,7 @@ const TenantDetailContent = async ({
                       </Field.Label>
                       <p className="text-sm">
                         {formatDateTime(tenant.createdAt, {
-                          fallback: t("platform.common.unset"),
+                          fallback: MISSING_VALUE,
                           locale,
                           timeZone,
                         })}

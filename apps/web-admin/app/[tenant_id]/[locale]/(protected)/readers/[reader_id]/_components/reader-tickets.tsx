@@ -6,13 +6,12 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath } from "@publira/utils";
+import { encodePath, formatDateTime, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { TicketForm } from "#components/access-ticket-form";
 import {
-  formatTicketDateTime,
   TicketStatusLabel,
   ticketStatusTone,
 } from "#components/access-ticket-status";
@@ -223,11 +222,11 @@ export const ReaderTickets = async ({
                           <Message
                             message="admin.access_tickets.revoked_at"
                             values={{
-                              at: formatTicketDateTime(
-                                ticket.revokedAt,
+                              at: formatDateTime(ticket.revokedAt, {
+                                fallback: MISSING_VALUE,
                                 locale,
-                                timeZone
-                              ),
+                                timeZone,
+                              }),
                             }}
                           />
                         </Suspense>
@@ -257,14 +256,24 @@ export const ReaderTickets = async ({
                   {ticket.note ? (
                     <span className="line-clamp-2 text-sm">{ticket.note}</span>
                   ) : (
-                    <span className="text-sm text-muted-foreground">—</span>
+                    <span className="text-sm text-muted-foreground">
+                      {MISSING_VALUE}
+                    </span>
                   )}
                 </Table.Cell>
                 <Table.Cell>
-                  {formatTicketDateTime(ticket.expiresAt, locale, timeZone)}
+                  {formatDateTime(ticket.expiresAt, {
+                    fallback: MISSING_VALUE,
+                    locale,
+                    timeZone,
+                  })}
                 </Table.Cell>
                 <Table.Cell>
-                  {formatTicketDateTime(ticket.createdAt, locale, timeZone)}
+                  {formatDateTime(ticket.createdAt, {
+                    fallback: MISSING_VALUE,
+                    locale,
+                    timeZone,
+                  })}
                 </Table.Cell>
                 <Table.Cell>
                   {ticket.status === "active" ? (
@@ -273,7 +282,9 @@ export const ReaderTickets = async ({
                       ticketId={ticket.id}
                     />
                   ) : (
-                    <span className="text-sm text-muted-foreground">—</span>
+                    <span className="text-sm text-muted-foreground">
+                      {MISSING_VALUE}
+                    </span>
                   )}
                 </Table.Cell>
               </Table.Row>

@@ -4,7 +4,12 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatCount, formatDateTime, formatPlainDate } from "@publira/utils";
+import {
+  formatCount,
+  formatDateTime,
+  formatPlainDate,
+  MISSING_VALUE,
+} from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -40,7 +45,7 @@ const countOf = (
   value: bigint,
   locale: Locale
 ): string =>
-  run.status === "succeeded" ? formatCount(value, { locale }) : "-";
+  run.status === "succeeded" ? formatCount(value, { locale }) : MISSING_VALUE;
 
 export const ReconciliationList = async ({
   detailHref,
@@ -194,7 +199,11 @@ export const ReconciliationList = async ({
                 </div>
               </Table.Cell>
               <Table.Cell className="tabular-nums">
-                {formatDateTime(run.startedAt, { locale, timeZone })}
+                {formatDateTime(run.startedAt, {
+                  fallback: MISSING_VALUE,
+                  locale,
+                  timeZone,
+                })}
               </Table.Cell>
               <Table.Cell className="text-right tabular-nums">
                 {countOf(run, run.recordCount, locale)}

@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { Badge } from "@publira/ui-components/badge";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath, formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -41,7 +41,7 @@ export const AuditLogRows = ({
       <Table.Row key={`${fingerprint}:${count}`}>
         <Table.Cell>
           {formatDateTime(log.createdAt, {
-            fallback: "-",
+            fallback: MISSING_VALUE,
             locale,
             timeZone,
           })}
@@ -56,7 +56,7 @@ export const AuditLogRows = ({
                 {log.actorName || log.actorUserPublicId}
               </Link>
             ) : (
-              <p className="text-sm">-</p>
+              <p className="text-sm">{MISSING_VALUE}</p>
             )}
             <p>
               <Badge tone="info">

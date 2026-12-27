@@ -4,7 +4,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import { Suspense } from "react";
 
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
@@ -172,7 +172,11 @@ export const WebhookDeliveriesSection = async ({
           {deliveries.map((delivery) => (
             <Table.Row key={delivery.id}>
               <Table.Cell className="tabular-nums">
-                {formatDateTime(delivery.createdAt, { locale, timeZone })}
+                {formatDateTime(delivery.createdAt, {
+                  fallback: MISSING_VALUE,
+                  locale,
+                  timeZone,
+                })}
               </Table.Cell>
               <Table.Cell>
                 {delivery.eventType ? (

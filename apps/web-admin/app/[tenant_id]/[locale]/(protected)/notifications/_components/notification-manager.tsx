@@ -4,7 +4,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -30,12 +30,6 @@ type NotificationManagerProps = CursorPageHrefs & {
   timeZone: string;
   unreadCount: number;
 };
-
-const formatNotificationDateTime = (
-  value: string,
-  locale: Locale,
-  timeZone: string
-): string => (value ? formatDateTime(value, { locale, timeZone }) : "—");
 
 const NotificationTitle = ({ item }: { item: NotificationItem }) => {
   if (item.href) {
@@ -149,7 +143,11 @@ const NotificationListBody = ({
               )}
             </Table.Cell>
             <Table.Cell>
-              {formatNotificationDateTime(item.createdAt, locale, timeZone)}
+              {formatDateTime(item.createdAt, {
+                fallback: MISSING_VALUE,
+                locale,
+                timeZone,
+              })}
             </Table.Cell>
             <Table.Cell>
               <div className="grid gap-1">

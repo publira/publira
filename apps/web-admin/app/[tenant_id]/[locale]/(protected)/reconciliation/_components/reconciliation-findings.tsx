@@ -4,7 +4,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as Identifier from "@publira/ui-components/identifier";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
-import { formatDateTime, formatPlainDate } from "@publira/utils";
+import { formatDateTime, formatPlainDate, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -65,7 +65,7 @@ const sideAmount = (
   const code = readCurrency(currency);
 
   if (!code) {
-    return "-";
+    return MISSING_VALUE;
   }
 
   const paid = formatTenantAmount(amount, { currency: code, locale });
@@ -123,7 +123,7 @@ const FindingItem = ({
             />
           </Identifier.Root>
         ) : (
-          "-"
+          MISSING_VALUE
         )}
       </dd>
 

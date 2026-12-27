@@ -11,7 +11,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
-import { encodePath, formatDate } from "@publira/utils";
+import { encodePath, formatDate, MISSING_VALUE } from "@publira/utils";
 import {
   parseRouteParams,
   routeParamString,
@@ -322,7 +322,7 @@ const UserDetailContent = async ({
               </Field.Label>
               <p className="text-sm">
                 {formatDate(user.createdAt, {
-                  fallback: t("platform.common.unset"),
+                  fallback: MISSING_VALUE,
                   locale,
                   timeZone,
                 })}

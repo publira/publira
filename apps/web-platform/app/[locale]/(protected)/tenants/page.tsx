@@ -11,7 +11,7 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath, formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime, MISSING_VALUE } from "@publira/utils";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
@@ -199,7 +199,7 @@ const TenantsContent = async ({
                   </Table.Cell>
                   <Table.Cell>
                     {formatDateTime(tenant.createdAt, {
-                      fallback: t("platform.common.unset"),
+                      fallback: MISSING_VALUE,
                       locale,
                       timeZone,
                     })}
