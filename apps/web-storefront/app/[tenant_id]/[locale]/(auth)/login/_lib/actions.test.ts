@@ -199,6 +199,47 @@ describe("loginAction", () => {
     );
     expect(mockLoginPublic).not.toHaveBeenCalled();
   });
+
+  it("sends a form that names no tenant back to the sign-in page in its language", async () => {
+    const data = loginFormData();
+    data.delete("tenantId");
+
+    const { loginAction } = await import("./actions");
+
+    await expect(loginAction(data)).rejects.toThrow(
+      "NEXT_REDIRECT:/en/login?notice=login_failed&returnTo=%2Fmy"
+    );
+    expect(mockLoginPublic).not.toHaveBeenCalled();
+    expect(mockWriteLoginDeviceCookie).not.toHaveBeenCalled();
+    expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the page the reader was heading to", "/my", "%2Fmy"],
+    [
+      "the home page in place of another site",
+      "https://evil.example/my",
+      "%2F",
+    ],
+  ])(
+    "sends a malformed email address back to the sign-in page, keeping %s",
+    async (_case, returnTo, keptReturnTo) => {
+      const data = loginFormData();
+      data.set("email", "not-an-email");
+      data.set("returnTo", returnTo);
+
+      const { loginAction } = await import("./actions");
+
+      await expect(loginAction(data)).rejects.toThrow(
+        new Error(
+          `NEXT_REDIRECT:/login?notice=login_failed&returnTo=${keptReturnTo}`
+        )
+      );
+      expect(mockLoginPublic).not.toHaveBeenCalled();
+      expect(mockWriteLoginDeviceCookie).not.toHaveBeenCalled();
+      expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
+    }
+  );
 });
 
 const passkeyFormData = (credential = '{"id":"cred"}'): FormData => {

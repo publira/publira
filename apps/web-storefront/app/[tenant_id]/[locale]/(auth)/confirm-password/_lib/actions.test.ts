@@ -144,6 +144,35 @@ describe("confirmPasswordAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
+  it("stays on the form when the token is malformed", async () => {
+    const form = confirmForm();
+    form.set("token", "not-a-token");
+    const { confirmPasswordAction } = await import("./actions");
+
+    await expect(confirmPasswordAction(null, form)).resolves.toEqual({
+      message:
+        "This confirmation link is not valid. Request a new confirmation email.",
+      ok: false,
+    });
+
+    expect(mockConfirmPublicPasswordReset).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("stays on the form when it names no tenant", async () => {
+    const form = confirmForm();
+    form.delete("tenantId");
+    const { confirmPasswordAction } = await import("./actions");
+
+    await expect(confirmPasswordAction(null, form)).resolves.toEqual({
+      message: "Tenant ID not found. Check the URL and try again.",
+      ok: false,
+    });
+
+    expect(mockConfirmPublicPasswordReset).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["too_short", "Enter a password of at least 8 characters."],
     ["too_long", "This password is too long. Enter a shorter one."],
