@@ -253,10 +253,13 @@ mobile/
 │   ├── comments/                 # CommentRepository, tenant comment mode, own-comment merge
 │   ├── contact/                  # ContactRepository: a reader's message to the tenant's staff
 │   ├── content_views/            # ContentViewRepository: the views the tenant's rankings and content statistics count
+│   ├── creator/                  # CreatorRepository: the pages of the Authors a reader's account is linked to, and their statement CSV
 │   ├── crypto/                   # HMAC-SHA256 keystream shared by delivery and storage
+│   ├── csv/                      # The CSV the app exports: its encoding, line endings, and quoting
 │   ├── follow/                   # FollowRepository and the control a series or an author is followed with
 │   ├── forms/                    # Input shapes the forms share, such as what an email address looks like
 │   ├── l10n/                     # Locale resolution, delegates, and the catalog compiled into gen/
+│   ├── layout/                   # The window width a tablet layout starts at, and the QR code
 │   ├── library/                  # The library's lists: continue reading, follows, and downloads
 │   ├── links/                    # Tenant-site URL parsing, where a link a tenant wrote leads, incoming App Links, the share sheet, and the browser
 │   ├── navigation/               # The bottom navigation bar, its tabs, and navigation onto a tab's stack
@@ -269,6 +272,7 @@ mobile/
 │   ├── screens/                  # Catalog / search / library / series / author / label / viewer / comments / sign-in / sign-up / email confirmation / password reset / account / linked accounts / passkeys / two-step verification / coins / notifications / contact / announcements / published page
 │   ├── settings/                 # Local preferences, including the age-rating confirmation
 │   ├── tenant/                   # The tenant's brand and theme, the controller that loads them, and whether the API serves the tenant
+│   ├── typography/               # AutospacedText, which a screen draws its text with instead of Text, and the Markdown, tooltip, and snack bar action built on it
 │   ├── viewer/                   # Paged reader: page images, the reading position, and the end of an episode
 │   └── wait_free/                # WaitFreeRepository and the wait-for-free ticket offered on a locked episode
 ├── test/                         # Widget / HTTP fixtures
