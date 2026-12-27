@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
 import {
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
+import {
   act,
   cleanup,
   fireEvent,
@@ -53,6 +57,12 @@ const storedSettings: PlatformStorageSettings = {
   revision: 1n,
 };
 
+const storedAccessKey: PlatformStorageSettings = {
+  ...storedSettings,
+  accessKeyId: "AKIAEXAMPLE",
+  hasSecretAccessKey: true,
+};
+
 const messages = loadPlatformClientMessages("en");
 
 const withMessages = (children: ReactNode) => (
@@ -100,6 +110,26 @@ const chooseKey = (name: string) => {
   fireEvent.change(input, {
     target: { files: [new File(["{}"], name)] },
   });
+};
+
+const save = async (): Promise<FormData> => {
+  actions.updatePlatformStorageSettingsAction.mockResolvedValue({
+    message: "Storage settings saved.",
+    ok: true,
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save storage settings" })
+  );
+  await screen.findByText("Storage settings saved.");
+
+  const formData =
+    actions.updatePlatformStorageSettingsAction.mock.calls.at(-1)?.[1];
+
+  if (!(formData instanceof FormData)) {
+    throw new TypeError("The form did not submit.");
+  }
+
+  return formData;
 };
 
 const expectNoTestResult = () => {
@@ -196,6 +226,69 @@ describe("StorageSettingsForm", () => {
     );
   });
 
+  it("never shows the stored secret access key, and a save that leaves it alone keeps it", async () => {
+    await renderForm(storedAccessKey);
+
+    expect(screen.getByLabelText(/^Access key ID/u)).toHaveProperty(
+      "readOnly",
+      true
+    );
+    expect(screen.getByText("Saved (hidden)")).toBeTruthy();
+    expect(screen.queryByLabelText(/^Secret access key/u)).toBeNull();
+
+    const formData = await save();
+
+    expect(formData.get("credential_mode")).toBe("access_key");
+    expect(formData.get("access_key_id")).toBe("AKIAEXAMPLE");
+    expect(formData.get("secret_access_key_update_mode")).toBe(
+      String(SECRET_UPDATE_MODE_UNCHANGED)
+    );
+    expect(formData.has("secret_access_key")).toBe(false);
+  });
+
+  it("asks for a new secret access key, and sends it, only once the operator replaces the access key", async () => {
+    await renderForm(storedAccessKey);
+
+    fireEvent.click(screen.getByRole("button", { name: "Replace access key" }));
+    fireEvent.change(screen.getByLabelText(/^Access key ID/u), {
+      target: { value: "AKIANEW" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Secret access key/u), {
+      target: { value: "n3w-s3cret" },
+    });
+
+    const formData = await save();
+
+    expect(formData.get("access_key_id")).toBe("AKIANEW");
+    expect(formData.get("secret_access_key_update_mode")).toBe(
+      String(SECRET_UPDATE_MODE_REPLACE)
+    );
+    expect(formData.get("secret_access_key")).toBe("n3w-s3cret");
+  });
+
+  it("keeps the stored secret access key once the operator gives up replacing it", async () => {
+    await renderForm(storedAccessKey);
+
+    fireEvent.click(screen.getByRole("button", { name: "Replace access key" }));
+    fireEvent.change(screen.getByLabelText(/^Access key ID/u), {
+      target: { value: "AKIANEW" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Secret access key/u), {
+      target: { value: "n3w-s3cret" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Keep saved access key" })
+    );
+
+    const formData = await save();
+
+    expect(formData.get("access_key_id")).toBe("AKIAEXAMPLE");
+    expect(formData.get("secret_access_key_update_mode")).toBe(
+      String(SECRET_UPDATE_MODE_UNCHANGED)
+    );
+    expect(formData.has("secret_access_key")).toBe(false);
+  });
+
   it("shows a saved Cloud Storage bucket with its key hidden", async () => {
     await renderForm({
       ...storedSettings,
@@ -289,7 +382,7 @@ describe("StorageSettingsForm", () => {
     ],
     [
       "the saved access key",
-      { accessKeyId: "AKIAEXAMPLE", hasSecretAccessKey: true },
+      storedAccessKey,
       () => {
         fireEvent.click(
           screen.getByRole("button", { name: "Replace access key" })
@@ -325,11 +418,7 @@ describe("StorageSettingsForm", () => {
   );
 
   it("drops a connection test result once a replacement access key is edited or given up", async () => {
-    await renderForm({
-      ...storedSettings,
-      accessKeyId: "AKIAEXAMPLE",
-      hasSecretAccessKey: true,
-    });
+    await renderForm(storedAccessKey);
     fireEvent.click(screen.getByRole("button", { name: "Replace access key" }));
     fireEvent.change(screen.getByLabelText(/^Secret access key/u), {
       target: { value: "secret-1" },

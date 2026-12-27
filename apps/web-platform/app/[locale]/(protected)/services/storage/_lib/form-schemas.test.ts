@@ -73,6 +73,21 @@ describe("storageFormSchema", () => {
     });
   });
 
+  it("drops a secret submitted while the stored one is kept", async () => {
+    const result = await parse({
+      access_key_id: "AKIAEXAMPLE",
+      credential_mode: "access_key",
+      secret_access_key: "stray",
+      secret_access_key_update_mode: String(SECRET_UPDATE_MODE_UNCHANGED),
+    });
+
+    expect(result.data).toMatchObject({
+      accessKeyId: "AKIAEXAMPLE",
+      secretAccessKey: "",
+      secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
+    });
+  });
+
   it("sends a replacement secret", async () => {
     const result = await parse({
       access_key_id: "AKIANEW",
