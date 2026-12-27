@@ -4288,7 +4288,13 @@
         "secret_remove": "删除",
         "secret_removed": "保存后将被删除。",
         "secret_remove_cancel": "取消删除",
-        "secret_description": "您输入的值不会再次显示。已保存的值除首尾字符外都会以掩码显示。"
+        "secret_description": "您输入的值不会再次显示。已保存的值除首尾字符外都会以掩码显示。",
+        "key_text": "或粘贴内容",
+        "key_change": "替换",
+        "key_change_cancel": "取消更改",
+        "key_clear": "删除",
+        "key_clear_cancel": "保留密钥",
+        "key_cleared": "保存后将删除已保存的密钥。"
       },
       "payment": {
         "title": "支付设置",
@@ -4471,12 +4477,6 @@
         },
         "app_identity_unset": "未设置",
         "key_file": "密钥文件",
-        "key_text": "或粘贴内容",
-        "key_change": "替换",
-        "key_change_cancel": "取消更改",
-        "key_clear": "删除",
-        "key_clear_cancel": "保留密钥",
-        "key_cleared": "保存后将删除已保存的密钥。",
         "submit": "保存应用内购买设置",
         "saved": "已保存应用内购买设置。",
         "load_failed": "无法加载应用内购买设置。请稍后重试。",
@@ -4873,12 +4873,6 @@
             "ios": "未显示。iOS应用只在显示Apple时才一并显示Microsoft，因此iOS应用中要显示通过Apple登录。"
           }
         },
-        "key_text": "或粘贴内容",
-        "key_change": "替换",
-        "key_change_cancel": "取消更改",
-        "key_clear": "删除",
-        "key_clear_cancel": "保留密钥",
-        "key_cleared": "保存后将删除已保存的密钥。",
         "submit": "保存登录方式",
         "saved": "已保存登录方式。",
         "load_failed": "无法加载登录方式设置。请稍后再试。",

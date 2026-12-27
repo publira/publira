@@ -62,8 +62,8 @@ const signInFormData = (
   for (const [name, value] of Object.entries({
     apple_private_key_configured: "0",
     apple_private_key_mode: "replace",
-    microsoft_client_secret_configured: "0",
-    microsoft_client_secret_mode: "replace",
+    credential_microsoft_client_secret_configured: "0",
+    credential_microsoft_client_secret_mode: "replace",
     tenant_id: TENANT_ID,
     ...values,
   })) {
@@ -112,7 +112,7 @@ describe("updateTenantSignInSettingsAction", () => {
           google_ios_client_id: "",
           google_web_client_id: ` ${WEB_CLIENT_ID} `,
           microsoft_client_id: ` ${MICROSOFT_CLIENT_ID} `,
-          microsoft_client_secret: "client-secret",
+          credential_microsoft_client_secret: "client-secret",
           microsoft_enabled: "on",
         },
         { apple_private_key_file: new File([`${APPLE_KEY}\n`], "AuthKey.p8") }
@@ -182,8 +182,8 @@ describe("updateTenantSignInSettingsAction", () => {
         apple_team_id: "ABCDE12345",
         google_ios_client_id: IOS_CLIENT_ID,
         microsoft_client_id: MICROSOFT_CLIENT_ID,
-        microsoft_client_secret_configured: "1",
-        microsoft_client_secret_mode: "keep",
+        credential_microsoft_client_secret_configured: "1",
+        credential_microsoft_client_secret_mode: "keep",
       })
     );
 
@@ -212,8 +212,8 @@ describe("updateTenantSignInSettingsAction", () => {
       signInFormData({
         apple_private_key_configured: "1",
         apple_private_key_mode: "clear",
-        microsoft_client_secret_configured: "1",
-        microsoft_client_secret_mode: "clear",
+        credential_microsoft_client_secret_configured: "1",
+        credential_microsoft_client_secret_mode: "clear",
       })
     );
 
@@ -344,7 +344,9 @@ describe("updateTenantSignInSettingsAction", () => {
 
     const result = await updateTenantSignInSettingsAction(
       null,
-      signInFormData({ microsoft_client_secret: "x".repeat(64 * 1024 + 1) })
+      signInFormData({
+        credential_microsoft_client_secret: "x".repeat(64 * 1024 + 1),
+      })
     );
 
     expect(result).toEqual({

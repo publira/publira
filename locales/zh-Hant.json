@@ -4288,7 +4288,13 @@
         "secret_remove": "刪除",
         "secret_removed": "儲存後將被刪除。",
         "secret_remove_cancel": "取消刪除",
-        "secret_description": "您輸入的值不會再次顯示。已儲存的值除首尾字元外都會以遮罩顯示。"
+        "secret_description": "您輸入的值不會再次顯示。已儲存的值除首尾字元外都會以遮罩顯示。",
+        "key_text": "或貼上內容",
+        "key_change": "替換",
+        "key_change_cancel": "取消變更",
+        "key_clear": "刪除",
+        "key_clear_cancel": "保留金鑰",
+        "key_cleared": "儲存後將刪除已儲存的金鑰。"
       },
       "payment": {
         "title": "付款設定",
@@ -4471,12 +4477,6 @@
         },
         "app_identity_unset": "未設定",
         "key_file": "金鑰檔案",
-        "key_text": "或貼上內容",
-        "key_change": "替換",
-        "key_change_cancel": "取消變更",
-        "key_clear": "刪除",
-        "key_clear_cancel": "保留金鑰",
-        "key_cleared": "儲存後將刪除已儲存的金鑰。",
         "submit": "儲存應用程式內購買設定",
         "saved": "已儲存應用程式內購買設定。",
         "load_failed": "無法載入應用程式內購買設定。請稍後再試。",
@@ -4873,12 +4873,6 @@
             "ios": "未顯示。iOS應用程式只在顯示Apple時才一併顯示Microsoft，因此iOS應用程式中要顯示使用Apple登入。"
           }
         },
-        "key_text": "或貼上內容",
-        "key_change": "替換",
-        "key_change_cancel": "取消變更",
-        "key_clear": "刪除",
-        "key_clear_cancel": "保留金鑰",
-        "key_cleared": "儲存後將刪除已儲存的金鑰。",
         "submit": "儲存登入方式",
         "saved": "已儲存登入方式。",
         "load_failed": "無法載入登入方式設定。請稍後再試。",

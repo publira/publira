@@ -1,5 +1,6 @@
 "use client";
 
+import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import { Input } from "@publira/ui-components/input";
 import { Textarea } from "@publira/ui-components/textarea";
@@ -8,7 +9,9 @@ import { createContext, use, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 interface SecretKeyContextValue {
-  accept?: string;
+  accept: string;
+  fieldError: string;
+  hint: string;
   mode: SecretFormMode;
   name: string;
   setMode: (mode: SecretFormMode) => void;
@@ -28,20 +31,24 @@ const useSecretKey = () => {
 
 /**
  * A stored key shows as its hint and can be replaced or removed; a key being
- * entered is a file, pasted text, or a line typed into
- * {@link SecretKeyInput}. The mode travels with the form so the Action can tell
- * "left as it is" from "removed".
+ * entered is a file or pasted text. The mode travels with the form so the
+ * Action can tell "left as it is" from "removed".
  */
 const SecretKey = ({
   accept,
   children,
   configured,
+  fieldError,
+  hint,
   name,
 }: {
   /** The file types {@link SecretKeyFile} offers to choose from. */
-  accept?: string;
+  accept: string;
   children: ReactNode;
   configured: boolean;
+  /** The key of `fieldErrors` {@link SecretKeyFieldError} reads. */
+  fieldError: string;
+  hint: string;
   name: string;
 }) => {
   const [mode, setMode] = useState<SecretFormMode>(
@@ -49,8 +56,8 @@ const SecretKey = ({
   );
 
   const context = useMemo(
-    () => ({ accept, mode, name, setMode }),
-    [accept, mode, name]
+    () => ({ accept, fieldError, hint, mode, name, setMode }),
+    [accept, fieldError, hint, mode, name]
   );
 
   return (
@@ -98,6 +105,13 @@ const SecretKeyModeButton = ({
   );
 };
 
+/** The stored key's mask. */
+const SecretKeyHint = () => {
+  const { hint } = useSecretKey();
+
+  return <Input disabled readOnly type="text" value={hint} />;
+};
+
 /** The new key as a file, posted as `<name>_file`. */
 const SecretKeyFile = () => {
   const { accept, name } = useSecretKey();
@@ -120,17 +134,18 @@ const SecretKeyText = () => {
   );
 };
 
-/** A new secret of a single line, posted as `name`. */
-const SecretKeyInput = () => {
-  const { name } = useSecretKey();
+/** What a refused submission says about the key. */
+const SecretKeyFieldError = () => {
+  const { fieldError } = useSecretKey();
 
-  return <Input autoComplete="off" name={name} type="password" />;
+  return <ActionForm.FieldError name={fieldError} />;
 };
 
 export {
   SecretKey as Root,
   SecretKeyFile as File,
-  SecretKeyInput as Input,
+  SecretKeyFieldError as FieldError,
+  SecretKeyHint as Hint,
   SecretKeyModeButton as ModeButton,
   SecretKeyText as Text,
   SecretKeyWhile as While,
