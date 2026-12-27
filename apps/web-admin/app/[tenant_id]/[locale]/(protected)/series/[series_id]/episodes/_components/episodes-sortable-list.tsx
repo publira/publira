@@ -141,7 +141,7 @@ const EpisodeSummary = ({
         ) : null}
       </div>
       {episode.status === "scheduled" && episode.scheduledAt ? (
-        <p className="text-xs text-yellow-600 dark:text-yellow-400">
+        <p className="text-xs text-warning">
           <ClientMessage
             message="admin.series.episodes.scheduled_at"
             values={{
