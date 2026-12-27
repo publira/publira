@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { bindMessages } from "@publira/i18n";
-import type { MessageKey, MessageValues } from "@publira/i18n";
+import type { Locale, MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
@@ -14,6 +14,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+
+import * as SettingsCard from "./settings-card";
 import { SiteSettingsFields } from "./site-settings-form";
 
 const { save } = vi.hoisted(() => ({
@@ -44,6 +47,25 @@ const settings = {
   siteTagline: "Read quietly",
 };
 
+/** The fields as the card holds them, for an operator who may edit or not. */
+const renderFields = async ({
+  canEdit = true,
+  translationLocale = "en",
+}: {
+  canEdit?: boolean;
+  translationLocale?: Locale | null;
+} = {}) =>
+  render(
+    <SettingsCard.Root canEdit={canEdit}>
+      {await SiteSettingsFields({
+        settings,
+        tenantId: "TENANT001",
+        translationLocale: translationLocale ?? undefined,
+      })}
+    </SettingsCard.Root>,
+    { wrapper: AdminPageTestProvider }
+  );
+
 const fields = () => [
   screen.getByRole<HTMLInputElement>("textbox", { name: "Copyright notice" }),
   screen.getByRole<HTMLInputElement>("textbox", { name: "Site tagline" }),
@@ -61,14 +83,7 @@ afterEach(() => {
 
 describe("SiteSettingsFields", () => {
   it("shows the saved settings", async () => {
-    render(
-      await SiteSettingsFields({
-        settings,
-        canEdit: true,
-        tenantId: "TENANT001",
-        translationLocale: "en",
-      })
-    );
+    await renderFields();
 
     expect(fields().map((field) => field.value)).toStrictEqual([
       "Copyright © 2026 Acme Inc.",
@@ -78,14 +93,7 @@ describe("SiteSettingsFields", () => {
   });
 
   it("sends the language of its tab with the copy", async () => {
-    const { container } = render(
-      await SiteSettingsFields({
-        settings,
-        canEdit: true,
-        tenantId: "TENANT001",
-        translationLocale: "en",
-      })
-    );
+    const { container } = await renderFields();
 
     expect(
       container.querySelector<HTMLInputElement>(
@@ -95,14 +103,7 @@ describe("SiteSettingsFields", () => {
   });
 
   it("sends no language from a card without tabs", async () => {
-    const { container } = render(
-      await SiteSettingsFields({
-        settings,
-        canEdit: true,
-        tenantId: "TENANT001",
-        translationLocale: undefined,
-      })
-    );
+    const { container } = await renderFields({ translationLocale: null });
 
     expect(
       container.querySelector<HTMLInputElement>(
@@ -114,14 +115,7 @@ describe("SiteSettingsFields", () => {
   // The Action carries what the fields held when the form was submitted, so an
   // edit made while it is in flight would sit under the success message unsaved.
   it("closes the fields while the save is in flight", async () => {
-    render(
-      await SiteSettingsFields({
-        settings,
-        canEdit: true,
-        tenantId: "TENANT001",
-        translationLocale: "en",
-      })
-    );
+    await renderFields();
 
     for (const field of fields()) {
       expect(field.matches(":disabled")).toBe(false);
@@ -141,14 +135,7 @@ describe("SiteSettingsFields", () => {
   });
 
   it("stays read-only for someone who is not a tenant admin", async () => {
-    render(
-      await SiteSettingsFields({
-        settings,
-        canEdit: false,
-        tenantId: "TENANT001",
-        translationLocale: "en",
-      })
-    );
+    await renderFields({ canEdit: false });
 
     for (const field of fields()) {
       expect(field.matches(":disabled")).toBe(true);

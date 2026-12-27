@@ -13,11 +13,9 @@ import { useClientMessages } from "#components/client-message";
  */
 export const TenantTimezoneCombobox = ({
   children,
-  disabled,
   initialTimezone,
 }: {
   children: ReactNode;
-  disabled: boolean;
   /** The saved zone, absent when the read failed: the field then starts empty. */
   initialTimezone?: string;
 }) => {
@@ -40,12 +38,7 @@ export const TenantTimezoneCombobox = ({
   return (
     <>
       <input name="timezone" type="hidden" value={timezone} />
-      <Combobox.Root
-        disabled={disabled}
-        items={items}
-        onValueChange={setTimezone}
-        value={timezone}
-      >
+      <Combobox.Root items={items} onValueChange={setTimezone} value={timezone}>
         <Combobox.Input
           placeholder={t("admin.settings.timezone.placeholder")}
         />

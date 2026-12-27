@@ -1,21 +1,15 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
-import * as ActionForm from "@publira/ui-components/action-form";
-import * as Field from "@publira/ui-components/field";
-import { FormMessage } from "@publira/ui-components/form-message";
-import { Input } from "@publira/ui-components/input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 import type { TenantCommunityLimitSettings } from "#lib/tenant-community-limits";
-import {
-  MAX_DUPLICATE_COMMENT_WINDOW_MINUTES,
-  MIN_POLICY_VALUE,
-} from "#lib/tenant-policy-shared";
+import { MAX_DUPLICATE_COMMENT_WINDOW_MINUTES } from "#lib/tenant-policy-shared";
 
+import * as SettingsCard from "../../_components/settings-card";
 import { updateTenantCommunityLimitsAction } from "../_lib/actions";
-import * as PolicyOverride from "./policy-override-group";
+import * as PolicyLimit from "./policy-limit";
 
 interface TenantCommunityLimitsFormProps {
   canEdit: boolean;
@@ -31,20 +25,13 @@ const CommunityLimitFields = ({
   platformDefaults,
 }: Pick<TenantCommunityLimitSettings, "overrides" | "platformDefaults">) => (
   <>
-    <PolicyOverride.Root
-      initialUseDefault={overrides.commentPost === undefined}
-    >
-      <PolicyOverride.Legend>
+    <PolicyLimit.Root initialUseDefault={overrides.commentPost === undefined}>
+      <PolicyLimit.Heading>
         <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
           <Message message="admin.settings.policy.community.comment_post_legend" />
         </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
+      </PolicyLimit.Heading>
+      <PolicyLimit.PlatformValue>
         <Suspense fallback={<SkeletonLine className="h-3 w-48" />}>
           <Message
             message="admin.settings.policy.community.platform_minute_day"
@@ -54,66 +41,38 @@ const CommunityLimitFields = ({
             }}
           />
         </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.comment_post_per_minute" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (overrides.commentPost ?? platformDefaults.commentPost)
-                  .perMinute
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="comment_post_per_minute"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="comment_post_per_minute" />
-          </Field.Content>
-        </Field.Root>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.comment_post_per_day" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (overrides.commentPost ?? platformDefaults.commentPost).perDay
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="comment_post_per_day"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="comment_post_per_day" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
-    </PolicyOverride.Root>
+      </PolicyLimit.PlatformValue>
+      <PolicyLimit.Values>
+        <PolicyLimit.Value
+          defaultValue={
+            (overrides.commentPost ?? platformDefaults.commentPost).perMinute
+          }
+          name="comment_post_per_minute"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.comment_post_per_minute" />
+          </Suspense>
+        </PolicyLimit.Value>
+        <PolicyLimit.Value
+          defaultValue={
+            (overrides.commentPost ?? platformDefaults.commentPost).perDay
+          }
+          name="comment_post_per_day"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.comment_post_per_day" />
+          </Suspense>
+        </PolicyLimit.Value>
+      </PolicyLimit.Values>
+    </PolicyLimit.Root>
 
-    <PolicyOverride.Root
-      initialUseDefault={overrides.commentReport === undefined}
-    >
-      <PolicyOverride.Legend>
+    <PolicyLimit.Root initialUseDefault={overrides.commentReport === undefined}>
+      <PolicyLimit.Heading>
         <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
           <Message message="admin.settings.policy.community.comment_report_legend" />
         </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
+      </PolicyLimit.Heading>
+      <PolicyLimit.PlatformValue>
         <Suspense fallback={<SkeletonLine className="h-3 w-48" />}>
           <Message
             message="admin.settings.policy.community.platform_minute_day"
@@ -123,67 +82,41 @@ const CommunityLimitFields = ({
             }}
           />
         </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.comment_report_per_minute" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (overrides.commentReport ?? platformDefaults.commentReport)
-                  .perMinute
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="comment_report_per_minute"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="comment_report_per_minute" />
-          </Field.Content>
-        </Field.Root>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.comment_report_per_day" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (overrides.commentReport ?? platformDefaults.commentReport)
-                  .perDay
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="comment_report_per_day"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="comment_report_per_day" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
-    </PolicyOverride.Root>
+      </PolicyLimit.PlatformValue>
+      <PolicyLimit.Values>
+        <PolicyLimit.Value
+          defaultValue={
+            (overrides.commentReport ?? platformDefaults.commentReport)
+              .perMinute
+          }
+          name="comment_report_per_minute"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.comment_report_per_minute" />
+          </Suspense>
+        </PolicyLimit.Value>
+        <PolicyLimit.Value
+          defaultValue={
+            (overrides.commentReport ?? platformDefaults.commentReport).perDay
+          }
+          name="comment_report_per_day"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.comment_report_per_day" />
+          </Suspense>
+        </PolicyLimit.Value>
+      </PolicyLimit.Values>
+    </PolicyLimit.Root>
 
-    <PolicyOverride.Root
+    <PolicyLimit.Root
       initialUseDefault={overrides.duplicateCommentWindowMinutes === undefined}
     >
-      <PolicyOverride.Legend>
+      <PolicyLimit.Heading>
         <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
           <Message message="admin.settings.policy.community.duplicate_window_legend" />
         </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
+      </PolicyLimit.Heading>
+      <PolicyLimit.PlatformValue>
         <Suspense fallback={<SkeletonLine className="h-3 w-48" />}>
           <Message
             message="admin.settings.policy.community.platform_window"
@@ -192,52 +125,35 @@ const CommunityLimitFields = ({
             }}
           />
         </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.duplicate_window_label" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                overrides.duplicateCommentWindowMinutes ??
-                platformDefaults.duplicateCommentWindowMinutes
-              }
-              inputMode="numeric"
-              max={MAX_DUPLICATE_COMMENT_WINDOW_MINUTES}
-              min={MIN_POLICY_VALUE}
-              name="duplicate_comment_window_minutes"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="duplicate_comment_window_minutes" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
-      <PolicyOverride.Description>
+      </PolicyLimit.PlatformValue>
+      <PolicyLimit.Values>
+        <PolicyLimit.Value
+          defaultValue={
+            overrides.duplicateCommentWindowMinutes ??
+            platformDefaults.duplicateCommentWindowMinutes
+          }
+          max={MAX_DUPLICATE_COMMENT_WINDOW_MINUTES}
+          name="duplicate_comment_window_minutes"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.duplicate_window_label" />
+          </Suspense>
+        </PolicyLimit.Value>
+      </PolicyLimit.Values>
+      <PolicyLimit.Description>
         <Suspense fallback={<SkeletonLine className="h-3 w-3/4" />}>
           <Message message="admin.settings.policy.community.duplicate_window_description" />
         </Suspense>
-      </PolicyOverride.Description>
-    </PolicyOverride.Root>
+      </PolicyLimit.Description>
+    </PolicyLimit.Root>
 
-    <PolicyOverride.Root
-      initialUseDefault={overrides.episodeRating === undefined}
-    >
-      <PolicyOverride.Legend>
+    <PolicyLimit.Root initialUseDefault={overrides.episodeRating === undefined}>
+      <PolicyLimit.Heading>
         <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
           <Message message="admin.settings.policy.community.episode_rating_legend" />
         </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
+      </PolicyLimit.Heading>
+      <PolicyLimit.PlatformValue>
         <Suspense fallback={<SkeletonLine className="h-3 w-48" />}>
           <Message
             message="admin.settings.policy.community.platform_minute_day"
@@ -247,67 +163,41 @@ const CommunityLimitFields = ({
             }}
           />
         </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.episode_rating_per_minute" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (overrides.episodeRating ?? platformDefaults.episodeRating)
-                  .perMinute
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="episode_rating_per_minute"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="episode_rating_per_minute" />
-          </Field.Content>
-        </Field.Root>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.episode_rating_per_day" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (overrides.episodeRating ?? platformDefaults.episodeRating)
-                  .perDay
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="episode_rating_per_day"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="episode_rating_per_day" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
-    </PolicyOverride.Root>
+      </PolicyLimit.PlatformValue>
+      <PolicyLimit.Values>
+        <PolicyLimit.Value
+          defaultValue={
+            (overrides.episodeRating ?? platformDefaults.episodeRating)
+              .perMinute
+          }
+          name="episode_rating_per_minute"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.episode_rating_per_minute" />
+          </Suspense>
+        </PolicyLimit.Value>
+        <PolicyLimit.Value
+          defaultValue={
+            (overrides.episodeRating ?? platformDefaults.episodeRating).perDay
+          }
+          name="episode_rating_per_day"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.episode_rating_per_day" />
+          </Suspense>
+        </PolicyLimit.Value>
+      </PolicyLimit.Values>
+    </PolicyLimit.Root>
 
-    <PolicyOverride.Root
+    <PolicyLimit.Root
       initialUseDefault={overrides.contactMessagePerAccount === undefined}
     >
-      <PolicyOverride.Legend>
+      <PolicyLimit.Heading>
         <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
           <Message message="admin.settings.policy.community.contact_per_account_legend" />
         </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
+      </PolicyLimit.Heading>
+      <PolicyLimit.PlatformValue>
         <Suspense fallback={<SkeletonLine className="h-3 w-48" />}>
           <Message
             message="admin.settings.policy.community.platform_hour_day"
@@ -317,71 +207,46 @@ const CommunityLimitFields = ({
             }}
           />
         </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.contact_account_per_hour" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (
-                  overrides.contactMessagePerAccount ??
-                  platformDefaults.contactMessagePerAccount
-                ).perHour
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="contact_message_per_account_per_hour"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="contact_message_per_account_per_hour" />
-          </Field.Content>
-        </Field.Root>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.contact_account_per_day" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (
-                  overrides.contactMessagePerAccount ??
-                  platformDefaults.contactMessagePerAccount
-                ).perDay
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="contact_message_per_account_per_day"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="contact_message_per_account_per_day" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
-    </PolicyOverride.Root>
+      </PolicyLimit.PlatformValue>
+      <PolicyLimit.Values>
+        <PolicyLimit.Value
+          defaultValue={
+            (
+              overrides.contactMessagePerAccount ??
+              platformDefaults.contactMessagePerAccount
+            ).perHour
+          }
+          name="contact_message_per_account_per_hour"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.contact_account_per_hour" />
+          </Suspense>
+        </PolicyLimit.Value>
+        <PolicyLimit.Value
+          defaultValue={
+            (
+              overrides.contactMessagePerAccount ??
+              platformDefaults.contactMessagePerAccount
+            ).perDay
+          }
+          name="contact_message_per_account_per_day"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.contact_account_per_day" />
+          </Suspense>
+        </PolicyLimit.Value>
+      </PolicyLimit.Values>
+    </PolicyLimit.Root>
 
-    <PolicyOverride.Root
+    <PolicyLimit.Root
       initialUseDefault={overrides.contactMessagePerClient === undefined}
     >
-      <PolicyOverride.Legend>
+      <PolicyLimit.Heading>
         <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
           <Message message="admin.settings.policy.community.contact_per_client_legend" />
         </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
+      </PolicyLimit.Heading>
+      <PolicyLimit.PlatformValue>
         <Suspense fallback={<SkeletonLine className="h-3 w-48" />}>
           <Message
             message="admin.settings.policy.community.platform_hour_day"
@@ -391,71 +256,46 @@ const CommunityLimitFields = ({
             }}
           />
         </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.contact_client_per_hour" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (
-                  overrides.contactMessagePerClient ??
-                  platformDefaults.contactMessagePerClient
-                ).perHour
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="contact_message_per_client_per_hour"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="contact_message_per_client_per_hour" />
-          </Field.Content>
-        </Field.Root>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.contact_client_per_day" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (
-                  overrides.contactMessagePerClient ??
-                  platformDefaults.contactMessagePerClient
-                ).perDay
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="contact_message_per_client_per_day"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="contact_message_per_client_per_day" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
-    </PolicyOverride.Root>
+      </PolicyLimit.PlatformValue>
+      <PolicyLimit.Values>
+        <PolicyLimit.Value
+          defaultValue={
+            (
+              overrides.contactMessagePerClient ??
+              platformDefaults.contactMessagePerClient
+            ).perHour
+          }
+          name="contact_message_per_client_per_hour"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.contact_client_per_hour" />
+          </Suspense>
+        </PolicyLimit.Value>
+        <PolicyLimit.Value
+          defaultValue={
+            (
+              overrides.contactMessagePerClient ??
+              platformDefaults.contactMessagePerClient
+            ).perDay
+          }
+          name="contact_message_per_client_per_day"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.contact_client_per_day" />
+          </Suspense>
+        </PolicyLimit.Value>
+      </PolicyLimit.Values>
+    </PolicyLimit.Root>
 
-    <PolicyOverride.Root
+    <PolicyLimit.Root
       initialUseDefault={overrides.viewerPreferences === undefined}
     >
-      <PolicyOverride.Legend>
+      <PolicyLimit.Heading>
         <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
           <Message message="admin.settings.policy.community.viewer_preferences_legend" />
         </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
+      </PolicyLimit.Heading>
+      <PolicyLimit.PlatformValue>
         <Suspense fallback={<SkeletonLine className="h-3 w-48" />}>
           <Message
             message="admin.settings.policy.community.platform_minute_day"
@@ -465,71 +305,42 @@ const CommunityLimitFields = ({
             }}
           />
         </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.viewer_preferences_per_minute" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (
-                  overrides.viewerPreferences ??
-                  platformDefaults.viewerPreferences
-                ).perMinute
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="viewer_preferences_per_minute"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="viewer_preferences_per_minute" />
-          </Field.Content>
-        </Field.Root>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.viewer_preferences_per_day" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (
-                  overrides.viewerPreferences ??
-                  platformDefaults.viewerPreferences
-                ).perDay
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="viewer_preferences_per_day"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="viewer_preferences_per_day" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
-    </PolicyOverride.Root>
+      </PolicyLimit.PlatformValue>
+      <PolicyLimit.Values>
+        <PolicyLimit.Value
+          defaultValue={
+            (overrides.viewerPreferences ?? platformDefaults.viewerPreferences)
+              .perMinute
+          }
+          name="viewer_preferences_per_minute"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.viewer_preferences_per_minute" />
+          </Suspense>
+        </PolicyLimit.Value>
+        <PolicyLimit.Value
+          defaultValue={
+            (overrides.viewerPreferences ?? platformDefaults.viewerPreferences)
+              .perDay
+          }
+          name="viewer_preferences_per_day"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.viewer_preferences_per_day" />
+          </Suspense>
+        </PolicyLimit.Value>
+      </PolicyLimit.Values>
+    </PolicyLimit.Root>
 
-    <PolicyOverride.Root
+    <PolicyLimit.Root
       initialUseDefault={overrides.notificationSettings === undefined}
     >
-      <PolicyOverride.Legend>
+      <PolicyLimit.Heading>
         <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
           <Message message="admin.settings.policy.community.notification_settings_legend" />
         </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
+      </PolicyLimit.Heading>
+      <PolicyLimit.PlatformValue>
         <Suspense fallback={<SkeletonLine className="h-3 w-48" />}>
           <Message
             message="admin.settings.policy.community.platform_minute_day"
@@ -539,56 +350,36 @@ const CommunityLimitFields = ({
             }}
           />
         </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.notification_settings_per_minute" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (
-                  overrides.notificationSettings ??
-                  platformDefaults.notificationSettings
-                ).perMinute
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="notification_settings_per_minute"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="notification_settings_per_minute" />
-          </Field.Content>
-        </Field.Root>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-              <Message message="admin.settings.policy.community.notification_settings_per_day" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              defaultValue={
-                (
-                  overrides.notificationSettings ??
-                  platformDefaults.notificationSettings
-                ).perDay
-              }
-              inputMode="numeric"
-              min={MIN_POLICY_VALUE}
-              name="notification_settings_per_day"
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="notification_settings_per_day" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
-    </PolicyOverride.Root>
+      </PolicyLimit.PlatformValue>
+      <PolicyLimit.Values>
+        <PolicyLimit.Value
+          defaultValue={
+            (
+              overrides.notificationSettings ??
+              platformDefaults.notificationSettings
+            ).perMinute
+          }
+          name="notification_settings_per_minute"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.notification_settings_per_minute" />
+          </Suspense>
+        </PolicyLimit.Value>
+        <PolicyLimit.Value
+          defaultValue={
+            (
+              overrides.notificationSettings ??
+              platformDefaults.notificationSettings
+            ).perDay
+          }
+          name="notification_settings_per_day"
+        >
+          <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+            <Message message="admin.settings.policy.community.notification_settings_per_day" />
+          </Suspense>
+        </PolicyLimit.Value>
+      </PolicyLimit.Values>
+    </PolicyLimit.Root>
   </>
 );
 
@@ -597,91 +388,66 @@ export const TenantCommunityLimitsForm = ({
   initialSettings,
   loadErrorMessage,
   tenantId,
-}: TenantCommunityLimitsFormProps) => {
-  // A failed read has no stored limits, so a save from here would write values
-  // nobody chose. Editing stays closed until the read succeeds.
-  const fieldsDisabled = !canEdit || initialSettings === undefined;
-
-  return (
-    <ConsoleSection.Root>
-      <ConsoleSection.Header>
-        <ConsoleSection.Heading>
-          <ConsoleSection.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
-              <Message message="admin.settings.policy.community.title" />
-            </Suspense>
-          </ConsoleSection.Title>
-          <ConsoleSection.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              <Message message="admin.settings.policy.community.description" />
-            </Suspense>
-          </ConsoleSection.Description>
-        </ConsoleSection.Heading>
-      </ConsoleSection.Header>
-      <ActionForm.Root
-        action={updateTenantCommunityLimitsAction}
-        className="grid gap-4 sm:max-w-3xl"
-      >
-        <input name="tenant_id" type="hidden" value={tenantId} />
-
-        {initialSettings ? (
-          <StoredFields
-            stored={{
-              overrides: initialSettings.overrides,
-              platformDefaults: initialSettings.platformDefaults,
-              revision: String(initialSettings.revision),
-            }}
-          >
-            {/* Sent back so a stale save is refused. */}
-            <input
-              name="revision"
-              type="hidden"
-              value={String(initialSettings.revision)}
-            />
-            <ActionForm.Fieldset
-              className="grid gap-4"
-              disabled={fieldsDisabled}
-            >
-              <CommunityLimitFields
-                overrides={initialSettings.overrides}
-                platformDefaults={initialSettings.platformDefaults}
-              />
-            </ActionForm.Fieldset>
-          </StoredFields>
-        ) : null}
-
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
-        {loadErrorMessage ? (
-          <FormMessage variant="destructive">
-            <span className="block">{loadErrorMessage}</span>
-            <span className="block">
-              <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-                <Message message="admin.settings.policy.community.load_error_hint" />
-              </Suspense>
-            </span>
-          </FormMessage>
-        ) : null}
-
-        <div className="mt-2 flex justify-end">
-          <Suspense fallback={<SkeletonButton className="w-40" />}>
-            <ActionForm.Submit disabled={fieldsDisabled}>
-              <ActionForm.Idle>
-                <Message message="admin.settings.policy.community.submit" />
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Message message="admin.settings.saving" />
-              </ActionForm.Pending>
-            </ActionForm.Submit>
+}: TenantCommunityLimitsFormProps) => (
+  <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
+    <ConsoleSection.Header>
+      <ConsoleSection.Heading>
+        <ConsoleSection.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
+            <Message message="admin.settings.policy.community.title" />
           </Suspense>
-        </div>
-      </ActionForm.Root>
-    </ConsoleSection.Root>
-  );
-};
+        </ConsoleSection.Title>
+        <ConsoleSection.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.policy.community.description" />
+          </Suspense>
+        </ConsoleSection.Description>
+      </ConsoleSection.Heading>
+    </ConsoleSection.Header>
+    <SettingsCard.Form
+      action={updateTenantCommunityLimitsAction}
+      className="sm:max-w-3xl"
+    >
+      <input name="tenant_id" type="hidden" value={tenantId} />
+
+      {initialSettings ? (
+        <StoredFields
+          stored={{
+            overrides: initialSettings.overrides,
+            platformDefaults: initialSettings.platformDefaults,
+            revision: String(initialSettings.revision),
+          }}
+        >
+          {/* Sent back so a stale save is refused. */}
+          <input
+            name="revision"
+            type="hidden"
+            value={String(initialSettings.revision)}
+          />
+          <SettingsCard.Fieldset>
+            <CommunityLimitFields
+              overrides={initialSettings.overrides}
+              platformDefaults={initialSettings.platformDefaults}
+            />
+          </SettingsCard.Fieldset>
+        </StoredFields>
+      ) : null}
+
+      <SettingsCard.Notices>
+        <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+          <Message message="admin.settings.policy.community.load_error_hint" />
+        </Suspense>
+      </SettingsCard.Notices>
+
+      <SettingsCard.Actions>
+        <Suspense fallback={<SkeletonButton className="w-40" />}>
+          <SettingsCard.Submit>
+            <SettingsCard.SubmitLabel>
+              <Message message="admin.settings.policy.community.submit" />
+            </SettingsCard.SubmitLabel>
+          </SettingsCard.Submit>
+        </Suspense>
+      </SettingsCard.Actions>
+    </SettingsCard.Form>
+  </SettingsCard.Root>
+);

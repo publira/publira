@@ -1,14 +1,14 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
-import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 
 import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import type { TenantReaderIconPolicy } from "#lib/reader-icon-settings-shared";
 
+import * as SettingsCard from "../../_components/settings-card";
 import { updateReaderIconPolicyAction } from "../_lib/actions";
 import * as ReaderIconPolicySelection from "./reader-icon-policy-selection";
 
@@ -22,6 +22,38 @@ interface ReaderIconPolicyFormProps {
   tenantId: string;
 }
 
+/** The save button that asks first; `children` say which icons the save clears. */
+const ClearingSubmit = ({ children }: { children: ReactNode }) => (
+  <SettingsCard.Fieldset>
+    <ConfirmButton.Dialog form={FORM_ID}>
+      <ConfirmButton.Trigger variant="default">
+        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <SettingsCard.SubmitLabel>
+            <Message message="admin.settings.reader_icons.policy.submit" />
+          </SettingsCard.SubmitLabel>
+        </Suspense>
+      </ConfirmButton.Trigger>
+      <ConfirmButton.Content>
+        <ConfirmButton.Header>
+          <ConfirmButton.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+              <Message message="admin.settings.reader_icons.policy.confirm_title" />
+            </Suspense>
+          </ConfirmButton.Title>
+          <ConfirmButton.Description>{children}</ConfirmButton.Description>
+        </ConfirmButton.Header>
+        <ConfirmButton.Footer>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <ConfirmButton.Action>
+              <Message message="admin.settings.reader_icons.policy.confirm_action" />
+            </ConfirmButton.Action>
+          </Suspense>
+        </ConfirmButton.Footer>
+      </ConfirmButton.Content>
+    </ConfirmButton.Dialog>
+  </SettingsCard.Fieldset>
+);
+
 /**
  * Chooses what readers may show as an icon. Saving `preset` or `disabled` may
  * take icons down, so its save button asks first and says which icons go;
@@ -32,219 +64,129 @@ export const ReaderIconPolicyForm = ({
   initialPolicy,
   loadErrorMessage,
   tenantId,
-}: ReaderIconPolicyFormProps) => {
-  // Without the saved policy a save would replace the tenant's choice with
-  // whatever happened to be picked, and a narrower one clears icons, so
-  // editing stays closed until the read succeeds.
-  const fieldsDisabled = !canEdit || Boolean(loadErrorMessage);
+}: ReaderIconPolicyFormProps) => (
+  <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
+    <ConsoleSection.Header>
+      <ConsoleSection.Heading>
+        <ConsoleSection.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+            <Message message="admin.settings.reader_icons.policy.title" />
+          </Suspense>
+        </ConsoleSection.Title>
+        <ConsoleSection.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.reader_icons.policy.description" />
+          </Suspense>
+        </ConsoleSection.Description>
+      </ConsoleSection.Heading>
+    </ConsoleSection.Header>
+    <SettingsCard.Form action={updateReaderIconPolicyAction} id={FORM_ID}>
+      <input name="tenant_id" type="hidden" value={tenantId} />
 
-  const submitLabel = (
-    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-      <ActionForm.Idle>
-        <Message message="admin.settings.reader_icons.policy.submit" />
-      </ActionForm.Idle>
-      <ActionForm.Pending>
-        <Message message="admin.settings.saving" />
-      </ActionForm.Pending>
-    </Suspense>
-  );
-
-  return (
-    <ConsoleSection.Root>
-      <ConsoleSection.Header>
-        <ConsoleSection.Heading>
-          <ConsoleSection.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
-              <Message message="admin.settings.reader_icons.policy.title" />
-            </Suspense>
-          </ConsoleSection.Title>
-          <ConsoleSection.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              <Message message="admin.settings.reader_icons.policy.description" />
-            </Suspense>
-          </ConsoleSection.Description>
-        </ConsoleSection.Heading>
-      </ConsoleSection.Header>
-      <ActionForm.Root
-        action={updateReaderIconPolicyAction}
-        className="grid gap-4 sm:max-w-lg"
-        id={FORM_ID}
-      >
-        <input name="tenant_id" type="hidden" value={tenantId} />
-
-        <ReaderIconPolicySelection.Root
-          key={initialPolicy}
-          saved={initialPolicy}
-        >
-          <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-            <Field.Root>
-              <Field.Label>
-                <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
-                  <Message message="admin.settings.reader_icons.policy.label" />
-                </Suspense>
-              </Field.Label>
-              <Field.Content>
-                {/* From the widest choice to the narrowest. */}
-                <ReaderIconPolicySelection.RadioGroup
-                  items={[
-                    {
-                      description: (
-                        <Suspense
-                          fallback={<SkeletonLine className="h-3 w-64" />}
-                        >
-                          <Message message="admin.settings.reader_icons.policy.options.upload.description" />
-                        </Suspense>
-                      ),
-                      label: (
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-32" />}
-                        >
-                          <Message message="admin.settings.reader_icons.policy.options.upload.label" />
-                        </Suspense>
-                      ),
-                      value: "upload",
-                    },
-                    {
-                      description: (
-                        <Suspense
-                          fallback={<SkeletonLine className="h-3 w-64" />}
-                        >
-                          <Message message="admin.settings.reader_icons.policy.options.preset.description" />
-                        </Suspense>
-                      ),
-                      label: (
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-32" />}
-                        >
-                          <Message message="admin.settings.reader_icons.policy.options.preset.label" />
-                        </Suspense>
-                      ),
-                      value: "preset",
-                    },
-                    {
-                      description: (
-                        <Suspense
-                          fallback={<SkeletonLine className="h-3 w-64" />}
-                        >
-                          <Message message="admin.settings.reader_icons.policy.options.disabled.description" />
-                        </Suspense>
-                      ),
-                      label: (
-                        <Suspense
-                          fallback={<SkeletonLine className="h-4 w-32" />}
-                        >
-                          <Message message="admin.settings.reader_icons.policy.options.disabled.label" />
-                        </Suspense>
-                      ),
-                      value: "disabled",
-                    },
-                  ]}
-                  name="reader_icon_policy"
-                />
-              </Field.Content>
-            </Field.Root>
-          </ActionForm.Fieldset>
-
-          {canEdit ? null : (
-            <FormMessage variant="destructive">
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message message="admin.settings.admin_only" />
+      <ReaderIconPolicySelection.Root key={initialPolicy} saved={initialPolicy}>
+        <SettingsCard.Fieldset>
+          <Field.Root>
+            <Field.Label>
+              <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+                <Message message="admin.settings.reader_icons.policy.label" />
               </Suspense>
-            </FormMessage>
-          )}
-
-          {loadErrorMessage ? (
-            <FormMessage variant="destructive">
-              <span className="block">{loadErrorMessage}</span>
-              <span className="block">
-                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                  <Message message="admin.settings.reader_icons.policy.load_error_hint" />
-                </Suspense>
-              </span>
-            </FormMessage>
-          ) : null}
-
-          <div className="mt-2 flex justify-end gap-2">
-            <ReaderIconPolicySelection.WhenClearing clearance="none">
-              <ActionForm.Submit disabled={fieldsDisabled}>
-                {submitLabel}
-              </ActionForm.Submit>
-            </ReaderIconPolicySelection.WhenClearing>
-
-            <ReaderIconPolicySelection.WhenClearing clearance="uploads">
-              <ConfirmButton.Dialog form={FORM_ID}>
-                <ConfirmButton.Trigger
-                  disabled={fieldsDisabled}
-                  variant="default"
-                >
-                  {submitLabel}
-                </ConfirmButton.Trigger>
-                <ConfirmButton.Content>
-                  <ConfirmButton.Header>
-                    <ConfirmButton.Title>
+            </Field.Label>
+            <Field.Content>
+              {/* From the widest choice to the narrowest. */}
+              <ReaderIconPolicySelection.RadioGroup
+                items={[
+                  {
+                    description: (
                       <Suspense
-                        fallback={<SkeletonLine className="h-5 w-48" />}
+                        fallback={<SkeletonLine className="h-3 w-64" />}
                       >
-                        <Message message="admin.settings.reader_icons.policy.confirm_title" />
+                        <Message message="admin.settings.reader_icons.policy.options.upload.description" />
                       </Suspense>
-                    </ConfirmButton.Title>
-                    <ConfirmButton.Description>
+                    ),
+                    label: (
                       <Suspense
-                        fallback={<SkeletonLine className="h-4 w-72" />}
+                        fallback={<SkeletonLine className="h-4 w-32" />}
                       >
-                        <Message message="admin.settings.reader_icons.policy.confirm_clears_uploads" />
+                        <Message message="admin.settings.reader_icons.policy.options.upload.label" />
                       </Suspense>
-                    </ConfirmButton.Description>
-                  </ConfirmButton.Header>
-                  <ConfirmButton.Footer>
-                    <Suspense fallback={<SkeletonButton className="w-32" />}>
-                      <ConfirmButton.Action>
-                        <Message message="admin.settings.reader_icons.policy.confirm_action" />
-                      </ConfirmButton.Action>
-                    </Suspense>
-                  </ConfirmButton.Footer>
-                </ConfirmButton.Content>
-              </ConfirmButton.Dialog>
-            </ReaderIconPolicySelection.WhenClearing>
+                    ),
+                    value: "upload",
+                  },
+                  {
+                    description: (
+                      <Suspense
+                        fallback={<SkeletonLine className="h-3 w-64" />}
+                      >
+                        <Message message="admin.settings.reader_icons.policy.options.preset.description" />
+                      </Suspense>
+                    ),
+                    label: (
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-32" />}
+                      >
+                        <Message message="admin.settings.reader_icons.policy.options.preset.label" />
+                      </Suspense>
+                    ),
+                    value: "preset",
+                  },
+                  {
+                    description: (
+                      <Suspense
+                        fallback={<SkeletonLine className="h-3 w-64" />}
+                      >
+                        <Message message="admin.settings.reader_icons.policy.options.disabled.description" />
+                      </Suspense>
+                    ),
+                    label: (
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-32" />}
+                      >
+                        <Message message="admin.settings.reader_icons.policy.options.disabled.label" />
+                      </Suspense>
+                    ),
+                    value: "disabled",
+                  },
+                ]}
+                name="reader_icon_policy"
+              />
+            </Field.Content>
+          </Field.Root>
+        </SettingsCard.Fieldset>
 
-            <ReaderIconPolicySelection.WhenClearing clearance="all">
-              <ConfirmButton.Dialog form={FORM_ID}>
-                <ConfirmButton.Trigger
-                  disabled={fieldsDisabled}
-                  variant="default"
-                >
-                  {submitLabel}
-                </ConfirmButton.Trigger>
-                <ConfirmButton.Content>
-                  <ConfirmButton.Header>
-                    <ConfirmButton.Title>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-5 w-48" />}
-                      >
-                        <Message message="admin.settings.reader_icons.policy.confirm_title" />
-                      </Suspense>
-                    </ConfirmButton.Title>
-                    <ConfirmButton.Description>
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-72" />}
-                      >
-                        <Message message="admin.settings.reader_icons.policy.confirm_clears_all" />
-                      </Suspense>
-                    </ConfirmButton.Description>
-                  </ConfirmButton.Header>
-                  <ConfirmButton.Footer>
-                    <Suspense fallback={<SkeletonButton className="w-32" />}>
-                      <ConfirmButton.Action>
-                        <Message message="admin.settings.reader_icons.policy.confirm_action" />
-                      </ConfirmButton.Action>
-                    </Suspense>
-                  </ConfirmButton.Footer>
-                </ConfirmButton.Content>
-              </ConfirmButton.Dialog>
-            </ReaderIconPolicySelection.WhenClearing>
-          </div>
-        </ReaderIconPolicySelection.Root>
-      </ActionForm.Root>
-    </ConsoleSection.Root>
-  );
-};
+        <SettingsCard.Notices>
+          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+            <Message message="admin.settings.reader_icons.policy.load_error_hint" />
+          </Suspense>
+        </SettingsCard.Notices>
+
+        <SettingsCard.Actions>
+          <ReaderIconPolicySelection.WhenClearing clearance="none">
+            <SettingsCard.Submit>
+              <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                <SettingsCard.SubmitLabel>
+                  <Message message="admin.settings.reader_icons.policy.submit" />
+                </SettingsCard.SubmitLabel>
+              </Suspense>
+            </SettingsCard.Submit>
+          </ReaderIconPolicySelection.WhenClearing>
+
+          <ReaderIconPolicySelection.WhenClearing clearance="uploads">
+            <ClearingSubmit>
+              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                <Message message="admin.settings.reader_icons.policy.confirm_clears_uploads" />
+              </Suspense>
+            </ClearingSubmit>
+          </ReaderIconPolicySelection.WhenClearing>
+
+          <ReaderIconPolicySelection.WhenClearing clearance="all">
+            <ClearingSubmit>
+              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                <Message message="admin.settings.reader_icons.policy.confirm_clears_all" />
+              </Suspense>
+            </ClearingSubmit>
+          </ReaderIconPolicySelection.WhenClearing>
+        </SettingsCard.Actions>
+      </ReaderIconPolicySelection.Root>
+    </SettingsCard.Form>
+  </SettingsCard.Root>
+);

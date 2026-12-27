@@ -12,6 +12,7 @@ import { TENANT_LEGAL_PAGES_SECTION_ID } from "#lib/tenant-legal-pages-shared";
 import type { TenantLegalPages } from "#lib/tenant-legal-pages-shared";
 
 import { updateTenantLegalPagesAction } from "../_lib/legal-pages-actions";
+import * as SettingsCard from "./settings-card";
 import * as LegalPage from "./tenant-legal-page-picker";
 
 interface TenantLegalPagesFormProps {
@@ -36,13 +37,13 @@ export const TenantLegalPagesForm = ({
   const termsPage = initialPages?.termsPage;
   const privacyPage = initialPages?.privacyPage;
 
-  // Without the saved nominations a save would clear them, and without the
-  // page list the pickers could offer nothing but "None".
-  const fieldsDisabled =
-    !canEdit || Boolean(loadErrorMessage) || Boolean(pagesErrorMessage);
-
   return (
-    <ConsoleSection.Root>
+    <SettingsCard.Root
+      canEdit={canEdit}
+      // Without the page list the pickers could offer nothing but "None".
+      disabled={Boolean(pagesErrorMessage)}
+      loadErrorMessage={loadErrorMessage}
+    >
       <ConsoleSection.Header>
         <ConsoleSection.Heading>
           <ConsoleSection.Title id={TENANT_LEGAL_PAGES_SECTION_ID}>
@@ -57,13 +58,10 @@ export const TenantLegalPagesForm = ({
           </ConsoleSection.Description>
         </ConsoleSection.Heading>
       </ConsoleSection.Header>
-      <ActionForm.Root
-        action={updateTenantLegalPagesAction}
-        className="grid gap-4 sm:max-w-lg"
-      >
+      <SettingsCard.Form action={updateTenantLegalPagesAction}>
         <input name="tenant_id" type="hidden" value={tenantId} />
 
-        <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
+        <SettingsCard.Fieldset>
           <StoredFields stored={initialPages}>
             <Field.Root>
               <Field.Label>
@@ -161,44 +159,28 @@ export const TenantLegalPagesForm = ({
               </Field.Content>
             </Field.Root>
           </StoredFields>
-        </ActionForm.Fieldset>
+        </SettingsCard.Fieldset>
 
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
-        {loadErrorMessage ? (
-          <FormMessage variant="destructive">
-            <span className="block">{loadErrorMessage}</span>
-            <span className="block">
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message message="admin.settings.legal_pages.load_error_hint" />
-              </Suspense>
-            </span>
-          </FormMessage>
-        ) : null}
+        <SettingsCard.Notices>
+          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+            <Message message="admin.settings.legal_pages.load_error_hint" />
+          </Suspense>
+        </SettingsCard.Notices>
 
         {pagesErrorMessage ? (
           <FormMessage variant="destructive">{pagesErrorMessage}</FormMessage>
         ) : null}
 
-        <div className="mt-2 flex justify-end gap-2">
+        <SettingsCard.Actions>
           <Suspense fallback={<SkeletonButton className="w-56" />}>
-            <ActionForm.Submit disabled={fieldsDisabled}>
-              <ActionForm.Idle>
+            <SettingsCard.Submit>
+              <SettingsCard.SubmitLabel>
                 <Message message="admin.settings.legal_pages.submit" />
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Message message="admin.settings.saving" />
-              </ActionForm.Pending>
-            </ActionForm.Submit>
+              </SettingsCard.SubmitLabel>
+            </SettingsCard.Submit>
           </Suspense>
-        </div>
-      </ActionForm.Root>
-    </ConsoleSection.Root>
+        </SettingsCard.Actions>
+      </SettingsCard.Form>
+    </SettingsCard.Root>
   );
 };

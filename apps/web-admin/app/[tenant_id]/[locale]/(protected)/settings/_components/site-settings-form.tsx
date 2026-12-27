@@ -2,7 +2,6 @@ import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Textarea } from "@publira/ui-components/textarea";
@@ -19,9 +18,9 @@ import type {
 import { translationEditPath } from "#lib/translation-locales";
 
 import { updateSiteSettingsAction } from "../_lib/site-settings-actions";
+import * as SettingsCard from "./settings-card";
 
 interface SiteSettingsFieldsProps {
-  canEdit: boolean;
   settings: TenantSiteSettings;
   tenantId: string;
   /** The language the copy is written in; absent, the default language. */
@@ -30,7 +29,6 @@ interface SiteSettingsFieldsProps {
 
 /** Awaits the catalog for its placeholders, which are attributes rather than nodes. */
 export const SiteSettingsFields = async ({
-  canEdit,
   settings,
   tenantId,
   translationLocale,
@@ -38,7 +36,10 @@ export const SiteSettingsFields = async ({
   const t = await getMessages();
 
   return (
-    <ActionForm.Root action={updateSiteSettingsAction} className="grid gap-4">
+    <SettingsCard.Form
+      action={updateSiteSettingsAction}
+      className="sm:max-w-none"
+    >
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input
         name="translation_locale"
@@ -46,7 +47,7 @@ export const SiteSettingsFields = async ({
         value={translationLocale ?? ""}
       />
 
-      <ActionForm.Fieldset className="grid gap-4" disabled={!canEdit}>
+      <SettingsCard.Fieldset>
         <StoredFields stored={settings}>
           <Field.Root>
             <Field.Label>
@@ -116,29 +117,20 @@ export const SiteSettingsFields = async ({
             </Field.Content>
           </Field.Root>
         </StoredFields>
-      </ActionForm.Fieldset>
+      </SettingsCard.Fieldset>
 
-      {canEdit ? null : (
-        <FormMessage variant="destructive">
-          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-            <Message message="admin.settings.admin_only" />
-          </Suspense>
-        </FormMessage>
-      )}
+      <SettingsCard.Notices />
 
-      <div className="mt-2 flex justify-end gap-2">
+      <SettingsCard.Actions>
         <Suspense fallback={<SkeletonButton className="w-36" />}>
-          <ActionForm.Submit disabled={!canEdit}>
-            <ActionForm.Idle>
+          <SettingsCard.Submit>
+            <SettingsCard.SubmitLabel>
               <Message message="admin.settings.site.submit" />
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Message message="admin.settings.saving" />
-            </ActionForm.Pending>
-          </ActionForm.Submit>
+            </SettingsCard.SubmitLabel>
+          </SettingsCard.Submit>
         </Suspense>
-      </div>
-    </ActionForm.Root>
+      </SettingsCard.Actions>
+    </SettingsCard.Form>
   );
 };
 
@@ -154,7 +146,7 @@ export const SiteSettingsForm = ({
   tabs: { locales, settings, shownLocale, translatedLocales },
   tenantId,
 }: SiteSettingsFormProps) => (
-  <ConsoleSection.Root>
+  <SettingsCard.Root canEdit={canEdit}>
     <ConsoleSection.Header>
       <ConsoleSection.Heading>
         <ConsoleSection.Title>
@@ -178,7 +170,6 @@ export const SiteSettingsForm = ({
       />
     ) : null}
     <SiteSettingsFields
-      canEdit={canEdit}
       // A form per language, so a line typed on one tab never carries over to
       // another.
       key={shownLocale ?? ""}
@@ -186,5 +177,5 @@ export const SiteSettingsForm = ({
       tenantId={tenantId}
       translationLocale={shownLocale}
     />
-  </ConsoleSection.Root>
+  </SettingsCard.Root>
 );

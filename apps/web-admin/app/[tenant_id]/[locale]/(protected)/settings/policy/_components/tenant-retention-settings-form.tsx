@@ -1,22 +1,15 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
-import * as ActionForm from "@publira/ui-components/action-form";
-import * as Field from "@publira/ui-components/field";
-import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
-import {
-  MAX_RETENTION_DAYS,
-  MIN_CONTENT_EVENT_DAYS,
-  MIN_POLICY_VALUE,
-} from "#lib/tenant-policy-shared";
+import { MIN_CONTENT_EVENT_DAYS } from "#lib/tenant-policy-shared";
 import type { TenantRetentionSettings } from "#lib/tenant-retention-settings";
 
+import * as SettingsCard from "../../_components/settings-card";
 import { updateTenantRetentionSettingsAction } from "../_lib/actions";
-import * as PolicyOverride from "./policy-override-group";
 import * as RetentionShortening from "./retention-shortening";
 
 const FORM_ID = "tenant-retention-settings-form";
@@ -29,178 +22,43 @@ interface TenantRetentionSettingsFormProps {
   tenantId: string;
 }
 
-const RetentionPeriodFields = ({
-  platformDefaults,
-}: Pick<TenantRetentionSettings, "platformDefaults">) => (
+const RetentionPeriodFields = () => (
   <>
-    <RetentionShortening.Period period="withdrawnCommentDays">
-      <PolicyOverride.Legend>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.retention.withdrawn_comment_legend" />
-        </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
-        <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
-          <Message
-            message="admin.settings.policy.retention.platform_days"
-            values={{
-              days: platformDefaults.withdrawnCommentDays,
-            }}
-          />
-        </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-              <Message message="admin.settings.policy.retention.days_label" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <RetentionShortening.DaysInput
-              inputMode="numeric"
-              max={MAX_RETENTION_DAYS}
-              min={MIN_POLICY_VALUE}
-              name="withdrawn_comment_days"
-              period="withdrawnCommentDays"
-              step={1}
-            />
-            <ActionForm.FieldError name="withdrawn_comment_days" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
+    <RetentionShortening.Period
+      name="withdrawn_comment_days"
+      period="withdrawnCommentDays"
+    >
+      <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+        <Message message="admin.settings.policy.retention.withdrawn_comment_legend" />
+      </Suspense>
     </RetentionShortening.Period>
 
-    <RetentionShortening.Period period="contentEventDays">
-      <PolicyOverride.Legend>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.retention.content_event_legend" />
-        </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
-        <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
-          <Message
-            message="admin.settings.policy.retention.platform_days"
-            values={{ days: platformDefaults.contentEventDays }}
-          />
-        </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-              <Message message="admin.settings.policy.retention.days_label" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <RetentionShortening.DaysInput
-              inputMode="numeric"
-              max={MAX_RETENTION_DAYS}
-              min={MIN_CONTENT_EVENT_DAYS}
-              name="content_event_days"
-              period="contentEventDays"
-              step={1}
-            />
-            <ActionForm.FieldError name="content_event_days" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
+    <RetentionShortening.Period
+      min={MIN_CONTENT_EVENT_DAYS}
+      name="content_event_days"
+      period="contentEventDays"
+    >
+      <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+        <Message message="admin.settings.policy.retention.content_event_legend" />
+      </Suspense>
     </RetentionShortening.Period>
 
-    <RetentionShortening.Period period="dailyRankingSnapshotDays">
-      <PolicyOverride.Legend>
-        <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-          <Message message="admin.settings.policy.retention.daily_ranking_legend" />
-        </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
-        <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
-          <Message
-            message="admin.settings.policy.retention.platform_days"
-            values={{
-              days: platformDefaults.dailyRankingSnapshotDays,
-            }}
-          />
-        </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-              <Message message="admin.settings.policy.retention.days_label" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <RetentionShortening.DaysInput
-              inputMode="numeric"
-              max={MAX_RETENTION_DAYS}
-              min={MIN_POLICY_VALUE}
-              name="daily_ranking_snapshot_days"
-              period="dailyRankingSnapshotDays"
-              step={1}
-            />
-            <ActionForm.FieldError name="daily_ranking_snapshot_days" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
+    <RetentionShortening.Period
+      name="daily_ranking_snapshot_days"
+      period="dailyRankingSnapshotDays"
+    >
+      <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+        <Message message="admin.settings.policy.retention.daily_ranking_legend" />
+      </Suspense>
     </RetentionShortening.Period>
 
-    <RetentionShortening.Period period="weeklyRankingSnapshotDays">
-      <PolicyOverride.Legend>
-        <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-          <Message message="admin.settings.policy.retention.weekly_ranking_legend" />
-        </Suspense>
-      </PolicyOverride.Legend>
-      <PolicyOverride.UseDefault>
-        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-          <Message message="admin.settings.policy.use_platform_default" />
-        </Suspense>
-      </PolicyOverride.UseDefault>
-      <PolicyOverride.PlatformValue>
-        <Suspense fallback={<SkeletonLine className="h-3 w-40" />}>
-          <Message
-            message="admin.settings.policy.retention.platform_days"
-            values={{
-              days: platformDefaults.weeklyRankingSnapshotDays,
-            }}
-          />
-        </Suspense>
-      </PolicyOverride.PlatformValue>
-      <PolicyOverride.Values>
-        <Field.Root>
-          <Field.Label>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-              <Message message="admin.settings.policy.retention.days_label" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <RetentionShortening.DaysInput
-              inputMode="numeric"
-              max={MAX_RETENTION_DAYS}
-              min={MIN_POLICY_VALUE}
-              name="weekly_ranking_snapshot_days"
-              period="weeklyRankingSnapshotDays"
-              step={1}
-            />
-            <ActionForm.FieldError name="weekly_ranking_snapshot_days" />
-          </Field.Content>
-        </Field.Root>
-      </PolicyOverride.Values>
+    <RetentionShortening.Period
+      name="weekly_ranking_snapshot_days"
+      period="weeklyRankingSnapshotDays"
+    >
+      <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+        <Message message="admin.settings.policy.retention.weekly_ranking_legend" />
+      </Suspense>
     </RetentionShortening.Period>
   </>
 );
@@ -216,46 +74,24 @@ export const TenantRetentionSettingsForm = ({
   loadErrorMessage,
   tenantId,
 }: TenantRetentionSettingsFormProps) => {
-  // A failed read has no stored periods, so a save from here would write values
-  // nobody chose. Editing stays closed until the read succeeds.
-  const fieldsDisabled = !canEdit || initialSettings === undefined;
-
   const submitLabel = (
     <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-      <ActionForm.Idle>
+      <SettingsCard.SubmitLabel>
         <Message message="admin.settings.policy.retention.submit" />
-      </ActionForm.Idle>
-      <ActionForm.Pending>
-        <Message message="admin.settings.saving" />
-      </ActionForm.Pending>
+      </SettingsCard.SubmitLabel>
     </Suspense>
   );
 
   const notices = (
-    <>
-      {canEdit ? null : (
-        <FormMessage variant="destructive">
-          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-            <Message message="admin.settings.admin_only" />
-          </Suspense>
-        </FormMessage>
-      )}
-
-      {loadErrorMessage ? (
-        <FormMessage variant="destructive">
-          <span className="block">{loadErrorMessage}</span>
-          <span className="block">
-            <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-              <Message message="admin.settings.policy.retention.load_error_hint" />
-            </Suspense>
-          </span>
-        </FormMessage>
-      ) : null}
-    </>
+    <SettingsCard.Notices>
+      <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+        <Message message="admin.settings.policy.retention.load_error_hint" />
+      </Suspense>
+    </SettingsCard.Notices>
   );
 
   return (
-    <ConsoleSection.Root>
+    <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
       <ConsoleSection.Header>
         <ConsoleSection.Heading>
           <ConsoleSection.Title>
@@ -270,9 +106,9 @@ export const TenantRetentionSettingsForm = ({
           </ConsoleSection.Description>
         </ConsoleSection.Heading>
       </ConsoleSection.Header>
-      <ActionForm.Root
+      <SettingsCard.Form
         action={updateTenantRetentionSettingsAction}
-        className="grid gap-4 sm:max-w-3xl"
+        className="sm:max-w-3xl"
         id={FORM_ID}
       >
         <input name="tenant_id" type="hidden" value={tenantId} />
@@ -295,26 +131,19 @@ export const TenantRetentionSettingsForm = ({
               overrides={initialSettings.overrides}
               platformDefaults={initialSettings.platformDefaults}
             >
-              <ActionForm.Fieldset
-                className="grid gap-4"
-                disabled={fieldsDisabled}
-              >
-                <RetentionPeriodFields
-                  platformDefaults={initialSettings.platformDefaults}
-                />
-              </ActionForm.Fieldset>
+              <SettingsCard.Fieldset>
+                <RetentionPeriodFields />
+              </SettingsCard.Fieldset>
 
               {notices}
 
-              <div className="mt-2 flex justify-end">
+              <SettingsCard.Actions>
                 <RetentionShortening.WhenNone>
-                  <ActionForm.Submit disabled={fieldsDisabled}>
-                    {submitLabel}
-                  </ActionForm.Submit>
+                  <SettingsCard.Submit>{submitLabel}</SettingsCard.Submit>
                 </RetentionShortening.WhenNone>
 
                 <RetentionShortening.WhenShortened>
-                  <ActionForm.Fieldset disabled={fieldsDisabled}>
+                  <SettingsCard.Fieldset>
                     <ConfirmButton.Dialog form={FORM_ID}>
                       <RetentionShortening.ConfirmTrigger>
                         {submitLabel}
@@ -391,20 +220,20 @@ export const TenantRetentionSettingsForm = ({
                         </ConfirmButton.Footer>
                       </ConfirmButton.Content>
                     </ConfirmButton.Dialog>
-                  </ActionForm.Fieldset>
+                  </SettingsCard.Fieldset>
                 </RetentionShortening.WhenShortened>
-              </div>
+              </SettingsCard.Actions>
             </RetentionShortening.Root>
           </StoredFields>
         ) : (
           <>
             {notices}
-            <div className="mt-2 flex justify-end">
-              <ActionForm.Submit disabled>{submitLabel}</ActionForm.Submit>
-            </div>
+            <SettingsCard.Actions>
+              <SettingsCard.Submit>{submitLabel}</SettingsCard.Submit>
+            </SettingsCard.Actions>
           </>
         )}
-      </ActionForm.Root>
-    </ConsoleSection.Root>
+      </SettingsCard.Form>
+    </SettingsCard.Root>
   );
 };

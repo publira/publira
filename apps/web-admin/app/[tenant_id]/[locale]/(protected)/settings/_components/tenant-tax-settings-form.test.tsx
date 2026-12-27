@@ -7,13 +7,14 @@ import type { SharedMessages } from "@publira/i18n/catalog";
 import {
   cleanup,
   fireEvent,
-  render,
+  render as renderBase,
   screen,
   waitFor,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 import type { TenantTaxSettings } from "#lib/tenant-tax-settings";
 
 import type { TenantTaxSettingsActionState } from "../settings-types";
@@ -71,6 +72,9 @@ const NOTHING_SET: TenantTaxSettings = {
   taxRateBps: null,
   withholdingRateBps: null,
 };
+
+const render = (ui: ReactNode) =>
+  renderBase(ui, { wrapper: AdminPageTestProvider });
 
 const renderCard = async (ui: ReactNode) => {
   render(ui);

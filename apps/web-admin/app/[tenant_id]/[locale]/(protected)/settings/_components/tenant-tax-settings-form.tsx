@@ -2,7 +2,6 @@ import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
@@ -19,6 +18,7 @@ import {
 } from "#lib/tenant-tax-settings-shared";
 
 import { updateTenantTaxSettingsAction } from "../_lib/tax-settings-actions";
+import * as SettingsCard from "./settings-card";
 
 interface TenantTaxSettingsFormProps {
   canEdit: boolean;
@@ -68,10 +68,6 @@ export const TenantTaxSettingsForm = ({
   tenantId,
   timeZone,
 }: TenantTaxSettingsFormProps) => {
-  // A save writes every field, so without the saved ones it would clear the
-  // tenant's rate and invoice details; editing stays closed until the read
-  // succeeds.
-  const fieldsDisabled = !canEdit || initialSettings === undefined;
   const taxRate = rateText(initialSettings?.taxRateBps);
   const withholdingRate = rateText(initialSettings?.withholdingRateBps);
   const legalName = initialSettings?.invoiceLegalName ?? "";
@@ -83,7 +79,7 @@ export const TenantTaxSettingsForm = ({
       : "";
 
   return (
-    <ConsoleSection.Root>
+    <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
       <ConsoleSection.Header>
         <ConsoleSection.Heading>
           <ConsoleSection.Title>
@@ -98,13 +94,10 @@ export const TenantTaxSettingsForm = ({
           </ConsoleSection.Description>
         </ConsoleSection.Heading>
       </ConsoleSection.Header>
-      <ActionForm.Root
-        action={updateTenantTaxSettingsAction}
-        className="grid gap-4 sm:max-w-lg"
-      >
+      <SettingsCard.Form action={updateTenantTaxSettingsAction}>
         <input name="tenant_id" type="hidden" value={tenantId} />
 
-        <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
+        <SettingsCard.Fieldset>
           <StoredFields stored={initialSettings}>
             <TaxField
               description={
@@ -207,40 +200,24 @@ export const TenantTaxSettingsForm = ({
               />
             </TaxField>
           </StoredFields>
-        </ActionForm.Fieldset>
+        </SettingsCard.Fieldset>
 
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
-        {loadErrorMessage ? (
-          <FormMessage variant="destructive">
-            <span className="block">{loadErrorMessage}</span>
-            <span className="block">
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message message="admin.settings.tax.load_error_hint" />
-              </Suspense>
-            </span>
-          </FormMessage>
-        ) : null}
-
-        <div className="mt-2 flex justify-end gap-2">
-          <Suspense fallback={<SkeletonButton className="w-56" />}>
-            <ActionForm.Submit disabled={fieldsDisabled}>
-              <ActionForm.Idle>
-                <Message message="admin.settings.tax.submit" />
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Message message="admin.settings.saving" />
-              </ActionForm.Pending>
-            </ActionForm.Submit>
+        <SettingsCard.Notices>
+          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+            <Message message="admin.settings.tax.load_error_hint" />
           </Suspense>
-        </div>
-      </ActionForm.Root>
-    </ConsoleSection.Root>
+        </SettingsCard.Notices>
+
+        <SettingsCard.Actions>
+          <Suspense fallback={<SkeletonButton className="w-56" />}>
+            <SettingsCard.Submit>
+              <SettingsCard.SubmitLabel>
+                <Message message="admin.settings.tax.submit" />
+              </SettingsCard.SubmitLabel>
+            </SettingsCard.Submit>
+          </Suspense>
+        </SettingsCard.Actions>
+      </SettingsCard.Form>
+    </SettingsCard.Root>
   );
 };

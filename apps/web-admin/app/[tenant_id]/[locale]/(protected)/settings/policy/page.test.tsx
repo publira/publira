@@ -7,6 +7,7 @@ import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 import { renderResolvedServerComponent } from "#lib/render-resolved-server-component";
 import { getTenantCommunityLimitSettings } from "#lib/tenant-community-limits";
 import { getTenantRetentionSettings } from "#lib/tenant-retention-settings";
@@ -88,7 +89,9 @@ describe("PolicySettingsPage", () => {
       requiresSignIn: false,
     });
 
-    await renderResolvedServerComponent(PolicySettingsPage());
+    await renderResolvedServerComponent(
+      <AdminPageTestProvider>{PolicySettingsPage()}</AdminPageTestProvider>
+    );
 
     expect(screen.getByText(LIMITS_ERROR)).toBeDefined();
     expect(screen.getByText(RETENTION_ERROR)).toBeDefined();
@@ -127,7 +130,9 @@ describe("PolicySettingsPage", () => {
       requiresSignIn: false,
     });
 
-    await renderResolvedServerComponent(PolicySettingsPage());
+    await renderResolvedServerComponent(
+      <AdminPageTestProvider>{PolicySettingsPage()}</AdminPageTestProvider>
+    );
 
     const save = screen.getByRole<HTMLButtonElement>("button", {
       name: "Save the community limits",

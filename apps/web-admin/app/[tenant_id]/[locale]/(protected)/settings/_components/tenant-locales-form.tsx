@@ -1,6 +1,4 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
-import * as ActionForm from "@publira/ui-components/action-form";
-import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
@@ -10,6 +8,7 @@ import type { TenantLocales } from "#lib/tenant-locales";
 
 import { updateTenantLocalesAction } from "../_lib/locales-actions";
 import { DefaultLocaleSavedRefresh } from "./default-locale-saved-refresh";
+import * as SettingsCard from "./settings-card";
 import { TenantLocalesFields } from "./tenant-locales-fields";
 
 interface TenantLocalesFormProps {
@@ -25,75 +24,50 @@ export const TenantLocalesForm = ({
   initialLocales,
   loadErrorMessage,
   tenantId,
-}: TenantLocalesFormProps) => {
-  // A failed read would save a stand-in over the real languages, so editing
-  // stays closed until the read succeeds.
-  const fieldsDisabled = !canEdit || Boolean(loadErrorMessage);
-
-  return (
-    <ConsoleSection.Root>
-      <ConsoleSection.Header>
-        <ConsoleSection.Heading>
-          <ConsoleSection.Title>
-            <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
-              <Message message="admin.settings.locales.title" />
-            </Suspense>
-          </ConsoleSection.Title>
-          <ConsoleSection.Description>
-            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              <Message message="admin.settings.locales.description" />
-            </Suspense>
-          </ConsoleSection.Description>
-        </ConsoleSection.Heading>
-      </ConsoleSection.Header>
-      <ActionForm.Root
-        action={updateTenantLocalesAction}
-        className="grid gap-4 sm:max-w-lg"
-      >
-        <DefaultLocaleSavedRefresh />
-        <input name="tenant_id" type="hidden" value={tenantId} />
-
-        <ActionForm.Fieldset className="grid gap-4" disabled={fieldsDisabled}>
-          <StoredFields stored={initialLocales}>
-            <TenantLocalesFields
-              initialDefaultLocale={initialLocales?.defaultLocale}
-              initialSupportedLocales={initialLocales?.supportedLocales}
-            />
-          </StoredFields>
-        </ActionForm.Fieldset>
-
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
-        {loadErrorMessage ? (
-          <FormMessage variant="destructive">
-            <span className="block">{loadErrorMessage}</span>
-            <span className="block">
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message message="admin.settings.locales.load_error_hint" />
-              </Suspense>
-            </span>
-          </FormMessage>
-        ) : null}
-
-        <div className="mt-2 flex justify-end gap-2">
-          <Suspense fallback={<SkeletonButton className="w-48" />}>
-            <ActionForm.Submit disabled={fieldsDisabled}>
-              <ActionForm.Idle>
-                <Message message="admin.settings.locales.submit" />
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Message message="admin.settings.saving" />
-              </ActionForm.Pending>
-            </ActionForm.Submit>
+}: TenantLocalesFormProps) => (
+  <SettingsCard.Root canEdit={canEdit} loadErrorMessage={loadErrorMessage}>
+    <ConsoleSection.Header>
+      <ConsoleSection.Heading>
+        <ConsoleSection.Title>
+          <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
+            <Message message="admin.settings.locales.title" />
           </Suspense>
-        </div>
-      </ActionForm.Root>
-    </ConsoleSection.Root>
-  );
-};
+        </ConsoleSection.Title>
+        <ConsoleSection.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+            <Message message="admin.settings.locales.description" />
+          </Suspense>
+        </ConsoleSection.Description>
+      </ConsoleSection.Heading>
+    </ConsoleSection.Header>
+    <SettingsCard.Form action={updateTenantLocalesAction}>
+      <DefaultLocaleSavedRefresh />
+      <input name="tenant_id" type="hidden" value={tenantId} />
+
+      <SettingsCard.Fieldset>
+        <StoredFields stored={initialLocales}>
+          <TenantLocalesFields
+            initialDefaultLocale={initialLocales?.defaultLocale}
+            initialSupportedLocales={initialLocales?.supportedLocales}
+          />
+        </StoredFields>
+      </SettingsCard.Fieldset>
+
+      <SettingsCard.Notices>
+        <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+          <Message message="admin.settings.locales.load_error_hint" />
+        </Suspense>
+      </SettingsCard.Notices>
+
+      <SettingsCard.Actions>
+        <Suspense fallback={<SkeletonButton className="w-48" />}>
+          <SettingsCard.Submit>
+            <SettingsCard.SubmitLabel>
+              <Message message="admin.settings.locales.submit" />
+            </SettingsCard.SubmitLabel>
+          </SettingsCard.Submit>
+        </Suspense>
+      </SettingsCard.Actions>
+    </SettingsCard.Form>
+  </SettingsCard.Root>
+);

@@ -2,17 +2,17 @@
 
 import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
-import { Input } from "@publira/ui-components/input";
-import type { InputProps } from "@publira/ui-components/input";
 import { createContext, use, useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { ClientMessage } from "#components/client-message";
+import { MAX_RETENTION_DAYS } from "#lib/tenant-policy-shared";
 import type {
   TenantRetentionOverrides,
   TenantRetentionPeriods,
 } from "#lib/tenant-retention-settings";
 
-import * as PolicyOverride from "./policy-override-group";
+import * as PolicyLimit from "./policy-limit";
 
 type RetentionPeriodName = keyof TenantRetentionPeriods;
 
@@ -116,46 +116,49 @@ const RetentionShortening = ({
   );
 };
 
-/** The override group of one period, reporting whether it follows the default. */
+/**
+ * One period: the platform's own days, and the tenant's in their place.
+ * `children` is what the period keeps.
+ */
 const RetentionShorteningPeriod = ({
   children,
+  min,
+  name,
   period,
-}: {
+}: Pick<PolicyLimit.ValueProps, "min" | "name"> & {
   children: ReactNode;
-  period: RetentionPeriodName;
-}) => {
-  const { edit, overrides } = useRetentionShortening();
-
-  return (
-    <PolicyOverride.Root
-      initialUseDefault={overrides[period] === undefined}
-      onUseDefaultChange={(useDefault) => {
-        edit(period, { useDefault });
-      }}
-    >
-      {children}
-    </PolicyOverride.Root>
-  );
-};
-
-/** The days of one period, starting from those in effect. */
-const RetentionShorteningDaysInput = ({
-  period,
-  ...props
-}: Omit<InputProps, "defaultValue" | "onValueChange" | "type" | "value"> & {
   period: RetentionPeriodName;
 }) => {
   const { edit, overrides, platformDefaults } = useRetentionShortening();
 
   return (
-    <Input
-      {...props}
-      defaultValue={overrides[period] ?? platformDefaults[period]}
-      onValueChange={(days) => {
-        edit(period, { days });
+    <PolicyLimit.Root
+      initialUseDefault={overrides[period] === undefined}
+      onUseDefaultChange={(useDefault) => {
+        edit(period, { useDefault });
       }}
-      type="number"
-    />
+    >
+      <PolicyLimit.Heading>{children}</PolicyLimit.Heading>
+      <PolicyLimit.PlatformValue>
+        <ClientMessage
+          message="admin.settings.policy.retention.platform_days"
+          values={{ days: platformDefaults[period] }}
+        />
+      </PolicyLimit.PlatformValue>
+      <PolicyLimit.Values>
+        <PolicyLimit.Value
+          defaultValue={overrides[period] ?? platformDefaults[period]}
+          max={MAX_RETENTION_DAYS}
+          min={min}
+          name={name}
+          onValueChange={(days) => {
+            edit(period, { days });
+          }}
+        >
+          <ClientMessage message="admin.settings.policy.retention.days_label" />
+        </PolicyLimit.Value>
+      </PolicyLimit.Values>
+    </PolicyLimit.Root>
   );
 };
 
@@ -208,7 +211,6 @@ const RetentionShorteningConfirmTrigger = ({
 export {
   RetentionShortening as Root,
   RetentionShorteningConfirmTrigger as ConfirmTrigger,
-  RetentionShorteningDaysInput as DaysInput,
   RetentionShorteningPeriod as Period,
   RetentionShorteningWhenNone as WhenNone,
   RetentionShorteningWhenShortened as WhenShortened,
