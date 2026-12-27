@@ -5,7 +5,7 @@ import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/purchase/purchase_repository.dart';
-import 'package:publira/purchase/tip_authors_button.dart';
+import 'package:publira/purchase/tip_creators_button.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/viewer/episode_reaction_control.dart';
 import 'package:publira/viewer/episode_reader.dart';
@@ -167,7 +167,7 @@ class EpisodeEndPanel extends StatelessWidget {
             EpisodeReactionControl(
               episode: detail.episode,
               uncreditedOffer: tips
-                  ? TipAuthorsButton(
+                  ? TipCreatorsButton(
                       episodeInternalId: detail.episode.internalId,
                       creators: detail.creators,
                       amounts: detail.tipAmounts,

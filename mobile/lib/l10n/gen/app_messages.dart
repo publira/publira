@@ -4612,9 +4612,9 @@ final class AppMessages {
     return _format('mobile.tip.pending');
   }
 
-  /// `mobile.tip.sheet_authors`
-  String tipSheetAuthors({required String authors}) {
-    return _format('mobile.tip.sheet_authors', {'authors': authors});
+  /// `mobile.tip.sheet_creators`
+  String tipSheetCreators({required String creators}) {
+    return _format('mobile.tip.sheet_creators', {'creators': creators});
   }
 
   /// `mobile.tip.sheet_description`
@@ -6198,7 +6198,7 @@ const _jaSources = <String, String>{
   'mobile.tip.cancelled': 'チップの手続きをキャンセルしました。料金は発生していません。',
   'mobile.tip.not_sold_in_app': '現在、この金額のチップはアプリで贈れません。時間をおいて再試行してください。',
   'mobile.tip.pending': 'チップの決済を確認しています。ストアで決済が完了すると記録されます。',
-  'mobile.tip.sheet_authors': '{\$authors}へ',
+  'mobile.tip.sheet_creators': '{\$creators}へ',
   'mobile.tip.sheet_description':
       'チップはこのエピソードにクレジットされている著者に届きます。チップで読めるエピソードは増えません。',
   'mobile.tip.sheet_title': '著者にチップを贈る',
@@ -7516,7 +7516,7 @@ const _enSources = <String, String>{
       'This amount cannot be given in the app right now. Try again later.',
   'mobile.tip.pending':
       'We are confirming your tip. It is recorded once the store settles the payment.',
-  'mobile.tip.sheet_authors': 'To {\$authors}',
+  'mobile.tip.sheet_creators': 'To {\$creators}',
   'mobile.tip.sheet_description':
       'A tip goes to the Authors credited on this episode. It does not open anything to read.',
   'mobile.tip.sheet_title': 'Tip the Authors',
@@ -8701,7 +8701,7 @@ const _koSources = <String, String>{
   'mobile.tip.cancelled': '팁 보내기를 취소했습니다. 요금은 청구되지 않았습니다.',
   'mobile.tip.not_sold_in_app': '지금은 앱에서 이 금액의 팁을 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.tip.pending': '팁 결제를 확인하고 있습니다. 스토어에서 결제가 완료되면 기록됩니다.',
-  'mobile.tip.sheet_authors': '{\$authors}에게',
+  'mobile.tip.sheet_creators': '{\$creators}에게',
   'mobile.tip.sheet_description':
       '팁은 이 에피소드에 크레딧된 작가에게 전달됩니다. 팁으로 열리는 에피소드는 없습니다.',
   'mobile.tip.sheet_title': '작가에게 팁 보내기',
@@ -9749,7 +9749,7 @@ const _zhHansSources = <String, String>{
   'mobile.tip.cancelled': '打赏已取消，未产生任何扣款。',
   'mobile.tip.not_sold_in_app': '目前无法在应用中打赏该金额。请稍后再试。',
   'mobile.tip.pending': '我们正在确认您的打赏付款。商店完成付款后即会记录。',
-  'mobile.tip.sheet_authors': '致{\$authors}',
+  'mobile.tip.sheet_creators': '致{\$creators}',
   'mobile.tip.sheet_description': '打赏将送达本章节署名的作者。打赏不会解锁任何可阅读的内容。',
   'mobile.tip.sheet_title': '打赏作者',
   'mobile.tip.start_failed': '无法开始打赏。请稍后再试。',
@@ -10785,7 +10785,7 @@ const _zhHantSources = <String, String>{
   'mobile.tip.cancelled': '打賞已取消，未產生任何扣款。',
   'mobile.tip.not_sold_in_app': '目前無法在應用程式中打賞該金額。請稍後再試。',
   'mobile.tip.pending': '我們正在確認您的打賞付款。商店完成付款後即會記錄。',
-  'mobile.tip.sheet_authors': '致{\$authors}',
+  'mobile.tip.sheet_creators': '致{\$creators}',
   'mobile.tip.sheet_description': '打賞將送達本章節署名的作者。打賞不會解鎖任何可閱讀的內容。',
   'mobile.tip.sheet_title': '打賞作者',
   'mobile.tip.start_failed': '無法開始打賞。請稍後再試。',

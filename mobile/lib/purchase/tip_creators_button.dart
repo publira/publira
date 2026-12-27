@@ -30,8 +30,8 @@ String tipProductId(int amount) => 'tip_$amount';
 /// A guest is sent to sign in first, because a tip is given by an account. A
 /// tip the store took is thanked for here; one paid in the browser is
 /// thanked for by the screen its return link opens.
-class TipAuthorsButton extends StatefulWidget {
-  const TipAuthorsButton({
+class TipCreatorsButton extends StatefulWidget {
+  const TipCreatorsButton({
     super.key,
     required this.episodeInternalId,
     required this.creators,
@@ -52,10 +52,10 @@ class TipAuthorsButton extends StatefulWidget {
   final String currency;
 
   @override
-  State<TipAuthorsButton> createState() => _TipAuthorsButtonState();
+  State<TipCreatorsButton> createState() => _TipCreatorsButtonState();
 }
 
-class _TipAuthorsButtonState extends State<TipAuthorsButton> {
+class _TipCreatorsButtonState extends State<TipCreatorsButton> {
   var _tipping = false;
 
   Future<void> _open() async {
@@ -245,8 +245,8 @@ class TipAmountsSheet extends StatelessWidget {
           if (names.isNotEmpty) ...[
             const SizedBox(height: 8),
             AutospacedText(
-              key: const ValueKey('tip-sheet-authors'),
-              messages.tipSheetAuthors(authors: messages.formatList(names)),
+              key: const ValueKey('tip-sheet-creators'),
+              messages.tipSheetCreators(creators: messages.formatList(names)),
               style: theme.textTheme.titleSmall,
             ),
           ],

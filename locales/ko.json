@@ -8245,7 +8245,7 @@
     "tip": {
       "button": "작가에게 팁 보내기",
       "sheet_title": "작가에게 팁 보내기",
-      "sheet_authors": "{$authors}에게",
+      "sheet_creators": "{$creators}에게",
       "sheet_description": "팁은 이 에피소드에 크레딧된 작가에게 전달됩니다. 팁으로 열리는 에피소드는 없습니다.",
       "thanks": "팁을 보내 주셔서 감사합니다. 이 에피소드의 작가에게 전달됩니다.",
       "pending": "팁 결제를 확인하고 있습니다. 스토어에서 결제가 완료되면 기록됩니다.",

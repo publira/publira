@@ -8245,7 +8245,7 @@
     "tip": {
       "button": "打赏作者",
       "sheet_title": "打赏作者",
-      "sheet_authors": "致{$authors}",
+      "sheet_creators": "致{$creators}",
       "sheet_description": "打赏将送达本章节署名的作者。打赏不会解锁任何可阅读的内容。",
       "thanks": "感谢您的打赏。打赏将送达本章节的作者。",
       "pending": "我们正在确认您的打赏付款。商店完成付款后即会记录。",
