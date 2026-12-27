@@ -32,11 +32,14 @@ vi.mock("#lib/tenant", () => ({
   getTenantDefaultLocale: () => "en",
 }));
 
-const formData = (values: Record<string, string>): FormData => {
+/** The form as submitted; a field given as `undefined` is left out of it. */
+const formData = (values: Record<string, string | undefined>): FormData => {
   const data = new FormData();
 
   for (const [name, value] of Object.entries(values)) {
-    data.set(name, value);
+    if (value !== undefined) {
+      data.set(name, value);
+    }
   }
 
   return data;
@@ -116,6 +119,34 @@ describe("requestPasswordResetAction", () => {
       );
 
       expect(result).toEqual({ message, ok: false });
+      expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    [
+      "a malformed email address",
+      { email: "not-an-email" },
+      "Enter a valid email address.",
+    ],
+    [
+      "no tenant",
+      { tenantId: undefined },
+      "Tenant ID not found. Check the URL and try again.",
+    ],
+  ])(
+    "refuses a form with %s before the reset email is requested",
+    async (_case, submitted, message) => {
+      const { requestPasswordResetAction } = await import("./actions");
+
+      const result = await requestPasswordResetAction(
+        { message: "", ok: false },
+        formData({ email, tenantId, locale: "en", ...submitted })
+      );
+
+      expect(result).toEqual({ message, ok: false });
+      expect(mockRequestPublicPasswordReset).not.toHaveBeenCalled();
       expect(mockSetEmailFlashCookie).not.toHaveBeenCalled();
       expect(mockRedirect).not.toHaveBeenCalled();
     }
