@@ -639,7 +639,6 @@ GoRouter createAppRouter({String? initialLocation}) {
             routes: [
               GoRoute(
                 path: AppRoutes.catalog,
-                name: 'catalog',
                 builder: (context, state) => const CatalogScreen(),
                 // The home tab's routes are the paths the tenant's site links
                 // to, which is why a link to a work lands here.

@@ -180,7 +180,7 @@ class _RankingScreenState extends State<RankingScreen> {
                   key: const ValueKey('ranking-not-found'),
                   message: messages.genreNotFound(id: widget.genreId),
                   actionLabel: messages.commonBackToCatalog,
-                  onAction: () => context.goNamed('catalog'),
+                  onAction: () => context.go(AppRoutes.catalog),
                 )
               : child,
         );

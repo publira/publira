@@ -10,6 +10,7 @@ import 'package:publira/catalog/paged_series_sliver.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/published_label.dart';
 import 'package:publira/models/series_item.dart';
+import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// A label: its artwork, and its published series, one cursor page at a time.
@@ -102,7 +103,7 @@ class _LabelScreenState extends State<LabelScreen> {
         key: const ValueKey('label-not-found'),
         message: messages.labelNotFound(id: widget.labelId),
         actionLabel: messages.commonBackToCatalog,
-        onAction: () => context.goNamed('catalog'),
+        onAction: () => context.go(AppRoutes.catalog),
       );
     }
     final failure = pager.failure;

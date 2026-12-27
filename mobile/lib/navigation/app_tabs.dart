@@ -80,6 +80,12 @@ class AppTabScope extends InheritedWidget {
 }
 
 /// Navigation onto the stack of the tab a screen is on.
+///
+/// A screen inside a tab pushes with [pushInTab] or [openInTab], including a
+/// route only its own tab holds, which [AppTab.locate] leaves as it is, so
+/// that no call site has to know which tabs hold the route. A plain `push` is
+/// for the agreement screen, which stands outside every tab and has no stack
+/// of one to push onto.
 extension TabNavigation on BuildContext {
   /// Pushes [location] onto this tab's stack.
   Future<T?> pushInTab<T extends Object?>(String location, {Object? extra}) =>
