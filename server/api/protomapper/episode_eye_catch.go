@@ -7,7 +7,7 @@ import (
 
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // EpisodeEyeCatchCollection is the image server route an episode's own
@@ -18,7 +18,7 @@ const EpisodeEyeCatchCollection = "episode-eye-catches"
 
 // EpisodeIDs reads the ids of the episodes a response is about to carry, the
 // argument ListEpisodeEyeCatchVariantsByEpisodeIDs takes.
-func EpisodeIDs(episodes []*publirattypesv1.Episode) ([]uuid.UUID, error) {
+func EpisodeIDs(episodes []*publiratypesv1.Episode) ([]uuid.UUID, error) {
 	ids := make([]uuid.UUID, 0, len(episodes))
 	for _, episode := range episodes {
 		id, err := uuid.Parse(episode.GetId())
@@ -33,8 +33,8 @@ func EpisodeIDs(episodes []*publirattypesv1.Episode) ([]uuid.UUID, error) {
 // SetEpisodeEyeCatches puts each episode's own eye-catch onto it from the rows
 // ListEpisodeEyeCatchVariantsByEpisodeIDs read for them. An episode no row
 // names keeps both fields empty, which is how a response says it has none.
-func SetEpisodeEyeCatches(origin ImageOrigin, episodes []*publirattypesv1.Episode, rows []dbmodels.ListEpisodeEyeCatchVariantsByEpisodeIDsRow) {
-	byID := make(map[string]*publirattypesv1.Episode, len(episodes))
+func SetEpisodeEyeCatches(origin ImageOrigin, episodes []*publiratypesv1.Episode, rows []dbmodels.ListEpisodeEyeCatchVariantsByEpisodeIDsRow) {
+	byID := make(map[string]*publiratypesv1.Episode, len(episodes))
 	for _, episode := range episodes {
 		byID[episode.GetId()] = episode
 	}
@@ -44,7 +44,7 @@ func SetEpisodeEyeCatches(origin ImageOrigin, episodes []*publirattypesv1.Episod
 			continue
 		}
 		episode.EyeCatchImageUpdatedAt = apitime.Format(row.ImageUpdatedAt)
-		episode.EyeCatchImageVariants = append(episode.EyeCatchImageVariants, &publirattypesv1.SeriesEyeCatchVariant{
+		episode.EyeCatchImageVariants = append(episode.EyeCatchImageVariants, &publiratypesv1.SeriesEyeCatchVariant{
 			Label:         row.Label,
 			VariantType:   row.VariantType,
 			Url:           EyeCatchVariantURL(origin, EpisodeEyeCatchCollection, row.EpisodeEyeCatchImageID, row.VariantType, row.Width, row.ID),

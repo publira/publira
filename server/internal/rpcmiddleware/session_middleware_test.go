@@ -9,7 +9,7 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -31,21 +31,21 @@ func TestTenantContextFromContext_NotPresent(t *testing.T) {
 // tenantRequest is a minimal Connect request message that satisfies tenantScopedRequest.
 type tenantRequest struct {
 	*emptypb.Empty
-	tenant *publirattypesv1.TenantContext
+	tenant *publiratypesv1.TenantContext
 }
 
-func (r *tenantRequest) GetTenant() *publirattypesv1.TenantContext { return r.tenant }
+func (r *tenantRequest) GetTenant() *publiratypesv1.TenantContext { return r.tenant }
 
 func TestBuildAdminSessionContext_InjectsSessionContext(t *testing.T) {
 	want := rpcmiddleware.SessionContext{
 		Tenant: dbmodels.Tenant{ID: uuid.Must(uuid.NewV7()), PublicID: "tenant-1"},
 	}
-	authenticate := func(_ context.Context, _ *publirattypesv1.TenantContext, _ *connect.Header) (rpcmiddleware.SessionContext, error) {
+	authenticate := func(_ context.Context, _ *publiratypesv1.TenantContext, _ *connect.Header) (rpcmiddleware.SessionContext, error) {
 		return want, nil
 	}
 
 	builder := rpcmiddleware.BuildAdminSessionContext(authenticate)
-	req := &tenantRequest{Empty: &emptypb.Empty{}, tenant: &publirattypesv1.TenantContext{TenantId: "00000000-0000-7000-8000-000000000011"}}
+	req := &tenantRequest{Empty: &emptypb.Empty{}, tenant: &publiratypesv1.TenantContext{TenantId: "00000000-0000-7000-8000-000000000011"}}
 	ctx, err := builder(context.Background(), connect.Spec{}, req)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -76,12 +76,12 @@ func TestBuildAdminSessionContext_InjectsSessionContext(t *testing.T) {
 
 func TestBuildAdminSessionContext_AuthErrorPropagated(t *testing.T) {
 	authErr := connect.NewError(connect.CodeUnauthenticated, "invalid session")
-	authenticate := func(_ context.Context, _ *publirattypesv1.TenantContext, _ *connect.Header) (rpcmiddleware.SessionContext, error) {
+	authenticate := func(_ context.Context, _ *publiratypesv1.TenantContext, _ *connect.Header) (rpcmiddleware.SessionContext, error) {
 		return rpcmiddleware.SessionContext{}, authErr
 	}
 
 	builder := rpcmiddleware.BuildAdminSessionContext(authenticate)
-	req := &tenantRequest{Empty: &emptypb.Empty{}, tenant: &publirattypesv1.TenantContext{TenantId: "00000000-0000-7000-8000-000000000011"}}
+	req := &tenantRequest{Empty: &emptypb.Empty{}, tenant: &publiratypesv1.TenantContext{TenantId: "00000000-0000-7000-8000-000000000011"}}
 	_, err := builder(context.Background(), connect.Spec{}, req)
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Errorf("error code = %v, want Unauthenticated", connect.CodeOf(err))
@@ -89,7 +89,7 @@ func TestBuildAdminSessionContext_AuthErrorPropagated(t *testing.T) {
 }
 
 func TestBuildAdminSessionContext_NonTenantRequestReturnsInternal(t *testing.T) {
-	authenticate := func(_ context.Context, _ *publirattypesv1.TenantContext, _ *connect.Header) (rpcmiddleware.SessionContext, error) {
+	authenticate := func(_ context.Context, _ *publiratypesv1.TenantContext, _ *connect.Header) (rpcmiddleware.SessionContext, error) {
 		return rpcmiddleware.SessionContext{}, nil
 	}
 
@@ -104,7 +104,7 @@ func TestBuildAdminSessionContext_NonTenantRequestReturnsInternal(t *testing.T) 
 
 func TestBuildAdminSessionContext_MissingTenantContextReturnsInvalidArgument(t *testing.T) {
 	authenticateCalled := false
-	authenticate := func(_ context.Context, _ *publirattypesv1.TenantContext, _ *connect.Header) (rpcmiddleware.SessionContext, error) {
+	authenticate := func(_ context.Context, _ *publiratypesv1.TenantContext, _ *connect.Header) (rpcmiddleware.SessionContext, error) {
 		authenticateCalled = true
 		return rpcmiddleware.SessionContext{}, nil
 	}
@@ -122,13 +122,13 @@ func TestBuildAdminSessionContext_MissingTenantContextReturnsInvalidArgument(t *
 
 func TestBuildAdminSessionContext_EmptyTenantPublicIDReturnsInvalidArgument(t *testing.T) {
 	authenticateCalled := false
-	authenticate := func(_ context.Context, _ *publirattypesv1.TenantContext, _ *connect.Header) (rpcmiddleware.SessionContext, error) {
+	authenticate := func(_ context.Context, _ *publiratypesv1.TenantContext, _ *connect.Header) (rpcmiddleware.SessionContext, error) {
 		authenticateCalled = true
 		return rpcmiddleware.SessionContext{}, nil
 	}
 
 	builder := rpcmiddleware.BuildAdminSessionContext(authenticate)
-	req := &tenantRequest{Empty: &emptypb.Empty{}, tenant: &publirattypesv1.TenantContext{TenantId: "  "}}
+	req := &tenantRequest{Empty: &emptypb.Empty{}, tenant: &publiratypesv1.TenantContext{TenantId: "  "}}
 	_, err := builder(context.Background(), connect.Spec{}, req)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Errorf("error code = %v, want InvalidArgument", connect.CodeOf(err))
@@ -143,7 +143,7 @@ func TestBuildAdminSessionContext_TenantIDFromHeader(t *testing.T) {
 	want := rpcmiddleware.SessionContext{
 		Tenant: dbmodels.Tenant{ID: uuid.MustParse(tenantID), PublicID: "tenant-1"},
 	}
-	authenticate := func(_ context.Context, tenantCtx *publirattypesv1.TenantContext, headers *connect.Header) (rpcmiddleware.SessionContext, error) {
+	authenticate := func(_ context.Context, tenantCtx *publiratypesv1.TenantContext, headers *connect.Header) (rpcmiddleware.SessionContext, error) {
 		if tenantCtx == nil || tenantCtx.TenantId != tenantID {
 			t.Fatalf("tenant context = %+v, want tenant_id=%s", tenantCtx, tenantID)
 		}

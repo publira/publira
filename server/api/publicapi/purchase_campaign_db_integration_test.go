@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -93,23 +93,23 @@ func TestDBACampaignPriceIsQuotedAndCharged(t *testing.T) {
 		}
 		return detail
 	}
-	quoted := func(publicID string) *publirattypesv1.Episode {
+	quoted := func(publicID string) *publiratypesv1.Episode {
 		t.Helper()
 		return read(publicID).Episode
 	}
-	listed := func() map[string]*publirattypesv1.Episode {
+	listed := func() map[string]*publiratypesv1.Episode {
 		t.Helper()
 		detail, err := catalog.GetSeriesDetail(ctx, &publirav1.GetSeriesDetailRequest{Tenant: tenantContext(tenant), PublicId: series.PublicID})
 		if err != nil {
 			t.Fatalf("GetSeriesDetail: %v", err)
 		}
-		episodes := make(map[string]*publirattypesv1.Episode, len(detail.Episodes))
+		episodes := make(map[string]*publiratypesv1.Episode, len(detail.Episodes))
 		for _, listed := range detail.Episodes {
 			episodes[listed.PublicId] = listed
 		}
 		return episodes
 	}
-	start := func(kind publirattypesv1.PurchaseKind) paymentprovider.Purchase {
+	start := func(kind publiratypesv1.PurchaseKind) paymentprovider.Purchase {
 		t.Helper()
 		if _, err := purchases.StartEpisodeCheckout(testutil.WithBearer(ctx, token), &publirav1.StartEpisodeCheckoutRequest{
 			EpisodeId: episode.ID.String(),
@@ -142,10 +142,10 @@ func TestDBACampaignPriceIsQuotedAndCharged(t *testing.T) {
 		t.Fatalf("link to the episode whose campaign has not started = %v, want no campaign", got)
 	}
 
-	if got := start(publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE); got.Kind != paymentprovider.KindPurchase || got.Price != 300 {
+	if got := start(publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE); got.Kind != paymentprovider.KindPurchase || got.Price != 300 {
 		t.Fatalf("permanent copy checkout = %+v, want the permanent copy at the campaign's 300", got)
 	}
-	if got := start(publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL); got.Kind != paymentprovider.KindRental || got.Price != 200 {
+	if got := start(publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL); got.Kind != paymentprovider.KindRental || got.Price != 200 {
 		t.Fatalf("rental checkout = %+v, want the rental at its own 200", got)
 	}
 
@@ -165,7 +165,7 @@ func TestDBACampaignPriceIsQuotedAndCharged(t *testing.T) {
 	if got := read(ahead.PublicID).PreviousEpisode; got == nil || got.CampaignPrice != 0 || got.CampaignEndsAt != "" {
 		t.Fatalf("link to the episode priced at its campaign = %v, want no campaign", got)
 	}
-	if got := start(publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE); got.Price != 300 {
+	if got := start(publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE); got.Price != 300 {
 		t.Fatalf("permanent copy checkout = %+v, want the episode's own 300", got)
 	}
 }

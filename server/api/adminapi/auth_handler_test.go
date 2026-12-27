@@ -17,7 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -109,7 +109,7 @@ func TestAdminRequestPasswordResetRecordsTheRequestWithoutLookingUpTheAddress(t 
 
 	client := publiraadminv1connect.NewAdminAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.RequestPasswordReset(context.Background(), &publiraadminv1.AdminAuthServiceRequestPasswordResetRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Email:  "admin@tenant.example",
 	})
 	if err != nil {
@@ -123,7 +123,7 @@ func TestAdminRequestPasswordResetRecordsTheRequestWithoutLookingUpTheAddress(t 
 
 func newUpdateTenantConfigRequest(tenantID uuid.UUID) *publiraadminv1.AdminAuthServiceUpdateTenantConfigRequest {
 	req := &publiraadminv1.AdminAuthServiceUpdateTenantConfigRequest{
-		Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:          &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		CopyrightText:   "© Tenant",
 		SiteDescription: "A tenant that exists only in a test",
 		SiteTagline:     "Read on",
@@ -211,7 +211,7 @@ func TestUpdateTenantConfigDeletesTheCopyOfALocaleItClears(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.UpdateTenantConfig(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.AdminAuthServiceUpdateTenantConfigRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Locale:      "en",
 		SiteTagline: "  ",
 	})
@@ -273,7 +273,7 @@ func TestTenantConfigRefusesALocaleTheTenantDoesNotOffer(t *testing.T) {
 
 	expectOnlyJapanese()
 	_, err := client.GetTenantConfig(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.AdminAuthServiceGetTenantConfigRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Locale: "en",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -307,7 +307,7 @@ func TestGetTenantConfigReadsOnlyTheLocaleAsked(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	resp, err := client.GetTenantConfig(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.AdminAuthServiceGetTenantConfigRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Locale: "en",
 	})
 	if err != nil {

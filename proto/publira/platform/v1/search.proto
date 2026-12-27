@@ -4,7 +4,7 @@ package publira.platform.v1;
 
 import "publira/platform/v1/email.proto";
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1";
 
 // The engine the public catalog searches find their hits through. Either way
 // the storefront reads what it shows from the database.

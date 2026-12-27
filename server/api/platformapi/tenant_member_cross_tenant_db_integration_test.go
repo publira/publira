@@ -8,8 +8,8 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	"github.com/publira/publira/server/internal/auth"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -23,7 +23,7 @@ func TestDBTenantMemberRPCsRefuseAnotherTenantsMember(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 
 	tenantID := seedTenant(t, pg, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
@@ -36,7 +36,7 @@ func TestDBTenantMemberRPCsRefuseAnotherTenantsMember(t *testing.T) {
 		call func(context.Context) error
 	}{
 		{"AddTenantMember", func(ctx context.Context) error {
-			_, err := client.AddTenantMember(ctx, &publirasplatformv1.AddTenantMemberRequest{
+			_, err := client.AddTenantMember(ctx, &publiraplatformv1.AddTenantMemberRequest{
 				TenantId: tenantID.String(),
 				UserId:   admin.ID.String(),
 				Role:     auth.RoleTenantEditor,
@@ -44,7 +44,7 @@ func TestDBTenantMemberRPCsRefuseAnotherTenantsMember(t *testing.T) {
 			return err
 		}},
 		{"UpdateTenantMemberRole", func(ctx context.Context) error {
-			_, err := client.UpdateTenantMemberRole(ctx, &publirasplatformv1.UpdateTenantMemberRoleRequest{
+			_, err := client.UpdateTenantMemberRole(ctx, &publiraplatformv1.UpdateTenantMemberRoleRequest{
 				TenantId: tenantID.String(),
 				UserId:   admin.ID.String(),
 				Role:     auth.RoleTenantAuditor,
@@ -52,7 +52,7 @@ func TestDBTenantMemberRPCsRefuseAnotherTenantsMember(t *testing.T) {
 			return err
 		}},
 		{"RemoveTenantMember", func(ctx context.Context) error {
-			_, err := client.RemoveTenantMember(ctx, &publirasplatformv1.RemoveTenantMemberRequest{
+			_, err := client.RemoveTenantMember(ctx, &publiraplatformv1.RemoveTenantMemberRequest{
 				TenantId: tenantID.String(),
 				UserId:   admin.ID.String(),
 			})

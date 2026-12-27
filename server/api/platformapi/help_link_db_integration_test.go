@@ -10,21 +10,21 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	"github.com/publira/publira/server/internal/platformconfig"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
 // helpLinkPoliciesToSave is one policy of each mode, as a console would send
 // them.
-var helpLinkPoliciesToSave = []*publirasplatformv1.HelpLinkPolicy{
-	{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL},
-	{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM, CustomBaseUrl: "https://docs.example.com/fork"},
-	{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM, CustomBaseUrl: "/help"},
-	{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED},
+var helpLinkPoliciesToSave = []*publiraplatformv1.HelpLinkPolicy{
+	{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL},
+	{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM, CustomBaseUrl: "https://docs.example.com/fork"},
+	{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM, CustomBaseUrl: "/help"},
+	{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED},
 }
 
-func assertHelpLinkPolicy(t *testing.T, label string, got, want *publirasplatformv1.HelpLinkPolicy) {
+func assertHelpLinkPolicy(t *testing.T, label string, got, want *publiraplatformv1.HelpLinkPolicy) {
 	t.Helper()
 	if got.GetMode() != want.GetMode() || got.GetCustomBaseUrl() != want.GetCustomBaseUrl() {
 		t.Fatalf("%s help_link_policy = %v, want %v", label, got, want)
@@ -36,13 +36,13 @@ func TestDBUpdatePlatformSettingsRoundTripsEveryHelpLinkMode(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
 
 	revision := seedPlatformSettings(t, client, operator, "UTC", "en")
 	for _, policy := range helpLinkPoliciesToSave {
-		saved, err := client.UpdatePlatformSettings(ctx, &publirasplatformv1.UpdatePlatformSettingsRequest{
+		saved, err := client.UpdatePlatformSettings(ctx, &publiraplatformv1.UpdatePlatformSettingsRequest{
 			DefaultTimezone:  "UTC",
 			DefaultLocale:    "en",
 			ExpectedRevision: revision,
@@ -54,14 +54,14 @@ func TestDBUpdatePlatformSettingsRoundTripsEveryHelpLinkMode(t *testing.T) {
 		revision = saved.GetSettings().GetRevision()
 		assertHelpLinkPolicy(t, "saved", saved.GetSettings().GetHelpLinkPolicy(), policy)
 
-		read, err := client.GetPlatformSettings(ctx, &publirasplatformv1.GetPlatformSettingsRequest{})
+		read, err := client.GetPlatformSettings(ctx, &publiraplatformv1.GetPlatformSettingsRequest{})
 		if err != nil {
 			t.Fatalf("GetPlatformSettings: %v", err)
 		}
 		assertHelpLinkPolicy(t, "read", read.GetSettings().GetHelpLinkPolicy(), policy)
 
 		// The signed-out screens read the same policy without a session.
-		status, err := setup.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+		status, err := setup.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 		if err != nil {
 			t.Fatalf("CheckSetupStatus: %v", err)
 		}
@@ -71,7 +71,7 @@ func TestDBUpdatePlatformSettingsRoundTripsEveryHelpLinkMode(t *testing.T) {
 	// The previous release's console saves without a policy, and leaves the
 	// last one saved where it is.
 	last := helpLinkPoliciesToSave[len(helpLinkPoliciesToSave)-1]
-	saved, err := client.UpdatePlatformSettings(ctx, &publirasplatformv1.UpdatePlatformSettingsRequest{
+	saved, err := client.UpdatePlatformSettings(ctx, &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "Europe/Berlin",
 		DefaultLocale:    "en",
 		ExpectedRevision: revision,
@@ -89,17 +89,17 @@ func TestDBUpdatePlatformSettingsKeepsTheRowWholeAcrossARefusedOrLostSave(t *tes
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
 
 	shared := seedPlatformSettings(t, client, operator, "UTC", "ja")
 
-	_, err := client.UpdatePlatformSettings(ctx, &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := client.UpdatePlatformSettings(ctx, &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "Europe/Berlin",
 		DefaultLocale:    "en",
 		ExpectedRevision: shared,
-		HelpLinkPolicy: &publirasplatformv1.HelpLinkPolicy{
-			Mode:          publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM,
+		HelpLinkPolicy: &publiraplatformv1.HelpLinkPolicy{
+			Mode:          publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM,
 			CustomBaseUrl: "//evil.example",
 		},
 	})
@@ -112,12 +112,12 @@ func TestDBUpdatePlatformSettingsKeepsTheRowWholeAcrossARefusedOrLostSave(t *tes
 	}
 
 	// One session saves a policy, the other a time zone, both from `shared`.
-	requests := []*publirasplatformv1.UpdatePlatformSettingsRequest{
+	requests := []*publiraplatformv1.UpdatePlatformSettingsRequest{
 		{
 			DefaultTimezone:  "UTC",
 			DefaultLocale:    "ja",
 			ExpectedRevision: shared,
-			HelpLinkPolicy:   &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED},
+			HelpLinkPolicy:   &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED},
 		},
 		{DefaultTimezone: "Europe/Berlin", DefaultLocale: "ja", ExpectedRevision: shared},
 	}
@@ -125,7 +125,7 @@ func TestDBUpdatePlatformSettingsKeepsTheRowWholeAcrossARefusedOrLostSave(t *tes
 	raceCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	type outcome struct {
-		settings *publirasplatformv1.PlatformSettings
+		settings *publiraplatformv1.PlatformSettings
 		err      error
 	}
 	outcomes := make(chan outcome, len(requests))
@@ -142,7 +142,7 @@ func TestDBUpdatePlatformSettingsKeepsTheRowWholeAcrossARefusedOrLostSave(t *tes
 	wg.Wait()
 	close(outcomes)
 
-	var winner *publirasplatformv1.PlatformSettings
+	var winner *publiraplatformv1.PlatformSettings
 	for result := range outcomes {
 		if result.err == nil {
 			if winner != nil {
@@ -159,7 +159,7 @@ func TestDBUpdatePlatformSettingsKeepsTheRowWholeAcrossARefusedOrLostSave(t *tes
 		t.Fatal("both saves failed, want exactly one to apply")
 	}
 
-	read, err := client.GetPlatformSettings(ctx, &publirasplatformv1.GetPlatformSettingsRequest{})
+	read, err := client.GetPlatformSettings(ctx, &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}
@@ -177,9 +177,9 @@ func TestDBInitialSetupSavesTheChosenHelpLinkPolicy(t *testing.T) {
 			t.Parallel()
 
 			ts, _ := newSetupEnv(t)
-			setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+			setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-			if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+			if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 				Name:           "Initial Admin",
 				Email:          "initial-admin@example.com",
 				Password:       "initial-admin-password",
@@ -189,7 +189,7 @@ func TestDBInitialSetupSavesTheChosenHelpLinkPolicy(t *testing.T) {
 				t.Fatalf("CreateInitialUser: %v", err)
 			}
 
-			status, err := setup.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+			status, err := setup.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 			if err != nil {
 				t.Fatalf("CheckSetupStatus: %v", err)
 			}
@@ -206,9 +206,9 @@ func TestDBSetupStatusTellsAnUnsetPlatformFromTheOfficialDefault(t *testing.T) {
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	before, err := setup.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	before, err := setup.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if err != nil {
 		t.Fatalf("CheckSetupStatus before setup: %v", err)
 	}
@@ -216,7 +216,7 @@ func TestDBSetupStatusTellsAnUnsetPlatformFromTheOfficialDefault(t *testing.T) {
 		t.Fatalf("before setup: setup_completed = %v, help_link_policy = %v; want false and absent", before.GetSetupCompleted(), before.HelpLinkPolicy)
 	}
 
-	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "Initial Admin",
 		Email:         "initial-admin@example.com",
 		Password:      "initial-admin-password",
@@ -225,14 +225,14 @@ func TestDBSetupStatusTellsAnUnsetPlatformFromTheOfficialDefault(t *testing.T) {
 		t.Fatalf("CreateInitialUser: %v", err)
 	}
 
-	after, err := setup.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	after, err := setup.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if err != nil {
 		t.Fatalf("CheckSetupStatus after setup: %v", err)
 	}
 	if !after.GetSetupCompleted() {
 		t.Fatal("setup_completed = false after setup, want true")
 	}
-	assertHelpLinkPolicy(t, "after setup", after.GetHelpLinkPolicy(), &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL})
+	assertHelpLinkPolicy(t, "after setup", after.GetHelpLinkPolicy(), &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL})
 	if got := countRows(t, pg, `SELECT COUNT(*) FROM platform_config WHERE help_link_mode = 'official' AND help_link_base_url IS NULL`); got != 1 {
 		t.Fatalf("platform_config rows with the official mode and no base = %d, want 1", got)
 	}
@@ -246,7 +246,7 @@ func TestDBSettingsRowFromThePreviousReleaseAnswersTheOfficialMode(t *testing.T)
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -257,11 +257,11 @@ func TestDBSettingsRowFromThePreviousReleaseAnswersTheOfficialMode(t *testing.T)
 		t.Fatalf("seed platform_config: %v", err)
 	}
 
-	read, err := client.GetPlatformSettings(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSettingsRequest{})
+	read, err := client.GetPlatformSettings(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}
-	assertHelpLinkPolicy(t, "read", read.GetSettings().GetHelpLinkPolicy(), &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL})
+	assertHelpLinkPolicy(t, "read", read.GetSettings().GetHelpLinkPolicy(), &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL})
 }
 
 // The row cannot hold a custom mode without a base, or a base beside another

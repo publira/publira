@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/dashboard.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -257,7 +257,7 @@ const file_publira_platform_v1_dashboard_proto_rawDesc = "" +
 	"\x11pending_end_users\x18\x04 \x01(\x05R\x0fpendingEndUsers\x12N\n" +
 	"\rrecent_events\x18\x05 \x03(\v2).publira.platform.v1.DashboardRecentEventR\frecentEvents2\x96\x01\n" +
 	"\x18PlatformDashboardService\x12z\n" +
-	"\x13GetDashboardSummary\x12/.publira.platform.v1.GetDashboardSummaryRequest\x1a0.publira.platform.v1.GetDashboardSummaryResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x13GetDashboardSummary\x12/.publira.platform.v1.GetDashboardSummaryRequest\x1a0.publira.platform.v1.GetDashboardSummaryResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_dashboard_proto_rawDescOnce sync.Once

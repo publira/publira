@@ -11,7 +11,7 @@ import (
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -26,7 +26,7 @@ func createGenreWithEyeCatch(
 	client publiraadminv1connect.AdminGenreServiceClient,
 	tenant adminDBTenant,
 	name string,
-) *publirattypesv1.Genre {
+) *publiratypesv1.Genre {
 	t.Helper()
 
 	created, err := client.CreateGenre(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateGenreRequest{
@@ -41,7 +41,7 @@ func createGenreWithEyeCatch(
 	return created.Genre
 }
 
-func genreVariantURLs(genre *publirattypesv1.Genre, variantType string) []string {
+func genreVariantURLs(genre *publiratypesv1.Genre, variantType string) []string {
 	urls := make([]string, 0)
 	for _, variant := range genre.GetEyeCatchImageVariants() {
 		if variant.GetVariantType() == variantType {
@@ -305,7 +305,7 @@ func TestDBUpdateGenreEyeCatchLeavesTheNamesAsTheyAre(t *testing.T) {
 
 	// Locale, name, and when it was last written, so a write of the same name
 	// counts as a change too.
-	names := func(genre *publirattypesv1.Genre) []string {
+	names := func(genre *publiratypesv1.Genre) []string {
 		written := make([]string, 0, len(genre.GetTranslations()))
 		for _, translation := range genre.GetTranslations() {
 			written = append(written, translation.GetLocale()+":"+translation.GetName()+"@"+translation.GetUpdatedAt())
@@ -339,7 +339,7 @@ func TestDBUpdateGenreEyeCatchLeavesTheNamesAsTheyAre(t *testing.T) {
 			}
 		}},
 	}
-	for _, genre := range []*publirattypesv1.Genre{jaOnly, named} {
+	for _, genre := range []*publiratypesv1.Genre{jaOnly, named} {
 		for _, save := range saves {
 			saved, err := client.UpdateGenre(ctx, save.req(genre.GetId()))
 			if err != nil {

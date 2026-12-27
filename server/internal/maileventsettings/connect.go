@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/internal/mailevent"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
@@ -26,16 +26,16 @@ func RefusalError(err error) *connect.Error {
 }
 
 // Proto is s as either console's API answers it.
-func (s Settings) Proto() *publirattypesv1.MailEventSettings {
-	fields := make([]*publirattypesv1.MailEventCredentialFieldState, 0, len(s.Fields))
+func (s Settings) Proto() *publiratypesv1.MailEventSettings {
+	fields := make([]*publiratypesv1.MailEventCredentialFieldState, 0, len(s.Fields))
 	for _, field := range s.Fields {
-		fields = append(fields, &publirattypesv1.MailEventCredentialFieldState{
+		fields = append(fields, &publiratypesv1.MailEventCredentialFieldState{
 			Name:       field.Name,
 			Configured: field.Configured,
 			Hint:       field.Hint,
 		})
 	}
-	return &publirattypesv1.MailEventSettings{
+	return &publiratypesv1.MailEventSettings{
 		Provider: s.Provider,
 		Enabled:  s.Enabled,
 		Ready:    s.Ready,
@@ -46,21 +46,21 @@ func (s Settings) Proto() *publirattypesv1.MailEventSettings {
 
 // ProvidersProto is every provider of registry as either console's API answers
 // it, in id order.
-func ProvidersProto(registry *mailevent.Registry) []*publirattypesv1.MailEventProvider {
+func ProvidersProto(registry *mailevent.Registry) []*publiratypesv1.MailEventProvider {
 	registered := registry.Providers()
-	providers := make([]*publirattypesv1.MailEventProvider, 0, len(registered))
+	providers := make([]*publiratypesv1.MailEventProvider, 0, len(registered))
 	for _, provider := range registered {
 		declaration := provider.Declaration()
-		fields := make([]*publirattypesv1.MailEventCredentialField, 0, len(declaration.Fields))
+		fields := make([]*publiratypesv1.MailEventCredentialField, 0, len(declaration.Fields))
 		for _, field := range declaration.Fields {
-			fields = append(fields, &publirattypesv1.MailEventCredentialField{
+			fields = append(fields, &publiratypesv1.MailEventCredentialField{
 				Name:      field.Name,
 				Secret:    field.Secret,
 				Required:  field.Required,
 				MinLength: int32(field.MinLength),
 			})
 		}
-		providers = append(providers, &publirattypesv1.MailEventProvider{
+		providers = append(providers, &publiratypesv1.MailEventProvider{
 			Id:          declaration.ID,
 			DisplayName: declaration.DisplayName,
 			Fields:      fields,

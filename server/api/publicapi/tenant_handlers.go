@@ -12,7 +12,7 @@ import (
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformconfig"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/signupsettings"
@@ -53,17 +53,17 @@ func (s *apiServer) GetTenant(
 	config, err := queries.GetTenantConfigByTenantID(ctx, tenant.ID)
 	// A tenant with no config row has chosen nothing about commenting. That is
 	// the column's own default too.
-	commentMode := publirattypesv1.CommentMode_COMMENT_MODE_DISABLED
+	commentMode := publiratypesv1.CommentMode_COMMENT_MODE_DISABLED
 	// The same for the age rule, whose column defaults to asking for no proof.
 	// What this field decides is whether the sign-up form asks for a birth date
 	// at all; every body a rated series holds is gated by GetEpisodeDetail,
 	// which reads the rule itself and refuses the read rather than answering
 	// around it.
-	ageVerification := publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE
+	ageVerification := publiratypesv1.AgeVerification_AGE_VERIFICATION_NONE
 	appStoreURL := ""
 	googlePlayURL := ""
 	// The column's default: the app sells through the external checkout.
-	appPurchaseRoute := publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT
+	appPurchaseRoute := publiratypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT
 	// The column's default too: a tenant shows its creators no pages until it
 	// turns them on.
 	creatorPagesEnabled := false
@@ -128,7 +128,7 @@ func (s *apiServer) GetTenant(
 		return nil, s.internalDBError(ctx, "failed to read whether the tenant holds a promotion code", err, "tenant_id", tenant.ID.String())
 	}
 	var acceptsAppStorePayments, acceptsGooglePlayPayments bool
-	if appPurchaseRoute == publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE {
+	if appPurchaseRoute == publiratypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE {
 		acceptsAppStorePayments, acceptsGooglePlayPayments, err = s.tenantAcceptsStorePayments(ctx, tenant.ID)
 		if err != nil {
 			return nil, err
@@ -137,7 +137,7 @@ func (s *apiServer) GetTenant(
 
 	// A failed read is not answered as a tenant without a theme: web-storefront
 	// would cache the default palette as this tenant's brand.
-	var theme *publirattypesv1.TenantTheme
+	var theme *publiratypesv1.TenantTheme
 	themeRow, err := queries.GetTenantThemeByTenantID(ctx, tenant.ID)
 	switch {
 	case err == nil:
@@ -156,7 +156,7 @@ func (s *apiServer) GetTenant(
 
 	// Failed rather than answered without a dark palette, which web-storefront
 	// would cache as a tenant that saved none.
-	var darkTheme *publirattypesv1.TenantThemePalette
+	var darkTheme *publiratypesv1.TenantThemePalette
 	darkThemeRow, err := queries.GetTenantDarkThemeByTenantID(ctx, tenant.ID)
 	switch {
 	case err == nil:
@@ -397,7 +397,7 @@ func tenantBrandingImageVariants(
 	queries Querier,
 	images protomapper.ImageOrigin,
 	row dbmodels.GetTenantThemeByTenantIDRow,
-) (iconVariants, logoVariants, signInVariants []*publirattypesv1.TenantImageVariant, err error) {
+) (iconVariants, logoVariants, signInVariants []*publiratypesv1.TenantImageVariant, err error) {
 	imageIDs := make([]uuid.UUID, 0, 3)
 	for _, imageID := range []uuid.NullUUID{row.IconImageID, row.LogoImageID, row.SignInImageID} {
 		if imageID.Valid {
@@ -419,7 +419,7 @@ func tenantBrandingImageVariants(
 
 // tenantBrandMarks reads the marks the tenant uploaded, without who accepted
 // their terms, which the storefront has no use for.
-func (s *apiServer) tenantBrandMarks(ctx context.Context, queries Querier, tenant dbmodels.Tenant) ([]*publirattypesv1.TenantBrandMark, error) {
+func (s *apiServer) tenantBrandMarks(ctx context.Context, queries Querier, tenant dbmodels.Tenant) ([]*publiratypesv1.TenantBrandMark, error) {
 	rows, err := queries.ListPublicTenantBrandMarks(ctx, tenant.ID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read the tenant brand marks", err, "tenant_id", tenant.ID.String())
@@ -441,7 +441,7 @@ func (s *apiServer) tenantBrandMarks(ctx context.Context, queries Querier, tenan
 	}
 	variantsByImageID := protomapper.TenantImageVariantsByImageID(images, variantRows)
 
-	marks := make([]*publirattypesv1.TenantBrandMark, 0, len(rows))
+	marks := make([]*publiratypesv1.TenantBrandMark, 0, len(rows))
 	for _, row := range rows {
 		mark, err := protomapper.TenantBrandMark(protomapper.TenantBrandMarkRow{
 			Kind:            row.Kind,

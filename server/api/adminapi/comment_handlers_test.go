@@ -16,7 +16,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -92,7 +92,7 @@ func TestListCommentsReadsTheCreatorMarkWithThePage(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminCommentServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	res, err := client.ListComments(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.ListCommentsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListComments: %v", err)
@@ -149,7 +149,7 @@ func TestListCommentReportsReadsTheCreatorMarkWithThePage(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminCommentServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	res, err := client.ListCommentReports(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.ListCommentReportsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListCommentReports: %v", err)

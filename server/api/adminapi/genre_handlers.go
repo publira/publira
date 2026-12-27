@@ -21,7 +21,7 @@ import (
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -161,14 +161,14 @@ func mapGenreDescRows(rows []dbmodels.ListGenresByTenantDescRow) []genrePageRow 
 // genreMessages builds the answer for a list of genres, reading the names of
 // all of them in one query and the variants of every eye-catch among them in
 // another.
-func (s *adminServer) genreMessages(ctx context.Context, tenantID uuid.UUID, rows []genreRow) ([]*publirattypesv1.Genre, error) {
-	genres := make([]*publirattypesv1.Genre, 0, len(rows))
+func (s *adminServer) genreMessages(ctx context.Context, tenantID uuid.UUID, rows []genreRow) ([]*publiratypesv1.Genre, error) {
+	genres := make([]*publiratypesv1.Genre, 0, len(rows))
 	genreIDs := make([]uuid.UUID, 0, len(rows))
-	genreByID := make(map[uuid.UUID]*publirattypesv1.Genre, len(rows))
+	genreByID := make(map[uuid.UUID]*publiratypesv1.Genre, len(rows))
 	imageIDs := make([]uuid.UUID, 0, len(rows))
-	genreByImageID := make(map[uuid.UUID]*publirattypesv1.Genre, len(rows))
+	genreByImageID := make(map[uuid.UUID]*publiratypesv1.Genre, len(rows))
 	for _, row := range rows {
-		genre := &publirattypesv1.Genre{Id: row.id.String(), PublicId: row.publicID, Name: row.name, Slug: row.slug}
+		genre := &publiratypesv1.Genre{Id: row.id.String(), PublicId: row.publicID, Name: row.name, Slug: row.slug}
 		if row.eyeCatchImageUpdatedAt.Valid {
 			genre.EyeCatchImageUpdatedAt = apitime.Format(row.eyeCatchImageUpdatedAt.Time)
 		}
@@ -190,7 +190,7 @@ func (s *adminServer) genreMessages(ctx context.Context, tenantID uuid.UUID, row
 		}
 		for _, translation := range translations {
 			if genre, ok := genreByID[translation.GenreID]; ok {
-				genre.Translations = append(genre.Translations, &publirattypesv1.GenreTranslation{
+				genre.Translations = append(genre.Translations, &publiratypesv1.GenreTranslation{
 					Locale:    translation.Locale,
 					Name:      translation.Name,
 					CreatedAt: apitime.Format(translation.CreatedAt),
@@ -211,7 +211,7 @@ func (s *adminServer) genreMessages(ctx context.Context, tenantID uuid.UUID, row
 	return genres, nil
 }
 
-func (s *adminServer) genreMessage(ctx context.Context, tenantID uuid.UUID, row genreRow) (*publirattypesv1.Genre, error) {
+func (s *adminServer) genreMessage(ctx context.Context, tenantID uuid.UUID, row genreRow) (*publiratypesv1.Genre, error) {
 	genres, err := s.genreMessages(ctx, tenantID, []genreRow{row})
 	if err != nil {
 		return nil, err
@@ -411,7 +411,7 @@ func (s *adminServer) CreateGenre(
 
 // genreWithEyeCatch re-reads a genre after a write, so the answer carries the
 // eye-catch delivery now serves.
-func (s *adminServer) genreWithEyeCatch(ctx context.Context, tenantID, id uuid.UUID) (*publirattypesv1.Genre, error) {
+func (s *adminServer) genreWithEyeCatch(ctx context.Context, tenantID, id uuid.UUID) (*publiratypesv1.Genre, error) {
 	row, err := s.genreByID(ctx, tenantID, id)
 	if err != nil {
 		return nil, err

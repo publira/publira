@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // Every value the CHECK constraint accepts has an enum value and comes back
@@ -17,7 +17,7 @@ func TestSeriesStatusRoundTripsEveryStoredStatus(t *testing.T) {
 			if err != nil {
 				t.Fatalf("SeriesStatusFromStored(%q): %v", stored, err)
 			}
-			if status == publirattypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED {
+			if status == publiratypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED {
 				t.Fatalf("SeriesStatusFromStored(%q) = UNSPECIFIED", stored)
 			}
 			got, err := SeriesStatusToStored(status)
@@ -38,7 +38,7 @@ func TestSeriesAgeRatingRoundTripsEveryStoredRating(t *testing.T) {
 			if err != nil {
 				t.Fatalf("SeriesAgeRatingFromStored(%q): %v", stored, err)
 			}
-			if rating == publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED {
+			if rating == publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED {
 				t.Fatalf("SeriesAgeRatingFromStored(%q) = UNSPECIFIED", stored)
 			}
 			got, err := SeriesAgeRatingToStored(rating)
@@ -67,7 +67,7 @@ func TestSeriesAgeRatingFromStoredRejectsAValueNamingNoRating(t *testing.T) {
 // A client that carries neither field stores the same values the column
 // defaults to, which is what keeps an older console saving series.
 func TestUnspecifiedStoresTheColumnDefault(t *testing.T) {
-	status, err := SeriesStatusToStored(publirattypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED)
+	status, err := SeriesStatusToStored(publiratypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED)
 	if err != nil {
 		t.Fatalf("SeriesStatusToStored(UNSPECIFIED): %v", err)
 	}
@@ -75,7 +75,7 @@ func TestUnspecifiedStoresTheColumnDefault(t *testing.T) {
 		t.Fatalf("SeriesStatusToStored(UNSPECIFIED) = %q, want ongoing", status)
 	}
 
-	rating, err := SeriesAgeRatingToStored(publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED)
+	rating, err := SeriesAgeRatingToStored(publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED)
 	if err != nil {
 		t.Fatalf("SeriesAgeRatingToStored(UNSPECIFIED): %v", err)
 	}

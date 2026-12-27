@@ -13,7 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/fielderr"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/retention"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
@@ -26,8 +26,8 @@ const fieldRetentionOverrides = "overrides"
 // has moved past reports.
 var errTenantRetentionConflict = errors.New("retention settings have changed since they were read")
 
-func retentionPeriodsToProto(periods retention.Periods) *publirattypesv1.RetentionPeriods {
-	return &publirattypesv1.RetentionPeriods{
+func retentionPeriodsToProto(periods retention.Periods) *publiratypesv1.RetentionPeriods {
+	return &publiratypesv1.RetentionPeriods{
 		WithdrawnCommentDays:      int32(periods.WithdrawnCommentDays),
 		ContentEventDays:          int32(periods.ContentEventDays),
 		DailyRankingSnapshotDays:  int32(periods.DailyRankingSnapshotDays),

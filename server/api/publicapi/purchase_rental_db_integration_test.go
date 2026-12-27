@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -93,7 +93,7 @@ func TestDBARentalLeavesThePermanentCopyToBuy(t *testing.T) {
 		t.Fatalf("series episodes = %v, want the one rented at 200 for 48 hours", got)
 	}
 
-	start := func(kind publirattypesv1.PurchaseKind) error {
+	start := func(kind publiratypesv1.PurchaseKind) error {
 		_, err := purchases.StartEpisodeCheckout(testutil.WithBearer(ctx, token), &publirav1.StartEpisodeCheckoutRequest{
 			EpisodeId: episode.ID.String(),
 			Tenant:    tenantContext(tenant),
@@ -123,7 +123,7 @@ func TestDBARentalLeavesThePermanentCopyToBuy(t *testing.T) {
 		}
 	}
 
-	if err := start(publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL); err != nil {
+	if err := start(publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL); err != nil {
 		t.Fatalf("StartEpisodeCheckout(rental): %v", err)
 	}
 	if got := checkout.input; got.Purchase.Kind != paymentprovider.KindRental || got.Purchase.Price != 200 || got.LineItemName != "Paid episode (rental, 48 hours)" {
@@ -151,7 +151,7 @@ func TestDBARentalLeavesThePermanentCopyToBuy(t *testing.T) {
 		t.Fatalf("rental expires at %v, want about %v", expiresAt, want)
 	}
 
-	if err := start(publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL); connect.CodeOf(err) != connect.CodeAlreadyExists {
+	if err := start(publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL); connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("a second rental over an active one = %v, want already_exists", err)
 	}
 
@@ -167,13 +167,13 @@ func TestDBARentalLeavesThePermanentCopyToBuy(t *testing.T) {
 	`, tenant.ID); err != nil {
 		t.Fatalf("let the rental run out: %v", err)
 	}
-	if err := start(publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL); err != nil {
+	if err := start(publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL); err != nil {
 		t.Fatalf("StartEpisodeCheckout(rental) after the rental ran out: %v", err)
 	}
 	if checkout.input.IdempotencyKey == paidKey {
 		t.Fatalf("renting again reuses the key %q of the paid rental", paidKey)
 	}
-	if err := start(publirattypesv1.PurchaseKind_PURCHASE_KIND_UNSPECIFIED); err != nil {
+	if err := start(publiratypesv1.PurchaseKind_PURCHASE_KIND_UNSPECIFIED); err != nil {
 		t.Fatalf("StartEpisodeCheckout(permanent copy) over a rental: %v", err)
 	}
 	if got := checkout.input.Purchase; got.Kind != paymentprovider.KindPurchase || got.Price != 500 {
@@ -181,7 +181,7 @@ func TestDBARentalLeavesThePermanentCopyToBuy(t *testing.T) {
 	}
 	pay("cs_permanent")
 
-	for _, kind := range []publirattypesv1.PurchaseKind{publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE} {
+	for _, kind := range []publiratypesv1.PurchaseKind{publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE} {
 		if err := start(kind); connect.CodeOf(err) != connect.CodeAlreadyExists {
 			t.Fatalf("%s over the permanent copy = %v, want already_exists", kind, err)
 		}
@@ -191,15 +191,15 @@ func TestDBARentalLeavesThePermanentCopyToBuy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListMyPurchases: %v", err)
 	}
-	kinds := map[publirattypesv1.PurchaseKind]string{}
+	kinds := map[publiratypesv1.PurchaseKind]string{}
 	for _, purchase := range library.Purchases {
 		kinds[purchase.Kind] = strconv.Itoa(int(purchase.PriceAtPurchase)) + ":" + strconv.FormatBool(purchase.ExpiresAt != "")
 	}
-	want := map[publirattypesv1.PurchaseKind]string{
-		publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL:   "200:true",
-		publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE: "500:false",
+	want := map[publiratypesv1.PurchaseKind]string{
+		publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL:   "200:true",
+		publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE: "500:false",
 	}
-	if len(kinds) != len(want) || kinds[publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL] != want[publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL] || kinds[publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE] != want[publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE] {
+	if len(kinds) != len(want) || kinds[publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL] != want[publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL] || kinds[publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE] != want[publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE] {
 		t.Fatalf("library (kind: price:expires) = %v, want %v", kinds, want)
 	}
 }

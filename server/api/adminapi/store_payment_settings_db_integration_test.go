@@ -22,7 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/platformconfig"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -33,8 +33,8 @@ const (
 	testStoreAccount     = "publira@example-project.iam.gserviceaccount.com"
 	testStoreAppIdentity = "com.example.reader"
 
-	routeExternalCheckout = publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT
-	routeStore            = publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE
+	routeExternalCheckout = publiratypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_EXTERNAL_CHECKOUT
+	routeStore            = publiratypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_STORE
 )
 
 func (e *adminDBEnv) paymentClient() publiraadminv1connect.AdminPaymentSettingsServiceClient {

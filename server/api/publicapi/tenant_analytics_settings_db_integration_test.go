@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -86,14 +86,14 @@ func TestDBGetTenantAnalyticsSettingsAnswersEachTenantItsOwnTag(t *testing.T) {
 	assertGoogleTag(t, "tenant A", getDBAnalyticsSettings(t, env, first), &publirav1.TenantGoogleTag{
 		Ga4MeasurementId:   "G-TENANTA1",
 		GtmContainerId:     "GTM-TENANTA",
-		ServingMode:        publirattypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_SERVER_CONTAINER,
+		ServingMode:        publiratypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_SERVER_CONTAINER,
 		ServerContainerUrl: "https://sgtm.tenant-a.example.com",
-		ConsentMode:        publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_EXTERNAL,
+		ConsentMode:        publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_EXTERNAL,
 	})
 	assertGoogleTag(t, "tenant B", getDBAnalyticsSettings(t, env, second), &publirav1.TenantGoogleTag{
 		Ga4MeasurementId: "G-TENANTB1",
-		ServingMode:      publirattypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GOOGLE,
-		ConsentMode:      publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_OPT_IN,
+		ServingMode:      publiratypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GOOGLE,
+		ConsentMode:      publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_OPT_IN,
 	})
 }
 
@@ -108,21 +108,21 @@ func TestDBGetTenantAnalyticsSettingsAnswersOnlyWhatTheModeUses(t *testing.T) {
 	}{
 		"google": {mode: "google", want: &publirav1.TenantGoogleTag{
 			GtmContainerId: "GTM-ABC123",
-			ServingMode:    publirattypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GOOGLE,
-			ConsentMode:    publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_NOT_REQUIRED,
+			ServingMode:    publiratypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GOOGLE,
+			ConsentMode:    publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_NOT_REQUIRED,
 		}},
 		"server container": {mode: "server_container", want: &publirav1.TenantGoogleTag{
 			GtmContainerId:     "GTM-ABC123",
-			ServingMode:        publirattypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_SERVER_CONTAINER,
+			ServingMode:        publiratypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_SERVER_CONTAINER,
 			ServerContainerUrl: "https://sgtm.example.com",
-			ConsentMode:        publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_NOT_REQUIRED,
+			ConsentMode:        publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_NOT_REQUIRED,
 		}},
 		"gateway": {mode: "gateway", want: &publirav1.TenantGoogleTag{
 			GtmContainerId:     "GTM-ABC123",
-			ServingMode:        publirattypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GATEWAY,
+			ServingMode:        publiratypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GATEWAY,
 			ServerContainerUrl: "https://sgtm.example.com",
 			GatewayPath:        "_abcdefghijklmn27",
-			ConsentMode:        publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_NOT_REQUIRED,
+			ConsentMode:        publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_NOT_REQUIRED,
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {

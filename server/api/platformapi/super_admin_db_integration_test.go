@@ -17,8 +17,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/tenantstatus"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -27,9 +27,9 @@ import (
 // target for each of them that a platform_super_admin may act on, so that the
 // role check is the only thing that can refuse the other roles.
 type superAdminFixture struct {
-	operators publirasplatformv1connect.PlatformOperatorServiceClient
-	tenants   publirasplatformv1connect.PlatformTenantServiceClient
-	signIn    publirasplatformv1connect.PlatformSignInSettingsServiceClient
+	operators publiraplatformv1connect.PlatformOperatorServiceClient
+	tenants   publiraplatformv1connect.PlatformTenantServiceClient
+	signIn    publiraplatformv1connect.PlatformSignInSettingsServiceClient
 
 	superAdmin testutil.PlatformOperator
 	operator   testutil.PlatformOperator
@@ -49,7 +49,7 @@ type superAdminFixture struct {
 // is missing, so the next such RPC is held to the refusal by joining this table.
 var superAdminRPCs = map[string]func(ctx context.Context, f superAdminFixture) error{
 	"CreateOperator": func(ctx context.Context, f superAdminFixture) error {
-		_, err := f.operators.CreateOperator(ctx, &publirasplatformv1.CreateOperatorRequest{
+		_, err := f.operators.CreateOperator(ctx, &publiraplatformv1.CreateOperatorRequest{
 			Name:  "New Operator",
 			Email: "new-operator@example.com",
 			Role:  auth.RolePlatformSuperAdmin,
@@ -59,40 +59,40 @@ var superAdminRPCs = map[string]func(ctx context.Context, f superAdminFixture) e
 	// The platform_operator caller is the target, so a missing check would let
 	// it promote itself.
 	"UpdateOperatorRole": func(ctx context.Context, f superAdminFixture) error {
-		_, err := f.operators.UpdateOperatorRole(ctx, &publirasplatformv1.UpdateOperatorRoleRequest{
+		_, err := f.operators.UpdateOperatorRole(ctx, &publiraplatformv1.UpdateOperatorRoleRequest{
 			OperatorId: f.operator.ID.String(),
 			Role:       auth.RolePlatformSuperAdmin,
 		})
 		return err
 	},
 	"SuspendOperator": func(ctx context.Context, f superAdminFixture) error {
-		_, err := f.operators.SuspendOperator(ctx, &publirasplatformv1.SuspendOperatorRequest{
+		_, err := f.operators.SuspendOperator(ctx, &publiraplatformv1.SuspendOperatorRequest{
 			OperatorId: f.otherSuperAdmin.ID.String(),
 		})
 		return err
 	},
 	"UnsuspendOperator": func(ctx context.Context, f superAdminFixture) error {
-		_, err := f.operators.UnsuspendOperator(ctx, &publirasplatformv1.UnsuspendOperatorRequest{
+		_, err := f.operators.UnsuspendOperator(ctx, &publiraplatformv1.UnsuspendOperatorRequest{
 			OperatorId: f.suspended.ID.String(),
 		})
 		return err
 	},
 	"DeactivateOperator": func(ctx context.Context, f superAdminFixture) error {
-		_, err := f.operators.DeactivateOperator(ctx, &publirasplatformv1.DeactivateOperatorRequest{
+		_, err := f.operators.DeactivateOperator(ctx, &publiraplatformv1.DeactivateOperatorRequest{
 			OperatorId: f.otherSuperAdmin.ID.String(),
 		})
 		return err
 	},
 	"DeleteTenant": func(ctx context.Context, f superAdminFixture) error {
-		_, err := f.tenants.DeleteTenant(ctx, &publirasplatformv1.DeleteTenantRequest{
+		_, err := f.tenants.DeleteTenant(ctx, &publiraplatformv1.DeleteTenantRequest{
 			TenantId: f.tenantID.String(),
 			Name:     f.tenantName,
 		})
 		return err
 	},
 	"UpdatePlatformSignInSettings": func(ctx context.Context, f superAdminFixture) error {
-		_, err := f.signIn.UpdatePlatformSignInSettings(ctx, &publirasplatformv1.UpdatePlatformSignInSettingsRequest{
-			Google: &publirasplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID},
+		_, err := f.signIn.UpdatePlatformSignInSettings(ctx, &publiraplatformv1.UpdatePlatformSignInSettingsRequest{
+			Google: &publiraplatformv1.PlatformGoogleSignInClientUpdate{ClientId: consoleGoogleClientID},
 		})
 		return err
 	},
@@ -146,9 +146,9 @@ func newSuperAdminFixture(t *testing.T) (superAdminFixture, *testutil.PostgresEn
 	ts, pg := newDBIntegrationEnv(t)
 	transport := connecthttp.NewTransport(ts.Client(), ts.URL)
 	f := superAdminFixture{
-		operators:       publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport)),
-		tenants:         publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(transport)),
-		signIn:          publirasplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(transport)),
+		operators:       publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport)),
+		tenants:         publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(transport)),
+		signIn:          publiraplatformv1connect.NewPlatformSignInSettingsServiceClient(connect.NewClient(transport)),
 		superAdmin:      pg.SeedPlatformSuperAdmin(t, "PLATADMIN001", "superadmin@example.com", "Platform Super Admin"),
 		operator:        pg.SeedPlatformOperator(t, "PLATOPER001", "operator@example.com", "Platform Operator"),
 		auditor:         pg.SeedPlatformAuditor(t, "PLATAUDIT001", "auditor@example.com", "Platform Auditor"),

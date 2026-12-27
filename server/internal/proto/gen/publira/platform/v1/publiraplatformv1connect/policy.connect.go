@@ -2,7 +2,7 @@
 //
 // Source: publira/platform/v1/policy.proto
 
-package publirasplatformv1connect
+package publiraplatformv1connect
 
 import (
 	connect "connectrpc.com/connect/v2"

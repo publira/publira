@@ -17,7 +17,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -60,7 +60,7 @@ func TestGetRoyaltyConfigDefaultsToManualWhenMissing(t *testing.T) {
 	expectRoyaltyConfigAdmin(mock, tenantID, token, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantRoyaltyConfigByTenantID)).WithArgs(tenantID).WillReturnError(sql.ErrNoRows)
 
-	response, err := client.GetRoyaltyConfig(testutil.WithBearer(context.Background(), token), &publiraadminv1.GetRoyaltyConfigRequest{Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()}})
+	response, err := client.GetRoyaltyConfig(testutil.WithBearer(context.Background(), token), &publiraadminv1.GetRoyaltyConfigRequest{Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()}})
 	if err != nil {
 		t.Fatalf("GetRoyaltyConfig: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestUpdateRoyaltyConfigRejectsAutomaticWithoutDay(t *testing.T) {
 	now := time.Now()
 	expectRoyaltyConfigAdmin(mock, tenantID, token, now)
 	request := &publiraadminv1.UpdateRoyaltyConfigRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		CloseMode: publiraadminv1.RoyaltyCloseMode_ROYALTY_CLOSE_MODE_AUTOMATIC,
 	}
 	_, err := client.UpdateRoyaltyConfig(testutil.WithBearer(context.Background(), token), request)
@@ -91,7 +91,7 @@ func TestUpdateRoyaltyConfigRejectsManualWithDay(t *testing.T) {
 	expectRoyaltyConfigAdmin(mock, tenantID, token, now)
 	day := int32(5)
 	request := &publiraadminv1.UpdateRoyaltyConfigRequest{
-		Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:       &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		CloseMode:    publiraadminv1.RoyaltyCloseMode_ROYALTY_CLOSE_MODE_MANUAL,
 		AutoCloseDay: &day,
 	}
@@ -108,7 +108,7 @@ func TestUpdateRoyaltyConfigRejectsOutOfRangeDay(t *testing.T) {
 	expectRoyaltyConfigAdmin(mock, tenantID, token, now)
 	day := int32(31)
 	request := &publiraadminv1.UpdateRoyaltyConfigRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()}, CloseMode: publiraadminv1.RoyaltyCloseMode_ROYALTY_CLOSE_MODE_AUTOMATIC, AutoCloseDay: &day,
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()}, CloseMode: publiraadminv1.RoyaltyCloseMode_ROYALTY_CLOSE_MODE_AUTOMATIC, AutoCloseDay: &day,
 	}
 	_, err := client.UpdateRoyaltyConfig(testutil.WithBearer(context.Background(), token), request)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -131,7 +131,7 @@ func TestUpdateRoyaltyConfigReturnsAutomaticSince(t *testing.T) {
 	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 	request := &publiraadminv1.UpdateRoyaltyConfigRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()}, CloseMode: publiraadminv1.RoyaltyCloseMode_ROYALTY_CLOSE_MODE_AUTOMATIC, AutoCloseDay: &day,
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()}, CloseMode: publiraadminv1.RoyaltyCloseMode_ROYALTY_CLOSE_MODE_AUTOMATIC, AutoCloseDay: &day,
 	}
 	response, err := client.UpdateRoyaltyConfig(testutil.WithBearer(context.Background(), token), request)
 	if err != nil {

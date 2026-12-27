@@ -9,11 +9,11 @@ import (
 	"github.com/google/uuid"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-func creatorRoleIDs(roles []*publirattypesv1.CreatorRole) []string {
+func creatorRoleIDs(roles []*publiratypesv1.CreatorRole) []string {
 	ids := make([]string, 0, len(roles))
 	for _, role := range roles {
 		ids = append(ids, role.Id)
@@ -21,7 +21,7 @@ func creatorRoleIDs(roles []*publirattypesv1.CreatorRole) []string {
 	return ids
 }
 
-func genreIDs(genres []*publirattypesv1.Genre) []string {
+func genreIDs(genres []*publiratypesv1.Genre) []string {
 	ids := make([]string, 0, len(genres))
 	for _, genre := range genres {
 		ids = append(ids, genre.Id)

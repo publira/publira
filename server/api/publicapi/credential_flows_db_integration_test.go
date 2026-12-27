@@ -12,7 +12,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/mailguard"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 )
 
@@ -149,11 +149,11 @@ func credentialSurfaces(t *testing.T) []credentialSurface {
 				return token
 			},
 			confirmEmailChange: func(token string) (bool, error) {
-				resp, err := consoles.platform.ConfirmEmailChange(ctx, &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: token})
+				resp, err := consoles.platform.ConfirmEmailChange(ctx, &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: token})
 				return resp.GetChanged(), err
 			},
 			confirmPasswordReset: func(token string) error {
-				_, err := consoles.platform.ConfirmPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{Token: token, NewPassword: "a-brand-new-password"})
+				_, err := consoles.platform.ConfirmPasswordReset(ctx, &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{Token: token, NewPassword: "a-brand-new-password"})
 				return err
 			},
 		},

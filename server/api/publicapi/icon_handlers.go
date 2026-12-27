@@ -11,7 +11,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -49,7 +49,7 @@ func (s *apiServer) userIcons(ctx context.Context, q Querier, tenant dbmodels.Te
 // ownAccountWithIcon is ownAccount with the icon the account elects, read
 // through q so a handler inside a transaction sees the icon it has just
 // stored.
-func (s *apiServer) ownAccountWithIcon(ctx context.Context, q Querier, tenant dbmodels.Tenant, user dbmodels.User, role string) (*publirattypesv1.User, error) {
+func (s *apiServer) ownAccountWithIcon(ctx context.Context, q Querier, tenant dbmodels.Tenant, user dbmodels.User, role string) (*publiratypesv1.User, error) {
 	var icon protomapper.UserIcon
 	if user.IconImageID.Valid || user.IconPresetID.Valid {
 		icons, err := s.userIcons(ctx, q, tenant, []uuid.UUID{user.ID})
@@ -151,7 +151,7 @@ func (s *apiServer) readerIconPolicy(ctx context.Context, q Querier, tenantID uu
 
 // imageCropRect carries the requested rectangle into imageproc. A nil message
 // keeps the centre crop.
-func imageCropRect(crop *publirattypesv1.ImageCropRect) *imageproc.CropRect {
+func imageCropRect(crop *publiratypesv1.ImageCropRect) *imageproc.CropRect {
 	if crop == nil {
 		return nil
 	}
@@ -176,7 +176,7 @@ type iconChange struct {
 // The election and the invalidation of the comment lists that show the old
 // icon are one transaction, so a list is never left owing a drop for an icon
 // that did not change, nor an icon changed with no drop owed for it.
-func (s *apiServer) changeMyIcon(ctx context.Context, tenantCtx *publirattypesv1.TenantContext, change iconChange) (*publirattypesv1.User, error) {
+func (s *apiServer) changeMyIcon(ctx context.Context, tenantCtx *publiratypesv1.TenantContext, change iconChange) (*publiratypesv1.User, error) {
 	tenant, user, role, err := s.currentUserFromSession(ctx, tenantCtx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err

@@ -10,7 +10,7 @@ import (
 
 	"github.com/publira/publira/server/internal/ageverification"
 	"github.com/publira/publira/server/internal/auth"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -18,7 +18,7 @@ import (
 // previewPageTokens lists the page ids a response opens as its preview, in the
 // order it carries them, beside the media token each URL carries, and fails on
 // a URL that is not the body route.
-func previewPageTokens(t *testing.T, pages []*publirattypesv1.EpisodeImage) ([]string, []string) {
+func previewPageTokens(t *testing.T, pages []*publiratypesv1.EpisodeImage) ([]string, []string) {
 	t.Helper()
 
 	ids := make([]string, 0, len(pages))

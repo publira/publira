@@ -9,7 +9,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/ownerimages"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // SeriesFromGetSeriesByPublicIDForTenantRow builds the admin view of a series.
@@ -19,8 +19,8 @@ import (
 // The listing columns arrive through a LEFT JOIN, so they are absent for a
 // series with no listing row at all; the enums stay unspecified there, which
 // says the tenant has stated nothing.
-func SeriesFromGetSeriesByPublicIDForTenantRow(row dbmodels.GetSeriesByPublicIDForTenantRow) (*publirattypesv1.Series, error) {
-	series := &publirattypesv1.Series{
+func SeriesFromGetSeriesByPublicIDForTenantRow(row dbmodels.GetSeriesByPublicIDForTenantRow) (*publiratypesv1.Series, error) {
+	series := &publiratypesv1.Series{
 		Id:               row.ID.String(),
 		PublicId:         row.PublicID,
 		Title:            row.Title,
@@ -69,12 +69,12 @@ func SeriesFromGetSeriesByPublicIDForTenantRow(row dbmodels.GetSeriesByPublicIDF
 
 // SeriesFromGetSeriesByIDForTenantRow maps the same columns
 // SeriesFromGetSeriesByPublicIDForTenantRow does, read by id.
-func SeriesFromGetSeriesByIDForTenantRow(row dbmodels.GetSeriesByIDForTenantRow) (*publirattypesv1.Series, error) {
+func SeriesFromGetSeriesByIDForTenantRow(row dbmodels.GetSeriesByIDForTenantRow) (*publiratypesv1.Series, error) {
 	return SeriesFromGetSeriesByPublicIDForTenantRow(dbmodels.GetSeriesByPublicIDForTenantRow(row))
 }
 
-func EpisodeFromGetEpisodeByIDForTenantRow(row dbmodels.GetEpisodeByIDForTenantRow) *publirattypesv1.Episode {
-	episode := &publirattypesv1.Episode{
+func EpisodeFromGetEpisodeByIDForTenantRow(row dbmodels.GetEpisodeByIDForTenantRow) *publiratypesv1.Episode {
+	episode := &publiratypesv1.Episode{
 		Id:               row.ID.String(),
 		PublicId:         row.PublicID,
 		Title:            row.Title,
@@ -96,8 +96,8 @@ func EpisodeFromGetEpisodeByIDForTenantRow(row dbmodels.GetEpisodeByIDForTenantR
 	return episode
 }
 
-func EpisodeFromGetEpisodeByPublicIDForTenantAndSeriesRow(row dbmodels.GetEpisodeByPublicIDForTenantAndSeriesRow) *publirattypesv1.Episode {
-	episode := &publirattypesv1.Episode{
+func EpisodeFromGetEpisodeByPublicIDForTenantAndSeriesRow(row dbmodels.GetEpisodeByPublicIDForTenantAndSeriesRow) *publiratypesv1.Episode {
+	episode := &publiratypesv1.Episode{
 		Id:               row.ID.String(),
 		PublicId:         row.PublicID,
 		Title:            row.Title,
@@ -123,8 +123,8 @@ func EpisodeFromGetEpisodeByPublicIDForTenantAndSeriesRow(row dbmodels.GetEpisod
 // reader opened. It is the one mapper that carries `rating_count`, because it
 // is the one read that stands for an episode a reader is at the end of rather
 // than for a link to one.
-func EpisodeFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisodeForTenantRow) *publirattypesv1.Episode {
-	episode := &publirattypesv1.Episode{
+func EpisodeFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisodeForTenantRow) *publiratypesv1.Episode {
+	episode := &publiratypesv1.Episode{
 		Id:               row.ID.String(),
 		PublicId:         row.PublicID,
 		Title:            row.Title,
@@ -152,8 +152,8 @@ func EpisodeFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisode
 	return episode
 }
 
-func EpisodeFromListEpisodesBySeriesForTenantRow(row dbmodels.ListEpisodesBySeriesForTenantRow) *publirattypesv1.Episode {
-	episode := &publirattypesv1.Episode{
+func EpisodeFromListEpisodesBySeriesForTenantRow(row dbmodels.ListEpisodesBySeriesForTenantRow) *publiratypesv1.Episode {
+	episode := &publiratypesv1.Episode{
 		Id:               row.ID.String(),
 		PublicId:         row.PublicID,
 		Title:            row.Title,
@@ -175,8 +175,8 @@ func EpisodeFromListEpisodesBySeriesForTenantRow(row dbmodels.ListEpisodesBySeri
 	return episode
 }
 
-func EpisodeFromGetMySeriesReadingProgressRow(row dbmodels.GetMySeriesReadingProgressRow) *publirattypesv1.Episode {
-	episode := &publirattypesv1.Episode{
+func EpisodeFromGetMySeriesReadingProgressRow(row dbmodels.GetMySeriesReadingProgressRow) *publiratypesv1.Episode {
+	episode := &publiratypesv1.Episode{
 		Id:         row.EpisodeID.String(),
 		PublicId:   row.EpisodePublicID,
 		Title:      row.EpisodeTitle,
@@ -203,8 +203,8 @@ func EpisodeFromGetMySeriesReadingProgressRow(row dbmodels.GetMySeriesReadingPro
 // EpisodeFromListMyRecentSeriesRow maps the episode a recently read series is
 // continued from. Backward pages arrive as ListMyRecentSeriesAscRow and are
 // converted to this identical row type by the caller.
-func EpisodeFromListMyRecentSeriesRow(row dbmodels.ListMyRecentSeriesDescRow) *publirattypesv1.Episode {
-	episode := &publirattypesv1.Episode{
+func EpisodeFromListMyRecentSeriesRow(row dbmodels.ListMyRecentSeriesDescRow) *publiratypesv1.Episode {
+	episode := &publiratypesv1.Episode{
 		Id:         row.EpisodeID.String(),
 		PublicId:   row.EpisodePublicID,
 		Title:      row.EpisodeTitle,
@@ -231,8 +231,8 @@ func EpisodeFromListMyRecentSeriesRow(row dbmodels.ListMyRecentSeriesDescRow) *p
 // EpisodeFromListPublishedEpisodesRow maps an episode of the catalogue-wide
 // list. Backward pages arrive as ListPublishedEpisodesAscRow and are converted
 // to this identical row type by the caller.
-func EpisodeFromListPublishedEpisodesRow(row dbmodels.ListPublishedEpisodesDescRow) *publirattypesv1.Episode {
-	episode := &publirattypesv1.Episode{
+func EpisodeFromListPublishedEpisodesRow(row dbmodels.ListPublishedEpisodesDescRow) *publiratypesv1.Episode {
+	episode := &publiratypesv1.Episode{
 		Id:          row.EpisodeID.String(),
 		PublicId:    row.EpisodePublicID,
 		Title:       row.EpisodeTitle,
@@ -253,7 +253,7 @@ func EpisodeFromListPublishedEpisodesRow(row dbmodels.ListPublishedEpisodesDescR
 
 // SetEpisodeCampaign puts the campaign open on the episode onto it. The view
 // that answers it has a row with both columns or none.
-func SetEpisodeCampaign(episode *publirattypesv1.Episode, price sql.NullInt32, endsAt sql.NullTime) {
+func SetEpisodeCampaign(episode *publiratypesv1.Episode, price sql.NullInt32, endsAt sql.NullTime) {
 	if !price.Valid || !endsAt.Valid {
 		return
 	}
@@ -263,7 +263,7 @@ func SetEpisodeCampaign(episode *publirattypesv1.Episode, price sql.NullInt32, e
 
 // SetEpisodeRental puts the episode's rental onto it. The listing holds both
 // columns or neither, so an episode that is not rented keeps both at 0.
-func SetEpisodeRental(episode *publirattypesv1.Episode, price, periodHours sql.NullInt32) {
+func SetEpisodeRental(episode *publiratypesv1.Episode, price, periodHours sql.NullInt32) {
 	if !price.Valid || !periodHours.Valid {
 		return
 	}
@@ -271,8 +271,8 @@ func SetEpisodeRental(episode *publirattypesv1.Episode, price, periodHours sql.N
 	episode.RentalPeriodHours = periodHours.Int32
 }
 
-func EpisodeImageFromEpisodeImage(origin ImageOrigin, row dbmodels.ListEpisodeImagesByEpisodeIDRow) *publirattypesv1.EpisodeImage {
-	return &publirattypesv1.EpisodeImage{
+func EpisodeImageFromEpisodeImage(origin ImageOrigin, row dbmodels.ListEpisodeImagesByEpisodeIDRow) *publiratypesv1.EpisodeImage {
+	return &publiratypesv1.EpisodeImage{
 		Id:            row.ID.String(),
 		ImageUrl:      origin.imageURL("/images/episodes/%s", row.ID.String()),
 		ContentType:   row.ContentType,
@@ -288,9 +288,9 @@ func EpisodeImageFromEpisodeImage(origin ImageOrigin, row dbmodels.ListEpisodeIm
 // rendition is rendered from by the same function that renders it, so a
 // client lays out the box the image will fill. The byte size is not known
 // before the rendition is first rendered and stays 0.
-func EpisodePreviewImageFromRow(origin ImageOrigin, row dbmodels.ListEpisodePreviewImagesByEpisodeIDRow) *publirattypesv1.EpisodeImage {
+func EpisodePreviewImageFromRow(origin ImageOrigin, row dbmodels.ListEpisodePreviewImagesByEpisodeIDRow) *publiratypesv1.EpisodeImage {
 	width, height := imageproc.EpisodePreviewSize(int(row.Width), int(row.Height))
-	return &publirattypesv1.EpisodeImage{
+	return &publiratypesv1.EpisodeImage{
 		Id:           row.ID.String(),
 		ImageUrl:     origin.imageURL("/images/episodes/%s/preview", row.ID.String()),
 		ContentType:  imageproc.EpisodePreviewContentType,
@@ -300,8 +300,8 @@ func EpisodePreviewImageFromRow(origin ImageOrigin, row dbmodels.ListEpisodePrev
 	}
 }
 
-func EpisodeImageFromImageAndVariant(origin ImageOrigin, image dbmodels.EpisodeImage, variant dbmodels.EpisodeImageVariant) *publirattypesv1.EpisodeImage {
-	return &publirattypesv1.EpisodeImage{
+func EpisodeImageFromImageAndVariant(origin ImageOrigin, image dbmodels.EpisodeImage, variant dbmodels.EpisodeImageVariant) *publiratypesv1.EpisodeImage {
+	return &publiratypesv1.EpisodeImage{
 		Id:            image.ID.String(),
 		ImageUrl:      origin.imageURL("/images/episodes/%s", image.ID.String()),
 		ContentType:   variant.ContentType,
@@ -317,8 +317,8 @@ func EpisodeImageFromImageAndVariant(origin ImageOrigin, image dbmodels.EpisodeI
 // interpose its confirmation before the body is shown, and fails on a stored
 // rating this build does not know rather than reporting the episode as
 // unrestricted. The eye-catch variants are the handler's to look up.
-func SeriesFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisodeForTenantRow) (*publirattypesv1.Series, error) {
-	series := &publirattypesv1.Series{
+func SeriesFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisodeForTenantRow) (*publiratypesv1.Series, error) {
+	series := &publiratypesv1.Series{
 		Id:       row.SeriesID.String(),
 		PublicId: row.SeriesPublicID,
 		Title:    row.SeriesTitle,
@@ -345,8 +345,8 @@ func CreatorFromRow(
 	iconImageID uuid.NullUUID,
 	iconImageFileSizeBytes int64,
 	iconImageUpdatedAt sql.NullTime,
-) *publirattypesv1.Creator {
-	creator := &publirattypesv1.Creator{
+) *publiratypesv1.Creator {
+	creator := &publiratypesv1.Creator{
 		PublicId:    publicID,
 		Name:        name,
 		ProfileText: profileText,
@@ -371,8 +371,8 @@ func CreatorIconURL(origin ImageOrigin, iconImageID uuid.UUID) string {
 // EpisodeCreditsByEpisodeID groups the credits of several episodes by the
 // episode they are on. The query returns them in role priority order, so
 // nothing here reorders them.
-func EpisodeCreditsByEpisodeID(origin ImageOrigin, rows []dbmodels.ListEpisodeCreatorsByEpisodeIDsRow) (map[uuid.UUID][]*publirattypesv1.Creator, error) {
-	credits := make(map[uuid.UUID][]*publirattypesv1.Creator)
+func EpisodeCreditsByEpisodeID(origin ImageOrigin, rows []dbmodels.ListEpisodeCreatorsByEpisodeIDsRow) (map[uuid.UUID][]*publiratypesv1.Creator, error) {
+	credits := make(map[uuid.UUID][]*publiratypesv1.Creator)
 	for _, row := range rows {
 		// The icon's byte size is not on the credit read, the way it is not on
 		// the series aggregate's: what a page needs to render the icon is its
@@ -382,7 +382,7 @@ func EpisodeCreditsByEpisodeID(origin ImageOrigin, rows []dbmodels.ListEpisodeCr
 		// and says so by leaving the field unset rather than by naming an
 		// empty role.
 		if row.RolePublicID.Valid {
-			creator.Role = &publirattypesv1.CreatorRole{
+			creator.Role = &publiratypesv1.CreatorRole{
 				PublicId: row.RolePublicID.String,
 				Name:     row.RoleName.String,
 			}
@@ -397,8 +397,8 @@ func EpisodeCreditsByEpisodeID(origin ImageOrigin, rows []dbmodels.ListEpisodeCr
 	return credits, nil
 }
 
-func Label(publicID, name string) *publirattypesv1.Label {
-	return &publirattypesv1.Label{
+func Label(publicID, name string) *publiratypesv1.Label {
+	return &publiratypesv1.Label{
 		PublicId: publicID,
 		Name:     name,
 	}
@@ -408,8 +408,8 @@ func LabelWithImage(
 	publicID string,
 	name string,
 	eyeCatchImageUpdatedAt sql.NullTime,
-	eyeCatchImageVariants []*publirattypesv1.SeriesEyeCatchVariant,
-) *publirattypesv1.Label {
+	eyeCatchImageVariants []*publiratypesv1.SeriesEyeCatchVariant,
+) *publiratypesv1.Label {
 	label := Label(publicID, name)
 	if eyeCatchImageUpdatedAt.Valid {
 		label.EyeCatchImageUpdatedAt = apitime.Format(eyeCatchImageUpdatedAt.Time)
@@ -426,11 +426,11 @@ func LabelWithImage(
 // "unset" from "set".
 func TenantThemeFromGetRow(
 	row dbmodels.GetTenantThemeByTenantIDRow,
-	iconVariants []*publirattypesv1.TenantImageVariant,
-	logoVariants []*publirattypesv1.TenantImageVariant,
-	signInVariants []*publirattypesv1.TenantImageVariant,
-) *publirattypesv1.TenantTheme {
-	theme := &publirattypesv1.TenantTheme{
+	iconVariants []*publiratypesv1.TenantImageVariant,
+	logoVariants []*publiratypesv1.TenantImageVariant,
+	signInVariants []*publiratypesv1.TenantImageVariant,
+) *publiratypesv1.TenantTheme {
+	theme := &publiratypesv1.TenantTheme{
 		PrimaryColor:               row.PrimaryColor,
 		SecondaryColor:             row.SecondaryColor,
 		AccentColor:                row.AccentColor,
@@ -482,8 +482,8 @@ func TenantThemeFromGetRow(
 	return theme
 }
 
-func TenantThemePaletteFromDarkRow(row dbmodels.TenantThemeDark) *publirattypesv1.TenantThemePalette {
-	return &publirattypesv1.TenantThemePalette{
+func TenantThemePaletteFromDarkRow(row dbmodels.TenantThemeDark) *publiratypesv1.TenantThemePalette {
+	return &publiratypesv1.TenantThemePalette{
 		PrimaryColor:               row.PrimaryColor,
 		SecondaryColor:             row.SecondaryColor,
 		AccentColor:                row.AccentColor,
@@ -520,10 +520,10 @@ func TenantThemePaletteFromDarkRow(row dbmodels.TenantThemeDark) *publirattypesv
 func TenantImageVariantsByImageID(
 	origin ImageOrigin,
 	rows []dbmodels.ListTenantImageVariantsByImageIDsRow,
-) map[uuid.UUID][]*publirattypesv1.TenantImageVariant {
-	byImageID := make(map[uuid.UUID][]*publirattypesv1.TenantImageVariant, len(rows))
+) map[uuid.UUID][]*publiratypesv1.TenantImageVariant {
+	byImageID := make(map[uuid.UUID][]*publiratypesv1.TenantImageVariant, len(rows))
 	for _, row := range rows {
-		byImageID[row.TenantImageID] = append(byImageID[row.TenantImageID], &publirattypesv1.TenantImageVariant{
+		byImageID[row.TenantImageID] = append(byImageID[row.TenantImageID], &publiratypesv1.TenantImageVariant{
 			Label:         row.Label,
 			VariantType:   row.VariantType,
 			Url:           TenantImageURL(origin, row.TenantImageID, row.VariantType),
@@ -550,12 +550,12 @@ func EyeCatchVariantURL(origin ImageOrigin, collection string, imageID uuid.UUID
 // EyeCatchVariants answers the stored variants of an owner's images, grouped
 // by image as ownerimages.Load reads them, as the messages a response
 // carries, each with the URL its collection delivers it at.
-func EyeCatchVariants(origin ImageOrigin, collection string, byImageID map[uuid.UUID][]ownerimages.Variant) map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant {
-	mapped := make(map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, len(byImageID))
+func EyeCatchVariants(origin ImageOrigin, collection string, byImageID map[uuid.UUID][]ownerimages.Variant) map[uuid.UUID][]*publiratypesv1.SeriesEyeCatchVariant {
+	mapped := make(map[uuid.UUID][]*publiratypesv1.SeriesEyeCatchVariant, len(byImageID))
 	for imageID, variants := range byImageID {
-		items := make([]*publirattypesv1.SeriesEyeCatchVariant, 0, len(variants))
+		items := make([]*publiratypesv1.SeriesEyeCatchVariant, 0, len(variants))
 		for _, variant := range variants {
-			items = append(items, &publirattypesv1.SeriesEyeCatchVariant{
+			items = append(items, &publiratypesv1.SeriesEyeCatchVariant{
 				Label:         variant.Label,
 				VariantType:   variant.VariantType,
 				Url:           EyeCatchVariantURL(origin, collection, imageID, variant.VariantType, variant.Width, variant.ID),
@@ -586,7 +586,7 @@ type UserIcon struct {
 	// PresetID is the id of the tenant's preset the icon is, and empty for an
 	// image the account uploaded.
 	PresetID string
-	Variants []*publirattypesv1.UserIconVariant
+	Variants []*publiratypesv1.UserIconVariant
 }
 
 // UserIconsByUserID groups the stored variants of the icons several accounts
@@ -606,7 +606,7 @@ func UserIconsByUserID(origin ImageOrigin, rows []dbmodels.ListUserIconVariantsB
 			icon.PresetID = row.IconID.String()
 			url = readerIconPresetURL(origin, row.IconID)
 		}
-		icon.Variants = append(icon.Variants, &publirattypesv1.UserIconVariant{
+		icon.Variants = append(icon.Variants, &publiratypesv1.UserIconVariant{
 			Label:         row.Label,
 			Url:           url,
 			ContentType:   row.ContentType,
@@ -622,18 +622,18 @@ func UserIconsByUserID(origin ImageOrigin, rows []dbmodels.ListUserIconVariantsB
 // ReaderIconPresets groups the stored variants of a tenant's presets by
 // preset, in the order the query returns them: oldest preset first, and each
 // preset's variants largest first.
-func ReaderIconPresets(origin ImageOrigin, rows []dbmodels.ListReaderIconPresetVariantsRow) []*publirattypesv1.ReaderIconPreset {
-	presets := []*publirattypesv1.ReaderIconPreset{}
+func ReaderIconPresets(origin ImageOrigin, rows []dbmodels.ListReaderIconPresetVariantsRow) []*publiratypesv1.ReaderIconPreset {
+	presets := []*publiratypesv1.ReaderIconPreset{}
 	for _, row := range rows {
 		id := row.ReaderIconPresetID.String()
 		if len(presets) == 0 || presets[len(presets)-1].Id != id {
-			presets = append(presets, &publirattypesv1.ReaderIconPreset{
+			presets = append(presets, &publiratypesv1.ReaderIconPreset{
 				Id:        id,
 				CreatedAt: apitime.Format(row.CreatedAt),
 			})
 		}
 		preset := presets[len(presets)-1]
-		preset.Variants = append(preset.Variants, &publirattypesv1.UserIconVariant{
+		preset.Variants = append(preset.Variants, &publiratypesv1.UserIconVariant{
 			Label:         row.Label,
 			Url:           readerIconPresetURL(origin, row.ReaderIconPresetID),
 			ContentType:   row.ContentType,

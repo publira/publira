@@ -8,43 +8,43 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformstorage"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/storagesettings"
 )
 
-var storageOperationProto = map[storagesettings.Operation]publirasplatformv1.PlatformStorageOperation{
-	storagesettings.OperationPutObject:    publirasplatformv1.PlatformStorageOperation_PLATFORM_STORAGE_OPERATION_PUT_OBJECT,
-	storagesettings.OperationGetObject:    publirasplatformv1.PlatformStorageOperation_PLATFORM_STORAGE_OPERATION_GET_OBJECT,
-	storagesettings.OperationListObjects:  publirasplatformv1.PlatformStorageOperation_PLATFORM_STORAGE_OPERATION_LIST_OBJECTS,
-	storagesettings.OperationDeleteObject: publirasplatformv1.PlatformStorageOperation_PLATFORM_STORAGE_OPERATION_DELETE_OBJECT,
+var storageOperationProto = map[storagesettings.Operation]publiraplatformv1.PlatformStorageOperation{
+	storagesettings.OperationPutObject:    publiraplatformv1.PlatformStorageOperation_PLATFORM_STORAGE_OPERATION_PUT_OBJECT,
+	storagesettings.OperationGetObject:    publiraplatformv1.PlatformStorageOperation_PLATFORM_STORAGE_OPERATION_GET_OBJECT,
+	storagesettings.OperationListObjects:  publiraplatformv1.PlatformStorageOperation_PLATFORM_STORAGE_OPERATION_LIST_OBJECTS,
+	storagesettings.OperationDeleteObject: publiraplatformv1.PlatformStorageOperation_PLATFORM_STORAGE_OPERATION_DELETE_OBJECT,
 }
 
-var storageBackendProto = map[storagesettings.Backend]publirasplatformv1.PlatformStorageBackend{
-	storagesettings.BackendS3:  publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_S3,
-	storagesettings.BackendGCS: publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS,
+var storageBackendProto = map[storagesettings.Backend]publiraplatformv1.PlatformStorageBackend{
+	storagesettings.BackendS3:  publiraplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_S3,
+	storagesettings.BackendGCS: publiraplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS,
 }
 
 // storageBackendFromProto reads UNSPECIFIED as S3, which is what a client that
 // predates the choice means, and a value it has no name for as itself, which
 // storagesettings.Validate refuses.
-func storageBackendFromProto(backend publirasplatformv1.PlatformStorageBackend) storagesettings.Backend {
+func storageBackendFromProto(backend publiraplatformv1.PlatformStorageBackend) storagesettings.Backend {
 	switch backend {
-	case publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_UNSPECIFIED,
-		publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_S3:
+	case publiraplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_UNSPECIFIED,
+		publiraplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_S3:
 		return storagesettings.BackendS3
-	case publirasplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS:
+	case publiraplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS:
 		return storagesettings.BackendGCS
 	default:
 		return storagesettings.Backend(backend.String())
 	}
 }
 
-func platformStorageSettingsToProto(config dbmodels.PlatformStorageConfig) *publirasplatformv1.PlatformStorageSettings {
+func platformStorageSettingsToProto(config dbmodels.PlatformStorageConfig) *publiraplatformv1.PlatformStorageSettings {
 	stored := storagesettings.FromConfig(config)
-	return &publirasplatformv1.PlatformStorageSettings{
+	return &publiraplatformv1.PlatformStorageSettings{
 		Backend:              storageBackendProto[stored.Settings.Backend],
 		Bucket:               stored.Settings.Bucket,
 		Region:               stored.Settings.Region,
@@ -58,10 +58,10 @@ func platformStorageSettingsToProto(config dbmodels.PlatformStorageConfig) *publ
 	}
 }
 
-func platformStorageChecksToProto(checks []storagesettings.Check) []*publirasplatformv1.PlatformStorageCheck {
-	converted := make([]*publirasplatformv1.PlatformStorageCheck, 0, len(checks))
+func platformStorageChecksToProto(checks []storagesettings.Check) []*publiraplatformv1.PlatformStorageCheck {
+	converted := make([]*publiraplatformv1.PlatformStorageCheck, 0, len(checks))
 	for _, check := range checks {
-		converted = append(converted, &publirasplatformv1.PlatformStorageCheck{
+		converted = append(converted, &publiraplatformv1.PlatformStorageCheck{
 			Operation: storageOperationProto[check.Operation],
 			Succeeded: check.Succeeded(),
 			Reason:    check.Reason,
@@ -73,16 +73,16 @@ func platformStorageChecksToProto(checks []storagesettings.Check) []*publiraspla
 // storageRequest is what a save and a test state alike. The two carry the same
 // fields, which is what lets an operator test exactly what the form would save.
 type storageRequest interface {
-	GetBackend() publirasplatformv1.PlatformStorageBackend
+	GetBackend() publiraplatformv1.PlatformStorageBackend
 	GetBucket() string
 	GetRegion() string
 	GetEndpoint() string
 	GetForcePathStyle() bool
 	GetPublicBaseUrl() string
 	GetAccessKeyId() string
-	GetSecretAccessKeyUpdateMode() publirasplatformv1.SecretUpdateMode
+	GetSecretAccessKeyUpdateMode() publiraplatformv1.SecretUpdateMode
 	GetSecretAccessKey() string
-	GetServiceAccountKeyUpdateMode() publirasplatformv1.SecretUpdateMode
+	GetServiceAccountKeyUpdateMode() publiraplatformv1.SecretUpdateMode
 	GetServiceAccountKey() string
 }
 
@@ -115,25 +115,25 @@ func (s *platformServer) storageSettingsError(ctx context.Context, err error) er
 
 func (s *platformServer) GetPlatformStorageSettings(
 	ctx context.Context,
-	_ *publirasplatformv1.GetPlatformStorageSettingsRequest,
-) (*publirasplatformv1.GetPlatformStorageSettingsResponse, error) {
+	_ *publiraplatformv1.GetPlatformStorageSettingsRequest,
+) (*publiraplatformv1.GetPlatformStorageSettingsResponse, error) {
 	config, found, err := platformstorage.Get(ctx, s.queriesFor(ctx))
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get platform storage config", err)
 	}
 	// Nothing saved is answered as the empty configuration at revision zero,
 	// which is what a save states when it expects to create the row.
-	settings := &publirasplatformv1.PlatformStorageSettings{}
+	settings := &publiraplatformv1.PlatformStorageSettings{}
 	if found {
 		settings = platformStorageSettingsToProto(config)
 	}
-	return &publirasplatformv1.GetPlatformStorageSettingsResponse{Settings: settings}, nil
+	return &publiraplatformv1.GetPlatformStorageSettingsResponse{Settings: settings}, nil
 }
 
 func (s *platformServer) UpdatePlatformStorageSettings(
 	ctx context.Context,
-	req *publirasplatformv1.UpdatePlatformStorageSettingsRequest,
-) (*publirasplatformv1.UpdatePlatformStorageSettingsResponse, error) {
+	req *publiraplatformv1.UpdatePlatformStorageSettingsRequest,
+) (*publiraplatformv1.UpdatePlatformStorageSettingsResponse, error) {
 	expectedRevision := req.GetExpectedRevision()
 	params := platformstorage.SaveParams{
 		Settings:              storageSettingsFromRequest(req),
@@ -156,15 +156,15 @@ func (s *platformServer) UpdatePlatformStorageSettings(
 	if err != nil {
 		return nil, s.storageSettingsError(ctx, err)
 	}
-	return &publirasplatformv1.UpdatePlatformStorageSettingsResponse{
+	return &publiraplatformv1.UpdatePlatformStorageSettingsResponse{
 		Settings: platformStorageSettingsToProto(saved),
 	}, nil
 }
 
 func (s *platformServer) TestPlatformStorageConnection(
 	ctx context.Context,
-	req *publirasplatformv1.TestPlatformStorageConnectionRequest,
-) (*publirasplatformv1.TestPlatformStorageConnectionResponse, error) {
+	req *publiraplatformv1.TestPlatformStorageConnectionRequest,
+) (*publiraplatformv1.TestPlatformStorageConnectionResponse, error) {
 	actor, err := s.auditActor(ctx)
 	if err != nil {
 		return nil, err
@@ -185,7 +185,7 @@ func (s *platformServer) TestPlatformStorageConnection(
 	if err != nil {
 		return nil, s.storageSettingsError(ctx, err)
 	}
-	return &publirasplatformv1.TestPlatformStorageConnectionResponse{
+	return &publiraplatformv1.TestPlatformStorageConnectionResponse{
 		Checks: platformStorageChecksToProto(checks),
 	}, nil
 }

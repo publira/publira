@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -77,7 +77,7 @@ func TestRegisterPushDeviceStoresTheTokenForTheSignedInReader(t *testing.T) {
 	expectPushDevicesTrimmed(mock, tenantID, userID, "device-token")
 
 	resp, err := client.RegisterPushDevice(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.RegisterPushDeviceRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:    "  device-token  ",
 		Platform: publirav1.PushPlatform_PUSH_PLATFORM_ANDROID,
 	})
@@ -119,7 +119,7 @@ func TestRegisterPushDeviceStoresWhatTheTokenIs(t *testing.T) {
 			expectPushDevicesTrimmed(mock, tenantID, userID, "device-registration")
 
 			_, err := client.RegisterPushDevice(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.RegisterPushDeviceRequest{
-				Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Token:     "device-registration",
 				Platform:  publirav1.PushPlatform_PUSH_PLATFORM_IOS,
 				TokenType: tt.tokenType,
@@ -142,7 +142,7 @@ func TestRegisterWebPushDeviceRequiresVAPIDConfiguration(t *testing.T) {
 	expectPublishedWebPushPublicKey(mock, "")
 
 	_, err := client.RegisterPushDevice(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.RegisterPushDeviceRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Platform: publirav1.PushPlatform_PUSH_PLATFORM_WEB,
 		Endpoint: "https://push.example.test/subscription",
 		P256Dh:   "p256dh",
@@ -176,7 +176,7 @@ func TestRegisterWebPushDeviceStoresSubscription(t *testing.T) {
 	expectPushDevicesTrimmed(mock, tenantID, userID, "https://push.example.test/subscription")
 
 	_, err = client.RegisterPushDevice(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.RegisterPushDeviceRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Platform: publirav1.PushPlatform_PUSH_PLATFORM_WEB,
 		Endpoint: "https://push.example.test/subscription",
 		P256Dh:   "p256dh",
@@ -299,7 +299,7 @@ func TestRegisterPushDeviceRejectsAnUnusableRequest(t *testing.T) {
 			// the request through fails on the unexpected write.
 
 			_, err := client.RegisterPushDevice(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.RegisterPushDeviceRequest{
-				Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Token:     tt.token,
 				Platform:  tt.platform,
 				TokenType: tt.tokenType,
@@ -324,7 +324,7 @@ func TestRegisterPushDeviceRequiresASession(t *testing.T) {
 
 	client := publirav1connect.NewNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.RegisterPushDevice(context.Background(), &publirav1.RegisterPushDeviceRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:    "device-token",
 		Platform: publirav1.PushPlatform_PUSH_PLATFORM_ANDROID,
 	})
@@ -357,7 +357,7 @@ func TestUnregisterPushDeviceReportsWhetherARowWasRemoved(t *testing.T) {
 				WillReturnResult(sqlmock.NewResult(0, tt.removed))
 
 			resp, err := client.UnregisterPushDevice(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.UnregisterPushDeviceRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Token:  "device-token",
 			})
 			if err != nil {
@@ -384,7 +384,7 @@ func TestUnregisterPushDeviceUsesWebPushEndpoint(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 1))
 
 	resp, err := client.UnregisterPushDevice(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.UnregisterPushDeviceRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Endpoint: endpoint,
 	})
 	if err != nil {
@@ -404,7 +404,7 @@ func TestUnregisterPushDeviceRejectsAnEmptyToken(t *testing.T) {
 	expectPushDeviceCharge(mock, tenantID)
 
 	_, err := client.UnregisterPushDevice(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.UnregisterPushDeviceRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:    "   ",
 		Endpoint: " ",
 	})

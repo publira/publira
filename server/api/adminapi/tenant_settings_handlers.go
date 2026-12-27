@@ -16,7 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/platformconfig"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenanttz"
 )
@@ -288,7 +288,7 @@ func (s *adminServer) GetTenantCommentSettings(
 			// which is the answer the columns' own defaults give too.
 			return &publiraadminv1.GetTenantCommentSettingsResponse{
 				AutoHideReportThreshold: defaultCommentAutoHideReportThreshold,
-				CommentMode:             publirattypesv1.CommentMode_COMMENT_MODE_DISABLED,
+				CommentMode:             publiratypesv1.CommentMode_COMMENT_MODE_DISABLED,
 			}, nil
 		}
 		return nil, s.internalDBError(ctx, "failed to get tenant comment settings", err, "tenant_id", tenant.ID.String())
@@ -412,7 +412,7 @@ func (s *adminServer) GetTenantAgeVerification(
 			// verification, which is the answer the column's own default gives
 			// too.
 			return &publiraadminv1.GetTenantAgeVerificationResponse{
-				AgeVerification: publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE,
+				AgeVerification: publiratypesv1.AgeVerification_AGE_VERIFICATION_NONE,
 			}, nil
 		}
 		return nil, s.internalDBError(ctx, "failed to get tenant age verification", err, "tenant_id", tenant.ID.String())

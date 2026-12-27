@@ -13,7 +13,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/testutil"
 	"github.com/publira/publira/server/internal/usericon"
@@ -62,7 +62,7 @@ func (e *adminDBEnv) seedReaderIcon(t *testing.T, tenant testutil.Tenant, reader
 
 // readerIconURL is the one URL an account's icon answers on, and empty for an
 // account that shows none.
-func readerIconURL(t *testing.T, variants []*publirattypesv1.UserIconVariant) string {
+func readerIconURL(t *testing.T, variants []*publiratypesv1.UserIconVariant) string {
 	t.Helper()
 
 	switch len(variants) {

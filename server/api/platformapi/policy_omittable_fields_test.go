@@ -7,12 +7,12 @@ import (
 
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 )
 
 // policyField resolves path from policy to the message holding the field and
 // the field's descriptor.
-func policyField(t *testing.T, policy *publirasplatformv1.PlatformPolicy, path string) (protoreflect.Message, protoreflect.FieldDescriptor) {
+func policyField(t *testing.T, policy *publiraplatformv1.PlatformPolicy, path string) (protoreflect.Message, protoreflect.FieldDescriptor) {
 	t.Helper()
 	message := policy.ProtoReflect()
 	names := strings.Split(path, ".")
@@ -30,14 +30,14 @@ func policyField(t *testing.T, policy *publirasplatformv1.PlatformPolicy, path s
 	return message, field
 }
 
-func clearPolicyField(t *testing.T, policy *publirasplatformv1.PlatformPolicy, path string) {
+func clearPolicyField(t *testing.T, policy *publiraplatformv1.PlatformPolicy, path string) {
 	t.Helper()
 	message, field := policyField(t, policy, path)
 	message.Clear(field)
 }
 
 // copyPolicyField sets the field of to at path to the value from has.
-func copyPolicyField(t *testing.T, to, from *publirasplatformv1.PlatformPolicy, path string) {
+func copyPolicyField(t *testing.T, to, from *publiraplatformv1.PlatformPolicy, path string) {
 	t.Helper()
 	target, field := policyField(t, to, path)
 	source, _ := policyField(t, from, path)
@@ -72,7 +72,7 @@ func TestEveryPolicyFieldAddedLaterIsOmittable(t *testing.T) {
 	}
 
 	var paths []string
-	policy := (&publirasplatformv1.PlatformPolicy{}).ProtoReflect().Descriptor().Fields()
+	policy := (&publiraplatformv1.PlatformPolicy{}).ProtoReflect().Descriptor().Fields()
 	for i := range policy.Len() {
 		field := policy.Get(i)
 		if field.Name() != "community_limit_defaults" {

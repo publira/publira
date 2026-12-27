@@ -8,7 +8,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -89,7 +89,7 @@ func TestDBSearchPublishedSeriesKeepsOnlyTheHitsEveryFilterKeeps(t *testing.T) {
 		},
 		{
 			name: "status",
-			req:  &publirav1.SearchPublishedSeriesRequest{Status: publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED},
+			req:  &publirav1.SearchPublishedSeriesRequest{Status: publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED},
 			want: []string{"SERIESANOTH1", "SERIESSECON1"},
 		},
 		{
@@ -102,7 +102,7 @@ func TestDBSearchPublishedSeriesKeepsOnlyTheHitsEveryFilterKeeps(t *testing.T) {
 			req: &publirav1.SearchPublishedSeriesRequest{
 				GenrePublicId: catalog.fantasy.PublicID,
 				TagSlug:       catalog.swords.Slug,
-				Status:        publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING,
+				Status:        publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING,
 				Weekday:       &monday,
 			},
 			want: []string{"SERIESFIRST1"},
@@ -278,7 +278,7 @@ func TestDBSearchPublishedSeriesPagesTheNarrowedHitsAndBindsItsToken(t *testing.
 		"a free filter on top": func(req *publirav1.SearchPublishedSeriesRequest) { req.HasFreeEpisodes = true },
 		"a tag on top":         func(req *publirav1.SearchPublishedSeriesRequest) { req.TagSlug = catalog.swords.Slug },
 		"a status on top": func(req *publirav1.SearchPublishedSeriesRequest) {
-			req.Status = publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING
+			req.Status = publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING
 		},
 		"a weekday on top": func(req *publirav1.SearchPublishedSeriesRequest) { req.Weekday = &monday },
 	} {

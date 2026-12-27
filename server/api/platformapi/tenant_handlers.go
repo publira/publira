@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/platformconfig"
 	"github.com/publira/publira/server/internal/platformtenants"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantmembers"
@@ -34,7 +34,7 @@ const (
 
 // tenantToProto renders a tenant row. platformDefaultTimezone yields the
 // platform-wide default and is consulted only when the stored value is unusable.
-func tenantToProto(t dbmodels.Tenant, platformDefaultTimezone func() string) *publirasplatformv1.Tenant {
+func tenantToProto(t dbmodels.Tenant, platformDefaultTimezone func() string) *publiraplatformv1.Tenant {
 	adminDomain := ""
 	if t.AdminDomain.Valid {
 		adminDomain = strings.TrimSpace(t.AdminDomain.String)
@@ -44,7 +44,7 @@ func tenantToProto(t dbmodels.Tenant, platformDefaultTimezone func() string) *pu
 		imageDomain = strings.TrimSpace(t.ImageDomain.String)
 	}
 
-	return &publirasplatformv1.Tenant{
+	return &publiraplatformv1.Tenant{
 		Id:          t.ID.String(),
 		PublicId:    t.PublicID,
 		Name:        t.Name,
@@ -59,8 +59,8 @@ func tenantToProto(t dbmodels.Tenant, platformDefaultTimezone func() string) *pu
 
 func (s *platformServer) ListTenants(
 	ctx context.Context,
-	req *publirasplatformv1.ListTenantsRequest,
-) (*publirasplatformv1.ListTenantsResponse, error) {
+	req *publiraplatformv1.ListTenantsRequest,
+) (*publiraplatformv1.ListTenantsResponse, error) {
 	limit := pagination.NormalizeLimit(req.Limit, defaultListLimit, maxListLimit)
 	filterName := strings.TrimSpace(req.Name)
 	filterStatus := strings.TrimSpace(req.Status)
@@ -78,8 +78,8 @@ func (s *platformServer) ListTenants(
 	}
 	tenants, hasMore := pagination.Page(tenants, limit, cursor.Direction)
 
-	resp := &publirasplatformv1.ListTenantsResponse{
-		Tenants: make([]*publirasplatformv1.Tenant, len(tenants)),
+	resp := &publiraplatformv1.ListTenantsResponse{
+		Tenants: make([]*publiraplatformv1.Tenant, len(tenants)),
 	}
 	platformDefaultTimezone := platformconfig.DefaultTimeZoneFunc(ctx, s.queriesFor(ctx))
 	for i, t := range tenants {
@@ -122,22 +122,22 @@ func (s *platformServer) tenantPage(
 
 func (s *platformServer) GetTenant(
 	ctx context.Context,
-	req *publirasplatformv1.GetTenantRequest,
-) (*publirasplatformv1.GetTenantResponse, error) {
+	req *publiraplatformv1.GetTenantRequest,
+) (*publiraplatformv1.GetTenantResponse, error) {
 	tenant, err := platformtenants.Get(ctx, s.queriesFor(ctx), req.PublicId)
 	if err != nil {
 		return nil, s.tenantError(ctx, "failed to get tenant", err, "public_id", req.PublicId)
 	}
 
-	return &publirasplatformv1.GetTenantResponse{
+	return &publiraplatformv1.GetTenantResponse{
 		Tenant: tenantToProto(tenant, platformconfig.DefaultTimeZoneFunc(ctx, s.queriesFor(ctx))),
 	}, nil
 }
 
 func (s *platformServer) CreateTenant(
 	ctx context.Context,
-	req *publirasplatformv1.CreateTenantRequest,
-) (*publirasplatformv1.CreateTenantResponse, error) {
+	req *publiraplatformv1.CreateTenantRequest,
+) (*publiraplatformv1.CreateTenantResponse, error) {
 	creation, err := platformtenants.CreateParams{
 		Name:               req.Name,
 		Domain:             req.Domain,
@@ -180,7 +180,7 @@ func (s *platformServer) CreateTenant(
 		return nil, s.internalDBError(ctx, "failed to commit create tenant", err, "tenant_id", created.Tenant.ID.String())
 	}
 
-	return &publirasplatformv1.CreateTenantResponse{
+	return &publiraplatformv1.CreateTenantResponse{
 		Tenant: tenantToProto(created.Tenant, func() string { return created.Tenant.Timezone }),
 	}, nil
 }
@@ -224,34 +224,34 @@ func (s *platformServer) tenantError(ctx context.Context, msg string, err error,
 
 func (s *platformServer) SuspendTenant(
 	ctx context.Context,
-	req *publirasplatformv1.SuspendTenantRequest,
-) (*publirasplatformv1.SuspendTenantResponse, error) {
+	req *publiraplatformv1.SuspendTenantRequest,
+) (*publiraplatformv1.SuspendTenantResponse, error) {
 	tenant, err := s.setTenantStatus(ctx, req.TenantId, platformtenants.Suspend, "suspend tenant")
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.SuspendTenantResponse{
+	return &publiraplatformv1.SuspendTenantResponse{
 		Tenant: tenantToProto(tenant, platformconfig.DefaultTimeZoneFunc(ctx, s.queriesFor(ctx))),
 	}, nil
 }
 
 func (s *platformServer) ResumeTenant(
 	ctx context.Context,
-	req *publirasplatformv1.ResumeTenantRequest,
-) (*publirasplatformv1.ResumeTenantResponse, error) {
+	req *publiraplatformv1.ResumeTenantRequest,
+) (*publiraplatformv1.ResumeTenantResponse, error) {
 	tenant, err := s.setTenantStatus(ctx, req.TenantId, platformtenants.Resume, "resume tenant")
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.ResumeTenantResponse{
+	return &publiraplatformv1.ResumeTenantResponse{
 		Tenant: tenantToProto(tenant, platformconfig.DefaultTimeZoneFunc(ctx, s.queriesFor(ctx))),
 	}, nil
 }
 
 func (s *platformServer) DeleteTenant(
 	ctx context.Context,
-	req *publirasplatformv1.DeleteTenantRequest,
-) (*publirasplatformv1.DeleteTenantResponse, error) {
+	req *publiraplatformv1.DeleteTenantRequest,
+) (*publiraplatformv1.DeleteTenantResponse, error) {
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -265,7 +265,7 @@ func (s *platformServer) DeleteTenant(
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.DeleteTenantResponse{
+	return &publiraplatformv1.DeleteTenantResponse{
 		Tenant: tenantToProto(tenant, platformconfig.DefaultTimeZoneFunc(ctx, s.queriesFor(ctx))),
 	}, nil
 }
@@ -300,8 +300,8 @@ func (s *platformServer) setTenantStatus(ctx context.Context, rawID string, chan
 
 func (s *platformServer) UpdateTenant(
 	ctx context.Context,
-	req *publirasplatformv1.UpdateTenantRequest,
-) (*publirasplatformv1.UpdateTenantResponse, error) {
+	req *publiraplatformv1.UpdateTenantRequest,
+) (*publiraplatformv1.UpdateTenantResponse, error) {
 	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
@@ -337,13 +337,13 @@ func (s *platformServer) UpdateTenant(
 		return nil, s.internalDBError(ctx, "failed to commit update tenant", err, "tenant_id", tenantID.String())
 	}
 
-	return &publirasplatformv1.UpdateTenantResponse{
+	return &publiraplatformv1.UpdateTenantResponse{
 		Tenant: tenantToProto(tenant, platformconfig.DefaultTimeZoneFunc(ctx, s.queriesFor(ctx))),
 	}, nil
 }
 
-func tenantMemberToProto(member tenantmembers.Member) *publirasplatformv1.TenantMember {
-	return &publirasplatformv1.TenantMember{
+func tenantMemberToProto(member tenantmembers.Member) *publiraplatformv1.TenantMember {
+	return &publiraplatformv1.TenantMember{
 		UserId:       member.UserID.String(),
 		UserPublicId: member.PublicID,
 		Name:         member.Name,
@@ -356,8 +356,8 @@ func tenantMemberToProto(member tenantmembers.Member) *publirasplatformv1.Tenant
 
 func (s *platformServer) ListTenantMembers(
 	ctx context.Context,
-	req *publirasplatformv1.ListTenantMembersRequest,
-) (*publirasplatformv1.ListTenantMembersResponse, error) {
+	req *publiraplatformv1.ListTenantMembersRequest,
+) (*publiraplatformv1.ListTenantMembersResponse, error) {
 	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
@@ -386,8 +386,8 @@ func (s *platformServer) ListTenantMembers(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	resp := &publirasplatformv1.ListTenantMembersResponse{
-		Members: make([]*publirasplatformv1.TenantMember, len(rows)),
+	resp := &publiraplatformv1.ListTenantMembersResponse{
+		Members: make([]*publiraplatformv1.TenantMember, len(rows)),
 	}
 	for i, row := range rows {
 		resp.Members[i] = tenantMemberToProto(row)
@@ -400,8 +400,8 @@ func (s *platformServer) ListTenantMembers(
 
 func (s *platformServer) AddTenantMember(
 	ctx context.Context,
-	req *publirasplatformv1.AddTenantMemberRequest,
-) (*publirasplatformv1.AddTenantMemberResponse, error) {
+	req *publiraplatformv1.AddTenantMemberRequest,
+) (*publiraplatformv1.AddTenantMemberResponse, error) {
 	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
@@ -443,7 +443,7 @@ func (s *platformServer) AddTenantMember(
 		return nil, s.internalDBError(ctx, "failed to commit add tenant member", err, "tenant_id", tenant.ID.String(), "user_id", member.UserID.String())
 	}
 
-	return &publirasplatformv1.AddTenantMemberResponse{
+	return &publiraplatformv1.AddTenantMemberResponse{
 		Member: tenantMemberToProto(member),
 	}, nil
 }
@@ -453,8 +453,8 @@ func (s *platformServer) AddTenantMember(
 // has to be able to take the role from a compromised last administrator.
 func (s *platformServer) UpdateTenantMemberRole(
 	ctx context.Context,
-	req *publirasplatformv1.UpdateTenantMemberRoleRequest,
-) (*publirasplatformv1.UpdateTenantMemberRoleResponse, error) {
+	req *publiraplatformv1.UpdateTenantMemberRoleRequest,
+) (*publiraplatformv1.UpdateTenantMemberRoleResponse, error) {
 	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
@@ -495,15 +495,15 @@ func (s *platformServer) UpdateTenantMemberRole(
 		return nil, s.internalDBError(ctx, "failed to commit update tenant member role", err, "tenant_id", tenant.ID.String(), "user_id", member.UserID.String())
 	}
 
-	return &publirasplatformv1.UpdateTenantMemberRoleResponse{
+	return &publiraplatformv1.UpdateTenantMemberRoleResponse{
 		Member: tenantMemberToProto(member),
 	}, nil
 }
 
 func (s *platformServer) RemoveTenantMember(
 	ctx context.Context,
-	req *publirasplatformv1.RemoveTenantMemberRequest,
-) (*publirasplatformv1.RemoveTenantMemberResponse, error) {
+	req *publiraplatformv1.RemoveTenantMemberRequest,
+) (*publiraplatformv1.RemoveTenantMemberResponse, error) {
 	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
@@ -541,7 +541,7 @@ func (s *platformServer) RemoveTenantMember(
 		return nil, s.internalDBError(ctx, "failed to commit remove tenant member", err, "tenant_id", tenant.ID.String(), "user_id", member.UserID.String())
 	}
 
-	return &publirasplatformv1.RemoveTenantMemberResponse{
+	return &publiraplatformv1.RemoveTenantMemberResponse{
 		UserId:       member.UserID.String(),
 		UserPublicId: member.PublicID,
 	}, nil

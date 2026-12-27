@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 func TestAppPurchaseRouteRoundTripsEveryRoute(t *testing.T) {
@@ -31,7 +31,7 @@ func TestAppPurchaseRouteFromStoredFailsOnAValueItDoesNotKnow(t *testing.T) {
 }
 
 func TestAppPurchaseRouteToStoredRejectsUnspecified(t *testing.T) {
-	if _, err := AppPurchaseRouteToStored(publirattypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_UNSPECIFIED); !errors.Is(err, paymentsettings.ErrInvalidAppPurchaseRoute) {
+	if _, err := AppPurchaseRouteToStored(publiratypesv1.AppPurchaseRoute_APP_PURCHASE_ROUTE_UNSPECIFIED); !errors.Is(err, paymentsettings.ErrInvalidAppPurchaseRoute) {
 		t.Fatalf("err = %v, want ErrInvalidAppPurchaseRoute", err)
 	}
 }

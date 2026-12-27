@@ -8,7 +8,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrejection"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -147,7 +147,7 @@ func TestDBTenantSettingSavesAreAuditedOncePerChange(t *testing.T) {
 			save: func() error {
 				_, err := settings.UpdateTenantCommentSettings(ctx, &publiraadminv1.UpdateTenantCommentSettingsRequest{
 					Tenant:                  tenant.tenantContext(),
-					CommentMode:             publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE,
+					CommentMode:             publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE,
 					AutoHideReportThreshold: 5,
 				})
 				return err
@@ -169,7 +169,7 @@ func TestDBTenantSettingSavesAreAuditedOncePerChange(t *testing.T) {
 			save: func() error {
 				_, err := settings.UpdateTenantAgeVerification(ctx, &publiraadminv1.UpdateTenantAgeVerificationRequest{
 					Tenant:          tenant.tenantContext(),
-					AgeVerification: publirattypesv1.AgeVerification_AGE_VERIFICATION_R18,
+					AgeVerification: publiratypesv1.AgeVerification_AGE_VERIFICATION_R18,
 				})
 				return err
 			},
@@ -179,7 +179,7 @@ func TestDBTenantSettingSavesAreAuditedOncePerChange(t *testing.T) {
 			save: func() error {
 				_, err := settings.UpdateTenantReaderIconPolicy(ctx, &publiraadminv1.UpdateTenantReaderIconPolicyRequest{
 					Tenant: tenant.tenantContext(),
-					Policy: publirattypesv1.ReaderIconPolicy_READER_ICON_POLICY_PRESET,
+					Policy: publiratypesv1.ReaderIconPolicy_READER_ICON_POLICY_PRESET,
 				})
 				return err
 			},
@@ -197,7 +197,7 @@ func TestDBTenantSettingSavesAreAuditedOncePerChange(t *testing.T) {
 				_, err := settings.UpdateTenantPurchaseSettings(ctx, &publiraadminv1.UpdateTenantPurchaseSettingsRequest{
 					Tenant: tenant.tenantContext(),
 					Settings: &publiraadminv1.TenantPurchaseSettings{
-						PurchaseAvailability: publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB,
+						PurchaseAvailability: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB,
 						AppStoreUrl:          "https://apps.apple.com/app/id000000000",
 					},
 				})
@@ -231,7 +231,7 @@ func TestDBTenantSettingSavesAreAuditedOncePerChange(t *testing.T) {
 			save: func() error {
 				_, err := updateDBTenantAnalyticsSettings(env, tenant, &publiraadminv1.TenantAnalyticsSettings{
 					GtmContainerId: "GTM-ABC1234",
-					ServingMode:    publirattypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GATEWAY,
+					ServingMode:    publiratypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GATEWAY,
 				}, false)
 				return err
 			},
@@ -351,7 +351,7 @@ func TestDBTenantSettingSaveOfTheDefaultsWithoutAConfigRowIsNotAudited(t *testin
 
 	if _, err := env.tenantSettingsClient().UpdateTenantAgeVerification(ctx, &publiraadminv1.UpdateTenantAgeVerificationRequest{
 		Tenant:          tenant.tenantContext(),
-		AgeVerification: publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE,
+		AgeVerification: publiratypesv1.AgeVerification_AGE_VERIFICATION_NONE,
 	}); err != nil {
 		t.Fatalf("UpdateTenantAgeVerification: %v", err)
 	}

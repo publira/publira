@@ -15,7 +15,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/recommendfeatures"
@@ -54,7 +54,7 @@ func (f *myRecommendedFixture) list(limit int32, token string) (*publirav1.ListM
 	f.call = call
 	return f.client.ListMyRecommendedSeries(ctx, &publirav1.ListMyRecommendedSeriesRequest{
 		Limit:  limit,
-		Tenant: &publirattypesv1.TenantContext{TenantId: f.tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: f.tenantID.String()},
 		Token:  token,
 	})
 }
@@ -320,7 +320,7 @@ func TestListMyRecommendedSeriesRequiresASession(t *testing.T) {
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
 	_, err := client.ListMyRecommendedSeries(context.Background(), &publirav1.ListMyRecommendedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("ListMyRecommendedSeries without a bearer error = %v, want unauthenticated", err)

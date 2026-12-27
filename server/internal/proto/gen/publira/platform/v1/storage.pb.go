@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/storage.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -870,7 +870,7 @@ const file_publira_platform_v1_storage_proto_rawDesc = "" +
 	"\x1ePlatformStorageSettingsService\x12\x8f\x01\n" +
 	"\x1aGetPlatformStorageSettings\x126.publira.platform.v1.GetPlatformStorageSettingsRequest\x1a7.publira.platform.v1.GetPlatformStorageSettingsResponse\"\x00\x12\x98\x01\n" +
 	"\x1dUpdatePlatformStorageSettings\x129.publira.platform.v1.UpdatePlatformStorageSettingsRequest\x1a:.publira.platform.v1.UpdatePlatformStorageSettingsResponse\"\x00\x12\x98\x01\n" +
-	"\x1dTestPlatformStorageConnection\x129.publira.platform.v1.TestPlatformStorageConnectionRequest\x1a:.publira.platform.v1.TestPlatformStorageConnectionResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x1dTestPlatformStorageConnection\x129.publira.platform.v1.TestPlatformStorageConnectionRequest\x1a:.publira.platform.v1.TestPlatformStorageConnectionResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_storage_proto_rawDescOnce sync.Once

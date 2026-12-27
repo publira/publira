@@ -9,15 +9,15 @@ import (
 
 	"github.com/publira/publira/server/internal/linkurl"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
 const (
-	purchaseAll = publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL
-	purchaseWeb = publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB
-	purchaseApp = publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP
-	purchaseNil = publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED
+	purchaseAll = publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL
+	purchaseWeb = publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB
+	purchaseApp = publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP
+	purchaseNil = publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED
 )
 
 func updateDBTenantPurchaseSettings(t *testing.T, env *adminDBEnv, tenant adminDBTenant, settings *publiraadminv1.TenantPurchaseSettings) *publiraadminv1.TenantPurchaseSettings {
@@ -75,7 +75,7 @@ func TestDBTenantPurchaseSettingsAreStoredAndReadBack(t *testing.T) {
 		{PurchaseAvailability: purchaseWeb, GooglePlayUrl: "play.google.com/store/apps/details?id=com.example.reader"},
 		{PurchaseAvailability: purchaseWeb, AppStoreUrl: "https://apps.apple.com/app/my app"},
 		{PurchaseAvailability: purchaseWeb, GooglePlayUrl: "https://play.google.com/" + strings.Repeat("a", linkurl.MaxRunes)},
-		{PurchaseAvailability: publirattypesv1.SurfaceAvailability(99)},
+		{PurchaseAvailability: publiratypesv1.SurfaceAvailability(99)},
 	} {
 		_, err := client.UpdateTenantPurchaseSettings(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.UpdateTenantPurchaseSettingsRequest{
 			Tenant:   tenant.tenantContext(),
@@ -108,7 +108,7 @@ func TestDBEpisodePurchaseAvailabilityResolvesThroughTheSeriesAndTheTenant(t *te
 	seriesPublicID := createDBSeries(t, client, tenant, "Sold Apart")
 	episodePublicID := createDBEpisodeWithPages(t, env, tenant, seriesPublicID, 1)
 
-	assertEpisode := func(step string, wantOverride, wantResolved publirattypesv1.SurfaceAvailability) {
+	assertEpisode := func(step string, wantOverride, wantResolved publiratypesv1.SurfaceAvailability) {
 		t.Helper()
 		got := getDBEpisode(t, env, tenant, seriesPublicID, episodePublicID)
 		if got.PurchaseAvailability != wantOverride || got.Episode.PurchaseAvailability != wantResolved {
@@ -230,7 +230,7 @@ func TestDBEpisodePurchaseAvailabilityResolvesThroughTheSeriesAndTheTenant(t *te
 	_, err = client.UpdateEpisodePurchaseAvailability(testutil.WithBearer(ctx, tenant.token()), &publiraadminv1.UpdateEpisodePurchaseAvailabilityRequest{
 		Tenant:               tenant.tenantContext(),
 		EpisodeId:            env.episodeID(t, episodePublicID),
-		PurchaseAvailability: publirattypesv1.SurfaceAvailability(99),
+		PurchaseAvailability: publiratypesv1.SurfaceAvailability(99),
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("UpdateEpisodePurchaseAvailability with an unknown value code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)

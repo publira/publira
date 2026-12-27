@@ -16,7 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -47,8 +47,8 @@ type endUserTenant struct {
 	name     string
 }
 
-func newEndUser(id uuid.UUID, publicID, name, email, status string, createdAt time.Time, tenant endUserTenant, tenantMember bool) *publirasplatformv1.EndUser {
-	return &publirasplatformv1.EndUser{
+func newEndUser(id uuid.UUID, publicID, name, email, status string, createdAt time.Time, tenant endUserTenant, tenantMember bool) *publiraplatformv1.EndUser {
+	return &publiraplatformv1.EndUser{
 		Id:             id.String(),
 		PublicId:       publicID,
 		Name:           name,
@@ -98,7 +98,7 @@ func endUserPageFromAsc(row dbmodels.ListEndUsersAscAcrossTenantsRow) endUserPag
 
 // endUserFromListRow builds the list's EndUser, which is never a tenant
 // member: the list query leaves those accounts out.
-func endUserFromListRow(u endUserPageRow) *publirasplatformv1.EndUser {
+func endUserFromListRow(u endUserPageRow) *publiraplatformv1.EndUser {
 	return newEndUser(u.id, u.publicID, u.name, u.email, u.status, u.createdAt, u.tenant, false)
 }
 
@@ -268,8 +268,8 @@ func (s *platformServer) endUserPage(
 
 func (s *platformServer) ListEndUsers(
 	ctx context.Context,
-	req *publirasplatformv1.ListEndUsersRequest,
-) (*publirasplatformv1.ListEndUsersResponse, error) {
+	req *publiraplatformv1.ListEndUsersRequest,
+) (*publiraplatformv1.ListEndUsersResponse, error) {
 	if _, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx)); err != nil {
 		return nil, err
 	}
@@ -329,8 +329,8 @@ func (s *platformServer) ListEndUsers(
 	}
 	users, hasMore := pagination.Page(users, limit, cursor.Direction)
 
-	resp := &publirasplatformv1.ListEndUsersResponse{
-		Users: make([]*publirasplatformv1.EndUser, 0, len(users)),
+	resp := &publiraplatformv1.ListEndUsersResponse{
+		Users: make([]*publiraplatformv1.EndUser, 0, len(users)),
 	}
 	for _, u := range users {
 		resp.Users = append(resp.Users, endUserFromListRow(u))
@@ -344,8 +344,8 @@ func (s *platformServer) ListEndUsers(
 
 func (s *platformServer) GetEndUser(
 	ctx context.Context,
-	req *publirasplatformv1.GetEndUserRequest,
-) (*publirasplatformv1.GetEndUserResponse, error) {
+	req *publiraplatformv1.GetEndUserRequest,
+) (*publiraplatformv1.GetEndUserResponse, error) {
 	if _, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx)); err != nil {
 		return nil, err
 	}
@@ -372,15 +372,15 @@ func (s *platformServer) GetEndUser(
 		return nil, err
 	}
 
-	return &publirasplatformv1.GetEndUserResponse{
+	return &publiraplatformv1.GetEndUserResponse{
 		User: newEndUser(user.ID, user.PublicID, user.Name, user.Email, user.Status, user.CreatedAt, tenant, member),
 	}, nil
 }
 
 func (s *platformServer) SuspendEndUser(
 	ctx context.Context,
-	req *publirasplatformv1.SuspendEndUserRequest,
-) (*publirasplatformv1.SuspendEndUserResponse, error) {
+	req *publiraplatformv1.SuspendEndUserRequest,
+) (*publiraplatformv1.SuspendEndUserResponse, error) {
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -432,7 +432,7 @@ func (s *platformServer) SuspendEndUser(
 		return nil, err
 	}
 
-	return &publirasplatformv1.SuspendEndUserResponse{
+	return &publiraplatformv1.SuspendEndUserResponse{
 		// ensureManageableEndUser let the account through, so it holds no
 		// tenant role.
 		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenant, false),
@@ -441,8 +441,8 @@ func (s *platformServer) SuspendEndUser(
 
 func (s *platformServer) UnsuspendEndUser(
 	ctx context.Context,
-	req *publirasplatformv1.UnsuspendEndUserRequest,
-) (*publirasplatformv1.UnsuspendEndUserResponse, error) {
+	req *publiraplatformv1.UnsuspendEndUserRequest,
+) (*publiraplatformv1.UnsuspendEndUserResponse, error) {
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -489,7 +489,7 @@ func (s *platformServer) UnsuspendEndUser(
 		return nil, err
 	}
 
-	return &publirasplatformv1.UnsuspendEndUserResponse{
+	return &publiraplatformv1.UnsuspendEndUserResponse{
 		// ensureManageableEndUser let the account through, so it holds no
 		// tenant role.
 		User: newEndUser(updated.ID, updated.PublicID, updated.Name, updated.Email, updated.Status, updated.CreatedAt, tenant, false),
@@ -498,8 +498,8 @@ func (s *platformServer) UnsuspendEndUser(
 
 func (s *platformServer) DeleteEndUser(
 	ctx context.Context,
-	req *publirasplatformv1.DeleteEndUserRequest,
-) (*publirasplatformv1.DeleteEndUserResponse, error) {
+	req *publiraplatformv1.DeleteEndUserRequest,
+) (*publiraplatformv1.DeleteEndUserResponse, error) {
 	actor, err := s.requirePlatformWriteActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -537,7 +537,7 @@ func (s *platformServer) DeleteEndUser(
 		return nil, s.internalDBError(ctx, "failed to commit end user deletion", err, "user_id", user.ID.String())
 	}
 
-	return &publirasplatformv1.DeleteEndUserResponse{
+	return &publiraplatformv1.DeleteEndUserResponse{
 		PublicId: user.PublicID,
 	}, nil
 }

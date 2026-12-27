@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/publira/publira/server/internal/ageverification"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -15,7 +15,7 @@ import (
 // previewImageIDs lists the page ids a response previews, in the order it
 // carries them, and fails on a preview URL that is not the token-free
 // preview route.
-func previewImageIDs(t *testing.T, previews []*publirattypesv1.EpisodeImage) []string {
+func previewImageIDs(t *testing.T, previews []*publiratypesv1.EpisodeImage) []string {
 	t.Helper()
 
 	ids := make([]string, 0, len(previews))

@@ -24,7 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -91,7 +91,7 @@ func newAnnouncementClient(
 
 func newAnnouncementRequest(tenantID uuid.UUID) *publiraadminv1.ListAnnouncementsRequest {
 	req := &publiraadminv1.ListAnnouncementsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	return req
 }
@@ -110,7 +110,7 @@ func TestCreateAnnouncementRefusesATenantAuditor(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAnnouncementServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateAnnouncementRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Translations: []*publiraadminv1.AnnouncementTranslation{
 			{Title: "Maintenance Notice", Body: "Maintenance starts today at 25:00."},
 		},
@@ -154,7 +154,7 @@ func TestCreateAnnouncementWritesEveryTranslationAndQueuesOneNotificationEvent(t
 
 	client := publiraadminv1connect.NewAdminAnnouncementServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateAnnouncementRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Translations: []*publiraadminv1.AnnouncementTranslation{
 			{Locale: "en", Title: " Update ", Body: "Body"},
 			{Locale: "ja", Title: "Update (ja)", Body: "Body (ja)"},
@@ -239,7 +239,7 @@ func TestCreateAnnouncementStoresAndRecordsItsDelivery(t *testing.T) {
 
 			client := publiraadminv1connect.NewAdminAnnouncementServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.CreateAnnouncement(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.CreateAnnouncementRequest{
-				Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:       &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Translations: []*publiraadminv1.AnnouncementTranslation{{Title: "Terms of use updated", Body: "Body"}},
 				Delivery:     tc.requested,
 			})
@@ -260,7 +260,7 @@ func TestCreateAnnouncementRefusesADeliveryItDoesNotKnow(t *testing.T) {
 	client, mock, sessionToken := newAnnouncementClient(t, tenantID, uuid.Must(uuid.NewV7()), time.Now().UTC().Truncate(time.Microsecond))
 
 	_, err := client.CreateAnnouncement(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.CreateAnnouncementRequest{
-		Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:       &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Translations: []*publiraadminv1.AnnouncementTranslation{{Title: "Update", Body: "Body"}},
 		Delivery:     publiraadminv1.AnnouncementDelivery(99),
 	})
@@ -291,7 +291,7 @@ func TestCreateAnnouncementRefusesALinkTheSiteWouldNotFollow(t *testing.T) {
 			client, mock, sessionToken := newAnnouncementClient(t, tenantID, uuid.Must(uuid.NewV7()), time.Now().UTC().Truncate(time.Microsecond))
 
 			_, err := client.CreateAnnouncement(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.CreateAnnouncementRequest{
-				Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:       &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Translations: []*publiraadminv1.AnnouncementTranslation{{Title: "Update", Body: "Body"}},
 				LinkUrl:      link,
 			})
@@ -361,7 +361,7 @@ func TestCreateAnnouncementRefusesTranslationsItCannotServe(t *testing.T) {
 			client, mock, sessionToken := newAnnouncementClient(t, tenantID, actorID, now)
 
 			_, err := client.CreateAnnouncement(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.CreateAnnouncementRequest{
-				Tenant:       &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:       &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Translations: test.translations,
 			})
 			if connect.CodeOf(err) != connect.CodeInvalidArgument {

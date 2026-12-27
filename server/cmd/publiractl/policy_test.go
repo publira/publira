@@ -12,7 +12,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -257,7 +257,7 @@ func TestPolicyFlagsCoverEveryPolicyField(t *testing.T) {
 	for _, field := range policyFlags {
 		flags[field.field] = true
 	}
-	for _, leaf := range messageLeaves((&publirasplatformv1.PlatformPolicy{}).ProtoReflect().Descriptor(), "") {
+	for _, leaf := range messageLeaves((&publiraplatformv1.PlatformPolicy{}).ProtoReflect().Descriptor(), "") {
 		if !flags[leaf] {
 			t.Errorf("PlatformPolicy.%s has no policy set flag", leaf)
 		}

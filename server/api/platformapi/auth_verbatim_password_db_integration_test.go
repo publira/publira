@@ -10,8 +10,8 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/outbox"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -27,10 +27,10 @@ func TestDBConfirmPasswordResetKeepsThePasswordAsTyped(t *testing.T) {
 	trimmed := strings.TrimSpace(spacedPassword)
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 
-	if _, err := authClient.RequestPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	if _, err := authClient.RequestPasswordReset(ctx, &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: operator.Email,
 	}); err != nil {
 		t.Fatalf("RequestPasswordReset: %v", err)
@@ -46,28 +46,28 @@ func TestDBConfirmPasswordResetKeepsThePasswordAsTyped(t *testing.T) {
 		{password: strings.Repeat("a", auth.MinPasswordLength-1), reason: rpcerrors.FieldReasonPasswordTooShort},
 		{password: strings.Repeat("a", auth.MaxPasswordBytes+1), reason: rpcerrors.FieldReasonPasswordTooLong},
 	} {
-		_, err := authClient.ConfirmPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+		_, err := authClient.ConfirmPasswordReset(ctx, &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 			Token:       resetToken,
 			NewPassword: tc.password,
 		})
 		testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "new_password", tc.reason)
 	}
 
-	if _, err := authClient.ConfirmPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+	if _, err := authClient.ConfirmPasswordReset(ctx, &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       resetToken,
 		NewPassword: spacedPassword,
 	}); err != nil {
 		t.Fatalf("ConfirmPasswordReset: %v", err)
 	}
 
-	login, err := authClient.Login(ctx, &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	login, err := authClient.Login(ctx, &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    operator.Email,
 		Password: spacedPassword,
 	})
 	if err != nil {
 		t.Fatalf("Login with the password as typed: %v", err)
 	}
-	_, err = authClient.Login(ctx, &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	_, err = authClient.Login(ctx, &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    operator.Email,
 		Password: trimmed,
 	})
@@ -75,7 +75,7 @@ func TestDBConfirmPasswordResetKeepsThePasswordAsTyped(t *testing.T) {
 		t.Fatalf("Login with the password trimmed code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
 
-	_, err = authClient.RequestEmailChange(testutil.WithBearer(ctx, login.AccessToken.GetToken()), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+	_, err = authClient.RequestEmailChange(testutil.WithBearer(ctx, login.AccessToken.GetToken()), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 		CurrentEmail:    operator.Email,
 		NewEmail:        "moved@example.com",
 		CurrentPassword: trimmed,

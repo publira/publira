@@ -10,11 +10,11 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-func tagNames(tags []*publirattypesv1.Tag) []string {
+func tagNames(tags []*publiratypesv1.Tag) []string {
 	names := make([]string, 0, len(tags))
 	for _, tag := range tags {
 		names = append(names, tag.Name)

@@ -13,34 +13,34 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/maileventsettings"
 	"github.com/publira/publira/server/internal/mailsuppression"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
 func (s *platformServer) ListPlatformMailEventProviders(
 	_ context.Context,
-	_ *publirasplatformv1.ListPlatformMailEventProvidersRequest,
-) (*publirasplatformv1.ListPlatformMailEventProvidersResponse, error) {
-	return &publirasplatformv1.ListPlatformMailEventProvidersResponse{
+	_ *publiraplatformv1.ListPlatformMailEventProvidersRequest,
+) (*publiraplatformv1.ListPlatformMailEventProvidersResponse, error) {
+	return &publiraplatformv1.ListPlatformMailEventProvidersResponse{
 		Providers: maileventsettings.ProvidersProto(s.mailEvents),
 	}, nil
 }
 
 func (s *platformServer) GetPlatformMailEventSettings(
 	ctx context.Context,
-	_ *publirasplatformv1.GetPlatformMailEventSettingsRequest,
-) (*publirasplatformv1.GetPlatformMailEventSettingsResponse, error) {
+	_ *publiraplatformv1.GetPlatformMailEventSettingsRequest,
+) (*publiraplatformv1.GetPlatformMailEventSettingsResponse, error) {
 	settings, err := maileventsettings.Get(ctx, s.queriesFor(ctx), s.mailEvents, maileventsettings.Platform)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get platform mail event settings", err)
 	}
-	return &publirasplatformv1.GetPlatformMailEventSettingsResponse{Settings: settings.Proto()}, nil
+	return &publiraplatformv1.GetPlatformMailEventSettingsResponse{Settings: settings.Proto()}, nil
 }
 
 func (s *platformServer) UpdatePlatformMailEventSettings(
 	ctx context.Context,
-	req *publirasplatformv1.UpdatePlatformMailEventSettingsRequest,
-) (*publirasplatformv1.UpdatePlatformMailEventSettingsResponse, error) {
+	req *publiraplatformv1.UpdatePlatformMailEventSettingsRequest,
+) (*publiraplatformv1.UpdatePlatformMailEventSettingsResponse, error) {
 	actor, err := s.auditActor(ctx)
 	if err != nil {
 		return nil, err
@@ -68,7 +68,7 @@ func (s *platformServer) UpdatePlatformMailEventSettings(
 		}
 		return nil, s.internalDBError(ctx, "failed to save platform mail event settings", err)
 	}
-	return &publirasplatformv1.UpdatePlatformMailEventSettingsResponse{Settings: saved.Proto()}, nil
+	return &publiraplatformv1.UpdatePlatformMailEventSettingsResponse{Settings: saved.Proto()}, nil
 }
 
 // savePlatformMailEventSettings saves p and files its entry in one
@@ -101,8 +101,8 @@ func (s *platformServer) savePlatformMailEventSettings(ctx context.Context, acto
 
 func (s *platformServer) ProcessPlatformMailEventWebhook(
 	ctx context.Context,
-	req *publirasplatformv1.ProcessPlatformMailEventWebhookRequest,
-) (*publirasplatformv1.ProcessPlatformMailEventWebhookResponse, error) {
+	req *publiraplatformv1.ProcessPlatformMailEventWebhookRequest,
+) (*publiraplatformv1.ProcessPlatformMailEventWebhookResponse, error) {
 	provider := strings.TrimSpace(req.GetProvider())
 	receiver := mailsuppression.Receiver{Providers: s.mailEvents, Secrets: s.encryptor, Logger: s.logger}
 	err := receiver.Receive(ctx, mailsuppression.Database{
@@ -121,5 +121,5 @@ func (s *platformServer) ProcessPlatformMailEventWebhook(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to process a platform mail event webhook", err, "provider", provider)
 	}
-	return &publirasplatformv1.ProcessPlatformMailEventWebhookResponse{}, nil
+	return &publiraplatformv1.ProcessPlatformMailEventWebhookResponse{}, nil
 }

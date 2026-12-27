@@ -14,7 +14,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -25,7 +25,7 @@ import (
 
 func (c adminContactConsole) assign(messageID, assigneeUserID string) (*publiraadminv1.ContactMessage, error) {
 	res, err := c.client.AssignContactMessage(testutil.WithBearer(context.Background(), c.token), &publiraadminv1.AssignContactMessageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: c.tenant.ID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: c.tenant.ID.String()},
 		ContactMessageId: messageID,
 		AssigneeUserId:   assigneeUserID,
 	})
@@ -37,7 +37,7 @@ func (c adminContactConsole) assign(messageID, assigneeUserID string) (*publiraa
 
 func (c adminContactConsole) updateStaffNote(messageID, note string) (*publiraadminv1.ContactMessage, error) {
 	res, err := c.client.UpdateContactMessageStaffNote(testutil.WithBearer(context.Background(), c.token), &publiraadminv1.UpdateContactMessageStaffNoteRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: c.tenant.ID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: c.tenant.ID.String()},
 		ContactMessageId: messageID,
 		StaffNote:        note,
 	})
@@ -51,7 +51,7 @@ func (c adminContactConsole) markHandled(t *testing.T, messageID string, handled
 	t.Helper()
 
 	res, err := c.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), c.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: c.tenant.ID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: c.tenant.ID.String()},
 		ContactMessageId: messageID,
 		Handled:          handled,
 	})
@@ -133,7 +133,7 @@ func TestDBContactMessageIsAssignedReassignedAndCleared(t *testing.T) {
 	// The list and the single read carry the assignee as the answer did.
 	assertContactMessageAssignee(t, console.list(t, "", 20, "").Messages[0], second)
 	got, err := console.client.GetContactMessage(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.GetContactMessageRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		PublicId: message.PublicId,
 	})
 	if err != nil {
@@ -391,7 +391,7 @@ func (c adminContactConsole) assertContactMessageStatus(t *testing.T, answer *pu
 		t.Errorf("the answer carries status = %q, want %q", answer.Status, want)
 	}
 	got, err := c.client.GetContactMessage(testutil.WithBearer(context.Background(), c.token), &publiraadminv1.GetContactMessageRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: c.tenant.ID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: c.tenant.ID.String()},
 		PublicId: answer.PublicId,
 	})
 	if err != nil {
@@ -564,7 +564,7 @@ func TestDBContactMessageStatusFilterRefusesAnUnknownState(t *testing.T) {
 	console := env.openAdminContactConsole(t, tenant, staff)
 
 	_, err := console.client.ListContactMessages(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.ListContactMessagesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		Status: "assigned",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -574,7 +574,7 @@ func TestDBContactMessageStatusFilterRefusesAnUnknownState(t *testing.T) {
 
 func (c adminContactConsole) byReference(reference string) (*publiraadminv1.ContactMessage, error) {
 	res, err := c.client.GetContactMessageByReference(testutil.WithBearer(context.Background(), c.token), &publiraadminv1.GetContactMessageByReferenceRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: c.tenant.ID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: c.tenant.ID.String()},
 		Reference: reference,
 	})
 	if err != nil {

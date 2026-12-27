@@ -12,7 +12,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformconfig"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/tenanttz"
 )
 
@@ -29,24 +29,24 @@ func TestGetPlatformSettingsAnswersTheHelpLinkPolicy(t *testing.T) {
 		name string
 		mode string
 		base any
-		want *publirasplatformv1.HelpLinkPolicy
+		want *publiraplatformv1.HelpLinkPolicy
 	}{
 		{
 			// What a platform set up before the choice existed stores.
 			name: "official",
 			mode: "official",
-			want: &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL},
+			want: &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL},
 		},
 		{
 			name: "custom",
 			mode: "custom",
 			base: "https://docs.example.com/fork",
-			want: &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM, CustomBaseUrl: "https://docs.example.com/fork"},
+			want: &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM, CustomBaseUrl: "https://docs.example.com/fork"},
 		},
 		{
 			name: "disabled",
 			mode: "disabled",
-			want: &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED},
+			want: &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -55,7 +55,7 @@ func TestGetPlatformSettingsAnswersTheHelpLinkPolicy(t *testing.T) {
 				WillReturnRows(platformConfigRowWithHelpLink(tc.mode, tc.base, 1, time.Now()))
 			expectDefaultCurrencyLock(mock, false)
 
-			resp, err := server.GetPlatformSettings(context.Background(), &publirasplatformv1.GetPlatformSettingsRequest{})
+			resp, err := server.GetPlatformSettings(context.Background(), &publiraplatformv1.GetPlatformSettingsRequest{})
 			if err != nil {
 				t.Fatalf("GetPlatformSettings: %v", err)
 			}
@@ -76,7 +76,7 @@ func TestGetPlatformSettingsFailsOnAnUnusableHelpLinkMode(t *testing.T) {
 		WillReturnRows(platformConfigRowWithHelpLink("external", nil, 1, time.Now()))
 	expectDefaultCurrencyLock(mock, false)
 
-	_, err := server.GetPlatformSettings(context.Background(), &publirasplatformv1.GetPlatformSettingsRequest{})
+	_, err := server.GetPlatformSettings(context.Background(), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("GetPlatformSettings code = %v, want internal (err=%v)", connect.CodeOf(err), err)
 	}
@@ -96,12 +96,12 @@ func TestUpdatePlatformSettingsSavesTheHelpLinkPolicy(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
 	mock.ExpectCommit()
 
-	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "Europe/Berlin",
 		DefaultLocale:    "ja",
 		ExpectedRevision: 2,
-		HelpLinkPolicy: &publirasplatformv1.HelpLinkPolicy{
-			Mode:          publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM,
+		HelpLinkPolicy: &publiraplatformv1.HelpLinkPolicy{
+			Mode:          publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM,
 			CustomBaseUrl: " /help ",
 		},
 	})
@@ -109,7 +109,7 @@ func TestUpdatePlatformSettingsSavesTheHelpLinkPolicy(t *testing.T) {
 		t.Fatalf("UpdatePlatformSettings: %v", err)
 	}
 	got := resp.GetSettings().GetHelpLinkPolicy()
-	if got.GetMode() != publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM || got.GetCustomBaseUrl() != "/help" {
+	if got.GetMode() != publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM || got.GetCustomBaseUrl() != "/help" {
 		t.Fatalf("help_link_policy = %v, want custom /help", got)
 	}
 	assertOperatorHandlerExpectations(t, mock)
@@ -121,10 +121,10 @@ func TestUpdatePlatformSettingsSavesTheHelpLinkPolicy(t *testing.T) {
 func TestUpdatePlatformSettingsKeepsTheStoredHelpLinkPolicy(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
-		policy *publirasplatformv1.HelpLinkPolicy
+		policy *publiraplatformv1.HelpLinkPolicy
 	}{
 		{name: "absent"},
-		{name: "unspecified", policy: &publirasplatformv1.HelpLinkPolicy{CustomBaseUrl: "https://ignored.example"}},
+		{name: "unspecified", policy: &publiraplatformv1.HelpLinkPolicy{CustomBaseUrl: "https://ignored.example"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
@@ -139,7 +139,7 @@ func TestUpdatePlatformSettingsKeepsTheStoredHelpLinkPolicy(t *testing.T) {
 			expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
 			mock.ExpectCommit()
 
-			_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+			_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 				DefaultTimezone:  "UTC",
 				DefaultLocale:    "ja",
 				ExpectedRevision: 2,
@@ -168,16 +168,16 @@ func TestUpdatePlatformSettingsClearsTheBaseOutsideTheCustomMode(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "platform_settings_updated", "platform_config", "platform")
 	mock.ExpectCommit()
 
-	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	resp, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "Europe/Berlin",
 		DefaultLocale:    "ja",
 		ExpectedRevision: 2,
-		HelpLinkPolicy:   &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED},
+		HelpLinkPolicy:   &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED},
 	})
 	if err != nil {
 		t.Fatalf("UpdatePlatformSettings: %v", err)
 	}
-	if got := resp.GetSettings().GetHelpLinkPolicy(); got.GetMode() != publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED || got.GetCustomBaseUrl() != "" {
+	if got := resp.GetSettings().GetHelpLinkPolicy(); got.GetMode() != publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED || got.GetCustomBaseUrl() != "" {
 		t.Fatalf("help_link_policy = %v, want disabled without a base", got)
 	}
 	assertOperatorHandlerExpectations(t, mock)
@@ -189,34 +189,34 @@ func TestUpdatePlatformSettingsClearsTheBaseOutsideTheCustomMode(t *testing.T) {
 func TestUpdatePlatformSettingsRejectsAnUnusableHelpLinkPolicy(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
-		policy *publirasplatformv1.HelpLinkPolicy
+		policy *publiraplatformv1.HelpLinkPolicy
 		field  string
 	}{
 		{
 			name:   "custom without a base",
-			policy: &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM},
+			policy: &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM},
 			field:  platformconfig.FieldHelpLinkBaseURL,
 		},
 		{
 			name:   "protocol-relative base",
-			policy: &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM, CustomBaseUrl: "//evil.example"},
+			policy: &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM, CustomBaseUrl: "//evil.example"},
 			field:  platformconfig.FieldHelpLinkBaseURL,
 		},
 		{
 			name:   "base beside the official mode",
-			policy: &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL, CustomBaseUrl: "/help"},
+			policy: &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL, CustomBaseUrl: "/help"},
 			field:  platformconfig.FieldHelpLinkBaseURL,
 		},
 		{
 			name:   "unknown mode",
-			policy: &publirasplatformv1.HelpLinkPolicy{Mode: publirasplatformv1.HelpLinkMode(99)},
+			policy: &publiraplatformv1.HelpLinkPolicy{Mode: publiraplatformv1.HelpLinkMode(99)},
 			field:  platformconfig.FieldHelpLinkMode,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
 
-			_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+			_, err := server.UpdatePlatformSettings(newPlatformSettingsActorContext(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 				DefaultTimezone:  "UTC",
 				DefaultLocale:    "ja",
 				ExpectedRevision: 1,
@@ -240,12 +240,12 @@ func TestCheckSetupStatusAnswersTheSavedHelpLinkPolicy(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).
 		WillReturnRows(platformConfigRowWithHelpLink("custom", "/help", 1, time.Now()))
 
-	resp, err := server.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	resp, err := server.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if err != nil {
 		t.Fatalf("CheckSetupStatus: %v", err)
 	}
 	got := resp.GetHelpLinkPolicy()
-	if got.GetMode() != publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM || got.GetCustomBaseUrl() != "/help" {
+	if got.GetMode() != publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM || got.GetCustomBaseUrl() != "/help" {
 		t.Fatalf("help_link_policy = %v, want custom /help", got)
 	}
 	assertOperatorHandlerExpectations(t, mock)
@@ -260,7 +260,7 @@ func TestCheckSetupStatusAnswersNoHelpLinkPolicyBeforeSetup(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(0)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).WillReturnError(sql.ErrNoRows)
 
-	resp, err := server.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	resp, err := server.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if err != nil {
 		t.Fatalf("CheckSetupStatus: %v", err)
 	}
@@ -277,7 +277,7 @@ func TestCheckSetupStatusFailsOnAnUnusableHelpLinkMode(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformConfig)).
 		WillReturnRows(platformConfigRowWithHelpLink("external", nil, 1, time.Now()))
 
-	_, err := server.CheckSetupStatus(context.Background(), &publirasplatformv1.CheckSetupStatusRequest{})
+	_, err := server.CheckSetupStatus(context.Background(), &publiraplatformv1.CheckSetupStatusRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("CheckSetupStatus code = %v, want internal (err=%v)", connect.CodeOf(err), err)
 	}
@@ -289,14 +289,14 @@ func TestCheckSetupStatusFailsOnAnUnusableHelpLinkMode(t *testing.T) {
 func TestCreateInitialUserRejectsAnUnusableHelpLinkPolicy(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
-	_, err := server.CreateInitialUser(context.Background(), &publirasplatformv1.CreateInitialUserRequest{
+	_, err := server.CreateInitialUser(context.Background(), &publiraplatformv1.CreateInitialUserRequest{
 		Name:            "Admin User",
 		Email:           "admin@example.com",
 		Password:        "secure-password-123",
 		DefaultLocale:   "en",
 		DefaultTimezone: tenanttz.Default,
-		HelpLinkPolicy: &publirasplatformv1.HelpLinkPolicy{
-			Mode:          publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM,
+		HelpLinkPolicy: &publiraplatformv1.HelpLinkPolicy{
+			Mode:          publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM,
 			CustomBaseUrl: "https://user:secret@docs.example.com",
 		},
 	})

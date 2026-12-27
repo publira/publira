@@ -12,8 +12,8 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/push"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
@@ -23,22 +23,22 @@ import (
 // newWebPushClient serves the platform API over pg the way `publira server` does. A
 // second call over the same database is the same installation after a
 // restart: nothing but the database carries over.
-func newWebPushClient(t *testing.T, pg *testutil.PostgresEnv, encryptor secretcrypto.SecretManager) publirasplatformv1connect.PlatformWebPushSettingsServiceClient {
+func newWebPushClient(t *testing.T, pg *testutil.PostgresEnv, encryptor secretcrypto.SecretManager) publiraplatformv1connect.PlatformWebPushSettingsServiceClient {
 	t.Helper()
 	db := pg.OpenPlatformDB(t)
 	api := newAPI(db, dbmodels.New(db), slog.Default(), encryptor, nil, testutil.TokenManager(), droppingRecorder{}, openMailGuard(), &recordingTester{})
 	ts := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(ts.Close)
-	return publirasplatformv1connect.NewPlatformWebPushSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	return publiraplatformv1connect.NewPlatformWebPushSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 }
 
 func getWebPushSettings(
 	t *testing.T,
-	client publirasplatformv1connect.PlatformWebPushSettingsServiceClient,
+	client publiraplatformv1connect.PlatformWebPushSettingsServiceClient,
 	operator testutil.PlatformOperator,
-) *publirasplatformv1.PlatformWebPushSettings {
+) *publiraplatformv1.PlatformWebPushSettings {
 	t.Helper()
-	resp, err := client.GetPlatformWebPushSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformWebPushSettingsRequest{})
+	resp, err := client.GetPlatformWebPushSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformWebPushSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformWebPushSettings: %v", err)
 	}
@@ -46,12 +46,12 @@ func getWebPushSettings(
 }
 
 func updateWebPushSubject(
-	client publirasplatformv1connect.PlatformWebPushSettingsServiceClient,
+	client publiraplatformv1connect.PlatformWebPushSettingsServiceClient,
 	operator testutil.PlatformOperator,
 	subject string,
 	revision int64,
-) (*publirasplatformv1.PlatformWebPushSettings, error) {
-	resp, err := client.UpdatePlatformWebPushSubject(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformWebPushSubjectRequest{
+) (*publiraplatformv1.PlatformWebPushSettings, error) {
+	resp, err := client.UpdatePlatformWebPushSubject(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformWebPushSubjectRequest{
 		Subject:          subject,
 		ExpectedRevision: revision,
 	})
@@ -393,7 +393,7 @@ func TestDBPlatformWebPushSettingsWithoutEncryptionKeys(t *testing.T) {
 	client := newWebPushClient(t, pg, nil)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
 
-	_, err := client.GetPlatformWebPushSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformWebPushSettingsRequest{})
+	_, err := client.GetPlatformWebPushSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformWebPushSettingsRequest{})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("GetPlatformWebPushSettings code = %v, want failed_precondition", connect.CodeOf(err))
 	}

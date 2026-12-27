@@ -16,7 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 )
 
 // The columns GetUserByPublicIDAcrossTenants returns.
@@ -53,7 +53,7 @@ func TestListEndUsers(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(listEndUsersResultColumns()).
 			AddRow(endUserID, "EUSER00001", "End User", "enduser@example.com", "active", now, tenantID, "TENANT000001", "Readers"))
 
-	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{})
+	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publiraplatformv1.ListEndUsersRequest{})
 	if err != nil {
 		t.Fatalf("ListEndUsers: %v", err)
 	}
@@ -80,7 +80,7 @@ func TestListEndUsersDatabaseErrorIsHidden(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEndUsersDescAcrossTenants)).
 		WillReturnError(errors.New(`pq: relation "users" does not exist`))
 
-	_, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{})
+	_, err := server.ListEndUsers(bearerHandlerContext(t, token), &publiraplatformv1.ListEndUsersRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("ListEndUsers code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
 	}
@@ -93,7 +93,7 @@ func TestListEndUsersDatabaseErrorIsHidden(t *testing.T) {
 func TestListEndUsersUnauthenticated(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
-	_, err := server.ListEndUsers(context.Background(), &publirasplatformv1.ListEndUsersRequest{})
+	_, err := server.ListEndUsers(context.Background(), &publiraplatformv1.ListEndUsersRequest{})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("ListEndUsers code = %v, want unauthenticated", connect.CodeOf(err))
 	}
@@ -126,7 +126,7 @@ func TestGetEndUser(t *testing.T) {
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}))
 
-	resp, err := server.GetEndUser(bearerHandlerContext(t, token), &publirasplatformv1.GetEndUserRequest{PublicId: "EUSER00001"})
+	resp, err := server.GetEndUser(bearerHandlerContext(t, token), &publiraplatformv1.GetEndUserRequest{PublicId: "EUSER00001"})
 	if err != nil {
 		t.Fatalf("GetEndUser: %v", err)
 	}
@@ -164,7 +164,7 @@ func TestGetEndUserTenantMember(t *testing.T) {
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
 
-	resp, err := server.GetEndUser(bearerHandlerContext(t, token), &publirasplatformv1.GetEndUserRequest{PublicId: "EUSER00002"})
+	resp, err := server.GetEndUser(bearerHandlerContext(t, token), &publiraplatformv1.GetEndUserRequest{PublicId: "EUSER00002"})
 	if err != nil {
 		t.Fatalf("GetEndUser: %v", err)
 	}
@@ -185,7 +185,7 @@ func TestGetEndUserNotFound(t *testing.T) {
 		WithArgs("NOTEXIST01").
 		WillReturnError(sql.ErrNoRows)
 
-	_, err := server.GetEndUser(bearerHandlerContext(t, token), &publirasplatformv1.GetEndUserRequest{PublicId: "NOTEXIST01"})
+	_, err := server.GetEndUser(bearerHandlerContext(t, token), &publiraplatformv1.GetEndUserRequest{PublicId: "NOTEXIST01"})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("GetEndUser code = %v, want not_found", connect.CodeOf(err))
 	}
@@ -237,7 +237,7 @@ func TestSuspendEndUser(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(getTenantByUserIDColumns()).
 			AddRow(endUserTenantID, "TENANT0001", "Example Tenant", now))
 
-	resp, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
+	resp, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publiraplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
 	if err != nil {
 		t.Fatalf("SuspendEndUser: %v", err)
 	}
@@ -273,7 +273,7 @@ func TestSuspendEndUserAlreadySuspended(t *testing.T) {
 	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
 	expectManageableEndUser(mock, endUserID, endUserTenantID, "suspended", now)
 
-	_, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
+	_, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publiraplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("SuspendEndUser code = %v, want failed_precondition", connect.CodeOf(err))
 	}
@@ -298,7 +298,7 @@ func TestSuspendEndUserSuspendedMeanwhile(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()))
 	mock.ExpectRollback()
 
-	_, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
+	_, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publiraplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("SuspendEndUser code = %v, want failed_precondition", connect.CodeOf(err))
 	}
@@ -326,7 +326,7 @@ func TestSuspendEndUserWithPlatformRole(t *testing.T) {
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
 
-	_, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
+	_, err := server.SuspendEndUser(bearerHandlerContext(t, token), &publiraplatformv1.SuspendEndUserRequest{UserId: endUserID.String()})
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("SuspendEndUser code = %v, want permission_denied", connect.CodeOf(err))
 	}
@@ -364,7 +364,7 @@ func TestUnsuspendEndUser(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(getTenantByUserIDColumns()).
 			AddRow(endUserTenantID, "TENANT0001", "Example Tenant", now))
 
-	resp, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
+	resp, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publiraplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
 	if err != nil {
 		t.Fatalf("UnsuspendEndUser: %v", err)
 	}
@@ -390,7 +390,7 @@ func TestUnsuspendEndUserNotSuspended(t *testing.T) {
 			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
 			expectManageableEndUser(mock, endUserID, endUserTenantID, status, now)
 
-			_, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
+			_, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publiraplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
 			if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 				t.Fatalf("UnsuspendEndUser code = %v, want failed_precondition", connect.CodeOf(err))
 			}
@@ -417,7 +417,7 @@ func TestUnsuspendEndUserUnsuspendedMeanwhile(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()))
 	mock.ExpectRollback()
 
-	_, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
+	_, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publiraplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("UnsuspendEndUser code = %v, want failed_precondition", connect.CodeOf(err))
 	}
@@ -444,7 +444,7 @@ func TestUnsuspendEndUserWithTenantMembership(t *testing.T) {
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_editor"))
 
-	_, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publirasplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
+	_, err := server.UnsuspendEndUser(bearerHandlerContext(t, token), &publiraplatformv1.UnsuspendEndUserRequest{UserId: endUserID.String()})
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("UnsuspendEndUser code = %v, want permission_denied", connect.CodeOf(err))
 	}
@@ -486,7 +486,7 @@ func TestDeleteEndUser(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "user_deleted", "user", endUserID.String())
 	mock.ExpectCommit()
 
-	resp, err := server.DeleteEndUser(bearerHandlerContext(t, token), &publirasplatformv1.DeleteEndUserRequest{UserId: endUserID.String()})
+	resp, err := server.DeleteEndUser(bearerHandlerContext(t, token), &publiraplatformv1.DeleteEndUserRequest{UserId: endUserID.String()})
 	if err != nil {
 		t.Fatalf("DeleteEndUser: %v", err)
 	}
@@ -516,7 +516,7 @@ func TestDeleteEndUserWithPlatformRole(t *testing.T) {
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}).AddRow("tenant_admin"))
 
-	_, err := server.DeleteEndUser(bearerHandlerContext(t, token), &publirasplatformv1.DeleteEndUserRequest{UserId: endUserID.String()})
+	_, err := server.DeleteEndUser(bearerHandlerContext(t, token), &publiraplatformv1.DeleteEndUserRequest{UserId: endUserID.String()})
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("DeleteEndUser code = %v, want permission_denied", connect.CodeOf(err))
 	}
@@ -527,7 +527,7 @@ func addEndUserRow(rows *sqlmock.Rows, id uuid.UUID, publicID, name string, crea
 	return rows.AddRow(id, publicID, name, publicID+"@example.com", userStatusActive, createdAt, nil, "TENANT000001", "Readers")
 }
 
-func endUserNames(users []*publirasplatformv1.EndUser) []string {
+func endUserNames(users []*publiraplatformv1.EndUser) []string {
 	names := make([]string, 0, len(users))
 	for _, user := range users {
 		names = append(names, user.Name)
@@ -556,7 +556,7 @@ func TestListEndUsersFirstPageReportsNextToken(t *testing.T) {
 		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), uuid.NullUUID{}, sql.NullString{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
 		WillReturnRows(rows)
 
-	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{Limit: 2})
+	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publiraplatformv1.ListEndUsersRequest{Limit: 2})
 	if err != nil {
 		t.Fatalf("ListEndUsers: %v", err)
 	}
@@ -595,7 +595,7 @@ func TestListEndUsersFollowsPreviousTokenBackwards(t *testing.T) {
 		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), uuid.NullUUID{}, sql.NullString{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(3)).
 		WillReturnRows(rows)
 
-	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{
+	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publiraplatformv1.ListEndUsersRequest{
 		Limit: 2,
 		Token: pagination.EncodeTimeUUID(pagination.Backward, boundaryAt, boundaryID),
 	})
@@ -631,7 +631,7 @@ func TestListEndUsersEmptyPageKeepsAWayBack(t *testing.T) {
 		WithArgs(sql.NullTime{}, sql.NullTime{}, sql.NullString{}, sqlmock.AnyArg(), uuid.NullUUID{}, sql.NullString{}, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), int32(defaultListLimit+1)).
 		WillReturnRows(sqlmock.NewRows(listEndUsersResultColumns()))
 
-	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{
+	resp, err := server.ListEndUsers(bearerHandlerContext(t, token), &publiraplatformv1.ListEndUsersRequest{
 		Token: pagination.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
 	})
 	if err != nil {
@@ -660,7 +660,7 @@ func TestListEndUsersRejectsBrokenToken(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
-	_, err := server.ListEndUsers(bearerHandlerContext(t, token), &publirasplatformv1.ListEndUsersRequest{
+	_, err := server.ListEndUsers(bearerHandlerContext(t, token), &publiraplatformv1.ListEndUsersRequest{
 		Token: "not-a-token",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -676,31 +676,31 @@ func TestListEndUsersRejectsAnotherFiltersToken(t *testing.T) {
 
 	tests := map[string]struct {
 		token string
-		req   *publirasplatformv1.ListEndUsersRequest
+		req   *publiraplatformv1.ListEndUsersRequest
 	}{
 		"another status": {
 			token: suspended.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListEndUsersRequest{Status: "active"},
+			req:   &publiraplatformv1.ListEndUsersRequest{Status: "active"},
 		},
 		"another tenant": {
 			token: suspended.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListEndUsersRequest{Status: "suspended", TenantId: uuid.Must(uuid.NewV7()).String()},
+			req:   &publiraplatformv1.ListEndUsersRequest{Status: "suspended", TenantId: uuid.Must(uuid.NewV7()).String()},
 		},
 		"a user ID set": {
 			token: suspended.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListEndUsersRequest{Status: "suspended", UserIds: []string{uuid.Must(uuid.NewV7()).String()}},
+			req:   &publiraplatformv1.ListEndUsersRequest{Status: "suspended", UserIds: []string{uuid.Must(uuid.NewV7()).String()}},
 		},
 		"a created_after bound": {
 			token: suspended.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListEndUsersRequest{Status: "suspended", CreatedAfter: "2026-01-01T00:00:00Z"},
+			req:   &publiraplatformv1.ListEndUsersRequest{Status: "suspended", CreatedAfter: "2026-01-01T00:00:00Z"},
 		},
 		"no filter": {
 			token: suspended.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListEndUsersRequest{},
+			req:   &publiraplatformv1.ListEndUsersRequest{},
 		},
 		"a recovery token": {
 			token: suspended.EncodeTimeUUIDRecovery(pagination.Backward, boundaryAt, boundaryID),
-			req:   &publirasplatformv1.ListEndUsersRequest{Status: "active"},
+			req:   &publiraplatformv1.ListEndUsersRequest{Status: "active"},
 		},
 	}
 	for name, tt := range tests {

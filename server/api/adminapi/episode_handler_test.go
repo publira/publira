@@ -31,7 +31,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 	"github.com/publira/publira/server/internal/testutil"
@@ -71,7 +71,7 @@ func TestCreateEpisodeSuccess(t *testing.T) {
 	expectNoEpisodeReviews(mock, tenantID)
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateEpisodeRequest{
-		Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:             &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:           testSeriesID.String(),
 		Title:              "Episode 1",
 		OrderIndex:         1,
@@ -89,8 +89,8 @@ func TestCreateEpisodeSuccess(t *testing.T) {
 	}
 	// The created episode states nothing of its own and carries what it
 	// inherits, so a form shows the purchase action without reading it again.
-	if resp.PurchaseAvailability != publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED ||
-		resp.Episode.PurchaseAvailability != publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP {
+	if resp.PurchaseAvailability != publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED ||
+		resp.Episode.PurchaseAvailability != publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP {
 		t.Fatalf("purchase availability override, resolved = %s, %s, want UNSPECIFIED, APP", resp.PurchaseAvailability, resp.Episode.PurchaseAvailability)
 	}
 	if resp.Episode.Status != "scheduled" {
@@ -139,7 +139,7 @@ func TestCreateEpisodeSchedulesAnEpisodeWhoseTimeHasPassed(t *testing.T) {
 	expectNoEpisodeReviews(mock, tenantID)
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateEpisodeRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:    testSeriesID.String(),
 		Title:       "Episode 1",
 		OrderIndex:  1,
@@ -265,7 +265,7 @@ func TestCreateEpisodeAppendsWhenOrderIndexUnset(t *testing.T) {
 	expectNoEpisodeReviews(mock, tenantID)
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateEpisodeRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId: testSeriesID.String(),
 		Title:    "Episode 31",
 	}
@@ -304,7 +304,7 @@ func TestCreateEpisodeRollsBackWhenListingInsertFails(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateEpisodeRequest{
-		Tenant:     &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:     &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:   testSeriesID.String(),
 		Title:      "Episode 1",
 		OrderIndex: 1,
@@ -330,7 +330,7 @@ func TestCreateEpisodeValidationAndBoundary(t *testing.T) {
 		{
 			name: "invalid-title",
 			request: &publiraadminv1.CreateEpisodeRequest{
-				Tenant:     &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:     &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:   testSeriesID.String(),
 				Title:      "  ",
 				OrderIndex: 1,
@@ -340,7 +340,7 @@ func TestCreateEpisodeValidationAndBoundary(t *testing.T) {
 		{
 			name: "invalid-scheduled-at",
 			request: &publiraadminv1.CreateEpisodeRequest{
-				Tenant:      &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:      &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:    testSeriesID.String(),
 				Title:       "Episode",
 				OrderIndex:  1,
@@ -351,7 +351,7 @@ func TestCreateEpisodeValidationAndBoundary(t *testing.T) {
 		{
 			name: "negative-order-index",
 			request: &publiraadminv1.CreateEpisodeRequest{
-				Tenant:     &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:     &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:   testSeriesID.String(),
 				Title:      "Episode",
 				OrderIndex: -1,
@@ -361,7 +361,7 @@ func TestCreateEpisodeValidationAndBoundary(t *testing.T) {
 		{
 			name: "series-cross-tenant-or-not-found",
 			request: &publiraadminv1.CreateEpisodeRequest{
-				Tenant:     &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:     &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:   testOtherSeriesID.String(),
 				Title:      "Episode",
 				OrderIndex: 1,
@@ -378,7 +378,7 @@ func TestCreateEpisodeValidationAndBoundary(t *testing.T) {
 		{
 			name: "order-index-taken",
 			request: &publiraadminv1.CreateEpisodeRequest{
-				Tenant:     &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:     &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:   testSeriesID.String(),
 				Title:      "Episode",
 				OrderIndex: 1,
@@ -394,7 +394,7 @@ func TestCreateEpisodeValidationAndBoundary(t *testing.T) {
 		{
 			name: "order-index-limit",
 			request: &publiraadminv1.CreateEpisodeRequest{
-				Tenant:   &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:   &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId: testSeriesID.String(),
 				Title:    "Episode",
 			},
@@ -470,7 +470,7 @@ func TestReorderEpisodesSuccess(t *testing.T) {
 	mock.ExpectCommit()
 
 	req := &publiraadminv1.ReorderEpisodesRequest{
-		Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:             &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:           testSeriesID.String(),
 		EpisodeIds:         []string{episodeTestID(3).String(), episodeTestID(2).String(), episodeTestID(1).String()},
 		ExpectedEpisodeIds: []string{episodeTestID(1).String(), episodeTestID(2).String(), episodeTestID(3).String()},
@@ -508,7 +508,7 @@ func TestReorderEpisodesRejectsStaleExpectedOrder(t *testing.T) {
 	mock.ExpectRollback()
 
 	req := &publiraadminv1.ReorderEpisodesRequest{
-		Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:             &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:           testSeriesID.String(),
 		EpisodeIds:         []string{episodeTestID(3).String(), episodeTestID(2).String(), episodeTestID(1).String()},
 		ExpectedEpisodeIds: []string{episodeTestID(1).String(), episodeTestID(2).String(), episodeTestID(3).String()},
@@ -540,7 +540,7 @@ func TestReorderEpisodesRollsBackWhenUpdateFails(t *testing.T) {
 	mock.ExpectRollback()
 
 	req := &publiraadminv1.ReorderEpisodesRequest{
-		Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:             &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:           testSeriesID.String(),
 		EpisodeIds:         []string{episodeTestID(2).String(), episodeTestID(1).String()},
 		ExpectedEpisodeIds: []string{episodeTestID(1).String(), episodeTestID(2).String()},
@@ -573,7 +573,7 @@ func TestReorderEpisodesValidationAndBoundary(t *testing.T) {
 		{
 			name: "expected-required",
 			request: &publiraadminv1.ReorderEpisodesRequest{
-				Tenant:     &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:     &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:   testSeriesID.String(),
 				EpisodeIds: []string{episodeTestID(1).String()},
 			},
@@ -582,7 +582,7 @@ func TestReorderEpisodesValidationAndBoundary(t *testing.T) {
 		{
 			name: "not-a-permutation",
 			request: &publiraadminv1.ReorderEpisodesRequest{
-				Tenant:             &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:             &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:           testSeriesID.String(),
 				EpisodeIds:         []string{episodeTestID(1).String(), episodeTestID(2).String()},
 				ExpectedEpisodeIds: []string{episodeTestID(1).String(), episodeTestID(3).String()},
@@ -592,7 +592,7 @@ func TestReorderEpisodesValidationAndBoundary(t *testing.T) {
 		{
 			name: "too-many-desired",
 			request: &publiraadminv1.ReorderEpisodesRequest{
-				Tenant:             &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:             &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:           testSeriesID.String(),
 				EpisodeIds:         newEpisodeIDs(maxReorderEpisodes + 1),
 				ExpectedEpisodeIds: []string{episodeTestID(1).String()},
@@ -603,7 +603,7 @@ func TestReorderEpisodesValidationAndBoundary(t *testing.T) {
 		{
 			name: "too-many-expected",
 			request: &publiraadminv1.ReorderEpisodesRequest{
-				Tenant:             &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:             &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:           testSeriesID.String(),
 				EpisodeIds:         []string{episodeTestID(1).String()},
 				ExpectedEpisodeIds: newEpisodeIDs(maxReorderEpisodes + 1),
@@ -614,7 +614,7 @@ func TestReorderEpisodesValidationAndBoundary(t *testing.T) {
 		{
 			name: "duplicate-desired",
 			request: &publiraadminv1.ReorderEpisodesRequest{
-				Tenant:             &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:             &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:           testSeriesID.String(),
 				EpisodeIds:         []string{episodeTestID(1).String(), episodeTestID(1).String()},
 				ExpectedEpisodeIds: []string{episodeTestID(1).String(), episodeTestID(2).String()},
@@ -624,7 +624,7 @@ func TestReorderEpisodesValidationAndBoundary(t *testing.T) {
 		{
 			name: "series-not-found",
 			request: &publiraadminv1.ReorderEpisodesRequest{
-				Tenant:             &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:             &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:           testOtherSeriesID.String(),
 				EpisodeIds:         []string{episodeTestID(1).String()},
 				ExpectedEpisodeIds: []string{episodeTestID(1).String()},
@@ -716,7 +716,7 @@ func TestUploadEpisodeImagesSuccess(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		Images: []*publiraadminv1.EpisodeImageUpload{
 			{Filename: "001.png", ContentType: "image/png", Data: oneByOnePNG, DisplayOrder: 0},
@@ -766,7 +766,7 @@ func TestListEpisodeImagesAttachesAdminMediaToken(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.ListEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 	}
 
@@ -820,7 +820,7 @@ func TestReorderEpisodeImagesAttachesAdminMediaToken(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.ReorderEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		ImageIds:  []string{image2ID.String(), image1ID.String()},
 	}
@@ -875,7 +875,7 @@ func TestReorderEpisodeImagesReadsAnUpperCaseImageID(t *testing.T) {
 			AddRow(image1ID, tenantID, episodeID, int32(2), now, "image/jpeg", int64(2048), int32(1600), int32(900)))
 
 	if _, err := client.ReorderEpisodeImages(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.ReorderEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		ImageIds:  []string{strings.ToUpper(image2ID.String()), image1ID.String()},
 	}); err != nil {
@@ -894,7 +894,7 @@ func TestReorderEpisodeImagesRefusesAPageNamedTwiceInDifferentCase(t *testing.T)
 	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
 
 	_, err := client.ReorderEpisodeImages(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.ReorderEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		ImageIds:  []string{strings.ToUpper(imageID.String()), imageID.String()},
 	})
@@ -933,7 +933,7 @@ func TestReorderEpisodeImagesRefusesWhenAPageIsGoneBeforeItsUpdate(t *testing.T)
 	mock.ExpectRollback()
 
 	_, err := client.ReorderEpisodeImages(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.ReorderEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		ImageIds:  []string{image2ID.String(), image1ID.String()},
 	})
@@ -953,7 +953,7 @@ func TestUploadEpisodeImagesValidationAndBoundary(t *testing.T) {
 		{
 			name: "images-required",
 			request: &publiraadminv1.UploadEpisodeImagesRequest{
-				Tenant:    &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:    &publiratypesv1.TenantContext{TenantId: ""},
 				EpisodeId: testEpisodeID.String(),
 			},
 			wantCode: connect.CodeInvalidArgument,
@@ -961,7 +961,7 @@ func TestUploadEpisodeImagesValidationAndBoundary(t *testing.T) {
 		{
 			name: "episode-not-found",
 			request: &publiraadminv1.UploadEpisodeImagesRequest{
-				Tenant:    &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:    &publiratypesv1.TenantContext{TenantId: ""},
 				EpisodeId: testOtherEpisodeID.String(),
 				Images:    []*publiraadminv1.EpisodeImageUpload{{Filename: "001.png", ContentType: "image/png", Data: []byte{0x89, 0x50, 0x4e, 0x47}, DisplayOrder: 0}},
 			},
@@ -975,7 +975,7 @@ func TestUploadEpisodeImagesValidationAndBoundary(t *testing.T) {
 		{
 			name: "invalid-content-type",
 			request: &publiraadminv1.UploadEpisodeImagesRequest{
-				Tenant:    &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:    &publiratypesv1.TenantContext{TenantId: ""},
 				EpisodeId: testEpisodeID.String(),
 				Images:    []*publiraadminv1.EpisodeImageUpload{{Filename: "bad.txt", ContentType: "text/plain", Data: oneByOnePNG, DisplayOrder: 0}},
 			},
@@ -1069,7 +1069,7 @@ func TestUploadEpisodeImagesGeneratesDerivatives(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		Images: []*publiraadminv1.EpisodeImageUpload{
 			{Filename: "landscape.jpg", ContentType: "image/jpeg", Data: generateJPEG(t, 1600, 900), DisplayOrder: 0},
@@ -1136,7 +1136,7 @@ func TestUploadEpisodeImagesArchiveSuccess(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:  testSeriesID.String(),
 		EpisodeId: testEpisodeID.String(),
 		ArchiveData: makeZipArchive(t,
@@ -1167,7 +1167,7 @@ func TestUploadEpisodeImagesArchiveValidationAndBoundary(t *testing.T) {
 		{
 			name: "invalid-zip",
 			request: &publiraadminv1.UploadEpisodeImagesRequest{
-				Tenant:      &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:      &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:    testSeriesID.String(),
 				EpisodeId:   testEpisodeID.String(),
 				ArchiveData: []byte("not-a-zip"),
@@ -1177,7 +1177,7 @@ func TestUploadEpisodeImagesArchiveValidationAndBoundary(t *testing.T) {
 		{
 			name: "invalid-path",
 			request: &publiraadminv1.UploadEpisodeImagesRequest{
-				Tenant:    &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:    &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:  testSeriesID.String(),
 				EpisodeId: testEpisodeID.String(),
 				ArchiveData: makeZipArchive(t,
@@ -1189,7 +1189,7 @@ func TestUploadEpisodeImagesArchiveValidationAndBoundary(t *testing.T) {
 		{
 			name: "series-episode-mismatch",
 			request: &publiraadminv1.UploadEpisodeImagesRequest{
-				Tenant:    &publirattypesv1.TenantContext{TenantId: ""},
+				Tenant:    &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:  testOtherSeriesID.String(),
 				EpisodeId: testEpisodeID.String(),
 				ArchiveData: makeZipArchive(t,
@@ -1331,7 +1331,7 @@ func TestUpdateEpisodePublishScheduleValidationAndTimezone(t *testing.T) {
 
 			client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			req := &publiraadminv1.UpdateEpisodePublishScheduleRequest{
-				Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				EpisodeId:   testEpisodeID.String(),
 				ScheduledAt: tc.scheduled,
 			}
@@ -1385,7 +1385,7 @@ func TestUpdateEpisodePublishSchedulePublishesAtOnceWhenTheTimeHasPassed(t *test
 
 	expectNoEpisodeDetails(mock, tenantID)
 	resp, err := client.UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId:   testEpisodeID.String(),
 		ScheduledAt: scheduledAt.Format(time.RFC3339),
 	})
@@ -1426,7 +1426,7 @@ func TestUpdateEpisodePublishScheduleSchedulesAnEpisodeWithNoPagesWhenTheTimeHas
 
 	expectNoEpisodeDetails(mock, tenantID)
 	resp, err := client.UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId:   testEpisodeID.String(),
 		ScheduledAt: scheduledAt.Format(time.RFC3339),
 	})
@@ -1462,7 +1462,7 @@ func TestUpdateEpisodePublishScheduleLeavesAPublishedEpisodeWhenTheTimeHasPassed
 
 	expectNoEpisodeDetails(mock, tenantID)
 	resp, err := client.UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId:   testEpisodeID.String(),
 		ScheduledAt: scheduledAt.Format(time.RFC3339),
 	})
@@ -1495,7 +1495,7 @@ func TestUpdateEpisodePublishScheduleWithAPastTimeReportsAMissingEpisode(t *test
 	mock.ExpectRollback()
 
 	_, err := client.UpdateEpisodePublishSchedule(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId:   testEpisodeID.String(),
 		ScheduledAt: scheduledAt.Format(time.RFC3339),
 	})
@@ -1569,13 +1569,13 @@ func newEpisodeClient(
 
 func newListEpisodesRequest(tenantID uuid.UUID) *publiraadminv1.ListEpisodesRequest {
 	req := &publiraadminv1.ListEpisodesRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId: testSeriesID.String(),
 	}
 	return req
 }
 
-func episodePublicIDs(items []*publirattypesv1.Episode) []string {
+func episodePublicIDs(items []*publiratypesv1.Episode) []string {
 	publicIDs := make([]string, 0, len(items))
 	for _, item := range items {
 		publicIDs = append(publicIDs, item.PublicId)
@@ -1959,9 +1959,9 @@ func TestAdminGetEpisode(t *testing.T) {
 		wantStatus      string
 		wantScheduledAt string
 		// The layout the episode is read in, and the overrides it states.
-		wantReadingDirection         publirattypesv1.ReadingDirection
+		wantReadingDirection         publiratypesv1.ReadingDirection
 		wantSpreadStartIndex         int32
-		wantReadingDirectionOverride publirattypesv1.ReadingDirection
+		wantReadingDirectionOverride publiratypesv1.ReadingDirection
 		wantSpreadStartIndexOverride *int32
 	}{
 		{
@@ -1978,7 +1978,7 @@ func TestAdminGetEpisode(t *testing.T) {
 			),
 			wantPublicID:         "EPISODE001",
 			wantStatus:           "draft",
-			wantReadingDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
+			wantReadingDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
 			wantSpreadStartIndex: 0,
 		},
 		{
@@ -1997,9 +1997,9 @@ func TestAdminGetEpisode(t *testing.T) {
 			wantPublicID:                 "EPISODE002",
 			wantStatus:                   "scheduled",
 			wantScheduledAt:              "2030-01-01T01:00:00Z",
-			wantReadingDirection:         publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
+			wantReadingDirection:         publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
 			wantSpreadStartIndex:         0,
-			wantReadingDirectionOverride: publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
+			wantReadingDirectionOverride: publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
 			wantSpreadStartIndexOverride: new(int32),
 		},
 		{
@@ -2033,7 +2033,7 @@ func TestAdminGetEpisode(t *testing.T) {
 			}
 
 			req := &publiraadminv1.GetEpisodeRequest{
-				Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				SeriesPublicId: tc.seriesPublicID,
 				PublicId:       tc.publicID,
 			}
@@ -2094,7 +2094,7 @@ func TestAdminGetEpisodeValidation(t *testing.T) {
 			client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
 
 			req := &publiraadminv1.GetEpisodeRequest{
-				Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				SeriesPublicId: tc.seriesPublicID,
 				PublicId:       tc.publicID,
 			}
@@ -2119,7 +2119,7 @@ func TestAdminGetEpisodeDatabaseErrorIsHidden(t *testing.T) {
 		WillReturnError(errors.New(`pq: relation "episodes" does not exist`))
 
 	req := &publiraadminv1.GetEpisodeRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesPublicId: "SERIES001",
 		PublicId:       "EPISODE001",
 	}
@@ -2145,7 +2145,7 @@ func TestAdminGetEpisodePreservesContextCanceled(t *testing.T) {
 		WillReturnError(context.Canceled)
 
 	req := &publiraadminv1.GetEpisodeRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesPublicId: "SERIES001",
 		PublicId:       "EPISODE001",
 	}
@@ -2191,7 +2191,7 @@ func TestUploadEpisodeImagesWithoutPlatformStorage(t *testing.T) {
 	// begins no transaction.
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		Images: []*publiraadminv1.EpisodeImageUpload{
 			{Filename: "page.jpg", ContentType: "image/jpeg", Data: generateJPEG(t, 480, 270), DisplayOrder: 0},
@@ -2264,7 +2264,7 @@ func TestUploadEpisodeImagesWritesEveryVariantToOnePinnedStore(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		Images: []*publiraadminv1.EpisodeImageUpload{
 			{Filename: "landscape.jpg", ContentType: "image/jpeg", Data: generateJPEG(t, 1600, 900), DisplayOrder: 0},

@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/internal/auth"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
@@ -18,21 +18,21 @@ import (
 // their secret is set. The notifications stay off because they belong to the
 // operator reading them.
 var serviceProcedures = map[string]struct{}{
-	publirasplatformv1connect.PlatformTenantServiceListTenantsProcedure:                         {},
-	publirasplatformv1connect.PlatformTenantServiceGetTenantProcedure:                           {},
-	publirasplatformv1connect.PlatformTenantServiceListTenantMembersProcedure:                   {},
-	publirasplatformv1connect.PlatformTenantServiceListTenantAdminInvitationsProcedure:          {},
-	publirasplatformv1connect.PlatformPolicyServiceGetPlatformPolicyProcedure:                   {},
-	publirasplatformv1connect.PlatformPolicyServiceGetPlatformRetentionDefaultsProcedure:        {},
-	publirasplatformv1connect.PlatformSettingsServiceGetPlatformSettingsProcedure:               {},
-	publirasplatformv1connect.PlatformEmailSettingsServiceGetPlatformEmailSettingsProcedure:     {},
-	publirasplatformv1connect.PlatformStorageSettingsServiceGetPlatformStorageSettingsProcedure: {},
-	publirasplatformv1connect.PlatformSearchSettingsServiceGetPlatformSearchSettingsProcedure:   {},
-	publirasplatformv1connect.PlatformDashboardServiceGetDashboardSummaryProcedure:              {},
-	publirasplatformv1connect.PlatformOperatorServiceListOperatorsProcedure:                     {},
-	publirasplatformv1connect.PlatformOperatorServiceGetOperatorProcedure:                       {},
-	publirasplatformv1connect.PlatformUserServiceListEndUsersProcedure:                          {},
-	publirasplatformv1connect.PlatformUserServiceGetEndUserProcedure:                            {},
+	publiraplatformv1connect.PlatformTenantServiceListTenantsProcedure:                         {},
+	publiraplatformv1connect.PlatformTenantServiceGetTenantProcedure:                           {},
+	publiraplatformv1connect.PlatformTenantServiceListTenantMembersProcedure:                   {},
+	publiraplatformv1connect.PlatformTenantServiceListTenantAdminInvitationsProcedure:          {},
+	publiraplatformv1connect.PlatformPolicyServiceGetPlatformPolicyProcedure:                   {},
+	publiraplatformv1connect.PlatformPolicyServiceGetPlatformRetentionDefaultsProcedure:        {},
+	publiraplatformv1connect.PlatformSettingsServiceGetPlatformSettingsProcedure:               {},
+	publiraplatformv1connect.PlatformEmailSettingsServiceGetPlatformEmailSettingsProcedure:     {},
+	publiraplatformv1connect.PlatformStorageSettingsServiceGetPlatformStorageSettingsProcedure: {},
+	publiraplatformv1connect.PlatformSearchSettingsServiceGetPlatformSearchSettingsProcedure:   {},
+	publiraplatformv1connect.PlatformDashboardServiceGetDashboardSummaryProcedure:              {},
+	publiraplatformv1connect.PlatformOperatorServiceListOperatorsProcedure:                     {},
+	publiraplatformv1connect.PlatformOperatorServiceGetOperatorProcedure:                       {},
+	publiraplatformv1connect.PlatformUserServiceListEndUsersProcedure:                          {},
+	publiraplatformv1connect.PlatformUserServiceGetEndUserProcedure:                            {},
 }
 
 func serviceProcedureDeniedError() error {
@@ -58,7 +58,7 @@ func (s *platformServer) serviceActor(headers *connect.Header, procedure string)
 // procedure on the same server through.
 func (s *platformServer) requireServiceTokenForInitialSetup(next connect.ServerFunc) connect.ServerFunc {
 	return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
-		if spec.Procedure == publirasplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure {
+		if spec.Procedure == publiraplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure {
 			bearer, ok := auth.BearerTokenFromHeader(rpcmiddleware.RequestHeader(ctx))
 			if !ok || !s.serviceToken.Matches(bearer) {
 				auth.AuditEvent(ctx, "platform_initial_setup", "failure", "", "", "service_token_required")

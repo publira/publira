@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -21,8 +21,8 @@ func TestDBGetDashboardSummaryNamesEachEventTarget(t *testing.T) {
 	tenantID := seedTenant(t, pg, "TENANT000001", "readers.example.com", "Readers")
 	reader := seedEndUser(t, pg, tenantID, "ENDUSER00001", "reader@example.com", "Reader One")
 
-	client := publirasplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.GetDashboardSummary(testutil.WithBearer(t.Context(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetDashboardSummaryRequest{})
+	client := publiraplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.GetDashboardSummary(testutil.WithBearer(t.Context(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetDashboardSummaryRequest{})
 	if err != nil {
 		t.Fatalf("GetDashboardSummary: %v", err)
 	}
@@ -66,8 +66,8 @@ func TestDBGetDashboardSummaryLeavesDeletingTenantsOutOfSuspended(t *testing.T) 
 		t.Fatalf("MarkTenantForDeletion: %v", err)
 	}
 
-	client := publirasplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.GetDashboardSummary(testutil.WithBearer(t.Context(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetDashboardSummaryRequest{})
+	client := publiraplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.GetDashboardSummary(testutil.WithBearer(t.Context(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetDashboardSummaryRequest{})
 	if err != nil {
 		t.Fatalf("GetDashboardSummary: %v", err)
 	}

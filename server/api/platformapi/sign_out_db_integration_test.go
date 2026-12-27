@@ -7,8 +7,8 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -19,11 +19,11 @@ func TestDBLogoutEndsTheSessionItSignsOutOf(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	login := func() string {
 		t.Helper()
-		resp, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+		resp, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 			Email:    operator.Email,
 			Password: testutil.SeededPassword,
 		})
@@ -36,12 +36,12 @@ func TestDBLogoutEndsTheSessionItSignsOutOf(t *testing.T) {
 		return resp.AccessToken.Token
 	}
 	getMe := func(token string) error {
-		_, err := authClient.GetMe(testutil.WithBearer(context.Background(), token), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+		_, err := authClient.GetMe(testutil.WithBearer(context.Background(), token), &publiraplatformv1.PlatformAuthServiceGetMeRequest{})
 		return err
 	}
 	logout := func(token string) {
 		t.Helper()
-		if _, err := authClient.Logout(testutil.WithBearer(context.Background(), token), &publirasplatformv1.PlatformAuthServiceLogoutRequest{}); err != nil {
+		if _, err := authClient.Logout(testutil.WithBearer(context.Background(), token), &publiraplatformv1.PlatformAuthServiceLogoutRequest{}); err != nil {
 			t.Fatalf("Logout: %v", err)
 		}
 	}

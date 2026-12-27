@@ -35,7 +35,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/ratelimit"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -153,11 +153,11 @@ func (s *adminServer) internalError(ctx context.Context, msg string, err error, 
 	return connect.NewError(connect.CodeInternal, "internal server error")
 }
 
-func tenantIDFromContext(ctx *publirattypesv1.TenantContext) (uuid.UUID, error) {
+func tenantIDFromContext(ctx *publiratypesv1.TenantContext) (uuid.UUID, error) {
 	return rpcmiddleware.ResolveTenantID(ctx, nil)
 }
 
-func (s *adminServer) tenantByContext(ctx context.Context, tenantCtx *publirattypesv1.TenantContext) (dbmodels.Tenant, error) {
+func (s *adminServer) tenantByContext(ctx context.Context, tenantCtx *publiratypesv1.TenantContext) (dbmodels.Tenant, error) {
 	if sessionCtx, ok := rpcmiddleware.SessionContextFromContext(ctx); ok {
 		return sessionCtx.Tenant, nil
 	}
@@ -251,7 +251,7 @@ func (s *adminServer) recorderFor(ctx context.Context) auditlog.Recorder {
 
 func (s *adminServer) authenticateSession(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 ) (rpcmiddleware.SessionContext, error) {
 	session, _, err := s.verifySession(ctx, tenantCtx, headers)
@@ -262,7 +262,7 @@ func (s *adminServer) authenticateSession(
 // accepted, which Logout needs to name the session it ends.
 func (s *adminServer) verifySession(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 ) (rpcmiddleware.SessionContext, *auth.AccessTokenClaims, error) {
 	tenant, err := s.tenantByContext(ctx, tenantCtx)
@@ -638,5 +638,5 @@ func (s *adminServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor
 }
 
 type tenantScopedRequest interface {
-	GetTenant() *publirattypesv1.TenantContext
+	GetTenant() *publiratypesv1.TenantContext
 }

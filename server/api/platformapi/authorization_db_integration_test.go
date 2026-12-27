@@ -11,8 +11,8 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -26,8 +26,8 @@ func TestDBPlatformAuditorCannotWritePlatformSettings(t *testing.T) {
 	beforeTimezone, beforeFound := dbPlatformDefaultTimezone(t, queries)
 	beforeAuditLogs := dbPlatformAuditLogCount(t, pg.DB)
 
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL)))
-	_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL)))
+	_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor)), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone: "UTC",
 	})
 	if got := connect.CodeOf(err); got != connect.CodePermissionDenied {
@@ -86,36 +86,36 @@ func TestDBPlatformOpenProceduresWithoutCredentials(t *testing.T) {
 	const succeeded connect.Code = 0
 	want := map[string]connect.Code{
 		// The signed-in operator's own account, and the platform itself.
-		publirasplatformv1connect.PlatformAuthServiceGetMeProcedure:                      connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceGetMfaStatusProcedure:               connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceDisableMfaProcedure:                 connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceRegenerateMfaRecoveryCodesProcedure: connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceChangePasswordProcedure:             connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceRequestEmailChangeProcedure:         connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceStartMfaEnrollmentProcedure:         connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceConfirmMfaEnrollmentProcedure:       connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceVerifyMfaProcedure:                  connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceReauthenticateProcedure:             connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceListMyIdentitiesProcedure:           connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceLinkIdentityProcedure:               connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceUnlinkIdentityProcedure:             connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure:         connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceGetMeProcedure:                      connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceGetMfaStatusProcedure:               connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceDisableMfaProcedure:                 connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceRegenerateMfaRecoveryCodesProcedure: connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceChangePasswordProcedure:             connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceRequestEmailChangeProcedure:         connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceStartMfaEnrollmentProcedure:         connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceConfirmMfaEnrollmentProcedure:       connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceVerifyMfaProcedure:                  connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceReauthenticateProcedure:             connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceListMyIdentitiesProcedure:           connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceLinkIdentityProcedure:               connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceUnlinkIdentityProcedure:             connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure:         connect.CodeUnauthenticated,
 
 		// A mail provider's webhook, which names no provider here.
-		publirasplatformv1connect.PlatformMailEventWebhookServiceProcessPlatformMailEventWebhookProcedure: connect.CodeNotFound,
+		publiraplatformv1connect.PlatformMailEventWebhookServiceProcessPlatformMailEventWebhookProcedure: connect.CodeNotFound,
 
 		// Signing in, the first-run setup, and the links in the mails.
-		publirasplatformv1connect.PlatformAuthServiceLoginProcedure:                    connect.CodeUnauthenticated,
-		publirasplatformv1connect.PlatformAuthServiceListSignInProvidersProcedure:      succeeded,
-		publirasplatformv1connect.PlatformAuthServiceLoginWithIdTokenProcedure:         connect.CodeInvalidArgument,
-		publirasplatformv1connect.PlatformAuthServiceSetUpSignInWithIdTokenProcedure:   connect.CodeInvalidArgument,
-		publirasplatformv1connect.PlatformAuthServiceLogoutProcedure:                   succeeded,
-		publirasplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure:     connect.CodeInvalidArgument,
-		publirasplatformv1connect.PlatformAuthServiceVerifyPasswordResetTokenProcedure: succeeded,
-		publirasplatformv1connect.PlatformAuthServiceConfirmPasswordResetProcedure:     connect.CodeInvalidArgument,
-		publirasplatformv1connect.PlatformAuthServiceVerifyEmailChangeTokenProcedure:   succeeded,
-		publirasplatformv1connect.PlatformAuthServiceConfirmEmailChangeProcedure:       connect.CodeInvalidArgument,
-		publirasplatformv1connect.PlatformSetupServiceCheckSetupStatusProcedure:        succeeded,
+		publiraplatformv1connect.PlatformAuthServiceLoginProcedure:                    connect.CodeUnauthenticated,
+		publiraplatformv1connect.PlatformAuthServiceListSignInProvidersProcedure:      succeeded,
+		publiraplatformv1connect.PlatformAuthServiceLoginWithIdTokenProcedure:         connect.CodeInvalidArgument,
+		publiraplatformv1connect.PlatformAuthServiceSetUpSignInWithIdTokenProcedure:   connect.CodeInvalidArgument,
+		publiraplatformv1connect.PlatformAuthServiceLogoutProcedure:                   succeeded,
+		publiraplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure:     connect.CodeInvalidArgument,
+		publiraplatformv1connect.PlatformAuthServiceVerifyPasswordResetTokenProcedure: succeeded,
+		publiraplatformv1connect.PlatformAuthServiceConfirmPasswordResetProcedure:     connect.CodeInvalidArgument,
+		publiraplatformv1connect.PlatformAuthServiceVerifyEmailChangeTokenProcedure:   succeeded,
+		publiraplatformv1connect.PlatformAuthServiceConfirmEmailChangeProcedure:       connect.CodeInvalidArgument,
+		publiraplatformv1connect.PlatformSetupServiceCheckSetupStatusProcedure:        succeeded,
 	}
 
 	for procedure, access := range platformProcedures {

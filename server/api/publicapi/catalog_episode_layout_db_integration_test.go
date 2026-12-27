@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -40,12 +40,12 @@ func TestDBGetEpisodeDetailResolvesTheReadingLayout(t *testing.T) {
 	tests := []struct {
 		name          string
 		publicID      string
-		wantDirection publirattypesv1.ReadingDirection
+		wantDirection publiratypesv1.ReadingDirection
 		wantIndex     int32
 	}{
-		{name: "never-edited-series", publicID: "EPISODEDEF01", wantDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, wantIndex: 1},
-		{name: "follows-the-series", publicID: following.PublicID, wantDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT, wantIndex: 0},
-		{name: "overrides-the-series", publicID: overriding.PublicID, wantDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT, wantIndex: 1},
+		{name: "never-edited-series", publicID: "EPISODEDEF01", wantDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, wantIndex: 1},
+		{name: "follows-the-series", publicID: following.PublicID, wantDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT, wantIndex: 0},
+		{name: "overrides-the-series", publicID: overriding.PublicID, wantDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT, wantIndex: 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

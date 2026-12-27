@@ -15,7 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/imageprocessor"
 	"github.com/publira/publira/server/internal/ownerimages"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
@@ -277,7 +277,7 @@ func (s *adminServer) replaceOwnerImageType(ctx context.Context, owner ownerimag
 
 // ownerImageVariants reads the variants of every image in imageIDs, grouped by
 // image, as the messages a response carries.
-func (s *adminServer) ownerImageVariants(ctx context.Context, owner ownerimages.Owner[Querier], tenantID uuid.UUID, imageIDs []uuid.UUID) (map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, error) {
+func (s *adminServer) ownerImageVariants(ctx context.Context, owner ownerimages.Owner[Querier], tenantID uuid.UUID, imageIDs []uuid.UUID) (map[uuid.UUID][]*publiratypesv1.SeriesEyeCatchVariant, error) {
 	variants, err := ownerimages.Load(ctx, s.queriesFor(ctx), owner, tenantID, imageIDs)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list "+owner.Collection+" image variants", err, "tenant_id", tenantID.String())

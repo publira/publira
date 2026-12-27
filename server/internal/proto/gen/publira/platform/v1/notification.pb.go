@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/notification.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -506,7 +506,7 @@ const file_publira_platform_v1_notification_proto_rawDesc = "" +
 	"\x11ListNotifications\x12-.publira.platform.v1.ListNotificationsRequest\x1a..publira.platform.v1.ListNotificationsResponse\"\x00\x12\x89\x01\n" +
 	"\x18CountUnreadNotifications\x124.publira.platform.v1.CountUnreadNotificationsRequest\x1a5.publira.platform.v1.CountUnreadNotificationsResponse\"\x00\x12\x83\x01\n" +
 	"\x16MarkNotificationAsRead\x122.publira.platform.v1.MarkNotificationAsReadRequest\x1a3.publira.platform.v1.MarkNotificationAsReadResponse\"\x00\x12\x8f\x01\n" +
-	"\x1aMarkAllNotificationsAsRead\x126.publira.platform.v1.MarkAllNotificationsAsReadRequest\x1a7.publira.platform.v1.MarkAllNotificationsAsReadResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x1aMarkAllNotificationsAsRead\x126.publira.platform.v1.MarkAllNotificationsAsReadRequest\x1a7.publira.platform.v1.MarkAllNotificationsAsReadResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_notification_proto_rawDescOnce sync.Once

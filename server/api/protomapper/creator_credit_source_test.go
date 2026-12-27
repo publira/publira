@@ -6,13 +6,13 @@ import (
 
 	"github.com/google/uuid"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 func TestCreatorCreditSourceFromStoredMapsEverySource(t *testing.T) {
-	for stored, want := range map[string]publirattypesv1.CreatorCreditSource{
-		"episode": publirattypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_EPISODE,
-		"series":  publirattypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_SERIES,
+	for stored, want := range map[string]publiratypesv1.CreatorCreditSource{
+		"episode": publiratypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_EPISODE,
+		"series":  publiratypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_SERIES,
 	} {
 		source, err := CreatorCreditSourceFromStored(stored)
 		if err != nil {

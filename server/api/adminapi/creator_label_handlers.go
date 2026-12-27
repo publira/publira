@@ -20,7 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/imageprocessor"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -231,7 +231,7 @@ func (s *adminServer) ListCreators(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	items := make([]*publirattypesv1.Creator, 0, len(rows))
+	items := make([]*publiratypesv1.Creator, 0, len(rows))
 	for _, row := range rows {
 		item := protomapper.CreatorFromRow(
 			protomapper.HostRelative,
@@ -316,9 +316,9 @@ func (s *adminServer) ListLabels(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	items := make([]*publirattypesv1.Label, 0, len(rows))
+	items := make([]*publiratypesv1.Label, 0, len(rows))
 	imageIDs := make([]uuid.UUID, 0, len(rows))
-	itemByImageID := make(map[uuid.UUID]*publirattypesv1.Label, len(rows))
+	itemByImageID := make(map[uuid.UUID]*publiratypesv1.Label, len(rows))
 	for _, row := range rows {
 		item := protomapper.LabelWithImage(row.publicID, row.name, row.eyeCatchImageUpdatedAt, nil)
 		item.Id = row.id.String()
@@ -367,7 +367,7 @@ func (s *adminServer) GetLabel(
 		}
 		return nil, s.internalDBError(ctx, "failed to get label", err, "tenant_id", tenant.ID.String())
 	}
-	var variants []*publirattypesv1.SeriesEyeCatchVariant
+	var variants []*publiratypesv1.SeriesEyeCatchVariant
 	if row.EyeCatchImageID.Valid {
 		variantsByImageID, variantErr := s.ownerImageVariants(ctx, labelImages, tenant.ID, []uuid.UUID{row.EyeCatchImageID.UUID})
 		if variantErr != nil {
@@ -703,7 +703,7 @@ func (s *adminServer) CreateLabel(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get created label", err, "tenant_id", tenant.ID.String(), "label_public_id", createdBase.PublicID)
 	}
-	var variants []*publirattypesv1.SeriesEyeCatchVariant
+	var variants []*publiratypesv1.SeriesEyeCatchVariant
 	if created.EyeCatchImageID.Valid {
 		variantsByImageID, variantErr := s.ownerImageVariants(ctx, labelImages, tenant.ID, []uuid.UUID{created.EyeCatchImageID.UUID})
 		if variantErr != nil {
@@ -803,7 +803,7 @@ func (s *adminServer) UpdateLabel(
 	if err != nil {
 		return nil, err
 	}
-	var variants []*publirattypesv1.SeriesEyeCatchVariant
+	var variants []*publiratypesv1.SeriesEyeCatchVariant
 	if updated.EyeCatchImageID.Valid {
 		variantsByImageID, variantErr := s.ownerImageVariants(ctx, labelImages, tenant.ID, []uuid.UUID{updated.EyeCatchImageID.UUID})
 		if variantErr != nil {
@@ -817,14 +817,14 @@ func (s *adminServer) UpdateLabel(
 
 // adminCreator is a creator as the admin API answers with it: the catalog's
 // shape plus the primary key the console addresses the creator by.
-func adminCreator(id uuid.UUID, creator *publirattypesv1.Creator) *publirattypesv1.Creator {
+func adminCreator(id uuid.UUID, creator *publiratypesv1.Creator) *publiratypesv1.Creator {
 	creator.Id = id.String()
 	return creator
 }
 
 // adminLabel is a label as the admin API answers with it, with the primary key
 // the console addresses the label by.
-func adminLabel(id uuid.UUID, label *publirattypesv1.Label) *publirattypesv1.Label {
+func adminLabel(id uuid.UUID, label *publiratypesv1.Label) *publiratypesv1.Label {
 	label.Id = id.String()
 	return label
 }

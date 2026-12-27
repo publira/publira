@@ -17,7 +17,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/platformconfig"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/readthrough"
 	"github.com/publira/publira/server/internal/royalties"
@@ -75,8 +75,8 @@ type creatorPageReader struct {
 func (s *apiServer) creatorPageReaderOf(
 	ctx context.Context,
 	req interface {
-		GetTenant() *publirattypesv1.TenantContext
-		GetSurface() publirattypesv1.ClientSurface
+		GetTenant() *publiratypesv1.TenantContext
+		GetSurface() publiratypesv1.ClientSurface
 	},
 ) (creatorPageReader, error) {
 	tenant, user, role, err := s.currentUserFromSession(ctx, req.GetTenant(), rpcmiddleware.RequestHeader(ctx))

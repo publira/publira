@@ -9,15 +9,15 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/platformsmtp"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
-func platformEmailSettingsToProto(config dbmodels.PlatformSmtpConfig) *publirasplatformv1.PlatformEmailSettings {
-	settings := &publirasplatformv1.PlatformEmailSettings{
+func platformEmailSettingsToProto(config dbmodels.PlatformSmtpConfig) *publiraplatformv1.PlatformEmailSettings {
+	settings := &publiraplatformv1.PlatformEmailSettings{
 		Host:        config.Host,
 		Port:        config.Port,
 		Username:    config.Username,
@@ -53,23 +53,23 @@ func (s *platformServer) emailSettingsError(ctx context.Context, err error) erro
 
 func (s *platformServer) GetPlatformEmailSettings(
 	ctx context.Context,
-	_req *publirasplatformv1.GetPlatformEmailSettingsRequest,
-) (*publirasplatformv1.GetPlatformEmailSettingsResponse, error) {
+	_req *publiraplatformv1.GetPlatformEmailSettingsRequest,
+) (*publiraplatformv1.GetPlatformEmailSettingsResponse, error) {
 	config, found, err := platformsmtp.Get(ctx, s.queriesFor(ctx))
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get platform smtp config", err)
 	}
-	settings := &publirasplatformv1.PlatformEmailSettings{}
+	settings := &publiraplatformv1.PlatformEmailSettings{}
 	if found {
 		settings = platformEmailSettingsToProto(config)
 	}
-	return &publirasplatformv1.GetPlatformEmailSettingsResponse{Settings: settings}, nil
+	return &publiraplatformv1.GetPlatformEmailSettingsResponse{Settings: settings}, nil
 }
 
 func (s *platformServer) UpdatePlatformEmailSettings(
 	ctx context.Context,
-	req *publirasplatformv1.UpdatePlatformEmailSettingsRequest,
-) (*publirasplatformv1.UpdatePlatformEmailSettingsResponse, error) {
+	req *publiraplatformv1.UpdatePlatformEmailSettingsRequest,
+) (*publiraplatformv1.UpdatePlatformEmailSettingsResponse, error) {
 	expectedRevision := req.GetExpectedRevision()
 	params := platformsmtp.SaveParams{
 		Settings: emailsettings.SMTPSettings{
@@ -96,15 +96,15 @@ func (s *platformServer) UpdatePlatformEmailSettings(
 	if err != nil {
 		return nil, s.emailSettingsError(ctx, err)
 	}
-	return &publirasplatformv1.UpdatePlatformEmailSettingsResponse{
+	return &publiraplatformv1.UpdatePlatformEmailSettingsResponse{
 		Settings: platformEmailSettingsToProto(saved),
 	}, nil
 }
 
 func (s *platformServer) SendPlatformSmtpTestEmail(
 	ctx context.Context,
-	req *publirasplatformv1.SendPlatformSmtpTestEmailRequest,
-) (*publirasplatformv1.SendPlatformSmtpTestEmailResponse, error) {
+	req *publiraplatformv1.SendPlatformSmtpTestEmailRequest,
+) (*publiraplatformv1.SendPlatformSmtpTestEmailResponse, error) {
 	actor, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -132,7 +132,7 @@ func (s *platformServer) SendPlatformSmtpTestEmail(
 	if err != nil {
 		return nil, s.emailSettingsError(ctx, err)
 	}
-	return &publirasplatformv1.SendPlatformSmtpTestEmailResponse{
+	return &publiraplatformv1.SendPlatformSmtpTestEmailResponse{
 		RecipientEmail: recipient,
 	}, nil
 }

@@ -25,7 +25,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/secretcrypto"
@@ -182,14 +182,14 @@ func TestDBListSubscriptionPlansAnswersThePublishedPlans(t *testing.T) {
 	}
 	first := res.Plans[0]
 	if first.Name != "Everything" || first.PublicId != whole.PublicID || first.PriceAmount != 980 || first.Currency != "JPY" ||
-		first.Interval != publirattypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_MONTH || first.IntervalCount != 1 ||
-		first.Scope != publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL || len(first.LabelIds) != 0 || len(first.SeriesIds) != 0 {
+		first.Interval != publiratypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_MONTH || first.IntervalCount != 1 ||
+		first.Scope != publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL || len(first.LabelIds) != 0 || len(first.SeriesIds) != 0 {
 		t.Fatalf("plan = %+v", first)
 	}
-	if got := res.Plans[1]; got.Scope != publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_LABEL || !slices.Equal(got.LabelIds, []string{label.ID.String()}) {
+	if got := res.Plans[1]; got.Scope != publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_LABEL || !slices.Equal(got.LabelIds, []string{label.ID.String()}) {
 		t.Fatalf("label plan = %+v", got)
 	}
-	if got := res.Plans[2]; got.Scope != publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES || !slices.Equal(got.SeriesIds, []string{series.ID.String()}) {
+	if got := res.Plans[2]; got.Scope != publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES || !slices.Equal(got.SeriesIds, []string{series.ID.String()}) {
 		t.Fatalf("series plan = %+v", got)
 	}
 }
@@ -210,7 +210,7 @@ func TestDBListSubscriptionPlansNamesWhatEachPlanOpensOnTheSurface(t *testing.T)
 	byLabel := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{Name: "Labels", Scope: "label", LabelIDs: []uuid.UUID{shown.ID, empty.ID, appOnly.ID}, Published: true})
 	bySeries := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{Name: "Series", Scope: "series", SeriesIDs: []uuid.UUID{published.ID, draft.ID, inApp.ID}, Published: true})
 
-	plansOn := func(t *testing.T, surface publirattypesv1.ClientSurface) map[string]*publirav1.SubscriptionPlan {
+	plansOn := func(t *testing.T, surface publiratypesv1.ClientSurface) map[string]*publirav1.SubscriptionPlan {
 		t.Helper()
 		res, err := f.subscriptions.ListSubscriptionPlans(context.Background(), &publirav1.ListSubscriptionPlansRequest{Tenant: tenantContext(f.tenant), Surface: surface})
 		if err != nil {
@@ -239,7 +239,7 @@ func TestDBListSubscriptionPlansNamesWhatEachPlanOpensOnTheSurface(t *testing.T)
 		return publicIDs
 	}
 
-	web := plansOn(t, publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB)
+	web := plansOn(t, publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB)
 	if got := web[byLabel.ID.String()]; len(got.LabelIds) != 3 || !slices.Equal(labelsOf(got), []string{shown.PublicID}) {
 		t.Fatalf("label plan on the web = ids %v, labels %v; want three ids and the shown label alone", got.LabelIds, labelsOf(got))
 	}
@@ -253,7 +253,7 @@ func TestDBListSubscriptionPlansNamesWhatEachPlanOpensOnTheSurface(t *testing.T)
 		t.Fatalf("published series = %+v", got)
 	}
 
-	app := plansOn(t, publirattypesv1.ClientSurface_CLIENT_SURFACE_APP)
+	app := plansOn(t, publiratypesv1.ClientSurface_CLIENT_SURFACE_APP)
 	if got := labelsOf(app[byLabel.ID.String()]); !slices.Equal(got, []string{appOnly.PublicID, shown.PublicID}) {
 		t.Fatalf("labels of the label plan in the app = %v, want the shown label and the app label", got)
 	}
@@ -326,7 +326,7 @@ func TestDBASubscriptionFollowsStripesWebhooks(t *testing.T) {
 		t.Fatalf("subscriptions = %d, want one however often the notification is delivered", got)
 	}
 	got := f.mySubscription(t)
-	if got == nil || got.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE || got.CancelAtPeriodEnd ||
+	if got == nil || got.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE || got.CancelAtPeriodEnd ||
 		got.CurrentPeriodEnd != periodEnd.Format(time.RFC3339) || got.Plan.GetId() != plan.ID.String() {
 		t.Fatalf("subscription = %+v, want an active one on the plan ending %s", got, periodEnd.Format(time.RFC3339))
 	}
@@ -351,7 +351,7 @@ func TestDBASubscriptionFollowsStripesWebhooks(t *testing.T) {
 	if err := f.deliver(t, payload, headers); err != nil {
 		t.Fatalf("deliver the update: %v", err)
 	}
-	if got := f.mySubscription(t); got.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE || !got.CancelAtPeriodEnd {
+	if got := f.mySubscription(t); got.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE || !got.CancelAtPeriodEnd {
 		t.Fatalf("subscription = %+v, want it active and set to cancel at the period's end", got)
 	}
 
@@ -361,7 +361,7 @@ func TestDBASubscriptionFollowsStripesWebhooks(t *testing.T) {
 	if err := f.deliver(t, payload, headers); err != nil {
 		t.Fatalf("deliver the failed payment: %v", err)
 	}
-	if got := f.mySubscription(t); got.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_PAST_DUE {
+	if got := f.mySubscription(t); got.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_PAST_DUE {
 		t.Fatalf("subscription = %+v, want it past due", got)
 	}
 
@@ -370,7 +370,7 @@ func TestDBASubscriptionFollowsStripesWebhooks(t *testing.T) {
 	if err := f.deliver(t, payload, headers); err != nil {
 		t.Fatalf("deliver the deletion: %v", err)
 	}
-	if got := f.mySubscription(t); got.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED {
+	if got := f.mySubscription(t); got.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED {
 		t.Fatalf("subscription = %+v, want it canceled", got)
 	}
 	// A notification Stripe sent before the deletion and delivered after it
@@ -378,7 +378,7 @@ func TestDBASubscriptionFollowsStripesWebhooks(t *testing.T) {
 	if err := f.deliver(t, stale, staleHeaders); err != nil {
 		t.Fatalf("deliver the late update: %v", err)
 	}
-	if got := f.mySubscription(t); got.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED {
+	if got := f.mySubscription(t); got.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED {
 		t.Fatalf("subscription after a late update = %+v, want it still canceled", got)
 	}
 
@@ -693,7 +693,7 @@ func TestDBGetMySubscriptionPrefersOneThatIsNotOver(t *testing.T) {
 	f.pg.SeedSubscription(t, f.tenant.ID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{Status: "canceled"})
 
 	got := f.mySubscription(t)
-	if got.GetId() != live.String() || got.Status != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE {
+	if got.GetId() != live.String() || got.Status != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE {
 		t.Fatalf("subscription = %+v, want the active one", got)
 	}
 	if _, err := f.subscriptions.GetMySubscription(context.Background(), &publirav1.GetMySubscriptionRequest{Tenant: tenantContext(f.tenant)}); connect.CodeOf(err) != connect.CodeUnauthenticated {
@@ -717,7 +717,7 @@ func TestDBGetMySubscriptionReadsAgainASubscriptionPastItsPeriod(t *testing.T) {
 		StripePriceID:        "price_monthly",
 		CurrentPeriodEnd:     lapsed,
 	})
-	if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE {
+	if got := f.mySubscription(t); got.GetStatus() != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE {
 		t.Fatalf("a subscription Stripe does not hold = %+v, want it answered active as recorded", got)
 	}
 
@@ -739,7 +739,7 @@ func TestDBGetMySubscriptionReadsAgainASubscriptionPastItsPeriod(t *testing.T) {
 		EndedAt:          lapsed.Unix(),
 		Metadata:         stripetest.SubscriptionMetadata(f.tenant.ID, f.reader.ID, plan.ID, "price_monthly"),
 	})
-	if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED {
+	if got := f.mySubscription(t); got.GetStatus() != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_CANCELED {
 		t.Fatalf("a subscription Stripe has ended = %+v, want it answered canceled", got)
 	}
 }
@@ -758,7 +758,7 @@ func TestDBGetMySubscriptionSpendsTheReadersAllowanceToReadAgain(t *testing.T) {
 	plan := f.pg.SeedSubscriptionPlan(t, f.tenant.ID, testutil.SubscriptionPlanSeed{StripePriceID: "price_monthly", Published: true})
 	f.pg.SeedSubscription(t, f.tenant.ID, f.reader.ID, plan.ID, testutil.SubscriptionSeed{})
 	for range 2 {
-		if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE {
+		if got := f.mySubscription(t); got.GetStatus() != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_ACTIVE {
 			t.Fatalf("a subscription within its period = %+v, want it answered active", got)
 		}
 	}
@@ -779,13 +779,13 @@ func TestDBGetMySubscriptionSpendsTheReadersAllowanceToReadAgain(t *testing.T) {
 		Metadata:         stripetest.SubscriptionMetadata(f.tenant.ID, f.reader.ID, plan.ID, "price_monthly"),
 	}
 	f.stripe.API.SetSubscription(f.credentials[stripe.FieldSecretKey], stillUnpaid)
-	if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNPAID {
+	if got := f.mySubscription(t); got.GetStatus() != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNPAID {
 		t.Fatalf("a subscription Stripe holds unpaid = %+v, want it read again and answered unpaid", got)
 	}
 
 	stillUnpaid.Status = "canceled"
 	f.stripe.API.SetSubscription(f.credentials[stripe.FieldSecretKey], stillUnpaid)
-	if got := f.mySubscription(t); got.GetStatus() != publirattypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNPAID {
+	if got := f.mySubscription(t); got.GetStatus() != publiratypesv1.SubscriptionStatus_SUBSCRIPTION_STATUS_UNPAID {
 		t.Fatalf("a subscription past the reader's allowance = %+v, want it answered unpaid as recorded", got)
 	}
 	_, err := f.subscriptions.StartSubscriptionCheckout(f.readerCtx(t), &publirav1.StartSubscriptionCheckoutRequest{Tenant: tenantContext(f.tenant), PlanId: plan.ID.String()})

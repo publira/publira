@@ -11,7 +11,7 @@ import (
 
 	"github.com/publira/publira/server/internal/creatorroles"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -31,14 +31,14 @@ func describeCreatorCredit(credit *publiraadminv1.CreatorCredit) string {
 	if episode := credit.GetEpisode(); episode != nil {
 		line += " / " + episode.GetTitle()
 		switch credit.GetSource() {
-		case publirattypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_SERIES:
+		case publiratypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_SERIES:
 			line += " (series)"
-		case publirattypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_EPISODE:
+		case publiratypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_EPISODE:
 			line += " (episode)"
 		default:
 			line += " (no source)"
 		}
-	} else if credit.GetSource() != publirattypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_UNSPECIFIED {
+	} else if credit.GetSource() != publiratypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_UNSPECIFIED {
 		line += " (series credit with a source)"
 	}
 	if role := credit.GetRole(); role != nil {

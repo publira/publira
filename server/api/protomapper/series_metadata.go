@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/publira/publira/server/internal/ageverification"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // The stored values, matching the CHECK constraints on series_listings. The
@@ -42,16 +42,16 @@ var ErrInvalidScheduleWeekday = errors.New("schedule_weekdays must hold EXTRACT(
 
 // SeriesStatusFromStored maps series_listings.status onto the enum clients
 // branch on.
-func SeriesStatusFromStored(stored string) (publirattypesv1.SeriesStatus, error) {
+func SeriesStatusFromStored(stored string) (publiratypesv1.SeriesStatus, error) {
 	switch stored {
 	case seriesStatusOngoing:
-		return publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING, nil
+		return publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING, nil
 	case seriesStatusCompleted:
-		return publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED, nil
+		return publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED, nil
 	case seriesStatusHiatus:
-		return publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS, nil
+		return publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS, nil
 	default:
-		return publirattypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED, fmt.Errorf("%w: %q", ErrUnknownSeriesStatus, stored)
+		return publiratypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED, fmt.Errorf("%w: %q", ErrUnknownSeriesStatus, stored)
 	}
 }
 
@@ -60,14 +60,14 @@ func SeriesStatusFromStored(stored string) (publirattypesv1.SeriesStatus, error)
 // Unlike a comment mode, an unspecified status stores the column's own default
 // rather than being refused: a series nobody has said anything about is a
 // running one — the same answer the column gives a row that predates the field.
-func SeriesStatusToStored(status publirattypesv1.SeriesStatus) (string, error) {
+func SeriesStatusToStored(status publiratypesv1.SeriesStatus) (string, error) {
 	switch status {
-	case publirattypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED,
-		publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING:
+	case publiratypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED,
+		publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING:
 		return seriesStatusOngoing, nil
-	case publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED:
+	case publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED:
 		return seriesStatusCompleted, nil
-	case publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS:
+	case publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS:
 		return seriesStatusHiatus, nil
 	default:
 		return "", fmt.Errorf("%w: %s", ErrUnknownSeriesStatus, status)
@@ -76,30 +76,30 @@ func SeriesStatusToStored(status publirattypesv1.SeriesStatus) (string, error) {
 
 // SeriesAgeRatingFromStored maps series_listings.age_rating onto the enum a
 // client interposes its confirmation on.
-func SeriesAgeRatingFromStored(stored string) (publirattypesv1.SeriesAgeRating, error) {
+func SeriesAgeRatingFromStored(stored string) (publiratypesv1.SeriesAgeRating, error) {
 	switch stored {
 	case seriesAgeRatingAll:
-		return publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL, nil
+		return publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL, nil
 	case seriesAgeRatingR15:
-		return publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15, nil
+		return publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15, nil
 	case seriesAgeRatingR18:
-		return publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18, nil
+		return publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18, nil
 	default:
-		return publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED, fmt.Errorf("%w: %q", ErrUnknownSeriesAgeRating, stored)
+		return publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED, fmt.Errorf("%w: %q", ErrUnknownSeriesAgeRating, stored)
 	}
 }
 
 // SeriesAgeRatingToStored maps a requested rating onto the value to store. An
 // unspecified rating stores the column's default for the reason
 // SeriesStatusToStored gives.
-func SeriesAgeRatingToStored(rating publirattypesv1.SeriesAgeRating) (string, error) {
+func SeriesAgeRatingToStored(rating publiratypesv1.SeriesAgeRating) (string, error) {
 	switch rating {
-	case publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED,
-		publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL:
+	case publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED,
+		publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL:
 		return seriesAgeRatingAll, nil
-	case publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15:
+	case publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15:
 		return seriesAgeRatingR15, nil
-	case publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18:
+	case publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18:
 		return seriesAgeRatingR18, nil
 	default:
 		return "", fmt.Errorf("%w: %s", ErrUnknownSeriesAgeRating, rating)

@@ -14,8 +14,8 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -31,8 +31,8 @@ func TestDBListEndUsersExcludesTenantMembers(t *testing.T) {
 	member := seedEndUser(t, pg, tenantID, "MEMBER000001", "member@example.com", "Tenant Member")
 	seedTenantMember(t, pg, tenantID, member.ID, "tenant_editor")
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	listResp, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListEndUsersRequest{})
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	listResp, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListEndUsersRequest{})
 	if err != nil {
 		t.Fatalf("ListEndUsers: %v", err)
 	}
@@ -59,15 +59,15 @@ func TestDBListEndUsersFiltersByTenant(t *testing.T) {
 	reader := seedEndUser(t, pg, readersID, "ENDUSER00001", "reader@example.com", "Reader One")
 	writer := seedEndUser(t, pg, writersID, "ENDUSER00002", "writer@example.com", "Writer One")
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	for _, tc := range []struct {
 		name string
-		req  *publirasplatformv1.ListEndUsersRequest
+		req  *publiraplatformv1.ListEndUsersRequest
 		want []string
 	}{
-		{"by primary key", &publirasplatformv1.ListEndUsersRequest{TenantId: readersID.String()}, []string{reader.PublicID}},
-		{"by another primary key", &publirasplatformv1.ListEndUsersRequest{TenantId: writersID.String()}, []string{writer.PublicID}},
-		{"by a key no tenant has", &publirasplatformv1.ListEndUsersRequest{TenantId: uuid.NewString()}, nil},
+		{"by primary key", &publiraplatformv1.ListEndUsersRequest{TenantId: readersID.String()}, []string{reader.PublicID}},
+		{"by another primary key", &publiraplatformv1.ListEndUsersRequest{TenantId: writersID.String()}, []string{writer.PublicID}},
+		{"by a key no tenant has", &publiraplatformv1.ListEndUsersRequest{TenantId: uuid.NewString()}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			listResp, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), tc.req)
@@ -80,7 +80,7 @@ func TestDBListEndUsersFiltersByTenant(t *testing.T) {
 		})
 	}
 
-	_, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListEndUsersRequest{TenantId: "TENANT000001"})
+	_, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListEndUsersRequest{TenantId: "TENANT000001"})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("ListEndUsers with a tenant_id that is not an identifier: %v, want invalid_argument", err)
 	}
@@ -101,8 +101,8 @@ func TestDBListEndUsersFiltersByEmailAcrossTenants(t *testing.T) {
 	_ = seedEndUser(t, pg, readersID, "ENDUSER00003", "another@example.com", "Another Reader")
 	_ = seedEndUser(t, pg, writersID, "ENDUSER00004", "reader@example.org", "Reader on Another Domain")
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	list := func(t *testing.T, req *publirasplatformv1.ListEndUsersRequest) []string {
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	list := func(t *testing.T, req *publiraplatformv1.ListEndUsersRequest) []string {
 		t.Helper()
 		resp, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), req)
 		if err != nil {
@@ -114,21 +114,21 @@ func TestDBListEndUsersFiltersByEmailAcrossTenants(t *testing.T) {
 	}
 
 	t.Run("matches every tenant's account under any spelling of the inbox", func(t *testing.T) {
-		got := list(t, &publirasplatformv1.ListEndUsersRequest{Email: " READER+legal@example.COM "})
+		got := list(t, &publiraplatformv1.ListEndUsersRequest{Email: " READER+legal@example.COM "})
 		if want := []string{onReaders.PublicID, onWriters.PublicID}; !slices.Equal(got, want) {
 			t.Fatalf("email filter public IDs = %v, want %v", got, want)
 		}
 	})
 
 	t.Run("combines with the tenant filter", func(t *testing.T) {
-		got := list(t, &publirasplatformv1.ListEndUsersRequest{Email: "reader@example.com", TenantId: writersID.String()})
+		got := list(t, &publiraplatformv1.ListEndUsersRequest{Email: "reader@example.com", TenantId: writersID.String()})
 		if want := []string{onWriters.PublicID}; !slices.Equal(got, want) {
 			t.Fatalf("email and tenant filter public IDs = %v, want %v", got, want)
 		}
 	})
 
 	t.Run("returns nothing for an address no account holds", func(t *testing.T) {
-		if got := list(t, &publirasplatformv1.ListEndUsersRequest{Email: "nobody@example.com"}); len(got) != 0 {
+		if got := list(t, &publiraplatformv1.ListEndUsersRequest{Email: "nobody@example.com"}); len(got) != 0 {
 			t.Fatalf("email filter public IDs = %v, want none", got)
 		}
 	})
@@ -146,14 +146,14 @@ func TestDBListEndUsersPagesAreStableWhenCreatedAtTies(t *testing.T) {
 	setUserCreatedAt(t, pg, older.ID, tiedAt)
 	setUserCreatedAt(t, pg, newer.ID, tiedAt)
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	first, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListEndUsersRequest{
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	first, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListEndUsersRequest{
 		Limit: 1,
 	})
 	if err != nil {
 		t.Fatalf("ListEndUsers first page: %v", err)
 	}
-	second, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListEndUsersRequest{
+	second, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListEndUsersRequest{
 		Limit: 1,
 		Token: first.NextToken,
 	})
@@ -177,9 +177,9 @@ func TestDBListEndUsersFiltersByStatusAndUserIDs(t *testing.T) {
 	suspended := seedEndUser(t, pg, tenantID, "ENDUSER00002", "suspended@example.com", "Suspended Reader")
 	setUserStatus(t, pg, suspended.PublicID, userStatusSuspended)
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	byStatus, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListEndUsersRequest{
+	byStatus, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListEndUsersRequest{
 		Status: userStatusSuspended,
 	})
 	if err != nil {
@@ -189,7 +189,7 @@ func TestDBListEndUsersFiltersByStatusAndUserIDs(t *testing.T) {
 		t.Fatalf("status filter public IDs = %v, want only %q", got, suspended.PublicID)
 	}
 
-	byID, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListEndUsersRequest{
+	byID, err := client.ListEndUsers(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListEndUsersRequest{
 		UserIds: []string{active.ID.String(), active.ID.String(), "  "},
 	})
 	if err != nil {
@@ -208,8 +208,8 @@ func TestDBSuspendAndUnsuspendEndUser(t *testing.T) {
 	tenantID := seedTenant(t, pg, "TENANT000001", "readers.example.com", "Readers")
 	reader := seedEndUser(t, pg, tenantID, "ENDUSER00001", "reader@example.com", "Reader One")
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	suspendResp, err := client.SuspendEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.SuspendEndUserRequest{
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	suspendResp, err := client.SuspendEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.SuspendEndUserRequest{
 		UserId: reader.ID.String(),
 	})
 	if err != nil {
@@ -224,7 +224,7 @@ func TestDBSuspendAndUnsuspendEndUser(t *testing.T) {
 		t.Fatalf("credentials_version = %d, want a bump from %d", got, reader.CredentialsVersion)
 	}
 
-	unsuspendResp, err := client.UnsuspendEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UnsuspendEndUserRequest{
+	unsuspendResp, err := client.UnsuspendEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UnsuspendEndUserRequest{
 		UserId: reader.ID.String(),
 	})
 	if err != nil {
@@ -234,7 +234,7 @@ func TestDBSuspendAndUnsuspendEndUser(t *testing.T) {
 		t.Fatalf("status = %q, want %s", unsuspendResp.User.Status, userStatusActive)
 	}
 
-	getResp, err := client.GetEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetEndUserRequest{
+	getResp, err := client.GetEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetEndUserRequest{
 		PublicId: reader.PublicID,
 	})
 	if err != nil {
@@ -256,7 +256,7 @@ func TestDBEndUserModerationRefusesNoOpChanges(t *testing.T) {
 	tenantID := seedTenant(t, pg, "TENANT000001", "readers.example.com", "Readers")
 	reader := seedEndUser(t, pg, tenantID, "ENDUSER00001", "reader@example.com", "Reader One")
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
 	queries := dbmodels.New(pg.DB)
 	countEntries := func(action string) int {
@@ -264,7 +264,7 @@ func TestDBEndUserModerationRefusesNoOpChanges(t *testing.T) {
 		return countRows(t, pg, `SELECT COUNT(*) FROM platform_audit_logs WHERE action = $1 AND target_id = $2`, action, reader.ID.String())
 	}
 
-	if _, err := client.UnsuspendEndUser(ctx, &publirasplatformv1.UnsuspendEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := client.UnsuspendEndUser(ctx, &publiraplatformv1.UnsuspendEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("UnsuspendEndUser of an active reader code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
 	}
 	if _, err := queries.UnsuspendUserByID(context.Background(), dbmodels.UnsuspendUserByIDParams{TenantID: tenantID, ID: reader.ID}); !errors.Is(err, sql.ErrNoRows) {
@@ -274,11 +274,11 @@ func TestDBEndUserModerationRefusesNoOpChanges(t *testing.T) {
 		t.Fatalf("user_unsuspended audit rows = %d, want 0", got)
 	}
 
-	if _, err := client.SuspendEndUser(ctx, &publirasplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); err != nil {
+	if _, err := client.SuspendEndUser(ctx, &publiraplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); err != nil {
 		t.Fatalf("SuspendEndUser: %v", err)
 	}
 	version := userCredentialsVersion(t, pg, reader.ID)
-	if _, err := client.SuspendEndUser(ctx, &publirasplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := client.SuspendEndUser(ctx, &publiraplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("SuspendEndUser of a suspended reader code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
 	}
 	if _, err := queries.SuspendUserByID(context.Background(), dbmodels.SuspendUserByIDParams{TenantID: tenantID, ID: reader.ID}); !errors.Is(err, sql.ErrNoRows) {
@@ -302,13 +302,13 @@ func TestDBUnsuspendUnconfirmedEndUserLeavesItInactive(t *testing.T) {
 	tenantID := seedTenant(t, pg, "TENANT000001", "readers.example.com", "Readers")
 	reader := pg.SeedUnverifiedEndUser(t, tenantID, "ENDUSER00001", "reader@example.com", "Reader One")
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	if _, err := client.SuspendEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.SuspendEndUserRequest{
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	if _, err := client.SuspendEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.SuspendEndUserRequest{
 		UserId: reader.ID.String(),
 	}); err != nil {
 		t.Fatalf("SuspendEndUser: %v", err)
 	}
-	unsuspendResp, err := client.UnsuspendEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UnsuspendEndUserRequest{
+	unsuspendResp, err := client.UnsuspendEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UnsuspendEndUserRequest{
 		UserId: reader.ID.String(),
 	})
 	if err != nil {
@@ -337,7 +337,7 @@ func TestDBUnsuspendUnconfirmedEndUserLeavesItInactive(t *testing.T) {
 		t.Fatalf("ActivateInactiveUserByID: %v", err)
 	}
 
-	getResp, err := client.GetEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetEndUserRequest{
+	getResp, err := client.GetEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetEndUserRequest{
 		PublicId: reader.PublicID,
 	})
 	if err != nil {
@@ -359,14 +359,14 @@ func TestDBEndUserOperationsRejectTenantMembers(t *testing.T) {
 	member := seedEndUser(t, pg, tenantID, "MEMBER000001", "member@example.com", "Tenant Member")
 	seedTenantMember(t, pg, tenantID, member.ID, "tenant_editor")
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := client.SuspendEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.SuspendEndUserRequest{
+	if _, err := client.SuspendEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.SuspendEndUserRequest{
 		UserId: member.ID.String(),
 	}); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("SuspendEndUser code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
 	}
-	if _, err := client.DeleteEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.DeleteEndUserRequest{
+	if _, err := client.DeleteEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.DeleteEndUserRequest{
 		UserId: member.ID.String(),
 	}); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("DeleteEndUser code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
@@ -394,8 +394,8 @@ func TestDBDeleteEndUserCascadesRelatedRows(t *testing.T) {
 	seedUserNotificationSetting(t, pg, tenantID, reader.ID)
 	seedUserNotificationSetting(t, pg, tenantID, kept.ID)
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	deleteResp, err := client.DeleteEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.DeleteEndUserRequest{
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	deleteResp, err := client.DeleteEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.DeleteEndUserRequest{
 		UserId: reader.ID.String(),
 	})
 	if err != nil {
@@ -415,7 +415,7 @@ func TestDBDeleteEndUserCascadesRelatedRows(t *testing.T) {
 		t.Fatalf("notification settings for the other user = %d, want 1", got)
 	}
 
-	_, err = client.GetEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetEndUserRequest{
+	_, err = client.GetEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetEndUserRequest{
 		PublicId: reader.PublicID,
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
@@ -441,8 +441,8 @@ func TestDBDeleteEndUserKeepsThePurchasesWithoutTheBuyer(t *testing.T) {
 	})
 	pg.SeedPurchase(t, tenantID, reader.ID, episode.ID, 500)
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	if _, err := client.DeleteEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.DeleteEndUserRequest{
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	if _, err := client.DeleteEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.DeleteEndUserRequest{
 		UserId: reader.ID.String(),
 	}); err != nil {
 		t.Fatalf("DeleteEndUser for a reader who bought an episode: %v", err)
@@ -472,8 +472,8 @@ func TestDBDeleteEndUserQueuesTheCancellationOfTheReadersSubscriptions(t *testin
 	pg.SeedSubscription(t, tenantID, reader.ID, plan.ID, testutil.SubscriptionSeed{StripeSubscriptionID: "sub_billed", Status: "past_due"})
 	pg.SeedSubscription(t, tenantID, reader.ID, plan.ID, testutil.SubscriptionSeed{StripeSubscriptionID: "sub_over", Status: "incomplete_expired"})
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	if _, err := client.DeleteEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.DeleteEndUserRequest{
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	if _, err := client.DeleteEndUser(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.DeleteEndUserRequest{
 		UserId: reader.ID.String(),
 	}); err != nil {
 		t.Fatalf("DeleteEndUser: %v", err)
@@ -500,14 +500,14 @@ func TestDBEndUserRPCsRequirePlatformSession(t *testing.T) {
 	tenantID := seedTenant(t, pg, "TENANT000001", "readers.example.com", "Readers")
 	seedEndUser(t, pg, tenantID, "ENDUSER00001", "reader@example.com", "Reader One")
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.ListEndUsers(context.Background(), &publirasplatformv1.ListEndUsersRequest{})
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.ListEndUsers(context.Background(), &publiraplatformv1.ListEndUsersRequest{})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("ListEndUsers without a token code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
 }
 
-func endUserPublicIDs(users []*publirasplatformv1.EndUser) []string {
+func endUserPublicIDs(users []*publiraplatformv1.EndUser) []string {
 	publicIDs := make([]string, 0, len(users))
 	for _, user := range users {
 		publicIDs = append(publicIDs, user.PublicId)
@@ -564,14 +564,14 @@ func TestDBPlatformAuditorCannotSuspendOrDeleteAnEndUser(t *testing.T) {
 	reader := seedEndUser(t, pg, tenantID, "ENDUSER00001", "reader@example.com", "Reader One")
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor))
 
-	client := publirasplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	if _, err := client.GetEndUser(ctx, &publirasplatformv1.GetEndUserRequest{PublicId: reader.PublicID}); err != nil {
+	client := publiraplatformv1connect.NewPlatformUserServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	if _, err := client.GetEndUser(ctx, &publiraplatformv1.GetEndUserRequest{PublicId: reader.PublicID}); err != nil {
 		t.Fatalf("GetEndUser as the auditor: %v", err)
 	}
-	if _, err := client.SuspendEndUser(ctx, &publirasplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := client.SuspendEndUser(ctx, &publiraplatformv1.SuspendEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("SuspendEndUser as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
 	}
-	if _, err := client.DeleteEndUser(ctx, &publirasplatformv1.DeleteEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := client.DeleteEndUser(ctx, &publiraplatformv1.DeleteEndUserRequest{UserId: reader.ID.String()}); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("DeleteEndUser as the auditor code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
 	}
 

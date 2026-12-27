@@ -17,7 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -114,7 +114,7 @@ func TestListGenresRejectsACursorOutsideTheColumnRange(t *testing.T) {
 
 		client := publiraadminv1connect.NewAdminGenreServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		req := &publiraadminv1.ListGenresRequest{
-			Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			Token:  pagination.EncodeCountUUID(pagination.Forward, count, uuid.Must(uuid.NewV7())),
 		}
 		_, err := client.ListGenres(testutil.WithBearer(context.Background(), sessionToken), req)
@@ -140,7 +140,7 @@ func TestUpdateGenreRejectsClearAndImageTogether(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminGenreServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateGenreRequest{
-		Tenant:                   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:                   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		GenreId:                  "0190f0b5-7c1a-7000-8000-000000000001",
 		Name:                     "Fantasy",
 		ClearEyeCatchImage:       true,
@@ -172,7 +172,7 @@ func TestUpdateGenreRequiresANameWhenTheEyeCatchStays(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminGenreServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.UpdateGenre(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateGenreRequest{
-		Tenant:  &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:  &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		GenreId: "0190f0b5-7c1a-7000-8000-000000000001",
 		Name:    "  ",
 	})

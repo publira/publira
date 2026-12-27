@@ -8,7 +8,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/tenanttz"
 	"github.com/publira/publira/server/internal/testutil"
@@ -185,7 +185,7 @@ func TestDBGetTenantRejectsAnUnknownTenant(t *testing.T) {
 	env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 
 	_, err := env.tenantAPIClient().GetTenant(context.Background(), &publirav1.GetTenantRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: uuid.Must(uuid.NewV7()).String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: uuid.Must(uuid.NewV7()).String()},
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("GetTenant for an unknown tenant code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
@@ -260,7 +260,7 @@ func TestDBGetTenantAnswersItsOwnBrandMarks(t *testing.T) {
 		t.Fatalf("brand_marks = %v, want the LINE mark alone", resp.BrandMarks)
 	}
 	mark := resp.BrandMarks[0]
-	if mark.Kind != publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_LINE_SHARE {
+	if mark.Kind != publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_LINE_SHARE {
 		t.Fatalf("kind = %s, want LINE_SHARE", mark.Kind)
 	}
 	if mark.TermsUrl != "https://example.com/line-guidelines" || mark.TermsAcceptedAt != acceptedAt.Format(time.RFC3339) {

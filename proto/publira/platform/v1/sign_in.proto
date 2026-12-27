@@ -4,7 +4,7 @@ package publira.platform.v1;
 
 import "publira/platform/v1/email.proto";
 
-option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1";
 
 // The platform's Google client. Whether it admits only the accounts of the
 // operator's own organization is the consent screen's user type, Internal,

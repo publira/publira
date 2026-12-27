@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // TenantIDHeaderName carries the tenant primary key (UUID) for internal RPC.
@@ -24,7 +24,7 @@ func TenantIDFromHeader(headers *connect.Header) string {
 
 // ResolveTenantID resolves the tenant primary key (UUID) from request body or HTTP headers.
 // If both are set, values must match.
-func ResolveTenantID(tenantCtx *publirattypesv1.TenantContext, headers *connect.Header) (uuid.UUID, error) {
+func ResolveTenantID(tenantCtx *publiratypesv1.TenantContext, headers *connect.Header) (uuid.UUID, error) {
 	var bodyTenantID string
 	if tenantCtx != nil {
 		bodyTenantID = strings.TrimSpace(tenantCtx.TenantId)

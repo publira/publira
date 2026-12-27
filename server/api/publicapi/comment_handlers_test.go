@@ -14,7 +14,7 @@ import (
 	"github.com/lib/pq"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 )
@@ -205,7 +205,7 @@ func TestListEpisodeCommentsReadsTheCreatorMarkWithThePage(t *testing.T) {
 
 	client := publirav1connect.NewCommentServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	res, err := client.ListEpisodeComments(context.Background(), &publirav1.ListEpisodeCommentsRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: episodeID.String(),
 	})
 	if err != nil {

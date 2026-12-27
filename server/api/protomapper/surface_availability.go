@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // The stored availabilities, matching the CHECK constraints on series and
@@ -31,11 +31,11 @@ var ErrInvalidClientSurface = errors.New("surface must be a supported client sur
 // ClientSurfaceToStored maps the surface a catalog read names onto the value
 // the views filter by. Unspecified is the storefront, so a caller that names
 // nothing loses nothing it could see before surfaces existed.
-func ClientSurfaceToStored(surface publirattypesv1.ClientSurface) (string, error) {
+func ClientSurfaceToStored(surface publiratypesv1.ClientSurface) (string, error) {
 	switch surface {
-	case publirattypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED, publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB:
+	case publiratypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED, publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB:
 		return surfaceWeb, nil
-	case publirattypesv1.ClientSurface_CLIENT_SURFACE_APP:
+	case publiratypesv1.ClientSurface_CLIENT_SURFACE_APP:
 		return surfaceApp, nil
 	default:
 		return "", fmt.Errorf("%w: %s", ErrInvalidClientSurface, surface)
@@ -53,23 +53,23 @@ func PurchasableOn(stored, surface string) (bool, error) {
 
 // SurfaceAvailabilityFromStored maps series.availability, an episode's override
 // where it states one, or a purchase availability.
-func SurfaceAvailabilityFromStored(stored string) (publirattypesv1.SurfaceAvailability, error) {
+func SurfaceAvailabilityFromStored(stored string) (publiratypesv1.SurfaceAvailability, error) {
 	switch stored {
 	case availabilityAll:
-		return publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL, nil
+		return publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL, nil
 	case surfaceWeb:
-		return publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB, nil
+		return publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB, nil
 	case surfaceApp:
-		return publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP, nil
+		return publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP, nil
 	default:
-		return publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED, fmt.Errorf("%w: %q", ErrUnknownSurfaceAvailability, stored)
+		return publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED, fmt.Errorf("%w: %q", ErrUnknownSurfaceAvailability, stored)
 	}
 }
 
 // SeriesSurfaceAvailabilityToStored maps the availability a series request
 // carries. Unspecified stores the column's default, both surfaces.
-func SeriesSurfaceAvailabilityToStored(availability publirattypesv1.SurfaceAvailability) (string, error) {
-	if availability == publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED {
+func SeriesSurfaceAvailabilityToStored(availability publiratypesv1.SurfaceAvailability) (string, error) {
+	if availability == publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED {
 		return availabilityAll, nil
 	}
 	return surfaceAvailabilityToStored(availability)
@@ -77,17 +77,17 @@ func SeriesSurfaceAvailabilityToStored(availability publirattypesv1.SurfaceAvail
 
 // SurfaceAvailabilityOverrideFromStored maps episodes.availability, where NULL
 // is the episode following its series.
-func SurfaceAvailabilityOverrideFromStored(stored sql.NullString) (publirattypesv1.SurfaceAvailability, error) {
+func SurfaceAvailabilityOverrideFromStored(stored sql.NullString) (publiratypesv1.SurfaceAvailability, error) {
 	if !stored.Valid {
-		return publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED, nil
+		return publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED, nil
 	}
 	return SurfaceAvailabilityFromStored(stored.String)
 }
 
 // SurfaceAvailabilityOverrideToStored maps a requested episode override, where
 // unspecified returns the episode to following its series.
-func SurfaceAvailabilityOverrideToStored(availability publirattypesv1.SurfaceAvailability) (sql.NullString, error) {
-	if availability == publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED {
+func SurfaceAvailabilityOverrideToStored(availability publiratypesv1.SurfaceAvailability) (sql.NullString, error) {
+	if availability == publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED {
 		return sql.NullString{}, nil
 	}
 	stored, err := surfaceAvailabilityToStored(availability)
@@ -97,13 +97,13 @@ func SurfaceAvailabilityOverrideToStored(availability publirattypesv1.SurfaceAva
 	return sql.NullString{String: stored, Valid: true}, nil
 }
 
-func surfaceAvailabilityToStored(availability publirattypesv1.SurfaceAvailability) (string, error) {
+func surfaceAvailabilityToStored(availability publiratypesv1.SurfaceAvailability) (string, error) {
 	switch availability {
-	case publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL:
+	case publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL:
 		return availabilityAll, nil
-	case publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB:
+	case publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB:
 		return surfaceWeb, nil
-	case publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP:
+	case publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP:
 		return surfaceApp, nil
 	default:
 		return "", fmt.Errorf("%w: %s", ErrInvalidSurfaceAvailability, availability)

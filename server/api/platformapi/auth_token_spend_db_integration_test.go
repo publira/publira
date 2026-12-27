@@ -10,8 +10,8 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	"github.com/publira/publira/server/internal/outbox"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -24,10 +24,10 @@ func TestDBConfirmPasswordResetLetsOnlyOneOfTwoConcurrentResetsThrough(t *testin
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 
-	if _, err := authClient.RequestPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	if _, err := authClient.RequestPasswordReset(ctx, &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: operator.Email,
 	}); err != nil {
 		t.Fatalf("RequestPasswordReset: %v", err)
@@ -59,7 +59,7 @@ func TestDBConfirmPasswordResetLetsOnlyOneOfTwoConcurrentResetsThrough(t *testin
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := authClient.ConfirmPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+			_, err := authClient.ConfirmPasswordReset(ctx, &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 				Token:       reset.Token,
 				NewPassword: candidate,
 			})
@@ -80,7 +80,7 @@ func TestDBConfirmPasswordResetLetsOnlyOneOfTwoConcurrentResetsThrough(t *testin
 
 	signedIn := 0
 	for _, candidate := range candidates {
-		_, err := authClient.Login(ctx, &publirasplatformv1.PlatformAuthServiceLoginRequest{
+		_, err := authClient.Login(ctx, &publiraplatformv1.PlatformAuthServiceLoginRequest{
 			Email:    operator.Email,
 			Password: candidate,
 		})
@@ -109,10 +109,10 @@ func TestDBConfirmPasswordResetQueuesOnePasswordChangedNotice(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := context.Background()
 
-	if _, err := authClient.RequestPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	if _, err := authClient.RequestPasswordReset(ctx, &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: operator.Email,
 	}); err != nil {
 		t.Fatalf("RequestPasswordReset: %v", err)
@@ -128,7 +128,7 @@ func TestDBConfirmPasswordResetQueuesOnePasswordChangedNotice(t *testing.T) {
 	}
 
 	for attempt := range 2 {
-		if _, err := authClient.ConfirmPasswordReset(ctx, &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+		if _, err := authClient.ConfirmPasswordReset(ctx, &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 			Token:       reset.Token,
 			NewPassword: "brand-new-password",
 		}); err != nil {

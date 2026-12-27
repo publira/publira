@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 func TestSurfaceAvailabilityRoundTripsEveryStoredValue(t *testing.T) {
@@ -32,10 +32,10 @@ func TestSurfaceAvailabilityFromStoredRejectsAnUnknownValue(t *testing.T) {
 }
 
 func TestSurfaceAvailabilityToStoredRejectsAnUnknownEnumValue(t *testing.T) {
-	if _, err := SeriesSurfaceAvailabilityToStored(publirattypesv1.SurfaceAvailability(99)); !errors.Is(err, ErrInvalidSurfaceAvailability) {
+	if _, err := SeriesSurfaceAvailabilityToStored(publiratypesv1.SurfaceAvailability(99)); !errors.Is(err, ErrInvalidSurfaceAvailability) {
 		t.Fatalf("series error = %v, want ErrInvalidSurfaceAvailability", err)
 	}
-	if _, err := SurfaceAvailabilityOverrideToStored(publirattypesv1.SurfaceAvailability(99)); !errors.Is(err, ErrInvalidSurfaceAvailability) {
+	if _, err := SurfaceAvailabilityOverrideToStored(publiratypesv1.SurfaceAvailability(99)); !errors.Is(err, ErrInvalidSurfaceAvailability) {
 		t.Fatalf("override error = %v, want ErrInvalidSurfaceAvailability", err)
 	}
 }
@@ -43,11 +43,11 @@ func TestSurfaceAvailabilityToStoredRejectsAnUnknownEnumValue(t *testing.T) {
 // A series request that leaves availability unstated is shown on both
 // surfaces, where an episode request that does the same follows its series.
 func TestUnspecifiedAvailabilityStoresBothOnASeriesAndNothingOnAnEpisode(t *testing.T) {
-	series, err := SeriesSurfaceAvailabilityToStored(publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED)
+	series, err := SeriesSurfaceAvailabilityToStored(publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED)
 	if err != nil || series != availabilityAll {
 		t.Fatalf("series availability = %q, %v, want %q", series, err, availabilityAll)
 	}
-	override, err := SurfaceAvailabilityOverrideToStored(publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED)
+	override, err := SurfaceAvailabilityOverrideToStored(publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED)
 	if err != nil || override.Valid {
 		t.Fatalf("episode override = %v, %v, want none", override, err)
 	}
@@ -56,10 +56,10 @@ func TestUnspecifiedAvailabilityStoresBothOnASeriesAndNothingOnAnEpisode(t *test
 // A caller that names no surface is answered as the storefront, so a client
 // written before surfaces existed keeps seeing what it saw.
 func TestClientSurfaceDefaultsToTheWeb(t *testing.T) {
-	cases := map[publirattypesv1.ClientSurface]string{
-		publirattypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED: surfaceWeb,
-		publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB:         surfaceWeb,
-		publirattypesv1.ClientSurface_CLIENT_SURFACE_APP:         surfaceApp,
+	cases := map[publiratypesv1.ClientSurface]string{
+		publiratypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED: surfaceWeb,
+		publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB:         surfaceWeb,
+		publiratypesv1.ClientSurface_CLIENT_SURFACE_APP:         surfaceApp,
 	}
 	for surface, want := range cases {
 		got, err := ClientSurfaceToStored(surface)
@@ -67,7 +67,7 @@ func TestClientSurfaceDefaultsToTheWeb(t *testing.T) {
 			t.Fatalf("ClientSurfaceToStored(%s) = %q, %v, want %q", surface, got, err, want)
 		}
 	}
-	if _, err := ClientSurfaceToStored(publirattypesv1.ClientSurface(99)); !errors.Is(err, ErrInvalidClientSurface) {
+	if _, err := ClientSurfaceToStored(publiratypesv1.ClientSurface(99)); !errors.Is(err, ErrInvalidClientSurface) {
 		t.Fatalf("error = %v, want ErrInvalidClientSurface", err)
 	}
 }

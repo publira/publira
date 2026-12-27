@@ -14,12 +14,12 @@ import (
 	"github.com/publira/publira/server/internal/creatorroles"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-func creatorRolePublicIDs(roles []*publirattypesv1.CreatorRole) []string {
+func creatorRolePublicIDs(roles []*publiratypesv1.CreatorRole) []string {
 	publicIDs := make([]string, 0, len(roles))
 	for _, role := range roles {
 		publicIDs = append(publicIDs, role.PublicId)
@@ -27,7 +27,7 @@ func creatorRolePublicIDs(roles []*publirattypesv1.CreatorRole) []string {
 	return publicIDs
 }
 
-func creatorRoleNames(roles []*publirattypesv1.CreatorRole) []string {
+func creatorRoleNames(roles []*publiratypesv1.CreatorRole) []string {
 	names := make([]string, 0, len(roles))
 	for _, role := range roles {
 		names = append(names, role.Name)
@@ -86,7 +86,7 @@ func createCreatorRole(
 	client publiraadminv1connect.AdminCreatorRoleServiceClient,
 	tenant adminDBTenant,
 	name string,
-) *publirattypesv1.CreatorRole {
+) *publiratypesv1.CreatorRole {
 	t.Helper()
 
 	created, err := client.CreateCreatorRole(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateCreatorRoleRequest{
@@ -103,7 +103,7 @@ func listCreatorRoles(
 	t *testing.T,
 	client publiraadminv1connect.AdminCreatorRoleServiceClient,
 	tenant adminDBTenant,
-) []*publirattypesv1.CreatorRole {
+) []*publiratypesv1.CreatorRole {
 	t.Helper()
 
 	listed, err := client.ListCreatorRoles(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ListCreatorRolesRequest{

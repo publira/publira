@@ -14,7 +14,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/logging"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/readguard"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/storeclients"
@@ -143,7 +143,7 @@ func TestNewLogsARejectedBearerSessionOnTheGivenLogger(t *testing.T) {
 	header := &connect.Header{}
 	header.Set("Authorization", "Bearer not-a-token")
 
-	_, reader, err := api.server.optionalReaderFromSession(withRequestTenant(t.Context(), tenant), &publirattypesv1.TenantContext{TenantId: tenant.ID.String()}, header)
+	_, reader, err := api.server.optionalReaderFromSession(withRequestTenant(t.Context(), tenant), &publiratypesv1.TenantContext{TenantId: tenant.ID.String()}, header)
 	if err != nil {
 		t.Fatalf("optionalReaderFromSession: %v", err)
 	}

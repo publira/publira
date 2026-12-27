@@ -10,7 +10,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 )
 
@@ -81,7 +81,7 @@ func (s *apiServer) ListPublishedEpisodes(
 	}
 
 	items := make([]*publirav1.PublishedEpisode, 0, len(rows))
-	episodes := make([]*publirattypesv1.Episode, 0, len(rows))
+	episodes := make([]*publiratypesv1.Episode, 0, len(rows))
 	for _, row := range rows {
 		series, ok := seriesByID[row.SeriesID]
 		// Unpublished between the two queries: drop the row rather than name an

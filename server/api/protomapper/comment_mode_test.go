@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/publira/publira/server/internal/commentmode"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // Every stored mode has an enum value and comes back unchanged through the
@@ -18,7 +18,7 @@ func TestCommentModeRoundTripsEveryStoredMode(t *testing.T) {
 			if err != nil {
 				t.Fatalf("CommentModeFromStored(%q): %v", stored, err)
 			}
-			if mode == publirattypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
+			if mode == publiratypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
 				t.Fatalf("CommentModeFromStored(%q) = UNSPECIFIED", stored)
 			}
 
@@ -40,7 +40,7 @@ func TestCommentModeFromStoredRejectsAValueNamingNoMode(t *testing.T) {
 }
 
 func TestCommentModeToStoredRejectsUnspecified(t *testing.T) {
-	if _, err := CommentModeToStored(publirattypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED); !errors.Is(err, commentmode.ErrInvalid) {
+	if _, err := CommentModeToStored(publiratypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED); !errors.Is(err, commentmode.ErrInvalid) {
 		t.Fatalf("CommentModeToStored error = %v, want ErrInvalid", err)
 	}
 }
@@ -71,7 +71,7 @@ func TestCommentModeOverrideReadsNoStoredValueAsUnspecified(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CommentModeOverrideFromStored(NULL): %v", err)
 	}
-	if mode != publirattypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
+	if mode != publiratypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
 		t.Fatalf("CommentModeOverrideFromStored(NULL) = %s, want UNSPECIFIED", mode)
 	}
 }
@@ -79,7 +79,7 @@ func TestCommentModeOverrideReadsNoStoredValueAsUnspecified(t *testing.T) {
 // UNSPECIFIED is rejected as a tenant setting and stored as no value at all as
 // an override: it is the series going back to following its tenant.
 func TestCommentModeOverrideStoresUnspecifiedAsNoValue(t *testing.T) {
-	stored, err := CommentModeOverrideToStored(publirattypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED)
+	stored, err := CommentModeOverrideToStored(publiratypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED)
 	if err != nil {
 		t.Fatalf("CommentModeOverrideToStored(UNSPECIFIED): %v", err)
 	}

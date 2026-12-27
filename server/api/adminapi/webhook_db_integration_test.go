@@ -16,7 +16,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 	"github.com/publira/publira/server/internal/testutil"
@@ -286,7 +286,7 @@ func TestDBEpisodePublishedIsOwedOncePerPublication(t *testing.T) {
 	seriesPublicID := createDBSeries(t, client, admin, "Hooked Series")
 	seriesID := env.seriesID(t, seriesPublicID)
 	draft := env.createDBEpisodeWithAPage(t, ctx, admin, seriesID, "Hooked Episode", "")
-	schedule := func(scheduledAt string) *publirattypesv1.Episode {
+	schedule := func(scheduledAt string) *publiratypesv1.Episode {
 		t.Helper()
 		res, err := client.UpdateEpisodePublishSchedule(ctx, &publiraadminv1.UpdateEpisodePublishScheduleRequest{
 			Tenant:      admin.tenantContext(),
@@ -423,7 +423,7 @@ func TestDBEpisodePublishedIsOwedForEachEpisodeWhenItsSeriesIsMadePublic(t *test
 			t.Fatalf("UpdateSeries %q: %v", publishedAt, err)
 		}
 	}
-	createEpisode := func(title, scheduledAt string) *publirattypesv1.Episode {
+	createEpisode := func(title, scheduledAt string) *publiratypesv1.Episode {
 		t.Helper()
 		return env.createDBEpisodeWithAPage(t, ctx, admin, seriesID, title, scheduledAt)
 	}
@@ -470,7 +470,7 @@ func TestDBEpisodePublishedIsOwedForEachEpisodeWhenItsSeriesIsMadePublic(t *test
 	// What a delivery carries is the episode as it stands once the series is
 	// public, which dates the episodes published while it was hidden from its
 	// instant.
-	returned := func(episode *publirattypesv1.Episode) tenantwebhooks.Episode {
+	returned := func(episode *publiratypesv1.Episode) tenantwebhooks.Episode {
 		t.Helper()
 		res, err := client.GetEpisode(ctx, &publiraadminv1.GetEpisodeRequest{Tenant: admin.tenantContext(), SeriesPublicId: seriesPublicID, PublicId: episode.PublicId})
 		if err != nil {
@@ -639,14 +639,14 @@ func TestDBEpisodeUnpublishedIsOwedOncePerWithdrawal(t *testing.T) {
 		}
 	}
 	publishSeries("2000-01-01T00:00:00Z")
-	createEpisode := func(title, scheduledAt string) *publirattypesv1.Episode {
+	createEpisode := func(title, scheduledAt string) *publiratypesv1.Episode {
 		t.Helper()
 		return env.createDBEpisodeWithAPage(t, ctx, admin, seriesID, title, scheduledAt)
 	}
 	first := createEpisode("First", "2000-01-01T00:00:00Z")
 	second := createEpisode("Second", "2000-01-02T00:00:00Z")
 	createEpisode("Draft", "")
-	schedule := func(episode *publirattypesv1.Episode, scheduledAt string) {
+	schedule := func(episode *publiratypesv1.Episode, scheduledAt string) {
 		t.Helper()
 		if _, err := client.UpdateEpisodePublishSchedule(ctx, &publiraadminv1.UpdateEpisodePublishScheduleRequest{
 			Tenant:      admin.tenantContext(),
@@ -691,7 +691,7 @@ func TestDBEpisodeUnpublishedIsOwedOncePerWithdrawal(t *testing.T) {
 		}
 		return got
 	}
-	withdrawal := func(episode *publirattypesv1.Episode, withdrawn string) tenantwebhooks.EpisodeWithdrawal {
+	withdrawal := func(episode *publiratypesv1.Episode, withdrawn string) tenantwebhooks.EpisodeWithdrawal {
 		return tenantwebhooks.EpisodeWithdrawal{EpisodePublicID: episode.PublicId, SeriesPublicID: seriesPublicID, Withdrawn: withdrawn}
 	}
 
@@ -775,11 +775,11 @@ func TestDBEpisodeUnpublishedIsOwedWhenAPublishedEpisodeIsDeleted(t *testing.T) 
 	client := env.seriesClient()
 	seriesPublicID := createDBSeries(t, client, admin, "Deleted Episodes Series")
 	seriesID := env.seriesID(t, seriesPublicID)
-	createEpisode := func(title, scheduledAt string) *publirattypesv1.Episode {
+	createEpisode := func(title, scheduledAt string) *publiratypesv1.Episode {
 		t.Helper()
 		return env.createDBEpisodeWithAPage(t, ctx, admin, seriesID, title, scheduledAt)
 	}
-	deleteEpisode := func(episode *publirattypesv1.Episode) {
+	deleteEpisode := func(episode *publiratypesv1.Episode) {
 		t.Helper()
 		if _, err := client.DeleteEpisode(ctx, &publiraadminv1.DeleteEpisodeRequest{
 			Tenant:    admin.tenantContext(),

@@ -20,8 +20,8 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/tenantorigin"
@@ -38,7 +38,7 @@ import (
 // beside a storefront the way one process serves all three.
 type consoleClients struct {
 	tenant   publiraadminv1connect.AdminAuthServiceClient
-	platform publirasplatformv1connect.PlatformAuthServiceClient
+	platform publiraplatformv1connect.PlatformAuthServiceClient
 }
 
 // startConsolesWithMailGuard starts the tenant console and the platform console
@@ -74,7 +74,7 @@ func startConsolesWith(t *testing.T, env *publicDBEnv, login *loginguard.Guard, 
 	transport := connecthttp.NewTransport(server.Client(), server.URL)
 	return consoleClients{
 		tenant:   publiraadminv1connect.NewAdminAuthServiceClient(connect.NewClient(transport)),
-		platform: publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport)),
+		platform: publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport)),
 	}
 }
 
@@ -102,7 +102,7 @@ func TestDBTheMailAllowanceOfASourceIsOneAcrossTheThreeNamespaces(t *testing.T) 
 		t.Fatalf("RequestPasswordReset on the tenant console: %v", err)
 	}
 
-	_, err := consoles.platform.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	_, err := consoles.platform.RequestPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: "operator@example.com",
 	})
 	if connect.CodeOf(err) != connect.CodeResourceExhausted {

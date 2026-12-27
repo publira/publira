@@ -26,7 +26,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -89,7 +89,7 @@ func paymentWebhookRequest(tenantID, provider string, payload []byte, headers ht
 		forwarded[strings.ToLower(name)] = headers.Get(name)
 	}
 	return &publirav1.ProcessPaymentWebhookRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID},
 		Provider: provider,
 		Payload:  payload,
 		Headers:  forwarded,
@@ -247,7 +247,7 @@ func TestStartEpisodeCheckoutRefusesWhenTenantSettingsMissing(t *testing.T) {
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: uuid.NewString(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("StartEpisodeCheckout code = %v, want failed_precondition", connect.CodeOf(err))
@@ -275,7 +275,7 @@ func TestStartEpisodeCheckoutRefusesWhenTenantDomainMissing(t *testing.T) {
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: uuid.NewString(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("StartEpisodeCheckout code = %v, want failed_precondition", connect.CodeOf(err))
@@ -368,24 +368,24 @@ func expectNoEpisodeGrant(mock sqlmock.Sqlmock, tenantID, userID, episodeID uuid
 }
 
 func TestStartEpisodeCheckoutRefusesASurfaceThatMayNotSellTheEpisode(t *testing.T) {
-	surfaceValue := func(surface publirattypesv1.ClientSurface) *publirattypesv1.ClientSurface {
+	surfaceValue := func(surface publiratypesv1.ClientSurface) *publiratypesv1.ClientSurface {
 		return &surface
 	}
 	cases := []struct {
 		name                 string
 		client               publirav1.StartEpisodeCheckoutRequest_Client
-		clientSurface        *publirattypesv1.ClientSurface
+		clientSurface        *publiratypesv1.ClientSurface
 		wantSurface          string
 		purchaseAvailability string
 		isApp                bool
 	}{
 		{name: "an app-only episode from the storefront", client: publirav1.StartEpisodeCheckoutRequest_CLIENT_WEB, wantSurface: "web", purchaseAvailability: "app"},
 		{name: "an app-only episode from an unnamed client", client: publirav1.StartEpisodeCheckoutRequest_CLIENT_UNSPECIFIED, wantSurface: "web", purchaseAvailability: "app"},
-		{name: "an app-only episode from the web surface", clientSurface: surfaceValue(publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB), wantSurface: "web", purchaseAvailability: "app"},
-		{name: "an app-only episode from both web fields", client: publirav1.StartEpisodeCheckoutRequest_CLIENT_WEB, clientSurface: surfaceValue(publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB), wantSurface: "web", purchaseAvailability: "app"},
+		{name: "an app-only episode from the web surface", clientSurface: surfaceValue(publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB), wantSurface: "web", purchaseAvailability: "app"},
+		{name: "an app-only episode from both web fields", client: publirav1.StartEpisodeCheckoutRequest_CLIENT_WEB, clientSurface: surfaceValue(publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB), wantSurface: "web", purchaseAvailability: "app"},
 		{name: "a web-only episode from the app", client: publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, wantSurface: "app", purchaseAvailability: "web", isApp: true},
-		{name: "a web-only episode from the app surface", clientSurface: surfaceValue(publirattypesv1.ClientSurface_CLIENT_SURFACE_APP), wantSurface: "app", purchaseAvailability: "web", isApp: true},
-		{name: "a web-only episode from both app fields", client: publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, clientSurface: surfaceValue(publirattypesv1.ClientSurface_CLIENT_SURFACE_APP), wantSurface: "app", purchaseAvailability: "web", isApp: true},
+		{name: "a web-only episode from the app surface", clientSurface: surfaceValue(publiratypesv1.ClientSurface_CLIENT_SURFACE_APP), wantSurface: "app", purchaseAvailability: "web", isApp: true},
+		{name: "a web-only episode from both app fields", client: publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, clientSurface: surfaceValue(publiratypesv1.ClientSurface_CLIENT_SURFACE_APP), wantSurface: "app", purchaseAvailability: "web", isApp: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -409,7 +409,7 @@ func TestStartEpisodeCheckoutRefusesASurfaceThatMayNotSellTheEpisode(t *testing.
 			client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 			_, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 				EpisodeId: episodeID.String(),
-				Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Client:    tc.client, //nolint:staticcheck // cover the deprecated field while testing the replacement
 				Surface:   tc.clientSurface,
 			})
@@ -446,7 +446,7 @@ func TestStartEpisodeCheckoutSellsAnAppOnlyEpisodeInTheApp(t *testing.T) {
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	resp, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: episodeID.String(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Client:    publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 	})
 	if err != nil {
@@ -474,7 +474,7 @@ func TestStartEpisodeCheckoutRefusesTheAppOfATenantSellingThroughTheStore(t *tes
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: uuid.NewString(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Client:    publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -508,7 +508,7 @@ func TestStartEpisodeCheckoutSellsOnTheWebOfATenantWhoseAppSellsThroughTheStore(
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	if _, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: episodeID.String(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Client:    publirav1.StartEpisodeCheckoutRequest_CLIENT_WEB, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 	}); err != nil {
 		t.Fatalf("StartEpisodeCheckout: %v", err)
@@ -537,7 +537,7 @@ func TestStartEpisodeCheckoutUsesTenantSecret(t *testing.T) {
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	resp, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: episodeID.String(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Client:    publirav1.StartEpisodeCheckoutRequest_CLIENT_WEB, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 	})
 	if err != nil {
@@ -584,7 +584,7 @@ func TestStartEpisodeCheckoutReturnsMobileCheckoutToApp(t *testing.T) {
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: episodeID.String(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Client:    publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 	})
 	if err != nil {
@@ -603,14 +603,14 @@ func TestStartEpisodeCheckoutReturnsMobileCheckoutToApp(t *testing.T) {
 // startRentalCheckout has the reader ask for a checkout of the episode rented
 // at 200 for 48 hours, holding the given active purchases of it, and answers
 // the RPC's error.
-func startRentalCheckout(t *testing.T, env publicPaymentServer, encryptor *secretcrypto.Manager, kind publirattypesv1.PurchaseKind, holdsPurchase, holdsRental bool) error {
+func startRentalCheckout(t *testing.T, env publicPaymentServer, encryptor *secretcrypto.Manager, kind publiratypesv1.PurchaseKind, holdsPurchase, holdsRental bool) error {
 	t.Helper()
 	return startCheckoutOf(t, env, encryptor, kind, holdsPurchase, holdsRental, expectRentedEpisode)
 }
 
 // startCheckoutOf is [startRentalCheckout] of the episode expectEpisode
 // answers.
-func startCheckoutOf(t *testing.T, env publicPaymentServer, encryptor *secretcrypto.Manager, kind publirattypesv1.PurchaseKind, holdsPurchase, holdsRental bool, expectEpisode func(sqlmock.Sqlmock, uuid.UUID, uuid.UUID, string)) error {
+func startCheckoutOf(t *testing.T, env publicPaymentServer, encryptor *secretcrypto.Manager, kind publiratypesv1.PurchaseKind, holdsPurchase, holdsRental bool, expectEpisode func(sqlmock.Sqlmock, uuid.UUID, uuid.UUID, string)) error {
 	t.Helper()
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
@@ -624,7 +624,7 @@ func startCheckoutOf(t *testing.T, env publicPaymentServer, encryptor *secretcry
 	expectEpisode(env.mock, tenantID, episodeID, "web")
 	expectNoEpisodeGrant(env.mock, tenantID, userID, episodeID)
 	expectActivePurchases(env.mock, tenantID, userID, episodeID, holdsPurchase, holdsRental)
-	refused := holdsPurchase || (holdsRental && kind == publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL)
+	refused := holdsPurchase || (holdsRental && kind == publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL)
 	if !refused {
 		expectNoEarlierCheckout(env.mock, tenantID, userID, episodeID)
 	}
@@ -632,7 +632,7 @@ func startCheckoutOf(t *testing.T, env publicPaymentServer, encryptor *secretcry
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: episodeID.String(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Client:    publirav1.StartEpisodeCheckoutRequest_CLIENT_WEB, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 		Kind:      kind,
 	})
@@ -646,7 +646,7 @@ func TestStartEpisodeCheckoutSellsTheRental(t *testing.T) {
 	encryptor := newPublicTestEncryptor(t)
 	env := newPublicPaymentServer(t, encryptor)
 
-	if err := startRentalCheckout(t, env, encryptor, publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, false, false); err != nil {
+	if err := startRentalCheckout(t, env, encryptor, publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, false, false); err != nil {
 		t.Fatalf("StartEpisodeCheckout: %v", err)
 	}
 	purchase := env.checkout.input.Purchase
@@ -662,12 +662,12 @@ func TestStartEpisodeCheckoutSellsTheRental(t *testing.T) {
 // rental keeps its own price beside it.
 func TestStartEpisodeCheckoutChargesTheCampaignPriceForThePermanentCopy(t *testing.T) {
 	cases := []struct {
-		kind      publirattypesv1.PurchaseKind
+		kind      publiratypesv1.PurchaseKind
 		wantKind  paymentprovider.Kind
 		wantPrice int32
 	}{
-		{kind: publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, wantKind: paymentprovider.KindPurchase, wantPrice: 300},
-		{kind: publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, wantKind: paymentprovider.KindRental, wantPrice: 200},
+		{kind: publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, wantKind: paymentprovider.KindPurchase, wantPrice: 300},
+		{kind: publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL, wantKind: paymentprovider.KindRental, wantPrice: 200},
 	}
 	for _, tc := range cases {
 		t.Run(tc.kind.String(), func(t *testing.T) {
@@ -688,9 +688,9 @@ func TestStartEpisodeCheckoutChargesTheCampaignPriceForThePermanentCopy(t *testi
 // A client that names no kind buys the permanent copy, at its price and
 // period, under the episode's own title, whether or not the episode is rented.
 func TestStartEpisodeCheckoutSellsThePermanentCopyByDefault(t *testing.T) {
-	for _, kind := range []publirattypesv1.PurchaseKind{
-		publirattypesv1.PurchaseKind_PURCHASE_KIND_UNSPECIFIED,
-		publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE,
+	for _, kind := range []publiratypesv1.PurchaseKind{
+		publiratypesv1.PurchaseKind_PURCHASE_KIND_UNSPECIFIED,
+		publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE,
 	} {
 		t.Run(kind.String(), func(t *testing.T) {
 			encryptor := newPublicTestEncryptor(t)
@@ -714,12 +714,12 @@ func TestStartEpisodeCheckoutSellsThePermanentCopyByDefault(t *testing.T) {
 // the reader from renting again and not from buying the permanent copy.
 func TestStartEpisodeCheckoutRefusesWhatTheReaderAlreadyHolds(t *testing.T) {
 	const (
-		purchase = publirattypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE
-		rental   = publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL
+		purchase = publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE
+		rental   = publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL
 	)
 	cases := []struct {
 		name                       string
-		kind                       publirattypesv1.PurchaseKind
+		kind                       publiratypesv1.PurchaseKind
 		holdsPurchase, holdsRental bool
 		want                       connect.Code
 	}{
@@ -768,8 +768,8 @@ func TestStartEpisodeCheckoutRefusesTheRentalOfAnEpisodeThatIsNotRented(t *testi
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: episodeID.String(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		Kind:      publirattypesv1.PurchaseKind_PURCHASE_KIND_RENTAL,
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
+		Kind:      publiratypesv1.PurchaseKind_PURCHASE_KIND_RENTAL,
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("StartEpisodeCheckout code = %v, want failed_precondition", connect.CodeOf(err))
@@ -789,8 +789,8 @@ func TestStartEpisodeCheckoutRefusesAKindItDoesNotKnow(t *testing.T) {
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	_, err := client.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: uuid.NewString(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		Kind:      publirattypesv1.PurchaseKind(99),
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
+		Kind:      publiratypesv1.PurchaseKind(99),
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("StartEpisodeCheckout code = %v, want invalid_argument", connect.CodeOf(err))
@@ -821,7 +821,7 @@ func startCheckoutOn(t *testing.T, env publicPaymentServer, encryptor *secretcry
 	purchases := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	resp, err := purchases.StartEpisodeCheckout(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.StartEpisodeCheckoutRequest{
 		EpisodeId: episodeID.String(),
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Client:    client, //nolint:staticcheck // exercise the deprecated field while older clients still send it
 	})
 	if err != nil {

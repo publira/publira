@@ -16,7 +16,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -82,7 +82,7 @@ func TestBulkEditEpisodeCreditsWritesTheWholeRangeInOneStatement(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.BulkEditEpisodeCreditsRequest{
-		Tenant:     &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:     &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:   testSeriesID.String(),
 		EpisodeIds: episodeIDs,
 		Operation: &publiraadminv1.BulkEditEpisodeCreditsRequest_Replace{
@@ -123,7 +123,7 @@ func TestBulkEditEpisodeCreditsRefusesARequestWithNoOperation(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.BulkEditEpisodeCreditsRequest{
-		Tenant:     &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:     &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:   testSeriesID.String(),
 		EpisodeIds: []string{episodeTestID(1).String()},
 	}
@@ -169,7 +169,7 @@ func TestBulkEditEpisodeCreditsRefusesAShareThatWouldExceedAnEpisodeTotal(t *tes
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.BulkEditEpisodeCreditsRequest{
-		Tenant:     &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:     &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:   testSeriesID.String(),
 		EpisodeIds: []string{episodeTestID(1).String()},
 		Operation: &publiraadminv1.BulkEditEpisodeCreditsRequest_SetShare{
@@ -203,7 +203,7 @@ func TestBulkEditEpisodeCreditsRefusesARepeatedEpisode(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.BulkEditEpisodeCreditsRequest{
-		Tenant:     &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:     &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:   testSeriesID.String(),
 		EpisodeIds: []string{episodeTestID(1).String(), episodeTestID(1).String()},
 		Operation: &publiraadminv1.BulkEditEpisodeCreditsRequest_Remove{
@@ -244,7 +244,7 @@ func TestBulkEditEpisodeCreditsRefusesARangePastTheMaximum(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.BulkEditEpisodeCreditsRequest{
-		Tenant:     &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:     &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:   testSeriesID.String(),
 		EpisodeIds: episodeIDs,
 		Operation: &publiraadminv1.BulkEditEpisodeCreditsRequest_Remove{

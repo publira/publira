@@ -6,14 +6,14 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/retention"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
-func retentionPeriodsToProto(periods retention.Periods) *publirattypesv1.RetentionPeriods {
-	return &publirattypesv1.RetentionPeriods{
+func retentionPeriodsToProto(periods retention.Periods) *publiratypesv1.RetentionPeriods {
+	return &publiratypesv1.RetentionPeriods{
 		WithdrawnCommentDays:      int32(periods.WithdrawnCommentDays),
 		ContentEventDays:          int32(periods.ContentEventDays),
 		DailyRankingSnapshotDays:  int32(periods.DailyRankingSnapshotDays),
@@ -23,7 +23,7 @@ func retentionPeriodsToProto(periods retention.Periods) *publirattypesv1.Retenti
 
 // retentionPeriodsFromProto reads a request. A missing message reads as zeros,
 // which Validate refuses, so an omitted period cannot be saved.
-func retentionPeriodsFromProto(periods *publirattypesv1.RetentionPeriods) retention.Periods {
+func retentionPeriodsFromProto(periods *publiratypesv1.RetentionPeriods) retention.Periods {
 	return retention.Periods{
 		WithdrawnCommentDays:      int(periods.GetWithdrawnCommentDays()),
 		ContentEventDays:          int(periods.GetContentEventDays()),
@@ -34,13 +34,13 @@ func retentionPeriodsFromProto(periods *publirattypesv1.RetentionPeriods) retent
 
 func (s *platformServer) GetPlatformRetentionDefaults(
 	ctx context.Context,
-	_ *publirasplatformv1.GetPlatformRetentionDefaultsRequest,
-) (*publirasplatformv1.GetPlatformRetentionDefaultsResponse, error) {
+	_ *publiraplatformv1.GetPlatformRetentionDefaultsRequest,
+) (*publiraplatformv1.GetPlatformRetentionDefaultsResponse, error) {
 	defaults, revision, err := retention.ReadDefaults(ctx, s.queriesFor(ctx))
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read platform retention defaults", err)
 	}
-	return &publirasplatformv1.GetPlatformRetentionDefaultsResponse{
+	return &publiraplatformv1.GetPlatformRetentionDefaultsResponse{
 		Defaults: retentionPeriodsToProto(defaults),
 		Revision: revision,
 	}, nil
@@ -60,8 +60,8 @@ func (s *platformServer) platformRetentionError(ctx context.Context, err error) 
 
 func (s *platformServer) UpdatePlatformRetentionDefaults(
 	ctx context.Context,
-	req *publirasplatformv1.UpdatePlatformRetentionDefaultsRequest,
-) (*publirasplatformv1.UpdatePlatformRetentionDefaultsResponse, error) {
+	req *publiraplatformv1.UpdatePlatformRetentionDefaultsRequest,
+) (*publiraplatformv1.UpdatePlatformRetentionDefaultsResponse, error) {
 	if req.GetDefaults() == nil {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("defaults is required"), retention.FieldDefaults)
 	}
@@ -82,7 +82,7 @@ func (s *platformServer) UpdatePlatformRetentionDefaults(
 	if err != nil {
 		return nil, s.platformRetentionError(ctx, err)
 	}
-	return &publirasplatformv1.UpdatePlatformRetentionDefaultsResponse{
+	return &publiraplatformv1.UpdatePlatformRetentionDefaultsResponse{
 		Defaults: retentionPeriodsToProto(retention.FromPlatformConfig(updated)),
 		Revision: updated.Revision,
 	}, nil

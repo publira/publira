@@ -11,7 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/csvexport"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformconfig"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
@@ -20,8 +20,8 @@ import (
 // role may, as every one may read the list.
 func (s *platformServer) ExportAuditLogs(
 	ctx context.Context,
-	req *publirasplatformv1.ExportAuditLogsRequest,
-) (*publirasplatformv1.ExportAuditLogsResponse, error) {
+	req *publiraplatformv1.ExportAuditLogsRequest,
+) (*publiraplatformv1.ExportAuditLogsResponse, error) {
 	actor, err := s.requirePlatformActor(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -94,5 +94,5 @@ func (s *platformServer) ExportAuditLogs(
 	})); err != nil {
 		return nil, s.internalDBError(ctx, "failed to write the audit log export entry", err, "platform_user_id", actor.UserID.String())
 	}
-	return &publirasplatformv1.ExportAuditLogsResponse{Csv: w.Bytes()}, nil
+	return &publiraplatformv1.ExportAuditLogsResponse{Csv: w.Bytes()}, nil
 }

@@ -11,7 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -74,7 +74,7 @@ func reauthenticationRequiredError(err error) error {
 // that would not admit it.
 func (s *adminServer) authenticateSteppedUpSession(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 ) (rpcmiddleware.SessionContext, error) {
 	session, claims, err := s.verifySession(ctx, tenantCtx, headers)
@@ -160,7 +160,7 @@ func (s *adminServer) Reauthenticate(
 	}
 	s.recordMfaAudit(ctx, actor, auditActionReauthenticated, auditlog.OutcomeSuccess, factor)
 	return &publiraadminv1.AdminAuthServiceReauthenticateResponse{
-		StepUpToken: &publirattypesv1.AccessToken{
+		StepUpToken: &publiratypesv1.AccessToken{
 			Token:     token,
 			ExpiresAt: auth.FormatExpiresAt(expiresAt),
 		},

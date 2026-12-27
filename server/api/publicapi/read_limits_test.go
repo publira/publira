@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -58,7 +58,7 @@ func TestReadLimitsBoundEveryProcedure(t *testing.T) {
 // and reaches the handler, which looks up the tenant it names and refuses it
 // here for naming none, rather than being refused for its size.
 func TestReadLimitsAdmitTheLargestDocumentedWebhook(t *testing.T) {
-	tenant := &publirattypesv1.TenantContext{TenantId: "00000000-0000-0000-0000-000000000001"}
+	tenant := &publiratypesv1.TenantContext{TenantId: "00000000-0000-0000-0000-000000000001"}
 	headers := map[string]string{
 		"Content-Type":     "application/json",
 		"Stripe-Signature": "t=1700000000,v1=" + strings.Repeat("0", 64),

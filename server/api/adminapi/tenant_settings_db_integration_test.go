@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -29,7 +29,7 @@ func TestDBTenantCommentSettingsDefaultsMatchTheColumnDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetTenantCommentSettings: %v", err)
 	}
-	if reported.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_DISABLED {
+	if reported.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_DISABLED {
 		t.Fatalf("comment_mode without a config row = %v, want COMMENT_MODE_DISABLED", reported.CommentMode)
 	}
 
@@ -58,13 +58,13 @@ func TestDBTenantCommentSettingsRoundTrip(t *testing.T) {
 
 	saved, err := settings.UpdateTenantCommentSettings(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UpdateTenantCommentSettingsRequest{
 		AutoHideReportThreshold: 5,
-		CommentMode:             publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE,
+		CommentMode:             publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE,
 		Tenant:                  tenant.tenantContext(),
 	})
 	if err != nil {
 		t.Fatalf("UpdateTenantCommentSettings: %v", err)
 	}
-	if saved.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_IMMEDIATE || saved.AutoHideReportThreshold != 5 {
+	if saved.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_IMMEDIATE || saved.AutoHideReportThreshold != 5 {
 		t.Fatalf("saved settings = %v/%d, want COMMENT_MODE_IMMEDIATE/5", saved.CommentMode, saved.AutoHideReportThreshold)
 	}
 
@@ -72,7 +72,7 @@ func TestDBTenantCommentSettingsRoundTrip(t *testing.T) {
 	// change both columns of the row that now exists.
 	if _, err := settings.UpdateTenantCommentSettings(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UpdateTenantCommentSettingsRequest{
 		AutoHideReportThreshold: 0,
-		CommentMode:             publirattypesv1.CommentMode_COMMENT_MODE_APPROVAL_REQUIRED,
+		CommentMode:             publiratypesv1.CommentMode_COMMENT_MODE_APPROVAL_REQUIRED,
 		Tenant:                  tenant.tenantContext(),
 	}); err != nil {
 		t.Fatalf("second UpdateTenantCommentSettings: %v", err)
@@ -84,7 +84,7 @@ func TestDBTenantCommentSettingsRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetTenantCommentSettings: %v", err)
 	}
-	if read.CommentMode != publirattypesv1.CommentMode_COMMENT_MODE_APPROVAL_REQUIRED {
+	if read.CommentMode != publiratypesv1.CommentMode_COMMENT_MODE_APPROVAL_REQUIRED {
 		t.Fatalf("comment_mode = %v, want COMMENT_MODE_APPROVAL_REQUIRED", read.CommentMode)
 	}
 	if read.AutoHideReportThreshold != 0 {
@@ -107,16 +107,16 @@ func TestDBTenantAgeVerificationRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetTenantAgeVerification: %v", err)
 	}
-	if reported.AgeVerification != publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE {
+	if reported.AgeVerification != publiratypesv1.AgeVerification_AGE_VERIFICATION_NONE {
 		t.Fatalf("age_verification without a config row = %v, want AGE_VERIFICATION_NONE", reported.AgeVerification)
 	}
 
 	// The upsert writes the tenant's first config row, and saving again has to
 	// change the row that now exists.
-	for _, rule := range []publirattypesv1.AgeVerification{
-		publirattypesv1.AgeVerification_AGE_VERIFICATION_R18,
-		publirattypesv1.AgeVerification_AGE_VERIFICATION_R15_AND_R18,
-		publirattypesv1.AgeVerification_AGE_VERIFICATION_NONE,
+	for _, rule := range []publiratypesv1.AgeVerification{
+		publiratypesv1.AgeVerification_AGE_VERIFICATION_R18,
+		publiratypesv1.AgeVerification_AGE_VERIFICATION_R15_AND_R18,
+		publiratypesv1.AgeVerification_AGE_VERIFICATION_NONE,
 	} {
 		saved, err := settings.UpdateTenantAgeVerification(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UpdateTenantAgeVerificationRequest{
 			AgeVerification: rule,

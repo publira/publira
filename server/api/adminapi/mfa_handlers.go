@@ -20,7 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantmembers"
@@ -267,7 +267,7 @@ func (a mfaAccount) CanIssueSession() bool {
 	return a.s.tokens != nil
 }
 
-func (a mfaAccount) IssueSession(ctx context.Context) (*publirattypesv1.User, *publirattypesv1.AccessToken, error) {
+func (a mfaAccount) IssueSession(ctx context.Context) (*publiratypesv1.User, *publiratypesv1.AccessToken, error) {
 	if a.s.tokens == nil {
 		return nil, nil, connect.NewError(connect.CodeInternal, "token manager is not configured")
 	}
@@ -276,8 +276,8 @@ func (a mfaAccount) IssueSession(ctx context.Context) (*publirattypesv1.User, *p
 	if err != nil {
 		return nil, nil, a.s.internalError(ctx, "failed to issue admin access token", err, "user_id", actor.User.ID.String())
 	}
-	return &publirattypesv1.User{PublicId: actor.User.PublicID, Name: actor.User.Name, Role: actor.Role},
-		&publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)},
+	return &publiratypesv1.User{PublicId: actor.User.PublicID, Name: actor.User.Name, Role: actor.Role},
+		&publiratypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)},
 		nil
 }
 
@@ -439,7 +439,7 @@ func (s *adminServer) mfaChallengeFor(
 // challenge is a password sign-in that has not finished.
 func (s *adminServer) actorFromChallenge(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	challengeToken string,
 	audience string,
 ) (mfaActor, error) {
@@ -487,7 +487,7 @@ func (s *adminServer) actorFromChallenge(
 // token instead.
 func (s *adminServer) mfaActorFor(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	headers *connect.Header,
 	challengeToken string,
 ) (mfaActor, error) {
@@ -516,7 +516,7 @@ func (s *adminServer) mfaActorFor(
 
 // mfaActorFromSession identifies a signed-in account acting on its own
 // second factor.
-func (s *adminServer) mfaActorFromSession(ctx context.Context, tenantCtx *publirattypesv1.TenantContext) (mfaActor, error) {
+func (s *adminServer) mfaActorFromSession(ctx context.Context, tenantCtx *publiratypesv1.TenantContext) (mfaActor, error) {
 	tenant, user, role, err := s.currentUserFromSession(ctx, tenantCtx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return mfaActor{}, err

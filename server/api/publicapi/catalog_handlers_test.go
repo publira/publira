@@ -20,7 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -30,7 +30,7 @@ import (
 // creators JSON reached the response as a CreatorRole. Both catalog reads build
 // their credits from the same fixture, so a mapping that dropped or flattened
 // the role would otherwise pass on the name alone.
-func assertCreatorRole(t *testing.T, creator *publirattypesv1.Creator) {
+func assertCreatorRole(t *testing.T, creator *publiratypesv1.Creator) {
 	t.Helper()
 
 	if creator.GetRole() == nil {
@@ -66,7 +66,7 @@ func TestCatalogListPublishedSeriesSuccess(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListPublishedSeries: %v", err)
@@ -90,13 +90,13 @@ func TestCatalogListPublishedSeriesSuccess(t *testing.T) {
 	// A list card states the same three things the detail page does, so a
 	// storefront does not have to open a series to know it has ended or who it
 	// is for.
-	if resp.Series[0].Status != publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED {
+	if resp.Series[0].Status != publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED {
 		t.Fatalf("series status = %s, want COMPLETED", resp.Series[0].Status)
 	}
 	if want := []int32{2, 6}; !slices.Equal(resp.Series[0].ScheduleWeekdays, want) {
 		t.Fatalf("series schedule_weekdays = %v, want %v", resp.Series[0].ScheduleWeekdays, want)
 	}
-	if resp.Series[0].AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
+	if resp.Series[0].AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
 		t.Fatalf("series age_rating = %s, want R15", resp.Series[0].AgeRating)
 	}
 	// A card says how much of the series a reader can open for nothing, so a
@@ -175,7 +175,7 @@ func TestCatalogListPublishedSeriesFirstPageReportsNextToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Limit:  2,
 	})
 	if err != nil {
@@ -215,7 +215,7 @@ func TestCatalogListPublishedSeriesFollowsNextToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Limit:  2,
 		Token:  token,
 	})
@@ -260,7 +260,7 @@ func TestCatalogListPublishedSeriesFollowsPreviousTokenBackwards(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Limit:  2,
 		Token:  token,
 	})
@@ -303,7 +303,7 @@ func TestCatalogListPublishedSeriesEmptyPageKeepsAWayBack(t *testing.T) {
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Order:  test.order,
 				Token:  token,
 			})
@@ -431,7 +431,7 @@ func TestCatalogListPublishedSeriesEmptyRecoveryPageDropsBothTokens(t *testing.T
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Order:  test.order,
 				Token:  token,
 			})
@@ -494,7 +494,7 @@ func TestCatalogListPublishedSeriesSortsByRequestedOrder(t *testing.T) {
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			_, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Order:  test.order,
 			})
 			if err != nil {
@@ -520,7 +520,7 @@ func TestCatalogListPublishedSeriesTitleTokenCarriesTheTitleKey(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Order:  publirav1.SeriesOrder_SERIES_ORDER_TITLE_ASC,
 		Token:  token,
 	})
@@ -540,7 +540,7 @@ func TestCatalogListPublishedSeriesRejectsTokenFromAnotherOrder(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Order:  publirav1.SeriesOrder_SERIES_ORDER_TITLE_ASC,
 		Token:  token,
 	})
@@ -559,7 +559,7 @@ func TestCatalogListPublishedSeriesRejectsUnknownOrder(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Order:  publirav1.SeriesOrder(99),
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -587,7 +587,7 @@ func TestCatalogListPublishedSeriesRejectsUnknownFourthKey(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:  token,
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -608,7 +608,7 @@ func TestCatalogListPublishedSeriesRejectsBrokenToken(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:  "not-a-token",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -630,7 +630,7 @@ func TestCatalogListPublishedSeriesLimitOutOfRangeUsesDefault(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Limit:  101,
 	})
 	if err != nil {
@@ -667,13 +667,13 @@ func TestCatalogListPublishedSeriesTenantIsolation(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	respA, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantAID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantAID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListPublishedSeries for TENANT_A: %v", err)
 	}
 	respB, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantBID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantBID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListPublishedSeries for TENANT_B: %v", err)
@@ -793,7 +793,7 @@ func TestCatalogGetSeriesDetailContract(t *testing.T) {
 			AddRow(uuid.Must(uuid.NewV7()), coverID, "portrait", "portrait_600w", "image/webp", int64(2048), int32(600), int32(800)))
 	expectNoSavedPlatformPolicy(mock)
 	resp, err := client.GetSeriesDetail(context.Background(), &publirav1.GetSeriesDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "SERIESPUB",
 	})
 	if err != nil {
@@ -822,16 +822,16 @@ func TestCatalogGetSeriesDetailContract(t *testing.T) {
 	if len(resp.Episodes) != 1 || resp.Episodes[0].PublicId != "EP001" {
 		t.Fatalf("episodes = %+v, want one published episode EP001", resp.Episodes)
 	}
-	if got := resp.Episodes[0].PurchaseAvailability; got != publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP {
+	if got := resp.Episodes[0].PurchaseAvailability; got != publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP {
 		t.Fatalf("episode purchase_availability = %s, want APP", got)
 	}
-	if resp.Series.Status != publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING {
+	if resp.Series.Status != publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING {
 		t.Fatalf("series status = %s, want ONGOING", resp.Series.Status)
 	}
 	if want := []int32{1, 4}; !slices.Equal(resp.Series.ScheduleWeekdays, want) {
 		t.Fatalf("series schedule_weekdays = %v, want %v", resp.Series.ScheduleWeekdays, want)
 	}
-	if resp.Series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
+	if resp.Series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
 		t.Fatalf("series age_rating = %s, want R15", resp.Series.AgeRating)
 	}
 	if resp.Series.FreeEpisodeCount != 1 {
@@ -897,13 +897,13 @@ func TestCatalogGetEpisodeDetailReportsTheSeriesAgeRating(t *testing.T) {
 	expectNoSavedPlatformPolicy(mock)
 	expectNoTenantTipAmounts(mock, tenantID)
 	resp, err := client.GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "EPISODE001",
 	})
 	if err != nil {
 		t.Fatalf("GetEpisodeDetail: %v", err)
 	}
-	if resp.Series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18 {
+	if resp.Series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18 {
 		t.Fatalf("series age_rating = %s, want R18", resp.Series.AgeRating)
 	}
 	// The rating states who the series is for; it decides nothing about the
@@ -933,7 +933,7 @@ func TestCatalogGetEpisodeDetailFailsOnAStoredRatingItDoesNotKnow(t *testing.T) 
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "EPISODE001",
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
@@ -955,7 +955,7 @@ func TestCatalogGetSeriesDetailReturnsNotFoundForMissingSeries(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetSeriesDetail(context.Background(), &publirav1.GetSeriesDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "SERIES_MISSING",
 	})
 
@@ -978,7 +978,7 @@ func TestCatalogGetSeriesDetailDatabaseErrorIsHidden(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetSeriesDetail(context.Background(), &publirav1.GetSeriesDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "SERIESPUB",
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
@@ -1002,7 +1002,7 @@ func TestCatalogGetSeriesDetailPreservesContextCanceled(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.GetSeriesDetail(context.Background(), &publirav1.GetSeriesDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "SERIESPUB",
 	})
 	if connect.CodeOf(err) != connect.CodeCanceled {
@@ -1023,7 +1023,7 @@ func TestCatalogListPublishedSeriesDatabaseErrorIsHidden(t *testing.T) {
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("ListPublishedSeries code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
@@ -1100,7 +1100,7 @@ func TestCatalogGetEpisodeDetailTenantBoundary(t *testing.T) {
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			resp, err := client.GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{
-				Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				PublicId: tc.publicID,
 			})
 
@@ -1318,7 +1318,7 @@ func TestCatalogGetEpisodeDetailAccessEvaluation(t *testing.T) {
 			expectNoSavedPlatformPolicy(mock)
 			expectNoTenantTipAmounts(mock, tenantID)
 			resp, err := client.GetEpisodeDetail(ctx, &publirav1.GetEpisodeDetailRequest{
-				Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				PublicId: "EPISODE001",
 			})
 			if err != nil {
@@ -1400,7 +1400,7 @@ func TestCatalogGetEpisodeDetailCarriesItsNeighbors(t *testing.T) {
 	expectNoSavedPlatformPolicy(mock)
 	expectNoTenantTipAmounts(mock, tenantID)
 	resp, err := client.GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "EPISODE002",
 	})
 	if err != nil {
@@ -1456,7 +1456,7 @@ func TestCatalogGetEpisodeDetailMarksAPricedNeighborInAFreeWindowAsFree(t *testi
 	expectNoSavedPlatformPolicy(mock)
 	expectNoTenantTipAmounts(mock, tenantID)
 	resp, err := client.GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "EPISODE001",
 	})
 	if err != nil {
@@ -1508,7 +1508,7 @@ func TestCatalogGetEpisodeDetailLeavesAMissingNeighborUnset(t *testing.T) {
 	expectNoSavedPlatformPolicy(mock)
 	expectNoTenantTipAmounts(mock, tenantID)
 	resp, err := client.GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "EPISODE001",
 	})
 	if err != nil {

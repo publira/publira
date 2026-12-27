@@ -9,13 +9,13 @@ import (
 	"connectrpc.com/connect/v2"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
 // uploadDBEpisodeEyeCatch gives the episode a whole eye-catch, the smallest
 // image every ratio accepts.
-func uploadDBEpisodeEyeCatch(t *testing.T, env *adminDBEnv, tenant adminDBTenant, episodeID string) *publirattypesv1.Episode {
+func uploadDBEpisodeEyeCatch(t *testing.T, env *adminDBEnv, tenant adminDBTenant, episodeID string) *publiratypesv1.Episode {
 	t.Helper()
 
 	uploaded, err := env.seriesClient().UploadEpisodeEyeCatchImage(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UploadEpisodeEyeCatchImageRequest{
@@ -31,7 +31,7 @@ func uploadDBEpisodeEyeCatch(t *testing.T, env *adminDBEnv, tenant adminDBTenant
 }
 
 // episodeVariantURLs lists the URLs of the variants of one ratio.
-func episodeVariantURLs(episode *publirattypesv1.Episode, variantType string) []string {
+func episodeVariantURLs(episode *publiratypesv1.Episode, variantType string) []string {
 	urls := make([]string, 0)
 	for _, variant := range episode.GetEyeCatchImageVariants() {
 		if variant.GetVariantType() == variantType {
@@ -41,7 +41,7 @@ func episodeVariantURLs(episode *publirattypesv1.Episode, variantType string) []
 	return urls
 }
 
-func listDBEpisodes(t *testing.T, env *adminDBEnv, tenant adminDBTenant, seriesPublicID string) []*publirattypesv1.Episode {
+func listDBEpisodes(t *testing.T, env *adminDBEnv, tenant adminDBTenant, seriesPublicID string) []*publiratypesv1.Episode {
 	t.Helper()
 
 	listed, err := env.seriesClient().ListEpisodes(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ListEpisodesRequest{
@@ -161,7 +161,7 @@ func TestDBUploadEpisodeEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 		VariantType:      "square",
 		ImageData:        aspectJPEG(t, 1200, 1200),
 		ImageContentType: "image/jpeg",
-		Crop:             &publirattypesv1.ImageCropRect{X: 0, Y: 0, Width: 1200, Height: 1200},
+		Crop:             &publiratypesv1.ImageCropRect{X: 0, Y: 0, Width: 1200, Height: 1200},
 	})
 	if err != nil {
 		t.Fatalf("UploadEpisodeEyeCatchAspectImage: %v", err)

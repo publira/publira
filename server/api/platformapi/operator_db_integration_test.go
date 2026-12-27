@@ -16,8 +16,8 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -25,9 +25,9 @@ func TestDBCreateOperatorPersistsAndLists(t *testing.T) {
 	t.Parallel()
 
 	ts, pg, superAdmin := newDBIntegrationSuperAdminServer(t)
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	createResp, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.CreateOperatorRequest{
+	createResp, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
 		Email: "New.Operator@Example.com",
 		Role:  auth.RolePlatformOperator,
@@ -54,7 +54,7 @@ func TestDBCreateOperatorPersistsAndLists(t *testing.T) {
 		t.Fatalf("created status = %q, want %s", created.Status, userStatusActive)
 	}
 
-	listResp, err := client.ListOperators(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.ListOperatorsRequest{})
+	listResp, err := client.ListOperators(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.ListOperatorsRequest{})
 	if err != nil {
 		t.Fatalf("ListOperators: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestDBCreateOperatorPersistsAndLists(t *testing.T) {
 		t.Fatalf("new operator role = %q, want %s", roles[created.PublicId], auth.RolePlatformOperator)
 	}
 
-	getResp, err := client.GetOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.GetOperatorRequest{
+	getResp, err := client.GetOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.GetOperatorRequest{
 		PublicId: created.PublicId,
 	})
 	if err != nil {
@@ -103,10 +103,10 @@ func TestDBCreateOperatorMailsTheLinkThatSetsTheFirstPassword(t *testing.T) {
 
 	ts, pg, superAdmin := newDBIntegrationSuperAdminServer(t)
 	transport := connecthttp.NewTransport(ts.Client(), ts.URL)
-	operatorClient := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport))
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport))
+	operatorClient := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport))
 
-	if _, err := operatorClient.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.CreateOperatorRequest{
+	if _, err := operatorClient.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
 		Email: "new-operator@example.com",
 		Role:  auth.RolePlatformOperator,
@@ -123,13 +123,13 @@ func TestDBCreateOperatorMailsTheLinkThatSetsTheFirstPassword(t *testing.T) {
 		t.Fatalf("mail purpose = %q, want %q", mail.Purpose, outbox.PlatformPasswordLinkOperatorAdded)
 	}
 
-	if _, err := authClient.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+	if _, err := authClient.ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       mail.Token,
 		NewPassword: "first-password-of-mine",
 	}); err != nil {
 		t.Fatalf("ConfirmPasswordReset: %v", err)
 	}
-	login, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	login, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    "new-operator@example.com",
 		Password: "first-password-of-mine",
 	})
@@ -145,12 +145,12 @@ func TestDBCreateOperatorRejectsExistingOperatorEmail(t *testing.T) {
 	t.Parallel()
 
 	ts, pg, superAdmin := newDBIntegrationSuperAdminServer(t)
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	// Addresses are normalized before the lookup, so a differently cased address
 	// has to collide with the stored one rather than create a second account.
 	for _, email := range []string{superAdmin.Email, strings.ToUpper(superAdmin.Email)} {
-		_, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.CreateOperatorRequest{
+		_, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.CreateOperatorRequest{
 			Name:  "Duplicate",
 			Email: email,
 			Role:  auth.RolePlatformOperator,
@@ -177,9 +177,9 @@ func TestDBCreateOperatorPromotesRolelessPlatformUser(t *testing.T) {
 
 	ts, pg, superAdmin := newDBIntegrationSuperAdminServer(t)
 	existing := seedPlatformUserWithoutRole(t, pg, "PLATNOROLE01", "roleless@example.com", "Roleless User")
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	createResp, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.CreateOperatorRequest{
+	createResp, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.CreateOperatorRequest{
 		Name:  "Promoted Operator",
 		Email: existing.Email,
 		Role:  auth.RolePlatformAuditor,
@@ -224,17 +224,17 @@ func TestDBCreateOperatorStopsAtTheMailLimit(t *testing.T) {
 	ts, pg := newDBIntegrationEnvWithMailGuard(t, mailGuardWith(platformpolicy.HourDay{PerHour: 1, PerDay: 100}, platformpolicy.HourDay{PerHour: 1000, PerDay: 1000}))
 	superAdmin := pg.SeedPlatformSuperAdmin(t, "PLATADMIN001", "superadmin@example.com", "Platform Super Admin")
 	transport := connecthttp.NewTransport(ts.Client(), ts.URL)
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport))
-	operatorClient := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(transport))
+	operatorClient := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(transport))
 
-	if _, err := authClient.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	if _, err := authClient.RequestPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: "new-operator@example.com",
 	}); err != nil {
 		t.Fatalf("RequestPasswordReset: %v", err)
 	}
 
 	ctx, call := testutil.NewClientContext(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)))
-	_, err := operatorClient.CreateOperator(ctx, &publirasplatformv1.CreateOperatorRequest{
+	_, err := operatorClient.CreateOperator(ctx, &publiraplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
 		Email: "new-operator@example.com",
 		Role:  auth.RolePlatformOperator,
@@ -250,9 +250,9 @@ func TestDBUpdateOperatorRoleReplacesTheExistingRole(t *testing.T) {
 
 	ts, pg, superAdmin := newDBIntegrationSuperAdminServer(t)
 	target := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	updateResp, err := client.UpdateOperatorRole(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.UpdateOperatorRoleRequest{
+	updateResp, err := client.UpdateOperatorRole(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.UpdateOperatorRoleRequest{
 		OperatorId: target.ID.String(),
 		Role:       auth.RolePlatformAuditor,
 	})
@@ -279,9 +279,9 @@ func TestDBUpdateOperatorRoleRejectsSelfDemotion(t *testing.T) {
 	t.Parallel()
 
 	ts, pg, superAdmin := newDBIntegrationSuperAdminServer(t)
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := client.UpdateOperatorRole(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.UpdateOperatorRoleRequest{
+	_, err := client.UpdateOperatorRole(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.UpdateOperatorRoleRequest{
 		OperatorId: superAdmin.ID.String(),
 		Role:       auth.RolePlatformOperator,
 	})
@@ -304,9 +304,9 @@ func TestDBOperatorStatusTransitions(t *testing.T) {
 
 	ts, pg, superAdmin := newDBIntegrationSuperAdminServer(t)
 	target := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	suspendResp, err := client.SuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.SuspendOperatorRequest{
+	suspendResp, err := client.SuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.SuspendOperatorRequest{
 		OperatorId: target.ID.String(),
 	})
 	if err != nil {
@@ -316,14 +316,14 @@ func TestDBOperatorStatusTransitions(t *testing.T) {
 		t.Fatalf("status = %q, want %s", suspendResp.Operator.Status, userStatusSuspended)
 	}
 
-	_, err = client.SuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.SuspendOperatorRequest{
+	_, err = client.SuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.SuspendOperatorRequest{
 		OperatorId: target.ID.String(),
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("second SuspendOperator code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
 	}
 
-	unsuspendResp, err := client.UnsuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.UnsuspendOperatorRequest{
+	unsuspendResp, err := client.UnsuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.UnsuspendOperatorRequest{
 		OperatorId: target.ID.String(),
 	})
 	if err != nil {
@@ -333,14 +333,14 @@ func TestDBOperatorStatusTransitions(t *testing.T) {
 		t.Fatalf("status = %q, want %s", unsuspendResp.Operator.Status, userStatusActive)
 	}
 
-	_, err = client.UnsuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.UnsuspendOperatorRequest{
+	_, err = client.UnsuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.UnsuspendOperatorRequest{
 		OperatorId: target.ID.String(),
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("second UnsuspendOperator code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
 	}
 
-	deactivateResp, err := client.DeactivateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.DeactivateOperatorRequest{
+	deactivateResp, err := client.DeactivateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.DeactivateOperatorRequest{
 		OperatorId: target.ID.String(),
 	})
 	if err != nil {
@@ -350,7 +350,7 @@ func TestDBOperatorStatusTransitions(t *testing.T) {
 		t.Fatalf("status = %q, want %s", deactivateResp.Operator.Status, userStatusInactive)
 	}
 
-	_, err = client.DeactivateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.DeactivateOperatorRequest{
+	_, err = client.DeactivateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.DeactivateOperatorRequest{
 		OperatorId: target.ID.String(),
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -369,14 +369,14 @@ func TestDBOperatorStatusChangesRejectSelf(t *testing.T) {
 	t.Parallel()
 
 	ts, pg, superAdmin := newDBIntegrationSuperAdminServer(t)
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := client.SuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.SuspendOperatorRequest{
+	if _, err := client.SuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.SuspendOperatorRequest{
 		OperatorId: superAdmin.ID.String(),
 	}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("SuspendOperator on self code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
 	}
-	if _, err := client.DeactivateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.DeactivateOperatorRequest{
+	if _, err := client.DeactivateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.DeactivateOperatorRequest{
 		OperatorId: superAdmin.ID.String(),
 	}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("DeactivateOperator on self code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
@@ -393,17 +393,17 @@ func TestDBOperatorStatusChangesRejectSelf(t *testing.T) {
 
 // operatorRemovals are the changes that take a super admin's role or account
 // away, keyed by the RPC that makes them.
-var operatorRemovals = map[string]func(ctx context.Context, client publirasplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error{
-	"UpdateOperatorRole": func(ctx context.Context, client publirasplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error {
-		_, err := client.UpdateOperatorRole(ctx, &publirasplatformv1.UpdateOperatorRoleRequest{OperatorId: target.String(), Role: auth.RolePlatformOperator})
+var operatorRemovals = map[string]func(ctx context.Context, client publiraplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error{
+	"UpdateOperatorRole": func(ctx context.Context, client publiraplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error {
+		_, err := client.UpdateOperatorRole(ctx, &publiraplatformv1.UpdateOperatorRoleRequest{OperatorId: target.String(), Role: auth.RolePlatformOperator})
 		return err
 	},
-	"SuspendOperator": func(ctx context.Context, client publirasplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error {
-		_, err := client.SuspendOperator(ctx, &publirasplatformv1.SuspendOperatorRequest{OperatorId: target.String()})
+	"SuspendOperator": func(ctx context.Context, client publiraplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error {
+		_, err := client.SuspendOperator(ctx, &publiraplatformv1.SuspendOperatorRequest{OperatorId: target.String()})
 		return err
 	},
-	"DeactivateOperator": func(ctx context.Context, client publirasplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error {
-		_, err := client.DeactivateOperator(ctx, &publirasplatformv1.DeactivateOperatorRequest{OperatorId: target.String()})
+	"DeactivateOperator": func(ctx context.Context, client publiraplatformv1connect.PlatformOperatorServiceClient, target uuid.UUID) error {
+		_, err := client.DeactivateOperator(ctx, &publiraplatformv1.DeactivateOperatorRequest{OperatorId: target.String()})
 		return err
 	},
 }
@@ -422,7 +422,7 @@ func TestDBOperatorChangesKeepAnActiveSuperAdmin(t *testing.T) {
 
 				ts, pg, a := newDBIntegrationSuperAdminServer(t)
 				b := pg.SeedPlatformSuperAdmin(t, "PLATADMIN002", "other-superadmin@example.com", "Other Super Admin")
-				client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+				client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 				var wg sync.WaitGroup
 				errs := make([]error, 2)
@@ -462,16 +462,16 @@ func TestDBOperatorNotFoundReturnsNotFound(t *testing.T) {
 	t.Parallel()
 
 	ts, _, superAdmin := newDBIntegrationSuperAdminServer(t)
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := client.GetOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.GetOperatorRequest{
+	_, err := client.GetOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.GetOperatorRequest{
 		PublicId: "MISSINGUSER1",
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("GetOperator code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
 	}
 
-	_, err = client.SuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.SuspendOperatorRequest{
+	_, err = client.SuspendOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.SuspendOperatorRequest{
 		OperatorId: uuid.Must(uuid.NewV7()).String(),
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {

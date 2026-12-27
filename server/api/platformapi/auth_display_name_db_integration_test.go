@@ -9,8 +9,8 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/outbox"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -21,9 +21,9 @@ func TestDBCreateOperatorStoresTheAddressWithoutItsDisplayName(t *testing.T) {
 	t.Parallel()
 
 	ts, pg, superAdmin := newDBIntegrationSuperAdminServer(t)
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	created, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publirasplatformv1.CreateOperatorRequest{
+	created, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(superAdmin)), &publiraplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
 		Email: "New Operator <New.Operator@Example.com>",
 		Role:  auth.RolePlatformOperator,
@@ -40,9 +40,9 @@ func TestDBCreateInitialUserStoresTheAddressWithoutItsDisplayName(t *testing.T) 
 	t.Parallel()
 
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "First Admin",
 		Email:         "First Admin <First.Admin@Example.com>",
 		Password:      "first-admin-password",
@@ -61,9 +61,9 @@ func TestDBRequestPasswordResetReadsTheAddressWithoutItsDisplayName(t *testing.T
 
 	ts, pg := newDBIntegrationEnv(t)
 	pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := authClient.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	if _, err := authClient.RequestPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: "Platform Operator <operator@example.com>",
 	}); err != nil {
 		t.Fatalf("RequestPasswordReset: %v", err)

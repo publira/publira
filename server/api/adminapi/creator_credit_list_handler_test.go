@@ -6,7 +6,7 @@ import (
 
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 func TestCreatorCreditFromRowFailsOnAnEpisodeCreditSourceItDoesNotKnow(t *testing.T) {
@@ -20,7 +20,7 @@ func TestCreatorCreditFromRowLeavesTheSourceOfASeriesCreditUnspecified(t *testin
 	if err != nil {
 		t.Fatalf("creatorCreditFromRow: %v", err)
 	}
-	if credit.Source != publirattypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_UNSPECIFIED {
+	if credit.Source != publiratypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_UNSPECIFIED {
 		t.Fatalf("source = %s, want unspecified", credit.Source)
 	}
 }

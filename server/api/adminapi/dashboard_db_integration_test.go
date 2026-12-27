@@ -13,7 +13,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -53,7 +53,7 @@ type dashboardQueueRow struct {
 	seriesPublicID, seriesTitle   string
 	episodePublicID, episodeTitle string
 	status, scheduledAt           string
-	reviewState                   publirattypesv1.EpisodeReviewState
+	reviewState                   publiratypesv1.EpisodeReviewState
 }
 
 // The dashboard counts and queues the episodes of the tenant that asks and no
@@ -96,7 +96,7 @@ func TestDBDashboardShowsOnlyTheTenantsOwnCatalog(t *testing.T) {
 		}
 		if days == 1 {
 			env.setReviewState(t, episode, episodeReviewInReview)
-			row.reviewState = publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW
+			row.reviewState = publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW
 		}
 		want = append(want, row)
 	}

@@ -16,7 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -1019,7 +1019,7 @@ func TestDBListVersionsPagesAndGetVersionReadsTheBody(t *testing.T) {
 		}
 		created = append(created, version.Version.Id)
 	}
-	ids := func(versions []*publirattypesv1.PageVersion) []string {
+	ids := func(versions []*publiratypesv1.PageVersion) []string {
 		out := make([]string, 0, len(versions))
 		for _, version := range versions {
 			out = append(out, version.Id)

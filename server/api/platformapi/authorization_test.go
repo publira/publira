@@ -19,8 +19,8 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -78,22 +78,22 @@ func TestEveryPlatformProcedureIsClassified(t *testing.T) {
 // instead. Every other platformOpen procedure acts on the signed-in operator's
 // own account, and its handler checks the session.
 var sessionlessProcedures = []string{
-	publirasplatformv1connect.PlatformAuthServiceLoginProcedure,
-	publirasplatformv1connect.PlatformAuthServiceLogoutProcedure,
-	publirasplatformv1connect.PlatformAuthServiceVerifyMfaProcedure,
-	publirasplatformv1connect.PlatformAuthServiceStartMfaEnrollmentProcedure,
-	publirasplatformv1connect.PlatformAuthServiceConfirmMfaEnrollmentProcedure,
-	publirasplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure,
-	publirasplatformv1connect.PlatformAuthServiceVerifyPasswordResetTokenProcedure,
-	publirasplatformv1connect.PlatformAuthServiceConfirmPasswordResetProcedure,
-	publirasplatformv1connect.PlatformAuthServiceVerifyEmailChangeTokenProcedure,
-	publirasplatformv1connect.PlatformAuthServiceConfirmEmailChangeProcedure,
-	publirasplatformv1connect.PlatformAuthServiceListSignInProvidersProcedure,
-	publirasplatformv1connect.PlatformAuthServiceLoginWithIdTokenProcedure,
-	publirasplatformv1connect.PlatformAuthServiceSetUpSignInWithIdTokenProcedure,
-	publirasplatformv1connect.PlatformMailEventWebhookServiceProcessPlatformMailEventWebhookProcedure,
-	publirasplatformv1connect.PlatformSetupServiceCheckSetupStatusProcedure,
-	publirasplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure,
+	publiraplatformv1connect.PlatformAuthServiceLoginProcedure,
+	publiraplatformv1connect.PlatformAuthServiceLogoutProcedure,
+	publiraplatformv1connect.PlatformAuthServiceVerifyMfaProcedure,
+	publiraplatformv1connect.PlatformAuthServiceStartMfaEnrollmentProcedure,
+	publiraplatformv1connect.PlatformAuthServiceConfirmMfaEnrollmentProcedure,
+	publiraplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure,
+	publiraplatformv1connect.PlatformAuthServiceVerifyPasswordResetTokenProcedure,
+	publiraplatformv1connect.PlatformAuthServiceConfirmPasswordResetProcedure,
+	publiraplatformv1connect.PlatformAuthServiceVerifyEmailChangeTokenProcedure,
+	publiraplatformv1connect.PlatformAuthServiceConfirmEmailChangeProcedure,
+	publiraplatformv1connect.PlatformAuthServiceListSignInProvidersProcedure,
+	publiraplatformv1connect.PlatformAuthServiceLoginWithIdTokenProcedure,
+	publiraplatformv1connect.PlatformAuthServiceSetUpSignInWithIdTokenProcedure,
+	publiraplatformv1connect.PlatformMailEventWebhookServiceProcessPlatformMailEventWebhookProcedure,
+	publiraplatformv1connect.PlatformSetupServiceCheckSetupStatusProcedure,
+	publiraplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure,
 }
 
 // minimumPlatformRole is the weakest operator role procedure admits, as its
@@ -241,8 +241,8 @@ func TestPlatformAuditorCannotWriteBeforeSideEffects(t *testing.T) {
 	now := time.Now()
 	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformAuditor, now)
 
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), token), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), token), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone: "UTC",
 	})
 	if got := connect.CodeOf(err); got != connect.CodePermissionDenied {
@@ -259,8 +259,8 @@ func TestPlatformAuditorCanReadPlatformSettings(t *testing.T) {
 		WillReturnRows(platformConfigRow("UTC", "ja", 1, now))
 	expectDefaultCurrencyLock(mock, false)
 
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), token), &publirasplatformv1.GetPlatformSettingsRequest{})
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), token), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}

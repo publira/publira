@@ -21,7 +21,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -166,7 +166,7 @@ func TestUploadSeriesEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:         testSeriesID.String(),
 		VariantType:      "landscape",
 		ImageData:        aspectJPEG(t, 1600, 900),
@@ -207,7 +207,7 @@ func TestUploadSeriesEyeCatchAspectImageRequiresAnExistingEyeCatch(t *testing.T)
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:         testSeriesID.String(),
 		VariantType:      "landscape",
 		ImageData:        aspectJPEG(t, 1600, 900),
@@ -235,7 +235,7 @@ func TestUploadSeriesEyeCatchAspectImageRejectsAnUnknownRatio(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:         testSeriesID.String(),
 		VariantType:      "banner",
 		ImageData:        aspectJPEG(t, 1600, 900),
@@ -269,7 +269,7 @@ func TestUploadSeriesEyeCatchAspectImageRejectsASourceBelowTheRatioMinimum(t *te
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:         testSeriesID.String(),
 		VariantType:      "landscape",
 		ImageData:        aspectJPEG(t, 800, 450),
@@ -341,12 +341,12 @@ func TestUploadSeriesEyeCatchAspectImageStoresTheRatioCutFromTheCrop(t *testing.
 	// The source is already 16:9, so ignoring the rectangle would centre the
 	// crop on the red/blue seam and deliver something that is not red.
 	req := &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:         testSeriesID.String(),
 		VariantType:      "landscape",
 		ImageData:        halvedAspectPNG(t, 3200, 1800),
 		ImageContentType: "image/png",
-		Crop:             &publirattypesv1.ImageCropRect{X: 0, Y: 0, Width: 1600, Height: 900},
+		Crop:             &publiratypesv1.ImageCropRect{X: 0, Y: 0, Width: 1600, Height: 900},
 	}
 
 	if _, err := client.UploadSeriesEyeCatchAspectImage(testutil.WithBearer(context.Background(), sessionToken), req); err != nil {
@@ -398,12 +398,12 @@ func TestUploadSeriesEyeCatchAspectImageRejectsACropOutsideTheImage(t *testing.T
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:         testSeriesID.String(),
 		VariantType:      "landscape",
 		ImageData:        aspectJPEG(t, 3200, 1800),
 		ImageContentType: "image/jpeg",
-		Crop:             &publirattypesv1.ImageCropRect{X: 2000, Y: 0, Width: 1600, Height: 900},
+		Crop:             &publiratypesv1.ImageCropRect{X: 2000, Y: 0, Width: 1600, Height: 900},
 	}
 
 	_, err := client.UploadSeriesEyeCatchAspectImage(testutil.WithBearer(context.Background(), sessionToken), req)
@@ -435,12 +435,12 @@ func TestUploadLabelEyeCatchAspectImageRejectsACropOutsideTheImage(t *testing.T)
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadLabelEyeCatchAspectImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		LabelId:          labelID.String(),
 		VariantType:      "square",
 		ImageData:        aspectJPEG(t, 2400, 2400),
 		ImageContentType: "image/jpeg",
-		Crop:             &publirattypesv1.ImageCropRect{X: 0, Y: 1300, Width: 1200, Height: 1200},
+		Crop:             &publiratypesv1.ImageCropRect{X: 0, Y: 1300, Width: 1200, Height: 1200},
 	}
 
 	_, err := client.UploadLabelEyeCatchAspectImage(testutil.WithBearer(context.Background(), sessionToken), req)
@@ -503,7 +503,7 @@ func TestUploadLabelEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminLabelServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadLabelEyeCatchAspectImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		LabelId:          labelID.String(),
 		VariantType:      "square",
 		ImageData:        aspectJPEG(t, 1200, 1200),
@@ -544,7 +544,7 @@ func TestUploadGenreEyeCatchAspectImageRequiresAnExistingEyeCatch(t *testing.T) 
 
 	client := publiraadminv1connect.NewAdminGenreServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadGenreEyeCatchAspectImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		GenreId:          genreID.String(),
 		VariantType:      "square",
 		ImageData:        aspectJPEG(t, 1200, 1200),
@@ -615,7 +615,7 @@ func TestUploadGenreEyeCatchAspectImageReplacesOnlyThatRatio(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminGenreServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UploadGenreEyeCatchAspectImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		GenreId:          genreID.String(),
 		VariantType:      "square",
 		ImageData:        aspectJPEG(t, 1200, 1200),

@@ -21,7 +21,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -81,7 +81,7 @@ func (f *subscriptionPlanFixture) labelPlan() *publiraadminv1.SubscriptionPlanIn
 		Name:          "  Label A unlimited  ",
 		Description:   "Every series of Label A.",
 		StripePriceId: "price_monthly",
-		Scope:         publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_LABEL,
+		Scope:         publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_LABEL,
 		LabelIds:      []string{f.label.ID.String(), f.label.ID.String()},
 		Published:     true,
 	}
@@ -107,10 +107,10 @@ func TestDBCreateSubscriptionPlanStoresWhatItsPriceBills(t *testing.T) {
 	if created.Name != "Label A unlimited" || created.Description != "Every series of Label A." || created.StripePriceId != "price_monthly" {
 		t.Fatalf("plan = %+v", created)
 	}
-	if created.PriceAmount != 980 || created.Currency != "JPY" || created.Interval != publirattypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_MONTH || created.IntervalCount != 1 {
+	if created.PriceAmount != 980 || created.Currency != "JPY" || created.Interval != publiratypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_MONTH || created.IntervalCount != 1 {
 		t.Fatalf("plan bills %d %s every %d %s, want 980 JPY every month", created.PriceAmount, created.Currency, created.IntervalCount, created.Interval)
 	}
-	if created.Scope != publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_LABEL || !slices.Equal(created.LabelIds, []string{f.label.ID.String()}) || len(created.SeriesIds) != 0 {
+	if created.Scope != publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_LABEL || !slices.Equal(created.LabelIds, []string{f.label.ID.String()}) || len(created.SeriesIds) != 0 {
 		t.Fatalf("plan opens %s %v %v, want Label A once", created.Scope, created.LabelIds, created.SeriesIds)
 	}
 	if !created.Published || created.SubscriberCount != 0 || created.PublicId == "" || created.Id == "" {
@@ -128,7 +128,7 @@ func TestDBCreateSubscriptionPlanStoresWhatItsPriceBills(t *testing.T) {
 	seriesPlan := f.create(t, &publiraadminv1.SubscriptionPlanInput{
 		Name:          "Two series",
 		StripePriceId: "price_yearly",
-		Scope:         publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES,
+		Scope:         publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES,
 		SeriesIds:     []string{f.seriesB.ID.String(), f.seriesA.ID.String()},
 	})
 	listed, err := f.client().ListSubscriptionPlans(f.ctx(), &publiraadminv1.ListSubscriptionPlansRequest{Tenant: f.admin.tenantContext()})
@@ -138,7 +138,7 @@ func TestDBCreateSubscriptionPlanStoresWhatItsPriceBills(t *testing.T) {
 	if len(listed.Plans) != 2 || listed.Plans[0].Id != created.Id || listed.Plans[1].Id != seriesPlan.Id {
 		t.Fatalf("listed %v, want both plans in the order they were created", listed.Plans)
 	}
-	if got := listed.Plans[1]; got.Published || len(got.SeriesIds) != 2 || got.Interval != publirattypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_YEAR {
+	if got := listed.Plans[1]; got.Published || len(got.SeriesIds) != 2 || got.Interval != publiratypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_YEAR {
 		t.Fatalf("series plan = %+v, want an unpublished yearly plan of both series", got)
 	}
 
@@ -170,10 +170,10 @@ func TestDBSubscriptionPlanWritesRefuseWhatAPlanCannotHold(t *testing.T) {
 		{"no name", func(p *publiraadminv1.SubscriptionPlanInput) { p.Name = "  " }, connect.CodeInvalidArgument, "plan.name"},
 		{"no price", func(p *publiraadminv1.SubscriptionPlanInput) { p.StripePriceId = "" }, connect.CodeInvalidArgument, "plan.stripe_price_id"},
 		{"no scope", func(p *publiraadminv1.SubscriptionPlanInput) {
-			p.Scope = publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_UNSPECIFIED
+			p.Scope = publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_UNSPECIFIED
 		}, connect.CodeInvalidArgument, "plan.scope"},
 		{"the whole catalog with a label", func(p *publiraadminv1.SubscriptionPlanInput) {
-			p.Scope = publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL
+			p.Scope = publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL
 		}, connect.CodeInvalidArgument, "plan.scope"},
 		{"labels with none named", func(p *publiraadminv1.SubscriptionPlanInput) { p.LabelIds = nil }, connect.CodeInvalidArgument, "plan.label_ids"},
 		{"labels with a series", func(p *publiraadminv1.SubscriptionPlanInput) { p.SeriesIds = []string{f.seriesA.ID.String()} }, connect.CodeInvalidArgument, "plan.series_ids"},
@@ -202,7 +202,7 @@ func TestDBSubscriptionPlanWritesRefuseWhatAPlanCannotHold(t *testing.T) {
 	// A tenant that sells through no provider has no Price to name.
 	_, err := f.client().CreateSubscriptionPlan(testutil.WithBearer(context.Background(), other.token()), &publiraadminv1.CreateSubscriptionPlanRequest{
 		Tenant: other.tenantContext(),
-		Plan:   &publiraadminv1.SubscriptionPlanInput{Name: "Plan", StripePriceId: "price_monthly", Scope: publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL},
+		Plan:   &publiraadminv1.SubscriptionPlanInput{Name: "Plan", StripePriceId: "price_monthly", Scope: publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL},
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("CreateSubscriptionPlan without payments = %v, want failed_precondition", err)
@@ -247,7 +247,7 @@ func TestDBUpdateSubscriptionPlanReplacesEveryField(t *testing.T) {
 	moved := &publiraadminv1.SubscriptionPlanInput{
 		Name:          "Series A yearly",
 		StripePriceId: "price_yearly",
-		Scope:         publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES,
+		Scope:         publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES,
 		SeriesIds:     []string{f.seriesA.ID.String()},
 		Published:     true,
 	}
@@ -255,7 +255,7 @@ func TestDBUpdateSubscriptionPlanReplacesEveryField(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateSubscriptionPlan moving the price and the scope: %v", err)
 	}
-	if res.Plan.PriceAmount != 9800 || res.Plan.Interval != publirattypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_YEAR || res.Plan.Scope != publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES {
+	if res.Plan.PriceAmount != 9800 || res.Plan.Interval != publiratypesv1.SubscriptionInterval_SUBSCRIPTION_INTERVAL_YEAR || res.Plan.Scope != publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_SERIES {
 		t.Fatalf("plan = %+v, want the yearly price and the series scope", res.Plan)
 	}
 	if len(res.Plan.LabelIds) != 0 || !slices.Equal(res.Plan.SeriesIds, []string{f.seriesA.ID.String()}) {
@@ -402,7 +402,7 @@ func TestDBSubscriptionPlanNamesTheStoreProductsItIsSoldAs(t *testing.T) {
 		input := &publiraadminv1.SubscriptionPlanInput{
 			Name:          "Yearly",
 			StripePriceId: "price_yearly",
-			Scope:         publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL,
+			Scope:         publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL,
 		}
 		edit(input)
 		return input
@@ -565,7 +565,7 @@ func TestDBUpdateSubscriptionPlanRefusesAnotherTenantsPlan(t *testing.T) {
 			Plan: &publiraadminv1.SubscriptionPlanInput{
 				Name:          "Everything for 100",
 				StripePriceId: "price_monthly",
-				Scope:         publirattypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL,
+				Scope:         publiratypesv1.SubscriptionPlanScope_SUBSCRIPTION_PLAN_SCOPE_ALL,
 				Published:     true,
 			},
 		})

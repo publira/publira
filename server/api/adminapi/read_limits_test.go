@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -78,7 +78,7 @@ func TestReadLimitsBoundEveryProcedure(t *testing.T) {
 // looks up the tenant it names and refuses it here for naming none, rather
 // than being refused for its size.
 func TestReadLimitsAdmitTheLargestDocumentedUpload(t *testing.T) {
-	tenant := &publirattypesv1.TenantContext{TenantId: "00000000-0000-0000-0000-000000000001"}
+	tenant := &publiratypesv1.TenantContext{TenantId: "00000000-0000-0000-0000-000000000001"}
 	image := func(n int) []byte { return make([]byte, n) }
 	uploads := map[string]proto.Message{
 		publiraadminv1connect.AdminSeriesServiceUploadEpisodeImagesProcedure: &publiraadminv1.UploadEpisodeImagesRequest{
@@ -184,7 +184,7 @@ func TestReadLimitsAdmitTheLargestDocumentedUpload(t *testing.T) {
 func TestReadLimitsAdmitTheLargestEpisodeArchive(t *testing.T) {
 	sample := []byte{0, 0, 0}
 	req := &publiraadminv1.UploadEpisodeImagesRequest{
-		Tenant:             &publirattypesv1.TenantContext{TenantId: "00000000-0000-0000-0000-000000000001"},
+		Tenant:             &publiratypesv1.TenantContext{TenantId: "00000000-0000-0000-0000-000000000001"},
 		ArchiveData:        sample,
 		ArchiveFilename:    "episode.zip",
 		ArchiveContentType: "application/zip",

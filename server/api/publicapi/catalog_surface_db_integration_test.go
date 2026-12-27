@@ -9,7 +9,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/internal/contentranking"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -62,7 +62,7 @@ func (e *publicDBEnv) seedSurfaceCatalog(t *testing.T) surfaceCatalog {
 	return catalog
 }
 
-func seriesPublicIDsOf(items []*publirattypesv1.Series) []string {
+func seriesPublicIDsOf(items []*publiratypesv1.Series) []string {
 	ids := make([]string, 0, len(items))
 	for _, item := range items {
 		ids = append(ids, item.GetPublicId())
@@ -94,19 +94,19 @@ func TestDBCatalogShowsASeriesOnlyOnItsSurfaces(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		surface publirattypesv1.ClientSurface
+		surface publiratypesv1.ClientSurface
 		shown   testutil.Series
 		hidden  testutil.Series
 	}{
-		{name: "unnamed", surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED, shown: catalog.webOnly, hidden: catalog.appOnly},
-		{name: "web", surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB, shown: catalog.webOnly, hidden: catalog.appOnly},
-		{name: "app", surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, shown: catalog.appOnly, hidden: catalog.webOnly},
+		{name: "unnamed", surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED, shown: catalog.webOnly, hidden: catalog.appOnly},
+		{name: "web", surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB, shown: catalog.webOnly, hidden: catalog.appOnly},
+		{name: "app", surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP, shown: catalog.appOnly, hidden: catalog.webOnly},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			want := []string{catalog.both.PublicID, tc.shown.PublicID}
 			slices.Sort(want)
-			assertSeries := func(read string, items []*publirattypesv1.Series) {
+			assertSeries := func(read string, items []*publiratypesv1.Series) {
 				t.Helper()
 				if got := seriesPublicIDsOf(items); !slices.Equal(got, want) {
 					t.Fatalf("%s = %v, want %v", read, got, want)
@@ -135,7 +135,7 @@ func TestDBCatalogShowsASeriesOnlyOnItsSurfaces(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ListRankedSeries: %v", err)
 			}
-			rankedSeries := make([]*publirattypesv1.Series, 0, len(ranked.RankedSeries))
+			rankedSeries := make([]*publiratypesv1.Series, 0, len(ranked.RankedSeries))
 			for _, item := range ranked.RankedSeries {
 				rankedSeries = append(rankedSeries, item.GetSeries())
 			}
@@ -228,13 +228,13 @@ func TestDBCatalogShowsAnEpisodeOnlyOnItsSurfaces(t *testing.T) {
 
 	tests := []struct {
 		name         string
-		surface      publirattypesv1.ClientSurface
+		surface      publiratypesv1.ClientSurface
 		wantEpisodes []string
 		wantFree     int32
 		wantNext     string
 	}{
-		{name: "web", surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB, wantEpisodes: []string{first.PublicID, third.PublicID}, wantFree: 0, wantNext: third.PublicID},
-		{name: "app", surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, wantEpisodes: []string{first.PublicID, appOnly.PublicID, third.PublicID}, wantFree: 1, wantNext: appOnly.PublicID},
+		{name: "web", surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB, wantEpisodes: []string{first.PublicID, third.PublicID}, wantFree: 0, wantNext: third.PublicID},
+		{name: "app", surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP, wantEpisodes: []string{first.PublicID, appOnly.PublicID, third.PublicID}, wantFree: 1, wantNext: appOnly.PublicID},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -286,13 +286,13 @@ func TestDBCatalogShowsAnEpisodeOnlyOnItsSurfaces(t *testing.T) {
 	_, err := client.GetEpisodeDetail(ctx, &publirav1.GetEpisodeDetailRequest{
 		Tenant:   tenantContext(tenant),
 		PublicId: appOnly.PublicID,
-		Surface:  publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB,
+		Surface:  publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB,
 	})
 	assertConnectCode(t, err, connect.CodeNotFound)
 	previous, err := client.GetEpisodeDetail(ctx, &publirav1.GetEpisodeDetailRequest{
 		Tenant:   tenantContext(tenant),
 		PublicId: third.PublicID,
-		Surface:  publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB,
+		Surface:  publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB,
 	})
 	if err != nil {
 		t.Fatalf("GetEpisodeDetail of the last episode: %v", err)
@@ -317,14 +317,14 @@ func TestDBCatalogKeepsAnEpisodeWithinItsSeriesSurfaces(t *testing.T) {
 	_, err := env.catalogClient().GetEpisodeDetail(ctx, &publirav1.GetEpisodeDetailRequest{
 		Tenant:   tenantContext(tenant),
 		PublicId: episode.PublicID,
-		Surface:  publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB,
+		Surface:  publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB,
 	})
 	assertConnectCode(t, err, connect.CodeNotFound)
 
 	if _, err := env.catalogClient().GetEpisodeDetail(ctx, &publirav1.GetEpisodeDetailRequest{
 		Tenant:   tenantContext(tenant),
 		PublicId: episode.PublicID,
-		Surface:  publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
+		Surface:  publiratypesv1.ClientSurface_CLIENT_SURFACE_APP,
 	}); err != nil {
 		t.Fatalf("GetEpisodeDetail in the app: %v", err)
 	}
@@ -357,12 +357,12 @@ func TestDBCatalogListsALabelOnlyWhereItsSeriesAre(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		surface publirattypesv1.ClientSurface
+		surface publiratypesv1.ClientSurface
 		hidden  testutil.Label
 	}{
-		{name: "unnamed", surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED, hidden: appOnly},
-		{name: "web", surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB, hidden: appOnly},
-		{name: "app", surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, hidden: webOnly},
+		{name: "unnamed", surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_UNSPECIFIED, hidden: appOnly},
+		{name: "web", surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB, hidden: appOnly},
+		{name: "app", surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP, hidden: webOnly},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -430,11 +430,11 @@ func TestDBCatalogListsOnlyLabelsWithAPublishedSeriesWhenAsked(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		surface publirattypesv1.ClientSurface
+		surface publiratypesv1.ClientSurface
 		want    testutil.Label
 	}{
-		{name: "web", surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB, want: webBooks},
-		{name: "app", surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, want: appBooks},
+		{name: "web", surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB, want: webBooks},
+		{name: "app", surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP, want: appBooks},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -468,7 +468,7 @@ func TestDBCatalogRejectsAnUnknownSurface(t *testing.T) {
 
 	_, err := env.catalogClient().ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
 		Tenant:  tenantContext(tenant),
-		Surface: publirattypesv1.ClientSurface(99),
+		Surface: publiratypesv1.ClientSurface(99),
 	})
 	assertConnectCode(t, err, connect.CodeInvalidArgument)
 }
@@ -487,7 +487,7 @@ func TestDBCatalogRefusesATokenFromAnotherSurface(t *testing.T) {
 	first, err := client.ListPublishedSeries(ctx, &publirav1.ListPublishedSeriesRequest{
 		Tenant:  tenantContext(catalog.tenant),
 		Limit:   1,
-		Surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
+		Surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP,
 	})
 	if err != nil {
 		t.Fatalf("ListPublishedSeries in the app: %v", err)
@@ -500,7 +500,7 @@ func TestDBCatalogRefusesATokenFromAnotherSurface(t *testing.T) {
 		Tenant:  tenantContext(catalog.tenant),
 		Limit:   1,
 		Token:   first.NextToken,
-		Surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
+		Surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP,
 	}); err != nil {
 		t.Fatalf("ListPublishedSeries with the app token in the app: %v", err)
 	}
@@ -509,7 +509,7 @@ func TestDBCatalogRefusesATokenFromAnotherSurface(t *testing.T) {
 		Tenant:  tenantContext(catalog.tenant),
 		Limit:   1,
 		Token:   first.NextToken,
-		Surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB,
+		Surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB,
 	})
 	assertConnectCode(t, err, connect.CodeInvalidArgument)
 }

@@ -9,7 +9,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -179,19 +179,19 @@ func TestDBListPublishedSeriesKeepsOnlyTheSeriesInOneStatus(t *testing.T) {
 
 	assertSeriesIDs(t, "completed series", listPublishedSeriesIDs(t, env, &publirav1.ListPublishedSeriesRequest{
 		Tenant: tenantContext(catalog.tenant),
-		Status: publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED,
+		Status: publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED,
 	}), []string{"SERIESSECON1"})
 
 	assertSeriesIDs(t, "series on hiatus", listPublishedSeriesIDs(t, env, &publirav1.ListPublishedSeriesRequest{
 		Tenant: tenantContext(catalog.tenant),
-		Status: publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS,
+		Status: publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS,
 	}), []string{"SERIESTHIRD1"})
 
 	// An unspecified status is the one enum zero that filters nothing, so the
 	// list is the whole catalogue rather than the running series alone.
 	assertSeriesIDs(t, "series with no status filter", listPublishedSeriesIDs(t, env, &publirav1.ListPublishedSeriesRequest{
 		Tenant: tenantContext(catalog.tenant),
-		Status: publirattypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED,
+		Status: publiratypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED,
 	}), []string{"SERIESTHIRD1", "SERIESSECON1", "SERIESFIRST1"})
 }
 
@@ -233,7 +233,7 @@ func TestDBListPublishedSeriesCombinesFilters(t *testing.T) {
 		Tenant:        tenantContext(catalog.tenant),
 		GenrePublicId: catalog.fantasy.PublicID,
 		TagSlug:       catalog.swords.Slug,
-		Status:        publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING,
+		Status:        publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING,
 		Weekday:       &monday,
 	}), []string{"SERIESFIRST1"})
 }
@@ -251,7 +251,7 @@ func TestDBListPublishedSeriesCarriesTheGenresAndTagsOfEachSeries(t *testing.T) 
 	if err != nil {
 		t.Fatalf("ListPublishedSeries: %v", err)
 	}
-	var first *publirattypesv1.Series
+	var first *publiratypesv1.Series
 	for _, series := range resp.Series {
 		if series.PublicId == "SERIESFIRST1" {
 			first = series
@@ -393,7 +393,7 @@ func TestDBListPublishedSeriesPagesTheGenreFilteredListAndBindsItsToken(t *testi
 		"the same genre and a status": {
 			Tenant:        tenantContext(catalog.tenant),
 			GenrePublicId: catalog.fantasy.PublicID,
-			Status:        publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING,
+			Status:        publiratypesv1.SeriesStatus_SERIES_STATUS_ONGOING,
 			Limit:         1,
 			Token:         firstPage.NextToken,
 		},
@@ -566,7 +566,7 @@ func TestDBListPublishedGenresIncludesAgeRatedFeaturedSeries(t *testing.T) {
 		t.Fatalf("featured series = %v, want the published R18 series", resp.Genres)
 	}
 	featured := resp.Genres[0].FeaturedSeries[0]
-	if featured.PublicId != series.PublicID || featured.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18 {
+	if featured.PublicId != series.PublicID || featured.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18 {
 		t.Fatalf("featured series = %v, want %s with R18 rating", featured, series.PublicID)
 	}
 }

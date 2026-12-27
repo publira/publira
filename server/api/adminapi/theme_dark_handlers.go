@@ -11,11 +11,11 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
-func normalizeTenantDarkTheme(palette *publirattypesv1.TenantThemePalette) (dbmodels.UpsertTenantDarkThemeParams, error) {
+func normalizeTenantDarkTheme(palette *publiratypesv1.TenantThemePalette) (dbmodels.UpsertTenantDarkThemeParams, error) {
 	normalized, err := normalizeThemeColors(palette, "dark_theme")
 	if err != nil {
 		return dbmodels.UpsertTenantDarkThemeParams{}, err
@@ -89,7 +89,7 @@ func tenantDarkThemeParamsFromRow(row dbmodels.TenantThemeDark) dbmodels.UpsertT
 
 // tenantDarkTheme reads the tenant's dark palette, or nil for a tenant that has
 // saved none.
-func (s *adminServer) tenantDarkTheme(ctx context.Context, tenantID uuid.UUID) (*publirattypesv1.TenantThemePalette, error) {
+func (s *adminServer) tenantDarkTheme(ctx context.Context, tenantID uuid.UUID) (*publiratypesv1.TenantThemePalette, error) {
 	row, err := s.queriesFor(ctx).GetTenantDarkThemeByTenantID(ctx, tenantID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil

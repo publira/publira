@@ -15,7 +15,7 @@ import (
 
 	"github.com/publira/publira/server/internal/ageverification"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -36,11 +36,11 @@ func TestFailedImageVariantReadFailsTheRPC(t *testing.T) {
 				AddRow(episodeID, "EPISODE001", "Episode Title", "ja", int32(1), seriesID, int32(500), int32(24), nil, nil, int32(0), "published", nil, now, "SERIES001", "Series Title", "ja", seriesImageID, nil, "r18", nil, nil, nil, nil, nil, false, nil, nil, nil, int64(0), "all", []byte("{ja}")))
 		expectTenantAgeVerification(mock, tenantID, now, ageverification.None)
 	}
-	getEpisodeDetail := func(ctx context.Context, transport connect.Transport, tenant *publirattypesv1.TenantContext) error {
+	getEpisodeDetail := func(ctx context.Context, transport connect.Transport, tenant *publiratypesv1.TenantContext) error {
 		_, err := publirav1connect.NewCatalogServiceClient(connect.NewClient(transport)).GetEpisodeDetail(ctx, &publirav1.GetEpisodeDetailRequest{Tenant: tenant, PublicId: "EPISODE001"})
 		return err
 	}
-	listPublishedGenres := func(ctx context.Context, transport connect.Transport, tenant *publirattypesv1.TenantContext) error {
+	listPublishedGenres := func(ctx context.Context, transport connect.Transport, tenant *publiratypesv1.TenantContext) error {
 		_, err := publirav1connect.NewCatalogServiceClient(connect.NewClient(transport)).ListPublishedGenres(ctx, &publirav1.ListPublishedGenresRequest{Tenant: tenant})
 		return err
 	}
@@ -53,7 +53,7 @@ func TestFailedImageVariantReadFailsTheRPC(t *testing.T) {
 	tests := []struct {
 		name   string
 		expect func(mock sqlmock.Sqlmock, tenantID uuid.UUID)
-		call   func(ctx context.Context, transport connect.Transport, tenant *publirattypesv1.TenantContext) error
+		call   func(ctx context.Context, transport connect.Transport, tenant *publiratypesv1.TenantContext) error
 	}{
 		{
 			name: "ListPublishedSeries",
@@ -68,7 +68,7 @@ func TestFailedImageVariantReadFailsTheRPC(t *testing.T) {
 						AddRow(seriesID, "SERIESPUB", "Public Series", "", "ja", "ongoing", []byte("{}"), "all", now, uuid.Must(uuid.NewV7()), now, int32(0), []byte(`[]`), []byte(`[]`), []byte(`[]`), []byte(`{}`)))
 				failVariants(mock, dbmodels.ListSeriesImageVariantsByImageIDs)
 			},
-			call: func(ctx context.Context, transport connect.Transport, tenant *publirattypesv1.TenantContext) error {
+			call: func(ctx context.Context, transport connect.Transport, tenant *publiratypesv1.TenantContext) error {
 				_, err := publirav1connect.NewCatalogServiceClient(connect.NewClient(transport)).ListPublishedSeries(ctx, &publirav1.ListPublishedSeriesRequest{Tenant: tenant})
 				return err
 			},
@@ -85,7 +85,7 @@ func TestFailedImageVariantReadFailsTheRPC(t *testing.T) {
 				expectSeriesRating(mock, tenantID, seriesID, 0, 0)
 				failVariants(mock, dbmodels.ListSeriesImageVariantsByImageIDs)
 			},
-			call: func(ctx context.Context, transport connect.Transport, tenant *publirattypesv1.TenantContext) error {
+			call: func(ctx context.Context, transport connect.Transport, tenant *publiratypesv1.TenantContext) error {
 				_, err := publirav1connect.NewCatalogServiceClient(connect.NewClient(transport)).GetSeriesDetail(ctx, &publirav1.GetSeriesDetailRequest{Tenant: tenant, PublicId: "SERIESPUB"})
 				return err
 			},
@@ -120,7 +120,7 @@ func TestFailedImageVariantReadFailsTheRPC(t *testing.T) {
 					WillReturnRows(labelColumns().AddRow(uuid.Must(uuid.NewV7()), "LABEL001", "Label", now, uuid.Must(uuid.NewV7()), now, int32(0)))
 				failVariants(mock, dbmodels.ListLabelImageVariantsByImageIDs)
 			},
-			call: func(ctx context.Context, transport connect.Transport, tenant *publirattypesv1.TenantContext) error {
+			call: func(ctx context.Context, transport connect.Transport, tenant *publiratypesv1.TenantContext) error {
 				_, err := publirav1connect.NewCatalogServiceClient(connect.NewClient(transport)).ListPublishedLabels(ctx, &publirav1.ListPublishedLabelsRequest{Tenant: tenant})
 				return err
 			},
@@ -133,7 +133,7 @@ func TestFailedImageVariantReadFailsTheRPC(t *testing.T) {
 					WillReturnRows(labelDetailColumns().AddRow(uuid.Must(uuid.NewV7()), "LABEL000001", "Label", uuid.Must(uuid.NewV7()), now, int32(1)))
 				failVariants(mock, dbmodels.ListLabelImageVariantsByImageIDs)
 			},
-			call: func(ctx context.Context, transport connect.Transport, tenant *publirattypesv1.TenantContext) error {
+			call: func(ctx context.Context, transport connect.Transport, tenant *publiratypesv1.TenantContext) error {
 				_, err := publirav1connect.NewCatalogServiceClient(connect.NewClient(transport)).GetPublishedLabelDetail(ctx, &publirav1.GetPublishedLabelDetailRequest{Tenant: tenant, PublicId: "LABEL000001"})
 				return err
 			},
@@ -167,7 +167,7 @@ func TestFailedImageVariantReadFailsTheRPC(t *testing.T) {
 			expectTenantScope(mock, tenantID, now)
 			tc.expect(mock, tenantID)
 
-			err := tc.call(context.Background(), connecthttp.NewTransport(testServer.Client(), testServer.URL), &publirattypesv1.TenantContext{TenantId: tenantID.String()})
+			err := tc.call(context.Background(), connecthttp.NewTransport(testServer.Client(), testServer.URL), &publiratypesv1.TenantContext{TenantId: tenantID.String()})
 			if connect.CodeOf(err) != connect.CodeInternal {
 				t.Fatalf("code = %v (%v), want %v", connect.CodeOf(err), err, connect.CodeInternal)
 			}
@@ -192,7 +192,7 @@ func TestEpisodeReadListFailsWhenTheSeriesImageReadFails(t *testing.T) {
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String()))
 	_, err := client.ListMyEpisodeReads(ctx, &publirav1.ListMyEpisodeReadsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("code = %v (%v), want %v", connect.CodeOf(err), err, connect.CodeInternal)

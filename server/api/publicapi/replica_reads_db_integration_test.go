@@ -17,7 +17,7 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/sqldb"
@@ -183,7 +183,7 @@ func TestDBReplicaProceduresWriteNothing(t *testing.T) {
 	ctx := t.Context()
 	client := env.catalogClient()
 	at := tenantContext(tenant)
-	web := publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB
+	web := publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB
 	calls := map[string]func() error{
 		publirav1connect.CatalogServiceListPublishedLabelsProcedure: func() error {
 			_, err := client.ListPublishedLabels(ctx, &publirav1.ListPublishedLabelsRequest{Tenant: at, Surface: web})
@@ -289,7 +289,7 @@ func TestDBReplicaReadsSeeWhatThePrimaryCommitted(t *testing.T) {
 	ctx := t.Context()
 	client := env.catalogClient()
 	at := tenantContext(tenant)
-	web := publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB
+	web := publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB
 	seriesDetail := func(publicID string) func() error {
 		return func() error {
 			_, err := client.GetSeriesDetail(ctx, &publirav1.GetSeriesDetailRequest{Tenant: at, PublicId: publicID, Surface: web})

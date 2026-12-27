@@ -15,8 +15,8 @@ import (
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -24,12 +24,12 @@ import (
 // newPolicyClient serves the policy over a server holding a secret manager,
 // since the operator factor can be required only where an authenticator
 // secret can be sealed.
-func newPolicyClient(t *testing.T) (publirasplatformv1connect.PlatformPolicyServiceClient, *testutil.PostgresEnv, testutil.PlatformOperator) {
+func newPolicyClient(t *testing.T) (publiraplatformv1connect.PlatformPolicyServiceClient, *testutil.PostgresEnv, testutil.PlatformOperator) {
 	t.Helper()
 	return newPolicyClientWith(t, newTestEncryptor(t))
 }
 
-func newPolicyClientWith(t *testing.T, encryptor secretcrypto.SecretManager) (publirasplatformv1connect.PlatformPolicyServiceClient, *testutil.PostgresEnv, testutil.PlatformOperator) {
+func newPolicyClientWith(t *testing.T, encryptor secretcrypto.SecretManager) (publiraplatformv1connect.PlatformPolicyServiceClient, *testutil.PostgresEnv, testutil.PlatformOperator) {
 	t.Helper()
 	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
@@ -37,7 +37,7 @@ func newPolicyClientWith(t *testing.T, encryptor secretcrypto.SecretManager) (pu
 	ts := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(ts.Close)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	return publirasplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL))), pg, operator
+	return publiraplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL))), pg, operator
 }
 
 // tightenedPolicy differs from the defaults in every group of values, so a
@@ -90,13 +90,13 @@ func tightenedPolicy() platformpolicy.Policy {
 
 func updatePolicy(
 	t *testing.T,
-	client publirasplatformv1connect.PlatformPolicyServiceClient,
+	client publiraplatformv1connect.PlatformPolicyServiceClient,
 	operator testutil.PlatformOperator,
 	policy platformpolicy.Policy,
 	expectedRevision int64,
-) (*publirasplatformv1.UpdatePlatformPolicyResponse, error) {
+) (*publiraplatformv1.UpdatePlatformPolicyResponse, error) {
 	t.Helper()
-	return client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
+	return client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformPolicyRequest{
 		Policy:           platformPolicyToProto(policy),
 		ExpectedRevision: expectedRevision,
 	})
@@ -104,11 +104,11 @@ func updatePolicy(
 
 func getPolicy(
 	t *testing.T,
-	client publirasplatformv1connect.PlatformPolicyServiceClient,
+	client publiraplatformv1connect.PlatformPolicyServiceClient,
 	operator testutil.PlatformOperator,
 ) (platformpolicy.Policy, int64) {
 	t.Helper()
-	resp, err := client.GetPlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformPolicyRequest{})
+	resp, err := client.GetPlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformPolicyRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformPolicy: %v", err)
 	}
@@ -175,10 +175,10 @@ func TestDBUpdatePlatformPolicyKeepsWhatARequestOmits(t *testing.T) {
 	t.Parallel()
 
 	client, _, operator := newPolicyClient(t)
-	save := func(t *testing.T, policy *publirasplatformv1.PlatformPolicy) *publirasplatformv1.PlatformPolicy {
+	save := func(t *testing.T, policy *publiraplatformv1.PlatformPolicy) *publiraplatformv1.PlatformPolicy {
 		t.Helper()
 		_, revision := getPolicy(t, client, operator)
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
+		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformPolicyRequest{
 			Policy:           policy,
 			ExpectedRevision: revision,
 		})
@@ -404,54 +404,54 @@ func TestDBUpdatePlatformPolicyRejectsInvalidValues(t *testing.T) {
 	client, pg, operator := newPolicyClient(t)
 
 	for name, tc := range map[string]struct {
-		adjust func(*publirasplatformv1.PlatformPolicy)
+		adjust func(*publiraplatformv1.PlatformPolicy)
 		field  string
 	}{
 		"no policy": {nil, "policy"},
 		"a zero limit": {
-			func(p *publirasplatformv1.PlatformPolicy) { p.CommunityLimitDefaults.CommentPost.PerMinute = 0 },
+			func(p *publiraplatformv1.PlatformPolicy) { p.CommunityLimitDefaults.CommentPost.PerMinute = 0 },
 			"policy.community_limit_defaults.comment_post.per_minute",
 		},
 		"a day below its hour": {
-			func(p *publirasplatformv1.PlatformPolicy) {
+			func(p *publiraplatformv1.PlatformPolicy) {
 				p.MailRequestsPerSource.PerDay = p.MailRequestsPerSource.PerHour - 1
 			},
 			"policy.mail_requests_per_source.per_day",
 		},
 		"a missing limit": {
-			func(p *publirasplatformv1.PlatformPolicy) { p.PasswordVerification = nil },
+			func(p *publiraplatformv1.PlatformPolicy) { p.PasswordVerification = nil },
 			"policy.password_verification.per_minute",
 		},
 		"a missing community group": {
-			func(p *publirasplatformv1.PlatformPolicy) { p.CommunityLimitDefaults = nil },
+			func(p *publiraplatformv1.PlatformPolicy) { p.CommunityLimitDefaults = nil },
 			"policy.community_limit_defaults.comment_post.per_minute",
 		},
 		"a duplicate window over a week": {
-			func(p *publirasplatformv1.PlatformPolicy) {
+			func(p *publiraplatformv1.PlatformPolicy) {
 				p.CommunityLimitDefaults.DuplicateCommentWindowMinutes = 7*24*60 + 1
 			},
 			"policy.community_limit_defaults.duplicate_comment_window_minutes",
 		},
 		"a read limit below the edge's": {
-			func(p *publirasplatformv1.PlatformPolicy) {
+			func(p *publiraplatformv1.PlatformPolicy) {
 				p.AnonymousReadLimits.Images = int32(platformpolicy.EdgeReadLimits().Images - 1)
 			},
 			"policy.anonymous_read_limits.images",
 		},
 		"a list URL that is not http": {
-			func(p *publirasplatformv1.PlatformPolicy) {
+			func(p *publiraplatformv1.PlatformPolicy) {
 				p.DisposableEmailDomainsUrl = "file:///etc/disposable.conf"
 			},
 			"policy.disposable_email_domains_url",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			var policy *publirasplatformv1.PlatformPolicy
+			var policy *publiraplatformv1.PlatformPolicy
 			if tc.adjust != nil {
 				policy = platformPolicyToProto(platformpolicy.Defaults())
 				tc.adjust(policy)
 			}
-			_, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{Policy: policy})
+			_, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformPolicyRequest{Policy: policy})
 			if connect.CodeOf(err) != connect.CodeInvalidArgument {
 				t.Fatalf("UpdatePlatformPolicy code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
 			}
@@ -473,12 +473,12 @@ func TestDBPlatformPolicyRequiresAuthentication(t *testing.T) {
 	t.Parallel()
 
 	ts, _ := newDBIntegrationEnv(t)
-	client := publirasplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := client.GetPlatformPolicy(context.Background(), &publirasplatformv1.GetPlatformPolicyRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
+	if _, err := client.GetPlatformPolicy(context.Background(), &publiraplatformv1.GetPlatformPolicyRequest{}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetPlatformPolicy code = %v, want unauthenticated", connect.CodeOf(err))
 	}
-	if _, err := client.UpdatePlatformPolicy(context.Background(), &publirasplatformv1.UpdatePlatformPolicyRequest{
+	if _, err := client.UpdatePlatformPolicy(context.Background(), &publiraplatformv1.UpdatePlatformPolicyRequest{
 		Policy: platformPolicyToProto(platformpolicy.Defaults()),
 	}); connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("UpdatePlatformPolicy code = %v, want unauthenticated", connect.CodeOf(err))
@@ -491,7 +491,7 @@ func TestDBPlatformAuditorReadsButCannotUpdateThePolicy(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	auditor := pg.SeedPlatformAuditor(t, "PLATAUDIT01", "auditor@example.com", "Platform Auditor")
-	client := publirasplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	if _, revision := getPolicy(t, client, auditor); revision != 0 {
 		t.Fatalf("revision = %d, want 0", revision)
@@ -532,7 +532,7 @@ func TestDBUpdatePlatformPolicyConcurrentSavesOneWins(t *testing.T) {
 			var wg sync.WaitGroup
 			for _, candidate := range candidates {
 				wg.Go(func() {
-					_, err := client.UpdatePlatformPolicy(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
+					_, err := client.UpdatePlatformPolicy(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformPolicyRequest{
 						Policy:           platformPolicyToProto(candidate),
 						ExpectedRevision: shared,
 					})
@@ -582,7 +582,7 @@ func TestDBUpdatePlatformPolicyAuditsInTheSameTransaction(t *testing.T) {
 	ts := newPlatformTestServer(handlerFromServer(api.server))
 	t.Cleanup(ts.Close)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformPolicyServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
 		t.Fatalf("UpdatePlatformPolicy: %v", err)

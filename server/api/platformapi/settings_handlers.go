@@ -10,13 +10,13 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/platformconfig"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenanttz"
 )
 
-func platformSettingsFromConfig(config dbmodels.PlatformConfig, currencyLocked bool) (*publirasplatformv1.PlatformSettings, error) {
+func platformSettingsFromConfig(config dbmodels.PlatformConfig, currencyLocked bool) (*publiraplatformv1.PlatformSettings, error) {
 	defaultLocale, err := locale.Resolve(config.DefaultLocale)
 	if err != nil {
 		return nil, err
@@ -25,7 +25,7 @@ func platformSettingsFromConfig(config dbmodels.PlatformConfig, currencyLocked b
 	if err != nil {
 		return nil, err
 	}
-	return &publirasplatformv1.PlatformSettings{
+	return &publiraplatformv1.PlatformSettings{
 		DefaultTimezone:       tenanttz.Resolve(config.DefaultTimezone, nil),
 		DefaultLocale:         defaultLocale,
 		Revision:              config.Revision,
@@ -35,16 +35,16 @@ func platformSettingsFromConfig(config dbmodels.PlatformConfig, currencyLocked b
 	}, nil
 }
 
-var helpLinkModes = map[publirasplatformv1.HelpLinkMode]platformconfig.HelpLinkMode{
-	publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL: platformconfig.HelpLinkOfficial,
-	publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM:   platformconfig.HelpLinkCustom,
-	publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED: platformconfig.HelpLinkDisabled,
+var helpLinkModes = map[publiraplatformv1.HelpLinkMode]platformconfig.HelpLinkMode{
+	publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_OFFICIAL: platformconfig.HelpLinkOfficial,
+	publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_CUSTOM:   platformconfig.HelpLinkCustom,
+	publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_DISABLED: platformconfig.HelpLinkDisabled,
 }
 
-func helpLinkPolicyToProto(p platformconfig.HelpLinkPolicy) *publirasplatformv1.HelpLinkPolicy {
+func helpLinkPolicyToProto(p platformconfig.HelpLinkPolicy) *publiraplatformv1.HelpLinkPolicy {
 	for mode, stored := range helpLinkModes {
 		if stored == p.Mode {
-			return &publirasplatformv1.HelpLinkPolicy{Mode: mode, CustomBaseUrl: p.BaseURL}
+			return &publiraplatformv1.HelpLinkPolicy{Mode: mode, CustomBaseUrl: p.BaseURL}
 		}
 	}
 	return nil
@@ -54,8 +54,8 @@ func helpLinkPolicyToProto(p platformconfig.HelpLinkPolicy) *publirasplatformv1.
 // for one that keeps the stored policy. A mode this build does not know
 // reaches [platformconfig.HelpLinkPolicy.Validate] as no mode, which refuses
 // it.
-func helpLinkPolicyFromProto(p *publirasplatformv1.HelpLinkPolicy) *platformconfig.HelpLinkPolicy {
-	if p.GetMode() == publirasplatformv1.HelpLinkMode_HELP_LINK_MODE_UNSPECIFIED {
+func helpLinkPolicyFromProto(p *publiraplatformv1.HelpLinkPolicy) *platformconfig.HelpLinkPolicy {
+	if p.GetMode() == publiraplatformv1.HelpLinkMode_HELP_LINK_MODE_UNSPECIFIED {
 		return nil
 	}
 	return &platformconfig.HelpLinkPolicy{Mode: helpLinkModes[p.GetMode()], BaseURL: p.GetCustomBaseUrl()}
@@ -63,8 +63,8 @@ func helpLinkPolicyFromProto(p *publirasplatformv1.HelpLinkPolicy) *platformconf
 
 func (s *platformServer) GetPlatformSettings(
 	ctx context.Context,
-	_req *publirasplatformv1.GetPlatformSettingsRequest,
-) (*publirasplatformv1.GetPlatformSettingsResponse, error) {
+	_req *publiraplatformv1.GetPlatformSettingsRequest,
+) (*publiraplatformv1.GetPlatformSettingsResponse, error) {
 	// A settings row that cannot be read, or that names a locale this build has
 	// no catalog for, leaves the console nothing to display. It is told so
 	// rather than handed a language the operator never saved — which is what it
@@ -94,7 +94,7 @@ func (s *platformServer) GetPlatformSettings(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to resolve platform settings", err)
 	}
-	return &publirasplatformv1.GetPlatformSettingsResponse{
+	return &publiraplatformv1.GetPlatformSettingsResponse{
 		Settings: settings,
 	}, nil
 }
@@ -116,8 +116,8 @@ func (s *platformServer) platformSettingsError(ctx context.Context, err error) e
 
 func (s *platformServer) UpdatePlatformSettings(
 	ctx context.Context,
-	req *publirasplatformv1.UpdatePlatformSettingsRequest,
-) (*publirasplatformv1.UpdatePlatformSettingsResponse, error) {
+	req *publiraplatformv1.UpdatePlatformSettingsRequest,
+) (*publiraplatformv1.UpdatePlatformSettingsResponse, error) {
 	expectedRevision := req.GetExpectedRevision()
 	params := platformconfig.SaveParams{
 		DefaultTimezone:  req.GetDefaultTimezone(),
@@ -142,7 +142,7 @@ func (s *platformServer) UpdatePlatformSettings(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to resolve platform settings", err)
 	}
-	return &publirasplatformv1.UpdatePlatformSettingsResponse{
+	return &publiraplatformv1.UpdatePlatformSettingsResponse{
 		Settings: settings,
 	}, nil
 }

@@ -9,8 +9,8 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/tenanttz"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -46,13 +46,13 @@ func tenantDefaultLocaleByPublicID(t *testing.T, pg *testutil.PostgresEnv, publi
 // the first save is the one that states revision zero.
 func seedPlatformSettings(
 	t *testing.T,
-	client publirasplatformv1connect.PlatformSettingsServiceClient,
+	client publiraplatformv1connect.PlatformSettingsServiceClient,
 	operator testutil.PlatformOperator,
 	defaultTimezone, defaultLocale string,
 ) int64 {
 	t.Helper()
 
-	resp, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	resp, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone: defaultTimezone,
 		DefaultLocale:   defaultLocale,
 	})
@@ -83,9 +83,9 @@ func TestDBGetPlatformSettingsAnswersNotFoundWithoutASettingsRow(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSettingsRequest{})
+	_, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("GetPlatformSettings code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
 	}
@@ -96,10 +96,10 @@ func TestDBUpdatePlatformSettingsPersistsAndAudits(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	// No settings row yet, so the first save states revision zero and creates one.
-	updateResp, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	updateResp, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone: "America/Los_Angeles",
 		DefaultLocale:   "ja",
 	})
@@ -113,7 +113,7 @@ func TestDBUpdatePlatformSettingsPersistsAndAudits(t *testing.T) {
 		t.Fatalf("revision of the created row = %d, want 1", updateResp.Settings.Revision)
 	}
 
-	getResp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSettingsRequest{})
+	getResp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestDBUpdatePlatformSettingsPersistsAndAudits(t *testing.T) {
 	}
 
 	// A second update goes through the same singleton row instead of adding one.
-	secondResp, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	secondResp, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "Europe/Berlin",
 		DefaultLocale:    "ja",
 		ExpectedRevision: getResp.Settings.Revision,
@@ -154,12 +154,12 @@ func TestDBUpdatePlatformSettingsRejectsInvalidTimezone(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	revision := seedPlatformSettings(t, client, operator, "America/Los_Angeles", "ja")
 
 	for _, timezone := range []string{"Mars/Olympus_Mons", "", "   ", "Local", "+09:00"} {
-		_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+		_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformSettingsRequest{
 			DefaultTimezone:  timezone,
 			DefaultLocale:    "ja",
 			ExpectedRevision: revision,
@@ -170,7 +170,7 @@ func TestDBUpdatePlatformSettingsRejectsInvalidTimezone(t *testing.T) {
 	}
 
 	// The rejected updates must leave the configured value untouched.
-	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSettingsRequest{})
+	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}
@@ -186,16 +186,16 @@ func TestDBUpdatePlatformSettingsRequiresAuthentication(t *testing.T) {
 	t.Parallel()
 
 	ts, _ := newDBIntegrationEnv(t)
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := client.UpdatePlatformSettings(context.Background(), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := client.UpdatePlatformSettings(context.Background(), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone: "America/Los_Angeles",
 	})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("UpdatePlatformSettings code = %v, want unauthenticated", connect.CodeOf(err))
 	}
 
-	_, err = client.GetPlatformSettings(context.Background(), &publirasplatformv1.GetPlatformSettingsRequest{})
+	_, err = client.GetPlatformSettings(context.Background(), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetPlatformSettings code = %v, want unauthenticated", connect.CodeOf(err))
 	}
@@ -208,10 +208,10 @@ func TestDBCreateTenantAppliesPlatformDefaultTimezone(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	settings := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	tenants := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	settings := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	tenants := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	beforeResp, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	beforeResp, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "Before Tenant",
 		Domain:        "before.example.com",
@@ -225,7 +225,7 @@ func TestDBCreateTenantAppliesPlatformDefaultTimezone(t *testing.T) {
 
 	seedPlatformSettings(t, settings, operator, "America/Los_Angeles", "ja")
 
-	afterResp, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	afterResp, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "After Tenant",
 		Domain:        "after.example.com",
@@ -244,7 +244,7 @@ func TestDBCreateTenantAppliesPlatformDefaultTimezone(t *testing.T) {
 	if got := tenantTimezoneByPublicID(t, pg, beforeResp.Tenant.PublicId); got != tenanttz.Default {
 		t.Fatalf("stored tenants.timezone of the existing tenant = %q, want %s", got, tenanttz.Default)
 	}
-	getBefore, err := tenants.GetTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetTenantRequest{
+	getBefore, err := tenants.GetTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetTenantRequest{
 		PublicId: beforeResp.Tenant.PublicId,
 	})
 	if err != nil {
@@ -260,9 +260,9 @@ func TestDBUpdatePlatformSettingsPersistsLocale(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	updateResp, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	updateResp, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone: tenanttz.Default,
 		DefaultLocale:   "en",
 	})
@@ -276,7 +276,7 @@ func TestDBUpdatePlatformSettingsPersistsLocale(t *testing.T) {
 		t.Fatalf("default_timezone = %q, want %s", updateResp.Settings.DefaultTimezone, tenanttz.Default)
 	}
 
-	getResp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSettingsRequest{})
+	getResp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}
@@ -290,12 +290,12 @@ func TestDBUpdatePlatformSettingsRejectsInvalidLocale(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	revision := seedPlatformSettings(t, client, operator, "America/Los_Angeles", "en")
 
 	for _, defaultLocale := range []string{"fr", "EN", "en-US", "", "   "} {
-		_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+		_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformSettingsRequest{
 			DefaultTimezone:  "Europe/Berlin",
 			DefaultLocale:    defaultLocale,
 			ExpectedRevision: revision,
@@ -305,7 +305,7 @@ func TestDBUpdatePlatformSettingsRejectsInvalidLocale(t *testing.T) {
 		}
 	}
 
-	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSettingsRequest{})
+	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}
@@ -325,12 +325,12 @@ func TestDBCreateTenantStoresRequestedLocale(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	settings := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	tenants := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	settings := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	tenants := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	seedPlatformSettings(t, settings, operator, tenanttz.Default, "ja")
 
-	englishResp, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	englishResp, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "en",
 		Name:          "English Tenant",
 		Domain:        "en-locale.example.com",
@@ -342,7 +342,7 @@ func TestDBCreateTenantStoresRequestedLocale(t *testing.T) {
 		t.Fatalf("stored tenants.default_locale = %q, want en", got)
 	}
 
-	japaneseResp, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	japaneseResp, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "Japanese Tenant",
 		Domain:        "ja-locale.example.com",
@@ -366,10 +366,10 @@ func TestDBCreateTenantRejectsMissingLocale(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	tenants := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	tenants := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	for _, defaultLocale := range []string{"", "   ", "fr", "EN", "en-US"} {
-		_, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+		_, err := tenants.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 			DefaultLocale: defaultLocale,
 			Name:          "Rejected Tenant",
 			Domain:        "rejected.example.com",
@@ -392,13 +392,13 @@ func TestDBUpdatePlatformSettingsRejectsAStaleRevision(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	// Both sessions read this revision.
 	stale := seedPlatformSettings(t, client, operator, "UTC", "ja")
 
 	// The language session saves first and moves the row on.
-	if _, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	if _, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "UTC",
 		DefaultLocale:    "en",
 		ExpectedRevision: stale,
@@ -408,7 +408,7 @@ func TestDBUpdatePlatformSettingsRejectsAStaleRevision(t *testing.T) {
 
 	// The time zone session now saves the zone it chose along with the language
 	// it read before the save above.
-	_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+	_, err := client.UpdatePlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "Europe/Berlin",
 		DefaultLocale:    "ja",
 		ExpectedRevision: stale,
@@ -419,7 +419,7 @@ func TestDBUpdatePlatformSettingsRejectsAStaleRevision(t *testing.T) {
 
 	// Neither field moved: not the language the first save wrote, and not the
 	// zone the refused save wanted.
-	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSettingsRequest{})
+	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}
@@ -441,12 +441,12 @@ func TestDBUpdatePlatformSettingsConcurrentSavesOneWins(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	shared := seedPlatformSettings(t, client, operator, "UTC", "ja")
 
 	type outcome struct {
-		settings *publirasplatformv1.PlatformSettings
+		settings *publiraplatformv1.PlatformSettings
 		err      error
 	}
 	// One session saves a zone, the other a language, both from `shared`.
@@ -469,7 +469,7 @@ func TestDBUpdatePlatformSettingsConcurrentSavesOneWins(t *testing.T) {
 		wg.Add(1)
 		go func(timezone, defaultLocale string) {
 			defer wg.Done()
-			resp, err := client.UpdatePlatformSettings(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformSettingsRequest{
+			resp, err := client.UpdatePlatformSettings(testutil.WithBearer(ctx, issueDBIntegrationToken(operator)), &publiraplatformv1.UpdatePlatformSettingsRequest{
 				DefaultTimezone:  timezone,
 				DefaultLocale:    defaultLocale,
 				ExpectedRevision: shared,
@@ -484,7 +484,7 @@ func TestDBUpdatePlatformSettingsConcurrentSavesOneWins(t *testing.T) {
 	wg.Wait()
 	close(outcomes)
 
-	var winner *publirasplatformv1.PlatformSettings
+	var winner *publiraplatformv1.PlatformSettings
 	failures := 0
 	for result := range outcomes {
 		if result.err == nil {
@@ -508,7 +508,7 @@ func TestDBUpdatePlatformSettingsConcurrentSavesOneWins(t *testing.T) {
 
 	// The stored row is the winner's, whole: the loser wrote neither of its two
 	// fields.
-	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetPlatformSettingsRequest{})
+	resp, err := client.GetPlatformSettings(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetPlatformSettingsRequest{})
 	if err != nil {
 		t.Fatalf("GetPlatformSettings: %v", err)
 	}
@@ -532,13 +532,13 @@ func TestDBPlatformSettingsReportWhetherTheDefaultCurrencyIsLocked(t *testing.T)
 
 	ts, pg := newDBIntegrationEnv(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
 	revision := seedPlatformSettings(t, client, operator, "UTC", "en")
 
 	locked := func(t *testing.T, want bool) {
 		t.Helper()
-		resp, err := client.GetPlatformSettings(ctx, &publirasplatformv1.GetPlatformSettingsRequest{})
+		resp, err := client.GetPlatformSettings(ctx, &publiraplatformv1.GetPlatformSettingsRequest{})
 		if err != nil {
 			t.Fatalf("GetPlatformSettings: %v", err)
 		}
@@ -559,7 +559,7 @@ func TestDBPlatformSettingsReportWhetherTheDefaultCurrencyIsLocked(t *testing.T)
 
 	// A save that keeps the currency goes through, and answers that one
 	// changing it would not.
-	saved, err := client.UpdatePlatformSettings(ctx, &publirasplatformv1.UpdatePlatformSettingsRequest{
+	saved, err := client.UpdatePlatformSettings(ctx, &publiraplatformv1.UpdatePlatformSettingsRequest{
 		DefaultTimezone:  "Europe/Berlin",
 		DefaultLocale:    "en",
 		ExpectedRevision: revision,

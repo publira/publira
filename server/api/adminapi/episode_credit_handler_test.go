@@ -16,7 +16,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -75,7 +75,7 @@ func TestReplaceEpisodeCreditsLocksTheEpisodeBeforeReadingItsCredits(t *testing.
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.ReplaceEpisodeCreditsRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: episodeID.String(),
 		CreatorCredits: []*publiraadminv1.EpisodeCreatorCredit{
 			{CreatorId: creatorID.String(), RoleId: roleID.String()},
@@ -146,7 +146,7 @@ func TestReplaceEpisodeCreditsRollsBackWhenTheCacheInvalidationCannotBeRecorded(
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.ReplaceEpisodeCreditsRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: episodeID.String(),
 		CreatorCredits: []*publiraadminv1.EpisodeCreatorCredit{
 			{CreatorId: creatorID.String(), RoleId: roleID.String()},
@@ -210,7 +210,7 @@ func TestReplaceEpisodeCreditsRollsBackWhenACreditNamesAnUnknownSource(t *testin
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.ReplaceEpisodeCreditsRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: episodeID.String(),
 		CreatorCredits: []*publiraadminv1.EpisodeCreatorCredit{
 			{CreatorId: creatorID.String(), RoleId: roleID.String()},
@@ -239,7 +239,7 @@ func TestReplaceEpisodeCreditsRefusesCreditSharesAboveOneWholeEpisode(t *testing
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.ReplaceEpisodeCreditsRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		EpisodeId: testEpisodeID.String(),
 		CreatorCredits: []*publiraadminv1.EpisodeCreatorCredit{
 			{CreatorId: episodeTestID(11).String(), RoleId: episodeTestID(21).String(), ShareBps: 6000},

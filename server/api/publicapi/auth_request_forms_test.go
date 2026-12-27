@@ -16,7 +16,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -85,7 +85,7 @@ func TestCreateUserRecordsTheRequestWithoutLookingUpTheAddress(t *testing.T) {
 	expectReaderAuthRequest(mock, tenantID, outbox.EventTypeReaderSignupRequest)
 
 	resp, err := client.CreateUser(context.Background(), &publirav1.CreateUserRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Name:     "Newcomer",
 		Email:    "newcomer@tenant.example",
 		Password: "newcomer-password",
@@ -108,7 +108,7 @@ func TestRequestPasswordResetRecordsTheRequestWithoutLookingUpTheAddress(t *test
 	expectReaderAuthRequest(mock, tenantID, outbox.EventTypeReaderPasswordResetRequest)
 
 	resp, err := client.RequestPasswordReset(context.Background(), &publirav1.RequestPasswordResetRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Email:  "member@tenant.example",
 	})
 	if err != nil {
@@ -129,7 +129,7 @@ func TestRequestEmailVerificationRecordsTheRequestWithoutLookingUpTheAddress(t *
 	expectReaderAuthRequest(mock, tenantID, outbox.EventTypeReaderEmailVerificationRequest)
 
 	resp, err := client.RequestEmailVerification(context.Background(), &publirav1.RequestEmailVerificationRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Email:  "pending@tenant.example",
 	})
 	if err != nil {

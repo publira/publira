@@ -2,7 +2,7 @@
 //
 // Source: publira/platform/v1/notification.proto
 
-package publirasplatformv1connect
+package publiraplatformv1connect
 
 import (
 	connect "connectrpc.com/connect/v2"

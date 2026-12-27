@@ -11,12 +11,12 @@ import (
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/platformtenants"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenantmembers"
 )
 
-func tenantAdminInvitationToProto(invitation dbmodels.TenantAdminInvitation, now time.Time) *publirasplatformv1.TenantAdminInvitation {
+func tenantAdminInvitationToProto(invitation dbmodels.TenantAdminInvitation, now time.Time) *publiraplatformv1.TenantAdminInvitation {
 	acceptedAt := ""
 	if invitation.AcceptedAt.Valid {
 		acceptedAt = apitime.Format(invitation.AcceptedAt.Time)
@@ -26,7 +26,7 @@ func tenantAdminInvitationToProto(invitation dbmodels.TenantAdminInvitation, now
 		canceledAt = apitime.Format(invitation.CanceledAt.Time)
 	}
 
-	return &publirasplatformv1.TenantAdminInvitation{
+	return &publiraplatformv1.TenantAdminInvitation{
 		Id:         invitation.ID.String(),
 		Email:      invitation.Email,
 		Status:     tenantmembers.InvitationStatus(invitation, now),
@@ -40,8 +40,8 @@ func tenantAdminInvitationToProto(invitation dbmodels.TenantAdminInvitation, now
 
 func (s *platformServer) ListTenantAdminInvitations(
 	ctx context.Context,
-	req *publirasplatformv1.ListTenantAdminInvitationsRequest,
-) (*publirasplatformv1.ListTenantAdminInvitationsResponse, error) {
+	req *publiraplatformv1.ListTenantAdminInvitationsRequest,
+) (*publiraplatformv1.ListTenantAdminInvitationsResponse, error) {
 	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
@@ -71,12 +71,12 @@ func (s *platformServer) ListTenantAdminInvitations(
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
 	now := time.Now()
-	items := make([]*publirasplatformv1.TenantAdminInvitation, len(rows))
+	items := make([]*publiraplatformv1.TenantAdminInvitation, len(rows))
 	for index, invitation := range rows {
 		items[index] = tenantAdminInvitationToProto(invitation, now)
 	}
 
-	res := &publirasplatformv1.ListTenantAdminInvitationsResponse{Invitations: items}
+	res := &publiraplatformv1.ListTenantAdminInvitationsResponse{Invitations: items}
 	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row dbmodels.TenantAdminInvitation) (time.Time, uuid.UUID) {
 		return row.CreatedAt, row.ID
 	})
@@ -86,8 +86,8 @@ func (s *platformServer) ListTenantAdminInvitations(
 
 func (s *platformServer) CreateTenantAdminInvitation(
 	ctx context.Context,
-	req *publirasplatformv1.CreateTenantAdminInvitationRequest,
-) (*publirasplatformv1.CreateTenantAdminInvitationResponse, error) {
+	req *publiraplatformv1.CreateTenantAdminInvitationRequest,
+) (*publiraplatformv1.CreateTenantAdminInvitationResponse, error) {
 	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
@@ -122,19 +122,19 @@ func (s *platformServer) CreateTenantAdminInvitation(
 	}
 
 	if invited.RoleGrantedImmediately {
-		return &publirasplatformv1.CreateTenantAdminInvitationResponse{
+		return &publiraplatformv1.CreateTenantAdminInvitationResponse{
 			RoleGrantedImmediately: true,
 		}, nil
 	}
-	return &publirasplatformv1.CreateTenantAdminInvitationResponse{
+	return &publiraplatformv1.CreateTenantAdminInvitationResponse{
 		Invitation: tenantAdminInvitationToProto(invited.Invitation, time.Now()),
 	}, nil
 }
 
 func (s *platformServer) ResendTenantAdminInvitation(
 	ctx context.Context,
-	req *publirasplatformv1.ResendTenantAdminInvitationRequest,
-) (*publirasplatformv1.ResendTenantAdminInvitationResponse, error) {
+	req *publiraplatformv1.ResendTenantAdminInvitationRequest,
+) (*publiraplatformv1.ResendTenantAdminInvitationResponse, error) {
 	tenant, invitationID, err := s.tenantInvitationTarget(ctx, req.TenantId, req.InvitationId)
 	if err != nil {
 		return nil, err
@@ -162,15 +162,15 @@ func (s *platformServer) ResendTenantAdminInvitation(
 		return nil, s.internalDBError(ctx, "failed to commit resend tenant admin invitation transaction", err, "tenant_id", tenant.ID.String(), "invitation_id", invitationID.String())
 	}
 
-	return &publirasplatformv1.ResendTenantAdminInvitationResponse{
+	return &publiraplatformv1.ResendTenantAdminInvitationResponse{
 		Invitation: tenantAdminInvitationToProto(updated, time.Now()),
 	}, nil
 }
 
 func (s *platformServer) CancelTenantAdminInvitation(
 	ctx context.Context,
-	req *publirasplatformv1.CancelTenantAdminInvitationRequest,
-) (*publirasplatformv1.CancelTenantAdminInvitationResponse, error) {
+	req *publiraplatformv1.CancelTenantAdminInvitationRequest,
+) (*publiraplatformv1.CancelTenantAdminInvitationResponse, error) {
 	tenant, invitationID, err := s.tenantInvitationTarget(ctx, req.TenantId, req.InvitationId)
 	if err != nil {
 		return nil, err
@@ -194,7 +194,7 @@ func (s *platformServer) CancelTenantAdminInvitation(
 		return nil, s.internalDBError(ctx, "failed to commit cancel tenant admin invitation transaction", err, "tenant_id", tenant.ID.String(), "invitation_id", invitationID.String())
 	}
 
-	return &publirasplatformv1.CancelTenantAdminInvitationResponse{
+	return &publiraplatformv1.CancelTenantAdminInvitationResponse{
 		Invitation: tenantAdminInvitationToProto(updated, time.Now()),
 	}, nil
 }

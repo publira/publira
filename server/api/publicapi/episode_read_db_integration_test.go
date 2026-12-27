@@ -11,7 +11,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -390,9 +390,9 @@ func TestDBListMyEpisodeReadsCarriesTheSeriesAgeRating(t *testing.T) {
 	if len(response.Reads) != 2 {
 		t.Fatalf("reads = %v, want both", historyEpisodePublicIDs(response.Reads))
 	}
-	want := map[string]publirattypesv1.SeriesAgeRating{
-		rated.PublicID:   publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
-		allAges.PublicID: publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL,
+	want := map[string]publiratypesv1.SeriesAgeRating{
+		rated.PublicID:   publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18,
+		allAges.PublicID: publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_ALL,
 	}
 	for _, read := range response.Reads {
 		series := read.GetSeries()

@@ -8,7 +8,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantapikeys"
 )
@@ -69,7 +69,7 @@ func (s *adminServer) sessionContextBuilder() rpcmiddleware.UnaryContextBuilder 
 
 func (s *adminServer) authenticateService(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	_ *connect.Header,
 ) (rpcmiddleware.SessionContext, error) {
 	tenant, err := s.tenantByContext(ctx, tenantCtx)

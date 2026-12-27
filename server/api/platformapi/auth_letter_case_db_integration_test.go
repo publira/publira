@@ -9,8 +9,8 @@ import (
 
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/outbox"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -20,7 +20,7 @@ func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 
 	ts, pg := newDBIntegrationEnv(t)
 	lowered := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	for _, tc := range []struct {
 		name     string
@@ -31,7 +31,7 @@ func TestDBLoginMatchesTheAddressInAnyLetterCase(t *testing.T) {
 		{name: "stored lowercased, typed with space around it", email: " platform@example.com ", publicID: lowered.PublicID},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			loginResp, err := authClient.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+			loginResp, err := authClient.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 				Email:    tc.email,
 				Password: testutil.SeededPassword,
 			})
@@ -52,9 +52,9 @@ func TestDBCreateInitialUserStoresTheAddressLowercased(t *testing.T) {
 
 	const typed = " First.Admin@Example.COM "
 	ts, pg := newSetupEnv(t)
-	setup := publirasplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	setup := publiraplatformv1connect.NewPlatformSetupServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publirasplatformv1.CreateInitialUserRequest{
+	if _, err := setup.CreateInitialUser(withSetupToken(context.Background()), &publiraplatformv1.CreateInitialUserRequest{
 		Name:          "First Admin",
 		Email:         typed,
 		Password:      "first-admin-password",
@@ -86,9 +86,9 @@ func TestDBConfirmEmailChangeStoresTheAddressLowercased(t *testing.T) {
 
 			ts, pg := newDBIntegrationEnv(t)
 			operator := pg.SeedPlatformOperator(t, "PLATUSER001", "operator@example.com", "Platform Operator")
-			authClient := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+			authClient := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-			if _, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+			if _, err := authClient.RequestEmailChange(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 				CurrentEmail:    operator.Email,
 				NewEmail:        typed,
 				CurrentPassword: testutil.SeededPassword,
@@ -108,7 +108,7 @@ func TestDBConfirmEmailChangeStoresTheAddressLowercased(t *testing.T) {
 				}
 			}
 			for _, side := range []string{":current_email", ":new_email"} {
-				if _, err := authClient.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
+				if _, err := authClient.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{
 					Token: platformOutboxToken(t, pg, outbox.EventTypePlatformEmailChangeConfirmationEmail, side),
 				}); err != nil {
 					t.Fatalf("ConfirmEmailChange (%s): %v", side, err)

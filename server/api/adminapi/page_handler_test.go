@@ -20,7 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -98,7 +98,7 @@ func TestCreatePageReportsATakenSlugByConstraint(t *testing.T) {
 			mock.ExpectRollback()
 
 			_, err := client.CreatePage(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.CreatePageRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Slug:   "/about",
 				Title:  "About",
 			})
@@ -112,7 +112,7 @@ func TestCreatePageReportsATakenSlugByConstraint(t *testing.T) {
 
 func newListPagesRequest(tenantID uuid.UUID) *publiraadminv1.ListPagesRequest {
 	req := &publiraadminv1.ListPagesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	return req
 }
@@ -124,7 +124,7 @@ func TestCreatePageInvalidSlugIncludesFieldViolation(t *testing.T) {
 	client, mock, sessionToken := newPageClient(t, tenantID, userID, now)
 
 	req := &publiraadminv1.CreatePageRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Slug:   "not_a_slug",
 		Title:  "Invalid slug",
 	}
@@ -144,7 +144,7 @@ func TestCreatePageRefusesASlugThatTakesOverTheSignInScreen(t *testing.T) {
 	client, mock, sessionToken := newPageClient(t, tenantID, userID, now)
 
 	req := &publiraadminv1.CreatePageRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Slug:   "/login",
 		Title:  "Sign in help",
 	}
@@ -178,7 +178,7 @@ func TestCreatePageRefusesASlugTheSiteAnswersBeforePages(t *testing.T) {
 			client, mock, sessionToken := newPageClient(t, tenantID, userID, now)
 
 			req := &publiraadminv1.CreatePageRequest{
-				Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				Slug:   tt.slug,
 				Title:  tt.title,
 			}
@@ -417,7 +417,7 @@ func TestGetPageDatabaseErrorIsHidden(t *testing.T) {
 		WillReturnError(errors.New(`pq: relation "pages" does not exist`))
 
 	req := &publiraadminv1.GetPageRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PageId: pageID.String(),
 	}
 
@@ -468,7 +468,7 @@ func TestUpdatePageTitleOnlyPreservesDisplayInFooter(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminPagesServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UpdatePageRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PageId: pageID.String(),
 		Title:  new("Updated Title"),
 		// DisplayInFooter intentionally omitted
@@ -525,7 +525,7 @@ func TestUpdatePageSetsDisplayInFooterWhenPresent(t *testing.T) {
 	displayInFooter := false
 	client := publiraadminv1connect.NewAdminPagesServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UpdatePageRequest{
-		Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:          &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PageId:          pageID.String(),
 		Title:           new("Title"),
 		DisplayInFooter: &displayInFooter,
@@ -571,7 +571,7 @@ func TestUpdatePageFooterOnlyLeavesTitle(t *testing.T) {
 	mock.ExpectCommit()
 
 	resp, err := client.UpdatePage(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdatePageRequest{
-		Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:          &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PageId:          pageID.String(),
 		DisplayInFooter: new(true),
 	})
@@ -594,7 +594,7 @@ func TestUpdatePageRefusesABlankTitle(t *testing.T) {
 	client, mock, sessionToken := newPageClient(t, tenantID, userID, now)
 
 	_, err := client.UpdatePage(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdatePageRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PageId: uuid.Must(uuid.NewV7()).String(),
 		Title:  new("   "),
 	})
@@ -611,7 +611,7 @@ func TestUpdatePageRefusesARequestThatChangesNothing(t *testing.T) {
 	client, mock, sessionToken := newPageClient(t, tenantID, userID, now)
 
 	_, err := client.UpdatePage(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdatePageRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PageId: uuid.Must(uuid.NewV7()).String(),
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {

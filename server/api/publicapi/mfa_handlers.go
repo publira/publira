@@ -18,7 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/mfaflow"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -259,7 +259,7 @@ func (a mfaAccount) CanIssueSession() bool {
 	return a.s.tokens != nil
 }
 
-func (a mfaAccount) IssueSession(ctx context.Context) (*publirattypesv1.User, *publirattypesv1.AccessToken, error) {
+func (a mfaAccount) IssueSession(ctx context.Context) (*publiratypesv1.User, *publiratypesv1.AccessToken, error) {
 	actor := a.actor
 	accessToken, err := a.s.mintAccessToken(ctx, actor.Tenant, actor.User, actor.Role)
 	if err != nil {
@@ -392,7 +392,7 @@ func (s *apiServer) actorFromChallenge(ctx context.Context, tenant dbmodels.Tena
 
 // mfaActorFromSession identifies a signed-in reader acting on their own
 // second factor.
-func (s *apiServer) mfaActorFromSession(ctx context.Context, tenantCtx *publirattypesv1.TenantContext) (mfaActor, error) {
+func (s *apiServer) mfaActorFromSession(ctx context.Context, tenantCtx *publiratypesv1.TenantContext) (mfaActor, error) {
 	tenant, user, role, err := s.currentUserFromSession(ctx, tenantCtx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return mfaActor{}, err

@@ -11,16 +11,16 @@ import (
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pageslug"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 )
 
-func pageFromPublishedModel(p dbmodels.Page, t dbmodels.PageTranslation) *publirattypesv1.Page {
+func pageFromPublishedModel(p dbmodels.Page, t dbmodels.PageTranslation) *publiratypesv1.Page {
 	updatedAt := p.UpdatedAt
 	if t.UpdatedAt.After(updatedAt) {
 		updatedAt = t.UpdatedAt
 	}
-	item := &publirattypesv1.Page{
+	item := &publiratypesv1.Page{
 		Id:              p.ID.String(),
 		Slug:            p.Slug,
 		Title:           t.Title,
@@ -35,8 +35,8 @@ func pageFromPublishedModel(p dbmodels.Page, t dbmodels.PageTranslation) *publir
 	return item
 }
 
-func pageVersionFromPublishedRow(row dbmodels.GetPublishedPageBySlugForTenantRow) *publirattypesv1.PageVersion {
-	item := &publirattypesv1.PageVersion{
+func pageVersionFromPublishedRow(row dbmodels.GetPublishedPageBySlugForTenantRow) *publiratypesv1.PageVersion {
+	item := &publiratypesv1.PageVersion{
 		Id:              row.VersionID.String(),
 		PageId:          row.PageID.String(),
 		VersionNumber:   row.VersionNumber,
@@ -74,7 +74,7 @@ func (s *apiServer) ListPublishedPages(
 		return nil, s.internalDBError(ctx, "failed to list published pages", err, "tenant_id", tenant.ID.String())
 	}
 
-	pages := make([]*publirattypesv1.Page, 0, len(rows))
+	pages := make([]*publiratypesv1.Page, 0, len(rows))
 	for _, row := range rows {
 		pages = append(pages, pageFromPublishedModel(row.Page, row.PageTranslation))
 	}

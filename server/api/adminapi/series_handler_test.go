@@ -24,7 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -128,12 +128,12 @@ func newSeriesClient(
 
 func newListSeriesRequest(tenantID uuid.UUID) *publiraadminv1.ListSeriesRequest {
 	req := &publiraadminv1.ListSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	return req
 }
 
-func seriesPublicIDs(items []*publirattypesv1.Series) []string {
+func seriesPublicIDs(items []*publiratypesv1.Series) []string {
 	publicIDs := make([]string, 0, len(items))
 	for _, item := range items {
 		publicIDs = append(publicIDs, item.PublicId)
@@ -148,7 +148,7 @@ func TestAdminSeriesRequiresSession(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListSeries(context.Background(), &publiraadminv1.ListSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("ListSeries error code = %v, want %v", connect.CodeOf(err), connect.CodeUnauthenticated)
@@ -258,9 +258,9 @@ func TestListSeriesFiltersRowsAndBindsTheCursor(t *testing.T) {
 	expectSeriesRelationLookups(mock)
 
 	req := newListSeriesRequest(tenantID)
-	req.AgeRating = publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15
+	req.AgeRating = publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15
 	req.Limit = 1
-	req.Status = publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED
+	req.Status = publiratypesv1.SeriesStatus_SERIES_STATUS_COMPLETED
 	resp, err := client.ListSeries(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
 		t.Fatalf("ListSeries: %v", err)
@@ -287,8 +287,8 @@ func TestListSeriesFiltersRowsAndBindsTheCursor(t *testing.T) {
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	changedFilterReq := newListSeriesRequest(tenantID)
-	changedFilterReq.AgeRating = publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15
-	changedFilterReq.Status = publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS
+	changedFilterReq.AgeRating = publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15
+	changedFilterReq.Status = publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS
 	changedFilterReq.Token = resp.NextToken
 	_, err = client.ListSeries(testutil.WithBearer(context.Background(), sessionToken), changedFilterReq)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -701,7 +701,7 @@ func TestCreateSeriesRequiresTitle(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Title:  "   ",
 	}
 
@@ -750,7 +750,7 @@ func TestCreateSeriesSuccess(t *testing.T) {
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateSeriesRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Title:       "New Series",
 		Synopsis:    "Synopsis",
 		LabelId:     labelID.String(),
@@ -815,7 +815,7 @@ func TestCreateSeriesRetriesDuplicatePublicID(t *testing.T) {
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Title:  "New Series",
 	}
 
@@ -869,7 +869,7 @@ func TestUpdateSeriesRequiresTitle(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateSeriesRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId: testSeriesID.String(),
 		Title:    "\t",
 	}
@@ -927,7 +927,7 @@ func TestUpdateSeriesSuccess(t *testing.T) {
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateSeriesRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:    seriesID.String(),
 		Title:       "After",
 		Synopsis:    new("New synopsis"),
@@ -1022,7 +1022,7 @@ func TestUpdateSeriesPublishingTheSeriesQueuesTheAnnouncementsItOwes(t *testing.
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.UpdateSeries(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateSeriesRequest{
-		Tenant:      &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:      &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:    seriesID.String(),
 		Title:       "Series",
 		IsPublished: true,
@@ -1080,24 +1080,24 @@ func TestUpdateSeriesStoresTheListingMetadataItWasGiven(t *testing.T) {
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateSeriesRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:       seriesID.String(),
 		Title:          "After",
 		Synopsis:       new("Synopsis"),
 		IsPublished:    true,
-		Status:         publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS.Enum(),
+		Status:         publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS.Enum(),
 		WeeklySchedule: &publiraadminv1.SeriesScheduleWeekdays{Weekdays: []int32{4, 1, 4}},
-		AgeRating:      publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18.Enum(),
+		AgeRating:      publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18.Enum(),
 	}
 
 	resp, err := client.UpdateSeries(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
 		t.Fatalf("UpdateSeries: %v", err)
 	}
-	if resp.Series.Status != publirattypesv1.SeriesStatus_SERIES_STATUS_HIATUS {
+	if resp.Series.Status != publiratypesv1.SeriesStatus_SERIES_STATUS_HIATUS {
 		t.Fatalf("series status = %s, want HIATUS", resp.Series.Status)
 	}
-	if resp.Series.AgeRating != publirattypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18 {
+	if resp.Series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R18 {
 		t.Fatalf("series age_rating = %s, want R18", resp.Series.AgeRating)
 	}
 	if want := []int32{1, 4}; !slices.Equal(resp.Series.ScheduleWeekdays, want) {
@@ -1121,7 +1121,7 @@ func TestUpdateSeriesRejectsAWeekdayOutsideTheWeek(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateSeriesRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:       testSeriesID.String(),
 		Title:          "After",
 		WeeklySchedule: &publiraadminv1.SeriesScheduleWeekdays{Weekdays: []int32{7}},
@@ -1155,7 +1155,7 @@ func TestGetSeriesFailsOnAStoredStatusItDoesNotKnow(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.GetSeriesRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "SERIES001",
 	}
 
@@ -1244,7 +1244,7 @@ func TestCreateSeriesWithCreatorsSuccess(t *testing.T) {
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateSeriesRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Title:          "New Series",
 		Synopsis:       "Synopsis",
 		IsPublished:    true,
@@ -1333,7 +1333,7 @@ func TestUpdateSeriesWithCreatorsSuccess(t *testing.T) {
 	expectSeriesTranslationsList(mock, tenantID, seriesID, "Title", "")
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateSeriesRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:       seriesID.String(),
 		Title:          "After",
 		Synopsis:       new("New synopsis"),
@@ -1371,7 +1371,7 @@ func TestCreateSeriesUnknownCreatorDoesNotBeginTransaction(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateSeriesRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Title:          "New Series",
 		CreatorCredits: testCreatorCredits(uuid.Must(uuid.NewV7())),
 	}
@@ -1400,7 +1400,7 @@ func TestCreateSeriesRefusesCreditSharesAboveOneWholeEpisode(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Title:  "New Series",
 		CreatorCredits: []*publiraadminv1.SeriesCreatorCredit{
 			{CreatorId: episodeTestID(11).String(), RoleId: testCreatorRoleID.String(), ShareBps: 6000},
@@ -1437,7 +1437,7 @@ func TestUpdateSeriesUnknownCreatorDoesNotBeginTransaction(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.UpdateSeriesRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		SeriesId:       seriesID.String(),
 		Title:          "After",
 		CreatorCredits: testCreatorCredits(uuid.Must(uuid.NewV7())),
@@ -1474,7 +1474,7 @@ func TestCreateSeriesRollsBackWhenListingInsertFails(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.CreateSeriesRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Title:  "New Series",
 	}
 
@@ -1540,7 +1540,7 @@ func TestAdminGetSeriesTenantBoundary(t *testing.T) {
 
 			client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			req := &publiraadminv1.GetSeriesRequest{
-				Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				PublicId: tc.publicID,
 			}
 
@@ -1582,7 +1582,7 @@ func TestAdminGetSeriesDatabaseErrorIsHidden(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.GetSeriesRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "SERIES001",
 	}
 
@@ -1613,7 +1613,7 @@ func TestAdminGetSeriesPreservesContextCanceled(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.GetSeriesRequest{
-		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:   &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		PublicId: "SERIES001",
 	}
 

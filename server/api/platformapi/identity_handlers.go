@@ -16,7 +16,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/platformsignin"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/signin"
@@ -32,22 +32,22 @@ const (
 
 var errPlatformNonceReplayed = errors.New("the nonce was used already")
 
-func identityProviderToProto(provider string) publirasplatformv1.IdentityProvider {
+func identityProviderToProto(provider string) publiraplatformv1.IdentityProvider {
 	switch provider {
 	case signin.ProviderGoogle:
-		return publirasplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
+		return publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
 	case signin.ProviderMicrosoft:
-		return publirasplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
+		return publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
 	default:
-		return publirasplatformv1.IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
+		return publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
 	}
 }
 
-func identityProviderFromProto(provider publirasplatformv1.IdentityProvider, field string) (string, error) {
+func identityProviderFromProto(provider publiraplatformv1.IdentityProvider, field string) (string, error) {
 	switch provider {
-	case publirasplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE:
+	case publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE:
 		return signin.ProviderGoogle, nil
-	case publirasplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT:
+	case publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT:
 		return signin.ProviderMicrosoft, nil
 	default:
 		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("provider must be google or microsoft"), field)
@@ -100,7 +100,7 @@ type providerAccount struct {
 // from. Where the request carries a session, a token that does not verify is a
 // violation of that field rather than unauthenticated: the console drops a
 // session it gets unauthenticated for.
-func (s *platformServer) verifyProviderAccount(ctx context.Context, token *publirasplatformv1.PlatformAuthServiceIdToken, field string, hasSession bool) (providerAccount, error) {
+func (s *platformServer) verifyProviderAccount(ctx context.Context, token *publiraplatformv1.PlatformAuthServiceIdToken, field string, hasSession bool) (providerAccount, error) {
 	provider, err := identityProviderFromProto(token.GetProvider(), field+".provider")
 	if err != nil {
 		return providerAccount{}, refused("invalid_provider", err)
@@ -206,8 +206,8 @@ func identityOf(identities []dbmodels.PlatformUserIdentity, provider string) *db
 	return nil
 }
 
-func linkedIdentityToProto(identity dbmodels.PlatformUserIdentity) *publirasplatformv1.PlatformAuthServiceLinkedIdentity {
-	return &publirasplatformv1.PlatformAuthServiceLinkedIdentity{
+func linkedIdentityToProto(identity dbmodels.PlatformUserIdentity) *publiraplatformv1.PlatformAuthServiceLinkedIdentity {
+	return &publiraplatformv1.PlatformAuthServiceLinkedIdentity{
 		Provider: identityProviderToProto(identity.Provider),
 		Email:    identity.EmailAtLink,
 		LinkedAt: apitime.Format(identity.CreatedAt),
@@ -261,22 +261,22 @@ func passwordSignInDisabledError() error {
 
 func (s *platformServer) ListSignInProviders(
 	ctx context.Context,
-	_ *publirasplatformv1.PlatformAuthServiceListSignInProvidersRequest,
-) (*publirasplatformv1.PlatformAuthServiceListSignInProvidersResponse, error) {
+	_ *publiraplatformv1.PlatformAuthServiceListSignInProvidersRequest,
+) (*publiraplatformv1.PlatformAuthServiceListSignInProvidersResponse, error) {
 	config, err := platformsignin.Get(ctx, s.queriesFor(ctx))
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read the platform sign-in settings", err)
 	}
-	resp := &publirasplatformv1.PlatformAuthServiceListSignInProvidersResponse{PasswordSignInDisabled: config.PasswordSignInDisabled}
+	resp := &publiraplatformv1.PlatformAuthServiceListSignInProvidersResponse{PasswordSignInDisabled: config.PasswordSignInDisabled}
 	if config.GoogleClientID.Valid {
-		resp.Providers = append(resp.Providers, &publirasplatformv1.PlatformAuthServiceSignInProvider{
-			Provider: publirasplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE,
+		resp.Providers = append(resp.Providers, &publiraplatformv1.PlatformAuthServiceSignInProvider{
+			Provider: publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE,
 			ClientId: config.GoogleClientID.String,
 		})
 	}
 	if config.MicrosoftClientID.Valid {
-		resp.Providers = append(resp.Providers, &publirasplatformv1.PlatformAuthServiceSignInProvider{
-			Provider:    publirasplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT,
+		resp.Providers = append(resp.Providers, &publiraplatformv1.PlatformAuthServiceSignInProvider{
+			Provider:    publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT,
 			ClientId:    config.MicrosoftClientID.String,
 			DirectoryId: config.MicrosoftDirectoryID.String,
 		})
@@ -288,11 +288,11 @@ func (s *platformServer) ListSignInProviders(
 // to, and no one else.
 func (s *platformServer) LoginWithIdToken(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceLoginWithIdTokenRequest,
-) (*publirasplatformv1.PlatformAuthServiceLoginWithIdTokenResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceLoginWithIdTokenRequest,
+) (*publiraplatformv1.PlatformAuthServiceLoginWithIdTokenResponse, error) {
 	const action = "platform_login_with_id_token"
 	operatorID := ""
-	fail := func(err error) (*publirasplatformv1.PlatformAuthServiceLoginWithIdTokenResponse, error) {
+	fail := func(err error) (*publiraplatformv1.PlatformAuthServiceLoginWithIdTokenResponse, error) {
 		auth.AuditEvent(ctx, action, "failure", "", operatorID, refusalReason(err))
 		return nil, refusalAnswer(err)
 	}
@@ -355,18 +355,18 @@ func (s *platformServer) LoginWithIdToken(
 		return fail(s.internalDBError(ctx, "failed to commit id token sign-in", err, "platform_user_id", operator.ID.String()))
 	}
 	auth.AuditEvent(ctx, action, "success", "", operatorID, "token_issued")
-	return &publirasplatformv1.PlatformAuthServiceLoginWithIdTokenResponse{User: user, AccessToken: accessToken}, nil
+	return &publiraplatformv1.PlatformAuthServiceLoginWithIdTokenResponse{User: user, AccessToken: accessToken}, nil
 }
 
 // SetUpSignInWithIdToken spends the link mailed to an operator who was just
 // added on linking a provider account, in place of setting a password.
 func (s *platformServer) SetUpSignInWithIdToken(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest,
-) (*publirasplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenRequest,
+) (*publiraplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenResponse, error) {
 	const action = "platform_sign_in_setup"
 	operatorID := ""
-	fail := func(err error) (*publirasplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenResponse, error) {
+	fail := func(err error) (*publiraplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenResponse, error) {
 		auth.AuditEvent(ctx, action, "failure", "", operatorID, refusalReason(err))
 		return nil, refusalAnswer(err)
 	}
@@ -446,13 +446,13 @@ func (s *platformServer) SetUpSignInWithIdToken(
 		return fail(s.internalDBError(ctx, "failed to commit sign-in setup", err, "platform_user_id", operator.ID.String()))
 	}
 	auth.AuditEvent(ctx, action, "success", "", operatorID, account.provider)
-	return &publirasplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenResponse{}, nil
+	return &publiraplatformv1.PlatformAuthServiceSetUpSignInWithIdTokenResponse{}, nil
 }
 
 func (s *platformServer) ListMyIdentities(
 	ctx context.Context,
-	_ *publirasplatformv1.PlatformAuthServiceListMyIdentitiesRequest,
-) (*publirasplatformv1.PlatformAuthServiceListMyIdentitiesResponse, error) {
+	_ *publiraplatformv1.PlatformAuthServiceListMyIdentitiesRequest,
+) (*publiraplatformv1.PlatformAuthServiceListMyIdentitiesResponse, error) {
 	operator, _, _, err := s.verifyPlatformSession(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
@@ -461,7 +461,7 @@ func (s *platformServer) ListMyIdentities(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list linked identities", err, "platform_user_id", operator.ID.String())
 	}
-	resp := &publirasplatformv1.PlatformAuthServiceListMyIdentitiesResponse{HasPassword: hasPassword(operator)}
+	resp := &publiraplatformv1.PlatformAuthServiceListMyIdentitiesResponse{HasPassword: hasPassword(operator)}
 	for _, identity := range identities {
 		resp.Identities = append(resp.Identities, linkedIdentityToProto(identity))
 	}
@@ -486,11 +486,11 @@ func (s *platformServer) lockSessionOperator(ctx context.Context, q dbmodels.Que
 // alone, stolen, would otherwise buy a way in that outlasts it.
 func (s *platformServer) LinkIdentity(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceLinkIdentityRequest,
-) (*publirasplatformv1.PlatformAuthServiceLinkIdentityResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceLinkIdentityRequest,
+) (*publiraplatformv1.PlatformAuthServiceLinkIdentityResponse, error) {
 	const action = "platform_identity_link"
 	operatorID := ""
-	fail := func(err error) (*publirasplatformv1.PlatformAuthServiceLinkIdentityResponse, error) {
+	fail := func(err error) (*publiraplatformv1.PlatformAuthServiceLinkIdentityResponse, error) {
 		auth.AuditEvent(ctx, action, "failure", "", operatorID, refusalReason(err))
 		return nil, refusalAnswer(err)
 	}
@@ -533,18 +533,18 @@ func (s *platformServer) LinkIdentity(
 		return fail(s.internalDBError(ctx, "failed to commit link", err, "platform_user_id", operator.ID.String()))
 	}
 	auth.AuditEvent(ctx, action, "success", "", operatorID, account.provider)
-	return &publirasplatformv1.PlatformAuthServiceLinkIdentityResponse{Identity: linkedIdentityToProto(identity)}, nil
+	return &publiraplatformv1.PlatformAuthServiceLinkIdentityResponse{Identity: linkedIdentityToProto(identity)}, nil
 }
 
 // UnlinkIdentity removes the signed-in operator's link to one provider account,
 // unless it is the last way they sign in.
 func (s *platformServer) UnlinkIdentity(
 	ctx context.Context,
-	req *publirasplatformv1.PlatformAuthServiceUnlinkIdentityRequest,
-) (*publirasplatformv1.PlatformAuthServiceUnlinkIdentityResponse, error) {
+	req *publiraplatformv1.PlatformAuthServiceUnlinkIdentityRequest,
+) (*publiraplatformv1.PlatformAuthServiceUnlinkIdentityResponse, error) {
 	const action = "platform_identity_unlink"
 	operatorID := ""
-	fail := func(err error) (*publirasplatformv1.PlatformAuthServiceUnlinkIdentityResponse, error) {
+	fail := func(err error) (*publiraplatformv1.PlatformAuthServiceUnlinkIdentityResponse, error) {
 		auth.AuditEvent(ctx, action, "failure", "", operatorID, refusalReason(err))
 		return nil, refusalAnswer(err)
 	}
@@ -617,5 +617,5 @@ func (s *platformServer) UnlinkIdentity(
 		return fail(s.internalDBError(ctx, "failed to commit unlink", err, "platform_user_id", operator.ID.String()))
 	}
 	auth.AuditEvent(ctx, action, "success", "", operatorID, provider)
-	return &publirasplatformv1.PlatformAuthServiceUnlinkIdentityResponse{}, nil
+	return &publiraplatformv1.PlatformAuthServiceUnlinkIdentityResponse{}, nil
 }

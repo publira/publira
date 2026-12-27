@@ -16,7 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -187,9 +187,9 @@ func TestDBCatalogReadsCarryWhereAnEpisodeMayBeBought(t *testing.T) {
 
 	catalog := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
 	ctx := context.Background()
-	want := map[string]publirattypesv1.SurfaceAvailability{
-		following.PublicID: publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
-		webSold.PublicID:   publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB,
+	want := map[string]publiratypesv1.SurfaceAvailability{
+		following.PublicID: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
+		webSold.PublicID:   publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB,
 	}
 
 	detail, err := catalog.GetSeriesDetail(ctx, &publirav1.GetSeriesDetailRequest{Tenant: tenantContext(env.tenant), PublicId: series.PublicID})
@@ -238,7 +238,7 @@ func TestDBEpisodeNeighborsCarryWhereTheyMayBeBought(t *testing.T) {
 	next := env.pg.SeedEpisode(t, env.tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "PAYSURFEP007", Status: testutil.EpisodeStatusPublished, Price: 500})
 
 	catalog := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))
-	neighbors := func() (previousAvailability, nextAvailability publirattypesv1.SurfaceAvailability) {
+	neighbors := func() (previousAvailability, nextAvailability publiratypesv1.SurfaceAvailability) {
 		t.Helper()
 		got, err := catalog.GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{Tenant: tenantContext(env.tenant), PublicId: current.PublicID})
 		if err != nil {
@@ -253,28 +253,28 @@ func TestDBEpisodeNeighborsCarryWhereTheyMayBeBought(t *testing.T) {
 	steps := []struct {
 		name         string
 		arrange      func()
-		wantPrevious publirattypesv1.SurfaceAvailability
-		wantNext     publirattypesv1.SurfaceAvailability
+		wantPrevious publiratypesv1.SurfaceAvailability
+		wantNext     publiratypesv1.SurfaceAvailability
 	}{
 		{
 			name:         "the episode's own value, and the tenant's",
 			arrange:      func() {},
-			wantPrevious: publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
-			wantNext:     publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB,
+			wantPrevious: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
+			wantNext:     publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_WEB,
 		},
 		{
 			name: "the series' value over the tenant's",
 			arrange: func() {
 				env.exec(t, `UPDATE series SET purchase_availability = 'app' WHERE id = $1`, series.ID)
 			},
-			wantPrevious: publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
-			wantNext:     publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
+			wantPrevious: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
+			wantNext:     publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
 		},
 		{
 			name:         "the episode's own value over the series'",
 			arrange:      func() { env.setEpisodePurchase(t, previous.ID, "all") },
-			wantPrevious: publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL,
-			wantNext:     publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
+			wantPrevious: publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_ALL,
+			wantNext:     publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_APP,
 		},
 	}
 	for _, step := range steps {

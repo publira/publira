@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -111,7 +111,7 @@ func (f *volumeChangeAuditFixture) writeAll(t *testing.T) map[string]error {
 	_, errs["SetVolumeBookstoreLinks"] = client.SetVolumeBookstoreLinks(ctx, &publiraadminv1.SetVolumeBookstoreLinksRequest{
 		Tenant:         tenant,
 		VolumeId:       f.volumeID("SetVolumeBookstoreLinks"),
-		BookstoreLinks: []*publirattypesv1.BookstoreLink{{Label: "Bookstore", Url: "https://bookstore.example.com/volume"}},
+		BookstoreLinks: []*publiratypesv1.BookstoreLink{{Label: "Bookstore", Url: "https://bookstore.example.com/volume"}},
 	})
 	_, errs["UploadVolumeCoverImage"] = client.UploadVolumeCoverImage(ctx, &publiraadminv1.UploadVolumeCoverImageRequest{
 		Tenant:           tenant,

@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -28,7 +28,7 @@ func episodePageIDs(t *testing.T, env *adminDBEnv, tenant adminDBTenant, episode
 	return imageIDs(listed.Images)
 }
 
-func imageIDs(images []*publirattypesv1.EpisodeImage) []string {
+func imageIDs(images []*publiratypesv1.EpisodeImage) []string {
 	ids := make([]string, 0, len(images))
 	for _, image := range images {
 		ids = append(ids, image.Id)

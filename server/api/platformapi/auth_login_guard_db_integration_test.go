@@ -14,8 +14,8 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -47,8 +47,8 @@ func newLoginLimitedServer(t *testing.T, limit int) (*httptest.Server, testutil.
 func tryLogin(t *testing.T, ts *httptest.Server, email, password string) error {
 	t.Helper()
 
-	client := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	client := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    email,
 		Password: password,
 	})
@@ -126,13 +126,13 @@ func TestDBLoginRefusesPastTheSourceAllowance(t *testing.T) {
 }
 
 // loginFrom signs in from the client address source, sending deviceToken.
-func loginFrom(t *testing.T, ts *httptest.Server, source, email, password, deviceToken string) (*publirasplatformv1.PlatformAuthServiceLoginResponse, error) {
+func loginFrom(t *testing.T, ts *httptest.Server, source, email, password, deviceToken string) (*publiraplatformv1.PlatformAuthServiceLoginResponse, error) {
 	t.Helper()
 
-	client := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx, info := connect.NewClientContext(context.Background())
 	info.RequestHeader().Set("X-Forwarded-For", source)
-	return client.Login(ctx, &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	return client.Login(ctx, &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:       email,
 		Password:    password,
 		DeviceToken: deviceToken,

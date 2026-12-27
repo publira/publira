@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -281,7 +281,7 @@ func (e *publicDBEnv) listCommentReports(
 	t.Helper()
 
 	req := &publiraadminv1.ListCommentReportsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 	}
 	res, err := console.client.ListCommentReports(testutil.WithBearer(context.Background(), console.token), req)
 	if err != nil {
@@ -305,7 +305,7 @@ func (e *publicDBEnv) resolveCommentReport(
 	t.Helper()
 
 	req := &publiraadminv1.ResolveCommentReportRequest{
-		Tenant:     &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant:     &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		ReportId:   reportID,
 		Resolution: resolution,
 	}
@@ -323,7 +323,7 @@ func (e *publicDBEnv) restoreComment(
 	t.Helper()
 
 	req := &publiraadminv1.RestoreCommentRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 		CommentId: e.commentID(t, tenant, publicID),
 		Reason:    "Restored for this test.",
 	}

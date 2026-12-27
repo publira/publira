@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -51,7 +51,7 @@ func getDBEpisode(t *testing.T, env *adminDBEnv, tenant adminDBTenant, seriesPub
 	return got
 }
 
-func assertEpisodeLayout(t *testing.T, episode *publirattypesv1.Episode, direction publirattypesv1.ReadingDirection, spreadStartIndex int32) {
+func assertEpisodeLayout(t *testing.T, episode *publiratypesv1.Episode, direction publiratypesv1.ReadingDirection, spreadStartIndex int32) {
 	t.Helper()
 
 	if episode.ReadingDirection != direction || episode.SpreadStartIndex != spreadStartIndex {
@@ -75,14 +75,14 @@ func TestDBSeriesLayoutDefaultsToTheHardCodedViewerLayout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetSeries: %v", err)
 	}
-	if series.ReadingDirection != publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT || series.SpreadStartIndex != 1 {
+	if series.ReadingDirection != publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT || series.SpreadStartIndex != 1 {
 		t.Fatalf("series layout = %s from %d, want RIGHT_TO_LEFT from 1", series.ReadingDirection, series.SpreadStartIndex)
 	}
 
 	episodePublicID := createDBEpisodeWithPages(t, env, tenant, seriesPublicID, 2)
 	got := getDBEpisode(t, env, tenant, seriesPublicID, episodePublicID)
-	assertEpisodeLayout(t, got.Episode, publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, 1)
-	if got.ReadingDirection != publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED || got.SpreadStartIndex != nil {
+	assertEpisodeLayout(t, got.Episode, publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, 1)
+	if got.ReadingDirection != publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED || got.SpreadStartIndex != nil {
 		t.Fatalf("overrides = %s, %v, want none", got.ReadingDirection, got.SpreadStartIndex)
 	}
 }
@@ -103,13 +103,13 @@ func TestDBEpisodeLayoutFollowsItsSeriesUnlessOverridden(t *testing.T) {
 		Tenant:           tenant.tenantContext(),
 		SeriesId:         env.seriesID(t, seriesPublicID),
 		Title:            "Left To Right",
-		ReadingDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT.Enum(),
+		ReadingDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT.Enum(),
 		SpreadStartIndex: new(int32),
 	})
 	if err != nil {
 		t.Fatalf("UpdateSeries: %v", err)
 	}
-	if updated.ReadingDirection != publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT || updated.SpreadStartIndex != 0 {
+	if updated.ReadingDirection != publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT || updated.SpreadStartIndex != 0 {
 		t.Fatalf("updated series layout = %s from %d, want LEFT_TO_RIGHT from 0", updated.ReadingDirection, updated.SpreadStartIndex)
 	}
 
@@ -123,12 +123,12 @@ func TestDBEpisodeLayoutFollowsItsSeriesUnlessOverridden(t *testing.T) {
 		t.Fatalf("UpdateEpisodeLayout: %v", err)
 	}
 	// Only the index is overridden, so the direction still comes from the series.
-	assertEpisodeLayout(t, overridden.Episode, publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT, 2)
+	assertEpisodeLayout(t, overridden.Episode, publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT, 2)
 	if overridden.SpreadStartIndex == nil || *overridden.SpreadStartIndex != 2 {
 		t.Fatalf("stored spread_start_index override = %v, want 2", overridden.SpreadStartIndex)
 	}
 
-	assertEpisodeLayout(t, getDBEpisode(t, env, tenant, seriesPublicID, following).Episode, publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT, 0)
+	assertEpisodeLayout(t, getDBEpisode(t, env, tenant, seriesPublicID, following).Episode, publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT, 0)
 
 	// Editing the series again reaches the episode that follows it and leaves
 	// the override alone.
@@ -136,13 +136,13 @@ func TestDBEpisodeLayoutFollowsItsSeriesUnlessOverridden(t *testing.T) {
 		Tenant:           tenant.tenantContext(),
 		SeriesId:         env.seriesID(t, seriesPublicID),
 		Title:            "Left To Right",
-		ReadingDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT.Enum(),
+		ReadingDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT.Enum(),
 		SpreadStartIndex: new(int32),
 	}); err != nil {
 		t.Fatalf("UpdateSeries again: %v", err)
 	}
-	assertEpisodeLayout(t, getDBEpisode(t, env, tenant, seriesPublicID, following).Episode, publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, 0)
-	assertEpisodeLayout(t, getDBEpisode(t, env, tenant, seriesPublicID, overriding).Episode, publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, 2)
+	assertEpisodeLayout(t, getDBEpisode(t, env, tenant, seriesPublicID, following).Episode, publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, 0)
+	assertEpisodeLayout(t, getDBEpisode(t, env, tenant, seriesPublicID, overriding).Episode, publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, 2)
 
 	// Leaving both fields empty returns the episode to following the series.
 	cleared, err := client.UpdateEpisodeLayout(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UpdateEpisodeLayoutRequest{
@@ -152,8 +152,8 @@ func TestDBEpisodeLayoutFollowsItsSeriesUnlessOverridden(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateEpisodeLayout clearing: %v", err)
 	}
-	assertEpisodeLayout(t, cleared.Episode, publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, 0)
-	if cleared.ReadingDirection != publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED || cleared.SpreadStartIndex != nil {
+	assertEpisodeLayout(t, cleared.Episode, publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT, 0)
+	if cleared.ReadingDirection != publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED || cleared.SpreadStartIndex != nil {
 		t.Fatalf("cleared overrides = %s, %v, want none", cleared.ReadingDirection, cleared.SpreadStartIndex)
 	}
 }
@@ -179,7 +179,7 @@ func TestDBLayoutRejectsInvalidValues(t *testing.T) {
 			name: "unknown-direction",
 			req: &publiraadminv1.UpdateEpisodeLayoutRequest{
 				EpisodeId:        env.episodeID(t, episodePublicID),
-				ReadingDirection: publirattypesv1.ReadingDirection(99),
+				ReadingDirection: publiratypesv1.ReadingDirection(99),
 			},
 		},
 		{
@@ -209,7 +209,7 @@ func TestDBLayoutRejectsInvalidValues(t *testing.T) {
 				t.Fatalf("UpdateEpisodeLayout code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
 			}
 			got := getDBEpisode(t, env, tenant, seriesPublicID, publicIDs[tc.req.EpisodeId])
-			if got.ReadingDirection != publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED || got.SpreadStartIndex != nil {
+			if got.ReadingDirection != publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED || got.SpreadStartIndex != nil {
 				t.Fatalf("overrides after a refusal = %s, %v, want none", got.ReadingDirection, got.SpreadStartIndex)
 			}
 		})
@@ -228,7 +228,7 @@ func TestDBLayoutRejectsInvalidValues(t *testing.T) {
 		name string
 		req  *publiraadminv1.UpdateSeriesRequest
 	}{
-		{name: "unknown-direction", req: &publiraadminv1.UpdateSeriesRequest{ReadingDirection: publirattypesv1.ReadingDirection(99).Enum()}},
+		{name: "unknown-direction", req: &publiraadminv1.UpdateSeriesRequest{ReadingDirection: publiratypesv1.ReadingDirection(99).Enum()}},
 		{name: "negative-spread-start", req: &publiraadminv1.UpdateSeriesRequest{SpreadStartIndex: int32Ptr(-1)}},
 	}
 	for _, tc := range seriesCases {
@@ -255,7 +255,7 @@ func TestDBUpdateEpisodeLayoutOfAnotherTenantReturnsNotFound(t *testing.T) {
 	_, err := env.seriesClient().UpdateEpisodeLayout(testutil.WithBearer(context.Background(), other.token()), &publiraadminv1.UpdateEpisodeLayoutRequest{
 		Tenant:           other.tenantContext(),
 		EpisodeId:        env.episodeID(t, episodePublicID),
-		ReadingDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
+		ReadingDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("UpdateEpisodeLayout code = %v, want not_found (err=%v)", connect.CodeOf(err), err)

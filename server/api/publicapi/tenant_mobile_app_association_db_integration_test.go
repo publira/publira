@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/lib/pq"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -105,7 +105,7 @@ func TestDBGetTenantMobileAppAssociationRejectsAnUnknownTenant(t *testing.T) {
 	env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 
 	_, err := env.tenantAPIClient().GetTenantMobileAppAssociation(context.Background(), &publirav1.GetTenantMobileAppAssociationRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: uuid.Must(uuid.NewV7()).String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: uuid.Must(uuid.NewV7()).String()},
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("code = %v, want not_found (err=%v)", connect.CodeOf(err), err)

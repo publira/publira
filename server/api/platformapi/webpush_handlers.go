@@ -6,14 +6,14 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/webpushsettings"
 )
 
-func platformWebPushSettingsToProto(stored webpushsettings.Stored) *publirasplatformv1.PlatformWebPushSettings {
-	return &publirasplatformv1.PlatformWebPushSettings{
+func platformWebPushSettingsToProto(stored webpushsettings.Stored) *publiraplatformv1.PlatformWebPushSettings {
+	return &publiraplatformv1.PlatformWebPushSettings{
 		VapidPublicKey: stored.PublicKey,
 		HasSubject:     stored.Configured(),
 		Subject:        stored.Subject,
@@ -26,8 +26,8 @@ func platformWebPushSettingsToProto(stored webpushsettings.Stored) *publirasplat
 // first save generates the pair.
 func (s *platformServer) GetPlatformWebPushSettings(
 	ctx context.Context,
-	_ *publirasplatformv1.GetPlatformWebPushSettingsRequest,
-) (*publirasplatformv1.GetPlatformWebPushSettingsResponse, error) {
+	_ *publiraplatformv1.GetPlatformWebPushSettingsRequest,
+) (*publiraplatformv1.GetPlatformWebPushSettingsResponse, error) {
 	config, found, err := webpushsettings.Get(ctx, s.queriesFor(ctx))
 	if err != nil {
 		return nil, s.webPushSettingsError(ctx, err)
@@ -41,7 +41,7 @@ func (s *platformServer) GetPlatformWebPushSettings(
 	if found {
 		stored = webpushsettings.FromConfig(config)
 	}
-	return &publirasplatformv1.GetPlatformWebPushSettingsResponse{
+	return &publiraplatformv1.GetPlatformWebPushSettingsResponse{
 		Settings: platformWebPushSettingsToProto(stored),
 	}, nil
 }
@@ -50,8 +50,8 @@ func (s *platformServer) GetPlatformWebPushSettings(
 // states, generating the key pair when the request states that none was stored.
 func (s *platformServer) UpdatePlatformWebPushSubject(
 	ctx context.Context,
-	req *publirasplatformv1.UpdatePlatformWebPushSubjectRequest,
-) (*publirasplatformv1.UpdatePlatformWebPushSubjectResponse, error) {
+	req *publiraplatformv1.UpdatePlatformWebPushSubjectRequest,
+) (*publiraplatformv1.UpdatePlatformWebPushSubjectResponse, error) {
 	expectedRevision := req.GetExpectedRevision()
 	params := webpushsettings.SaveParams{Subject: req.GetSubject(), ExpectedRevision: &expectedRevision}
 	if err := params.Validate(); err != nil {
@@ -65,7 +65,7 @@ func (s *platformServer) UpdatePlatformWebPushSubject(
 	if err != nil {
 		return nil, s.webPushSettingsError(ctx, err)
 	}
-	return &publirasplatformv1.UpdatePlatformWebPushSubjectResponse{
+	return &publiraplatformv1.UpdatePlatformWebPushSubjectResponse{
 		Settings: platformWebPushSettingsToProto(webpushsettings.FromConfig(updated)),
 	}, nil
 }

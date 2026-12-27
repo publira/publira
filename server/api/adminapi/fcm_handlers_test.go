@@ -19,7 +19,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -49,7 +49,7 @@ func TestGetTenantFcmSettingsDescribesTheKeyWithoutReturningIt(t *testing.T) {
 			AddRow(tenantID, "tenant-a", "push@tenant-a.iam.gserviceaccount.com", "enc:v1:k1:sealed-key", now, now))
 
 	resp, err := client.GetTenantFcmSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantFcmSettingsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenantFcmSettings: %v", err)
@@ -78,7 +78,7 @@ func TestGetTenantFcmSettingsIsUnconfiguredWithoutARow(t *testing.T) {
 		WillReturnError(sql.ErrNoRows)
 
 	resp, err := client.GetTenantFcmSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.GetTenantFcmSettingsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetTenantFcmSettings: %v", err)
@@ -93,14 +93,14 @@ func TestGetTenantFcmSettingsIsUnconfiguredWithoutARow(t *testing.T) {
 // before anything is read or written.
 func TestFcmCredentialChangesRejectEditorRole(t *testing.T) {
 	keyJSON := testutil.ServiceAccountJSON(t, "tenant-a", "push@tenant-a.iam.gserviceaccount.com")
-	for name, call := range map[string]func(publiraadminv1connect.AdminFcmSettingsServiceClient, *publirattypesv1.TenantContext, string) error{
-		"save": func(client publiraadminv1connect.AdminFcmSettingsServiceClient, tenant *publirattypesv1.TenantContext, token string) error {
+	for name, call := range map[string]func(publiraadminv1connect.AdminFcmSettingsServiceClient, *publiratypesv1.TenantContext, string) error{
+		"save": func(client publiraadminv1connect.AdminFcmSettingsServiceClient, tenant *publiratypesv1.TenantContext, token string) error {
 			_, err := client.SaveTenantFcmCredentials(testutil.WithBearer(context.Background(), token), &publiraadminv1.SaveTenantFcmCredentialsRequest{
 				Tenant: tenant, ProjectId: "tenant-a", ServiceAccountJson: keyJSON,
 			})
 			return err
 		},
-		"delete": func(client publiraadminv1connect.AdminFcmSettingsServiceClient, tenant *publirattypesv1.TenantContext, token string) error {
+		"delete": func(client publiraadminv1connect.AdminFcmSettingsServiceClient, tenant *publiratypesv1.TenantContext, token string) error {
 			_, err := client.DeleteTenantFcmCredentials(testutil.WithBearer(context.Background(), token), &publiraadminv1.DeleteTenantFcmCredentialsRequest{Tenant: tenant})
 			return err
 		},
@@ -115,7 +115,7 @@ func TestFcmCredentialChangesRejectEditorRole(t *testing.T) {
 			expectTenantLookup(mock, tenantID, "TENANT001", now)
 			expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
-			err := call(client, &publirattypesv1.TenantContext{TenantId: tenantID.String()}, sessionToken)
+			err := call(client, &publiratypesv1.TenantContext{TenantId: tenantID.String()}, sessionToken)
 			if connect.CodeOf(err) != connect.CodePermissionDenied {
 				t.Fatalf("code = %v, want permission_denied", connect.CodeOf(err))
 			}
@@ -150,7 +150,7 @@ func TestSaveTenantFcmCredentialsRefusesAnInvalidKey(t *testing.T) {
 			mock.ExpectRollback()
 
 			_, err := client.SaveTenantFcmCredentials(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.SaveTenantFcmCredentialsRequest{
-				Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+				Tenant:             &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 				ProjectId:          tc.projectID,
 				ServiceAccountJson: tc.keyJSON,
 			})
@@ -185,7 +185,7 @@ func TestSaveTenantFcmCredentialsSealsTheKeyAndAudits(t *testing.T) {
 	mock.ExpectCommit()
 
 	resp, err := client.SaveTenantFcmCredentials(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.SaveTenantFcmCredentialsRequest{
-		Tenant:             &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:             &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		ProjectId:          "tenant-a",
 		ServiceAccountJson: keyJSON,
 	})
@@ -218,7 +218,7 @@ func TestDeleteTenantFcmCredentialsAnswersUnconfigured(t *testing.T) {
 	mock.ExpectCommit()
 
 	resp, err := client.DeleteTenantFcmCredentials(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.DeleteTenantFcmCredentialsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("DeleteTenantFcmCredentials: %v", err)

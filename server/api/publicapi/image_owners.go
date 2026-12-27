@@ -8,7 +8,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/ownerimages"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 // Each aggregate a public RPC draws an image of is an ownerimages.Owner that
@@ -84,7 +84,7 @@ func (s *apiServer) ownerImageVariants(
 	images protomapper.ImageOrigin,
 	tenantID uuid.UUID,
 	imageIDs []uuid.UUID,
-) (map[uuid.UUID][]*publirattypesv1.SeriesEyeCatchVariant, error) {
+) (map[uuid.UUID][]*publiratypesv1.SeriesEyeCatchVariant, error) {
 	variants, err := ownerimages.Load(ctx, s.queriesFor(ctx), owner, tenantID, imageIDs)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list "+owner.Collection+" image variants", err, "tenant_id", tenantID.String(), "image_count", len(imageIDs))

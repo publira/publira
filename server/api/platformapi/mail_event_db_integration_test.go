@@ -11,8 +11,8 @@ import (
 
 	"github.com/publira/publira/server/internal/mailevent/maileventtest"
 	"github.com/publira/publira/server/internal/mailrelay"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -29,7 +29,7 @@ func TestDBPlatformMailEventWebhook(t *testing.T) {
 		server.encryptor = encryptor
 		server.mailEvents = maileventtest.Registry(fixtures)
 	})
-	client := publirasplatformv1connect.NewPlatformMailEventWebhookServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformMailEventWebhookServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	maileventtest.RunEndpoint(t, &maileventtest.Endpoint{
 		PG:       pg,
@@ -37,7 +37,7 @@ func TestDBPlatformMailEventWebhook(t *testing.T) {
 		Secrets:  encryptor,
 		Relay:    mailrelay.Platform,
 		Deliver: func(ctx context.Context, _ testutil.Tenant, provider string, payload []byte, headers map[string]string) error {
-			_, err := client.ProcessPlatformMailEventWebhook(ctx, &publirasplatformv1.ProcessPlatformMailEventWebhookRequest{
+			_, err := client.ProcessPlatformMailEventWebhook(ctx, &publiraplatformv1.ProcessPlatformMailEventWebhookRequest{
 				Provider: provider,
 				Payload:  payload,
 				Headers:  headers,
@@ -51,27 +51,27 @@ func TestDBPlatformMailEventSettings(t *testing.T) {
 	t.Parallel()
 
 	const (
-		replace = publirasplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+		replace = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 		key     = "key-0123456789abcdef0123456789abcdef"
 	)
 	env := newStepUpEnv(t)
-	client := publirasplatformv1connect.NewPlatformMailEventSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(env.server.Client(), env.server.URL)))
-	save := func(revision int64, enabled bool, fields ...*publirasplatformv1.MailEventCredentialFieldUpdate) (*publirasplatformv1.UpdatePlatformMailEventSettingsResponse, error) {
-		return client.UpdatePlatformMailEventSettings(env.session(), &publirasplatformv1.UpdatePlatformMailEventSettingsRequest{
+	client := publiraplatformv1connect.NewPlatformMailEventSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(env.server.Client(), env.server.URL)))
+	save := func(revision int64, enabled bool, fields ...*publiraplatformv1.MailEventCredentialFieldUpdate) (*publiraplatformv1.UpdatePlatformMailEventSettingsResponse, error) {
+		return client.UpdatePlatformMailEventSettings(env.session(), &publiraplatformv1.UpdatePlatformMailEventSettingsRequest{
 			Provider: "mailgun", Enabled: enabled, Fields: fields, ExpectedRevision: revision,
 		})
 	}
 
-	providers, err := client.ListPlatformMailEventProviders(env.session(), &publirasplatformv1.ListPlatformMailEventProvidersRequest{})
+	providers, err := client.ListPlatformMailEventProviders(env.session(), &publiraplatformv1.ListPlatformMailEventProvidersRequest{})
 	if err != nil || len(providers.Providers) != 3 || providers.Providers[0].WebhookPath != "/api/v1/webhook/mail-events/mailgun" {
 		t.Fatalf("ListPlatformMailEventProviders = %+v, %v", providers, err)
 	}
-	empty, err := client.GetPlatformMailEventSettings(env.session(), &publirasplatformv1.GetPlatformMailEventSettingsRequest{})
+	empty, err := client.GetPlatformMailEventSettings(env.session(), &publiraplatformv1.GetPlatformMailEventSettingsRequest{})
 	if err != nil || empty.Settings.Provider != "" || empty.Settings.Revision != 0 {
 		t.Fatalf("settings before a save = %+v, %v, want none", empty, err)
 	}
 
-	signingKey := &publirasplatformv1.MailEventCredentialFieldUpdate{Name: "webhook_signing_key", Mode: replace, Value: key}
+	signingKey := &publiraplatformv1.MailEventCredentialFieldUpdate{Name: "webhook_signing_key", Mode: replace, Value: key}
 	saved, err := save(0, true, signingKey)
 	if err != nil {
 		t.Fatalf("UpdatePlatformMailEventSettings: %v", err)
@@ -96,10 +96,10 @@ func TestDBPlatformMailEventSettings(t *testing.T) {
 
 	auditor := env.pg.SeedPlatformAuditor(t, "PLATAUDIT001", "auditor@example.com", "Platform Auditor")
 	auditorCtx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(auditor))
-	if _, err := client.GetPlatformMailEventSettings(auditorCtx, &publirasplatformv1.GetPlatformMailEventSettingsRequest{}); err != nil {
+	if _, err := client.GetPlatformMailEventSettings(auditorCtx, &publiraplatformv1.GetPlatformMailEventSettingsRequest{}); err != nil {
 		t.Fatalf("GetPlatformMailEventSettings as an auditor: %v", err)
 	}
-	if _, err := client.UpdatePlatformMailEventSettings(auditorCtx, &publirasplatformv1.UpdatePlatformMailEventSettingsRequest{Provider: "mailgun", ExpectedRevision: 1}); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := client.UpdatePlatformMailEventSettings(auditorCtx, &publiraplatformv1.UpdatePlatformMailEventSettingsRequest{Provider: "mailgun", ExpectedRevision: 1}); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("UpdatePlatformMailEventSettings as an auditor = %v, want permission_denied", err)
 	}
 }

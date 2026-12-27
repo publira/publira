@@ -14,7 +14,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -162,7 +162,7 @@ func isPrefetchRequest(header *connect.Header) bool {
 // session instead of calling this.
 func (s *apiServer) viewerUserID(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
+	tenantCtx *publiratypesv1.TenantContext,
 	header *connect.Header,
 ) uuid.NullUUID {
 	if _, hasBearer := auth.BearerTokenFromHeader(header); !hasBearer {

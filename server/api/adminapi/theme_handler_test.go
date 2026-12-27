@@ -23,7 +23,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -239,7 +239,7 @@ func expectTenantThemeRead(mock sqlmock.Sqlmock, tenantID uuid.UUID, images bran
 
 // brandingImageURL is the served URL of the single variant a branding image is
 // stored as, or "" when the slot is empty.
-func brandingImageURL(variants []*publirattypesv1.TenantImageVariant) string {
+func brandingImageURL(variants []*publiratypesv1.TenantImageVariant) string {
 	if len(variants) == 0 {
 		return ""
 	}
@@ -268,7 +268,7 @@ func TestGetTenantThemeReturnsConfiguredTheme(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.GetTenantThemeRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	resp, err := client.GetTenantTheme(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
@@ -318,7 +318,7 @@ func TestGetTenantThemeReturnsDefaultsWhenUnset(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.GetTenantThemeRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	resp, err := client.GetTenantTheme(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
@@ -361,7 +361,7 @@ func TestGetTenantThemeDatabaseErrorIsHidden(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.GetTenantThemeRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	_, err := client.GetTenantTheme(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodeInternal {
@@ -398,8 +398,8 @@ func TestUpsertTenantThemeValidatesColorCode(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UpsertTenantThemeRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		Theme: &publirattypesv1.TenantTheme{
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
+		Theme: &publiratypesv1.TenantTheme{
 			PrimaryColor:   "invalid",
 			SecondaryColor: "#112233",
 			AccentColor:    "#445566",
@@ -414,7 +414,7 @@ func TestUpsertTenantThemeValidatesColorCode(t *testing.T) {
 }
 
 func TestNormalizeTenantThemeRejectsInsufficientContrast(t *testing.T) {
-	theme := &publirattypesv1.TenantTheme{
+	theme := &publiratypesv1.TenantTheme{
 		PrimaryColor:               "#2b4c8c",
 		SecondaryColor:             "#c63d17",
 		AccentColor:                "#e3e9f5",
@@ -459,8 +459,8 @@ func TestNormalizeTenantThemeRejectsInsufficientContrast(t *testing.T) {
 
 // testLightTheme is the default light palette, every pair of which clears
 // the contrast the theme RPCs hold a palette to.
-func testLightTheme() *publirattypesv1.TenantTheme {
-	return &publirattypesv1.TenantTheme{
+func testLightTheme() *publiratypesv1.TenantTheme {
+	return &publiratypesv1.TenantTheme{
 		PrimaryColor:               "#2b4c8c",
 		SecondaryColor:             "#c63d17",
 		AccentColor:                "#e3e9f5",
@@ -498,13 +498,13 @@ func testLightTheme() *publirattypesv1.TenantTheme {
 func TestNormalizeTenantThemeRejectsTextColorsUnreadableOnTheirGrounds(t *testing.T) {
 	tests := []struct {
 		name      string
-		change    func(*publirattypesv1.TenantTheme)
+		change    func(*publiratypesv1.TenantTheme)
 		wantPair  string
 		wantField string
 	}{
 		{
 			name: "a pale primary with dark text on it",
-			change: func(theme *publirattypesv1.TenantTheme) {
+			change: func(theme *publiratypesv1.TenantTheme) {
 				theme.PrimaryColor = "#ffe680"
 				theme.PrimaryForegroundColor = "#000000"
 			},
@@ -513,13 +513,13 @@ func TestNormalizeTenantThemeRejectsTextColorsUnreadableOnTheirGrounds(t *testin
 		},
 		{
 			name:      "muted text as pale as a card",
-			change:    func(theme *publirattypesv1.TenantTheme) { theme.CardColor = "#a09f99" },
+			change:    func(theme *publiratypesv1.TenantTheme) { theme.CardColor = "#a09f99" },
 			wantPair:  "theme.card_color and theme.muted_foreground_color",
 			wantField: "theme.card_color",
 		},
 		{
 			name:      "a surface darker than muted text allows",
-			change:    func(theme *publirattypesv1.TenantTheme) { theme.SurfaceColor = "#d0d0cb" },
+			change:    func(theme *publiratypesv1.TenantTheme) { theme.SurfaceColor = "#d0d0cb" },
 			wantPair:  "theme.surface_color and theme.muted_foreground_color",
 			wantField: "theme.surface_color",
 		},
@@ -543,8 +543,8 @@ func TestNormalizeTenantThemeRejectsTextColorsUnreadableOnTheirGrounds(t *testin
 
 // testDarkThemePalette is a dark palette every pair of which clears the
 // contrast the theme RPCs hold a palette to.
-func testDarkThemePalette() *publirattypesv1.TenantThemePalette {
-	return &publirattypesv1.TenantThemePalette{
+func testDarkThemePalette() *publiratypesv1.TenantThemePalette {
+	return &publiratypesv1.TenantThemePalette{
 		PrimaryColor:               "#8fb0f0",
 		SecondaryColor:             "#f08a6c",
 		AccentColor:                "#2a3550",
@@ -580,17 +580,17 @@ func testDarkThemePalette() *publirattypesv1.TenantThemePalette {
 func TestNormalizeTenantDarkThemeNamesTheFieldUnderDarkTheme(t *testing.T) {
 	tests := []struct {
 		name      string
-		change    func(*publirattypesv1.TenantThemePalette)
+		change    func(*publiratypesv1.TenantThemePalette)
 		wantField string
 	}{
 		{
 			name:      "color code",
-			change:    func(p *publirattypesv1.TenantThemePalette) { p.BorderColor = "#3a3a3" },
+			change:    func(p *publiratypesv1.TenantThemePalette) { p.BorderColor = "#3a3a3" },
 			wantField: "dark_theme.border_color",
 		},
 		{
 			name:      "contrast",
-			change:    func(p *publirattypesv1.TenantThemePalette) { p.ForegroundColor = "#202020" },
+			change:    func(p *publiratypesv1.TenantThemePalette) { p.ForegroundColor = "#202020" },
 			wantField: "dark_theme.background_color and dark_theme.foreground_color",
 		},
 	}
@@ -669,8 +669,8 @@ func TestUpsertTenantThemePersistsNormalizedTheme(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UpsertTenantThemeRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		Theme: &publirattypesv1.TenantTheme{
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
+		Theme: &publiratypesv1.TenantTheme{
 			PrimaryColor:               "  #2B4C8C ",
 			SecondaryColor:             "#C63D17",
 			AccentColor:                "#E3E9F5",
@@ -811,7 +811,7 @@ func TestUploadTenantIconStoresImageAndPointsThemeAtIt(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UploadTenantIconRequest{
-		Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:          &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		IconData:        testSquarePNG(t, 64),
 		IconContentType: "image/png",
 	}
@@ -838,7 +838,7 @@ func TestUploadTenantIconRejectsUndersizedImage(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UploadTenantIconRequest{
-		Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:          &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		IconData:        testSquarePNG(t, 16),
 		IconContentType: "image/png",
 	}
@@ -881,7 +881,7 @@ func TestDeleteTenantIconClearsReferenceAndDropsImage(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.DeleteTenantIconRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	resp, err := client.DeleteTenantIcon(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
@@ -958,7 +958,7 @@ func TestUploadTenantLogoStoresImageAndPointsThemeAtIt(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UploadTenantLogoRequest{
-		Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:          &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		LogoData:        testWideRectPNG(t, 320, 80),
 		LogoContentType: "image/png",
 	}
@@ -985,7 +985,7 @@ func TestUploadTenantLogoRejectsUndersizedImage(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UploadTenantLogoRequest{
-		Tenant:          &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:          &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		LogoData:        testWideRectPNG(t, 320, 16),
 		LogoContentType: "image/png",
 	}
@@ -1028,7 +1028,7 @@ func TestDeleteTenantLogoClearsReferenceAndDropsImage(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.DeleteTenantLogoRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	resp, err := client.DeleteTenantLogo(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
@@ -1089,7 +1089,7 @@ func TestUploadTenantSignInImageStoresImageAndPointsThemeAtIt(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UploadTenantSignInImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		ImageData:        testWideRectPNG(t, 600, 800),
 		ImageContentType: "image/png",
 	}
@@ -1119,7 +1119,7 @@ func TestUploadTenantSignInImageRejectsUndersizedImage(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.UploadTenantSignInImageRequest{
-		Tenant:           &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:           &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		ImageData:        testWideRectPNG(t, 320, 80),
 		ImageContentType: "image/png",
 	}
@@ -1162,7 +1162,7 @@ func TestDeleteTenantSignInImageClearsReferenceAndDropsImage(t *testing.T) {
 
 	client := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := &publiraadminv1.DeleteTenantSignInImageRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	resp, err := client.DeleteTenantSignInImage(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {

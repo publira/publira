@@ -12,7 +12,7 @@ import (
 	"github.com/publira/publira/server/internal/catalogsearch"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
@@ -42,8 +42,8 @@ type searchRequest struct {
 
 func (s *apiServer) searchRequest(
 	ctx context.Context,
-	tenantCtx *publirattypesv1.TenantContext,
-	requestedSurface publirattypesv1.ClientSurface,
+	tenantCtx *publiratypesv1.TenantContext,
+	requestedSurface publiratypesv1.ClientSurface,
 	rawQuery string,
 	requestedLimit int32,
 	token string,

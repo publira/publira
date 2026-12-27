@@ -18,7 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/epubimages"
 	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storage"
 )
@@ -149,7 +149,7 @@ func storageUploadError(err error) error {
 // and is uuid.Nil only when the upload failed before writing anything: a caller
 // that owes something for every stored page — a cache answering with the
 // episode's pages — owes it on that error as well.
-func (s Service) Upload(ctx context.Context, req UploadRequest) ([]*publirattypesv1.EpisodeImage, uuid.UUID, error) {
+func (s Service) Upload(ctx context.Context, req UploadRequest) ([]*publiratypesv1.EpisodeImage, uuid.UUID, error) {
 	imageInputs, err := collectInputs(req.Images, req.ArchiveData, req.ArchiveFilename, req.ArchiveType, req.SeriesID != uuid.Nil)
 	if err != nil {
 		return nil, uuid.Nil, err
@@ -271,7 +271,7 @@ func (s Service) storeImages(
 	episodePublicID string,
 	imageInputs []archiveimages.Input,
 	writePage func(ctx context.Context, page PageTarget, insert func(txCtx context.Context, q PageWriter) error) error,
-) (items []*publirattypesv1.EpisodeImage, wrote bool, err error) {
+) (items []*publiratypesv1.EpisodeImage, wrote bool, err error) {
 	if writePage == nil {
 		writePage = func(ctx context.Context, _ PageTarget, insert func(context.Context, PageWriter) error) error {
 			return insert(ctx, s.Queries)
@@ -282,7 +282,7 @@ func (s Service) storeImages(
 		return nil, false, fmt.Errorf("get max episode image display order: %w", err)
 	}
 
-	items = make([]*publirattypesv1.EpisodeImage, 0, len(imageInputs))
+	items = make([]*publiratypesv1.EpisodeImage, 0, len(imageInputs))
 	displayOrder := maxDisplayOrder
 
 	for index, imageInput := range imageInputs {

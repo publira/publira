@@ -16,7 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -61,10 +61,10 @@ func (e *adminDBEnv) dashboardClient() publiraadminv1connect.AdminDashboardServi
 	return publiraadminv1connect.NewAdminDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(e.Server.Client(), e.Server.URL)))
 }
 
-func reviewState(t *testing.T, episode *publirattypesv1.Episode) publirattypesv1.EpisodeReviewState {
+func reviewState(t *testing.T, episode *publiratypesv1.Episode) publiratypesv1.EpisodeReviewState {
 	t.Helper()
 	if episode.GetReview() == nil {
-		return publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED
+		return publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED
 	}
 	return episode.GetReview().GetState()
 }
@@ -89,7 +89,7 @@ func TestDBEpisodeReviewRoundsFromSubmissionToApproval(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateEpisodePublishSchedule: %v", err)
 	}
-	if scheduled.Episode.Status != "scheduled" || reviewState(t, scheduled.Episode) != publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW {
+	if scheduled.Episode.Status != "scheduled" || reviewState(t, scheduled.Episode) != publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW {
 		t.Fatalf("saved episode = %s, %v, want scheduled and in review", scheduled.Episode.Status, scheduled.Episode.Review)
 	}
 
@@ -115,7 +115,7 @@ func TestDBEpisodeReviewRoundsFromSubmissionToApproval(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReturnEpisode: %v", err)
 	}
-	if reviewState(t, returned.Episode) != publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED ||
+	if reviewState(t, returned.Episode) != publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED ||
 		returned.Episode.Review.Comment != "The speech bubble on page 4 is cut off." ||
 		returned.Episode.ScheduledAt != scheduledAt || returned.Episode.Status != "scheduled" {
 		t.Fatalf("returned episode = %s at %s, %v, want scheduled at %s and returned with the comment", returned.Episode.Status, returned.Episode.ScheduledAt, returned.Episode.Review, scheduledAt)
@@ -138,7 +138,7 @@ func TestDBEpisodeReviewRoundsFromSubmissionToApproval(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SubmitEpisodeForReview: %v", err)
 	}
-	if reviewState(t, resubmitted.Episode) != publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW {
+	if reviewState(t, resubmitted.Episode) != publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW {
 		t.Fatalf("resubmitted episode review = %v, want in review", resubmitted.Episode.Review)
 	}
 
@@ -148,14 +148,14 @@ func TestDBEpisodeReviewRoundsFromSubmissionToApproval(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ApproveEpisode: %v", err)
 	}
-	if reviewState(t, approved.Episode) != publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED || approved.Episode.Status != "scheduled" {
+	if reviewState(t, approved.Episode) != publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED || approved.Episode.Status != "scheduled" {
 		t.Fatalf("approved episode = %s, %v, want scheduled and approved", approved.Episode.Status, approved.Episode.Review)
 	}
 
 	// Saving the time it was approved at changes nothing a review looks at.
 	if res, err := series.UpdateEpisodePublishSchedule(testutil.WithBearer(ctx, f.editor.token()), &publiraadminv1.UpdateEpisodePublishScheduleRequest{
 		Tenant: f.editor.tenantContext(), EpisodeId: f.episodeID, ScheduledAt: scheduledAt,
-	}); err != nil || reviewState(t, res.Episode) != publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED {
+	}); err != nil || reviewState(t, res.Episode) != publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED {
 		t.Fatalf("resaving the approved time: %v, %v, want it still approved", err, res.GetEpisode().GetReview())
 	}
 
@@ -165,7 +165,7 @@ func TestDBEpisodeReviewRoundsFromSubmissionToApproval(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateEpisodeTitle: %v", err)
 	}
-	if reviewState(t, edited.Episode) != publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW {
+	if reviewState(t, edited.Episode) != publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW {
 		t.Fatalf("edited episode review = %v, want it back in review", edited.Episode.Review)
 	}
 
@@ -176,14 +176,14 @@ func TestDBEpisodeReviewRoundsFromSubmissionToApproval(t *testing.T) {
 		t.Fatalf("ListEpisodeReviews: %v", err)
 	}
 	want := []struct {
-		state     publirattypesv1.EpisodeReviewState
+		state     publiratypesv1.EpisodeReviewState
 		submitter string
 		decider   string
 		comment   string
 	}{
-		{publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED, f.editor.User.PublicID, f.admin.User.PublicID, "The speech bubble on page 4 is cut off."},
-		{publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED, f.editor.User.PublicID, f.admin.User.PublicID, ""},
-		{publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW, f.editor.User.PublicID, "", ""},
+		{publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED, f.editor.User.PublicID, f.admin.User.PublicID, "The speech bubble on page 4 is cut off."},
+		{publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED, f.editor.User.PublicID, f.admin.User.PublicID, ""},
+		{publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW, f.editor.User.PublicID, "", ""},
 	}
 	if len(rounds.Rounds) != len(want) {
 		t.Fatalf("rounds = %v, want %d", rounds.Rounds, len(want))
@@ -208,7 +208,7 @@ func TestDBEpisodeReviewRoundsFromSubmissionToApproval(t *testing.T) {
 	}
 
 	inReview, err := series.ListEpisodes(testutil.WithBearer(ctx, f.auditor.token()), &publiraadminv1.ListEpisodesRequest{
-		Tenant: f.auditor.tenantContext(), SeriesId: env.seriesID(t, "REVFLWSER001"), ReviewState: publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW,
+		Tenant: f.auditor.tenantContext(), SeriesId: env.seriesID(t, "REVFLWSER001"), ReviewState: publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW,
 	})
 	if err != nil {
 		t.Fatalf("ListEpisodes in review: %v", err)
@@ -217,7 +217,7 @@ func TestDBEpisodeReviewRoundsFromSubmissionToApproval(t *testing.T) {
 		t.Fatalf("episodes in review = %v, want the edited one", inReview.Episodes)
 	}
 	approvedList, err := series.ListEpisodes(testutil.WithBearer(ctx, f.auditor.token()), &publiraadminv1.ListEpisodesRequest{
-		Tenant: f.auditor.tenantContext(), SeriesId: env.seriesID(t, "REVFLWSER001"), ReviewState: publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED,
+		Tenant: f.auditor.tenantContext(), SeriesId: env.seriesID(t, "REVFLWSER001"), ReviewState: publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED,
 	})
 	if err != nil {
 		t.Fatalf("ListEpisodes approved: %v", err)
@@ -246,7 +246,7 @@ func TestDBApprovingAnEpisodeWhoseTimeHasPassedPublishesIt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateEpisodePublishSchedule: %v", err)
 	}
-	if saved.Episode.Status != "scheduled" || reviewState(t, saved.Episode) != publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW {
+	if saved.Episode.Status != "scheduled" || reviewState(t, saved.Episode) != publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW {
 		t.Fatalf("saved episode = %s, %v, want scheduled and in review", saved.Episode.Status, saved.Episode.Review)
 	}
 
@@ -289,7 +289,7 @@ func TestDBApprovingAnEpisodeWithNoPagesLeavesItScheduled(t *testing.T) {
 		t.Fatalf("ApproveEpisode: %v", err)
 	}
 	if approved.Episode.Status != "scheduled" || approved.Episode.PublishedAt != "" ||
-		reviewState(t, approved.Episode) != publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED {
+		reviewState(t, approved.Episode) != publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED {
 		t.Fatalf("approved episode = %s at %q, %v, want scheduled, unpublished, and approved", approved.Episode.Status, approved.Episode.PublishedAt, approved.Episode.Review)
 	}
 	env.assertEpisodeWaitsForItsFirstPage(t, f.admin, f.episodeID)
@@ -321,9 +321,9 @@ func TestDBTurningReviewOnSubmitsTheScheduledEpisodes(t *testing.T) {
 		t.Fatalf("in review = %d, want 1", dashboard.Stats.InReviewEpisodeCount)
 	}
 	for _, item := range dashboard.Queue {
-		want := publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED
+		want := publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED
 		if item.EpisodePublicId == scheduled.PublicID {
-			want = publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW
+			want = publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW
 		}
 		if item.ReviewState != want {
 			t.Fatalf("queue item %s review state = %v, want %v", item.EpisodePublicId, item.ReviewState, want)

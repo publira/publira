@@ -8,8 +8,8 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	"github.com/publira/publira/server/internal/auth"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -26,7 +26,7 @@ func newStepUpEnv(t *testing.T) *operatorMfaEnv {
 
 // reauthenticate answers the step-up token the session sessionToken names
 // earns with req's proof.
-func reauthenticate(t *testing.T, env *operatorMfaEnv, sessionToken string, req *publirasplatformv1.PlatformAuthServiceReauthenticateRequest) (string, error) {
+func reauthenticate(t *testing.T, env *operatorMfaEnv, sessionToken string, req *publiraplatformv1.PlatformAuthServiceReauthenticateRequest) (string, error) {
 	t.Helper()
 
 	resp, err := env.auth.Reauthenticate(testutil.WithBearer(context.Background(), sessionToken), req)
@@ -46,8 +46,8 @@ func createOperatorSteppedUp(env *operatorMfaEnv, sessionToken, stepUp, email st
 	if stepUp != "" {
 		ctx = testutil.WithRequestHeader(ctx, StepUpHeader, stepUp)
 	}
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(env.server.Client(), env.server.URL)))
-	_, err := client.CreateOperator(ctx, &publirasplatformv1.CreateOperatorRequest{
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(env.server.Client(), env.server.URL)))
+	_, err := client.CreateOperator(ctx, &publiraplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
 		Email: email,
 		Role:  auth.RolePlatformOperator,
@@ -71,11 +71,11 @@ func TestDBReauthenticateWithThePasswordAdmitsItsOwnSession(t *testing.T) {
 	env := newStepUpEnv(t)
 	session, otherSession := issueDBIntegrationToken(env.operator), issueDBIntegrationToken(env.operator)
 
-	_, err := reauthenticate(t, env, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{Password: "not-the-password"})
+	_, err := reauthenticate(t, env, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{Password: "not-the-password"})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("Reauthenticate with a wrong password = %v, want invalid_argument", err)
 	}
-	stepUp, err := reauthenticate(t, env, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{Password: testutil.SeededPassword})
+	stepUp, err := reauthenticate(t, env, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{Password: testutil.SeededPassword})
 	if err != nil {
 		t.Fatalf("Reauthenticate with the password: %v", err)
 	}
@@ -87,7 +87,7 @@ func TestDBReauthenticateWithThePasswordAdmitsItsOwnSession(t *testing.T) {
 	assertReauthenticationRequired(t, createOperatorSteppedUp(env, session, otherSession, "third@example.com"), "CreateOperator with a session token as the step-up")
 	assertReauthenticationRequired(t, createOperatorSteppedUp(env, session, "not-a-token", "fourth@example.com"), "CreateOperator with a malformed step-up")
 
-	if _, err := env.auth.Logout(testutil.WithBearer(context.Background(), session), &publirasplatformv1.PlatformAuthServiceLogoutRequest{}); err != nil {
+	if _, err := env.auth.Logout(testutil.WithBearer(context.Background(), session), &publiraplatformv1.PlatformAuthServiceLogoutRequest{}); err != nil {
 		t.Fatalf("Logout: %v", err)
 	}
 	if err := createOperatorSteppedUp(env, session, stepUp, "fifth@example.com"); connect.CodeOf(err) != connect.CodeUnauthenticated {
@@ -114,36 +114,36 @@ func TestDBReauthenticateTakesACode(t *testing.T) {
 	env := newStepUpEnv(t)
 	session := issueDBIntegrationToken(env.operator)
 
-	_, err := reauthenticate(t, env, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{Code: "123456"})
+	_, err := reauthenticate(t, env, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{Code: "123456"})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("Reauthenticate with a code for an operator without an authenticator = %v, want failed_precondition", err)
 	}
 
 	secret, recoveryCodes := env.enroll(t)
-	if _, err := reauthenticate(t, env, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{
+	if _, err := reauthenticate(t, env, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{
 		Password: testutil.SeededPassword,
 		Code:     operatorMfaCode(t, secret, 1),
 	}); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("Reauthenticate with a password and a code = %v, want invalid_argument", err)
 	}
-	if _, err := reauthenticate(t, env, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := reauthenticate(t, env, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{}); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("Reauthenticate with no proof = %v, want invalid_argument", err)
 	}
-	if _, err := reauthenticate(t, env, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{Code: "000000"}); mfaErrorReason(t, err) != rpcerrors.ReasonMfaInvalidCode {
+	if _, err := reauthenticate(t, env, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{Code: "000000"}); mfaErrorReason(t, err) != rpcerrors.ReasonMfaInvalidCode {
 		t.Fatalf("Reauthenticate with a wrong code = %v, want %s", err, rpcerrors.ReasonMfaInvalidCode)
 	}
 
-	stepUp, err := reauthenticate(t, env, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{Code: operatorMfaCode(t, secret, 1)})
+	stepUp, err := reauthenticate(t, env, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{Code: operatorMfaCode(t, secret, 1)})
 	if err != nil {
 		t.Fatalf("Reauthenticate with a code: %v", err)
 	}
 	if err := createOperatorSteppedUp(env, session, stepUp, "by-code@example.com"); err != nil {
 		t.Fatalf("CreateOperator beside a step-up earned with a code: %v", err)
 	}
-	if _, err := reauthenticate(t, env, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{Code: recoveryCodes[0]}); err != nil {
+	if _, err := reauthenticate(t, env, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{Code: recoveryCodes[0]}); err != nil {
 		t.Fatalf("Reauthenticate with a recovery code: %v", err)
 	}
-	if _, err := reauthenticate(t, env, session, &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{Code: recoveryCodes[0]}); mfaErrorReason(t, err) != rpcerrors.ReasonMfaInvalidCode {
+	if _, err := reauthenticate(t, env, session, &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{Code: recoveryCodes[0]}); mfaErrorReason(t, err) != rpcerrors.ReasonMfaInvalidCode {
 		t.Fatalf("Reauthenticate with a recovery code already spent = %v, want %s", err, rpcerrors.ReasonMfaInvalidCode)
 	}
 
@@ -162,9 +162,9 @@ func TestDBReauthenticateSharesTheStepUpPasswordAllowance(t *testing.T) {
 	t.Parallel()
 
 	ts, _, operator := newStepUpLimitedServer(t, 1)
-	client := publirasplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformAuthServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	reauthenticateWith := func(password string) error {
-		_, err := client.Reauthenticate(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.PlatformAuthServiceReauthenticateRequest{Password: password})
+		_, err := client.Reauthenticate(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.PlatformAuthServiceReauthenticateRequest{Password: password})
 		return err
 	}
 
@@ -200,9 +200,9 @@ func TestDBStepUpProceduresRefuseASessionAlone(t *testing.T) {
 	t.Parallel()
 
 	env := newStepUpEnv(t)
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(sessionOnlyClient(env.server), env.server.URL)))
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(sessionOnlyClient(env.server), env.server.URL)))
 
-	_, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(env.operator)), &publirasplatformv1.CreateOperatorRequest{
+	_, err := client.CreateOperator(testutil.WithBearer(context.Background(), issueDBIntegrationToken(env.operator)), &publiraplatformv1.CreateOperatorRequest{
 		Name:  "New Operator",
 		Email: "new@example.com",
 		Role:  auth.RolePlatformOperator,

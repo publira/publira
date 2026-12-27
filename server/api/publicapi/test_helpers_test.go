@@ -18,7 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/ageverification"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/readguard"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
@@ -262,7 +262,7 @@ func expectTenantLookupWithSettings(mock sqlmock.Sqlmock, tenantID uuid.UUID, pu
 // assertSeriesPublicIDs compares a series list against the public ids it should
 // hold, in order. Order is the assertion in most of these cases, so a mismatch
 // prints both lists rather than the first index that differs.
-func assertSeriesPublicIDs(t *testing.T, items []*publirattypesv1.Series, want ...string) {
+func assertSeriesPublicIDs(t *testing.T, items []*publiratypesv1.Series, want ...string) {
 	t.Helper()
 
 	got := seriesPublicIDs(items)

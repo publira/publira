@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/webpush.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -309,7 +309,7 @@ const file_publira_platform_v1_webpush_proto_rawDesc = "" +
 	"\bsettings\x18\x01 \x01(\v2,.publira.platform.v1.PlatformWebPushSettingsR\bsettings2\xca\x02\n" +
 	"\x1ePlatformWebPushSettingsService\x12\x8f\x01\n" +
 	"\x1aGetPlatformWebPushSettings\x126.publira.platform.v1.GetPlatformWebPushSettingsRequest\x1a7.publira.platform.v1.GetPlatformWebPushSettingsResponse\"\x00\x12\x95\x01\n" +
-	"\x1cUpdatePlatformWebPushSubject\x128.publira.platform.v1.UpdatePlatformWebPushSubjectRequest\x1a9.publira.platform.v1.UpdatePlatformWebPushSubjectResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x1cUpdatePlatformWebPushSubject\x128.publira.platform.v1.UpdatePlatformWebPushSubjectRequest\x1a9.publira.platform.v1.UpdatePlatformWebPushSubjectResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_webpush_proto_rawDescOnce sync.Once

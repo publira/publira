@@ -24,7 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -217,8 +217,8 @@ func newIntegrationRequest[T any](msg T) *T {
 	return &msg
 }
 
-func validIntegrationCreateTenantRequest() *publirasplatformv1.CreateTenantRequest {
-	return &publirasplatformv1.CreateTenantRequest{
+func validIntegrationCreateTenantRequest() *publiraplatformv1.CreateTenantRequest {
+	return &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale:      "ja",
 		Name:               "New Tenant",
 		Domain:             "new.example.com",

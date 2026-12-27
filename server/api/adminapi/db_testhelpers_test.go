@@ -22,7 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -244,8 +244,8 @@ func (a adminDBTenant) as(user testutil.TenantUser) adminDBTenant {
 
 // tenantContext addresses the tenant the way the admin console does: by the
 // tenant primary key carried in every request.
-func (a adminDBTenant) tenantContext() *publirattypesv1.TenantContext {
-	return &publirattypesv1.TenantContext{TenantId: a.Tenant.ID.String()}
+func (a adminDBTenant) tenantContext() *publiratypesv1.TenantContext {
+	return &publiratypesv1.TenantContext{TenantId: a.Tenant.ID.String()}
 }
 
 func (a adminDBTenant) token() string {
@@ -431,7 +431,7 @@ func (e *adminDBEnv) countRows(t *testing.T, query string, args ...any) int {
 // are uploaded: a time that has passed publishes it, a time ahead schedules
 // it, and an empty one leaves it a draft. ctx carries the caller's
 // credentials.
-func (e *adminDBEnv) createDBEpisodeWithAPage(t *testing.T, ctx context.Context, tenant adminDBTenant, seriesID, title, scheduledAt string) *publirattypesv1.Episode {
+func (e *adminDBEnv) createDBEpisodeWithAPage(t *testing.T, ctx context.Context, tenant adminDBTenant, seriesID, title, scheduledAt string) *publiratypesv1.Episode {
 	t.Helper()
 
 	client := e.seriesClient()

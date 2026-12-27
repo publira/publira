@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/contentranking"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -78,17 +78,17 @@ func TestDBListPublishedGenresFeaturesTheLeaderboardThenTheNewestSeries(t *testi
 
 	for _, tc := range []struct {
 		name    string
-		surface publirattypesv1.ClientSurface
+		surface publiratypesv1.ClientSurface
 		fantasy []string
 	}{
 		{
 			name:    "web",
-			surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB,
+			surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB,
 			fantasy: []string{"FANTASYC0001", "FANTASYWEB01", "FANTASYA0001", "FANTASYR1501"},
 		},
 		{
 			name:    "app",
-			surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
+			surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP,
 			fantasy: []string{"FANTASYC0001", "FANTASYA0001", "FANTASYR1501", "FANTASYE0001"},
 		},
 	} {

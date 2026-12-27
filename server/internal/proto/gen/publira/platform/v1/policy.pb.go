@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/policy.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	v1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -1323,7 +1323,7 @@ const file_publira_platform_v1_policy_proto_rawDesc = "" +
 	"\x11GetPlatformPolicy\x12-.publira.platform.v1.GetPlatformPolicyRequest\x1a..publira.platform.v1.GetPlatformPolicyResponse\"\x00\x12}\n" +
 	"\x14UpdatePlatformPolicy\x120.publira.platform.v1.UpdatePlatformPolicyRequest\x1a1.publira.platform.v1.UpdatePlatformPolicyResponse\"\x00\x12\x95\x01\n" +
 	"\x1cGetPlatformRetentionDefaults\x128.publira.platform.v1.GetPlatformRetentionDefaultsRequest\x1a9.publira.platform.v1.GetPlatformRetentionDefaultsResponse\"\x00\x12\x9e\x01\n" +
-	"\x1fUpdatePlatformRetentionDefaults\x12;.publira.platform.v1.UpdatePlatformRetentionDefaultsRequest\x1a<.publira.platform.v1.UpdatePlatformRetentionDefaultsResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x1fUpdatePlatformRetentionDefaults\x12;.publira.platform.v1.UpdatePlatformRetentionDefaultsRequest\x1a<.publira.platform.v1.UpdatePlatformRetentionDefaultsResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_policy_proto_rawDescOnce sync.Once

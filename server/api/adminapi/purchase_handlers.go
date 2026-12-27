@@ -23,7 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentrefund"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -76,17 +76,17 @@ func mapPurchase(row dbmodels.ListPurchasesForTenantByIDsRow, payments paymentse
 	if err != nil {
 		return nil, err
 	}
-	var seriesBundle *publirattypesv1.SeriesBundle
+	var seriesBundle *publiratypesv1.SeriesBundle
 	if row.SeriesBundleID.Valid {
-		seriesBundle = &publirattypesv1.SeriesBundle{
+		seriesBundle = &publiratypesv1.SeriesBundle{
 			Id:              row.SeriesBundleID.UUID.String(),
 			EpisodeCount:    row.SeriesBundleEpisodeCount,
 			DiscountPercent: row.SeriesBundleDiscountPercent.Int32,
 		}
 	}
-	var coinPack *publirattypesv1.PurchasedCoinPack
+	var coinPack *publiratypesv1.PurchasedCoinPack
 	if row.CoinPackID.Valid {
-		coinPack = &publirattypesv1.PurchasedCoinPack{
+		coinPack = &publiratypesv1.PurchasedCoinPack{
 			Id:         row.CoinPackID.UUID.String(),
 			PublicId:   row.CoinPackPublicID.String,
 			Coins:      row.CoinPackCoins.Int32,

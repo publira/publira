@@ -24,7 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -355,7 +355,7 @@ func TestDBCatalogReadsNameTheStoreProductOfAnEpisodesCurrentPrice(t *testing.T)
 	free := env.pg.SeedEpisode(t, env.tenant.ID, seriesID, testutil.EpisodeSeed{PublicID: "STOREFREEEP1", Title: "Free", Status: testutil.EpisodeStatusPublished, OrderIndex: 2})
 	webSold := env.pg.SeedEpisode(t, env.tenant.ID, seriesID, testutil.EpisodeSeed{PublicID: "STOREWEBEP01", Title: "Web Only", Status: testutil.EpisodeStatusPublished, Price: 500, OrderIndex: 3, PurchaseAvailability: "web"})
 
-	products := func(surface publirattypesv1.ClientSurface) map[string]string {
+	products := func(surface publiratypesv1.ClientSurface) map[string]string {
 		t.Helper()
 		got := map[string]string{}
 		series, err := env.catalog.GetSeriesDetail(ctx, &publirav1.GetSeriesDetailRequest{Tenant: tenantContext(env.tenant), PublicId: "STORESERIES1", Surface: surface})
@@ -376,7 +376,7 @@ func TestDBCatalogReadsNameTheStoreProductOfAnEpisodesCurrentPrice(t *testing.T)
 		}
 		return got
 	}
-	assertProducts := func(name string, surface publirattypesv1.ClientSurface, want string) {
+	assertProducts := func(name string, surface publiratypesv1.ClientSurface, want string) {
 		t.Helper()
 		got := products(surface)
 		if got[env.episode.PublicID] != want || got[free.PublicID] != "" || got[webSold.PublicID] != "" {
@@ -384,14 +384,14 @@ func TestDBCatalogReadsNameTheStoreProductOfAnEpisodesCurrentPrice(t *testing.T)
 		}
 	}
 
-	assertProducts("the app's read", publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, "episode_300")
-	assertProducts("the storefront's read", publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB, "")
+	assertProducts("the app's read", publiratypesv1.ClientSurface_CLIENT_SURFACE_APP, "episode_300")
+	assertProducts("the storefront's read", publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB, "")
 
 	now := time.Now()
 	env.pg.SeedEpisodeCampaignPrice(t, env.tenant.ID, env.episode.ID, 150, now.Add(24*time.Hour), now.Add(48*time.Hour))
-	assertProducts("a scheduled campaign", publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, "episode_300")
+	assertProducts("a scheduled campaign", publiratypesv1.ClientSurface_CLIENT_SURFACE_APP, "episode_300")
 	env.pg.SeedEpisodeCampaignPrice(t, env.tenant.ID, env.episode.ID, 200, now.Add(-time.Hour), now.Add(time.Hour))
-	assertProducts("an open campaign", publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, "episode_200")
+	assertProducts("an open campaign", publiratypesv1.ClientSurface_CLIENT_SURFACE_APP, "episode_200")
 	if intent := env.start(t, env.token); intent.ProductId != "episode_200" {
 		t.Fatalf("StartStorePurchase product_id = %q, want the episode_200 the reads named", intent.ProductId)
 	}
@@ -399,7 +399,7 @@ func TestDBCatalogReadsNameTheStoreProductOfAnEpisodesCurrentPrice(t *testing.T)
 	if _, err := env.pg.DB.ExecContext(ctx, "UPDATE tenant_config SET app_purchase_route = 'external_checkout' WHERE tenant_id = $1", env.tenant.ID); err != nil {
 		t.Fatalf("switch route: %v", err)
 	}
-	assertProducts("a tenant that sells through the checkout", publirattypesv1.ClientSurface_CLIENT_SURFACE_APP, "")
+	assertProducts("a tenant that sells through the checkout", publiratypesv1.ClientSurface_CLIENT_SURFACE_APP, "")
 }
 
 func TestDBStartStorePurchaseRefusesATenantThatSellsThroughTheCheckout(t *testing.T) {

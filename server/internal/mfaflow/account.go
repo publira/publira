@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
@@ -97,7 +97,7 @@ type Account interface {
 	// enrollment can refuse before it commits rather than after.
 	CanIssueSession() bool
 	// IssueSession finishes a sign-in the second factor has settled.
-	IssueSession(ctx context.Context) (*publirattypesv1.User, *publirattypesv1.AccessToken, error)
+	IssueSession(ctx context.Context) (*publiratypesv1.User, *publiratypesv1.AccessToken, error)
 
 	// Encryptor seals the authenticator's secret. It is nil on a server
 	// started without one.

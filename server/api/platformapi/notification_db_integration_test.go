@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -27,8 +27,8 @@ func TestDBPlatformNotificationsListUnreadAndMark(t *testing.T) {
 	insertOperatorNotification(t, pg, operator.ID, "episode_publish_failed", "episode:E002", `{"episode_id":"E002"}`)
 	insertOperatorNotification(t, pg, other.ID, "episode_publish_failed", "episode:E003", `{"episode_id":"E003"}`)
 
-	client := publirasplatformv1connect.NewPlatformNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL)))
-	list, err := client.ListNotifications(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListNotificationsRequest{})
+	client := publiraplatformv1connect.NewPlatformNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL)))
+	list, err := client.ListNotifications(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListNotificationsRequest{})
 	if err != nil {
 		t.Fatalf("ListNotifications: %v", err)
 	}
@@ -36,7 +36,7 @@ func TestDBPlatformNotificationsListUnreadAndMark(t *testing.T) {
 		t.Fatalf("list count = %d, want 2", len(list.Notifications))
 	}
 
-	unread, err := client.CountUnreadNotifications(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CountUnreadNotificationsRequest{})
+	unread, err := client.CountUnreadNotifications(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CountUnreadNotificationsRequest{})
 	if err != nil {
 		t.Fatalf("CountUnreadNotifications: %v", err)
 	}
@@ -44,13 +44,13 @@ func TestDBPlatformNotificationsListUnreadAndMark(t *testing.T) {
 		t.Fatalf("unread = %d, want 2", unread.UnreadCount)
 	}
 
-	if _, err := client.MarkNotificationAsRead(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.MarkNotificationAsReadRequest{
+	if _, err := client.MarkNotificationAsRead(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.MarkNotificationAsReadRequest{
 		NotificationId: mine.String(),
 	}); err != nil {
 		t.Fatalf("MarkNotificationAsRead: %v", err)
 	}
 
-	unread, err = client.CountUnreadNotifications(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CountUnreadNotificationsRequest{})
+	unread, err = client.CountUnreadNotifications(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CountUnreadNotificationsRequest{})
 	if err != nil {
 		t.Fatalf("CountUnreadNotifications after mark: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestDBPlatformNotificationsListUnreadAndMark(t *testing.T) {
 		t.Fatalf("unread after mark = %d, want 1", unread.UnreadCount)
 	}
 
-	all, err := client.MarkAllNotificationsAsRead(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.MarkAllNotificationsAsReadRequest{})
+	all, err := client.MarkAllNotificationsAsRead(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.MarkAllNotificationsAsReadRequest{})
 	if err != nil {
 		t.Fatalf("MarkAllNotificationsAsRead: %v", err)
 	}
@@ -80,8 +80,8 @@ func TestDBPlatformNotificationsHideOtherOperatorsAndTenantRows(t *testing.T) {
 	theirs := insertOperatorNotification(t, pg, other.ID, "episode_publish_failed", "episode:theirs", `{"episode_id":"theirs"}`)
 	memberRow := insertTenantNotificationForPlatformTest(t, pg, tenant.ID, member.ID, "episode_published", "episode:member", `{"episode_id":"member"}`)
 
-	client := publirasplatformv1connect.NewPlatformNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL)))
-	list, err := client.ListNotifications(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListNotificationsRequest{})
+	client := publiraplatformv1connect.NewPlatformNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL)))
+	list, err := client.ListNotifications(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListNotificationsRequest{})
 	if err != nil {
 		t.Fatalf("ListNotifications: %v", err)
 	}
@@ -89,14 +89,14 @@ func TestDBPlatformNotificationsHideOtherOperatorsAndTenantRows(t *testing.T) {
 		t.Fatalf("list = %+v, want only %s", list.Notifications, mine)
 	}
 
-	_, err = client.MarkNotificationAsRead(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.MarkNotificationAsReadRequest{
+	_, err = client.MarkNotificationAsRead(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.MarkNotificationAsReadRequest{
 		NotificationId: theirs.String(),
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("mark other operator code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
 	}
 
-	_, err = client.MarkNotificationAsRead(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.MarkNotificationAsReadRequest{
+	_, err = client.MarkNotificationAsRead(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.MarkNotificationAsReadRequest{
 		NotificationId: memberRow.String(),
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {

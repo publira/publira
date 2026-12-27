@@ -10,7 +10,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -169,15 +169,15 @@ func TestDBAdminListEpisodesByPublicationDateAnswersTheReviewState(t *testing.T)
 		publicID string
 		status   string
 		stored   string
-		want     publirattypesv1.EpisodeReviewState
+		want     publiratypesv1.EpisodeReviewState
 	}{
-		{"PUBREVEP0001", testutil.EpisodeStatusPublished, "", publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED},
-		{"PUBREVEP0002", testutil.EpisodeStatusPublished, episodeReviewApproved, publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED},
-		{"PUBREVEP0003", testutil.EpisodeStatusScheduled, "", publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED},
-		{"PUBREVEP0004", testutil.EpisodeStatusScheduled, episodeReviewInReview, publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW},
-		{"PUBREVEP0005", testutil.EpisodeStatusScheduled, episodeReviewReturned, publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED},
-		{"PUBREVEP0006", testutil.EpisodeStatusScheduled, episodeReviewApproved, publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED},
-		{"PUBREVEP0007", testutil.EpisodeStatusScheduled, "", publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED},
+		{"PUBREVEP0001", testutil.EpisodeStatusPublished, "", publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED},
+		{"PUBREVEP0002", testutil.EpisodeStatusPublished, episodeReviewApproved, publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED},
+		{"PUBREVEP0003", testutil.EpisodeStatusScheduled, "", publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED},
+		{"PUBREVEP0004", testutil.EpisodeStatusScheduled, episodeReviewInReview, publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW},
+		{"PUBREVEP0005", testutil.EpisodeStatusScheduled, episodeReviewReturned, publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_RETURNED},
+		{"PUBREVEP0006", testutil.EpisodeStatusScheduled, episodeReviewApproved, publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_APPROVED},
+		{"PUBREVEP0007", testutil.EpisodeStatusScheduled, "", publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_UNSPECIFIED},
 	}
 	for i, episode := range episodes {
 		publication := at.Add(time.Duration(i) * time.Hour)

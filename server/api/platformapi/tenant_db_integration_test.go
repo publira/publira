@@ -9,8 +9,8 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenantstatus"
 	"github.com/publira/publira/server/internal/tenanttz"
@@ -22,8 +22,8 @@ func TestDBListTenantsReturnsEmptyList(t *testing.T) {
 
 	ts, operator := newDBIntegrationTestServer(t)
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.ListTenants(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListTenantsRequest{})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.ListTenants(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListTenantsRequest{})
 	if err != nil {
 		t.Fatalf("ListTenants: %v", err)
 	}
@@ -38,7 +38,7 @@ func TestDBListTenantsMatchesTheNameLiterally(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
 	for name, domain := range map[string]string{
 		"Sale 50% Off": "percent.example.com",
@@ -46,7 +46,7 @@ func TestDBListTenantsMatchesTheNameLiterally(t *testing.T) {
 		"A_B Comics":   "underscore.example.com",
 		"AxB Comics":   "letter.example.com",
 	} {
-		if _, err := client.CreateTenant(ctx, &publirasplatformv1.CreateTenantRequest{DefaultLocale: "en", Name: name, Domain: domain}); err != nil {
+		if _, err := client.CreateTenant(ctx, &publiraplatformv1.CreateTenantRequest{DefaultLocale: "en", Name: name, Domain: domain}); err != nil {
 			t.Fatalf("CreateTenant %q: %v", name, err)
 		}
 	}
@@ -58,7 +58,7 @@ func TestDBListTenantsMatchesTheNameLiterally(t *testing.T) {
 		"%":   {"Sale 50% Off"},
 		" ":   {"A_B Comics", "AxB Comics", "Sale 50% Off", "Sale 500 Off"},
 	} {
-		listed, err := client.ListTenants(ctx, &publirasplatformv1.ListTenantsRequest{Name: filter})
+		listed, err := client.ListTenants(ctx, &publiraplatformv1.ListTenantsRequest{Name: filter})
 		if err != nil {
 			t.Fatalf("ListTenants %q: %v", filter, err)
 		}
@@ -77,9 +77,9 @@ func TestDBCreateTenantPersistsAndLists(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	createResp, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	createResp, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "Integration Tenant",
 		Domain:        "integration.example.com",
@@ -108,7 +108,7 @@ func TestDBCreateTenantPersistsAndLists(t *testing.T) {
 		t.Fatalf("tenant.timezone = %q, want %s", tenant.Timezone, tenanttz.Default)
 	}
 
-	listResp, err := client.ListTenants(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListTenantsRequest{})
+	listResp, err := client.ListTenants(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListTenantsRequest{})
 	if err != nil {
 		t.Fatalf("ListTenants: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestDBCreateTenantPersistsAndLists(t *testing.T) {
 		t.Fatalf("listed public_id = %q, want %q", listResp.Tenants[0].PublicId, tenant.PublicId)
 	}
 
-	getResp, err := client.GetTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.GetTenantRequest{
+	getResp, err := client.GetTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.GetTenantRequest{
 		PublicId: tenant.PublicId,
 	})
 	if err != nil {
@@ -134,11 +134,11 @@ func TestDBListTenantsPaginatesWithTokens(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
 	createdPublicIDs := make([]string, 0, 3)
 	for index, name := range []string{"First", "Second", "Third"} {
-		resp, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+		resp, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 			DefaultLocale: "ja",
 			Name:          name + " Paginated Tenant",
 			Domain:        strings.ToLower(name) + "-paginated.example.com",
@@ -149,7 +149,7 @@ func TestDBListTenantsPaginatesWithTokens(t *testing.T) {
 		createdPublicIDs = append(createdPublicIDs, resp.Tenant.PublicId)
 	}
 
-	first, err := client.ListTenants(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListTenantsRequest{Limit: 2})
+	first, err := client.ListTenants(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListTenantsRequest{Limit: 2})
 	if err != nil {
 		t.Fatalf("ListTenants first page: %v", err)
 	}
@@ -157,7 +157,7 @@ func TestDBListTenantsPaginatesWithTokens(t *testing.T) {
 		t.Fatalf("first page = %d tenants, tokens (%q, %q); want 2, empty previous, non-empty next", len(first.Tenants), first.PreviousToken, first.NextToken)
 	}
 
-	second, err := client.ListTenants(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListTenantsRequest{
+	second, err := client.ListTenants(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListTenantsRequest{
 		Limit: 2,
 		Token: first.NextToken,
 	})
@@ -179,7 +179,7 @@ func TestDBListTenantsPaginatesWithTokens(t *testing.T) {
 		t.Fatalf("listed public IDs = %v, want %v", listedPublicIDs, createdPublicIDs)
 	}
 
-	back, err := client.ListTenants(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ListTenantsRequest{
+	back, err := client.ListTenants(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ListTenantsRequest{
 		Limit: 2,
 		Token: second.PreviousToken,
 	})
@@ -198,9 +198,9 @@ func TestDBCreateTenantDuplicateDomainReturnsAlreadyExists(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "First Tenant",
 		Domain:        "dup-domain.example.com",
@@ -209,7 +209,7 @@ func TestDBCreateTenantDuplicateDomainReturnsAlreadyExists(t *testing.T) {
 		t.Fatalf("first CreateTenant: %v", err)
 	}
 
-	_, err = client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	_, err = client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "Second Tenant",
 		Domain:        "dup-domain.example.com",
@@ -226,9 +226,9 @@ func TestDBCreateTenantDuplicateAdminDomainReturnsAlreadyExists(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "First Tenant",
 		Domain:        "first.example.com",
@@ -238,7 +238,7 @@ func TestDBCreateTenantDuplicateAdminDomainReturnsAlreadyExists(t *testing.T) {
 		t.Fatalf("first CreateTenant: %v", err)
 	}
 
-	_, err = client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	_, err = client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "Second Tenant",
 		Domain:        "second.example.com",
@@ -256,9 +256,9 @@ func TestDBSuspendAndResumeTenant(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	createResp, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	createResp, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "Lifecycle Tenant",
 		Domain:        "lifecycle.example.com",
@@ -268,7 +268,7 @@ func TestDBSuspendAndResumeTenant(t *testing.T) {
 	}
 	tenantID := createResp.Tenant.Id
 
-	suspendResp, err := client.SuspendTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.SuspendTenantRequest{
+	suspendResp, err := client.SuspendTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.SuspendTenantRequest{
 		TenantId: tenantID,
 	})
 	if err != nil {
@@ -278,7 +278,7 @@ func TestDBSuspendAndResumeTenant(t *testing.T) {
 		t.Fatalf("status after suspend = %q, want %s", suspendResp.Tenant.Status, tenantstatus.Suspended)
 	}
 
-	resumeResp, err := client.ResumeTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.ResumeTenantRequest{
+	resumeResp, err := client.ResumeTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.ResumeTenantRequest{
 		TenantId: tenantID,
 	})
 	if err != nil {
@@ -295,10 +295,10 @@ func TestDBUpdateTenantChangesOnlyTheFieldsTheRequestCarries(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	ctx := testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator))
 
-	created, err := client.CreateTenant(ctx, &publirasplatformv1.CreateTenantRequest{
+	created, err := client.CreateTenant(ctx, &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "en",
 		Name:          "Partial Tenant",
 		Domain:        "partial.example.com",
@@ -309,7 +309,7 @@ func TestDBUpdateTenantChangesOnlyTheFieldsTheRequestCarries(t *testing.T) {
 	}
 	tenantID := created.Tenant.Id
 
-	renamed, err := client.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{
+	renamed, err := client.UpdateTenant(ctx, &publiraplatformv1.UpdateTenantRequest{
 		TenantId: tenantID,
 		Name:     new("Renamed Tenant"),
 	})
@@ -320,7 +320,7 @@ func TestDBUpdateTenantChangesOnlyTheFieldsTheRequestCarries(t *testing.T) {
 		t.Fatalf("after a rename = %q %q %q, want the new name and the same host names", got.Name, got.Domain, got.AdminDomain)
 	}
 
-	moved, err := client.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{
+	moved, err := client.UpdateTenant(ctx, &publiraplatformv1.UpdateTenantRequest{
 		TenantId:    tenantID,
 		Domain:      new("moved.example.com"),
 		AdminDomain: new(""),
@@ -332,7 +332,7 @@ func TestDBUpdateTenantChangesOnlyTheFieldsTheRequestCarries(t *testing.T) {
 		t.Fatalf("after a move = %q %q %q, want the same name, the new domain, and no admin domain", got.Name, got.Domain, got.AdminDomain)
 	}
 
-	withImages, err := client.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{
+	withImages, err := client.UpdateTenant(ctx, &publiraplatformv1.UpdateTenantRequest{
 		TenantId:    tenantID,
 		ImageDomain: new("images.moved.example.com"),
 	})
@@ -343,7 +343,7 @@ func TestDBUpdateTenantChangesOnlyTheFieldsTheRequestCarries(t *testing.T) {
 		t.Fatalf("after setting the image domain = %q %q, want the same domain and the image domain", got.Domain, got.ImageDomain)
 	}
 
-	renamedAgain, err := client.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{
+	renamedAgain, err := client.UpdateTenant(ctx, &publiraplatformv1.UpdateTenantRequest{
 		TenantId: tenantID,
 		Name:     new("Renamed Again"),
 	})
@@ -354,7 +354,7 @@ func TestDBUpdateTenantChangesOnlyTheFieldsTheRequestCarries(t *testing.T) {
 		t.Fatalf("after a rename the image domain = %q, want it kept", got.ImageDomain)
 	}
 
-	cleared, err := client.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{
+	cleared, err := client.UpdateTenant(ctx, &publiraplatformv1.UpdateTenantRequest{
 		TenantId:    tenantID,
 		ImageDomain: new(""),
 	})
@@ -366,7 +366,7 @@ func TestDBUpdateTenantChangesOnlyTheFieldsTheRequestCarries(t *testing.T) {
 	}
 
 	// The tenant's own domain is not an image host it may take.
-	_, err = client.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{
+	_, err = client.UpdateTenant(ctx, &publiraplatformv1.UpdateTenantRequest{
 		TenantId:    tenantID,
 		ImageDomain: new("moved.example.com"),
 	})
@@ -380,9 +380,9 @@ func TestDBCreateTenantRejectsEmptyDomain(t *testing.T) {
 	t.Parallel()
 
 	ts, operator := newDBIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 
-	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.CreateTenantRequest{
+	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "No Domain",
 		Domain:        "",
@@ -400,12 +400,12 @@ func TestDBDeleteTenantMarksASuspendedTenantForASuperAdmin(t *testing.T) {
 
 	ts, pg, admin := newDBIntegrationSuperAdminServer(t)
 	operator := pg.SeedPlatformOperator(t, "PLATUSER001", "platform@example.com", "Platform Operator")
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	as := func(who testutil.PlatformOperator) context.Context {
 		return testutil.WithBearer(context.Background(), issueDBIntegrationToken(who))
 	}
 
-	created, err := client.CreateTenant(as(admin), &publirasplatformv1.CreateTenantRequest{
+	created, err := client.CreateTenant(as(admin), &publiraplatformv1.CreateTenantRequest{
 		DefaultLocale: "ja",
 		Name:          "Leaving Tenant",
 		Domain:        "leaving.example.com",
@@ -414,18 +414,18 @@ func TestDBDeleteTenantMarksASuspendedTenantForASuperAdmin(t *testing.T) {
 		t.Fatalf("CreateTenant: %v", err)
 	}
 	tenantID := created.Tenant.Id
-	request := &publirasplatformv1.DeleteTenantRequest{TenantId: tenantID, Name: "Leaving Tenant"}
+	request := &publiraplatformv1.DeleteTenantRequest{TenantId: tenantID, Name: "Leaving Tenant"}
 
 	if _, err := client.DeleteTenant(as(admin), request); connect.CodeOf(err) != connect.CodeFailedPrecondition || mfaErrorReason(t, err) != rpcerrors.ReasonTenantNotSuspended {
 		t.Fatalf("DeleteTenant of an active tenant: err = %v, want failed_precondition %s", err, rpcerrors.ReasonTenantNotSuspended)
 	}
-	if _, err := client.SuspendTenant(as(admin), &publirasplatformv1.SuspendTenantRequest{TenantId: tenantID}); err != nil {
+	if _, err := client.SuspendTenant(as(admin), &publiraplatformv1.SuspendTenantRequest{TenantId: tenantID}); err != nil {
 		t.Fatalf("SuspendTenant: %v", err)
 	}
 	if _, err := client.DeleteTenant(as(operator), request); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("DeleteTenant as an operator: code = %v, want permission_denied (err=%v)", connect.CodeOf(err), err)
 	}
-	_, err = client.DeleteTenant(as(admin), &publirasplatformv1.DeleteTenantRequest{TenantId: tenantID, Name: "Leaving"})
+	_, err = client.DeleteTenant(as(admin), &publiraplatformv1.DeleteTenantRequest{TenantId: tenantID, Name: "Leaving"})
 	assertFieldViolation(t, err, "name")
 
 	deleted, err := client.DeleteTenant(as(admin), request)
@@ -436,11 +436,11 @@ func TestDBDeleteTenantMarksASuspendedTenantForASuperAdmin(t *testing.T) {
 		t.Fatalf("status = %q, want %q", deleted.Tenant.Status, tenantstatus.Deleting)
 	}
 
-	if _, err := client.ResumeTenant(as(admin), &publirasplatformv1.ResumeTenantRequest{TenantId: tenantID}); connect.CodeOf(err) != connect.CodeFailedPrecondition || mfaErrorReason(t, err) != rpcerrors.ReasonTenantDeleting {
+	if _, err := client.ResumeTenant(as(admin), &publiraplatformv1.ResumeTenantRequest{TenantId: tenantID}); connect.CodeOf(err) != connect.CodeFailedPrecondition || mfaErrorReason(t, err) != rpcerrors.ReasonTenantDeleting {
 		t.Fatalf("ResumeTenant of a deleting tenant: err = %v, want failed_precondition %s", err, rpcerrors.ReasonTenantDeleting)
 	}
 	for status, want := range map[string]int{tenantstatus.Deleting: 1, tenantstatus.Suspended: 0} {
-		listed, err := client.ListTenants(as(admin), &publirasplatformv1.ListTenantsRequest{Status: status})
+		listed, err := client.ListTenants(as(admin), &publiraplatformv1.ListTenantsRequest{Status: status})
 		if err != nil {
 			t.Fatalf("ListTenants %s: %v", status, err)
 		}

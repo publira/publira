@@ -18,7 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -73,7 +73,7 @@ func TestAuthenticateAccessTokenReadsTheTenantAndTheReaderOnce(t *testing.T) {
 
 	client := publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.GetMe(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.GetMeRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("GetMe: %v", err)
@@ -96,7 +96,7 @@ func TestTenantByContextReadsATenantTheRequestIsNotBoundTo(t *testing.T) {
 	expectTenantLookup(mock, namedID, "NAMED", time.Now())
 
 	ctx := withRequestTenant(context.Background(), dbmodels.Tenant{ID: boundID, PublicID: "BOUND"})
-	tenant, err := server.tenantByContext(ctx, &publirattypesv1.TenantContext{TenantId: namedID.String()})
+	tenant, err := server.tenantByContext(ctx, &publiratypesv1.TenantContext{TenantId: namedID.String()})
 	if err != nil {
 		t.Fatalf("tenantByContext: %v", err)
 	}
@@ -153,7 +153,7 @@ func newAnnouncementClient(
 
 func newListAnnouncementsRequest(tenantID uuid.UUID) *publirav1.ListAnnouncementsRequest {
 	return &publirav1.ListAnnouncementsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 }
 
@@ -498,7 +498,7 @@ func TestAuthGetAnnouncement(t *testing.T) {
 			WillReturnRows(sqlmock.NewRows([]string{"locale"}).AddRow("en").AddRow("ja"))
 
 		resp, err := client.GetAnnouncement(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.GetAnnouncementRequest{
-			Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			AnnouncementId: announcementID.String(),
 		})
 		if err != nil {
@@ -533,7 +533,7 @@ func TestAuthGetAnnouncement(t *testing.T) {
 		client, mock := newAnnouncementClient(t, tenantID, userID, now)
 
 		_, err := client.GetAnnouncement(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.GetAnnouncementRequest{
-			Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			AnnouncementId: "not-a-uuid",
 		})
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -556,7 +556,7 @@ func TestAuthGetAnnouncement(t *testing.T) {
 			WillReturnRows(announcementColumns())
 
 		_, err := client.GetAnnouncement(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.GetAnnouncementRequest{
-			Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			AnnouncementId: announcementID.String(),
 		})
 		if connect.CodeOf(err) != connect.CodeNotFound {
@@ -582,7 +582,7 @@ func TestAuthGetAnnouncement(t *testing.T) {
 			WillReturnError(errors.New(`pq: relation "announcements" does not exist`))
 
 		_, err := client.GetAnnouncement(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.GetAnnouncementRequest{
-			Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			AnnouncementId: announcementID.String(),
 		})
 		if connect.CodeOf(err) != connect.CodeInternal {
@@ -617,7 +617,7 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 
 		client := publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		resp, err := client.MarkAnnouncementAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkAnnouncementAsReadRequest{
-			Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			AnnouncementId: announcementID.String(),
 		})
 		if err != nil {
@@ -644,7 +644,7 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 
 		client := publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		_, err := client.MarkAnnouncementAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkAnnouncementAsReadRequest{
-			Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			AnnouncementId: "not-a-uuid",
 		})
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -673,7 +673,7 @@ func TestAuthMarkAnnouncementAsRead(t *testing.T) {
 
 		client := publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		_, err := client.MarkAnnouncementAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkAnnouncementAsReadRequest{
-			Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			AnnouncementId: announcementID.String(),
 		})
 		if connect.CodeOf(err) != connect.CodeNotFound {
@@ -702,7 +702,7 @@ func TestAuthMarkAllAnnouncementsAsRead(t *testing.T) {
 
 	client := publirav1connect.NewAuthServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.MarkAllAnnouncementsAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkAllAnnouncementsAsReadRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("MarkAllAnnouncementsAsRead: %v", err)

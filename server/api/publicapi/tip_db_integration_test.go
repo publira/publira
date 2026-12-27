@@ -19,7 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -214,7 +214,7 @@ func TestDBATipThroughTheProviderOpensNothing(t *testing.T) {
 	if len(library.Purchases) != 1 {
 		t.Fatalf("library = %v, want the tip", library.Purchases)
 	}
-	if got := library.Purchases[0]; got.Kind != publirattypesv1.PurchaseKind_PURCHASE_KIND_TIP || got.IsActive || got.PriceAtPurchase != 300 || got.Episode.GetPublicId() != env.episode.PublicID {
+	if got := library.Purchases[0]; got.Kind != publiratypesv1.PurchaseKind_PURCHASE_KIND_TIP || got.IsActive || got.PriceAtPurchase != 300 || got.Episode.GetPublicId() != env.episode.PublicID {
 		t.Fatalf("listed tip = %+v, want an inactive tip of 300 naming the episode", got)
 	}
 
@@ -348,7 +348,7 @@ func TestDBStoreTipIsRecordedAsATip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ConfirmStorePurchase: %v", err)
 	}
-	if purchase.Kind != publirattypesv1.PurchaseKind_PURCHASE_KIND_TIP || purchase.IsActive || purchase.PriceAtPurchase != 300 || purchase.ExpiresAt != "" {
+	if purchase.Kind != publiratypesv1.PurchaseKind_PURCHASE_KIND_TIP || purchase.IsActive || purchase.PriceAtPurchase != 300 || purchase.ExpiresAt != "" {
 		t.Fatalf("confirmed tip = %+v, want an inactive tip of 300", purchase)
 	}
 	if got := env.count(t, "SELECT count(*) FROM purchases WHERE tenant_id = $1 AND kind = 'tip' AND is_test AND store = 'app_store'", env.tenant.ID); got != 1 {

@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/search.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -1219,7 +1219,7 @@ const file_publira_platform_v1_search_proto_rawDesc = "" +
 	"\x1dPlatformSearchSettingsService\x12\x8c\x01\n" +
 	"\x19GetPlatformSearchSettings\x125.publira.platform.v1.GetPlatformSearchSettingsRequest\x1a6.publira.platform.v1.GetPlatformSearchSettingsResponse\"\x00\x12\x95\x01\n" +
 	"\x1cUpdatePlatformSearchSettings\x128.publira.platform.v1.UpdatePlatformSearchSettingsRequest\x1a9.publira.platform.v1.UpdatePlatformSearchSettingsResponse\"\x00\x12\x95\x01\n" +
-	"\x1cTestPlatformSearchConnection\x128.publira.platform.v1.TestPlatformSearchConnectionRequest\x1a9.publira.platform.v1.TestPlatformSearchConnectionResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x1cTestPlatformSearchConnection\x128.publira.platform.v1.TestPlatformSearchConnectionRequest\x1a9.publira.platform.v1.TestPlatformSearchConnectionResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_search_proto_rawDescOnce sync.Once

@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/audit.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -562,7 +562,7 @@ const file_publira_platform_v1_audit_proto_rawDesc = "" +
 	"\x03csv\x18\x01 \x01(\fR\x03csv2\xf3\x01\n" +
 	"\x17PlatformAuditLogService\x12h\n" +
 	"\rListAuditLogs\x12).publira.platform.v1.ListAuditLogsRequest\x1a*.publira.platform.v1.ListAuditLogsResponse\"\x00\x12n\n" +
-	"\x0fExportAuditLogs\x12+.publira.platform.v1.ExportAuditLogsRequest\x1a,.publira.platform.v1.ExportAuditLogsResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x0fExportAuditLogs\x12+.publira.platform.v1.ExportAuditLogsRequest\x1a,.publira.platform.v1.ExportAuditLogsResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_audit_proto_rawDescOnce sync.Once

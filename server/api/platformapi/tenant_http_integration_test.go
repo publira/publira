@@ -20,8 +20,8 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/tenanttz"
 	"github.com/publira/publira/server/internal/testutil"
@@ -37,8 +37,8 @@ func TestListTenantsReturnsEmptyList(t *testing.T) {
 		WithArgs(sql.NullString{}, sql.NullString{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(sqlmock.NewRows(integrationTenantColumns()))
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.ListTenants(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListTenantsRequest{})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.ListTenants(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListTenantsRequest{})
 	if err != nil {
 		t.Fatalf("ListTenants: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestCreateTenantRejectsEmptyDomain(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := validIntegrationCreateTenantRequest()
 	req.Domain = ""
 	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), req)
@@ -70,7 +70,7 @@ func TestCreateTenantRejectsEmptyName(t *testing.T) {
 	now := time.Now()
 	token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := validIntegrationCreateTenantRequest()
 	req.Name = "  "
 	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), req)
@@ -90,7 +90,7 @@ func TestCreateTenantRejectsInvalidInitialAdminEmails(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
 	req := validIntegrationCreateTenantRequest()
 	req.InitialAdminEmails = []string{"invalid-email"}
 	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), req)
@@ -128,8 +128,8 @@ func TestCreateTenantRetriesDuplicatePublicID(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "tenant_created", "tenant", tenantID.String())
 	mock.ExpectCommit()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.CreateTenantRequest{Name: "Duplicate Tenant", Domain: "dup.example.com", DefaultLocale: "ja"})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.CreateTenantRequest{Name: "Duplicate Tenant", Domain: "dup.example.com", DefaultLocale: "ja"})
 	if err != nil {
 		t.Fatalf("CreateTenant: %v", err)
 	}
@@ -161,8 +161,8 @@ func TestCreateTenantPublicIDAttemptsExhaustedIsInternal(t *testing.T) {
 	}
 	mock.ExpectRollback()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.CreateTenantRequest{Name: "Duplicate Tenant", Domain: "dup.example.com", DefaultLocale: "ja"})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.CreateTenantRequest{Name: "Duplicate Tenant", Domain: "dup.example.com", DefaultLocale: "ja"})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("CreateTenant code = %v, want internal (err=%v)", connect.CodeOf(err), err)
 	}
@@ -187,8 +187,8 @@ func TestCreateTenantDuplicateDomainReturnsAlreadyExists(t *testing.T) {
 		WillReturnError(duplicateDomainError())
 	mock.ExpectRollback()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.CreateTenantRequest{Name: "Domain Duplicate Tenant", Domain: "existing.example.com", DefaultLocale: "ja"})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.CreateTenantRequest{Name: "Domain Duplicate Tenant", Domain: "existing.example.com", DefaultLocale: "ja"})
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("CreateTenant code = %v, want already_exists", connect.CodeOf(err))
 	}
@@ -213,8 +213,8 @@ func TestCreateTenantDuplicateAdminDomainReturnsAlreadyExists(t *testing.T) {
 		WillReturnError(duplicateAdminDomainError())
 	mock.ExpectRollback()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.CreateTenantRequest{Name: "Subdomain Duplicate Tenant", Domain: "sub001.example.com", AdminDomain: "admin.sub001.example.com", DefaultLocale: "ja"})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.CreateTenantRequest{Name: "Subdomain Duplicate Tenant", Domain: "sub001.example.com", AdminDomain: "admin.sub001.example.com", DefaultLocale: "ja"})
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("CreateTenant code = %v, want already_exists", connect.CodeOf(err))
 	}
@@ -238,8 +238,8 @@ func TestCreateTenantTakenConsoleHostReturnsAlreadyExists(t *testing.T) {
 	expectTenantHosts(mock, false, true, false)
 	mock.ExpectRollback()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.CreateTenantRequest{Name: "Implied Console Tenant", Domain: "comics.example.com", DefaultLocale: "ja"})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.CreateTenantRequest{Name: "Implied Console Tenant", Domain: "comics.example.com", DefaultLocale: "ja"})
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("CreateTenant code = %v, want already_exists", connect.CodeOf(err))
 	}
@@ -259,8 +259,8 @@ func TestCreateTenantTakenImageHostReturnsAlreadyExists(t *testing.T) {
 	expectTenantHosts(mock, false, false, true)
 	mock.ExpectRollback()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.CreateTenantRequest{Name: "Image Host Tenant", Domain: "comics.example.com", ImageDomain: "images.example.com", DefaultLocale: "ja"})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.CreateTenantRequest{Name: "Image Host Tenant", Domain: "comics.example.com", ImageDomain: "images.example.com", DefaultLocale: "ja"})
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("CreateTenant code = %v, want already_exists", connect.CodeOf(err))
 	}
@@ -290,8 +290,8 @@ func TestCreateTenantStoresRequestedLocale(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "tenant_created", "tenant", tenantID.String())
 	mock.ExpectCommit()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.CreateTenantRequest{Name: "English Tenant", Domain: "en.example.com", DefaultLocale: "  en  "})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.CreateTenantRequest{Name: "English Tenant", Domain: "en.example.com", DefaultLocale: "  en  "})
 	if err != nil {
 		t.Fatalf("CreateTenant: %v", err)
 	}
@@ -322,8 +322,8 @@ func TestCreateTenantStoresRequestedSupportedLocales(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "tenant_created", "tenant", tenantID.String())
 	mock.ExpectCommit()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	if _, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.CreateTenantRequest{
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	if _, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.CreateTenantRequest{
 		Name:             "Multilingual Tenant",
 		Domain:           "multi.example.com",
 		DefaultLocale:    "en",
@@ -352,8 +352,8 @@ func TestCreateTenantRejectsUnusableSupportedLocales(t *testing.T) {
 			now := time.Now()
 			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
 
-			client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-			_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.CreateTenantRequest{
+			client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+			_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.CreateTenantRequest{
 				Name:             "New Tenant",
 				Domain:           "new.example.com",
 				DefaultLocale:    "ja",
@@ -388,8 +388,8 @@ func TestCreateTenantRejectsMissingOrUnsupportedLocale(t *testing.T) {
 			now := time.Now()
 			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, now)
 
-			client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-			_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.CreateTenantRequest{
+			client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+			_, err := client.CreateTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.CreateTenantRequest{
 				Name:          "New Tenant",
 				Domain:        "new.example.com",
 				DefaultLocale: tt.defaultLocale,
@@ -420,8 +420,8 @@ func TestSuspendTenantSuccess(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "tenant_suspended", "tenant", id.String())
 	mock.ExpectCommit()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.SuspendTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.SuspendTenantRequest{TenantId: id.String()})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.SuspendTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.SuspendTenantRequest{TenantId: id.String()})
 	if err != nil {
 		t.Fatalf("SuspendTenant: %v", err)
 	}
@@ -444,8 +444,8 @@ func TestSuspendTenantNotFound(t *testing.T) {
 		WillReturnError(sql.ErrNoRows)
 	mock.ExpectRollback()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.SuspendTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.SuspendTenantRequest{TenantId: missing.String()})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.SuspendTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.SuspendTenantRequest{TenantId: missing.String()})
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("SuspendTenant code = %v, want not_found", connect.CodeOf(err))
 	}
@@ -472,8 +472,8 @@ func TestResumeTenantSuccess(t *testing.T) {
 	expectOperatorAuditLogInsert(mock, "tenant_resumed", "tenant", id.String())
 	mock.ExpectCommit()
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.ResumeTenant(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ResumeTenantRequest{TenantId: id.String()})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.ResumeTenant(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ResumeTenantRequest{TenantId: id.String()})
 	if err != nil {
 		t.Fatalf("ResumeTenant: %v", err)
 	}
@@ -485,8 +485,8 @@ func TestResumeTenantSuccess(t *testing.T) {
 
 func TestPlatformTenantRequiresSession(t *testing.T) {
 	ts, _ := newIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.ListTenants(context.Background(), newIntegrationRequest(publirasplatformv1.ListTenantsRequest{}))
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.ListTenants(context.Background(), newIntegrationRequest(publiraplatformv1.ListTenantsRequest{}))
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("ListTenants code = %v, want unauthenticated", connect.CodeOf(err))
 	}
@@ -498,8 +498,8 @@ func TestPlatformTenantRejectsNonPlatformRole(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	token := expectOperatorAuth(mock, userID, auth.RoleTenantAdmin, now)
 
-	client := publirasplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.ListTenants(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListTenantsRequest{})
+	client := publiraplatformv1connect.NewPlatformTenantServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.ListTenants(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListTenantsRequest{})
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("ListTenants code = %v, want permission_denied", connect.CodeOf(err))
 	}

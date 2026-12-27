@@ -17,7 +17,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/testutil"
@@ -78,7 +78,7 @@ func TestNotificationListSuccess(t *testing.T) {
 		WillReturnRows(addNotificationRow(notificationColumns(), notificationID, tenantID, userID, "episode_published", now, false))
 
 	resp, err := client.ListNotifications(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListNotificationsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("ListNotifications: %v", err)
@@ -111,7 +111,7 @@ func TestNotificationListDatabaseErrorIsHidden(t *testing.T) {
 		WillReturnError(errors.New(`pq: relation "notifications" does not exist`))
 
 	_, err := client.ListNotifications(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListNotificationsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("ListNotifications code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
@@ -130,7 +130,7 @@ func TestNotificationListInvalidToken(t *testing.T) {
 	expectMemberScope(mock, userID)
 
 	req := &publirav1.ListNotificationsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:  "not-a-token",
 	}
 	_, err := client.ListNotifications(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), req)
@@ -153,7 +153,7 @@ func TestNotificationCountUnread(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"unread_count"}).AddRow(int32(3)))
 
 	resp, err := client.CountUnreadNotifications(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.CountUnreadNotificationsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("CountUnreadNotifications: %v", err)
@@ -180,7 +180,7 @@ func TestNotificationMarkAsReadNotFound(t *testing.T) {
 		WillReturnError(sql.ErrNoRows)
 
 	_, err := client.MarkNotificationAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkNotificationAsReadRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		NotificationId: notificationID.String(),
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
@@ -200,7 +200,7 @@ func TestNotificationMarkAsReadInvalidID(t *testing.T) {
 	expectMemberScope(mock, userID)
 
 	_, err := client.MarkNotificationAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkNotificationAsReadRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		NotificationId: "not-a-uuid",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -224,7 +224,7 @@ func TestNotificationMarkAllAsRead(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 4))
 
 	resp, err := client.MarkAllNotificationsAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkAllNotificationsAsReadRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if err != nil {
 		t.Fatalf("MarkAllNotificationsAsRead: %v", err)
@@ -250,7 +250,7 @@ func TestNotificationMarkAllAsReadRejectsOverflow(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, int64(math.MaxInt32)+1))
 
 	_, err := client.MarkAllNotificationsAsRead(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.MarkAllNotificationsAsReadRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("MarkAllNotificationsAsRead code = %v, want internal", connect.CodeOf(err))
@@ -279,7 +279,7 @@ func TestNotificationListFirstPageReportsNextToken(t *testing.T) {
 		WillReturnRows(rows)
 
 	resp, err := client.ListNotifications(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListNotificationsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Limit:  2,
 	})
 	if err != nil {
@@ -317,9 +317,9 @@ func TestNotificationListNamesTheCallingSurface(t *testing.T) {
 		WillReturnRows(rows)
 
 	resp, err := client.ListNotifications(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListNotificationsRequest{
-		Tenant:  &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:  &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Limit:   1,
-		Surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
+		Surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP,
 	})
 	if err != nil {
 		t.Fatalf("ListNotifications: %v", err)
@@ -336,9 +336,9 @@ func TestNotificationListNamesTheCallingSurface(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 	expectMemberScope(mock, userID)
 	_, err = client.ListNotifications(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListNotificationsRequest{
-		Tenant:  &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:  &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		Token:   resp.NextToken,
-		Surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB,
+		Surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB,
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("ListNotifications with the app's token on the site code = %v, want invalid_argument", connect.CodeOf(err))
@@ -359,8 +359,8 @@ func TestNotificationCountUnreadOnTheApp(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"unread_count"}).AddRow(int32(1)))
 
 	resp, err := client.CountUnreadNotifications(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.CountUnreadNotificationsRequest{
-		Tenant:  &publirattypesv1.TenantContext{TenantId: tenantID.String()},
-		Surface: publirattypesv1.ClientSurface_CLIENT_SURFACE_APP,
+		Tenant:  &publiratypesv1.TenantContext{TenantId: tenantID.String()},
+		Surface: publiratypesv1.ClientSurface_CLIENT_SURFACE_APP,
 	})
 	if err != nil {
 		t.Fatalf("CountUnreadNotifications: %v", err)

@@ -18,8 +18,8 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
-	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -35,8 +35,8 @@ func TestListOperators(t *testing.T) {
 			AddRow(uuid.Must(uuid.NewV7()), "PLATUSER001", "operator1@example.com", "Operator One", "platform_operator", "active", now).
 			AddRow(uuid.Must(uuid.NewV7()), "PLATUSER002", "operator2@example.com", "Operator Two", "platform_auditor", "suspended", now))
 
-	client := publirasplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.ListOperators(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListOperatorsRequest{})
+	client := publiraplatformv1connect.NewPlatformOperatorServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.ListOperators(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListOperatorsRequest{})
 	if err != nil {
 		t.Fatalf("ListOperators: %v", err)
 	}
@@ -65,8 +65,8 @@ func TestListAuditLogs(t *testing.T) {
 			AddRow(uuid.Must(uuid.NewV7()), actorID1, "platform_operator", "tenant_created", "tenant", tenantID.String(), "success", nil, "203.0.113.10", now, "Operator One", "PLATUSER001", "Tenant One", "TENANT001", nil, nil, "TENANT001", "Tenant One").
 			AddRow(uuid.Must(uuid.NewV7()), actorID2, "platform_super_admin", "operator_updated", "operator", targetOperatorID.String(), "success", nil, nil, now.Add(-time.Minute), "Operator Two", "PLATUSER002", "", "", nil, nil, "PLATUSER003", "Operator Three"))
 
-	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{})
+	client := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListAuditLogsRequest{})
 	if err != nil {
 		t.Fatalf("ListAuditLogs: %v", err)
 	}
@@ -95,8 +95,8 @@ func TestListAuditLogsWithFilters(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"id", "actor_platform_user_id", "actor_role", "action", "target_type", "target_id", "outcome", "reason", "client_ip", "created_at", "actor_name", "actor_public_id", "tenant_name", "tenant_public_id", "tenant_domain", "tenant_admin_domain", "target_public_id", "target_name"}).
 			AddRow(uuid.Must(uuid.NewV7()), actorID, "platform_operator", "tenant_created", "tenant", tenantID.String(), "success", nil, nil, now, "Operator One", "PLATUSER001", "Tenant One", "TENANT001", nil, nil, "TENANT001", "Tenant One"))
 
-	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{Limit: 10, TenantId: tenantID.String(), ActorUserId: actorID.String(), Action: "tenant_created"})
+	client := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListAuditLogsRequest{Limit: 10, TenantId: tenantID.String(), ActorUserId: actorID.String(), Action: "tenant_created"})
 	if err != nil {
 		t.Fatalf("ListAuditLogs: %v", err)
 	}
@@ -126,8 +126,8 @@ func TestListAuditLogsNarrowsToAnActorByKey(t *testing.T) {
 			"Tenant One", "TENANT001", nil, nil, "TENANT001", "Tenant One",
 		))
 
-	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{
+	client := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListAuditLogsRequest{
 		ActorUserId: actorID.String(),
 	})
 	if err != nil {
@@ -138,7 +138,7 @@ func TestListAuditLogsNarrowsToAnActorByKey(t *testing.T) {
 	}
 	assertIntegrationExpectations(t, mock)
 
-	_, err = client.ListAuditLogs(testutil.WithBearer(context.Background(), expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)), &publirasplatformv1.ListAuditLogsRequest{
+	_, err = client.ListAuditLogs(testutil.WithBearer(context.Background(), expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)), &publiraplatformv1.ListAuditLogsRequest{
 		ActorUserId: "not-a-key",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -159,8 +159,8 @@ func TestListAuditLogsOutOfRangeLimitFallsBackToDefault(t *testing.T) {
 		WithArgs(uuid.NullUUID{}, uuid.NullUUID{}, pq.Array([]string(nil)), sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "actor_platform_user_id", "actor_role", "action", "target_type", "target_id", "outcome", "reason", "client_ip", "created_at", "actor_name", "actor_public_id", "tenant_name", "tenant_public_id", "tenant_domain", "tenant_admin_domain", "target_public_id", "target_name"}))
 
-	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{Limit: 999})
+	client := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListAuditLogsRequest{Limit: 999})
 	if err != nil {
 		t.Fatalf("ListAuditLogs: %v", err)
 	}
@@ -196,8 +196,8 @@ func TestListAuditLogsFirstPageReportsNextToken(t *testing.T) {
 		WithArgs(uuid.NullUUID{}, uuid.NullUUID{}, pq.Array([]string(nil)), sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(3)).
 		WillReturnRows(rows)
 
-	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{Limit: 2})
+	client := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListAuditLogsRequest{Limit: 2})
 	if err != nil {
 		t.Fatalf("ListAuditLogs: %v", err)
 	}
@@ -238,8 +238,8 @@ func TestListAuditLogsFollowsNextToken(t *testing.T) {
 			"Tenant One", "TENANT001", nil, nil, "TENANT001", "Tenant One",
 		))
 
-	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{
+	client := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListAuditLogsRequest{
 		Limit: 2,
 		Token: pagination.EncodeTimeUUID(pagination.Forward, boundaryAt, boundaryID),
 	})
@@ -264,8 +264,8 @@ func TestListAuditLogsRejectsBrokenToken(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
-	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{
+	client := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListAuditLogsRequest{
 		Token: "not-a-token",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -297,8 +297,8 @@ func TestListAuditLogsRejectsAnotherFiltersToken(t *testing.T) {
 			ts, mock := newIntegrationTestServer(t)
 			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, boundaryAt)
 
-			client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-			_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{
+			client := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+			_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListAuditLogsRequest{
 				TenantId:    tt.tenant,
 				ActorUserId: tt.actor,
 				Action:      tt.action,
@@ -314,8 +314,8 @@ func TestListAuditLogsRejectsAnotherFiltersToken(t *testing.T) {
 
 func TestListAuditLogsUnauthenticated(t *testing.T) {
 	ts, _ := newIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.ListAuditLogs(context.Background(), newIntegrationRequest(publirasplatformv1.ListAuditLogsRequest{}))
+	client := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.ListAuditLogs(context.Background(), newIntegrationRequest(publiraplatformv1.ListAuditLogsRequest{}))
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("ListAuditLogs code = %v, want unauthenticated", connect.CodeOf(err))
 	}
@@ -337,8 +337,8 @@ func TestGetDashboardSummary(t *testing.T) {
 			AddRow("tenant_created", "Tenant Created", "TENANT001", "Tenant One", "", now).
 			AddRow("operator_role_granted", "Operator Role Granted", "PLATUSER001", "Platform Operator", "operator.yamada", now.Add(-time.Minute)))
 
-	client := publirasplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	resp, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), token), &publirasplatformv1.GetDashboardSummaryRequest{})
+	client := publiraplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	resp, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), token), &publiraplatformv1.GetDashboardSummaryRequest{})
 	if err != nil {
 		t.Fatalf("GetDashboardSummary: %v", err)
 	}
@@ -375,8 +375,8 @@ func TestGetDashboardSummaryClampLimit(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPendingEndUsersAcrossTenants)).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int32(0)))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecentPlatformEventsAcrossTenants)).WithArgs(int32(50)).WillReturnRows(sqlmock.NewRows([]string{"event_type", "action", "target", "target_name", "actor", "occurred_at"}))
 
-	client := publirasplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), token), &publirasplatformv1.GetDashboardSummaryRequest{RecentEventsLimit: 999})
+	client := publiraplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), token), &publiraplatformv1.GetDashboardSummaryRequest{RecentEventsLimit: 999})
 	if err != nil {
 		t.Fatalf("GetDashboardSummary: %v", err)
 	}
@@ -392,8 +392,8 @@ func TestGetDashboardSummaryDatabaseErrorIsHidden(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountAllTenants)).
 		WillReturnError(errors.New(`pq: relation "tenants" does not exist`))
 
-	client := publirasplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), token), &publirasplatformv1.GetDashboardSummaryRequest{})
+	client := publiraplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), token), &publiraplatformv1.GetDashboardSummaryRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("GetDashboardSummary code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
 	}
@@ -412,8 +412,8 @@ func TestGetDashboardSummaryPreservesContextCanceled(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountAllTenants)).
 		WillReturnError(context.Canceled)
 
-	client := publirasplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), token), &publirasplatformv1.GetDashboardSummaryRequest{})
+	client := publiraplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.GetDashboardSummary(testutil.WithBearer(context.Background(), token), &publiraplatformv1.GetDashboardSummaryRequest{})
 	if connect.CodeOf(err) != connect.CodeCanceled {
 		t.Fatalf("GetDashboardSummary code = %v, want %v", connect.CodeOf(err), connect.CodeCanceled)
 	}
@@ -430,8 +430,8 @@ func TestListAuditLogsDatabaseErrorIsHidden(t *testing.T) {
 		WithArgs(uuid.NullUUID{}, uuid.NullUUID{}, pq.Array([]string(nil)), sql.NullTime{}, sql.NullTime{}, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnError(errors.New(`pq: relation "platform_audit_logs" does not exist`))
 
-	client := publirasplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publirasplatformv1.ListAuditLogsRequest{})
+	client := publiraplatformv1connect.NewPlatformAuditLogServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), token), &publiraplatformv1.ListAuditLogsRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("ListAuditLogs code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
 	}
@@ -443,8 +443,8 @@ func TestListAuditLogsDatabaseErrorIsHidden(t *testing.T) {
 
 func TestGetDashboardSummaryUnauthenticated(t *testing.T) {
 	ts, _ := newIntegrationTestServer(t)
-	client := publirasplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.GetDashboardSummary(context.Background(), newIntegrationRequest(publirasplatformv1.GetDashboardSummaryRequest{}))
+	client := publiraplatformv1connect.NewPlatformDashboardServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	_, err := client.GetDashboardSummary(context.Background(), newIntegrationRequest(publiraplatformv1.GetDashboardSummaryRequest{}))
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetDashboardSummary code = %v, want unauthenticated", connect.CodeOf(err))
 	}

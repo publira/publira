@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/usericon"
 )
 
@@ -31,7 +31,7 @@ func TestReaderIconPolicyFromStoredFailsOnAValueItDoesNotKnow(t *testing.T) {
 }
 
 func TestReaderIconPolicyToStoredRejectsUnspecified(t *testing.T) {
-	if _, err := ReaderIconPolicyToStored(publirattypesv1.ReaderIconPolicy_READER_ICON_POLICY_UNSPECIFIED); !errors.Is(err, ErrInvalidReaderIconPolicy) {
+	if _, err := ReaderIconPolicyToStored(publiratypesv1.ReaderIconPolicy_READER_ICON_POLICY_UNSPECIFIED); !errors.Is(err, ErrInvalidReaderIconPolicy) {
 		t.Fatalf("err = %v, want ErrInvalidReaderIconPolicy", err)
 	}
 }

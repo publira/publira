@@ -10,18 +10,18 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
 const (
-	googleServing          = publirattypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GOOGLE
-	serverContainerServing = publirattypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_SERVER_CONTAINER
-	gatewayServing         = publirattypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GATEWAY
+	googleServing          = publiratypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GOOGLE
+	serverContainerServing = publiratypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_SERVER_CONTAINER
+	gatewayServing         = publiratypesv1.GoogleTagServingMode_GOOGLE_TAG_SERVING_MODE_GATEWAY
 
-	notRequiredConsent = publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_NOT_REQUIRED
-	optInConsent       = publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_OPT_IN
-	externalConsent    = publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_EXTERNAL
+	notRequiredConsent = publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_NOT_REQUIRED
+	optInConsent       = publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_OPT_IN
+	externalConsent    = publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_EXTERNAL
 )
 
 func getDBTenantAnalyticsSettings(t *testing.T, env *adminDBEnv, tenant adminDBTenant) *publiraadminv1.TenantAnalyticsSettings {
@@ -134,11 +134,11 @@ func TestDBTenantAnalyticsConsentModeIsStoredAndKeptWhenUnspecified(t *testing.T
 
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
-	settings := func(consentMode publirattypesv1.GoogleTagConsentMode) *publiraadminv1.TenantAnalyticsSettings {
+	settings := func(consentMode publiratypesv1.GoogleTagConsentMode) *publiraadminv1.TenantAnalyticsSettings {
 		return &publiraadminv1.TenantAnalyticsSettings{GtmContainerId: "GTM-ABC1234", ServingMode: googleServing, ConsentMode: consentMode}
 	}
 
-	for i, consentMode := range []publirattypesv1.GoogleTagConsentMode{optInConsent, externalConsent, notRequiredConsent} {
+	for i, consentMode := range []publiratypesv1.GoogleTagConsentMode{optInConsent, externalConsent, notRequiredConsent} {
 		saved, err := updateDBTenantAnalyticsSettings(env, tenant, settings(consentMode), false)
 		if err != nil {
 			t.Fatalf("UpdateTenantAnalyticsSettings with %s: %v", consentMode, err)
@@ -153,7 +153,7 @@ func TestDBTenantAnalyticsConsentModeIsStoredAndKeptWhenUnspecified(t *testing.T
 	if _, err := updateDBTenantAnalyticsSettings(env, tenant, settings(optInConsent), false); err != nil {
 		t.Fatalf("UpdateTenantAnalyticsSettings with opt-in: %v", err)
 	}
-	unspecified := settings(publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED)
+	unspecified := settings(publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED)
 	unspecified.Ga4MeasurementId = "G-ABC123XYZ9"
 	saved, err := updateDBTenantAnalyticsSettings(env, tenant, unspecified, false)
 	if err != nil {
@@ -190,9 +190,9 @@ func TestDBTenantAnalyticsExternalConsentModeRequiresAContainer(t *testing.T) {
 	if _, err := updateDBTenantAnalyticsSettings(env, tenant, external, false); err != nil {
 		t.Fatalf("UpdateTenantAnalyticsSettings with external and a container: %v", err)
 	}
-	for name, consentMode := range map[string]publirattypesv1.GoogleTagConsentMode{
+	for name, consentMode := range map[string]publiratypesv1.GoogleTagConsentMode{
 		"naming external":              externalConsent,
-		"leaving the mode unspecified": publirattypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED,
+		"leaving the mode unspecified": publiratypesv1.GoogleTagConsentMode_GOOGLE_TAG_CONSENT_MODE_UNSPECIFIED,
 	} {
 		if _, err := updateDBTenantAnalyticsSettings(env, tenant, &publiraadminv1.TenantAnalyticsSettings{
 			Ga4MeasurementId: "G-ABC123XYZ9", ServingMode: googleServing, ConsentMode: consentMode,
@@ -202,7 +202,7 @@ func TestDBTenantAnalyticsExternalConsentModeRequiresAContainer(t *testing.T) {
 	}
 	if _, err := updateDBTenantAnalyticsSettings(env, tenant, &publiraadminv1.TenantAnalyticsSettings{
 		Ga4MeasurementId: "G-ABC123XYZ9", GtmContainerId: "GTM-ABC1234", ServingMode: googleServing,
-		ConsentMode: publirattypesv1.GoogleTagConsentMode(99),
+		ConsentMode: publiratypesv1.GoogleTagConsentMode(99),
 	}, false); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("saving a consent mode naming no mode: code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
 	}

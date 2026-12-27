@@ -4,7 +4,7 @@
 // 	protoc        (unknown)
 // source: publira/platform/v1/email.proto
 
-package publirasplatformv1
+package publiraplatformv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -705,7 +705,7 @@ const file_publira_platform_v1_email_proto_rawDesc = "" +
 	"\x1cPlatformEmailSettingsService\x12\x89\x01\n" +
 	"\x18GetPlatformEmailSettings\x124.publira.platform.v1.GetPlatformEmailSettingsRequest\x1a5.publira.platform.v1.GetPlatformEmailSettingsResponse\"\x00\x12\x92\x01\n" +
 	"\x1bUpdatePlatformEmailSettings\x127.publira.platform.v1.UpdatePlatformEmailSettingsRequest\x1a8.publira.platform.v1.UpdatePlatformEmailSettingsResponse\"\x00\x12\x8c\x01\n" +
-	"\x19SendPlatformSmtpTestEmail\x125.publira.platform.v1.SendPlatformSmtpTestEmailRequest\x1a6.publira.platform.v1.SendPlatformSmtpTestEmailResponse\"\x00B]Z[github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1b\x06proto3"
+	"\x19SendPlatformSmtpTestEmail\x125.publira.platform.v1.SendPlatformSmtpTestEmailRequest\x1a6.publira.platform.v1.SendPlatformSmtpTestEmailResponse\"\x00B\\ZZgithub.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1b\x06proto3"
 
 var (
 	file_publira_platform_v1_email_proto_rawDescOnce sync.Once

@@ -9,13 +9,13 @@ import (
 
 	"github.com/publira/publira/server/internal/creatorroles"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
 // creditedNames names who each credit is on and in what role, which is what a
 // test about the set of credits compares.
-func creditedNames(creators []*publirattypesv1.Creator) []string {
+func creditedNames(creators []*publiratypesv1.Creator) []string {
 	names := make([]string, 0, len(creators))
 	for _, creator := range creators {
 		names = append(names, creator.Name+" / "+creator.GetRole().GetName())

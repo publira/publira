@@ -7,13 +7,13 @@ import (
 
 	"github.com/google/uuid"
 
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
 func TestTenantBrandMarkKindRoundTripsEveryKind(t *testing.T) {
-	for value := range publirattypesv1.TenantBrandMarkKind_name {
-		kind := publirattypesv1.TenantBrandMarkKind(value)
-		if kind == publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_UNSPECIFIED {
+	for value := range publiratypesv1.TenantBrandMarkKind_name {
+		kind := publiratypesv1.TenantBrandMarkKind(value)
+		if kind == publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_UNSPECIFIED {
 			continue
 		}
 		stored, err := TenantBrandMarkKindToStored(kind)
@@ -31,9 +31,9 @@ func TestTenantBrandMarkKindRoundTripsEveryKind(t *testing.T) {
 }
 
 func TestTenantBrandMarkKindToStoredRejectsWhatNamesNoMark(t *testing.T) {
-	for _, kind := range []publirattypesv1.TenantBrandMarkKind{
-		publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_UNSPECIFIED,
-		publirattypesv1.TenantBrandMarkKind(99),
+	for _, kind := range []publiratypesv1.TenantBrandMarkKind{
+		publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_UNSPECIFIED,
+		publiratypesv1.TenantBrandMarkKind(99),
 	} {
 		if _, err := TenantBrandMarkKindToStored(kind); !errors.Is(err, ErrInvalidTenantBrandMarkKind) {
 			t.Fatalf("TenantBrandMarkKindToStored(%d) err = %v, want ErrInvalidTenantBrandMarkKind", kind, err)
@@ -50,7 +50,7 @@ func TestTenantBrandMarkKindFromStoredFailsOnAValueItDoesNotKnow(t *testing.T) {
 func TestTenantBrandMarkCarriesItsOwnImageVariants(t *testing.T) {
 	imageID := uuid.New()
 	otherImageID := uuid.New()
-	variants := map[uuid.UUID][]*publirattypesv1.TenantImageVariant{
+	variants := map[uuid.UUID][]*publiratypesv1.TenantImageVariant{
 		imageID:      {{VariantType: "line_share", Url: "/images/tenants/a/line_share"}},
 		otherImageID: {{VariantType: "x_share", Url: "/images/tenants/b/x_share"}},
 	}
@@ -66,7 +66,7 @@ func TestTenantBrandMarkCarriesItsOwnImageVariants(t *testing.T) {
 	if err != nil {
 		t.Fatalf("TenantBrandMark: %v", err)
 	}
-	if mark.Kind != publirattypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_LINE_SHARE {
+	if mark.Kind != publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_LINE_SHARE {
 		t.Fatalf("kind = %s, want LINE_SHARE", mark.Kind)
 	}
 	if len(mark.ImageVariants) != 1 || mark.ImageVariants[0].VariantType != "line_share" {

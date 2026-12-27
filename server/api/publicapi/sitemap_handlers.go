@@ -13,7 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/pageslug"
 	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
@@ -94,7 +94,7 @@ func (s *apiServer) ListSitemapEntries(
 	}
 	// A sitemap is read by crawlers of the web storefront, and the app has no
 	// URLs of its own to list.
-	surface, err := callingSurface(publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB)
+	surface, err := callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB)
 	if err != nil {
 		return nil, err
 	}
@@ -148,7 +148,7 @@ func (s *apiServer) ListSitemapFileStarts(
 	if err != nil {
 		return nil, err
 	}
-	surface, err := callingSurface(publirattypesv1.ClientSurface_CLIENT_SURFACE_WEB)
+	surface, err := callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB)
 	if err != nil {
 		return nil, err
 	}

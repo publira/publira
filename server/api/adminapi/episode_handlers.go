@@ -26,7 +26,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/publishepisodes"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -84,8 +84,8 @@ type episodePageRow struct {
 	availability       sql.NullString
 }
 
-func (r episodePageRow) toProto() (*publirattypesv1.Episode, error) {
-	episode := &publirattypesv1.Episode{
+func (r episodePageRow) toProto() (*publiratypesv1.Episode, error) {
+	episode := &publiratypesv1.Episode{
 		Id:               r.id.String(),
 		PublicId:         r.publicID,
 		Title:            r.title,
@@ -113,7 +113,7 @@ func (r episodePageRow) toProto() (*publirattypesv1.Episode, error) {
 // setEpisodeAvailability puts the episode's own availability onto it, which
 // every console episode read carries so the lists can mark an episode that is
 // not on both surfaces.
-func setEpisodeAvailability(episode *publirattypesv1.Episode, stored sql.NullString) error {
+func setEpisodeAvailability(episode *publiratypesv1.Episode, stored sql.NullString) error {
 	availability, err := protomapper.SurfaceAvailabilityOverrideFromStored(stored)
 	if err != nil {
 		return err
@@ -126,13 +126,13 @@ func setEpisodeAvailability(episode *publirattypesv1.Episode, stored sql.NullStr
 // onto it and answers the episode's own override beside it, the pair the
 // console's single-episode reads respond with.
 func episodePurchaseAvailability(
-	episode *publirattypesv1.Episode,
+	episode *publiratypesv1.Episode,
 	override sql.NullString,
 	resolved string,
-) (publirattypesv1.SurfaceAvailability, error) {
+) (publiratypesv1.SurfaceAvailability, error) {
 	resolvedAvailability, err := protomapper.SurfaceAvailabilityFromStored(resolved)
 	if err != nil {
-		return publirattypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED, err
+		return publiratypesv1.SurfaceAvailability_SURFACE_AVAILABILITY_UNSPECIFIED, err
 	}
 	episode.PurchaseAvailability = resolvedAvailability
 	return protomapper.SurfaceAvailabilityOverrideFromStored(override)
@@ -262,7 +262,7 @@ func (s *adminServer) ListEpisodes(
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
 
-	episodes := make([]*publirattypesv1.Episode, 0, len(rows))
+	episodes := make([]*publiratypesv1.Episode, 0, len(rows))
 	for _, row := range rows {
 		episode, mapErr := row.toProto()
 		if mapErr != nil {
@@ -350,15 +350,15 @@ func (s *adminServer) GetEpisode(
 // the episode's own overrides beside it, the pair every admin episode read
 // that carries a layout responds with.
 func episodeReadingLayout(
-	episode *publirattypesv1.Episode,
+	episode *publiratypesv1.Episode,
 	stored protomapper.StoredReadingLayout,
-) (publirattypesv1.ReadingDirection, *int32, error) {
+) (publiratypesv1.ReadingDirection, *int32, error) {
 	if err := protomapper.SetResolvedReadingLayout(episode, stored); err != nil {
-		return publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED, nil, err
+		return publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED, nil, err
 	}
 	readingDirection, err := protomapper.ReadingDirectionOverrideFromStored(stored.ReadingDirection)
 	if err != nil {
-		return publirattypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED, nil, err
+		return publiratypesv1.ReadingDirection_READING_DIRECTION_UNSPECIFIED, nil, err
 	}
 	return readingDirection, protomapper.SpreadStartIndexOverrideFromStored(stored.SpreadStartIndex), nil
 }
@@ -512,7 +512,7 @@ func (s *adminServer) ReorderEpisodes(
 	}
 	s.reval.Send(ctx, owed)
 
-	episodes := make([]*publirattypesv1.Episode, 0, len(updatedRows))
+	episodes := make([]*publiratypesv1.Episode, 0, len(updatedRows))
 	for _, row := range updatedRows {
 		episode := protomapper.EpisodeFromListEpisodesBySeriesForTenantRow(row)
 		if err := setEpisodeAvailability(episode, row.Availability); err != nil {
@@ -750,7 +750,7 @@ func (s *adminServer) CreateEpisode(
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create episode", err, "tenant_id", tenant.ID.String(), "episode_id", base.ID.String())
 	}
-	episode := &publirattypesv1.Episode{Id: base.ID.String(), PublicId: base.PublicID, Title: title, OrderIndex: base.OrderIndex, Price: listing.Price, Status: listing.Status, PreviewPageCount: listing.PreviewPageCount}
+	episode := &publiratypesv1.Episode{Id: base.ID.String(), PublicId: base.PublicID, Title: title, OrderIndex: base.OrderIndex, Price: listing.Price, Status: listing.Status, PreviewPageCount: listing.PreviewPageCount}
 	if listing.ReadingPeriodHours.Valid {
 		episode.ReadingPeriodHours = listing.ReadingPeriodHours.Int32
 	}
@@ -948,7 +948,7 @@ func (s *adminServer) ListEpisodeImages(
 		return nil, s.internalDBError(ctx, "failed to list episode images", err, "tenant_id", tenant.ID.String())
 	}
 
-	images := make([]*publirattypesv1.EpisodeImage, 0, len(rows))
+	images := make([]*publiratypesv1.EpisodeImage, 0, len(rows))
 	for _, row := range rows {
 		images = append(images, protomapper.EpisodeImageFromEpisodeImage(protomapper.HostRelative, row))
 	}
@@ -1041,7 +1041,7 @@ func (s *adminServer) ReorderEpisodeImages(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode images after reorder", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
-	images := make([]*publirattypesv1.EpisodeImage, 0, len(updatedRows))
+	images := make([]*publiratypesv1.EpisodeImage, 0, len(updatedRows))
 	for _, row := range updatedRows {
 		images = append(images, protomapper.EpisodeImageFromEpisodeImage(protomapper.HostRelative, row))
 	}
@@ -1208,12 +1208,12 @@ func (s *adminServer) ReplaceEpisodeImage(
 
 // episodeImages answers the episode's pages in reading order, as
 // ListEpisodeImages does.
-func (s *adminServer) episodeImages(ctx context.Context, tenantID, episodeID uuid.UUID) ([]*publirattypesv1.EpisodeImage, error) {
+func (s *adminServer) episodeImages(ctx context.Context, tenantID, episodeID uuid.UUID) ([]*publiratypesv1.EpisodeImage, error) {
 	rows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenantID, EpisodeID: episodeID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode images", err, "tenant_id", tenantID.String(), "episode_id", episodeID.String())
 	}
-	images := make([]*publirattypesv1.EpisodeImage, 0, len(rows))
+	images := make([]*publiratypesv1.EpisodeImage, 0, len(rows))
 	for _, row := range rows {
 		images = append(images, protomapper.EpisodeImageFromEpisodeImage(protomapper.HostRelative, row))
 	}
@@ -1255,7 +1255,7 @@ func (s *adminServer) attachAdminMediaToken(
 	ctx context.Context,
 	tenantID uuid.UUID,
 	episodeID uuid.UUID,
-	images []*publirattypesv1.EpisodeImage,
+	images []*publiratypesv1.EpisodeImage,
 ) error {
 	session, ok := rpcmiddleware.SessionContextFromContext(ctx)
 	// A media token names the operator it is issued to, and neither the service

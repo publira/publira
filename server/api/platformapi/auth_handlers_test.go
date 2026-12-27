@@ -17,7 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -71,7 +71,7 @@ func TestPlatformAuthLoginSuccess(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformPolicyConfig)).
 		WillReturnError(sql.ErrNoRows)
 
-	resp, err := server.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	resp, err := server.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    "platform@example.com",
 		Password: password,
 	})
@@ -97,7 +97,7 @@ func TestPlatformAuthLoginDatabaseErrorIsHidden(t *testing.T) {
 		WithArgs("platform@example.com").
 		WillReturnError(errors.New(`pq: relation "platform_users" does not exist`))
 
-	_, err := server.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	_, err := server.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    "platform@example.com",
 		Password: "secret-password",
 	})
@@ -121,7 +121,7 @@ func TestPlatformAuthRequestPasswordResetRecordsTheRequestWithoutLookingUpTheAdd
 		WithArgs(sqlmock.AnyArg(), nil, outbox.EventTypePlatformPasswordResetRequest, sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(newOutboxEventRow(outbox.EventTypePlatformPasswordResetRequest))
 
-	resp, err := server.RequestPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
+	resp, err := server.RequestPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceRequestPasswordResetRequest{
 		Email: "platform@example.com",
 	})
 	if err != nil {
@@ -147,7 +147,7 @@ func TestPlatformAuthVerifyPasswordResetTokenValid(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(operatorTestUserColumns()).
 			AddRow(userID, "PLATUSER001", "platform@example.com", "hash", "Platform Operator", "active", now, 1))
 
-	resp, err := server.VerifyPasswordResetToken(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{
+	resp, err := server.VerifyPasswordResetToken(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyPasswordResetTokenRequest{
 		Token: "valid-token",
 	})
 	if err != nil {
@@ -207,7 +207,7 @@ func TestPlatformAuthConfirmPasswordResetSuccess(t *testing.T) {
 	expectCredentialChangeEntry(mock, userID, "operator_password_reset")
 	mock.ExpectCommit()
 
-	resp, err := server.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+	resp, err := server.ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       "valid-token",
 		NewPassword: "new-password",
 	})
@@ -227,7 +227,7 @@ func TestPlatformAuthConfirmPasswordResetInvalidToken(t *testing.T) {
 		WithArgs(auth.HashToken("invalid-token")).
 		WillReturnError(sql.ErrNoRows)
 
-	_, err := server.ConfirmPasswordReset(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
+	_, err := server.ConfirmPasswordReset(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmPasswordResetRequest{
 		Token:       "invalid-token",
 		NewPassword: "new-password",
 	})
@@ -278,7 +278,7 @@ func TestPlatformAuthRequestEmailChangeSuccess(t *testing.T) {
 	}
 	mock.ExpectCommit()
 
-	resp, err := server.RequestEmailChange(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", auth.RolePlatformOperator)), &publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
+	resp, err := server.RequestEmailChange(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", auth.RolePlatformOperator)), &publiraplatformv1.PlatformAuthServiceRequestEmailChangeRequest{
 		CurrentEmail:    "platform@example.com",
 		NewEmail:        "next@example.com",
 		CurrentPassword: "current-password",
@@ -303,7 +303,7 @@ func TestPlatformAuthVerifyEmailChangeTokenValid(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(platformEmailChangeTokenColumns()).
 			AddRow(tokenID, userID, "platform@example.com", "next@example.com", "h1", auth.HashToken("valid-email-token"), nil, nil, now.Add(time.Hour), nil, now, "new_email"))
 
-	resp, err := server.VerifyEmailChangeToken(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyEmailChangeTokenRequest{Token: "valid-email-token"})
+	resp, err := server.VerifyEmailChangeToken(context.Background(), &publiraplatformv1.PlatformAuthServiceVerifyEmailChangeTokenRequest{Token: "valid-email-token"})
 	if err != nil {
 		t.Fatalf("VerifyEmailChangeToken: %v", err)
 	}
@@ -363,7 +363,7 @@ func TestPlatformAuthConfirmEmailChangeSuccess(t *testing.T) {
 	expectCredentialChangeEntry(mock, userID, "operator_email_changed")
 	mock.ExpectCommit()
 
-	resp, err := server.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: "confirm-token"})
+	resp, err := server.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: "confirm-token"})
 	if err != nil {
 		t.Fatalf("ConfirmEmailChange: %v", err)
 	}
@@ -393,7 +393,7 @@ func TestPlatformAuthConfirmEmailChangePendingAfterFirstConfirmation(t *testing.
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
-	resp, err := server.ConfirmEmailChange(context.Background(), &publirasplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: "first-token"})
+	resp, err := server.ConfirmEmailChange(context.Background(), &publiraplatformv1.PlatformAuthServiceConfirmEmailChangeRequest{Token: "first-token"})
 	if err != nil {
 		t.Fatalf("ConfirmEmailChange: %v", err)
 	}
@@ -412,7 +412,7 @@ func TestPlatformAuthGetMeSuccess(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	token := expectOperatorAuth(mock, userID, auth.RolePlatformOperator, now)
 
-	resp, err := server.GetMe(bearerHandlerContext(t, token), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+	resp, err := server.GetMe(bearerHandlerContext(t, token), &publiraplatformv1.PlatformAuthServiceGetMeRequest{})
 	if err != nil {
 		t.Fatalf("GetMe: %v", err)
 	}
@@ -440,7 +440,7 @@ func TestPlatformAuthLogoutRecordsTheSessionItEnds(t *testing.T) {
 		WithArgs(sessionID, userID, expiresAt).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 
-	if _, err := server.Logout(bearerHandlerContext(t, token), &publirasplatformv1.PlatformAuthServiceLogoutRequest{}); err != nil {
+	if _, err := server.Logout(bearerHandlerContext(t, token), &publiraplatformv1.PlatformAuthServiceLogoutRequest{}); err != nil {
 		t.Fatalf("Logout: %v", err)
 	}
 	assertOperatorHandlerExpectations(t, mock)
@@ -456,7 +456,7 @@ func TestPlatformAuthLogoutWithASignedOutTokenRecordsNothing(t *testing.T) {
 		WithArgs(sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
 
-	if _, err := server.Logout(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", auth.RolePlatformOperator)), &publirasplatformv1.PlatformAuthServiceLogoutRequest{}); err != nil {
+	if _, err := server.Logout(bearerHandlerContext(t, issueTestPlatformToken("PLATUSER001", auth.RolePlatformOperator)), &publiraplatformv1.PlatformAuthServiceLogoutRequest{}); err != nil {
 		t.Fatalf("Logout: %v", err)
 	}
 	assertOperatorHandlerExpectations(t, mock)
@@ -472,7 +472,7 @@ func TestPlatformAuthLogoutFailsWhenTheSessionCannotBeRecorded(t *testing.T) {
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.RecordPlatformUserSessionSignedOut)).
 		WillReturnError(errors.New("connection reset"))
 
-	_, err := server.Logout(bearerHandlerContext(t, token), &publirasplatformv1.PlatformAuthServiceLogoutRequest{})
+	_, err := server.Logout(bearerHandlerContext(t, token), &publiraplatformv1.PlatformAuthServiceLogoutRequest{})
 	if connect.CodeOf(err) != connect.CodeInternal {
 		t.Fatalf("Logout code = %v, want internal", connect.CodeOf(err))
 	}
@@ -482,7 +482,7 @@ func TestPlatformAuthLogoutFailsWhenTheSessionCannotBeRecorded(t *testing.T) {
 func TestPlatformAuthLogoutMissingTokenClearsCookie(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
-	_, err := server.Logout(context.Background(), &publirasplatformv1.PlatformAuthServiceLogoutRequest{})
+	_, err := server.Logout(context.Background(), &publiraplatformv1.PlatformAuthServiceLogoutRequest{})
 	if err != nil {
 		t.Fatalf("Logout: %v", err)
 	}
@@ -492,7 +492,7 @@ func TestPlatformAuthLogoutMissingTokenClearsCookie(t *testing.T) {
 func TestPlatformAuthGetMeUnauthenticated(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
-	_, err := server.GetMe(context.Background(), &publirasplatformv1.PlatformAuthServiceGetMeRequest{})
+	_, err := server.GetMe(context.Background(), &publiraplatformv1.PlatformAuthServiceGetMeRequest{})
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("GetMe code = %v, want unauthenticated", connect.CodeOf(err))
 	}
@@ -507,7 +507,7 @@ func TestPlatformAuthLoginInvalidCredentials(t *testing.T) {
 		WithArgs("platform@example.com").
 		WillReturnError(sql.ErrNoRows)
 
-	_, err := server.Login(context.Background(), &publirasplatformv1.PlatformAuthServiceLoginRequest{
+	_, err := server.Login(context.Background(), &publiraplatformv1.PlatformAuthServiceLoginRequest{
 		Email:    "platform@example.com",
 		Password: "wrong-password",
 	})

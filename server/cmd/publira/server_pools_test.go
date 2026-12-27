@@ -22,7 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/signin"
@@ -47,7 +47,7 @@ func TestEachSurfaceReadsItsSettingsOnItsOwnPool(t *testing.T) {
 		})
 		catalog := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, base+"/rpc")))
 		if _, err := catalog.SearchPublishedSeries(t.Context(), &publirav1.SearchPublishedSeriesRequest{
-			Tenant: &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+			Tenant: &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 			Query:  "Harbor",
 		}); err != nil {
 			t.Fatalf("SearchPublishedSeries: %v", err)
@@ -100,7 +100,7 @@ func TestEachSurfaceReadsItsSettingsOnItsOwnPool(t *testing.T) {
 		})
 		themes := publiraadminv1connect.NewTenantThemeServiceClient(connect.NewClient(connecthttp.NewTransport(http.DefaultClient, base+"/rpc")))
 		_, err = themes.UploadTenantIcon(testutil.WithBearer(t.Context(), token), &publiraadminv1.UploadTenantIconRequest{
-			Tenant:          &publirattypesv1.TenantContext{TenantId: tenant.ID.String()},
+			Tenant:          &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
 			IconData:        squarePNG(t),
 			IconContentType: "image/png",
 		})

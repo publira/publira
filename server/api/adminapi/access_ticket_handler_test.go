@@ -23,7 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -49,7 +49,7 @@ func TestIssueAccessTicketRequiresTenantAdmin(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.IssueAccessTicketRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		UserId:    uuid.Must(uuid.NewV7()).String(),
 		EpisodeId: uuid.Must(uuid.NewV7()).String(),
 	}
@@ -112,7 +112,7 @@ func TestIssueAccessTicketSuccess(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.IssueAccessTicketRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		UserId:    memberID.String(),
 		EpisodeId: episodeID.String(),
 	}
@@ -157,7 +157,7 @@ func TestIssueAccessTicketRefusesAUserIDThatIsNotAnIdentifier(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.IssueAccessTicketRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		UserId:    "MEMBER001",
 		EpisodeId: uuid.Must(uuid.NewV7()).String(),
 	}
@@ -210,7 +210,7 @@ func TestIssueAccessTicketReturnsExistingNonRevoked(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.IssueAccessTicketRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		UserId:    memberID.String(),
 		EpisodeId: episodeID.String(),
 		// Requested expiry is ignored when a non-revoked ticket already exists.
@@ -287,7 +287,7 @@ func TestIssueAccessTicketReturnsConcurrentWinnerAsExisting(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	resp, err := client.IssueAccessTicket(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.IssueAccessTicketRequest{
-		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		UserId:    memberID.String(),
 		EpisodeId: episodeID.String(),
 	})
@@ -332,7 +332,7 @@ func TestIssueAccessTicketRejectsInvalidExpiresAt(t *testing.T) {
 				AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
 
 		req := &publiraadminv1.IssueAccessTicketRequest{
-			Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			UserId:    memberID.String(),
 			EpisodeId: episodeID.String(),
 			ExpiresAt: "not-a-timestamp",
@@ -360,7 +360,7 @@ func TestIssueAccessTicketRejectsInvalidExpiresAt(t *testing.T) {
 				AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
 
 		req := &publiraadminv1.IssueAccessTicketRequest{
-			Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+			Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 			UserId:    memberID.String(),
 			EpisodeId: episodeID.String(),
 			ExpiresAt: time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
@@ -417,7 +417,7 @@ func TestRevokeAccessTicketSuccess(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.RevokeAccessTicketRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		AccessTicketId: ticketID.String(),
 	}
 
@@ -461,7 +461,7 @@ func TestRevokeAccessTicketAlreadyRevoked(t *testing.T) {
 
 	client := publiraadminv1connect.NewAdminAccessTicketServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := &publiraadminv1.RevokeAccessTicketRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		AccessTicketId: ticketID.String(),
 	}
 
@@ -561,7 +561,7 @@ func TestRevokeAccessTicketRevokedConcurrently(t *testing.T) {
 		))
 
 	resp, err := client.RevokeAccessTicket(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.RevokeAccessTicketRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		AccessTicketId: ticketID.String(),
 	})
 	if err != nil {
@@ -589,7 +589,7 @@ func TestRevokeAccessTicketRemovedConcurrently(t *testing.T) {
 		WillReturnError(sql.ErrNoRows)
 
 	_, err := client.RevokeAccessTicket(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.RevokeAccessTicketRequest{
-		Tenant:         &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant:         &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 		AccessTicketId: ticketID.String(),
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
@@ -620,7 +620,7 @@ func newListAccessTicketsRequest(
 	tenantID uuid.UUID,
 ) *publiraadminv1.ListAccessTicketsRequest {
 	req := &publiraadminv1.ListAccessTicketsRequest{
-		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}
 	return req
 }

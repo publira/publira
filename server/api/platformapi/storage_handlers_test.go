@@ -7,7 +7,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 )
 
 func newStorageActorContext() context.Context {
@@ -25,37 +25,37 @@ func TestUpdatePlatformStorageSettingsRefusesAConfigurationBeforeItIsWritten(t *
 	for _, tc := range []struct {
 		name  string
 		field string
-		req   *publirasplatformv1.UpdatePlatformStorageSettingsRequest
+		req   *publiraplatformv1.UpdatePlatformStorageSettingsRequest
 	}{
 		{
 			name:  "no bucket",
 			field: "bucket",
-			req:   &publirasplatformv1.UpdatePlatformStorageSettingsRequest{Region: "ap-northeast-1"},
+			req:   &publiraplatformv1.UpdatePlatformStorageSettingsRequest{Region: "ap-northeast-1"},
 		},
 		{
 			name:  "a bucket name S3 refuses",
 			field: "bucket",
-			req:   &publirasplatformv1.UpdatePlatformStorageSettingsRequest{Bucket: "Publira_Objects", Region: "ap-northeast-1"},
+			req:   &publiraplatformv1.UpdatePlatformStorageSettingsRequest{Bucket: "Publira_Objects", Region: "ap-northeast-1"},
 		},
 		{
 			name:  "no region",
 			field: "region",
-			req:   &publirasplatformv1.UpdatePlatformStorageSettingsRequest{Bucket: "publira-objects"},
+			req:   &publiraplatformv1.UpdatePlatformStorageSettingsRequest{Bucket: "publira-objects"},
 		},
 		{
 			name:  "an endpoint that is not a URL",
 			field: "endpoint",
-			req:   &publirasplatformv1.UpdatePlatformStorageSettingsRequest{Bucket: "publira-objects", Region: "ap-northeast-1", Endpoint: "s3.example.com"},
+			req:   &publiraplatformv1.UpdatePlatformStorageSettingsRequest{Bucket: "publira-objects", Region: "ap-northeast-1", Endpoint: "s3.example.com"},
 		},
 		{
 			name:  "a public base URL with a query",
 			field: "public_base_url",
-			req:   &publirasplatformv1.UpdatePlatformStorageSettingsRequest{Bucket: "publira-objects", Region: "ap-northeast-1", PublicBaseUrl: "https://cdn.example.com/?v=1"},
+			req:   &publiraplatformv1.UpdatePlatformStorageSettingsRequest{Bucket: "publira-objects", Region: "ap-northeast-1", PublicBaseUrl: "https://cdn.example.com/?v=1"},
 		},
 		{
 			name:  "a revision no read could have answered",
 			field: "expected_revision",
-			req:   &publirasplatformv1.UpdatePlatformStorageSettingsRequest{Bucket: "publira-objects", Region: "ap-northeast-1", ExpectedRevision: -1},
+			req:   &publiraplatformv1.UpdatePlatformStorageSettingsRequest{Bucket: "publira-objects", Region: "ap-northeast-1", ExpectedRevision: -1},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -75,7 +75,7 @@ func TestTestPlatformStorageConnectionRefusesAConfigurationBeforeItIsTested(t *t
 	server, mock := newOperatorHandlerTestServer(t)
 	server.storageTester = &recordingTester{checks: passingChecks()}
 
-	_, err := server.TestPlatformStorageConnection(newStorageActorContext(), &publirasplatformv1.TestPlatformStorageConnectionRequest{
+	_, err := server.TestPlatformStorageConnection(newStorageActorContext(), &publiraplatformv1.TestPlatformStorageConnectionRequest{
 		Region: "ap-northeast-1",
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -93,7 +93,7 @@ func TestTestPlatformStorageConnectionRefusesAConfigurationBeforeItIsTested(t *t
 func TestTestPlatformStorageConnectionFailsWithoutATester(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
-	_, err := server.TestPlatformStorageConnection(newStorageActorContext(), &publirasplatformv1.TestPlatformStorageConnectionRequest{
+	_, err := server.TestPlatformStorageConnection(newStorageActorContext(), &publiraplatformv1.TestPlatformStorageConnectionRequest{
 		Bucket: "publira-objects",
 		Region: "ap-northeast-1",
 	})

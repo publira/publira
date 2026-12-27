@@ -11,7 +11,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auditlog"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -121,7 +121,7 @@ func TestDBACatalogWriteKeyPutsAnEpisodeInUnderItsName(t *testing.T) {
 			return err
 		}},
 		{"UpdateEpisodeLayout", func(ctx context.Context) error {
-			_, err := series.UpdateEpisodeLayout(ctx, &publiraadminv1.UpdateEpisodeLayoutRequest{Tenant: tenant, EpisodeId: episodeID, ReadingDirection: publirattypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT})
+			_, err := series.UpdateEpisodeLayout(ctx, &publiraadminv1.UpdateEpisodeLayoutRequest{Tenant: tenant, EpisodeId: episodeID, ReadingDirection: publiratypesv1.ReadingDirection_READING_DIRECTION_RIGHT_TO_LEFT})
 			return err
 		}},
 		{"ReplaceEpisodeCredits", func(ctx context.Context) error {
@@ -247,7 +247,7 @@ func TestDBACatalogWriteKeysScheduleWaitsForReview(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateEpisodePublishSchedule with a catalog:write key: %v", err)
 	}
-	if scheduled.Episode.Status != "scheduled" || reviewState(t, scheduled.Episode) != publirattypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW {
+	if scheduled.Episode.Status != "scheduled" || reviewState(t, scheduled.Episode) != publiratypesv1.EpisodeReviewState_EPISODE_REVIEW_STATE_IN_REVIEW {
 		t.Fatalf("scheduled episode = %s, %v, want scheduled and in review", scheduled.Episode.Status, scheduled.Episode.Review)
 	}
 	if got := env.countRows(t, `SELECT count(*) FROM episode_reviews WHERE tenant_id = $1 AND submitted_by_user_id IS NULL`, f.admin.Tenant.ID); got != 1 {
