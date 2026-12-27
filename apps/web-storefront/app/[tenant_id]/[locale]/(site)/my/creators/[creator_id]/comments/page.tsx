@@ -105,7 +105,7 @@ const readCreator = async (
   return { ok: true as const, value: creator };
 };
 
-const CreatorCommentsAuthor = async (props: CreatorCommentsPageProps) => {
+const CreatorCommentsCreator = async (props: CreatorCommentsPageProps) => {
   const creator = await readCreator(props);
 
   if (!creator.ok) {
@@ -310,7 +310,7 @@ const CreatorCommentsPage = (props: CreatorCommentsPageProps) => (
         }
       >
         <Suspense fallback={<SkeletonLine className="h-14 w-48" />}>
-          <CreatorCommentsAuthor {...props} />
+          <CreatorCommentsCreator {...props} />
         </Suspense>
       </SectionErrorBoundary>
       <div className="grid gap-1">

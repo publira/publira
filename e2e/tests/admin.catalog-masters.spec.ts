@@ -15,7 +15,7 @@ import {
   genreNamesInOrder,
   genreRow,
   labelFormFields,
-  creditAuthorViaUi,
+  creditCreatorViaUi,
   creditRowFields,
   reorderWithKeyboard,
   signInAsSeedAdmin,
@@ -285,11 +285,11 @@ test.describe("admin catalog masters", () => {
     );
 
     // The seeded author already holds row 1, so these land at 2 and 3.
-    await creditAuthorViaUi(page, 2, {
+    await creditCreatorViaUi(page, 2, {
       creatorName: artistOne,
       roleName: "Artist",
     });
-    await creditAuthorViaUi(page, 3, {
+    await creditCreatorViaUi(page, 3, {
       creatorName: artistTwo,
       roleName: "Artist",
     });

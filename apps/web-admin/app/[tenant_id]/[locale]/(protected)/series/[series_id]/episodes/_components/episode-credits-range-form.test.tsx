@@ -151,7 +151,7 @@ const episodeCheckbox = (publicId: string, title: string) =>
     }),
   });
 
-const authorPickers = () =>
+const creatorPickers = () =>
   screen.getAllByRole<HTMLSelectElement>("combobox", { name: "Author" });
 
 const applyButton = () => screen.getByRole("button", { name: "Apply" });
@@ -169,7 +169,7 @@ const isClosed = (element: HTMLElement) =>
 
 const submittedControls = () => [
   ...screen.getAllByRole("radio"),
-  ...authorPickers(),
+  ...creatorPickers(),
   episodeCheckbox("EP01", "Episode 1"),
   episodeCheckbox("EP02", "Episode 2"),
 ];
@@ -215,14 +215,14 @@ describe("EpisodeCreditsRangeForm", () => {
     });
 
     fireEvent.click(screen.getByRole("radio", { name: /Replace/u }));
-    const [fromAuthor, toAuthor] = authorPickers();
+    const [fromCreator, toCreator] = creatorPickers();
 
-    if (!fromAuthor || !toAuthor) {
+    if (!fromCreator || !toCreator) {
       throw new Error("replace offers two author pickers");
     }
 
-    fireEvent.change(fromAuthor, { target: { value: "CREATOR_B" } });
-    fireEvent.change(toAuthor, { target: { value: "CREATOR_C" } });
+    fireEvent.change(fromCreator, { target: { value: "CREATOR_B" } });
+    fireEvent.change(toCreator, { target: { value: "CREATOR_C" } });
 
     expect(
       screen.getByText(
@@ -278,13 +278,13 @@ describe("EpisodeCreditsRangeForm", () => {
     fireEvent.click(episodeCheckbox("EP01", "Episode 1"));
     fireEvent.click(episodeCheckbox("EP07", "Episode 7"));
     fireEvent.click(screen.getByRole("radio", { name: /Add/u }));
-    const [author] = authorPickers();
+    const [creator] = creatorPickers();
 
-    if (!author) {
+    if (!creator) {
       throw new Error("add offers an author picker");
     }
 
-    fireEvent.change(author, { target: { value: "CREATOR_B" } });
+    fireEvent.change(creator, { target: { value: "CREATOR_B" } });
 
     expect(screen.getByText("3 episodes selected.")).toBeDefined();
     expect(applyButton().hasAttribute("disabled")).toBe(false);
@@ -323,13 +323,13 @@ describe("EpisodeCreditsRangeForm", () => {
     render({ action, initialSelectedIds: ["EP01-ID", "EP02-ID", "EP03-ID"] });
 
     fireEvent.click(screen.getByRole("radio", { name: /Set share/u }));
-    const [author] = authorPickers();
+    const [creator] = creatorPickers();
 
-    if (!author) {
+    if (!creator) {
       throw new Error("set-share offers an author picker");
     }
 
-    fireEvent.change(author, { target: { value: "CREATOR_B" } });
+    fireEvent.change(creator, { target: { value: "CREATOR_B" } });
 
     // The credit alone is not a set-share: the share has to be stated.
     expect(applyButton().hasAttribute("disabled")).toBe(true);
@@ -374,13 +374,13 @@ describe("EpisodeCreditsRangeForm", () => {
       initialSelectedIds: ["EP01-ID", "EP02-ID"],
     });
 
-    const [author] = authorPickers();
+    const [creator] = creatorPickers();
 
-    if (!author) {
+    if (!creator) {
       throw new Error("add offers an author picker");
     }
 
-    fireEvent.change(author, { target: { value: "CREATOR_B" } });
+    fireEvent.change(creator, { target: { value: "CREATOR_B" } });
 
     const held = t("admin.series.episodes.credits.published_admin_only");
 
@@ -400,13 +400,13 @@ describe("EpisodeCreditsRangeForm", () => {
   it("applies to a published episode for a member who may change it", () => {
     render({ initialSelectedIds: ["EP02-ID"] });
 
-    const [author] = authorPickers();
+    const [creator] = creatorPickers();
 
-    if (!author) {
+    if (!creator) {
       throw new Error("add offers an author picker");
     }
 
-    fireEvent.change(author, { target: { value: "CREATOR_B" } });
+    fireEvent.change(creator, { target: { value: "CREATOR_B" } });
 
     expect(
       screen.queryByText(
@@ -421,13 +421,13 @@ describe("EpisodeCreditsRangeForm", () => {
     render({ initialSelectedIds: ["EP01-ID"] });
 
     fireEvent.click(screen.getByRole("radio", { name: /Set share/u }));
-    const [author] = authorPickers();
+    const [creator] = creatorPickers();
 
-    if (!author) {
+    if (!creator) {
       throw new Error("set-share offers an author picker");
     }
 
-    fireEvent.change(author, { target: { value: "CREATOR_B" } });
+    fireEvent.change(creator, { target: { value: "CREATOR_B" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Share (%)" }), {
       target: { value: "120" },
     });
@@ -483,13 +483,13 @@ describe("EpisodeCreditsRangeForm", () => {
     const edit = Promise.withResolvers<BulkEditEpisodeCreditsActionState>();
     render({ action: () => edit.promise, initialSelectedIds: ["EP01-ID"] });
 
-    const [author] = authorPickers();
+    const [creator] = creatorPickers();
 
-    if (!author) {
+    if (!creator) {
       throw new Error("add offers an author picker");
     }
 
-    fireEvent.change(author, { target: { value: "CREATOR_B" } });
+    fireEvent.change(creator, { target: { value: "CREATOR_B" } });
 
     for (const control of submittedControls()) {
       expect(isClosed(control)).toBe(false);

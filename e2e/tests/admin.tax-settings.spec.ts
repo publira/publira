@@ -208,14 +208,14 @@ test.describe("tax and invoices", () => {
       1
     );
 
-    const author = page
+    const creator = page
       .getByRole("table")
       .first()
       .getByRole("row")
       .filter({ hasText: TAX_SETTINGS_SALES.artist });
 
-    await expect(author).toContainText("¥2,200");
-    await expect(author).toContainText("¥214");
+    await expect(creator).toContainText("¥2,200");
+    await expect(creator).toContainText("¥214");
 
     await page.getByRole("button", { name: "Close month" }).click();
     await page

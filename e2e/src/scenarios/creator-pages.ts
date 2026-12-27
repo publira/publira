@@ -11,7 +11,7 @@
 export const CREATOR_PAGES_SCENARIO = "730_creator_pages";
 
 /** The Authors the creator reader is linked to, oldest link first. */
-export const CREATOR_PAGES_AUTHORS = [
+export const CREATOR_PAGES_CREATORS = [
   { id: "018f0e71-0001-7000-8000-000000000001", name: "Seed Author 001" },
   { id: "018f0e71-0002-7000-8000-000000000002", name: "Seed Author 002" },
 ] as const;
@@ -20,7 +20,7 @@ export const CREATOR_PAGES_AUTHORS = [
  * `Seed Author 003`, whom December credits beside the creator reader's Authors
  * and whom the reader is not linked to.
  */
-export const CREATOR_PAGES_UNLINKED_AUTHOR = {
+export const CREATOR_PAGES_UNLINKED_CREATOR = {
   id: "018f0e71-0003-7000-8000-000000000003",
   name: "Seed Author 003",
 } as const;
@@ -30,7 +30,7 @@ export const CREATOR_PAGES_UNLINKED_AUTHOR = {
  * lines are on their own page, and `Seed Author 003`, whom the creator reader
  * is not linked to.
  */
-export const CREATOR_PAGES_OTHER_AUTHORS_SERIES = [
+export const CREATOR_PAGES_OTHER_CREATORS_SERIES = [
   "Seed Series 002",
   "Seed Series 003",
 ] as const;
@@ -77,5 +77,5 @@ export const CREATOR_PAGES_COMMENTS = [
 ] as const;
 
 /** The comment on an episode of `Seed Series 003`, which no list of theirs shows. */
-export const CREATOR_PAGES_OTHER_AUTHORS_COMMENT =
+export const CREATOR_PAGES_OTHER_CREATORS_COMMENT =
   "A comment on another author's episode.";

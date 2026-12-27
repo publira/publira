@@ -2434,7 +2434,7 @@
         "creators_no_match": "No matching authors found.",
         "creators_remove": "Remove author {$position :integer}",
         "creators_share_field_label": "Share of author {$position :integer}",
-        "creators_share_summary": "Authors {$authors} · Publisher {$publisher}",
+        "creators_share_summary": "Authors {$creators} · Publisher {$publisher}",
         "creators_share_over": "The shares add up to {$share}, {$excess} over 100%. Lower them to save.",
         "creators_share_invalid": "Enter each share as a percentage from 0 to 100, with up to two decimal places.",
         "creators_share_description": "The percentage beside each author is their share of an episode's sales. Whatever the shares leave is the publisher's own.",
@@ -3369,12 +3369,12 @@
           "works": {
             "first": {
               "title": "The Lighthouse at the End of Summer",
-              "author": "Mio Kusakabe",
+              "creator": "Mio Kusakabe",
               "synopsis": "A letter that arrives twenty years late sends a lighthouse keeper back to the summer he never finished."
             },
             "second": {
               "title": "Notes from the Night Bakery",
-              "author": "Ren Shirakawa"
+              "creator": "Ren Shirakawa"
             }
           },
           "status": {

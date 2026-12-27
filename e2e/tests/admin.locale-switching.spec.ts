@@ -121,13 +121,13 @@ test.describe("web-admin display language", () => {
     await signInAsSeedAdmin(page, "/creators");
     await switchConsoleLocale(page, "English", "日本語");
 
-    const createAuthor = "著者を作成";
-    await page.getByRole("link", { exact: true, name: createAuthor }).click();
+    const creationLabel = "著者を作成";
+    await page.getByRole("link", { exact: true, name: creationLabel }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: createAuthor })
+      page.getByRole("heading", { level: 1, name: creationLabel })
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { exact: true, name: createAuthor })
+      page.getByRole("button", { exact: true, name: creationLabel })
     ).toBeVisible();
   });
 

@@ -95,7 +95,7 @@ export const CreditShareSummary = ({ total }: { total: CreditShareTotal }) => {
       <ClientMessage
         message="admin.series.form.creators_share_summary"
         values={{
-          authors: format(total.totalBps),
+          creators: format(total.totalBps),
           publisher: format(MAX_CREDIT_SHARE_BPS - total.totalBps),
         }}
       />

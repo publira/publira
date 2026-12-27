@@ -41,17 +41,17 @@ const SiteNavLabels = () => (
  * every card on the branding screen past the edge of a phone.
  */
 const WorkRow = ({
-  author,
+  creator,
   title,
 }: {
-  author: ReactNode;
+  creator: ReactNode;
   title: ReactNode;
 }) => (
   <div className="flex items-center gap-3 py-3">
     <span className="aspect-16/9 w-20 shrink-0 rounded-control bg-muted" />
     <span className="min-w-0 flex-1">
       <span className="block font-serif text-sm leading-tight">{title}</span>
-      <span className="block text-xs text-muted-foreground">{author}</span>
+      <span className="block text-xs text-muted-foreground">{creator}</span>
     </span>
     <Badge tone="success">
       <Suspense fallback={<SkeletonLine className="h-3 w-8" />}>
@@ -138,7 +138,7 @@ export const ThemePreview = () => (
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-            <Message message="admin.settings.theme.preview.works.first.author" />
+            <Message message="admin.settings.theme.preview.works.first.creator" />
           </Suspense>
         </p>
         <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
@@ -179,9 +179,9 @@ export const ThemePreview = () => (
         </div>
         <div className="divide-y divide-border">
           <WorkRow
-            author={
+            creator={
               <Suspense fallback={<SkeletonLine className="h-3 w-20" />}>
-                <Message message="admin.settings.theme.preview.works.first.author" />
+                <Message message="admin.settings.theme.preview.works.first.creator" />
               </Suspense>
             }
             title={
@@ -191,9 +191,9 @@ export const ThemePreview = () => (
             }
           />
           <WorkRow
-            author={
+            creator={
               <Suspense fallback={<SkeletonLine className="h-3 w-20" />}>
-                <Message message="admin.settings.theme.preview.works.second.author" />
+                <Message message="admin.settings.theme.preview.works.second.creator" />
               </Suspense>
             }
             title={

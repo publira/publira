@@ -206,7 +206,7 @@ export const creditRowFields = (
  * Open an empty credit row and fill it in. The row lands last, so `position`
  * is the number of rows the form held before this one.
  */
-export const creditAuthorViaUi = async (
+export const creditCreatorViaUi = async (
   page: Page,
   position: number,
   input: { creatorName: string; roleName?: string }
@@ -303,7 +303,7 @@ export const seriesFormFields = (page: Page): SeriesFormFields => ({
 export interface CreateSeriesInput {
   title: string;
   synopsis: string;
-  /** Creator to attach. Defaults to the seeded author. */
+  /** Creator to attach. Defaults to the seeded creator. */
   creatorName?: string;
   /** Role to credit that creator in. Defaults to the tenant's leading role. */
   creatorRoleName?: string;
@@ -349,7 +349,7 @@ export const createSeriesViaUi = async (
   );
   // The create form opens with no credits at all, so the first row is this
   // one.
-  await creditAuthorViaUi(page, 1, {
+  await creditCreatorViaUi(page, 1, {
     creatorName: input.creatorName ?? SEED_CATALOG.creatorName,
     roleName: input.creatorRoleName,
   });

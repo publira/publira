@@ -130,7 +130,7 @@ describe("GET /api/v1/my/creators/[creator_id]/statements/[period]/csv", () => {
           iconImageUrl: "",
           id: CREATOR_ID,
           name: "Night Author",
-          publicId: "AUTHOR000001",
+          publicId: "CREATOR00001",
         },
       ],
       salesVisible: true,
@@ -143,7 +143,7 @@ describe("GET /api/v1/my/creators/[creator_id]/statements/[period]/csv", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-disposition")).toBe(
-      'attachment; filename="royalties-AUTHOR000001-2025-12.csv"'
+      'attachment; filename="royalties-CREATOR00001-2025-12.csv"'
     );
     expect(response.headers.get("content-type")).toBe(
       "text/csv; charset=utf-8"
@@ -156,10 +156,10 @@ describe("GET /api/v1/my/creators/[creator_id]/statements/[period]/csv", () => {
   });
 
   it("is not found for a path that names no Author or no month", async () => {
-    const noAuthor = await download({ creatorId: "not-a-uuid" });
+    const noCreator = await download({ creatorId: "not-a-uuid" });
     const noMonth = await download({ period: "2025-13" });
 
-    expect(noAuthor.status).toBe(404);
+    expect(noCreator.status).toBe(404);
     expect(noMonth.status).toBe(404);
     expect(mockGetMyCreatorStatement).not.toHaveBeenCalled();
   });

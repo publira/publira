@@ -82,7 +82,7 @@ const creators = {
       iconImageUrl: "",
       id: CREATOR_ID,
       name: "Night Author",
-      publicId: "AUTHOR000001",
+      publicId: "CREATOR00001",
     },
   ],
   salesVisible: true,

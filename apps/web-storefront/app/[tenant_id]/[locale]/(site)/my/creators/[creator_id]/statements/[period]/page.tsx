@@ -173,7 +173,7 @@ const readStatement = async (
   return { request, ok: true as const, value: result.value };
 };
 
-const StatementAuthor = async (props: StatementPageProps) => {
+const StatementCreator = async (props: StatementPageProps) => {
   const creator = await readCreator(props);
 
   if (!creator.ok) {
@@ -505,7 +505,7 @@ const StatementPage = (props: StatementPageProps) => (
         }
       >
         <Suspense fallback={<SkeletonLine className="h-14 w-48" />}>
-          <StatementAuthor {...props} />
+          <StatementCreator {...props} />
         </Suspense>
       </SectionErrorBoundary>
       <div className="grid gap-1">
