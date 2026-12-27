@@ -2,9 +2,8 @@ import type { Locale } from "@publira/i18n";
 import type { BadgeTone } from "@publira/ui-components/badge";
 
 import { Message } from "#components/message";
+import type { CommentStatus } from "#lib/comment-shared";
 import { getMessagesFor } from "#lib/messages";
-
-import type { CommentStatus } from "../comment-types";
 
 /**
  * The name one stored state goes by, rendered as its own catalog string.

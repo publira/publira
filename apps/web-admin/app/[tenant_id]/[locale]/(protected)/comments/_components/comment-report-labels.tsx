@@ -1,11 +1,10 @@
 import type { BadgeTone } from "@publira/ui-components/badge";
 
 import { Message } from "#components/message";
-
 import type {
   CommentReportReason,
   CommentReportStatus,
-} from "../comment-types";
+} from "#lib/comment-shared";
 
 /**
  * The name one stored report state goes by, rendered as its own catalog

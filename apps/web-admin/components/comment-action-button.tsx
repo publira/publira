@@ -2,11 +2,13 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import { CommentMovedToast } from "#components/comment-moved-toast";
 import { Message } from "#components/message";
 import { SettledToast } from "#components/settled-toast";
-
-import { approveCommentAction, restoreCommentAction } from "../_lib/actions";
-import { CommentMovedToast } from "./comment-moved-toast";
+import {
+  approveCommentAction,
+  restoreCommentAction,
+} from "#lib/comment-actions";
 
 /**
  * The two moderation actions that need nothing from the operator but the

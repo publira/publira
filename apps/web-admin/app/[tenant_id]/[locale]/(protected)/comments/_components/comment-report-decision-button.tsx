@@ -2,12 +2,12 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import { CommentMovedToast } from "#components/comment-moved-toast";
 import { Message } from "#components/message";
 import { SettledToast } from "#components/settled-toast";
+import type { CommentReportResolution } from "#lib/comment-shared";
 
 import { resolveCommentReportAction } from "../_lib/actions";
-import type { CommentReportResolution } from "../comment-types";
-import { CommentMovedToast } from "./comment-moved-toast";
 
 interface CommentReportDecisionButtonProps {
   reportId: string;

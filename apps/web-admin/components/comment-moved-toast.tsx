@@ -3,7 +3,7 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Toast from "@publira/ui-components/toast";
 
-import type { CommentModerationState } from "../comment-types";
+import type { CommentModerationState } from "#lib/comment-shared";
 
 /**
  * Raises a refusal as a toast when another moderator moved the comment or

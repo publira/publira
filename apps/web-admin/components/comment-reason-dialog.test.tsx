@@ -15,8 +15,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { COMMENT_REASON_MAX_LENGTH } from "../comment-types";
-import type { CommentModerationState } from "../comment-types";
+import { COMMENT_REASON_MAX_LENGTH } from "#lib/comment-shared";
+import type { CommentModerationState } from "#lib/comment-shared";
+
 import { CommentReasonDialog } from "./comment-reason-dialog";
 
 type ModerationAction = (
@@ -29,7 +30,7 @@ const purge = vi.fn<ModerationAction>();
 
 // The Actions are `"use server"`, so the module they live in cannot be
 // evaluated here at all.
-vi.mock("../_lib/actions", () => ({
+vi.mock("#lib/comment-actions", () => ({
   hideCommentAction: (
     previousState: CommentModerationState | null,
     formData: FormData

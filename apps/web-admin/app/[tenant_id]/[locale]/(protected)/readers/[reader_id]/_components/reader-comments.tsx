@@ -10,22 +10,19 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { CommentCreatorMark } from "#components/comment-creator-mark";
-import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
-import { Message } from "#components/message";
-import * as PaginationFooter from "#components/pagination-controls";
-import type { CursorPageHrefs } from "#lib/cursor-page";
-import { hasCursorPageLinks } from "#lib/cursor-page";
-import { getMessagesFor } from "#lib/messages";
-
-import {
-  CommentRowActions,
-  CommentStateNotes,
-} from "../../../comments/_components/comment-manager";
+import { CommentRowActions } from "#components/comment-row-actions";
+import { CommentStateNotes } from "#components/comment-state-notes";
 import {
   commentStatusTone,
   CommentStatusMessage,
-} from "../../../comments/_components/comment-status-label";
-import type { CommentItem } from "../../../comments/comment-types";
+} from "#components/comment-status-label";
+import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
+import { Message } from "#components/message";
+import * as PaginationFooter from "#components/pagination-controls";
+import type { CommentItem } from "#lib/comment-shared";
+import type { CursorPageHrefs } from "#lib/cursor-page";
+import { hasCursorPageLinks } from "#lib/cursor-page";
+import { getMessagesFor } from "#lib/messages";
 
 type ReaderCommentsProps = CursorPageHrefs & {
   comments: CommentItem[];

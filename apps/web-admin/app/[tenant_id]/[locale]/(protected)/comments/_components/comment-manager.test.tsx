@@ -8,7 +8,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { CommentItem, CommentStatus } from "../comment-types";
+import type { CommentItem, CommentStatus } from "#lib/comment-shared";
+
 import { CommentManager } from "./comment-manager";
 
 vi.mock("#lib/messages", () => ({
@@ -46,7 +47,7 @@ vi.mock("next/link", () => ({
 
 // Both controls are forms carrying a Server Action, so what is checked here is
 // which of them a row offers, not what they do.
-vi.mock("./comment-action-button", () => ({
+vi.mock("#components/comment-action-button", () => ({
   CommentActionButton: ({
     action,
     commentId,
@@ -56,7 +57,7 @@ vi.mock("./comment-action-button", () => ({
   }) => <button type="button">{`${action} ${commentId}`}</button>,
 }));
 
-vi.mock("./comment-reason-dialog", () => ({
+vi.mock("#components/comment-reason-dialog", () => ({
   CommentReasonDialog: ({
     action,
     commentId,
