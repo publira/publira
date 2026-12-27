@@ -15,12 +15,9 @@ import {
   CatalogSearchForm,
   CatalogSearchFormSkeleton,
 } from "#components/catalog-search-form";
-import * as LocaleSwitcher from "#components/locale-switcher";
 import { Message } from "#components/message";
 import * as NotificationBell from "#components/notification-bell";
-import { NotificationBellErrorBoundary } from "#components/notification-bell-error-boundary";
 import { SignOutForm } from "#components/sign-out-form";
-import { TenantBrandLogo } from "#components/tenant-brand-logo";
 import { ANALYTICS_CONSENT_COOKIE_NAME } from "#lib/analytics-consent-cookie";
 import { getMyAccount } from "#lib/auth";
 import { PUBLIC_SESSION_COOKIE_NAME } from "#lib/auth-shared";
@@ -46,8 +43,11 @@ import { AnalyticsConsentBanner } from "./analytics-consent-banner";
 import { AnalyticsConsentSettingsButton } from "./analytics-consent-settings-button";
 import * as CatalogSearchDialog from "./catalog-search-dialog";
 import { LegalPageAgreementGate } from "./legal-page-agreement-gate";
+import * as LocaleSwitcher from "./locale-switcher";
+import { NotificationBellErrorBoundary } from "./notification-bell-error-boundary";
 import { PinnedAnnouncementBanner } from "./pinned-announcement-banner";
 import { PushSubscriptionOwnerCheck } from "./push-subscription-owner-check";
+import { TenantBrandLogo } from "./tenant-brand-logo";
 import * as ThemeSwitch from "./theme-switch";
 
 const notificationMenuLimit = 5;

@@ -5,7 +5,6 @@ import { cn } from "@publira/utils";
 import { Suspense } from "react";
 
 import * as EpisodeReaction from "#components/episode-reaction";
-import { EpisodeReactionControl } from "#components/episode-reaction-control";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import type { TenantSales } from "#lib/app-payments";
@@ -32,6 +31,7 @@ import { EpisodeComicViewer } from "./episode-comic-viewer";
 import { EpisodeComments, EpisodeCommentsSkeleton } from "./episode-comments";
 import { EpisodeNeighborKeyNavigation } from "./episode-neighbor-key-navigation";
 import { EpisodeNextEpisodeOffer } from "./episode-next-episode-offer";
+import { EpisodeReactionControl } from "./episode-reaction-control";
 import { EpisodeReadRecorder } from "./episode-read-recorder";
 import { EpisodeReadingPositionRecorder } from "./episode-reading-position-recorder";
 import { EpisodeTipControl } from "./episode-tip-control";

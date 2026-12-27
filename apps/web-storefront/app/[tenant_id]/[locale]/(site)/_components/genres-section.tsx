@@ -2,13 +2,14 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
-import { GenreChips } from "#components/genre-chips";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { listPublishedGenres } from "#lib/catalog";
 import { getLocale } from "#lib/locale";
 import { getTenantId } from "#lib/tenant-id";
+
+import { GenreChips } from "./genre-chips";
 
 /**
  * The way into the catalogue that is neither a shelf nor a search box: the

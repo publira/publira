@@ -30,6 +30,6 @@ The `[locale]` root segment shared by `web-storefront`, `web-admin`, and `web-pl
 | `tenant_id` | `web-admin` and `web-storefront` |
 | A session's `cookies()` | Each app |
 | The storefront's `<DocumentLocale>` | `web-storefront`'s `components/document-locale.tsx`, which takes the language from the URL's locale instead of a cookie |
-| The storefront's path helpers and language switcher | `web-storefront`'s `lib/locale-path.ts`, `components/locale-link.tsx`, and `components/locale-switcher.tsx`. The locale is in the URL |
+| The storefront's path helpers and language switcher | `web-storefront`'s `lib/locale-path.ts`, `components/locale-link.tsx`, and `app/[tenant_id]/[locale]/(site)/_components/locale-switcher.tsx`. The locale is in the URL |
 | The storefront's hidden locale field | `web-storefront`'s `lib/locale-form.ts` |
 | The console switcher and the refresh after the action | Each console's `components/locale-switcher.tsx` and `components/locale-switcher-root.tsx` |
