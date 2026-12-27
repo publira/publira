@@ -1,6 +1,5 @@
 import * as EmptyState from "@publira/ui-components/empty-state";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -33,9 +32,6 @@ import {
   parseSearchPageSearchParams,
   searchPageHref,
 } from "./_lib/search-params";
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 type SearchPageProps = PageProps<"/[tenant_id]/[locale]/search">;
 

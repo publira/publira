@@ -1,7 +1,6 @@
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -38,9 +37,6 @@ const SERIES_SKELETON_COUNT = 12;
 
 type SeriesPageSearchParams =
   PageProps<"/[tenant_id]/[locale]/series">["searchParams"];
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const [t, alternates, site] = await Promise.all([

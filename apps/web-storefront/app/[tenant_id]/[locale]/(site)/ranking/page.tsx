@@ -10,7 +10,6 @@ import {
 } from "@publira/ui-components/skeleton";
 import { cn, formatDateTime } from "@publira/utils";
 import type { CachedReadResult } from "@publira/utils/cached-read";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -67,9 +66,6 @@ import {
 const RANKING_PAGE_SIZE = 20;
 
 type RankingPageProps = PageProps<"/[tenant_id]/[locale]/ranking">;
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 /**
  * The genre a chart URL names, or `null` when it names none of this tenant's.

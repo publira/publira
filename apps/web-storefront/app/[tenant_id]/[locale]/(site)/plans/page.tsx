@@ -1,5 +1,4 @@
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -12,9 +11,6 @@ import { getSiteOpenGraphCard } from "#lib/site-open-graph-card";
 
 import { PlanList } from "./_components/plan-list";
 import { PlansNotice } from "./_components/plans-notice";
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const [t, alternates, site] = await Promise.all([

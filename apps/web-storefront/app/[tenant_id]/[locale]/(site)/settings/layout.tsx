@@ -1,5 +1,4 @@
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -7,9 +6,6 @@ import { getMessages } from "#lib/get-messages";
 
 import { UntaggedPage } from "../../_components/untagged-page";
 import { SettingsTabs } from "./settings-tabs";
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 const SettingsTabsSection = async () => {
   const t = await getMessages();
