@@ -724,6 +724,36 @@ var emailCopyCases = []struct {
 		},
 	},
 	{
+		name:     "subscription_payment_failed",
+		subjects: map[string]string{"en": "Aoto Press subscription payment failed", "ja": "Aoto Pressプランのお支払いが未完了です"},
+		request: emailrenderer.Request{
+			Template: "subscription_payment_failed",
+			Data:     subscriptionPaymentFailedData(nil),
+		},
+	},
+	{
+		name: "subscription_payment_failed with no next attempt",
+		request: emailrenderer.Request{
+			Template: "subscription_payment_failed",
+			Data:     subscriptionPaymentFailedData(map[string]any{"next_attempt": ""}),
+		},
+	},
+	{
+		name: "subscription_payment_failed in the provider's test mode",
+		request: emailrenderer.Request{
+			Template: "subscription_payment_failed",
+			Data:     subscriptionPaymentFailedData(map[string]any{"is_test": true}),
+		},
+	},
+	{
+		name:     "subscription_ended",
+		subjects: map[string]string{"en": "Aoto Press subscription ended", "ja": "Aoto Pressプランのご利用終了"},
+		request: emailrenderer.Request{
+			Template: "subscription_ended",
+			Data:     subscriptionEndedData(),
+		},
+	},
+	{
 		name:     "reader_episode_published",
 		subjects: map[string]string{"en": "New episode of The Lighthouse Keeper", "ja": "The Lighthouse Keeperの新しいエピソード"},
 		request: emailrenderer.Request{
@@ -1638,8 +1668,14 @@ func TestEmailCopyWritesAnMfaChangedNotice(t *testing.T) {
 // Every template in every language the platform serves: a key one catalog is
 // missing would otherwise only surface as an unsent mail in that language.
 func TestEmailCopyCoversEveryTemplateInEveryLocale(t *testing.T) {
-	if len(emailCopyCases) < len(emailTemplates) {
-		t.Fatalf("%d cases for %d templates", len(emailCopyCases), len(emailTemplates))
+	covered := map[string]bool{}
+	for _, testCase := range emailCopyCases {
+		covered[testCase.request.Template] = true
+	}
+	for template := range emailTemplates {
+		if !covered[template] {
+			t.Errorf("no case renders %s", template)
+		}
 	}
 
 	for _, testCase := range emailCopyCases {
@@ -1796,6 +1832,15 @@ func TestEmailCopyWritesASubscriptionPaymentFailed(t *testing.T) {
 	}
 }
 
+func subscriptionEndedData() map[string]any {
+	return map[string]any{
+		"ended_at":    "2026-05-02T00:00:00Z",
+		"plan_name":   "All you can read",
+		"plans_url":   "https://reader.example.test/plans",
+		"tenant_name": "Aoto Press",
+	}
+}
+
 // The mail of an ended subscription names the plan and when it ended, and sends the reader to the site's plans to subscribe again.
 func TestEmailCopyWritesASubscriptionEnded(t *testing.T) {
 	for _, testCase := range []struct {
@@ -1832,12 +1877,7 @@ func TestEmailCopyWritesASubscriptionEnded(t *testing.T) {
 			email, err := emailCopy(emailrenderer.Request{
 				Template: "subscription_ended",
 				Locale:   testCase.locale,
-				Data: map[string]any{
-					"ended_at":    "2026-05-02T00:00:00Z",
-					"plan_name":   "All you can read",
-					"plans_url":   "https://reader.example.test/plans",
-					"tenant_name": "Aoto Press",
-				},
+				Data:     subscriptionEndedData(),
 				TimeZone: "Asia/Tokyo",
 			})
 			if err != nil {
