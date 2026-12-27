@@ -3,23 +3,30 @@
 import {
   Code,
   isRpcError,
-  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import { StartEpisodeCheckoutRequest_Client } from "@publira/api-client/public/catalog";
 import { ClientSurface } from "@publira/api-client/public/types";
+import type { Locale } from "@publira/i18n";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { apiClient, buildSessionHeaders } from "#lib/api-client";
-import { tenantIdSchema } from "#lib/auth-input";
-import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
+import { submittedTenantId, tenantIdSchema } from "#lib/auth-input";
+import {
+  requirePublicSession,
+  withPublicSessionReauth,
+} from "#lib/auth-session";
 import { readerAccessCacheTag } from "#lib/catalog";
 import { requireCheckoutAvailable } from "#lib/checkout-availability";
 import { assertSameOrigin } from "#lib/csrf";
-import { localeFormSchema } from "#lib/locale-form";
+import {
+  LOCALE_FIELD_NAME,
+  localeFormSchema,
+  requireFormLocale,
+} from "#lib/locale-form";
 import { paymentProviderFormSchema } from "#lib/payment-providers";
 import { PROMOTION_CODE_MAX_SALES } from "#lib/promotion-code";
 import type { PromotionCodeState } from "#lib/promotion-code";
@@ -64,6 +71,31 @@ type SeriesForm = z.output<typeof seriesFormSchema>;
 const seriesPath = (seriesPublicId: string): string =>
   `/series/${seriesPublicId}`;
 
+const checkoutErrorPath = (seriesPublicId: string): string =>
+  `${seriesPath(seriesPublicId)}?checkout=error`;
+
+/**
+ * Send a refused form back to the series page it was on, or to the home page
+ * when it names no series.
+ */
+const redirectRefusedForm = async (
+  formData: FormData,
+  locale: Locale,
+  toPath: (seriesPublicId: string) => string
+): Promise<never> => {
+  const { data: seriesPublicId } = publicIdSchema.safeParse(
+    toFormDataInput(formData, { seriesPublicId: "value" }).seriesPublicId
+  );
+
+  return redirect(
+    await tenantLocalePath(
+      submittedTenantId(formData),
+      locale,
+      seriesPublicId ? toPath(seriesPublicId) : "/"
+    )
+  );
+};
+
 /**
  * Hand the reader to the provider's checkout `start` answers, starting from
  * the series page and coming back to it.
@@ -94,13 +126,15 @@ const startCheckout = async (
   let checkoutURL = "";
 
   try {
-    const response = await start(accessToken);
+    const response = await withPublicSessionReauth(
+      locale,
+      returnTo,
+      () => start(accessToken),
+      tenantId
+    );
+
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
-      await redirectToLogin(locale, returnTo, tenantId);
-    }
-
     if (promotionCode && refusedForPromotionCode(error)) {
       redirect(
         await tenantLocalePath(
@@ -127,7 +161,11 @@ const startCheckout = async (
 
   if (!checkoutURL) {
     redirect(
-      await tenantLocalePath(tenantId, locale, `${returnTo}?checkout=error`)
+      await tenantLocalePath(
+        tenantId,
+        locale,
+        checkoutErrorPath(seriesPublicId)
+      )
     );
   }
 
@@ -146,6 +184,7 @@ export const startVolumeCheckoutAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = volumeCheckoutFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -159,7 +198,11 @@ export const startVolumeCheckoutAction = async (
   );
 
   if (!parsed.success) {
-    redirect("/");
+    return await redirectRefusedForm(
+      formData,
+      submittedLocale,
+      checkoutErrorPath
+    );
   }
 
   const { promotionCode, provider, tenantId, volumeId } = parsed.data;
@@ -191,6 +234,7 @@ export const applyVolumePromotionCodeAction = async (
   formData: FormData
 ): Promise<PromotionCodeState<string>> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = volumePromotionCodeFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -203,7 +247,7 @@ export const applyVolumePromotionCodeAction = async (
   );
 
   if (!parsed.success) {
-    redirect("/");
+    return await redirectRefusedForm(formData, submittedLocale, seriesPath);
   }
 
   const { locale, promotionCode, seriesPublicId, tenantId, volumeIds } =
@@ -212,20 +256,18 @@ export const applyVolumePromotionCodeAction = async (
   const returnTo = seriesPath(seriesPublicId);
   const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
-  try {
-    return await quoteVolumePromotionCode({
-      accessToken,
-      tenantId,
-      code: promotionCode,
-      volumeIds: [...new Set(volumeIds)],
-    });
-  } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
-      await redirectToLogin(locale, returnTo, tenantId);
-    }
-
-    throw error;
-  }
+  return await withPublicSessionReauth(
+    locale,
+    returnTo,
+    () =>
+      quoteVolumePromotionCode({
+        accessToken,
+        tenantId,
+        code: promotionCode,
+        volumeIds: [...new Set(volumeIds)],
+      }),
+    tenantId
+  );
 };
 
 /**
@@ -236,6 +278,7 @@ export const startSeriesRemainderCheckoutAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = remainderCheckoutFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -248,7 +291,11 @@ export const startSeriesRemainderCheckoutAction = async (
   );
 
   if (!parsed.success) {
-    redirect("/");
+    return await redirectRefusedForm(
+      formData,
+      submittedLocale,
+      checkoutErrorPath
+    );
   }
 
   const { locale, provider, seriesId, tenantId } = parsed.data;

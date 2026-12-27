@@ -3,7 +3,6 @@
 import {
   Code,
   isRpcError,
-  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -11,11 +10,18 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { apiClient, buildSessionHeaders } from "#lib/api-client";
-import { tenantIdSchema } from "#lib/auth-input";
-import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
+import { submittedTenantId, tenantIdSchema } from "#lib/auth-input";
+import {
+  requirePublicSession,
+  withPublicSessionReauth,
+} from "#lib/auth-session";
 import { requireCheckoutAvailable } from "#lib/checkout-availability";
 import { assertSameOrigin } from "#lib/csrf";
-import { localeFormSchema } from "#lib/locale-form";
+import {
+  LOCALE_FIELD_NAME,
+  localeFormSchema,
+  requireFormLocale,
+} from "#lib/locale-form";
 import { sellsSubscriptions } from "#lib/payment-providers";
 import { recordIdSchema } from "#lib/record-id";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
@@ -43,6 +49,7 @@ export const startSubscriptionCheckoutAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = subscribeFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -53,7 +60,13 @@ export const startSubscriptionCheckoutAction = async (
   );
 
   if (!parsed.success) {
-    redirect("/");
+    redirect(
+      await tenantLocalePath(
+        submittedTenantId(formData),
+        submittedLocale,
+        plansPath("error")
+      )
+    );
   }
 
   const { locale, planId, tenantId } = parsed.data;
@@ -73,17 +86,19 @@ export const startSubscriptionCheckoutAction = async (
   let outcome: "error" | "held" | "unavailable" | null = null;
 
   try {
-    const response = await apiClient.subscription.startSubscriptionCheckout(
-      { planId, tenant: { tenantId } },
-      buildSessionHeaders(accessToken)
+    const response = await withPublicSessionReauth(
+      locale,
+      returnTo,
+      () =>
+        apiClient.subscription.startSubscriptionCheckout(
+          { planId, tenant: { tenantId } },
+          buildSessionHeaders(accessToken)
+        ),
+      tenantId
     );
 
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
-      await redirectToLogin(locale, returnTo, tenantId);
-    }
-
     rethrowUnclassifiedRpcError(error);
 
     if (isRpcError(error, Code.AlreadyExists)) {

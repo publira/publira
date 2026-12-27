@@ -3,7 +3,6 @@
 import {
   Code,
   isRpcError,
-  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -11,16 +10,21 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
-import { tenantIdSchema } from "./auth-input";
-import { redirectToLogin, requirePublicSession } from "./auth-session";
+import { submittedTenantId, tenantIdSchema } from "./auth-input";
+import { requirePublicSession, withPublicSessionReauth } from "./auth-session";
 import { requireCheckoutAvailable } from "./checkout-availability";
 import { coinsPagePath, episodeCoinsPath } from "./coins-path";
 import type { CoinPackCheckoutOutcome } from "./coins-path";
 import { assertSameOrigin } from "./csrf";
-import { localeFormSchema } from "./locale-form";
+import {
+  LOCALE_FIELD_NAME,
+  localeFormSchema,
+  requireFormLocale,
+} from "./locale-form";
 import { paymentProviderFormSchema } from "./payment-providers";
 import { publicIdSchema } from "./public-id";
 import { recordIdSchema } from "./record-id";
+import { submittedEpisode } from "./submitted-episode";
 import { tenantLocalePath } from "./tenant-locale-path";
 
 /**
@@ -60,6 +64,7 @@ export const startCoinPackCheckoutAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = coinPackCheckoutFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -74,7 +79,21 @@ export const startCoinPackCheckoutAction = async (
   );
 
   if (!parsed.success) {
-    redirect("/");
+    const episode = submittedEpisode(formData);
+
+    redirect(
+      await tenantLocalePath(
+        submittedTenantId(formData),
+        submittedLocale,
+        episode
+          ? episodeCoinsPath(
+              episode.seriesPublicId,
+              episode.episodePublicId,
+              "pack_error"
+            )
+          : coinsPagePath("error")
+      )
+    );
   }
 
   const { coinPackId, locale, provider, tenantId } = parsed.data;
@@ -103,23 +122,25 @@ export const startCoinPackCheckoutAction = async (
   let outcome: CoinPackCheckoutOutcome | null = null;
 
   try {
-    const response = await apiClient.coin.startCoinPackCheckout(
-      {
-        coinPackId,
-        locale,
-        provider,
-        returnEpisodeId: parsed.data.episodeId ?? "",
-        tenant: { tenantId },
-      },
-      buildSessionHeaders(accessToken)
+    const response = await withPublicSessionReauth(
+      locale,
+      fromPath(),
+      () =>
+        apiClient.coin.startCoinPackCheckout(
+          {
+            coinPackId,
+            locale,
+            provider,
+            returnEpisodeId: parsed.data.episodeId ?? "",
+            tenant: { tenantId },
+          },
+          buildSessionHeaders(accessToken)
+        ),
+      tenantId
     );
 
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
-      await redirectToLogin(locale, fromPath(), tenantId);
-    }
-
     rethrowUnclassifiedRpcError(error);
     outcome = isRpcError(error, Code.FailedPrecondition, Code.NotFound)
       ? "unavailable"

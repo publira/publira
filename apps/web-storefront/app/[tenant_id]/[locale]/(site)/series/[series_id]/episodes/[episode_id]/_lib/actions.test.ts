@@ -10,13 +10,17 @@ import {
 import { ClientSurface, PurchaseKind } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockGetTenantSiteInfo,
   mockPayEpisodeWithCoins,
   mockPreviewPromotionCode,
   mockRedirect,
-  mockRedirectToLogin,
   mockRequirePublicSession,
   mockStartEpisodeCheckout,
   mockStartTipCheckout,
@@ -30,15 +34,20 @@ const {
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
-  mockRedirectToLogin: vi.fn((locale: string, returnTo: string) => {
-    throw new Error(`NEXT_REDIRECT:/${locale}/login?returnTo=${returnTo}`);
-  }),
   mockRequirePublicSession: vi.fn(),
   mockStartEpisodeCheckout: vi.fn(),
   mockStartTipCheckout: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockUseTicket: vi.fn(),
 }));
+
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
@@ -60,17 +69,24 @@ vi.mock("#lib/api-client", () => ({
 }));
 
 vi.mock("#lib/auth-session", () => ({
-  redirectToLogin: mockRedirectToLogin,
   requirePublicSession: mockRequirePublicSession,
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/tenant", () => ({ getTenantSiteInfo: mockGetTenantSiteInfo }));
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
+vi.mock("#lib/tenant", () => ({
+  getTenantDefaultLocale: () => "en",
+  getTenantSiteInfo: mockGetTenantSiteInfo,
+}));
 
 vi.mock("#lib/tenant-locale-path", () => ({
-  tenantLocalePath: (_tenantId: string, locale: string, path: string) =>
-    Promise.resolve(`/${locale}${path}`),
+  tenantLocalePath: (_tenantId: string | null, locale: string, path: string) =>
+    Promise.resolve(`/${locale}${path === "/" ? "" : path}`),
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -173,7 +189,9 @@ describe("startEpisodeCheckoutAction", () => {
     const { startEpisodeCheckoutAction } = await import("./actions");
 
     await expect(startEpisodeCheckoutAction(form)).rejects.toThrow(
-      "NEXT_REDIRECT:/"
+      new Error(
+        "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?checkout=error"
+      )
     );
     expect(mockStartEpisodeCheckout).not.toHaveBeenCalled();
   });
@@ -204,7 +222,7 @@ describe("startEpisodeCheckoutAction", () => {
       data.set(field, "../settings");
 
       await expect(startEpisodeCheckoutAction(data)).rejects.toThrow(
-        /^NEXT_REDIRECT:\/$/u
+        new Error("NEXT_REDIRECT:/en")
       );
       expect(mockRequirePublicSession).not.toHaveBeenCalled();
       expect(mockStartEpisodeCheckout).not.toHaveBeenCalled();
@@ -272,6 +290,33 @@ describe("startEpisodeCheckoutAction", () => {
 
     await expect(startEpisodeCheckoutAction(form)).rejects.toThrow(
       "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?promotion_code=SPRING10"
+    );
+  });
+
+  it.each([
+    [
+      "whose session was rejected to sign in",
+      endedSessionError(),
+      "/login?returnTo=%2Fseries%2FSeriesAAAAA1%2Fepisodes%2FEpisodeAAAA1&reason=session_revoked",
+    ],
+    [
+      "who owes the terms an agreement to give it",
+      new ConnectError("agree first", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "LEGAL_PAGE_AGREEMENT_REQUIRED" },
+        },
+      ]),
+      "/settings/agreement?returnTo=%2Fseries%2FSeriesAAAAA1%2Fepisodes%2FEpisodeAAAA1",
+    ],
+  ])("Send a reader %s and back to the episode", async (_, cause, path) => {
+    mockStartEpisodeCheckout.mockRejectedValueOnce(cause);
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+
+    const { startEpisodeCheckoutAction } = await import("./actions");
+
+    await expect(startEpisodeCheckoutAction(checkoutForm())).rejects.toThrow(
+      new Error(`NEXT_REDIRECT:${path}`)
     );
   });
 
@@ -349,7 +394,9 @@ describe("startTipCheckoutAction", () => {
       const { startTipCheckoutAction } = await import("./actions");
 
       await expect(startTipCheckoutAction(tipForm(amount))).rejects.toThrow(
-        "NEXT_REDIRECT:/"
+        new Error(
+          "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?tip=error"
+        )
       );
       expect(mockStartTipCheckout).not.toHaveBeenCalled();
     }
@@ -374,14 +421,13 @@ describe("startTipCheckoutAction", () => {
   );
 
   it("Send a reader whose session was rejected to sign in and back", async () => {
-    mockStartTipCheckout.mockRejectedValueOnce(
-      new ConnectError("expired", Code.Unauthenticated)
-    );
+    mockStartTipCheckout.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
     const { startTipCheckoutAction } = await import("./actions");
 
     await expect(startTipCheckoutAction(tipForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
+      "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSeriesAAAAA1%2Fepisodes%2FEpisodeAAAA1&reason=session_revoked"
     );
   });
 
@@ -451,6 +497,21 @@ describe("openWithWaitFreeTicketAction", () => {
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
+  it("Spend no ticket on a form without the episode's ID and say so on the episode", async () => {
+    const form = checkoutForm();
+    form.delete("episodeId");
+
+    const { openWithWaitFreeTicketAction } = await import("./actions");
+
+    await expect(openWithWaitFreeTicketAction(form)).rejects.toThrow(
+      new Error(
+        "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?wait_free=error"
+      )
+    );
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockUseTicket).not.toHaveBeenCalled();
+  });
+
   it("Spend the ticket and bring the reader back to the episode it opened", async () => {
     mockUseTicket.mockResolvedValueOnce({
       nextAvailableAt: "2026-10-06T11:00:00Z",
@@ -506,14 +567,13 @@ describe("openWithWaitFreeTicketAction", () => {
   });
 
   it("Send a reader whose session was rejected to sign in again", async () => {
-    mockUseTicket.mockRejectedValueOnce(
-      new ConnectError("expired", Code.Unauthenticated)
-    );
+    mockUseTicket.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
     const { openWithWaitFreeTicketAction } = await import("./actions");
 
     await expect(openWithWaitFreeTicketAction(checkoutForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
+      "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSeriesAAAAA1%2Fepisodes%2FEpisodeAAAA1&reason=session_revoked"
     );
   });
 
@@ -603,7 +663,9 @@ describe("payEpisodeWithCoinsAction", () => {
     const { payEpisodeWithCoinsAction } = await import("./actions");
 
     await expect(payEpisodeWithCoinsAction(form)).rejects.toThrow(
-      "NEXT_REDIRECT:/"
+      new Error(
+        "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?coins=pay_error"
+      )
     );
     expect(mockPayEpisodeWithCoins).not.toHaveBeenCalled();
   });
@@ -652,14 +714,13 @@ describe("payEpisodeWithCoinsAction", () => {
   });
 
   it("Send a reader whose session was rejected to sign in again", async () => {
-    mockPayEpisodeWithCoins.mockRejectedValueOnce(
-      new ConnectError("expired", Code.Unauthenticated)
-    );
+    mockPayEpisodeWithCoins.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
     const { payEpisodeWithCoinsAction } = await import("./actions");
 
     await expect(payEpisodeWithCoinsAction(coinPaymentForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
+      "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSeriesAAAAA1%2Fepisodes%2FEpisodeAAAA1&reason=session_revoked"
     );
   });
 
@@ -697,6 +758,21 @@ describe("applyEpisodePromotionCodeAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue("session-token");
+  });
+
+  it("Quote nothing for a form that names no sale and return to the episode", async () => {
+    const { applyEpisodePromotionCodeAction } = await import("./actions");
+
+    await expect(
+      applyEpisodePromotionCodeAction(
+        { kind: "none" },
+        promotionCodeForm("SPRING10", [])
+      )
+    ).rejects.toThrow(
+      new Error("NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1")
+    );
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockPreviewPromotionCode).not.toHaveBeenCalled();
   });
 
   it("Quote the code against each sale the gate offers", async () => {
@@ -856,9 +932,8 @@ describe("applyEpisodePromotionCodeAction", () => {
   });
 
   it("Send a reader whose session ended to sign in", async () => {
-    mockPreviewPromotionCode.mockRejectedValueOnce(
-      new ConnectError("session expired", Code.Unauthenticated)
-    );
+    mockPreviewPromotionCode.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
     const { applyEpisodePromotionCodeAction } = await import("./actions");
 
@@ -868,7 +943,7 @@ describe("applyEpisodePromotionCodeAction", () => {
         promotionCodeForm("SPRING10")
       )
     ).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
+      "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSeriesAAAAA1%2Fepisodes%2FEpisodeAAAA1&reason=session_revoked"
     );
   });
 });

@@ -1,11 +1,15 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockCreateBillingPortalSession,
   mockRedirect,
-  mockRedirectToLogin,
   mockRequirePublicSession,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
@@ -13,11 +17,16 @@ const {
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
-  mockRedirectToLogin: vi.fn((locale: string, returnTo: string) => {
-    throw new Error(`NEXT_REDIRECT:/${locale}/login?returnTo=${returnTo}`);
-  }),
   mockRequirePublicSession: vi.fn(),
 }));
+
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
@@ -33,15 +42,21 @@ vi.mock("#lib/api-client", () => ({
 }));
 
 vi.mock("#lib/auth-session", () => ({
-  redirectToLogin: mockRedirectToLogin,
   requirePublicSession: mockRequirePublicSession,
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
+vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
+
 vi.mock("#lib/tenant-locale-path", () => ({
-  tenantLocalePath: (_tenantId: string, locale: string, path: string) =>
-    Promise.resolve(`/${locale}${path}`),
+  tenantLocalePath: (_tenantId: string | null, locale: string, path: string) =>
+    Promise.resolve(`/${locale}${path === "/" ? "" : path}`),
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -81,14 +96,14 @@ describe("openBillingPortalAction", () => {
     );
   });
 
-  it("opens nothing for a form that names no tenant", async () => {
+  it("opens nothing for a form that names no tenant and says so on My Page", async () => {
     const form = billingForm();
     form.delete("tenantId");
 
     const { openBillingPortalAction } = await import("./actions");
 
     await expect(openBillingPortalAction(form)).rejects.toThrow(
-      "NEXT_REDIRECT:/"
+      new Error("NEXT_REDIRECT:/en/my?billing=error")
     );
     expect(mockCreateBillingPortalSession).not.toHaveBeenCalled();
   });
@@ -118,14 +133,13 @@ describe("openBillingPortalAction", () => {
   });
 
   it("sends a reader whose session the API rejects to sign in again", async () => {
-    mockCreateBillingPortalSession.mockRejectedValueOnce(
-      new ConnectError("expired", Code.Unauthenticated)
-    );
+    mockCreateBillingPortalSession.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
     const { openBillingPortalAction } = await import("./actions");
 
     await expect(openBillingPortalAction(billingForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/my"
+      "NEXT_REDIRECT:/login?returnTo=%2Fmy&reason=session_revoked"
     );
   });
 });

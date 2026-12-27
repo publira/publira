@@ -3,28 +3,35 @@
 import {
   Code,
   isRpcError,
-  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import { StartEpisodeCheckoutRequest_Client } from "@publira/api-client/public/catalog";
 import { ClientSurface, PurchaseKind } from "@publira/api-client/public/types";
+import type { Locale } from "@publira/i18n";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { apiClient, buildSessionHeaders } from "#lib/api-client";
-import { tenantIdSchema } from "#lib/auth-input";
-import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
+import { submittedTenantId, tenantIdSchema } from "#lib/auth-input";
+import {
+  requirePublicSession,
+  withPublicSessionReauth,
+} from "#lib/auth-session";
 import { readerAccessCacheTag, seriesCacheTag } from "#lib/catalog";
 import { requireCheckoutAvailable } from "#lib/checkout-availability";
 import { episodeCoinsPath } from "#lib/coins-path";
 import type { EpisodeCoinsOutcome } from "#lib/coins-path";
 import { assertSameOrigin } from "#lib/csrf";
 import { episodePath } from "#lib/episode-path";
-import { localeFormSchema } from "#lib/locale-form";
+import {
+  LOCALE_FIELD_NAME,
+  localeFormSchema,
+  requireFormLocale,
+} from "#lib/locale-form";
 import { paymentProviderFormSchema } from "#lib/payment-providers";
 import type { EpisodeSaleKind, PromotionCodeState } from "#lib/promotion-code";
 import {
@@ -35,6 +42,7 @@ import { quoteEpisodePromotionCode } from "#lib/promotion-code-quote";
 import { publicIdSchema } from "#lib/public-id";
 import { purchasesCacheTag } from "#lib/purchases";
 import { recordIdSchema } from "#lib/record-id";
+import { submittedEpisode } from "#lib/submitted-episode";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 const episodeFormSchema = z.object({
@@ -63,6 +71,26 @@ const purchaseKinds = {
   rental: PurchaseKind.RENTAL,
 } as const;
 
+/**
+ * Send a refused form back to the episode it was on, or to the home page when
+ * it names no episode.
+ */
+const redirectRefusedForm = async (
+  formData: FormData,
+  locale: Locale,
+  toPath: (seriesPublicId: string, episodePublicId: string) => string
+): Promise<never> => {
+  const episode = submittedEpisode(formData);
+
+  return redirect(
+    await tenantLocalePath(
+      submittedTenantId(formData),
+      locale,
+      episode ? toPath(episode.seriesPublicId, episode.episodePublicId) : "/"
+    )
+  );
+};
+
 const checkoutErrorPath = (
   seriesPublicId: string,
   episodePublicId: string
@@ -72,6 +100,7 @@ export const startEpisodeCheckoutAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = episodeCheckoutFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -87,7 +116,11 @@ export const startEpisodeCheckoutAction = async (
   );
 
   if (!parsed.success) {
-    redirect("/");
+    return await redirectRefusedForm(
+      formData,
+      submittedLocale,
+      checkoutErrorPath
+    );
   }
 
   const {
@@ -114,26 +147,28 @@ export const startEpisodeCheckoutAction = async (
   let checkoutURL = "";
 
   try {
-    const response = await apiClient.purchase.startEpisodeCheckout(
-      {
-        episodeId,
-        locale,
-        promotionCode,
-        provider,
-        kind: purchaseKinds[kind],
-        client: StartEpisodeCheckoutRequest_Client.WEB,
-        surface: ClientSurface.WEB,
-        tenant: { tenantId },
-      },
-      buildSessionHeaders(accessToken)
+    const response = await withPublicSessionReauth(
+      locale,
+      returnTo,
+      () =>
+        apiClient.purchase.startEpisodeCheckout(
+          {
+            episodeId,
+            locale,
+            promotionCode,
+            provider,
+            kind: purchaseKinds[kind],
+            client: StartEpisodeCheckoutRequest_Client.WEB,
+            surface: ClientSurface.WEB,
+            tenant: { tenantId },
+          },
+          buildSessionHeaders(accessToken)
+        ),
+      tenantId
     );
 
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
-      await redirectToLogin(locale, returnTo, tenantId);
-    }
-
     // A code that stopped applying between the quote and the press: back to
     // the gate with the code, which quotes it again and says why.
     if (promotionCode && refusedForPromotionCode(error)) {
@@ -213,6 +248,7 @@ export const applyEpisodePromotionCodeAction = async (
   formData: FormData
 ): Promise<PromotionCodeState<EpisodeSaleKind>> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = promotionCodeQuoteFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -227,7 +263,7 @@ export const applyEpisodePromotionCodeAction = async (
   );
 
   if (!parsed.success) {
-    redirect("/");
+    return await redirectRefusedForm(formData, submittedLocale, episodePath);
   }
 
   const {
@@ -243,22 +279,25 @@ export const applyEpisodePromotionCodeAction = async (
   const returnTo = episodePath(seriesPublicId, episodePublicId);
   const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
-  try {
-    return await quoteEpisodePromotionCode({
-      code: promotionCode,
-      kinds: [...new Set(kinds)],
-      episodeId,
-      accessToken,
-      tenantId,
-    });
-  } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
-      await redirectToLogin(locale, returnTo, tenantId);
-    }
-
-    throw error;
-  }
+  return await withPublicSessionReauth(
+    locale,
+    returnTo,
+    () =>
+      quoteEpisodePromotionCode({
+        code: promotionCode,
+        kinds: [...new Set(kinds)],
+        episodeId,
+        accessToken,
+        tenantId,
+      }),
+    tenantId
+  );
 };
+
+const tipErrorPath = (
+  seriesPublicId: string,
+  episodePublicId: string
+): string => `${episodePath(seriesPublicId, episodePublicId)}?tip=error`;
 
 /** The form of the tip dialog: the amount is the button the reader pressed. */
 const tipFormSchema = episodeFormSchema.extend({
@@ -279,6 +318,7 @@ export const startTipCheckoutAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = tipFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -293,7 +333,7 @@ export const startTipCheckoutAction = async (
   );
 
   if (!parsed.success) {
-    redirect("/");
+    return await redirectRefusedForm(formData, submittedLocale, tipErrorPath);
   }
 
   const {
@@ -314,25 +354,27 @@ export const startTipCheckoutAction = async (
   let checkoutURL = "";
 
   try {
-    const response = await apiClient.purchase.startTipCheckout(
-      {
-        amount,
-        episodeId,
-        locale,
-        provider,
-        client: StartEpisodeCheckoutRequest_Client.WEB,
-        surface: ClientSurface.WEB,
-        tenant: { tenantId },
-      },
-      buildSessionHeaders(accessToken)
+    const response = await withPublicSessionReauth(
+      locale,
+      returnTo,
+      () =>
+        apiClient.purchase.startTipCheckout(
+          {
+            amount,
+            episodeId,
+            locale,
+            provider,
+            client: StartEpisodeCheckoutRequest_Client.WEB,
+            surface: ClientSurface.WEB,
+            tenant: { tenantId },
+          },
+          buildSessionHeaders(accessToken)
+        ),
+      tenantId
     );
 
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
-      await redirectToLogin(locale, returnTo, tenantId);
-    }
-
     rethrowUnclassifiedRpcError(error);
 
     // The amount is invalid_argument, a tenant taking no tips
@@ -349,7 +391,11 @@ export const startTipCheckoutAction = async (
 
   redirect(
     checkoutURL ||
-      (await tenantLocalePath(tenantId, locale, `${returnTo}?tip=error`))
+      (await tenantLocalePath(
+        tenantId,
+        locale,
+        tipErrorPath(seriesPublicId, episodePublicId)
+      ))
   );
 };
 
@@ -373,6 +419,7 @@ export const openWithWaitFreeTicketAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = episodeFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -385,7 +432,11 @@ export const openWithWaitFreeTicketAction = async (
   );
 
   if (!parsed.success) {
-    redirect("/");
+    return await redirectRefusedForm(
+      formData,
+      submittedLocale,
+      waitFreeErrorPath
+    );
   }
 
   const { episodeId, episodePublicId, locale, seriesPublicId, tenantId } =
@@ -397,19 +448,21 @@ export const openWithWaitFreeTicketAction = async (
   let failed = false;
 
   try {
-    await apiClient.waitFree.useTicket(
-      {
-        episodeId,
-        surface: ClientSurface.WEB,
-        tenant: { tenantId },
-      },
-      buildSessionHeaders(accessToken)
+    await withPublicSessionReauth(
+      locale,
+      returnTo,
+      () =>
+        apiClient.waitFree.useTicket(
+          {
+            episodeId,
+            surface: ClientSurface.WEB,
+            tenant: { tenantId },
+          },
+          buildSessionHeaders(accessToken)
+        ),
+      tenantId
     );
   } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
-      await redirectToLogin(locale, returnTo, tenantId);
-    }
-
     rethrowUnclassifiedRpcError(error);
     // Too many attempts, or an API that could not be reached: nothing the
     // episode can show tells the reader the ticket was not used.
@@ -459,6 +512,7 @@ export const payEpisodeWithCoinsAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get(LOCALE_FIELD_NAME));
 
   const parsed = coinPaymentFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -474,7 +528,12 @@ export const payEpisodeWithCoinsAction = async (
   );
 
   if (!parsed.success) {
-    redirect("/");
+    return await redirectRefusedForm(
+      formData,
+      submittedLocale,
+      (seriesPublicId, episodePublicId) =>
+        episodeCoinsPath(seriesPublicId, episodePublicId, "pay_error")
+    );
   }
 
   const {
@@ -494,23 +553,25 @@ export const payEpisodeWithCoinsAction = async (
   let outcome: EpisodeCoinsOutcome | undefined;
 
   try {
-    await apiClient.coin.payEpisodeWithCoins(
-      {
-        coins,
-        episodeId,
-        idempotencyKey,
-        locale,
-        kind: purchaseKinds[kind],
-        surface: ClientSurface.WEB,
-        tenant: { tenantId },
-      },
-      buildSessionHeaders(accessToken)
+    await withPublicSessionReauth(
+      locale,
+      returnTo,
+      () =>
+        apiClient.coin.payEpisodeWithCoins(
+          {
+            coins,
+            episodeId,
+            idempotencyKey,
+            locale,
+            kind: purchaseKinds[kind],
+            surface: ClientSurface.WEB,
+            tenant: { tenantId },
+          },
+          buildSessionHeaders(accessToken)
+        ),
+      tenantId
     );
   } catch (error) {
-    if (isUnauthenticatedRpcError(error)) {
-      await redirectToLogin(locale, returnTo, tenantId);
-    }
-
     rethrowUnclassifiedRpcError(error);
 
     if (rpcErrorHasReason(error, RPC_ERROR_REASON.coinPriceChanged)) {

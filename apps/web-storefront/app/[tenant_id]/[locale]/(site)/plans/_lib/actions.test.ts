@@ -1,11 +1,15 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockGetTenantSiteInfo,
   mockRedirect,
-  mockRedirectToLogin,
   mockRequirePublicSession,
   mockStartSubscriptionCheckout,
 } = vi.hoisted(() => ({
@@ -14,12 +18,17 @@ const {
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
-  mockRedirectToLogin: vi.fn((locale: string, returnTo: string) => {
-    throw new Error(`NEXT_REDIRECT:/${locale}/login?returnTo=${returnTo}`);
-  }),
   mockRequirePublicSession: vi.fn(),
   mockStartSubscriptionCheckout: vi.fn(),
 }));
+
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
@@ -33,17 +42,24 @@ vi.mock("#lib/api-client", () => ({
 }));
 
 vi.mock("#lib/auth-session", () => ({
-  redirectToLogin: mockRedirectToLogin,
   requirePublicSession: mockRequirePublicSession,
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/tenant", () => ({ getTenantSiteInfo: mockGetTenantSiteInfo }));
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
+vi.mock("#lib/tenant", () => ({
+  getTenantDefaultLocale: () => "en",
+  getTenantSiteInfo: mockGetTenantSiteInfo,
+}));
 
 vi.mock("#lib/tenant-locale-path", () => ({
-  tenantLocalePath: (_tenantId: string, locale: string, path: string) =>
-    Promise.resolve(`/${locale}${path}`),
+  tenantLocalePath: (_tenantId: string | null, locale: string, path: string) =>
+    Promise.resolve(`/${locale}${path === "/" ? "" : path}`),
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -91,14 +107,14 @@ describe("startSubscriptionCheckoutAction", () => {
     );
   });
 
-  it("starts no checkout for a plan the form does not name", async () => {
+  it("starts no checkout for a plan the form does not name and says so on the plans", async () => {
     const form = subscribeForm();
     form.set("planId", "PLAN_001");
 
     const { startSubscriptionCheckoutAction } = await import("./actions");
 
     await expect(startSubscriptionCheckoutAction(form)).rejects.toThrow(
-      "NEXT_REDIRECT:/"
+      new Error("NEXT_REDIRECT:/en/plans?subscription=error")
     );
     expect(mockStartSubscriptionCheckout).not.toHaveBeenCalled();
   });
@@ -169,15 +185,16 @@ describe("startSubscriptionCheckoutAction", () => {
   });
 
   it("sends a reader whose session the API rejects to sign in again", async () => {
-    mockStartSubscriptionCheckout.mockRejectedValueOnce(
-      new ConnectError("expired", Code.Unauthenticated)
-    );
+    mockStartSubscriptionCheckout.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
     const { startSubscriptionCheckoutAction } = await import("./actions");
 
     await expect(
       startSubscriptionCheckoutAction(subscribeForm())
-    ).rejects.toThrow("NEXT_REDIRECT:/en/login?returnTo=/plans");
+    ).rejects.toThrow(
+      "NEXT_REDIRECT:/login?returnTo=%2Fplans&reason=session_revoked"
+    );
   });
 
   it("rethrows a failure it cannot classify", async () => {
