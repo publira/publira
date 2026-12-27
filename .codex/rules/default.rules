@@ -9,6 +9,7 @@ prefix_rule(
         "pnpm typecheck",
         "pnpm typegen",
         "pnpm test",
+        "pnpm test --filter @publira/web-admin",
     ],
     not_match = [
         "pnpm fix",
@@ -17,8 +18,6 @@ prefix_rule(
     ],
 )
 
-# `pnpm test` parses `--filter` itself and skips Turborepo, so one package's
-# tests run as `pnpm run test --filter <package>`.
 prefix_rule(
     pattern = ["pnpm", "run", "test"],
     decision = "allow",

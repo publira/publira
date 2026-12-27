@@ -110,7 +110,7 @@ Adding a locale or a key is described under "Adding a key" and "Adding a locale"
 pnpm locales:check   # every leaf is valid MF2 within the catalog policy
 pnpm locales:generate # regenerate src/__generated__/
 
-pnpm run test --filter @publira/i18n
+pnpm test --filter @publira/i18n
 pnpm typecheck --filter @publira/i18n # the ExactCatalog checks run here
 pnpm build --filter @publira/i18n
 ```

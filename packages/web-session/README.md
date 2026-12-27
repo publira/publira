@@ -154,7 +154,7 @@ const me = await withSessionReauth(() => getMe());
 ## Commands
 
 ```bash
-pnpm run test --filter @publira/web-session
+pnpm test --filter @publira/web-session
 pnpm typecheck --filter @publira/web-session
 pnpm build --filter @publira/web-session
 ```
