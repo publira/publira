@@ -6,11 +6,6 @@
 
 export const PAIDY_CHECKOUT_SCENARIO = "800_paidy_checkout";
 
-export const PAIDY_CHECKOUT_TENANT = {
-  name: "Paidy Tenant",
-  publicId: "PidyTNNTAAA1",
-} as const;
-
 /** Tenant admin of that tenant. Password hash is the same as `adminpass`. */
 export const PAIDY_CHECKOUT_ADMIN = {
   email: "paidy-admin@example.com",

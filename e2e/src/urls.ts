@@ -197,17 +197,13 @@ export const WEB_ADMIN_ANNOUNCEMENT_DELIVERY_BASE_URL =
   adminBaseUrl("announce");
 
 /**
- * Public site of the audience tenant from the scenario seed
+ * Admin console of the audience tenant from the scenario seed
  * `db/seeds/scenarios/760_announcement_audience.sql`.
  *
  * A targeted announcement notifies the readers its conditions select, and a
  * scheduled one stays on the list, so both are posted in a tenant no other
  * spec counts the rows or the bells of.
  */
-export const WEB_STOREFRONT_ANNOUNCEMENT_AUDIENCE_BASE_URL =
-  siteBaseUrl("audience");
-
-/** Admin console of the same audience tenant. */
 export const WEB_ADMIN_ANNOUNCEMENT_AUDIENCE_BASE_URL =
   adminBaseUrl("audience");
 

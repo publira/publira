@@ -6,10 +6,6 @@
 
 export const SOCIAL_SIGN_IN_SCENARIO = "350_social_sign_in";
 
-/** The client ID both tenants sign readers in with Google through. */
-export const SOCIAL_SIGN_IN_GOOGLE_CLIENT_ID =
-  "123456789012-e2esocial.apps.googleusercontent.com";
-
 /** The tenant that offers Apple, Google, and Microsoft. */
 export const SOCIAL_SIGN_IN_TENANT = "SosnTNNTAAA1";
 

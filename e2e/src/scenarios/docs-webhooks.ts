@@ -6,12 +6,6 @@
 
 export const DOCS_WEBHOOKS_SCENARIO = "801_docs_webhooks";
 
-/** Tenant whose keys and endpoint the documentation photographs. */
-export const DOCS_WEBHOOKS_TENANT = {
-  name: "Hook Docs Tenant",
-  publicId: "DwhkTNNTAAA1",
-} as const;
-
 /** Tenant admin of that tenant. Password hash is the same as `adminpass`. */
 export const DOCS_WEBHOOKS_ADMIN = {
   email: "hook-docs-admin@example.com",
