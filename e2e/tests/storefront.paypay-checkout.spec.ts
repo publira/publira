@@ -73,14 +73,14 @@ const takePaymentsThroughPaypay = async (page: Page) => {
   await expect(page.getByText("PayPay was added.")).toBeVisible();
 };
 
-/** The purchases the reader `email` holds of the tenant through PayPay. */
-const purchasesOf = (email: string) =>
+/** The purchases the reader `publicId` holds of the tenant through PayPay. */
+const purchasesOf = (publicId: string) =>
   Number(
     querySql(`
       SELECT COUNT(*)
       FROM purchases p
       JOIN users u ON u.id = p.user_id
-      WHERE u.email = ${quoteSqlLiteral(email)}
+      WHERE u.public_id = ${quoteSqlLiteral(publicId)}
         AND p.provider = 'paypay';
     `)
   );
@@ -140,6 +140,6 @@ test.describe("web-storefront PayPay checkout", () => {
       episodePageCanvas(page, PAYPAY_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
-    expect(purchasesOf(PAYPAY_CHECKOUT_READER.email)).toBe(1);
+    expect(purchasesOf(PAYPAY_CHECKOUT_READER.publicId)).toBe(1);
   });
 });

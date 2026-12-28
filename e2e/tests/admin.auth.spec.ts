@@ -198,7 +198,7 @@ test.describe("web-admin auth", () => {
       page.getByRole("heading", { exact: true, name: "Dashboard" })
     ).toBeVisible();
 
-    bumpUserCredentialsVersion(SCENARIO_AUTH_ADMIN.email);
+    bumpUserCredentialsVersion(SCENARIO_AUTH_ADMIN.publicId);
 
     // A route this session has not rendered yet, so `"use cache: private"`
     // cannot serve the pre-bump GetTenant / ListSeries result.

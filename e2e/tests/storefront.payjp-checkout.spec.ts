@@ -68,14 +68,14 @@ const takePaymentsThroughPayjp = async (page: Page) => {
   await expect(page.getByText("PAY.JP was added.")).toBeVisible();
 };
 
-/** The purchases the reader `email` holds of the tenant through PAY.JP. */
-const purchasesOf = (email: string) =>
+/** The purchases the reader `publicId` holds of the tenant through PAY.JP. */
+const purchasesOf = (publicId: string) =>
   Number(
     querySql(`
       SELECT COUNT(*)
       FROM purchases p
       JOIN users u ON u.id = p.user_id
-      WHERE u.email = ${quoteSqlLiteral(email)}
+      WHERE u.public_id = ${quoteSqlLiteral(publicId)}
         AND p.provider = 'payjp';
     `)
   );
@@ -131,6 +131,6 @@ test.describe("web-storefront PAY.JP checkout", () => {
       episodePageCanvas(page, PAYJP_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
-    expect(purchasesOf(PAYJP_CHECKOUT_READER.email)).toBe(1);
+    expect(purchasesOf(PAYJP_CHECKOUT_READER.publicId)).toBe(1);
   });
 });

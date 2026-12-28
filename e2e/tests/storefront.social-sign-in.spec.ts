@@ -125,14 +125,14 @@ const accountCount = (tenantPublicId: string, email: string): string =>
   `);
 
 const linkCount = (
-  email: string,
+  publicId: string,
   provider: "google" | "microsoft" = "google"
 ): string =>
   querySql(`
     SELECT count(*)
     FROM user_identities i
     JOIN users u ON u.id = i.user_id
-    WHERE u.email = '${email}' AND i.provider = '${provider}';
+    WHERE u.public_id = '${publicId}' AND i.provider = '${provider}';
   `);
 
 const signInWithGoogle = async (
@@ -291,7 +291,7 @@ test.describe("Sign in with a provider on the public site", () => {
       page,
       "This account cannot sign in here. Sign in with your email address instead."
     );
-    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.email)).toBe("0");
+    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.publicId)).toBe("0");
     expect(
       accountCount(SOCIAL_SIGN_IN_TENANT, MEMBER_UNVERIFIED_GOOGLE.email)
     ).toBe("1");
@@ -344,7 +344,7 @@ test.describe("Sign in with a provider on the public site", () => {
         .getByRole("region", { name: "Linked accounts" })
         .getByRole("button", { name: "Link Google" })
     ).toBeVisible();
-    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.email)).toBe("0");
+    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.publicId)).toBe("0");
   });
 
   test("refuses to link a Google account another reader signs in with", async ({
@@ -373,7 +373,7 @@ test.describe("Sign in with a provider on the public site", () => {
       )
     ).toBeVisible();
     await expectSignedInAs(page, SOCIAL_SIGN_IN_MEMBER.name);
-    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.email)).toBe("0");
+    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.publicId)).toBe("0");
   });
 
   test("links a Google account under another address, which then signs in to the same account", async ({
@@ -406,7 +406,7 @@ test.describe("Sign in with a provider on the public site", () => {
     await expect(
       linked.getByRole("button", { name: "Unlink Google" })
     ).toBeEnabled();
-    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.email)).toBe("1");
+    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.publicId)).toBe("1");
 
     await signOutStorefront(page);
     await signInWithGoogle(page, MEMBER_ELSEWHERE_GOOGLE);
@@ -620,7 +620,7 @@ test.describe("Sign in with a provider on the public site", () => {
     await expect(
       linked.getByRole("button", { name: "Unlink Microsoft" })
     ).toBeEnabled();
-    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.email, "microsoft")).toBe("1");
+    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.publicId, "microsoft")).toBe("1");
 
     await signOutStorefront(page);
     await signInWithMicrosoft(page, MEMBER_MICROSOFT, {
@@ -662,7 +662,9 @@ test.describe("Sign in with a provider on the public site", () => {
         SELECT c.page_version_id
         FROM user_page_consents c
         JOIN users u ON u.id = c.user_id
-        WHERE u.email = '${CONSENT_NEWCOMER.email}';
+        JOIN tenants t ON t.id = u.tenant_id
+        WHERE t.public_id = '${SOCIAL_SIGN_IN_CONSENT_TENANT}'
+          AND u.email = '${CONSENT_NEWCOMER.email}';
       `)
     ).toBe(SOCIAL_SIGN_IN_TERMS_PAGE.versionId);
   });

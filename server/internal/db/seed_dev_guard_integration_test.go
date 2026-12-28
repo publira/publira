@@ -75,6 +75,60 @@ func TestDevSeedRunsAgainOnTheDatabaseItSeeded(t *testing.T) {
 	}
 }
 
+// An address is unique within a tenant only, so a reader of another tenant may
+// have signed up with the seed admin's or the seed member's. Applying the seeds
+// again gives such a reader no role and no audit row, and leaves the reader's
+// notifications in place.
+func TestSeedsLeaveReadersOfAnotherTenantAlone(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+
+	applySeeds(ctx, t, pg.DB)
+
+	tenant := pg.SeedTenant(t, "GuardTNNTAA1", "books.example.test", "Guard Tenant")
+	pg.SeedEndUser(t, tenant.ID, "GuardMMBRAA1", "admin@example.com", "Guard Reader 1")
+	member := pg.SeedEndUser(t, tenant.ID, "GuardMMBRAA2", "member@example.com", "Guard Reader 2")
+	// The type and subject of the notification that
+	// scenarios/310_mobile_reader_records.sql replaces.
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO notifications (id, tenant_id, user_id, notification_type, subject_key, payload, category)
+		VALUES (uuidv7(), $1, $2, 'episode_published', 'episode:SeedEPSDAAA1', '{}', 'followed_episodes')
+	`, tenant.ID, member.ID); err != nil {
+		t.Fatalf("insert the reader's notification: %v", err)
+	}
+
+	applySeeds(ctx, t, pg.DB)
+
+	for name, tc := range map[string]struct {
+		query string
+		want  int
+	}{
+		"console roles": {
+			query: `SELECT count(*) FROM tenant_user_roles r JOIN users u ON u.id = r.user_id WHERE u.tenant_id = $1`,
+			want:  0,
+		},
+		"audit rows": {
+			query: `SELECT count(*) FROM audit_logs a JOIN users u ON u.id = a.actor_user_id WHERE u.tenant_id = $1`,
+			want:  0,
+		},
+		"notifications": {
+			query: `SELECT count(*) FROM notifications n JOIN users u ON u.id = n.user_id WHERE u.tenant_id = $1`,
+			want:  1,
+		},
+	} {
+		var got int
+		if err := pg.DB.QueryRowContext(ctx, tc.query, tenant.ID).Scan(&got); err != nil {
+			t.Fatalf("count the readers' %s: %v", name, err)
+		}
+		if got != tc.want {
+			t.Errorf("the readers of the other tenant have %d %s, want %d", got, name, tc.want)
+		}
+	}
+}
+
 // devSeedSQL reads db/seeds/dev.sql with what `PUBLIRA_DB_SEED=dev pnpm seed:db` passes.
 func devSeedSQL(t *testing.T) string {
 	t.Helper()

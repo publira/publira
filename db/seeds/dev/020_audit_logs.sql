@@ -12,12 +12,12 @@ WITH tenant_scope AS (
 admin_user AS (
     SELECT u.id AS user_id
     FROM users u
-    WHERE u.email = 'admin@example.com'
+    WHERE u.public_id = 'SeedADMNAAA1'
 ),
 member_user AS (
     SELECT u.id AS user_id
     FROM users u
-    WHERE u.email = 'member@example.com'
+    WHERE u.public_id = 'SeedMMBRAAA1'
 ),
 audit_data(n, action, target_type, actor_role) AS (
     VALUES

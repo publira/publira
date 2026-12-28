@@ -107,7 +107,7 @@ const subscriptionIdOf = (reader: Reader): string =>
     SELECT s.stripe_subscription_id
     FROM subscriptions s
     JOIN users u ON u.tenant_id = s.tenant_id AND u.id = s.user_id
-    WHERE u.email = '${reader.email}';
+    WHERE u.public_id = '${reader.publicId}';
   `);
 
 /** Where the reader's subscription is recorded to stop opening the plan, in Unix seconds. */
@@ -117,7 +117,7 @@ const recordedPeriodEndOf = (reader: Reader): number =>
       SELECT extract(epoch FROM s.current_period_end)::bigint
       FROM subscriptions s
       JOIN users u ON u.tenant_id = s.tenant_id AND u.id = s.user_id
-      WHERE u.email = '${reader.email}';
+      WHERE u.public_id = '${reader.publicId}';
     `)
   );
 
