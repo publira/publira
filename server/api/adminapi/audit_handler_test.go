@@ -440,6 +440,113 @@ func TestListAuditLogsRejectsAnotherFiltersToken(t *testing.T) {
 	}
 }
 
+func TestListAuditLogsPassesEachFilterToItsQuery(t *testing.T) {
+	actorID := uuid.Must(uuid.NewV7())
+	createdFrom := time.Date(2026, time.March, 1, 0, 0, 0, 0, time.UTC)
+	createdTo := time.Date(2026, time.April, 1, 0, 0, 0, 0, time.UTC)
+	boundaryAt := time.Date(2026, time.March, 15, 0, 0, 0, 0, time.UTC)
+	boundaryID := uuid.Must(uuid.NewV7())
+	previousPage := pagination.NewListKey("created_at_desc").
+		Value("action", "series_created").
+		Time("created_from", createdFrom, true).
+		Time("created_to", createdTo, true).
+		Value("actor_user_id", actorID.String()).
+		EncodeTimeUUID(pagination.Backward, boundaryAt, boundaryID)
+
+	tests := map[string]struct {
+		token        string
+		wantQuery    string
+		wantCursorID uuid.NullUUID
+		wantCursorAt sql.NullTime
+	}{
+		"first page": {
+			wantQuery: dbmodels.ListAuditLogsByTenantDesc,
+		},
+		"previous page": {
+			token:        previousPage,
+			wantQuery:    dbmodels.ListAuditLogsByTenantAsc,
+			wantCursorID: uuid.NullUUID{UUID: boundaryID, Valid: true},
+			wantCursorAt: sql.NullTime{Time: boundaryAt, Valid: true},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			tenantID := uuid.Must(uuid.NewV7())
+			client, mock, sessionToken := newAuditLogClient(t, tenantID, uuid.Must(uuid.NewV7()), boundaryAt)
+			mock.ExpectQuery(regexp.QuoteMeta(tt.wantQuery)).
+				WithArgs(
+					tenantID,
+					uuid.NullUUID{UUID: actorID, Valid: true},
+					sql.NullString{String: "series_created", Valid: true},
+					sql.NullTime{Time: createdFrom, Valid: true},
+					sql.NullTime{Time: createdTo, Valid: true},
+					tt.wantCursorID,
+					false,
+					tt.wantCursorAt,
+					int32(21),
+				).
+				WillReturnRows(addAuditLogRow(auditLogColumns(), uuid.Must(uuid.NewV7()), tenantID, actorID, "series_created", "success", boundaryAt))
+
+			req := newAuditLogRequest(tenantID)
+			req.ActorUserId = " " + actorID.String() + " "
+			req.Action = " series_created "
+			req.CreatedFrom = " 2026-03-01T09:00:00+09:00 "
+			req.CreatedTo = " 2026-04-01T09:00:00+09:00 "
+			req.Token = tt.token
+			resp, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), sessionToken), req)
+			if err != nil {
+				t.Fatalf("ListAuditLogs: %v", err)
+			}
+			if len(resp.AuditLogs) != 1 {
+				t.Fatalf("audit_logs = %d rows, want the one the filtered query answered", len(resp.AuditLogs))
+			}
+			assertExpectations(t, mock)
+		})
+	}
+}
+
+func TestListAuditLogsRefusesAnInvalidPeriod(t *testing.T) {
+	tests := map[string]struct {
+		createdFrom, createdTo, wantError string
+	}{
+		"created_from without a time": {
+			createdFrom: "2026-03-01",
+			createdTo:   "2026-04-01T00:00:00Z",
+			wantError:   "invalid_argument: created_from must be RFC3339",
+		},
+		"created_to without a time": {
+			createdFrom: "2026-03-01T00:00:00Z",
+			createdTo:   "2026-04-01",
+			wantError:   "invalid_argument: created_to must be RFC3339",
+		},
+		"created_from after created_to": {
+			createdFrom: "2026-04-01T00:00:00Z",
+			createdTo:   "2026-03-01T00:00:00Z",
+			wantError:   "invalid_argument: created_from must be before created_to",
+		},
+		"created_from equal to created_to": {
+			createdFrom: "2026-03-01T00:00:00Z",
+			createdTo:   "2026-03-01T09:00:00+09:00",
+			wantError:   "invalid_argument: created_from must be before created_to",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			tenantID := uuid.Must(uuid.NewV7())
+			client, mock, sessionToken := newAuditLogClient(t, tenantID, uuid.Must(uuid.NewV7()), time.Now().UTC())
+
+			req := newAuditLogRequest(tenantID)
+			req.CreatedFrom = tt.createdFrom
+			req.CreatedTo = tt.createdTo
+			_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), sessionToken), req)
+			if err == nil || err.Error() != tt.wantError {
+				t.Fatalf("ListAuditLogs error = %v, want %q", err, tt.wantError)
+			}
+			assertExpectations(t, mock)
+		})
+	}
+}
+
 func TestListAuditLogsDatabaseErrorIsHidden(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
