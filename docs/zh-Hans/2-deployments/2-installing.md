@@ -2,8 +2,8 @@
 title: 安装
 description: 让一个空的安装实例投入使用，从它依赖的服务一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-28
+source_updated: 2026-12-28
 ---
 
 本页将一个安装实例从零开始，带到第一位管理员可以登录的租户控制台。它按照各步骤必须执行的顺序展开，并说明每一步决定了什么；每个进程读取的完整变量列表以及`publiractl`的所有参数，仍保留在各步骤所链接的参考文档中。
@@ -170,12 +170,12 @@ docker run --rm -it \
 `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`是它同时处理的图片数量，未设置时等于它可用的CPU数量；`PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`是在此之外它还会保留多少个等待的请求，未设置时为32；超出两者的请求会被拒绝。这两个值决定了它的内存上限：
 
 ```text
-concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
+concurrency × 1.5 GiB + (concurrency + queue depth) × 168 MiB
 ```
 
-同时处理数（concurrency）为2、等待数（queue depth）为8时，上限为4.25 GiB。1.5 GiB是它接受的最大图片（4000万像素）可能占用的内存；600万像素的单话页面大约只占其十分之一。因此您可以分配低于上限的内存，但当图片使它超出限制时，平台会终止该进程，它持有的所有请求都会失败。在CPU较多的主机上运行小容器时，请调低同时处理数，而不要保留默认值。
+同时处理数（concurrency）为2、等待数（queue depth）为8时，上限约为4.64 GiB。1.5 GiB是它接受的最大图片（4000万像素）可能占用的内存；600万像素的单话页面大约只占其十分之一。因此您可以分配低于上限的内存，但当图片使它超出限制时，平台会终止该进程，它持有的所有请求都会失败。在CPU较多的主机上运行小容器时，请调低同时处理数，而不要保留默认值。
 
-从此，安装实例分发的图片由该服务转换和调整大小；读者尚不能打开某个章节时看到的、经过模糊处理的开头几页，也由它生成。上传的图片要存储的各种尺寸同样由它生成：工作人员上传的章节页面、封面图、横幅、徽标和图标，以及读者上传的自己的头像。浏览器和应用收到的图片格式和尺寸与之前相同。判断谁可以查看图片、谁可以上传图片，以及缓存转换后的图片，仍由`publira server`完成。图片的分发和上传从此依赖该服务：在它没有响应期间，对于缓存中没有的图片，`publira server`会按存储的原样分发，既不转换也不调整大小，也不会显示经过模糊处理的页面。上传图片会失败：原本要替换的图片保持不变，章节页面则保留失败之前已存储的部分。该服务恢复响应后，两者都会立即恢复。每种失败对应的响应见[`publira server`参考](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。
+从此，安装实例分发的图片由该服务转换和调整大小；读者尚不能打开某个章节时看到的、经过模糊处理的开头几页，也由它生成。上传的图片要存储的各种尺寸同样由它生成：工作人员上传的章节页面、封面图、横幅、徽标和图标，以及读者上传的自己的头像。对于HDR或使用Display P3等广色域的章节页面、封面图和横幅，它还会生成一份母版：各种尺寸的图片采用sRGB，容纳不下原来的全部颜色，而母版会保留这些颜色。`publira server`把母版与各种尺寸的图片一起存储到存储桶中。浏览器和应用收到的图片格式和尺寸与之前相同。判断谁可以查看图片、谁可以上传图片，以及缓存转换后的图片，仍由`publira server`完成。图片的分发和上传从此依赖该服务：在它没有响应期间，对于缓存中没有的图片，`publira server`会按存储的原样分发，既不转换也不调整大小，也不会显示经过模糊处理的页面。上传图片会失败：原本要替换的图片保持不变，章节页面则保留失败之前已存储的部分。该服务恢复响应后，两者都会立即恢复。每种失败对应的响应见[`publira server`参考](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。
 
 它在同一端口上响应`/livez`和`/readyz`，并导出链路追踪，详见[监控](../3-operations/11-monitoring.md)。端口等其他变量见[该服务的参考](https://github.com/publira/publira/blob/main/crates/image-processor/README.md#environment-variables)。
 
