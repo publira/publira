@@ -96,7 +96,15 @@ RETURNING *;
 
 -- name: GetLabelImageVariantByTypeAndWidthForTenant :one
 SELECT liv.object_key,
-    liv.content_type
+    liv.content_type,
+    liv.width,
+    liv.height,
+    liv.master_object_key,
+    liv.master_content_type,
+    liv.master_x,
+    liv.master_y,
+    liv.master_width,
+    liv.master_height
 FROM label_image_variants liv
 JOIN label_images li ON li.id = liv.label_image_id
 WHERE liv.label_image_id = $1

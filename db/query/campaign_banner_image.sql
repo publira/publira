@@ -33,7 +33,15 @@ RETURNING *;
 
 -- name: GetCampaignBannerImageVariantByTypeAndWidthForTenant :one
 SELECT v.object_key,
-    v.content_type
+    v.content_type,
+    v.width,
+    v.height,
+    v.master_object_key,
+    v.master_content_type,
+    v.master_x,
+    v.master_y,
+    v.master_width,
+    v.master_height
 FROM campaign_banner_image_variants v
     JOIN campaign_banner_images bi ON bi.id = v.campaign_banner_image_id
 WHERE v.campaign_banner_image_id = $1

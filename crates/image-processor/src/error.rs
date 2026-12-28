@@ -1,7 +1,7 @@
 use buffa::MessageName;
 use connectrpc::{ConnectError, ErrorCode, ErrorDetail};
 use connectrpc_types::google::rpc::ErrorInfo;
-use publira_image_codec::{Error, Limit};
+use publira_image_codec::{Error, Limit, RENDITION_POLICY_VERSION};
 
 /// The domain `publira server` scopes its own reasons with.
 const DOMAIN: &str = "publira";
@@ -33,6 +33,16 @@ impl Refusal {
             ErrorCode::ResourceExhausted,
             Some("IMAGE_TOO_LARGE"),
             message,
+        )
+    }
+
+    pub(crate) fn policy_version_mismatch() -> Self {
+        Self::new(
+            ErrorCode::FailedPrecondition,
+            Some("POLICY_VERSION_MISMATCH"),
+            format!(
+                "the service makes renditions by version {RENDITION_POLICY_VERSION} of its policy"
+            ),
         )
     }
 

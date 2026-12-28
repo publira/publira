@@ -82,6 +82,23 @@ func TestCacheKeyIncludesAcceptAndTransform(t *testing.T) {
 	}
 }
 
+// An upgrade that changed these would convert every cached image again.
+func TestCacheKeysOutliveAnUpgrade(t *testing.T) {
+	t.Parallel()
+
+	req := httptest.NewRequest(http.MethodGet, "/images/episodes/x?w=400&fit=scale-down&q=image/webp%3D80&dynamic_range=high", nil)
+	req.Header.Set("Accept", "image/webp")
+	for name, key := range map[string][2]string{
+		"in this process":     {cacheKey("", "store", "obj", req), "bb29f0daec4872b1fe16795f00685b7248cc29be5c5302525387aa0a3943cf60"},
+		"through the service": {cacheKey("RENDITIONS", "store", "obj", req), "79845adbc75ab8e5e08ed966aba870d06f215d2238f0a01f9203b6c85b102258"},
+		"preview":             {previewCacheKey("RENDITIONS", "store", "obj"), "1a326e801b496a68163b66a314ad95b8f09b373cef98468eb9a8fd2c96b57e81"},
+	} {
+		if key[0] != key[1] {
+			t.Errorf("%s: key = %s, want %s", name, key[0], key[1])
+		}
+	}
+}
+
 func TestJoinSplitCachePayload(t *testing.T) {
 	t.Parallel()
 

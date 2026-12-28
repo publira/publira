@@ -155,7 +155,15 @@ func (q *Queries) DeleteCampaignBannerImageVariantsByType(ctx context.Context, a
 
 const GetCampaignBannerImageVariantByTypeAndWidthForTenant = `-- name: GetCampaignBannerImageVariantByTypeAndWidthForTenant :one
 SELECT v.object_key,
-    v.content_type
+    v.content_type,
+    v.width,
+    v.height,
+    v.master_object_key,
+    v.master_content_type,
+    v.master_x,
+    v.master_y,
+    v.master_width,
+    v.master_height
 FROM campaign_banner_image_variants v
     JOIN campaign_banner_images bi ON bi.id = v.campaign_banner_image_id
 WHERE v.campaign_banner_image_id = $1
@@ -173,8 +181,16 @@ type GetCampaignBannerImageVariantByTypeAndWidthForTenantParams struct {
 }
 
 type GetCampaignBannerImageVariantByTypeAndWidthForTenantRow struct {
-	ObjectKey   string `json:"object_key"`
-	ContentType string `json:"content_type"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 func (q *Queries) GetCampaignBannerImageVariantByTypeAndWidthForTenant(ctx context.Context, arg GetCampaignBannerImageVariantByTypeAndWidthForTenantParams) (GetCampaignBannerImageVariantByTypeAndWidthForTenantRow, error) {
@@ -185,7 +201,18 @@ func (q *Queries) GetCampaignBannerImageVariantByTypeAndWidthForTenant(ctx conte
 		arg.Width,
 	)
 	var i GetCampaignBannerImageVariantByTypeAndWidthForTenantRow
-	err := row.Scan(&i.ObjectKey, &i.ContentType)
+	err := row.Scan(
+		&i.ObjectKey,
+		&i.ContentType,
+		&i.Width,
+		&i.Height,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
+	)
 	return i, err
 }
 

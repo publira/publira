@@ -2134,7 +2134,7 @@ func TestServeConvertedRejectsOversizeConversion(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodGet, "/images/episodes/x", nil)
 	rec := httptest.NewRecorder()
-	h.serveConverted(rec, req, false, "obj", "image/jpeg", "public, max-age=3600", nil)
+	h.serveConverted(rec, req, false, storedImage{ObjectKey: "obj", ContentType: "image/jpeg"}, "public, max-age=3600", nil)
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
 	}

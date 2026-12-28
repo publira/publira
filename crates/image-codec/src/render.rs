@@ -24,19 +24,22 @@
 //!   cd/m². The result is in PQ with the primaries of BT.2020 and 10 bits a
 //!   channel, or 12 for an image of more than 10.
 
+use std::num::NonZeroU32;
+
 use crate::color::{CodePoints, ColorDescription, Luminance};
 use crate::gain::{self, Gain, Parameters};
 use crate::light::{Light, Rgb, index, table};
 use crate::raster::{Channels, GainMap, Raster, Sample, Samples, narrowed, widened};
 use crate::tone::{PQ, PQ_PEAK, SDR_WHITE, pq_sample};
 use crate::{
-    Cancellation, Error, InputFormat, Limit, Limits, Quality, TranscodeFormat, Transcoded, gamut,
-    transcode,
+    Cancellation, Error, InputFormat, Limit, Limits, OutputFormat, Quality, Rect, TranscodeFormat,
+    Transcoded, gamut, master, transcode,
 };
 
 /// Which policy [`render`] follows. It is raised with every change that makes
 /// another rendition of the same image, so a cache that has it in its keys never
-/// answers with one of the policy before.
+/// answers with one of the policy before. `RenditionPolicyVersion` in
+/// `server/internal/imageprocessor` is raised with it.
 pub const RENDITION_POLICY_VERSION: u32 = 1;
 
 /// A rendition [`render`] makes.
@@ -83,6 +86,64 @@ pub fn render(
         Rendition::Sdr => source.sdr(cancellation)?,
     };
     transcode::encode(raster, format, quality, limits, cancellation)
+}
+
+/// What [`render_part`] makes of a master.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Cut {
+    /// The part of the master to show.
+    pub part: Rect,
+    /// The size the part is scaled to.
+    pub width: NonZeroU32,
+    pub height: NonZeroU32,
+    /// That of a [`convert`](crate::convert) to AVIF when left out.
+    pub quality: Option<Quality>,
+}
+
+/// Makes the full rendition of a part of `master`, stored as `content_type`, as an
+/// AVIF, by the policy of [`RENDITION_POLICY_VERSION`].
+///
+/// # Errors
+///
+/// Those of [`render`], [`Error::InvalidCrop`] when the part is empty or reaches
+/// outside the master, and [`Error::LimitExceeded`] for a rendition of more pixels
+/// than an AVIF of high bit depth is encoded of.
+pub fn render_part(
+    master: &[u8],
+    content_type: &str,
+    cut: &Cut,
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Transcoded, Error> {
+    const FORMAT: TranscodeFormat = TranscodeFormat::Avif;
+    cancellation.check()?;
+    limits.check(Limit::InputBytes, master.len() as u64)?;
+    let (width, height) = (cut.width.get(), cut.height.get());
+    Limits {
+        pixels: limits.pixels.min(master::AVIF_PIXELS),
+        ..*limits
+    }
+    .check_size(width, height)?;
+
+    let input = transcode::input(master, content_type)?;
+    let raster = transcode::decode(master, input, limits)?;
+    cancellation.check()?;
+    let whole = raster.bounds();
+    if !cut.part.lies_within(whole) {
+        return Err(Error::InvalidCrop {
+            crop: cut.part,
+            width: whole.width,
+            height: whole.height,
+        });
+    }
+    let full = Source::of(raster, input)?.full(FORMAT, cancellation)?;
+    let part = full.cut(cut.part, width, height)?;
+    drop(full);
+    cancellation.check()?;
+    let quality = cut
+        .quality
+        .unwrap_or_else(|| OutputFormat::Avif.default_quality());
+    transcode::encode(part, FORMAT, quality, limits, cancellation)
 }
 
 /// Whether the image has more than its SDR rendition: range, or colors outside

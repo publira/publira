@@ -215,11 +215,163 @@ func (x *ConvertImageResponse) GetContentType() string {
 	return ""
 }
 
+type ConvertMasterRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// An `ImageMaster` as it is stored, and its media type.
+	Master      []byte `protobuf:"bytes,1,opt,name=master,proto3" json:"master,omitempty"`
+	ContentType string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	// The part to show, which a variant cut from the master has as its `part`.
+	Part *CropRect `protobuf:"bytes,3,opt,name=part,proto3" json:"part,omitempty"`
+	// The size to scale the part to, in pixels, and no side of it larger than that
+	// of the part.
+	Width  uint32 `protobuf:"varint,4,opt,name=width,proto3" json:"width,omitempty"`
+	Height uint32 `protobuf:"varint,5,opt,name=height,proto3" json:"height,omitempty"`
+	// From 1 to 100. Zero is the default of the format.
+	Quality uint32 `protobuf:"varint,6,opt,name=quality,proto3" json:"quality,omitempty"`
+	// The version of the policy the rendition has to be made by, which the caller
+	// has in the key it caches it under.
+	PolicyVersion uint32 `protobuf:"varint,7,opt,name=policy_version,json=policyVersion,proto3" json:"policy_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConvertMasterRequest) Reset() {
+	*x = ConvertMasterRequest{}
+	mi := &file_publira_image_v1_converter_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConvertMasterRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConvertMasterRequest) ProtoMessage() {}
+
+func (x *ConvertMasterRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_image_v1_converter_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConvertMasterRequest.ProtoReflect.Descriptor instead.
+func (*ConvertMasterRequest) Descriptor() ([]byte, []int) {
+	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ConvertMasterRequest) GetMaster() []byte {
+	if x != nil {
+		return x.Master
+	}
+	return nil
+}
+
+func (x *ConvertMasterRequest) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *ConvertMasterRequest) GetPart() *CropRect {
+	if x != nil {
+		return x.Part
+	}
+	return nil
+}
+
+func (x *ConvertMasterRequest) GetWidth() uint32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *ConvertMasterRequest) GetHeight() uint32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *ConvertMasterRequest) GetQuality() uint32 {
+	if x != nil {
+		return x.Quality
+	}
+	return 0
+}
+
+func (x *ConvertMasterRequest) GetPolicyVersion() uint32 {
+	if x != nil {
+		return x.PolicyVersion
+	}
+	return 0
+}
+
+type ConvertMasterResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Image []byte                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
+	// The media type of `image`, "image/avif".
+	ContentType   string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConvertMasterResponse) Reset() {
+	*x = ConvertMasterResponse{}
+	mi := &file_publira_image_v1_converter_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConvertMasterResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConvertMasterResponse) ProtoMessage() {}
+
+func (x *ConvertMasterResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_image_v1_converter_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConvertMasterResponse.ProtoReflect.Descriptor instead.
+func (*ConvertMasterResponse) Descriptor() ([]byte, []int) {
+	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ConvertMasterResponse) GetImage() []byte {
+	if x != nil {
+		return x.Image
+	}
+	return nil
+}
+
+func (x *ConvertMasterResponse) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
 var File_publira_image_v1_converter_proto protoreflect.FileDescriptor
 
 const file_publira_image_v1_converter_proto_rawDesc = "" +
 	"\n" +
-	" publira/image/v1/converter.proto\x12\x10publira.image.v1\"\xd4\x01\n" +
+	" publira/image/v1/converter.proto\x12\x10publira.image.v1\x1a\x1epublira/image/v1/variant.proto\"\xd4\x01\n" +
 	"\x13ConvertImageRequest\x12\x1a\n" +
 	"\boriginal\x18\x01 \x01(\fR\boriginal\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x126\n" +
@@ -229,13 +381,25 @@ const file_publira_image_v1_converter_proto_rawDesc = "" +
 	"\aquality\x18\x06 \x01(\rR\aquality\"O\n" +
 	"\x14ConvertImageResponse\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\fR\x05image\x12!\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\"\xf0\x01\n" +
+	"\x14ConvertMasterRequest\x12\x16\n" +
+	"\x06master\x18\x01 \x01(\fR\x06master\x12!\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12.\n" +
+	"\x04part\x18\x03 \x01(\v2\x1a.publira.image.v1.CropRectR\x04part\x12\x14\n" +
+	"\x05width\x18\x04 \x01(\rR\x05width\x12\x16\n" +
+	"\x06height\x18\x05 \x01(\rR\x06height\x12\x18\n" +
+	"\aquality\x18\x06 \x01(\rR\aquality\x12%\n" +
+	"\x0epolicy_version\x18\a \x01(\rR\rpolicyVersion\"P\n" +
+	"\x15ConvertMasterResponse\x12\x14\n" +
+	"\x05image\x18\x01 \x01(\fR\x05image\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType*]\n" +
 	"\fOutputFormat\x12\x1d\n" +
 	"\x19OUTPUT_FORMAT_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12OUTPUT_FORMAT_WEBP\x10\x01\x12\x16\n" +
-	"\x12OUTPUT_FORMAT_AVIF\x10\x022x\n" +
+	"\x12OUTPUT_FORMAT_AVIF\x10\x022\xdc\x01\n" +
 	"\x15ImageConverterService\x12_\n" +
-	"\fConvertImage\x12%.publira.image.v1.ConvertImageRequest\x1a&.publira.image.v1.ConvertImageResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/image/v1;publiraimagev1b\x06proto3"
+	"\fConvertImage\x12%.publira.image.v1.ConvertImageRequest\x1a&.publira.image.v1.ConvertImageResponse\"\x00\x12b\n" +
+	"\rConvertMaster\x12&.publira.image.v1.ConvertMasterRequest\x1a'.publira.image.v1.ConvertMasterResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/image/v1;publiraimagev1b\x06proto3"
 
 var (
 	file_publira_image_v1_converter_proto_rawDescOnce sync.Once
@@ -250,21 +414,27 @@ func file_publira_image_v1_converter_proto_rawDescGZIP() []byte {
 }
 
 var file_publira_image_v1_converter_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_publira_image_v1_converter_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_publira_image_v1_converter_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_publira_image_v1_converter_proto_goTypes = []any{
-	(OutputFormat)(0),            // 0: publira.image.v1.OutputFormat
-	(*ConvertImageRequest)(nil),  // 1: publira.image.v1.ConvertImageRequest
-	(*ConvertImageResponse)(nil), // 2: publira.image.v1.ConvertImageResponse
+	(OutputFormat)(0),             // 0: publira.image.v1.OutputFormat
+	(*ConvertImageRequest)(nil),   // 1: publira.image.v1.ConvertImageRequest
+	(*ConvertImageResponse)(nil),  // 2: publira.image.v1.ConvertImageResponse
+	(*ConvertMasterRequest)(nil),  // 3: publira.image.v1.ConvertMasterRequest
+	(*ConvertMasterResponse)(nil), // 4: publira.image.v1.ConvertMasterResponse
+	(*CropRect)(nil),              // 5: publira.image.v1.CropRect
 }
 var file_publira_image_v1_converter_proto_depIdxs = []int32{
 	0, // 0: publira.image.v1.ConvertImageRequest.format:type_name -> publira.image.v1.OutputFormat
-	1, // 1: publira.image.v1.ImageConverterService.ConvertImage:input_type -> publira.image.v1.ConvertImageRequest
-	2, // 2: publira.image.v1.ImageConverterService.ConvertImage:output_type -> publira.image.v1.ConvertImageResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 1: publira.image.v1.ConvertMasterRequest.part:type_name -> publira.image.v1.CropRect
+	1, // 2: publira.image.v1.ImageConverterService.ConvertImage:input_type -> publira.image.v1.ConvertImageRequest
+	3, // 3: publira.image.v1.ImageConverterService.ConvertMaster:input_type -> publira.image.v1.ConvertMasterRequest
+	2, // 4: publira.image.v1.ImageConverterService.ConvertImage:output_type -> publira.image.v1.ConvertImageResponse
+	4, // 5: publira.image.v1.ImageConverterService.ConvertMaster:output_type -> publira.image.v1.ConvertMasterResponse
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_publira_image_v1_converter_proto_init() }
@@ -272,13 +442,14 @@ func file_publira_image_v1_converter_proto_init() {
 	if File_publira_image_v1_converter_proto != nil {
 		return
 	}
+	file_publira_image_v1_variant_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_image_v1_converter_proto_rawDesc), len(file_publira_image_v1_converter_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

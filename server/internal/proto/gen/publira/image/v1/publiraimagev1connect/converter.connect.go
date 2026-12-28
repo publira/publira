@@ -27,6 +27,9 @@ const (
 	// ImageConverterServiceConvertImageProcedure is the procedure name of the ImageConverterService's
 	// ConvertImage RPC.
 	ImageConverterServiceConvertImageProcedure = "/publira.image.v1.ImageConverterService/ConvertImage"
+	// ImageConverterServiceConvertMasterProcedure is the procedure name of the ImageConverterService's
+	// ConvertMaster RPC.
+	ImageConverterServiceConvertMasterProcedure = "/publira.image.v1.ImageConverterService/ConvertMaster"
 )
 
 var (
@@ -35,6 +38,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_image_v1_converter_proto.Services().ByName("ImageConverterService").Methods().ByName("ConvertImage"),
 			Procedure:  ImageConverterServiceConvertImageProcedure,
+		}
+	})
+	imageConverterServiceConvertMasterSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_image_v1_converter_proto.Services().ByName("ImageConverterService").Methods().ByName("ConvertMaster"),
+			Procedure:  ImageConverterServiceConvertMasterProcedure,
 		}
 	})
 )
@@ -64,6 +74,16 @@ type ImageConverterServiceClient interface {
 	// deadline_exceeded is a request that took longer than it may, and internal a
 	// conversion that failed for a reason that is not the image's.
 	ConvertImage(context.Context, *v1.ConvertImageRequest) (*v1.ConvertImageResponse, error)
+	// Makes a rendition that keeps the range and the colors of a master, for a
+	// client that shows HDR. A gain map is applied, in PQ with the primaries of
+	// BT.2020.
+	//
+	// The errors are those of ConvertImage, with UNSUPPORTED_CONVERSION for an image
+	// that has no more than its variants do, and INVALID_CROP, an invalid_argument
+	// for a part that is empty or reaches outside the master. failed_precondition
+	// with the reason POLICY_VERSION_MISMATCH is a policy version other than the
+	// one the service follows, and nothing was converted.
+	ConvertMaster(context.Context, *v1.ConvertMasterRequest) (*v1.ConvertMasterResponse, error)
 }
 
 // NewImageConverterServiceClient constructs a client for the publira.image.v1.ImageConverterService
@@ -98,6 +118,16 @@ type ImageConverterServiceHandler interface {
 	// deadline_exceeded is a request that took longer than it may, and internal a
 	// conversion that failed for a reason that is not the image's.
 	ConvertImage(context.Context, *v1.ConvertImageRequest) (*v1.ConvertImageResponse, error)
+	// Makes a rendition that keeps the range and the colors of a master, for a
+	// client that shows HDR. A gain map is applied, in PQ with the primaries of
+	// BT.2020.
+	//
+	// The errors are those of ConvertImage, with UNSUPPORTED_CONVERSION for an image
+	// that has no more than its variants do, and INVALID_CROP, an invalid_argument
+	// for a part that is empty or reaches outside the master. failed_precondition
+	// with the reason POLICY_VERSION_MISMATCH is a policy version other than the
+	// one the service follows, and nothing was converted.
+	ConvertMaster(context.Context, *v1.ConvertMasterRequest) (*v1.ConvertMasterResponse, error)
 }
 
 // RegisterImageConverterServiceHandler registers svc as the publira.image.v1.ImageConverterService
@@ -106,6 +136,7 @@ func RegisterImageConverterServiceHandler(server *connect.Server, svc ImageConve
 	adapter := imageConverterServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: imageConverterServiceConvertImageSpec(), Handler: adapter.convertImage},
+		connect.Method{Spec: imageConverterServiceConvertMasterSpec(), Handler: adapter.convertMaster},
 	)
 }
 
@@ -114,6 +145,10 @@ type UnimplementedImageConverterServiceHandler struct{}
 
 func (UnimplementedImageConverterServiceHandler) ConvertImage(context.Context, *v1.ConvertImageRequest) (*v1.ConvertImageResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.image.v1.ImageConverterService.ConvertImage is not implemented")
+}
+
+func (UnimplementedImageConverterServiceHandler) ConvertMaster(context.Context, *v1.ConvertMasterRequest) (*v1.ConvertMasterResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.image.v1.ImageConverterService.ConvertMaster is not implemented")
 }
 
 type imageConverterServiceClient struct {
@@ -128,6 +163,14 @@ func (c *imageConverterServiceClient) ConvertImage(ctx context.Context, req *v1.
 	return &res, nil
 }
 
+func (c *imageConverterServiceClient) ConvertMaster(ctx context.Context, req *v1.ConvertMasterRequest) (*v1.ConvertMasterResponse, error) {
+	var res v1.ConvertMasterResponse
+	if err := c.client.CallUnary(ctx, imageConverterServiceConvertMasterSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 type imageConverterServiceHandler struct{ svc ImageConverterServiceHandler }
 
 func (h imageConverterServiceHandler) convertImage(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
@@ -136,6 +179,18 @@ func (h imageConverterServiceHandler) convertImage(ctx context.Context, _ connec
 		return err
 	}
 	res, err := h.svc.ConvertImage(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h imageConverterServiceHandler) convertMaster(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ConvertMasterRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ConvertMaster(ctx, &req)
 	if err != nil {
 		return err
 	}

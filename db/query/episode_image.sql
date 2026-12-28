@@ -56,6 +56,14 @@ SELECT ei.id,
     ei.episode_id,
     eiv.object_key,
     eiv.content_type,
+    eiv.width,
+    eiv.height,
+    eiv.master_object_key,
+    eiv.master_content_type,
+    eiv.master_x,
+    eiv.master_y,
+    eiv.master_width,
+    eiv.master_height,
     -- Whether a reader can open the episode on any surface. image-server
     -- serves both and is told neither, so a page is withheld only from an
     -- episode that published_episode_surfaces opens nowhere.
@@ -80,7 +88,8 @@ SELECT ei.id,
     tc.age_verification
 FROM episode_images ei
 JOIN LATERAL (
-    SELECT object_key, content_type
+    SELECT object_key, content_type, width, height, master_object_key,
+        master_content_type, master_x, master_y, master_width, master_height
     FROM episode_image_variants
     WHERE episode_image_id = ei.id
     ORDER BY width DESC
@@ -101,10 +110,19 @@ LIMIT 1;
 SELECT ei.id,
     ei.episode_id,
     eiv.object_key,
-    eiv.content_type
+    eiv.content_type,
+    eiv.width,
+    eiv.height,
+    eiv.master_object_key,
+    eiv.master_content_type,
+    eiv.master_x,
+    eiv.master_y,
+    eiv.master_width,
+    eiv.master_height
 FROM episode_images ei
 JOIN LATERAL (
-    SELECT object_key, content_type
+    SELECT object_key, content_type, width, height, master_object_key,
+        master_content_type, master_x, master_y, master_width, master_height
     FROM episode_image_variants
     WHERE episode_image_id = ei.id
     ORDER BY width DESC
@@ -121,6 +139,14 @@ SELECT ei.id,
     ei.episode_id,
     eiv.object_key,
     eiv.content_type,
+    eiv.width,
+    eiv.height,
+    eiv.master_object_key,
+    eiv.master_content_type,
+    eiv.master_x,
+    eiv.master_y,
+    eiv.master_width,
+    eiv.master_height,
     -- On any surface, for the reason GetEpisodeImageAccessByIDForUser gives.
     EXISTS (
         SELECT 1
@@ -144,7 +170,8 @@ SELECT ei.id,
     tc.age_verification
 FROM episode_images ei
 JOIN LATERAL (
-    SELECT object_key, content_type
+    SELECT object_key, content_type, width, height, master_object_key,
+        master_content_type, master_x, master_y, master_width, master_height
     FROM episode_image_variants
     WHERE episode_image_id = ei.id
     ORDER BY width DESC

@@ -286,7 +286,15 @@ func (q *Queries) GetLabelByPublicIDForTenant(ctx context.Context, arg GetLabelB
 
 const GetLabelImageVariantByTypeAndWidthForTenant = `-- name: GetLabelImageVariantByTypeAndWidthForTenant :one
 SELECT liv.object_key,
-    liv.content_type
+    liv.content_type,
+    liv.width,
+    liv.height,
+    liv.master_object_key,
+    liv.master_content_type,
+    liv.master_x,
+    liv.master_y,
+    liv.master_width,
+    liv.master_height
 FROM label_image_variants liv
 JOIN label_images li ON li.id = liv.label_image_id
 WHERE liv.label_image_id = $1
@@ -304,8 +312,16 @@ type GetLabelImageVariantByTypeAndWidthForTenantParams struct {
 }
 
 type GetLabelImageVariantByTypeAndWidthForTenantRow struct {
-	ObjectKey   string `json:"object_key"`
-	ContentType string `json:"content_type"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 func (q *Queries) GetLabelImageVariantByTypeAndWidthForTenant(ctx context.Context, arg GetLabelImageVariantByTypeAndWidthForTenantParams) (GetLabelImageVariantByTypeAndWidthForTenantRow, error) {
@@ -316,7 +332,18 @@ func (q *Queries) GetLabelImageVariantByTypeAndWidthForTenant(ctx context.Contex
 		arg.Width,
 	)
 	var i GetLabelImageVariantByTypeAndWidthForTenantRow
-	err := row.Scan(&i.ObjectKey, &i.ContentType)
+	err := row.Scan(
+		&i.ObjectKey,
+		&i.ContentType,
+		&i.Width,
+		&i.Height,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
+	)
 	return i, err
 }
 

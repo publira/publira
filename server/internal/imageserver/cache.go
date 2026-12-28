@@ -20,7 +20,7 @@ import (
 const (
 	defaultCacheTTL       = time.Hour
 	defaultMemoryMaxBytes = 128 << 20
-	cacheKeySep           = 0
+	cacheKeySep           = "\x00"
 )
 
 // CacheEntry is a converted (or passed-through) image stored for reuse.
@@ -142,26 +142,15 @@ func (c *memoryCache) removeLocked(key string) {
 // keys stay the ones a release that knew no other converter wrote.
 func cacheKey(renditions, storeVersion, objectKey string, r *http.Request) string {
 	q := r.URL.Query()
-	var b strings.Builder
-	b.Grow(len(renditions) + len(storeVersion) + len(objectKey) + 64)
+	parts := []string{storeVersion, objectKey, r.Header.Get("Accept"), q.Get("w"), q.Get("h"), q.Get("fit"), q.Get("q")}
 	if renditions != "" {
-		b.WriteString(renditions)
-		b.WriteByte(cacheKeySep)
+		parts = append([]string{renditions}, parts...)
 	}
-	b.WriteString(storeVersion)
-	b.WriteByte(cacheKeySep)
-	b.WriteString(objectKey)
-	b.WriteByte(cacheKeySep)
-	b.WriteString(r.Header.Get("Accept"))
-	b.WriteByte(cacheKeySep)
-	b.WriteString(q.Get("w"))
-	b.WriteByte(cacheKeySep)
-	b.WriteString(q.Get("h"))
-	b.WriteByte(cacheKeySep)
-	b.WriteString(q.Get("fit"))
-	b.WriteByte(cacheKeySep)
-	b.WriteString(q.Get("q"))
-	sum := sha256.Sum256([]byte(b.String()))
+	return digest(parts...)
+}
+
+func digest(parts ...string) string {
+	sum := sha256.Sum256([]byte(strings.Join(parts, cacheKeySep)))
 	return hex.EncodeToString(sum[:])
 }
 

@@ -39,6 +39,11 @@ const (
 	dialTimeout = 3 * time.Second
 	// MaxMasterBytes is the most a master of an upload takes.
 	MaxMasterBytes = 20 << 20
+	// RenditionPolicyVersion is the version of the policy [Client.ConvertMaster]
+	// has a rendition made by: RENDITION_POLICY_VERSION in
+	// crates/image-codec/src/render.rs. A cache of those renditions has it in its
+	// keys, and a service that follows another version makes none.
+	RenditionPolicyVersion = 1
 	// messageOverheadBytes is what an answer may hold beside its renditions.
 	messageOverheadBytes = 1 << 10
 )
@@ -79,6 +84,18 @@ type Request struct {
 	Format      Format
 	// Width and Height are the box the original is scaled down to, zero for a
 	// side left unbounded.
+	Width, Height int
+	// Quality is from 1 to 100, or zero for the default of the format.
+	Quality int
+}
+
+// MasterRequest is a master as it is stored, and the rendition to make of it.
+type MasterRequest struct {
+	Master      []byte
+	ContentType string
+	// Part is what the rendition shows of the master.
+	Part imageproc.CropRect
+	// Width and Height are the size of the rendition, no larger than Part.
 	Width, Height int
 	// Quality is from 1 to 100, or zero for the default of the format.
 	Quality int
@@ -157,6 +174,25 @@ func (c *Client) Convert(ctx context.Context, input Request) (Rendition, error) 
 	return renditionOf(response)
 }
 
+// ConvertMaster asks the service for the rendition input names, an AVIF that keeps
+// the range and the colours of the master, by the policy of
+// [RenditionPolicyVersion]. Its errors are those of [Client.Convert].
+func (c *Client) ConvertMaster(ctx context.Context, input MasterRequest) (Rendition, error) {
+	response, err := c.converter.ConvertMaster(ctx, &publiraimagev1.ConvertMasterRequest{
+		Master:        input.Master,
+		ContentType:   input.ContentType,
+		Part:          cropRect(input.Part),
+		Width:         uint32(input.Width),
+		Height:        uint32(input.Height),
+		Quality:       uint32(input.Quality),
+		PolicyVersion: RenditionPolicyVersion,
+	})
+	if err != nil {
+		return Rendition{}, classify(err)
+	}
+	return renditionOf(response)
+}
+
 // RenderEpisodePreview asks the service for the preview of page, a stored page
 // of an episode. Its errors are those of [Client.Convert].
 func (c *Client) RenderEpisodePreview(ctx context.Context, page []byte) (Rendition, error) {
@@ -208,12 +244,7 @@ func (c *Client) Inspect(ctx context.Context, image []byte, contentType string) 
 func (c *Client) Crop(ctx context.Context, image []byte, contentType string, plan imageproc.Plan, withMaster bool) ([]Variant, error) {
 	request := &publiraimagev1.CropImageRequest{Image: image, ContentType: contentType, WithMaster: withMaster}
 	if crop := plan.Crop; crop != nil {
-		request.Crop = &publiraimagev1.CropRect{
-			X:      uint32(crop.X),
-			Y:      uint32(crop.Y),
-			Width:  uint32(crop.Width),
-			Height: uint32(crop.Height),
-		}
+		request.Crop = cropRect(*crop)
 	}
 	for _, shape := range plan.Shapes {
 		request.Shapes = append(request.Shapes, &publiraimagev1.VariantShape{
@@ -241,6 +272,15 @@ func (c *Client) Crop(ctx context.Context, image []byte, contentType string, pla
 		}
 	}
 	return variants, nil
+}
+
+func cropRect(rect imageproc.CropRect) *publiraimagev1.CropRect {
+	return &publiraimagev1.CropRect{
+		X:      uint32(rect.X),
+		Y:      uint32(rect.Y),
+		Width:  uint32(rect.Width),
+		Height: uint32(rect.Height),
+	}
 }
 
 func variantFormat(contentType string) publiraimagev1.VariantFormat {

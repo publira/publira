@@ -407,7 +407,7 @@ impl<'a> Output<'a> {
 }
 
 impl Rect {
-    fn lies_within(self, whole: Self) -> bool {
+    pub(crate) fn lies_within(self, whole: Self) -> bool {
         let ends_within = |start: u32, length: u32, end: u32| {
             length > 0 && start.checked_add(length).is_some_and(|last| last <= end)
         };

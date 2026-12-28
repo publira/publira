@@ -33,7 +33,15 @@ RETURNING *;
 
 -- name: GetGenreImageVariantByTypeAndWidthForTenant :one
 SELECT giv.object_key,
-    giv.content_type
+    giv.content_type,
+    giv.width,
+    giv.height,
+    giv.master_object_key,
+    giv.master_content_type,
+    giv.master_x,
+    giv.master_y,
+    giv.master_width,
+    giv.master_height
 FROM genre_image_variants giv
 JOIN genre_images gi ON gi.id = giv.genre_image_id
 WHERE giv.genre_image_id = $1

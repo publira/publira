@@ -4,7 +4,7 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 
 | Crate | What it is |
 | --- | --- |
-| [`publira-image-codec`](../image-codec) | `convert`, which makes what image delivery serves, the operations on an [upload](#uploads), and [`transcode`](#hdr) and [`render`](#renditions-of-an-hdr-image), whose reading, writing, and mapping of colors those operations share |
+| [`publira-image-codec`](../image-codec) | `convert`, which makes what image delivery serves, the operations on an [upload](#uploads), and [`transcode`](#hdr) and [`render` and `render_part`](#renditions-of-an-hdr-image), whose reading, writing, and mapping of colors those operations share |
 | [`publira-image-processor`](.) | [The service](#the-service): the conversions and the operations on an upload over ConnectRPC |
 | [`publira-image-native-sys`](../image-native-sys) | Builds libjpeg-turbo, libheif, libde265, and libjxl and generates their bindings |
 
@@ -88,13 +88,15 @@ Asked for one, `page_variants` and `crop` also return the `Master` of an upload 
 
 - An SDR rendition has 8 bits a channel in sRGB and no color description, so it looks right without one being read.
 - SDR white is 203 cd/m². PQ and HLG are tone-mapped by the curve of BT.2390, and colors are brought into sRGB by the gamut mapping of CSS Color 4. The doc comment of [`render.rs`](../image-codec/src/render.rs) states the whole policy with its parameters.
-- `RENDITION_POLICY_VERSION` is the version of that policy. A cache of renditions has it in its keys.
+- `RENDITION_POLICY_VERSION` is the version of that policy. A cache of renditions has it in its keys, and `publira server` names the version it expects in each request for one.
 - `Error::UnsupportedFeature` is an image the policy does not say how to map: other code points than those of sRGB, SDR video, Display P3, and BT.2020, samples of a narrow range, or a gain map that adds no range to its image.
 - An AVIF of more than 12 bits is written with 12, and light levels are left out of a format that has no place for them. Anything else a format does not hold is `Error::Unrepresentable`, as it is for `transcode`.
 
+`render_part(master, content_type, &cut, &limits, &cancellation)` makes the full rendition of a part of a [master](#the-master-of-an-upload), scaled to the size `Cut` names, as an AVIF. It is what image delivery serves to a client that shows HDR. A rendition of more than 24 million pixels is `Error::LimitExceeded`, and a part that is empty or reaches outside the master is `Error::InvalidCrop`.
+
 ## The service
 
-`publira-image-processor` serves two Connect services: `publira.image.v1.ImageConverterService`, defined in [`converter.proto`](../../proto/publira/image/v1/converter.proto), converts for delivery, and `publira.image.v1.ImageVariantService`, defined in [`variant.proto`](../../proto/publira/image/v1/variant.proto), has a procedure for each operation on an upload. The two files say what each procedure takes, what it returns, and the error each failure is answered with. Callers use the Connect protocol in binary Protobuf over HTTP/1.1, as `publira worker` calls `email-renderer`.
+`publira-image-processor` serves two Connect services: `publira.image.v1.ImageConverterService`, defined in [`converter.proto`](../../proto/publira/image/v1/converter.proto), converts an original or a master for delivery, and `publira.image.v1.ImageVariantService`, defined in [`variant.proto`](../../proto/publira/image/v1/variant.proto), has a procedure for each operation on an upload. The two files say what each procedure takes, what it returns, and the error each failure is answered with. Callers use the Connect protocol in binary Protobuf over HTTP/1.1, as `publira worker` calls `email-renderer`.
 
 It is a process of its own so that neither the native codecs, with the [licenses](#native-libraries) they come under, nor a crash of one of them is part of `publira server`. It resolves no tenant, holds no credentials, and reaches for nothing but the trace collector: whatever its work needs arrives in the request. It authenticates no caller, so keep it on the network of the processes that call it, and never behind the edge.
 

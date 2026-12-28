@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package publira.image.v1;
 
+import "publira/image/v1/variant.proto";
+
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/image/v1;publiraimagev1";
 
 // A format an image is converted into.
@@ -33,6 +35,29 @@ message ConvertImageResponse {
   string content_type = 2;
 }
 
+message ConvertMasterRequest {
+  // An `ImageMaster` as it is stored, and its media type.
+  bytes master = 1;
+  string content_type = 2;
+  // The part to show, which a variant cut from the master has as its `part`.
+  CropRect part = 3;
+  // The size to scale the part to, in pixels, and no side of it larger than that
+  // of the part.
+  uint32 width = 4;
+  uint32 height = 5;
+  // From 1 to 100. Zero is the default of the format.
+  uint32 quality = 6;
+  // The version of the policy the rendition has to be made by, which the caller
+  // has in the key it caches it under.
+  uint32 policy_version = 7;
+}
+
+message ConvertMasterResponse {
+  bytes image = 1;
+  // The media type of `image`, "image/avif".
+  string content_type = 2;
+}
+
 // Converts images for `publira server`, in a process of its own that holds the
 // native codecs. It resolves no tenant and reaches for nothing: whatever a
 // conversion needs arrives in the request.
@@ -60,4 +85,15 @@ service ImageConverterService {
   // deadline_exceeded is a request that took longer than it may, and internal a
   // conversion that failed for a reason that is not the image's.
   rpc ConvertImage(ConvertImageRequest) returns (ConvertImageResponse) {}
+
+  // Makes a rendition that keeps the range and the colors of a master, for a
+  // client that shows HDR. A gain map is applied, in PQ with the primaries of
+  // BT.2020.
+  //
+  // The errors are those of ConvertImage, with UNSUPPORTED_CONVERSION for an image
+  // that has no more than its variants do, and INVALID_CROP, an invalid_argument
+  // for a part that is empty or reaches outside the master. failed_precondition
+  // with the reason POLICY_VERSION_MISMATCH is a policy version other than the
+  // one the service follows, and nothing was converted.
+  rpc ConvertMaster(ConvertMasterRequest) returns (ConvertMasterResponse) {}
 }

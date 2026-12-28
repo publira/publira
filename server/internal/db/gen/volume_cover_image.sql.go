@@ -133,7 +133,15 @@ func (q *Queries) CreateVolumeCoverImageVariant(ctx context.Context, arg CreateV
 
 const GetVolumeCoverImageVariantByTypeAndWidthForTenant = `-- name: GetVolumeCoverImageVariantByTypeAndWidthForTenant :one
 SELECT v.object_key,
-    v.content_type
+    v.content_type,
+    v.width,
+    v.height,
+    v.master_object_key,
+    v.master_content_type,
+    v.master_x,
+    v.master_y,
+    v.master_width,
+    v.master_height
 FROM volume_cover_image_variants v
     JOIN volume_cover_images vi ON vi.id = v.volume_cover_image_id
 WHERE v.volume_cover_image_id = $1
@@ -151,8 +159,16 @@ type GetVolumeCoverImageVariantByTypeAndWidthForTenantParams struct {
 }
 
 type GetVolumeCoverImageVariantByTypeAndWidthForTenantRow struct {
-	ObjectKey   string `json:"object_key"`
-	ContentType string `json:"content_type"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 func (q *Queries) GetVolumeCoverImageVariantByTypeAndWidthForTenant(ctx context.Context, arg GetVolumeCoverImageVariantByTypeAndWidthForTenantParams) (GetVolumeCoverImageVariantByTypeAndWidthForTenantRow, error) {
@@ -163,7 +179,18 @@ func (q *Queries) GetVolumeCoverImageVariantByTypeAndWidthForTenant(ctx context.
 		arg.Width,
 	)
 	var i GetVolumeCoverImageVariantByTypeAndWidthForTenantRow
-	err := row.Scan(&i.ObjectKey, &i.ContentType)
+	err := row.Scan(
+		&i.ObjectKey,
+		&i.ContentType,
+		&i.Width,
+		&i.Height,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
+	)
 	return i, err
 }
 

@@ -333,12 +333,22 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 		cleanup()
-		h.serveConverted(w, r, adminHost, access.ObjectKey, access.ContentType, "private, max-age=60", nil)
+		h.serveConverted(w, r, adminHost, storedImage{
+			ObjectKey:         access.ObjectKey,
+			ContentType:       access.ContentType,
+			Width:             access.Width,
+			Height:            access.Height,
+			MasterObjectKey:   access.MasterObjectKey,
+			MasterContentType: access.MasterContentType,
+			MasterX:           access.MasterX,
+			MasterY:           access.MasterY,
+			MasterWidth:       access.MasterWidth,
+			MasterHeight:      access.MasterHeight,
+		}, "private, max-age=60", nil)
 		return
 	}
 
-	objectKey := ""
-	contentTypeFromDB := ""
+	var image storedImage
 	cacheControl := publicImageCacheControl
 	var cipher *imageCipher
 
@@ -354,14 +364,24 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 		if access != nil {
-			objectKey = access.ObjectKey
-			contentTypeFromDB = access.ContentType
+			image = storedImage{
+				ObjectKey:         access.ObjectKey,
+				ContentType:       access.ContentType,
+				Width:             access.Width,
+				Height:            access.Height,
+				MasterObjectKey:   access.MasterObjectKey,
+				MasterContentType: access.MasterContentType,
+				MasterX:           access.MasterX,
+				MasterY:           access.MasterY,
+				MasterWidth:       access.MasterWidth,
+				MasterHeight:      access.MasterHeight,
+			}
 			cacheControl = "private, max-age=60"
 			cipher = &imageCipher{rawToken: credential.rawToken, subject: credential.claims.Subject}
 		}
 	}
 
-	if objectKey == "" {
+	if image.ObjectKey == "" {
 		publicAccess, err := tenantQueries.GetEpisodeImagePublicAccessByIDForTenant(ctx, dbmodels.GetEpisodeImagePublicAccessByIDForTenantParams{
 			ID:       mediaID,
 			TenantID: tenant.ID,
@@ -395,8 +415,18 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
-		objectKey = publicAccess.ObjectKey
-		contentTypeFromDB = publicAccess.ContentType
+		image = storedImage{
+			ObjectKey:         publicAccess.ObjectKey,
+			ContentType:       publicAccess.ContentType,
+			Width:             publicAccess.Width,
+			Height:            publicAccess.Height,
+			MasterObjectKey:   publicAccess.MasterObjectKey,
+			MasterContentType: publicAccess.MasterContentType,
+			MasterX:           publicAccess.MasterX,
+			MasterY:           publicAccess.MasterY,
+			MasterWidth:       publicAccess.MasterWidth,
+			MasterHeight:      publicAccess.MasterHeight,
+		}
 		if publicAccess.FreeUntil.Valid {
 			// The body is public only while the window is open, so the
 			// response must not outlive it: a copy still in a browser or a
@@ -417,7 +447,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, objectKey, contentTypeFromDB, cacheControl, cipher)
+	h.serveConverted(w, r, adminHost, image, cacheControl, cipher)
 }
 
 // freeEpisodeImageCipher picks the key material a free body's response is
@@ -680,7 +710,7 @@ func (h *Handler) handleGetCreatorImage(w http.ResponseWriter, r *http.Request) 
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, imageRow.ObjectKey, imageRow.ContentType, "public, max-age=3600", nil)
+	h.serveConverted(w, r, adminHost, storedImage{ObjectKey: imageRow.ObjectKey, ContentType: imageRow.ContentType}, "public, max-age=3600", nil)
 }
 
 // handleGetUserImage serves a reader's icon, resolved against the tenant whose
@@ -763,7 +793,7 @@ func (h *Handler) serveReaderIcon(
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, objectKey, contentType, publicImageCacheControl, nil)
+	h.serveConverted(w, r, adminHost, storedImage{ObjectKey: objectKey, ContentType: contentType}, publicImageCacheControl, nil)
 }
 
 // handleGetTenantImage serves a tenant branding image — the logo or the
@@ -820,7 +850,7 @@ func (h *Handler) handleGetTenantImage(w http.ResponseWriter, r *http.Request) {
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, imageRow.ObjectKey, imageRow.ContentType, "public, max-age=3600", nil)
+	h.serveConverted(w, r, adminHost, storedImage{ObjectKey: imageRow.ObjectKey, ContentType: imageRow.ContentType}, "public, max-age=3600", nil)
 }
 
 func (h *Handler) handleGetSeriesImage(w http.ResponseWriter, r *http.Request) {
@@ -877,7 +907,7 @@ func (h *Handler) handleGetSeriesImage(w http.ResponseWriter, r *http.Request) {
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, imageRow.ObjectKey, imageRow.ContentType, "public, max-age=3600", nil)
+	h.serveConverted(w, r, adminHost, storedImage(imageRow), "public, max-age=3600", nil)
 }
 
 func (h *Handler) handleGetGenreImage(w http.ResponseWriter, r *http.Request) {
@@ -934,7 +964,7 @@ func (h *Handler) handleGetGenreImage(w http.ResponseWriter, r *http.Request) {
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, imageRow.ObjectKey, imageRow.ContentType, "public, max-age=3600", nil)
+	h.serveConverted(w, r, adminHost, storedImage(imageRow), "public, max-age=3600", nil)
 }
 
 // handleGetEpisodeEyeCatchImage serves an episode's own eye-catch the way a
@@ -995,7 +1025,7 @@ func (h *Handler) handleGetEpisodeEyeCatchImage(w http.ResponseWriter, r *http.R
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, imageRow.ObjectKey, imageRow.ContentType, "public, max-age=3600", nil)
+	h.serveConverted(w, r, adminHost, storedImage(imageRow), "public, max-age=3600", nil)
 }
 
 // handleGetVolumeCoverImage serves a volume's cover the way a series
@@ -1056,7 +1086,7 @@ func (h *Handler) handleGetVolumeCoverImage(w http.ResponseWriter, r *http.Reque
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, imageRow.ObjectKey, imageRow.ContentType, "public, max-age=3600", nil)
+	h.serveConverted(w, r, adminHost, storedImage(imageRow), "public, max-age=3600", nil)
 }
 
 func (h *Handler) handleGetCampaignBannerImage(w http.ResponseWriter, r *http.Request) {
@@ -1113,7 +1143,7 @@ func (h *Handler) handleGetCampaignBannerImage(w http.ResponseWriter, r *http.Re
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, imageRow.ObjectKey, imageRow.ContentType, "public, max-age=3600", nil)
+	h.serveConverted(w, r, adminHost, storedImage(imageRow), "public, max-age=3600", nil)
 }
 
 func (h *Handler) handleGetLabelImage(w http.ResponseWriter, r *http.Request) {
@@ -1170,7 +1200,7 @@ func (h *Handler) handleGetLabelImage(w http.ResponseWriter, r *http.Request) {
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, imageRow.ObjectKey, imageRow.ContentType, "public, max-age=3600", nil)
+	h.serveConverted(w, r, adminHost, storedImage(imageRow), "public, max-age=3600", nil)
 }
 
 // hostKind is which of a tenant's host names a request arrived on.

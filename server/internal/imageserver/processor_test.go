@@ -28,9 +28,11 @@ type stubProcessor struct {
 	publiraimagev1connect.UnimplementedImageVariantServiceHandler
 	convert func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error)
 	preview func(context.Context, *publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error)
+	master  func(context.Context, *publiraimagev1.ConvertMasterRequest) (*publiraimagev1.ConvertMasterResponse, error)
 
 	mu       sync.Mutex
 	requests []*publiraimagev1.ConvertImageRequest
+	masters  []*publiraimagev1.ConvertMasterRequest
 	pages    [][]byte
 }
 
@@ -60,6 +62,22 @@ func (s *stubProcessor) ConvertImage(ctx context.Context, req *publiraimagev1.Co
 		return s.convert(ctx, req)
 	}
 	return &publiraimagev1.ConvertImageResponse{Image: []byte("rendition"), ContentType: "image/webp"}, nil
+}
+
+func (s *stubProcessor) ConvertMaster(ctx context.Context, req *publiraimagev1.ConvertMasterRequest) (*publiraimagev1.ConvertMasterResponse, error) {
+	s.mu.Lock()
+	s.masters = append(s.masters, req)
+	s.mu.Unlock()
+	if s.master != nil {
+		return s.master(ctx, req)
+	}
+	return &publiraimagev1.ConvertMasterResponse{Image: []byte("hdr rendition"), ContentType: formatAVIF}, nil
+}
+
+func (s *stubProcessor) receivedMasters() []*publiraimagev1.ConvertMasterRequest {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.masters
 }
 
 func (s *stubProcessor) received() []*publiraimagev1.ConvertImageRequest {
@@ -102,7 +120,7 @@ func serveProcessedKey(ctx context.Context, h *Handler, query, contentType strin
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/images/creators/x"+query, nil)
 	req.Header.Set("Accept", "image/avif,image/webp,*/*")
 	rec := httptest.NewRecorder()
-	h.serveConverted(rec, req, false, processedKey, contentType, publicImageCacheControl, cipher)
+	h.serveConverted(rec, req, false, storedImage{ObjectKey: processedKey, ContentType: contentType}, publicImageCacheControl, cipher)
 	return rec
 }
 
@@ -196,7 +214,7 @@ func TestProcessorIsSentTheOriginalOfTheSiteAsked(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/images/creators/x", nil)
 	req.Header.Set("Accept", "image/webp")
 	rec := httptest.NewRecorder()
-	h.serveConverted(rec, req, true, processedKey, "image/jpeg", "private, max-age=60", nil)
+	h.serveConverted(rec, req, true, storedImage{ObjectKey: processedKey, ContentType: "image/jpeg"}, "private, max-age=60", nil)
 
 	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "private, max-age=60" || rec.Header().Get("Vary") != "Accept, Authorization" {
 		t.Fatalf("status = %d, headers = %v", rec.Code, rec.Header())

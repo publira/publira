@@ -1,9 +1,7 @@
 package imageserver
 
 import (
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"io"
 	"net/http"
@@ -157,13 +155,5 @@ func (h *Handler) previewRendition() string {
 // from, and the object it was rendered from. Unlike cacheKey it reads nothing
 // off the request: the preview is one rendition whatever was asked for.
 func previewCacheKey(rendition, storeVersion, objectKey string) string {
-	var b strings.Builder
-	b.Grow(len(storeVersion) + len(objectKey) + len(rendition) + 2)
-	b.WriteString(storeVersion)
-	b.WriteByte(cacheKeySep)
-	b.WriteString(objectKey)
-	b.WriteByte(cacheKeySep)
-	b.WriteString(rendition)
-	sum := sha256.Sum256([]byte(b.String()))
-	return hex.EncodeToString(sum[:])
+	return digest(storeVersion, objectKey, rendition)
 }
