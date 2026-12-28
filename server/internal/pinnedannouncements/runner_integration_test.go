@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/revalidate"
@@ -257,7 +259,7 @@ func TestRunOnceReportsAFailedListing(t *testing.T) {
 		t.Fatalf("sqlmock.New: %v", err)
 	}
 	defer db.Close() //nolint:errcheck
-	mock.ExpectQuery("ListPinnedAnnouncementsDueAcrossTenants").WillReturnError(errors.New("connection refused"))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPinnedAnnouncementsDueAcrossTenants)).WillReturnError(errors.New("connection refused"))
 	var logs bytes.Buffer
 
 	New(db, outboxRecorder{}, slog.New(slog.NewTextHandler(&logs, nil))).RunOnce(t.Context())

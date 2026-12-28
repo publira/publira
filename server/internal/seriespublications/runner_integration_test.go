@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -538,7 +539,7 @@ func TestRunOnceReportsAFailedListing(t *testing.T) {
 		t.Fatalf("sqlmock.New: %v", err)
 	}
 	defer db.Close() //nolint:errcheck
-	mock.ExpectQuery("ListSeriesPublicationsDueAcrossTenants").WillReturnError(errors.New("connection refused"))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListSeriesPublicationsDueAcrossTenants)).WillReturnError(errors.New("connection refused"))
 	var logs bytes.Buffer
 
 	New(db, outboxRecorder{}, slog.New(slog.NewTextHandler(&logs, nil))).RunOnce(t.Context())
