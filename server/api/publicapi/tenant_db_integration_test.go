@@ -178,6 +178,56 @@ func TestDBGetTenantReadsTheSiteCopyInTheReadersLocale(t *testing.T) {
 	}
 }
 
+// The rate the storefront says a price includes is the latest change that has
+// taken effect, and a tenant whose latest change was to no rate states none.
+func TestDBGetTenantAnswersTheTaxRateAndTheInvoiceDetails(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := env.PG.DB.ExecContext(ctx, `
+		INSERT INTO tenant_config (tenant_id, invoice_legal_name, invoice_registration_number)
+		VALUES ($1, 'Hoshi Shobo Ltd.', 'T1234567890123')
+		ON CONFLICT (tenant_id) DO UPDATE SET
+			invoice_legal_name = EXCLUDED.invoice_legal_name,
+			invoice_registration_number = EXCLUDED.invoice_registration_number
+	`, tenant.ID); err != nil {
+		t.Fatalf("save the invoice details: %v", err)
+	}
+	if _, err := env.PG.DB.ExecContext(ctx, `
+		INSERT INTO tenant_tax_rates (tenant_id, applies_from, rate_bps) VALUES
+			($1, now() - interval '2 days', 800),
+			($1, now() - interval '1 day', 1000),
+			($1, now() + interval '1 day', 1200)
+	`, tenant.ID); err != nil {
+		t.Fatalf("insert the tax rates: %v", err)
+	}
+
+	read := func() *publirav1.TenantInvoiceDetails {
+		t.Helper()
+		resp, err := env.tenantAPIClient().GetTenant(ctx, &publirav1.GetTenantRequest{Tenant: tenantContext(tenant)})
+		if err != nil {
+			t.Fatalf("GetTenant: %v", err)
+		}
+		return resp.Invoice
+	}
+
+	if got := read(); got.GetTaxRateBps() != 1000 || got.GetLegalName() != "Hoshi Shobo Ltd." || got.GetRegistrationNumber() != "T1234567890123" {
+		t.Fatalf("invoice = %+v, want 10%% from Hoshi Shobo Ltd. under T1234567890123", got)
+	}
+
+	if _, err := env.PG.DB.ExecContext(ctx, `
+		INSERT INTO tenant_tax_rates (tenant_id, applies_from) VALUES ($1, now() - interval '1 hour')
+	`, tenant.ID); err != nil {
+		t.Fatalf("insert the change to no rate: %v", err)
+	}
+	if got := read(); got == nil || got.TaxRateBps != nil || got.LegalName != "Hoshi Shobo Ltd." {
+		t.Fatalf("invoice after the change to none = %+v, want the details without a rate", got)
+	}
+}
+
 func TestDBGetTenantRejectsAnUnknownTenant(t *testing.T) {
 	t.Parallel()
 
