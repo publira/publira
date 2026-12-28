@@ -74,6 +74,11 @@ SET domain = EXCLUDED.domain,
     supported_locales = EXCLUDED.supported_locales,
     created_at = EXCLUDED.created_at;
 
+\set seed_tenant PdocTNNTAAA1
+\ir ../creator_roles.sql
+\set seed_tenant PdocTNNTAAA2
+\ir ../creator_roles.sql
+
 -- Three members of staff, one in each role, and two readers.
 INSERT INTO users (
     id,

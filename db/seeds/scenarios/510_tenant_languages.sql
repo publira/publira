@@ -50,6 +50,9 @@ VALUES (
     ARRAY['ja', 'en']
 );
 
+\set seed_tenant LngsTNNTAAA1
+\ir ../creator_roles.sql
+
 INSERT INTO pages (id, tenant_id, slug)
 VALUES (
     '018f10c0-0002-7000-8000-000000000001'::uuid,
