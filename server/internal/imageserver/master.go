@@ -13,13 +13,11 @@ import (
 )
 
 const (
-	// dynamicRangeParam is the query parameter by which a client says that its
-	// screen shows HDR, with the value the CSS media feature dynamic-range has.
-	// Accept cannot say it, because it names the containers a client decodes. It is
-	// in the URL rather than in a header because every shared cache keys on the
-	// URL, while some ignore Vary.
-	dynamicRangeParam = "dynamic_range"
-	dynamicRangeHigh  = "high"
+	// hdrParam is the query parameter by which a client says that its screen shows
+	// HDR, with the value 1. Accept cannot say it, because it names the containers a
+	// client decodes. It is in the URL rather than in a header because every shared
+	// cache keys on the URL, while some ignore Vary.
+	hdrParam = "hdr"
 	// processorMasterRendition is what [processorRenditions] is, for the rendition
 	// of a master.
 	processorMasterRendition = "image-processor/master/v1"
@@ -56,7 +54,7 @@ type masterRendition struct {
 // nothing here converts one. r is a request whose w and h conversionRequest took.
 func (h *Handler) masterRenditionFor(r *http.Request, image storedImage) (masterRendition, bool) {
 	q := r.URL.Query()
-	if h.processor == nil || !image.MasterObjectKey.Valid || q.Get(dynamicRangeParam) != dynamicRangeHigh || !acceptsAVIF(r) {
+	if h.processor == nil || !image.MasterObjectKey.Valid || q.Get(hdrParam) != "1" || !acceptsAVIF(r) {
 		return masterRendition{}, false
 	}
 	width, height := scaledDown(int(image.Width), int(image.Height), restatedInt(q, "w"), restatedInt(q, "h"))

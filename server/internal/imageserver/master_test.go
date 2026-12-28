@@ -68,8 +68,8 @@ func TestAClientThatShowsHDRGetsTheRenditionOfTheMaster(t *testing.T) {
 	keyIDs := map[string]string{}
 	for _, status := range []string{"miss", "hit"} {
 		for query, want := range map[string]struct{ body, contentType string }{
-			"?w=400&q=70":                    {"rendition", "image/webp"},
-			"?w=400&q=70&dynamic_range=high": {"hdr rendition", "image/avif"},
+			"?w=400&q=70":       {"rendition", "image/webp"},
+			"?w=400&q=70&hdr=1": {"hdr rendition", "image/avif"},
 		} {
 			rec := serveImage(h, masteredImage(), query, browserAccept, cipher)
 			keyID := rec.Header().Get(imageKeyIDHeader)
@@ -93,7 +93,7 @@ func TestAClientThatShowsHDRGetsTheRenditionOfTheMaster(t *testing.T) {
 			keyIDs[query] = keyID
 		}
 	}
-	if keyIDs["?w=400&q=70"] == keyIDs["?w=400&q=70&dynamic_range=high"] {
+	if keyIDs["?w=400&q=70"] == keyIDs["?w=400&q=70&hdr=1"] {
 		t.Error("the two renditions have one key id")
 	}
 	// The tenant's erasure finds both by the tenant.
@@ -124,10 +124,10 @@ func TestEveryOtherRequestGetsTheSDRRendition(t *testing.T) {
 		image               storedImage
 	}{
 		{"no signal", "", browserAccept, masteredImage()},
-		{"a standard range", "?dynamic_range=standard", browserAccept, masteredImage()},
-		{"an unknown range", "?dynamic_range=1", browserAccept, masteredImage()},
-		{"no AVIF", "?dynamic_range=high", "image/webp,*/*", masteredImage()},
-		{"no master", "?dynamic_range=high", browserAccept, withoutMaster},
+		{"HDR declined", "?hdr=0", browserAccept, masteredImage()},
+		{"another value", "?hdr=high", browserAccept, masteredImage()},
+		{"no AVIF", "?hdr=1", "image/webp,*/*", masteredImage()},
+		{"no master", "?hdr=1", browserAccept, withoutMaster},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			processor := &stubProcessor{}
@@ -160,7 +160,7 @@ func TestAMasterIsNotReadWithoutTheImageProcessingService(t *testing.T) {
 			_, _ = w.Write([]byte("in-process"))
 		}),
 	}
-	rec := serveImage(h, masteredImage(), "?dynamic_range=high", browserAccept, nil)
+	rec := serveImage(h, masteredImage(), "?hdr=1", browserAccept, nil)
 	if rec.Code != http.StatusOK || rec.Body.String() != "in-process" || store.getCount() != 0 {
 		t.Fatalf("status = %d, body = %q, objects read = %d", rec.Code, rec.Body.String(), store.getCount())
 	}
@@ -204,7 +204,7 @@ func TestAMasterThatIsNotConvertedLeavesTheSDRRendition(t *testing.T) {
 				delete(store.objects, masterKey)
 			}
 			for _, status := range []string{"miss", "hit"} {
-				rec := serveImage(h, masteredImage(), "?dynamic_range=high", browserAccept, nil)
+				rec := serveImage(h, masteredImage(), "?hdr=1", browserAccept, nil)
 				if rec.Code != http.StatusOK || rec.Body.String() != "rendition" {
 					t.Fatalf("status = %d, body = %q, want the SDR rendition", rec.Code, rec.Body.String())
 				}
@@ -276,9 +276,9 @@ func TestImageRoutesDeliverTheMastersOfTheirImages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	page := "/images/episodes/" + mediaID.String() + "?dynamic_range=high"
+	page := "/images/episodes/" + mediaID.String() + "?hdr=1"
 	variant := func(route string) string {
-		return "/images/" + route + "/" + mediaID.String() + "/landscape/800?dynamic_range=high"
+		return "/images/" + route + "/" + mediaID.String() + "/landscape/800?hdr=1"
 	}
 	for _, tc := range []struct {
 		name, path string
@@ -339,7 +339,7 @@ func TestDBEpisodePageIsDeliveredFromItsMaster(t *testing.T) {
 	processor := &stubProcessor{}
 	publicDB := env.pg.OpenPublicDB(t)
 	srv := newTestServerWithProcessor(t, dbmodels.New(publicDB), NewDBTenantScopedFactory(publicDB, nil), env.store, nil, processor.start(t))
-	req := httptest.NewRequest(http.MethodGet, "/images/episodes/"+page.String()+"?w=400&dynamic_range=high", nil)
+	req := httptest.NewRequest(http.MethodGet, "/images/episodes/"+page.String()+"?w=400&hdr=1", nil)
 	req.Host = env.tenant.Domain
 	req.Header.Set("Accept", browserAccept)
 	rec := httptest.NewRecorder()
@@ -368,11 +368,11 @@ func TestImageProcessorConvertsAMaster(t *testing.T) {
 	img.Width, img.Height = 32, 24
 
 	for _, query := range []string{"", "&w=16", "&w=15", "&h=7", "&w=30&h=5"} {
-		hdr := serveImage(h, img, "?dynamic_range=high"+query, browserAccept, nil)
+		hdr := serveImage(h, img, "?hdr=1"+query, browserAccept, nil)
 		if hdr.Code != http.StatusOK || hdr.Header().Get("Content-Type") != formatAVIF || hdr.Header().Get("Cache-Control") != publicImageCacheControl {
 			t.Fatalf("%q: status = %d, headers = %v", query, hdr.Code, hdr.Header())
 		}
-		sdr := serveImage(h, img, "?dynamic_range=standard"+query, "image/webp", nil)
+		sdr := serveImage(h, img, "?hdr=0"+query, "image/webp", nil)
 		size := decodeWebP(t, sdr.Body.Bytes()).Bounds().Size()
 		if got := avifSize(t, hdr.Body.Bytes()); got != size {
 			t.Errorf("%q: size = %v, want %v", query, got, size)

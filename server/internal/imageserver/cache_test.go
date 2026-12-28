@@ -86,7 +86,7 @@ func TestCacheKeyIncludesAcceptAndTransform(t *testing.T) {
 func TestCacheKeysOutliveAnUpgrade(t *testing.T) {
 	t.Parallel()
 
-	req := httptest.NewRequest(http.MethodGet, "/images/episodes/x?w=400&fit=scale-down&q=image/webp%3D80&dynamic_range=high", nil)
+	req := httptest.NewRequest(http.MethodGet, "/images/episodes/x?w=400&fit=scale-down&q=image/webp%3D80&hdr=1", nil)
 	req.Header.Set("Accept", "image/webp")
 	for name, key := range map[string][2]string{
 		"in this process":     {cacheKey("", "store", "obj", req), "bb29f0daec4872b1fe16795f00685b7248cc29be5c5302525387aa0a3943cf60"},
