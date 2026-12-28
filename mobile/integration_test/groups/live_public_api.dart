@@ -2430,9 +2430,10 @@ void livePublicApi() {
 
       test(
         'the Secure identifier the live API mints over plain HTTP is not kept',
+        // `false` would run this test even where the group is skipped.
         skip: Uri.parse(liveBaseUrl).isScheme('https')
             ? 'the live API is served over HTTPS'
-            : false,
+            : null,
         () async {
           final anonymousIds = MemoryAnonymousIdStore();
           final httpClient = _SetCookieRecorder();
