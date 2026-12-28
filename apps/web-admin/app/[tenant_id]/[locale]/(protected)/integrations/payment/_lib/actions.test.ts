@@ -876,6 +876,25 @@ describe("updateTenantTipSettingsAction", () => {
     }
   );
 
+  it("refuses the amounts while the tenant's currency cannot be read", async () => {
+    mockGetTenantCurrency.mockResolvedValueOnce(null);
+
+    const { updateTenantTipSettingsAction } = await import("./actions");
+
+    const result = await updateTenantTipSettingsAction(
+      null,
+      tipFormData(["100"])
+    );
+
+    expect(result).toEqual({
+      message:
+        "The tenant's currency could not be read, so tip amounts cannot be entered right now.",
+      ok: false,
+    });
+    expect(mockUpdateTenantTipSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
   // Amounts typed while the form showed another currency would be stored in
   // the new one as numbers nobody chose.
   it("refuses amounts typed in a currency the tenant no longer sells in", async () => {

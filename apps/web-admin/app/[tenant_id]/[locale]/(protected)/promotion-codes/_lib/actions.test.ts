@@ -240,6 +240,7 @@ describe("createPromotionCodeAction", () => {
 
   it.each([
     ["code", { code: "WELCOME 10" }],
+    ["discount_value", { discount_value: "0" }],
     ["discount_value", { discount_value: "101" }],
     ["discount_value", { discount_value: "12.5" }],
     ["discount_value", { discount_kind: "amount", discount_value: "0" }],
@@ -251,6 +252,13 @@ describe("createPromotionCodeAction", () => {
       {
         ends_at: "2026-12-01T00:00:00Z",
         starts_at: "2026-12-02T00:00:00Z",
+      },
+    ],
+    [
+      "ends_at",
+      {
+        ends_at: "2026-12-01T00:00:00Z",
+        starts_at: "2026-12-01T00:00:00Z",
       },
     ],
     ["starts_at", { starts_at: "not-a-date" }],
@@ -271,6 +279,49 @@ describe("createPromotionCodeAction", () => {
       expect(mockUpdateTag).not.toHaveBeenCalled();
     }
   );
+
+  it.each([1, 100])("takes %d percent off", async (percent) => {
+    mockCreatePromotionCode.mockResolvedValueOnce({
+      code: savedCode,
+      ok: true,
+    });
+
+    const { createPromotionCodeAction } = await import("./actions");
+
+    await expect(
+      createPromotionCodeAction(
+        null,
+        createFormData({ discount_value: String(percent) })
+      )
+    ).rejects.toThrow("redirect:");
+    expect(mockCreatePromotionCode).toHaveBeenCalledWith(
+      expect.objectContaining({
+        discountKind: "percent",
+        discountValue: percent,
+      }),
+      "en"
+    );
+  });
+
+  // No field on the form changes the currency, so the refusal is beside none.
+  it("refuses an amount typed in a currency the tenant no longer sells in", async () => {
+    mockGetTenantCurrency.mockResolvedValue("USD");
+
+    const { createPromotionCodeAction } = await import("./actions");
+
+    const state = await createPromotionCodeAction(
+      null,
+      createFormData({ discount_kind: "amount", discount_value: "100" })
+    );
+
+    expect(state).toEqual({
+      message:
+        "The tenant's currency changed after this form was opened. Reload the page and enter the price again.",
+      ok: false,
+    });
+    expect(mockCreatePromotionCode).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 
   it("creates nothing while the tenant time zone cannot be read", async () => {
     mockReadTenantTimeZone.mockResolvedValue(null);
@@ -638,6 +689,53 @@ const expectNothingSent = () => {
   expect(mockDeletePromotionCode).not.toHaveBeenCalled();
   expect(mockUpdateTag).not.toHaveBeenCalled();
 };
+
+describe("a write the API refuses", () => {
+  const refusal = { message: "Could not find the promotion code.", ok: false };
+
+  it.each([
+    [
+      "updatePromotionCodeAction",
+      mockUpdatePromotionCode,
+      async (actions: typeof import("./actions")) =>
+        await actions.updatePromotionCodeAction(
+          null,
+          rowFormData({
+            ends_at: "",
+            max_redemptions: "50",
+            max_redemptions_per_reader: "",
+            starts_at: "",
+          })
+        ),
+    ],
+    [
+      "setPromotionCodePausedAction",
+      mockSetPromotionCodePaused,
+      async (actions: typeof import("./actions")) =>
+        await actions.setPromotionCodePausedAction(
+          null,
+          rowFormData({ paused: "1" })
+        ),
+    ],
+    [
+      "deletePromotionCodeAction",
+      mockDeletePromotionCode,
+      async (actions: typeof import("./actions")) =>
+        await actions.deletePromotionCodeAction(null, rowFormData()),
+    ],
+  ] as const)(
+    "%s answers the refusal and leaves the list as it was",
+    async (_name, write, run) => {
+      write.mockResolvedValueOnce(refusal);
+
+      await expect(run(await import("./actions"))).resolves.toEqual(refusal);
+
+      expect(write).toHaveBeenCalledOnce();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+});
 
 describe("a write the request may not make", () => {
   const writes = [
