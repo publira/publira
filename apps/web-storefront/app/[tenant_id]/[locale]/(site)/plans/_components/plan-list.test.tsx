@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
-import type { MessageValues } from "@publira/i18n";
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,14 +53,17 @@ vi.mock("../_lib/actions", () => ({
   startSubscriptionCheckoutAction: vi.fn(),
 }));
 
+// `<Message>` resolves the locale through `next/root-params`, which only the
+// Next.js compiler can provide. The catalog is the real one, so the assertions
+// stay on the copy a reader actually sees.
 vi.mock("#components/message", () => ({
   Message: ({
     message,
     values,
   }: {
-    message: string;
+    message: MessageKey<SharedMessages>;
     values?: MessageValues;
-  }) => <span data-values={JSON.stringify(values ?? {})}>{message}</span>,
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("#components/locale-field", () => ({
@@ -124,8 +130,7 @@ const renderList = async () => {
   render(<div>{await PlanList()}</div>);
 };
 
-const subscribe = () =>
-  screen.queryByRole("button", { name: "storefront.plans.subscribe" });
+const subscribe = () => screen.queryByRole("button", { name: "Subscribe" });
 
 describe("PlanList", () => {
   it("names the store when the reader already holds its plan", async () => {
@@ -137,7 +142,9 @@ describe("PlanList", () => {
     await renderList();
 
     expect(
-      screen.getByText("storefront.plans.already_subscribed_app_store")
+      screen.getByText(
+        "You are subscribed to Night pass through the App Store."
+      )
     ).toBeTruthy();
     expect(subscribe()).toBeNull();
   });
@@ -150,11 +157,11 @@ describe("PlanList", () => {
 
     await renderList();
 
+    expect(screen.getByText("You are subscribed to Night pass.")).toBeTruthy();
     expect(
-      screen.getByText("storefront.plans.already_subscribed")
-    ).toBeTruthy();
-    expect(
-      screen.queryByText("storefront.plans.already_subscribed_app_store")
+      screen.queryByText(
+        "You are subscribed to Night pass through the App Store."
+      )
     ).toBeNull();
     expect(subscribe()).toBeNull();
   });
@@ -168,7 +175,9 @@ describe("PlanList", () => {
     await renderList();
 
     expect(
-      screen.queryByText("storefront.plans.already_subscribed_google_play")
+      screen.queryByText(
+        "You are subscribed to Night pass through Google Play."
+      )
     ).toBeNull();
     expect(subscribe()).toBeTruthy();
   });
@@ -187,7 +196,7 @@ describe("PlanList", () => {
     await renderList();
 
     expect(subscribe()).toBeTruthy();
-    expect(screen.queryByText("storefront.payment_provider.label")).toBeNull();
+    expect(screen.queryByText("Pay with")).toBeNull();
     expect(document.querySelector('input[name="provider"]')).toBeNull();
   });
 
@@ -204,7 +213,9 @@ describe("PlanList", () => {
     await renderList();
 
     expect(subscribe()).toBeNull();
-    expect(screen.getByText("storefront.plans.not_selling")).toBeTruthy();
+    expect(
+      screen.getByText("This site cannot take subscriptions at the moment.")
+    ).toBeTruthy();
   });
 
   it("says a plan's price includes tax while the tenant states a rate", async () => {
@@ -212,7 +223,7 @@ describe("PlanList", () => {
 
     await renderList();
 
-    expect(screen.queryByText("storefront.common.tax_included")).toBeNull();
+    expect(screen.queryByText("incl. tax")).toBeNull();
 
     cleanup();
     mockGetTenantSiteInfo.mockResolvedValue({
@@ -223,6 +234,6 @@ describe("PlanList", () => {
 
     await renderList();
 
-    expect(screen.getByText("storefront.common.tax_included")).toBeTruthy();
+    expect(screen.getByText("incl. tax")).toBeTruthy();
   });
 });

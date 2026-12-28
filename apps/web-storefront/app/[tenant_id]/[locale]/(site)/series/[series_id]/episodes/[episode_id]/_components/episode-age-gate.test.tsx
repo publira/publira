@@ -1,26 +1,30 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EpisodeAgeGate } from "./episode-age-gate";
 
-// `<Message>` resolves the locale through `next/root-params`, which only the
-// Next.js compiler can provide. The key it was handed is what this file is
-// about, so rendering the key itself keeps the assertions readable.
 vi.mock("#components/locale-context", () => ({
   useLocale: () => "en",
   useTenantDefaultLocale: () => "en",
 }));
 
+// `<Message>` resolves the locale through `next/root-params`, which only the
+// Next.js compiler can provide. The catalog is the real one, so the assertions
+// stay on the copy a reader actually sees.
 vi.mock("#components/message", () => ({
   Message: ({
     message,
     values,
   }: {
-    message: string;
-    values?: Record<string, string>;
-  }) => (values?.date ? `${message} ${values.date}` : message),
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 afterEach(cleanup);
@@ -40,22 +44,24 @@ describe("EpisodeAgeGate", () => {
     render(<EpisodeAgeGate {...props} hasBirthDate={false} signedIn={false} />);
 
     expect(
-      screen.getByText("storefront.episode.age_gate.guest_description")
+      screen.getByText(
+        "This site checks your age before opening this work. Sign in with an account that has your date of birth."
+      )
     ).toBeDefined();
-    expect(
-      screen.getByRole("link", { name: "storefront.episode.gate.login" })
-    ).toBeDefined();
+    expect(screen.getByRole("link", { name: "Sign in to read" })).toBeDefined();
   });
 
   it("Sends a reader who has given no date to their settings", () => {
     render(<EpisodeAgeGate {...props} hasBirthDate={false} signedIn />);
 
     expect(
-      screen.getByText("storefront.episode.age_gate.no_birth_date_description")
+      screen.getByText(
+        "This site checks your age before opening this work. Add your date of birth in your settings."
+      )
     ).toBeDefined();
     expect(
       screen.getByRole("link", {
-        name: "storefront.episode.age_gate.add_birth_date",
+        name: "Add your date of birth",
       })
     ).toBeDefined();
   });
@@ -64,23 +70,21 @@ describe("EpisodeAgeGate", () => {
     render(<EpisodeAgeGate {...props} hasBirthDate signedIn />);
 
     expect(
-      screen.getByText("storefront.episode.age_gate.too_young_description")
+      screen.getByText("This work is not available for your age.")
     ).toBeDefined();
     expect(
       screen.queryByRole("link", {
-        name: "storefront.episode.age_gate.add_birth_date",
+        name: "Add your date of birth",
       })
     ).toBeNull();
-    expect(
-      screen.getByRole("link", { name: "storefront.episode.to_series_detail" })
-    ).toBeDefined();
+    expect(screen.getByRole("link", { name: "Open the series" })).toBeDefined();
   });
 
   it("Offers no other episode to read, since the rule closes all of them", () => {
     render(<EpisodeAgeGate {...props} hasBirthDate={false} signedIn={false} />);
 
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(
-      ["storefront.episode.gate.login", "storefront.episode.to_series_detail"]
+      ["Sign in to read", "Open the series"]
     );
   });
 
@@ -94,9 +98,7 @@ describe("EpisodeAgeGate", () => {
       />
     );
 
-    expect(
-      screen.getByText(/^storefront\.common\.free_until Sun, Oct 11, 11:59/u)
-    ).toBeDefined();
+    expect(screen.getByText("Free until Sun, Oct 11, 11:59 PM")).toBeDefined();
   });
 
   it("Keeps the free period from a reader who is too young to be let in by it", () => {
@@ -104,6 +106,6 @@ describe("EpisodeAgeGate", () => {
       <EpisodeAgeGate {...props} freeUntil={FREE_UNTIL} hasBirthDate signedIn />
     );
 
-    expect(screen.queryByText(/storefront\.common\.free_until/u)).toBeNull();
+    expect(screen.queryByText(/^Free until/u)).toBeNull();
   });
 });

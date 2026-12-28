@@ -1,18 +1,15 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-
-import type { StorefrontMessageAccessor } from "#lib/messages";
 
 import { PaidPrice } from "./paid-price";
 
 afterEach(cleanup);
 
-// SAFETY: the key is what these tests read, so the accessor answers it, with
-// the code a message names appended.
-const t = ((key: string, values?: { code?: string }) =>
-  values?.code ? `${key} ${values.code}` : key) as StorefrontMessageAccessor;
+const t = bindMessages(sharedCatalog("en"), "en");
 
 describe("PaidPrice", () => {
   it("Writes the amount alone where no code discounted it", () => {
@@ -45,11 +42,9 @@ describe("PaidPrice", () => {
 
     expect(screen.getByText("$3.99")).toBeDefined();
     expect(container.querySelector("s")?.textContent).toBe(
-      "storefront.promotion_code.list_price $4.99"
+      "Price before the code $4.99"
     );
-    expect(
-      screen.getByText("storefront.promotion_code.code SPRING10")
-    ).toBeDefined();
+    expect(screen.getByText("Code SPRING10")).toBeDefined();
   });
 
   it("Names no code for a discount taken on the provider's own page", () => {
@@ -64,6 +59,6 @@ describe("PaidPrice", () => {
       />
     );
 
-    expect(screen.queryByText(/storefront\.promotion_code\.code/u)).toBeNull();
+    expect(screen.queryByText(/^Code/u)).toBeNull();
   });
 });

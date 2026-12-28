@@ -1,18 +1,25 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FreeUntilBadge } from "./free-until-badge";
 
+// `<Message>` resolves the locale through `next/root-params`, which only the
+// Next.js compiler can provide. The catalog is the real one, so the assertions
+// stay on the copy a reader actually sees.
 vi.mock("#components/message", () => ({
   Message: ({
     message,
     values,
   }: {
-    message: string;
-    values?: Record<string, string>;
-  }) => `${message} ${values?.date ?? ""}`,
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 afterEach(cleanup);
@@ -25,28 +32,24 @@ describe("FreeUntilBadge", () => {
     render(
       <FreeUntilBadge
         freeUntil={FREE_UNTIL}
-        locale="ja"
+        locale="en"
         timeZone="Asia/Tokyo"
       />
     );
 
-    expect(
-      screen.getByText("storefront.common.free_until 10月11日(日) 23:59")
-    ).toBeDefined();
+    expect(screen.getByText("Free until Sun, Oct 11, 11:59 PM")).toBeDefined();
   });
 
   it("Moves the weekday and the time with the time zone", () => {
     render(
       <FreeUntilBadge
         freeUntil={FREE_UNTIL}
-        locale="ja"
+        locale="en"
         timeZone="America/Los_Angeles"
       />
     );
 
-    expect(
-      screen.getByText("storefront.common.free_until 10月11日(日) 7:59")
-    ).toBeDefined();
+    expect(screen.getByText("Free until Sun, Oct 11, 7:59 AM")).toBeDefined();
   });
 
   it("Marks the end up as a machine-readable instant", () => {
@@ -72,8 +75,8 @@ describe("FreeUntilBadge", () => {
       />
     );
 
-    expect(screen.getByText("storefront.common.free")).toBeDefined();
-    expect(screen.queryByText(/storefront\.common\.free_until/u)).toBeNull();
+    expect(screen.getByText("Free")).toBeDefined();
+    expect(screen.queryByText(/^Free until/u)).toBeNull();
     expect(container.querySelector("time")).toBeNull();
   });
 });

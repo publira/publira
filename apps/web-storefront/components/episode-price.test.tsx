@@ -1,18 +1,25 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EpisodePrice } from "./episode-price";
 
+// `<Message>` resolves the locale through `next/root-params`, which only the
+// Next.js compiler can provide. The catalog is the real one, so the assertions
+// stay on the copy a reader actually sees.
 vi.mock("#components/message", () => ({
   Message: ({
     message,
     values,
   }: {
-    message: string;
-    values?: Record<string, string>;
-  }) => (values?.date ? `${message} ${values.date}` : message),
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 afterEach(cleanup);
@@ -49,7 +56,7 @@ describe("EpisodePrice", () => {
       />
     );
 
-    expect(screen.getByText("storefront.common.sold_in_app")).toBeDefined();
+    expect(screen.getByText("Sold in the app")).toBeDefined();
     expect(screen.queryByText("¥1,200")).toBeNull();
   });
 
@@ -70,7 +77,7 @@ describe("EpisodePrice", () => {
     );
 
     expect(screen.getByText("¥1,200")).toBeDefined();
-    expect(screen.queryByText("storefront.common.sold_in_app")).toBeNull();
+    expect(screen.queryByText("Sold in the app")).toBeNull();
   });
 
   it("Say that an episode sold on both is sold in the app while only the app can sell it", () => {
@@ -89,7 +96,7 @@ describe("EpisodePrice", () => {
       />
     );
 
-    expect(screen.getByText("storefront.common.sold_in_app")).toBeDefined();
+    expect(screen.getByText("Sold in the app")).toBeDefined();
     expect(screen.queryByText("¥1,200")).toBeNull();
   });
 
@@ -117,16 +124,14 @@ describe("EpisodePrice", () => {
       <EpisodePrice
         sales={sellsEverywhere}
         freeUntil="2026-10-11T14:59:00Z"
-        locale="ja"
+        locale="en"
         price={1200}
         purchaseSurface="all"
         timeZone="Asia/Tokyo"
       />
     );
 
-    expect(
-      screen.getByText("storefront.common.free_until 10月11日(日) 23:59")
-    ).toBeDefined();
+    expect(screen.getByText("Free until Sun, Oct 11, 11:59 PM")).toBeDefined();
     expect(screen.queryByText("¥1,200")).toBeNull();
   });
 
@@ -142,8 +147,8 @@ describe("EpisodePrice", () => {
       />
     );
 
-    expect(screen.getByText("storefront.common.free")).toBeDefined();
-    expect(screen.queryByText(/storefront\.common\.free_until/u)).toBeNull();
+    expect(screen.getByText("Free")).toBeDefined();
+    expect(screen.queryByText(/^Free until/u)).toBeNull();
     expect(screen.queryByText("¥1,200")).toBeNull();
   });
 
@@ -169,7 +174,7 @@ describe("EpisodePrice", () => {
       const { container } = render(
         <EpisodePrice
           campaign={campaign}
-          locale="ja"
+          locale="en"
           price={1200}
           purchaseSurface="all"
           sales={sellsEverywhere}
@@ -177,10 +182,10 @@ describe("EpisodePrice", () => {
         />
       );
 
-      expect(screen.getByText("￥800")).toBeDefined();
-      expect(container.querySelector("s")?.textContent).toContain("￥1,200");
+      expect(screen.getByText("¥800")).toBeDefined();
+      expect(container.querySelector("s")?.textContent).toContain("¥1,200");
       expect(
-        screen.getByText("storefront.common.campaign_until 10月11日(日) 23:59")
+        screen.getByText("Sale until Sun, Oct 11, 11:59 PM")
       ).toBeDefined();
     });
 
@@ -189,7 +194,7 @@ describe("EpisodePrice", () => {
         <EpisodePrice
           campaign={campaign}
           freeUntil="2026-10-11T14:59:00Z"
-          locale="ja"
+          locale="en"
           price={1200}
           purchaseSurface="all"
           sales={sellsEverywhere}
@@ -198,16 +203,16 @@ describe("EpisodePrice", () => {
       );
 
       expect(
-        screen.getByText("storefront.common.free_until 10月11日(日) 23:59")
+        screen.getByText("Free until Sun, Oct 11, 11:59 PM")
       ).toBeDefined();
-      expect(screen.queryByText("￥800")).toBeNull();
+      expect(screen.queryByText("¥800")).toBeNull();
     });
 
     it("Say that it is sold in the app rather than quote a price the web cannot take", () => {
       render(
         <EpisodePrice
           campaign={campaign}
-          locale="ja"
+          locale="en"
           price={1200}
           purchaseSurface="app"
           sales={sellsEverywhere}
@@ -215,15 +220,15 @@ describe("EpisodePrice", () => {
         />
       );
 
-      expect(screen.getByText("storefront.common.sold_in_app")).toBeDefined();
-      expect(screen.queryByText("￥800")).toBeNull();
+      expect(screen.getByText("Sold in the app")).toBeDefined();
+      expect(screen.queryByText("¥800")).toBeNull();
     });
 
     it("Call a neighbouring episode free when it is, whatever campaign it has", () => {
       render(
         <EpisodePrice
           campaign={campaign}
-          locale="ja"
+          locale="en"
           price={0}
           purchaseSurface="all"
           sales={sellsEverywhere}
@@ -231,7 +236,7 @@ describe("EpisodePrice", () => {
         />
       );
 
-      expect(screen.getByText("storefront.common.free")).toBeDefined();
+      expect(screen.getByText("Free")).toBeDefined();
     });
   });
 
@@ -258,7 +263,7 @@ describe("EpisodePrice", () => {
       />
     );
 
-    expect(container.textContent).toBe("¥1,200storefront.common.tax_included");
+    expect(container.textContent).toBe("¥1,200incl. tax");
   });
 
   it("Say nothing of tax beside a free episode or one sold in the app", () => {
@@ -268,7 +273,7 @@ describe("EpisodePrice", () => {
       <EpisodePrice locale="en" price={0} purchaseSurface="all" sales={sales} />
     );
 
-    expect(screen.queryByText("storefront.common.tax_included")).toBeNull();
+    expect(screen.queryByText("incl. tax")).toBeNull();
 
     rerender(
       <EpisodePrice
@@ -279,7 +284,7 @@ describe("EpisodePrice", () => {
       />
     );
 
-    expect(screen.queryByText("storefront.common.tax_included")).toBeNull();
+    expect(screen.queryByText("incl. tax")).toBeNull();
   });
 
   it("Quote no price while the tenant's currency is unknown", () => {
@@ -311,6 +316,6 @@ describe("EpisodePrice", () => {
       />
     );
 
-    expect(screen.getByText("storefront.common.free")).toBeDefined();
+    expect(screen.getByText("Free")).toBeDefined();
   });
 });
