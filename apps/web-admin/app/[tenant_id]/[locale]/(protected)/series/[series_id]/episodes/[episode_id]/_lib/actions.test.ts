@@ -1,4 +1,12 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import type * as AuthSessionModule from "#lib/auth-session";
 import {
@@ -199,8 +207,10 @@ const creatorCredits = [
   },
 ];
 
-const startsAt = () => Temporal.Now.instant().add({ hours: 1 }).toString();
-const endsAt = () => Temporal.Now.instant().add({ hours: 25 }).toString();
+/** The moment every test in this file runs at. */
+const NOW = "2026-03-01T00:00:00Z";
+const STARTS_AT = "2026-03-01T01:00:00Z";
+const ENDS_AT = "2026-03-02T01:00:00Z";
 
 const deleteFormData = (freeWindowId: string) => {
   const formData = new FormData();
@@ -212,10 +222,10 @@ const deleteFormData = (freeWindowId: string) => {
 
 const campaignFormData = (fields: Record<string, string>) =>
   layoutFormData({
-    ends_at: endsAt(),
+    ends_at: ENDS_AT,
     price: "300",
     price_currency: "JPY",
-    starts_at: startsAt(),
+    starts_at: STARTS_AT,
     ...fields,
   });
 
@@ -257,6 +267,16 @@ type Actions = Awaited<ReturnType<typeof importActions>>;
 // any test's own work, so it is paid here rather than inside one test's timeout.
 beforeAll(async () => {
   await importActions();
+});
+
+// Only the clock is faked, so what waits on a real timer still runs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date", "Temporal"] });
+  vi.setSystemTime(Temporal.Instant.from(NOW).epochMilliseconds);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("episode actions", () => {
@@ -1090,22 +1110,20 @@ describe("episode actions", () => {
         freeWindow: { id: "WINDOW1" },
         ok: true,
       });
-      const start = startsAt();
-      const end = endsAt();
 
       const { createEpisodeFreeWindowAction } =
         await import("./free-window-actions");
 
       await createEpisodeFreeWindowAction(
         null,
-        layoutFormData({ ends_at: end, starts_at: start })
+        layoutFormData({ ends_at: ENDS_AT, starts_at: STARTS_AT })
       );
 
       expect(mockCreateEpisodeFreeWindow).toHaveBeenCalledWith(
         {
-          endsAt: end,
+          endsAt: ENDS_AT,
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
-          startsAt: start,
+          startsAt: STARTS_AT,
           tenantId: TENANT_ID,
         },
         "en"
@@ -1118,13 +1136,45 @@ describe("episode actions", () => {
       );
     });
 
+    it("reads the period's wall clocks in the tenant time zone", async () => {
+      mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
+      mockCreateEpisodeFreeWindow.mockResolvedValueOnce({
+        freeWindow: { id: "WINDOW1" },
+        ok: true,
+      });
+
+      const { createEpisodeFreeWindowAction } =
+        await import("./free-window-actions");
+
+      // Zone-less wall clocks, as posted by <input type="datetime-local">, on
+      // either side of the switch to daylight saving time.
+      await createEpisodeFreeWindowAction(
+        null,
+        layoutFormData({
+          ends_at: "2026-03-08T10:00",
+          starts_at: "2026-03-07T10:00",
+        })
+      );
+
+      expect(mockCreateEpisodeFreeWindow).toHaveBeenCalledWith(
+        expect.objectContaining({
+          // PDT (UTC-7)
+          endsAt: "2026-03-08T17:00:00Z",
+          // PST (UTC-8)
+          startsAt: "2026-03-07T18:00:00Z",
+        }),
+        "en"
+      );
+      expect(mockReadTenantTimeZone).toHaveBeenCalledWith(TENANT_ID);
+    });
+
     it("refuses a period that ends before it starts without calling the API", async () => {
       const { createEpisodeFreeWindowAction } =
         await import("./free-window-actions");
 
       const result = await createEpisodeFreeWindowAction(
         null,
-        layoutFormData({ ends_at: startsAt(), starts_at: endsAt() })
+        layoutFormData({ ends_at: STARTS_AT, starts_at: ENDS_AT })
       );
 
       expect(result).toEqual({
@@ -1149,7 +1199,7 @@ describe("episode actions", () => {
 
       const result = await createEpisodeFreeWindowAction(
         null,
-        layoutFormData({ ends_at: endsAt(), starts_at: startsAt() })
+        layoutFormData({ ends_at: ENDS_AT, starts_at: STARTS_AT })
       );
 
       expect(result).toEqual({ message: "overlaps", ok: false });
@@ -1164,24 +1214,22 @@ describe("episode actions", () => {
         campaignPrice: { id: "CAMPAIGN1" },
         ok: true,
       });
-      const start = startsAt();
-      const end = endsAt();
 
       const { createEpisodeCampaignPriceAction } =
         await import("./campaign-price-actions");
 
       await createEpisodeCampaignPriceAction(
         null,
-        campaignFormData({ ends_at: end, starts_at: start })
+        campaignFormData({ ends_at: ENDS_AT, starts_at: STARTS_AT })
       );
 
       expect(mockCreateEpisodeCampaignPrice).toHaveBeenCalledWith(
         {
           currency: "JPY",
-          endsAt: end,
+          endsAt: ENDS_AT,
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
           price: 300,
-          startsAt: start,
+          startsAt: STARTS_AT,
           tenantId: TENANT_ID,
         },
         "en"
@@ -1231,13 +1279,45 @@ describe("episode actions", () => {
       expect(mockCreateEpisodeCampaignPrice).not.toHaveBeenCalled();
     });
 
+    it("reads the period's wall clocks in the tenant time zone", async () => {
+      mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
+      mockCreateEpisodeCampaignPrice.mockResolvedValueOnce({
+        campaignPrice: { id: "CAMPAIGN1" },
+        ok: true,
+      });
+
+      const { createEpisodeCampaignPriceAction } =
+        await import("./campaign-price-actions");
+
+      // Zone-less wall clocks, as posted by <input type="datetime-local">, on
+      // either side of the switch to daylight saving time.
+      await createEpisodeCampaignPriceAction(
+        null,
+        campaignFormData({
+          ends_at: "2026-03-08T10:00",
+          starts_at: "2026-03-07T10:00",
+        })
+      );
+
+      expect(mockCreateEpisodeCampaignPrice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          // PDT (UTC-7)
+          endsAt: "2026-03-08T17:00:00Z",
+          // PST (UTC-8)
+          startsAt: "2026-03-07T18:00:00Z",
+        }),
+        "en"
+      );
+      expect(mockReadTenantTimeZone).toHaveBeenCalledWith(TENANT_ID);
+    });
+
     it("refuses a period that ends before it starts without calling the API", async () => {
       const { createEpisodeCampaignPriceAction } =
         await import("./campaign-price-actions");
 
       const result = await createEpisodeCampaignPriceAction(
         null,
-        campaignFormData({ ends_at: startsAt(), starts_at: endsAt() })
+        campaignFormData({ ends_at: STARTS_AT, starts_at: ENDS_AT })
       );
 
       expect(result).toEqual({
@@ -2585,7 +2665,7 @@ const everyFieldFormData = () => {
     image_id: "018f0e6a-7000-7000-8000-000000000001",
     ordered_image_ids: JSON.stringify(["018f0e6a-7000-7000-8000-000000000001"]),
     preview_page_count: "0",
-    publish_at: startsAt(),
+    publish_at: STARTS_AT,
     purchase_availability: "",
     reading_direction: "",
     reading_period_hours: "24",

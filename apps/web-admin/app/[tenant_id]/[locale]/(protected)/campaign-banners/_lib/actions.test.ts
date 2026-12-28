@@ -206,6 +206,34 @@ describe("createCampaignBannerAction", () => {
     );
   });
 
+  it("reads the window's wall clocks in the tenant time zone", async () => {
+    mockCreateCampaignBanner.mockResolvedValueOnce({
+      banner: savedBanner(),
+      ok: true,
+    });
+
+    const { createCampaignBannerAction } = await import("./actions");
+
+    // Zone-less wall clocks, as posted by <input type="datetime-local">.
+    await expect(
+      createCampaignBannerAction(
+        null,
+        createFormData({
+          ends_at: "2099-07-01T00:00",
+          starts_at: "2099-06-01T00:00",
+        })
+      )
+    ).rejects.toThrow("redirect:");
+    // JST (UTC+9) — midnight in Tokyo is 15:00Z the day before.
+    expect(mockCreateCampaignBanner).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endsAt: "2099-06-30T15:00:00Z",
+        startsAt: "2099-05-31T15:00:00Z",
+      }),
+      "en"
+    );
+  });
+
   it("refuses a banner with no image before it reaches the API", async () => {
     const { createCampaignBannerAction } = await import("./actions");
 
@@ -355,6 +383,32 @@ describe("updateCampaignBannerAction", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
       `tenant:${TENANT_ID}:console-campaign-banners`
+    );
+  });
+
+  it("reads the window's wall clocks in the tenant time zone", async () => {
+    mockUpdateCampaignBanner.mockResolvedValueOnce({
+      banner: savedBanner(),
+      ok: true,
+    });
+
+    const { updateCampaignBannerAction } = await import("./actions");
+
+    await updateCampaignBannerAction(
+      null,
+      updateFormData({
+        ends_at: "2099-07-01T00:00",
+        starts_at: "2099-06-01T00:00",
+      })
+    );
+
+    // JST (UTC+9) — midnight in Tokyo is 15:00Z the day before.
+    expect(mockUpdateCampaignBanner).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endsAt: "2099-06-30T15:00:00Z",
+        startsAt: "2099-05-31T15:00:00Z",
+      }),
+      "en"
     );
   });
 

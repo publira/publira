@@ -1,5 +1,13 @@
 import type * as NextHeadersModule from "next/headers";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import type * as AuthSessionModule from "#lib/auth-session";
 import {
@@ -134,7 +142,20 @@ beforeAll(async () => {
   await import("./actions");
 });
 
+// Only the clock is faked, so what waits on a real timer still runs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date", "Temporal"] });
+  vi.setSystemTime(Temporal.Instant.from(NOW).epochMilliseconds);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const TENANT_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+
+/** The moment every test in this file runs at. */
+const NOW = "2026-03-01T00:00:00Z";
 
 const setLocaleCookie = (value?: string) => {
   mockCookies.mockResolvedValue({
@@ -477,6 +498,28 @@ describe("episode create actions", () => {
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?created=1"
     );
+  });
+
+  it("reads the publication time's wall clock in the tenant time zone", async () => {
+    mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
+    mockCreateEpisode.mockResolvedValueOnce({
+      episode: { publicId: "SeedEPSDAAA1" },
+      ok: true,
+    });
+    const formData = createEpisodeFormData();
+    // Zone-less wall clock, as posted by <input type="datetime-local">.
+    formData.set("publish_at", "2026-06-01T10:00");
+
+    const { createEpisodeAction } = await import("./actions");
+
+    await createEpisodeAction(null, formData);
+
+    // PDT (UTC-7) in June — 10:00 in Los Angeles is 17:00Z.
+    expect(mockCreateEpisode).toHaveBeenCalledWith(
+      expect.objectContaining({ publishAt: "2026-06-01T17:00:00Z" }),
+      "en"
+    );
+    expect(mockReadTenantTimeZone).toHaveBeenCalledWith(TENANT_ID);
   });
 
   it("refuses a publication time that does not parse", async () => {
@@ -1207,8 +1250,8 @@ const campaignEpisodeId = (n: number) =>
 
 describe("createSeriesFreeWindowsAction", () => {
   const SERIES_ID = "018f0e6a-2000-7000-8000-000000000001";
-  const startsAt = Temporal.Now.instant().add({ hours: 1 }).toString();
-  const endsAt = Temporal.Now.instant().add({ hours: 25 }).toString();
+  const startsAt = "2026-03-01T01:00:00Z";
+  const endsAt = "2026-03-02T01:00:00Z";
 
   const bulkFormData = (fields: Record<string, string>): FormData => {
     const formData = new FormData();
@@ -1276,6 +1319,34 @@ describe("createSeriesFreeWindowsAction", () => {
       message: "Added a free reading period to 2 episodes.",
       ok: true,
     });
+  });
+
+  it("reads the period's wall clocks in the tenant time zone", async () => {
+    mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
+
+    const { createSeriesFreeWindowsAction } = await import("./actions");
+
+    // Zone-less wall clocks, as posted by <input type="datetime-local">, on
+    // either side of the switch to daylight saving time.
+    await createSeriesFreeWindowsAction(
+      null,
+      bulkFormData({
+        ends_at: "2026-03-08T10:00",
+        starts_at: "2026-03-07T10:00",
+        target: "all",
+      })
+    );
+
+    expect(mockCreateSeriesFreeWindows).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // PDT (UTC-7)
+        endsAt: "2026-03-08T17:00:00Z",
+        // PST (UTC-8)
+        startsAt: "2026-03-07T18:00:00Z",
+      }),
+      "en"
+    );
+    expect(mockReadTenantTimeZone).toHaveBeenCalledWith(TENANT_ID);
   });
 
   it("names the first episodes of the series", async () => {
@@ -1405,8 +1476,8 @@ describe("createSeriesFreeWindowsAction", () => {
 
 describe("createSeriesCampaignPricesAction", () => {
   const SERIES_ID = "018f0e6a-2000-7000-8000-000000000001";
-  const startsAt = Temporal.Now.instant().add({ hours: 1 }).toString();
-  const endsAt = Temporal.Now.instant().add({ hours: 25 }).toString();
+  const startsAt = "2026-03-01T01:00:00Z";
+  const endsAt = "2026-03-02T01:00:00Z";
 
   const bulkFormData = (fields: Record<string, string>): FormData => {
     const formData = new FormData();
@@ -1476,6 +1547,33 @@ describe("createSeriesCampaignPricesAction", () => {
     });
   });
 
+  it("reads the period's wall clocks in the tenant time zone", async () => {
+    mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
+
+    const { createSeriesCampaignPricesAction } = await import("./actions");
+
+    // Zone-less wall clocks, as posted by <input type="datetime-local">, on
+    // either side of the switch to daylight saving time.
+    await createSeriesCampaignPricesAction(
+      null,
+      bulkFormData({
+        ends_at: "2026-03-08T10:00",
+        starts_at: "2026-03-07T10:00",
+      })
+    );
+
+    expect(mockCreateSeriesCampaignPrices).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // PDT (UTC-7)
+        endsAt: "2026-03-08T17:00:00Z",
+        // PST (UTC-8)
+        startsAt: "2026-03-07T18:00:00Z",
+      }),
+      "en"
+    );
+    expect(mockReadTenantTimeZone).toHaveBeenCalledWith(TENANT_ID);
+  });
+
   it("asks for a check when no episode is checked", async () => {
     const { createSeriesCampaignPricesAction } = await import("./actions");
 
@@ -1537,8 +1635,8 @@ describe("createSeriesCampaignPricesAction", () => {
     const result = await createSeriesCampaignPricesAction(
       null,
       bulkFormData({
-        ends_at: Temporal.Now.instant().subtract({ hours: 1 }).toString(),
-        starts_at: Temporal.Now.instant().subtract({ hours: 2 }).toString(),
+        ends_at: NOW,
+        starts_at: "2026-02-28T00:00:00Z",
       })
     );
 
@@ -1573,12 +1671,11 @@ describe("createSeriesCampaignPricesAction", () => {
 
 /** The fields the series-wide free window and campaign price forms post. */
 const campaignFormData = (): FormData => {
-  const now = Temporal.Now.instant();
   const formData = new FormData();
   formData.set("tenant_id", TENANT_ID);
   formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
-  formData.set("starts_at", now.add({ hours: 1 }).toString());
-  formData.set("ends_at", now.add({ hours: 25 }).toString());
+  formData.set("starts_at", "2026-03-01T01:00:00Z");
+  formData.set("ends_at", "2026-03-02T01:00:00Z");
   formData.set("price", "300");
   formData.set("price_currency", "JPY");
   formData.set("target", "selected");
