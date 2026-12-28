@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/propagation"
@@ -15,6 +17,9 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 	"go.opentelemetry.io/otel/trace/noop"
+
+	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 )
 
 // recordingProvider returns a provider that keeps every span in memory,
@@ -48,6 +53,16 @@ func installGlobals(t *testing.T, provider trace.TracerProvider) {
 
 	otel.SetTracerProvider(provider)
 	otel.SetTextMapPropagator(propagation.TraceContext{})
+}
+
+// installServiceProviders registers the given provider for each service name,
+// as Setup does, and restores the previous registration afterwards.
+func installServiceProviders(t *testing.T, providers map[string]trace.TracerProvider) {
+	t.Helper()
+
+	previous := serviceProviders.Load()
+	t.Cleanup(func() { serviceProviders.Store(previous) })
+	serviceProviders.Store(&providers)
 }
 
 // The Dev Container turns tracing on for the whole shell, so every test
@@ -346,6 +361,87 @@ func TestHTTPMiddlewareContinuesTheIncomingTrace(t *testing.T) {
 	// not turn every request into its own span name.
 	if want := "GET /images/creators/{media_id}"; inbound.Name() != want {
 		t.Errorf("server span name = %q, want %q", inbound.Name(), want)
+	}
+}
+
+type domainHandler struct {
+	publirav1connect.UnimplementedDomainServiceHandler
+}
+
+func (domainHandler) GetTenantByDomain(context.Context, *publirav1.GetTenantByDomainRequest) (*publirav1.GetTenantByDomainResponse, error) {
+	return &publirav1.GetTenantByDomainResponse{}, nil
+}
+
+// An RPC must continue the caller's trace, and its span must go to the
+// provider of the namespace that served it: the namespaces share a process,
+// and the provider is what carries their service.name.
+func TestConnectServerInterceptorsContinueTheTraceUnderTheirOwnService(t *testing.T) {
+	const (
+		defaultService = "publira-api-server"
+		otherService   = "publira-admin-api-server"
+	)
+
+	for _, tc := range []struct {
+		name        string
+		serviceName string
+	}{
+		{name: "the process default", serviceName: defaultService},
+		{name: "another namespace", serviceName: otherService},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			defaultProvider, defaultRecorder := recordingProvider(t)
+			otherProvider, otherRecorder := recordingProvider(t)
+			installGlobals(t, defaultProvider)
+			installServiceProviders(t, map[string]trace.TracerProvider{
+				defaultService: defaultProvider,
+				otherService:   otherProvider,
+			})
+
+			services := connect.NewServer(ConnectServerInterceptors(tc.serviceName)...)
+			publirav1connect.RegisterDomainServiceHandler(services, domainHandler{})
+			mux := http.NewServeMux()
+			connecthttp.Mount(mux, services)
+			server := httptest.NewServer(mux)
+			t.Cleanup(server.Close)
+
+			ctx, call := connect.NewClientContext(t.Context())
+			call.RequestHeader().Set("traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+			client := publirav1connect.NewDomainServiceClient(connect.NewClient(connecthttp.NewTransport(server.Client(), server.URL)))
+			if _, err := client.GetTenantByDomain(ctx, &publirav1.GetTenantByDomainRequest{}); err != nil {
+				t.Fatalf("GetTenantByDomain: %v", err)
+			}
+			// Close waits for the handler to return, and with it for the span
+			// to end.
+			server.Close()
+
+			for serviceName, recorder := range map[string]*tracetest.SpanRecorder{
+				defaultService: defaultRecorder,
+				otherService:   otherRecorder,
+			} {
+				spans := recorder.Ended()
+				if serviceName != tc.serviceName {
+					if len(spans) != 0 {
+						t.Errorf("%s recorded %d spans for a call to %s, want 0", serviceName, len(spans), tc.serviceName)
+					}
+					continue
+				}
+				if len(spans) != 1 {
+					t.Errorf("%s recorded %d spans, want 1", serviceName, len(spans))
+					continue
+				}
+
+				span := spans[0]
+				if got := span.SpanContext().TraceID().String(); got != "4bf92f3577b34da6a3ce929d0e0e4736" {
+					t.Errorf("server span trace = %s, want the caller's trace", got)
+				}
+				if got := span.Parent().SpanID().String(); got != "00f067aa0ba902b7" {
+					t.Errorf("server span parent = %s, want the caller's span", got)
+				}
+				if got, want := span.Name(), "DomainService/GetTenantByDomain"; got != want {
+					t.Errorf("server span name = %q, want %q", got, want)
+				}
+			}
+		})
 	}
 }
 
