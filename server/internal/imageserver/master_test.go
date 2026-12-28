@@ -148,6 +148,23 @@ func TestEveryOtherRequestGetsTheSDRRendition(t *testing.T) {
 	}
 }
 
+// A PNG is delivered as it is stored to a client that accepts AVIF and no WebP,
+// so the conversion of the SDR rendition names no size.
+func TestAMasterIsScaledDownWhereTheSDRImageIsNot(t *testing.T) {
+	processor := &stubProcessor{}
+	h, _ := newMasterHandler(processor.start(t), &syncBuffer{})
+	image := masteredImage()
+	image.ContentType = "image/png"
+	rec := serveImage(h, image, "?hdr=1&w=400", formatAVIF, nil)
+	masters := processor.receivedMasters()
+	if rec.Code != http.StatusOK || len(masters) != 1 {
+		t.Fatalf("status = %d, masters converted = %d, want 1", rec.Code, len(masters))
+	}
+	if width, height := masters[0].GetWidth(), masters[0].GetHeight(); width != 400 || height != 300 {
+		t.Fatalf("size = %dx%d, want 400x300", width, height)
+	}
+}
+
 func TestAMasterIsNotReadWithoutTheImageProcessingService(t *testing.T) {
 	processed, store := newMasterHandler("http://unused.test", &syncBuffer{})
 	h := &Handler{
@@ -355,7 +372,7 @@ func TestDBEpisodePageIsDeliveredFromItsMaster(t *testing.T) {
 }
 
 // The service follows the policy version the cache keys name, and its rendition of
-// a master has the size of the SDR one of the same request.
+// a master is scaled down to the size an SDR one is.
 func TestImageProcessorConvertsAMaster(t *testing.T) {
 	h, store := newMasterHandler(imageprocessortest.Start(t), &syncBuffer{})
 	h.processorTimeout = imageprocessor.RequestTimeout

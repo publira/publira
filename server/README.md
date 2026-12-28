@@ -447,7 +447,7 @@ An episode preview is never answered with the page as it is stored, which its re
 
 #### HDR renditions
 
-A request with `hdr=1` in its query and `image/avif` in its `Accept` is answered with an AVIF made of the [master](#the-renditions-of-an-upload) of the image, which keeps the range and the colors of the upload. Its width and height are those the SDR rendition has for the same `w` and `h`, and an episode page is encrypted in the same way. A client sends the parameter only when its screen shows HDR, as the CSS media feature `(dynamic-range: high)` tells: `Accept` says no more than that it decodes AVIF.
+A request with `hdr=1` in its query and `image/avif` in its `Accept` is answered with an AVIF made of the [master](#the-renditions-of-an-upload) of the image, which keeps the range and the colors of the upload. It is scaled down to `w` and `h` as an SDR rendition is, also where the SDR answer would be the image as it is stored, and an episode page is encrypted in the same way. A client sends the parameter only when its screen shows HDR, as the CSS media feature `(dynamic-range: high)` tells: `Accept` says no more than that it decodes AVIF.
 
 Every other request gets the SDR rendition: one without the parameter or with another value, one for an image without a master, and every request to a server without `PUBLIRA_IMAGE_PROCESSOR_URL`. The preview of a withheld body has no HDR rendition either.
 

@@ -47,11 +47,15 @@ type masterRendition struct {
 	request   imageprocessor.MasterRequest
 }
 
-// masterRenditionFor reads the rendition r asks for of the master of image, at
-// the size the SDR rendition of the same request has. It reports false when the
-// SDR one is the answer: r does not say that its client shows HDR or does not
-// accept the only format such a rendition is made in, image has no master, or
-// nothing here converts one. r is a request whose w and h conversionRequest took.
+// masterRenditionFor reads the rendition r asks for of the master of image. It
+// reports false when the SDR one is the answer: r does not say that its client
+// shows HDR or does not accept the only format such a rendition is made in, image
+// has no master, or nothing here converts one.
+//
+// r is the request as it arrived, whose w and h conversionRequest took. The one
+// conversionRequest made has neither where the SDR answer is image as it is
+// stored, such as a PNG for a client that accepts AVIF and no WebP, and an HDR
+// rendition of it is still made at the size asked for.
 func (h *Handler) masterRenditionFor(r *http.Request, image storedImage) (masterRendition, bool) {
 	q := r.URL.Query()
 	if h.processor == nil || !image.MasterObjectKey.Valid || q.Get(hdrParam) != "1" || !acceptsAVIF(r) {
