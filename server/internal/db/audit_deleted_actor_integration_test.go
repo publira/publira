@@ -55,7 +55,8 @@ func TestAuditLogKeepsTheActorOfADeletedAccount(t *testing.T) {
 
 // An entry names its actor exactly one way, so a member's action cannot lose
 // its actor, claim both an account and a deleted one, or be filed as the
-// platform's own with a name beside it.
+// platform's own with a name beside it. An API key is named under the api_key
+// role and no other, and never beside an account.
 func TestAuditLogRejectsAnActorNamedOtherThanOnce(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
@@ -65,10 +66,16 @@ func TestAuditLogRejectsAnActorNamedOtherThanOnce(t *testing.T) {
 
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "ADCTENANT001", "actor-check.example.com", "admin-actor-check.example.com", "Actor Check")
 	userID := mustInsertUser(t, ctx, pg.DB, tenantID, "ADCMEMBER001", "member@actor-check.example.com", "Member")
+	apiKeyID := uuid.Must(uuid.NewV7())
+	mustExec(t, ctx, pg.DB, `
+		INSERT INTO tenant_api_keys (id, tenant_id, name, prefix, key_hash, scopes)
+		VALUES ($1, $2, 'Key', 'abcdefghijkl', $3, ARRAY['catalog:write'])
+	`, apiKeyID, tenantID, make([]byte, 32))
 
 	for _, tc := range []struct {
 		name       string
 		userID     uuid.NullUUID
+		apiKeyID   uuid.NullUUID
 		role       string
 		publicID   *string
 		actorName  *string
@@ -78,12 +85,15 @@ func TestAuditLogRejectsAnActorNamedOtherThanOnce(t *testing.T) {
 		{name: "member role naming an account and a deleted one", userID: nullUUID(userID), role: "tenant_admin", publicID: new("ADCMEMBER001"), actorName: new("Member"), constraint: "audit_logs_actor_user_id_check"},
 		{name: "system role naming a deleted account", role: "system", publicID: new("ADCMEMBER001"), actorName: new("Member"), constraint: "audit_logs_actor_user_id_check"},
 		{name: "deleted account without its name", role: "tenant_admin", publicID: new("ADCMEMBER001"), constraint: "audit_logs_actor_name_check"},
+		{name: "api_key role naming a key and an account", userID: nullUUID(userID), apiKeyID: nullUUID(apiKeyID), role: "api_key", constraint: "audit_logs_actor_user_id_check"},
+		{name: "api_key role naming an account instead of a key", userID: nullUUID(userID), role: "api_key", constraint: "audit_logs_actor_api_key_id_check"},
+		{name: "member role naming a key", apiKeyID: nullUUID(apiKeyID), role: "tenant_admin", constraint: "audit_logs_actor_api_key_id_check"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := pg.DB.ExecContext(ctx, `
-				INSERT INTO audit_logs (id, tenant_id, actor_user_id, actor_role, actor_public_id, actor_name, action, outcome)
-				VALUES ($1, $2, $3, $4, $5, $6, 'series_updated', 'success')
-			`, uuid.Must(uuid.NewV7()), tenantID, tc.userID, tc.role, tc.publicID, tc.actorName)
+				INSERT INTO audit_logs (id, tenant_id, actor_user_id, actor_api_key_id, actor_role, actor_public_id, actor_name, action, outcome)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, 'series_updated', 'success')
+			`, uuid.Must(uuid.NewV7()), tenantID, tc.userID, tc.apiKeyID, tc.role, tc.publicID, tc.actorName)
 			if !isCheckViolation(err) {
 				t.Fatalf("error = %v, want a check violation", err)
 			}
