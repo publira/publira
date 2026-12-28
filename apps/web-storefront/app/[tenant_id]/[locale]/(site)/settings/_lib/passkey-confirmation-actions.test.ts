@@ -68,7 +68,6 @@ const importConfirmationActions = () =>
   import("./passkey-confirmation-actions");
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockRequirePublicSession.mockResolvedValue(accessToken);
   mockBeginMyPasskeyConfirmation.mockResolvedValue({
     ok: true,

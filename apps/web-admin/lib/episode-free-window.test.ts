@@ -78,7 +78,6 @@ const freeWindow = (
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockGetAccessToken.mockResolvedValue("session-token");
 });
@@ -375,7 +374,6 @@ describe("the session a write needs", () => {
   ];
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   STATIC_PARAM_PLACEHOLDER,
@@ -16,10 +16,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("next-static-params", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("createPlaceholderStaticParams sets placeholder on the given keys", () => {
     expect(createPlaceholderStaticParams("tenant", "series")).toEqual([
       {

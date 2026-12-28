@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { renewEpisodePageUrlsAction } from "./renew-page-urls-action";
 
@@ -20,10 +20,6 @@ vi.mock("#lib/catalog", () => ({
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 describe("renewEpisodePageUrlsAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("reads the body's URLs again for the reader's session", async () => {
     mockResolveAccessToken.mockResolvedValueOnce("session-token");
     mockRenewEpisodeImageUrls.mockResolvedValueOnce({

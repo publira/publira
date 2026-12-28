@@ -81,7 +81,6 @@ const openSearchForm = searchFormData({
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   // `withPlatformSessionReauth` resolves the session before the mutation
   // runs; without a token the Action would redirect to /login.

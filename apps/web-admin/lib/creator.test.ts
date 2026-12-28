@@ -81,7 +81,6 @@ const creatorPage = (count: number) =>
 
 describe("listCreators", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -197,7 +196,6 @@ describe("listCreators", () => {
 
 describe("getCreator", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -407,7 +405,6 @@ describe("getCreator", () => {
 
 describe("listCreatorCredits", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -590,7 +587,6 @@ describe("listCreatorCredits", () => {
 
 describe("listAllCreators", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -720,7 +716,6 @@ describe("linkCreatorAccount", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -801,7 +796,6 @@ describe("unlinkCreatorAccount", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -839,7 +833,6 @@ describe("unlinkCreatorAccount", () => {
 
 describe("the operator check before a shared read", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -884,7 +877,6 @@ const creatorReferencedError = (reason: string) =>
 
 describe("deleteCreator", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

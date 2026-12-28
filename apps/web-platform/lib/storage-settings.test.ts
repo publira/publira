@@ -121,7 +121,6 @@ const gcsInput: PlatformStorageInput = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockResolveSessionId.mockResolvedValue("sess_abc");
   mockGetLocale.mockResolvedValue("en");
   mockVerifyPlatformSession.mockResolvedValue({

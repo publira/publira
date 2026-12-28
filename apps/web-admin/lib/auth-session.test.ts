@@ -1,6 +1,6 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { verifySessionRejection } from "@publira/web-session";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as AdminAuthModule from "./auth";
 
@@ -62,14 +62,9 @@ const setSessionCookie = (value?: string) => {
 
 describe("web-admin auth-session", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     setReturnTo("/series?token=abc");
     setSessionCookie();
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("redirectToLogin proves the rejection of the cookie the request came with", async () => {
@@ -204,7 +199,6 @@ const signedInAs = (role: string) => {
 
 describe("signed-in role checks", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     setReturnTo("/series");
   });

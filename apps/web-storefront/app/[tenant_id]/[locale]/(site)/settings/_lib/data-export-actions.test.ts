@@ -73,7 +73,6 @@ const settingsNotice = (notice: string, prefix = ""): string =>
   `NEXT_REDIRECT:${prefix}/settings?${new URLSearchParams({ notice })}`;
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetTenantDefaultLocale.mockResolvedValue("en");
   mockRequirePublicSession.mockResolvedValue("session-token");
   mockRequestMyDataExport.mockResolvedValue({ ok: true });

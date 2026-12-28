@@ -124,7 +124,6 @@ afterEach(() => {
 
 describe("createAnnouncementAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockCreateAnnouncement.mockResolvedValue({ ok: true });
   });
@@ -337,7 +336,6 @@ const targetedFormData = (
 
 describe("createAnnouncementAction with an audience and a delivery time", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockCreateAnnouncement.mockResolvedValue({ ok: true });
   });
@@ -586,7 +584,6 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
 
 describe("updateAnnouncementAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockUpdateAnnouncement.mockResolvedValue({ ok: true });
   });
@@ -703,7 +700,6 @@ describe("updateAnnouncementAction", () => {
 
 describe("deleteAnnouncementAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockDeleteAnnouncement.mockResolvedValue({ ok: true });
   });
@@ -741,7 +737,6 @@ const unpinFormData = () => {
 
 describe("unpinAnnouncementAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -784,7 +779,6 @@ describe("unpinAnnouncementAction", () => {
 
 describe("a row's control that names an announcement by something other than its id", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -807,7 +801,6 @@ describe("a row's control that names an announcement by something other than its
 
 describe("countAnnouncementAudienceAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockCountAnnouncementAudience.mockResolvedValue({
       ok: true,
@@ -874,7 +867,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

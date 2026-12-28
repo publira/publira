@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const {
   mockAcceptInvitation,
@@ -52,10 +52,6 @@ beforeAll(async () => {
 });
 
 describe("acceptInviteAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("sends the password with the spaces the invitee typed around it", async () => {
     mockAcceptInvitation.mockResolvedValueOnce({
       accepted: true,

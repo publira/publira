@@ -5,7 +5,7 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as PromotionCode from "#components/promotion-code";
 import type { VolumeItem } from "#lib/catalog";
@@ -109,10 +109,6 @@ const renderOwnershipError = async () =>
   );
 
 describe("VolumePurchaseControl", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("says the volume is the reader's when they own every episode in it", async () => {
     mockGetMySeriesPurchaseState.mockResolvedValueOnce(
       owning("EPISODE_ID_2", "EPISODE_ID_3")
@@ -155,10 +151,6 @@ describe("VolumePurchaseControl", () => {
 });
 
 describe("VolumeOwnershipFailure", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("says why the cards offer nothing when the read failed", async () => {
     mockGetMySeriesPurchaseState.mockResolvedValueOnce(FAILED);
 

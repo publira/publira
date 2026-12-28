@@ -83,7 +83,6 @@ const brandingVariant = (url: string) => ({
 
 describe("tenant", () => {
   beforeEach(() => {
-    vi.unstubAllEnvs();
     mockCacheLife.mockReset();
     mockCacheTag.mockReset();
     mockGetTenant.mockReset();

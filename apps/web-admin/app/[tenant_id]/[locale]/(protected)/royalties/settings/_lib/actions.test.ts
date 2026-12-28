@@ -53,7 +53,6 @@ beforeAll(async () => {
 
 describe("updateRoyaltyCloseSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -165,7 +164,6 @@ describe("updateRoyaltyCloseSettingsAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));

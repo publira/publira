@@ -53,7 +53,6 @@ const STORED = {
 
 describe("tenant-email-rejection-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

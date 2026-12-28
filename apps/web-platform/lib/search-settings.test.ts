@@ -116,7 +116,6 @@ const input: PlatformSearchInput = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockResolveSessionId.mockResolvedValue("sess_abc");
   mockGetLocale.mockResolvedValue("en");
   mockGetPlatformLocale.mockResolvedValue("en");

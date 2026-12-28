@@ -227,7 +227,6 @@ describe.each(brandingImages)("the $kind of the theme", (branding) => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });
@@ -342,7 +341,6 @@ describe.each(brandingImages)("the $kind of the theme", (branding) => {
 
 describe("theme-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });

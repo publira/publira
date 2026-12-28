@@ -75,7 +75,6 @@ const subscribeForm = (): FormData => {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetTenantSiteInfo.mockResolvedValue({
     acceptsPayments: true,
     paymentProviders: [

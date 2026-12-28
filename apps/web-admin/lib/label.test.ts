@@ -78,7 +78,6 @@ vi.mock("./api-client", () => ({
 
 describe("listLabels", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -192,7 +191,6 @@ describe("listLabels", () => {
 
 describe("getLabel", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -332,7 +330,6 @@ describe("getLabel", () => {
 
 describe("listAllLabels", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -462,7 +459,6 @@ describe("listAllLabels", () => {
 
 describe("label eye-catch aspect images", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -543,7 +539,6 @@ describe("label eye-catch aspect images", () => {
 
 describe("the operator check before a shared read", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -594,7 +589,6 @@ const labelReferencedError = (reason: string) =>
 
 describe("deleteLabel", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -705,7 +699,6 @@ describe("a label's eye-catch saved on its own", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

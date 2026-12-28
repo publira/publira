@@ -118,7 +118,6 @@ const storedPack = (id: string, sortOrder: number, extra = {}) => ({
 
 describe("coin settings actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenantCurrency.mockResolvedValue("JPY");
     mockFindTenantLocales.mockResolvedValue({
       defaultLocale: "en",
@@ -397,10 +396,6 @@ describe("coin settings actions", () => {
 });
 
 describe("retireCoinPackAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("retires the pack and clears the tag its list is read under", async () => {
     mockRetireCoinPack.mockResolvedValueOnce({ ok: true });
 
@@ -478,7 +473,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenantCurrency.mockResolvedValue("JPY");
     mockFindTenantLocales.mockResolvedValue({
       defaultLocale: "en",

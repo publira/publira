@@ -145,7 +145,6 @@ const episode = (publicId: string, orderIndex: number) => ({
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockGetAccessToken.mockResolvedValue("session-token");
 });
@@ -2534,7 +2533,6 @@ describe("bulkEditEpisodeCredits", () => {
 
 describe("the operator check before a shared read", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -2855,7 +2853,6 @@ describe("the session a write needs", () => {
   ];
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

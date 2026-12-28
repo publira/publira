@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const {
   mockAssertSameOrigin,
@@ -56,10 +56,6 @@ const confirmForm = (newPassword = password): FormData => {
 };
 
 describe("confirmPasswordAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("signs this browser out of the session the reset ended before sending it to sign in", async () => {
     mockConfirmPublicPasswordReset.mockResolvedValueOnce({ ok: true });
     mockIsSessionRejected.mockResolvedValueOnce(true);

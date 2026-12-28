@@ -30,7 +30,6 @@ const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 const renderDialog = () => {

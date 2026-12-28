@@ -1,6 +1,6 @@
 import type { SessionAudience } from "@publira/web-session";
 import { encryptSessionPayload } from "@publira/web-session";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   buildLoginPath,
@@ -43,8 +43,8 @@ describe("the console's login paths", () => {
 });
 
 describe("hasActiveAdminSessionCookie", () => {
-  beforeAll(() => {
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
+  beforeEach(() => {
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
   });
 
   it("accepts a cookie that decrypts and has not expired", async () => {

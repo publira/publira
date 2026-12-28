@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockAssertSameOrigin, mockConfirmPasswordReset, mockRedirect } =
   vi.hoisted(() => ({
@@ -33,10 +33,6 @@ const confirmFormData = (password: string, confirmPassword = password) => {
 };
 
 describe("confirmPasswordAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("sends the new password with the spaces the operator typed around it", async () => {
     mockConfirmPasswordReset.mockResolvedValueOnce({
       confirmed: true,

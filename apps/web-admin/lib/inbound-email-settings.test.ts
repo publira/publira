@@ -106,7 +106,6 @@ const updateInput = {
 
 describe("inbound-email-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

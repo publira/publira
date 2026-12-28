@@ -58,7 +58,6 @@ const codeForm = (code: string): FormData => {
 const refused = { message: "The code is incorrect.", ok: false } as const;
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
 });
 

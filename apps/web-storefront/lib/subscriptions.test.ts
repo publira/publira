@@ -154,10 +154,6 @@ describe("subscriptionPlanOpens", () => {
 });
 
 describe("listSubscriptionPlans", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("names what each plan costs and the labels it opens, in the reader's locale", async () => {
     mockListSubscriptionPlans.mockResolvedValueOnce({ plans: [plan] });
 
@@ -220,7 +216,6 @@ describe("listSubscriptionPlans", () => {
 
 describe("getMySubscription", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 

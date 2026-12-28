@@ -79,7 +79,6 @@ const download = (query = "?from=2025-03-03&to=2025-03-09") =>
 
 describe("GET /api/v1/analytics/episodes/[series_id]/[episode_id]/csv", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockApi.auth.getTenant.mockResolvedValue({
       tenant: { name: "Analytics Press", publicId: "AnysTNNTAAA1" },

@@ -42,7 +42,6 @@ vi.mock("./session", () => ({
 
 describe("logoutAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("tok_abc");
   });

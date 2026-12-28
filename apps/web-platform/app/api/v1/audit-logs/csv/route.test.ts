@@ -86,7 +86,6 @@ const download = (query: string) =>
 
 describe("GET /api/v1/audit-logs/csv", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockToken.mockResolvedValue("session-token");
     mockGetCurrentOperator.mockResolvedValue({
       ok: true,

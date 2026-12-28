@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockGetTenantSiteInfo, mockRedirect } = vi.hoisted(() => ({
   mockGetTenantSiteInfo: vi.fn(),
@@ -12,10 +12,6 @@ vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 vi.mock("./tenant", () => ({ getTenantSiteInfo: mockGetTenantSiteInfo }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("requireCheckoutAvailable", () => {
   it("lets a checkout start on a site that takes payments", async () => {

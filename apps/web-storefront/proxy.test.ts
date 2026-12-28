@@ -5,7 +5,7 @@ import {
 } from "@publira/web-session";
 import { unstable_doesMiddlewareMatch as doesMiddlewareMatch } from "next/experimental/testing/server";
 import type { NextRequest } from "next/server";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as GoogleTagGatewayModule from "./lib/google-tag-gateway";
 import type { RateLimitDecision } from "./lib/request-rate-limit";
@@ -170,12 +170,8 @@ describe("web-storefront script policy", () => {
 });
 
 describe("web-storefront proxy session handling", () => {
-  beforeAll(() => {
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
-  });
-
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "ja",
       supportedLocales: getLocales(),
@@ -380,12 +376,8 @@ describe("web-storefront proxy session handling", () => {
 });
 
 describe("web-storefront proxy locale routing", () => {
-  beforeAll(() => {
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
-  });
-
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "ja",
       supportedLocales: getLocales(),
@@ -711,7 +703,6 @@ describe("web-storefront proxy locale routing", () => {
 
 describe("web-storefront proxy retired paths", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "ja",
       supportedLocales: getLocales(),
@@ -783,12 +774,8 @@ describe("web-storefront proxy retired paths", () => {
 });
 
 describe("web-storefront proxy published pages", () => {
-  beforeAll(() => {
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
-  });
-
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "ja",
       supportedLocales: getLocales(),
@@ -884,7 +871,6 @@ const searchRequest = (url: string, forwardedFor: string): NextRequest => {
 
 describe("web-storefront proxy search page limit", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockChargeSearchPage.mockResolvedValue({ allowed: true });
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "ja",
@@ -992,28 +978,20 @@ describe("web-storefront proxy search page limit", () => {
     vi.stubEnv("PUBLIRA_TRUSTED_PROXIES", "0.0.0.0/0");
     const { proxy } = await import("./proxy");
 
-    try {
-      const response = await proxy(
-        searchRequest("https://shop.example.com/search", "203.0.113.7")
-      );
+    const response = await proxy(
+      searchRequest("https://shop.example.com/search", "203.0.113.7")
+    );
 
-      expect(response.status).toBe(500);
-      expect(mockChargeSearchPage).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    expect(response.status).toBe(500);
+    expect(mockChargeSearchPage).not.toHaveBeenCalled();
   });
 });
 
 describe("web-storefront proxy Google tag gateway", () => {
   const GATEWAY_PATH = "_abcdefghijklmnop";
 
-  beforeAll(() => {
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
-  });
-
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "ja",
       supportedLocales: getLocales(),
@@ -1085,16 +1063,12 @@ describe("web-storefront proxy Google tag gateway", () => {
     vi.stubEnv("PUBLIRA_TRUSTED_PROXIES", "0.0.0.0/0");
     const { proxy } = await import("./proxy");
 
-    try {
-      const response = await proxy(
-        request(`https://shop.example.com/${GATEWAY_PATH}/?id=GTM-TEST1`)
-      );
+    const response = await proxy(
+      request(`https://shop.example.com/${GATEWAY_PATH}/?id=GTM-TEST1`)
+    );
 
-      expect(response.status).toBe(502);
-      expect(mockForwardToGoogleTagGateway).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    expect(response.status).toBe(502);
+    expect(mockForwardToGoogleTagGateway).not.toHaveBeenCalled();
   });
 
   it("Answer 502 on a gateway-shaped path when the settings read fails unexpectedly", async () => {
@@ -1182,7 +1156,6 @@ describe("web-storefront proxy matcher", () => {
 
 describe("web-storefront proxy resolved locale cookie", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "en",
       supportedLocales: getLocales(),

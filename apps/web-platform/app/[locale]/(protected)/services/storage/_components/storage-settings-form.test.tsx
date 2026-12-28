@@ -146,7 +146,6 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  vi.clearAllMocks();
 });
 
 describe("StorageSettingsForm", () => {

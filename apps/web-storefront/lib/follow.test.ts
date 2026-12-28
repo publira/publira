@@ -70,7 +70,6 @@ describe("toFollowTargetKind", () => {
 
 describe("getMyFollowStatus", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
@@ -161,7 +160,6 @@ describe("getMyFollowStatus", () => {
 
 describe("followTarget / unfollowTarget", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 

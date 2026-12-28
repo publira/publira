@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { tenantConsoleOrigin } from "./console-origin";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe("tenantConsoleOrigin", () => {
   it("uses the saved admin domain", () => {

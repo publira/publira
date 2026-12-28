@@ -1,14 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { FORWARDED_HEADER_ENABLED_ENV } from "./request-host";
 import {
   applyStrictTransportSecurity,
   STRICT_TRANSPORT_SECURITY,
 } from "./strict-transport-security";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 const headerFor = (headers: Record<string, string>): string | null =>
   applyStrictTransportSecurity(

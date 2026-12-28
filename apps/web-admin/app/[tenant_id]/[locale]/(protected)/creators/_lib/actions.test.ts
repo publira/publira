@@ -103,10 +103,6 @@ beforeAll(async () => {
   await import("./actions");
 });
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe("createCreatorAction", () => {
   it("creates the author, clears the list, and opens the author's page", async () => {
     mockCreateCreator.mockResolvedValueOnce({

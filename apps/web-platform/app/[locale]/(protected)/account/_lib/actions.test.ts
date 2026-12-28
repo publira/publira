@@ -45,7 +45,6 @@ const emailChangeForm = (overrides: Record<string, string> = {}): FormData => {
 
 describe("requestPlatformEmailChangeAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

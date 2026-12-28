@@ -41,7 +41,6 @@ const importLocale = () => import("./locale");
 
 describe("web-admin locale", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     setLocaleCookie();
     mockGetTenantDisplayLocale.mockResolvedValue("en");

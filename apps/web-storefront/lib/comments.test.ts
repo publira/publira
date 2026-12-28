@@ -94,10 +94,6 @@ const page = (
 });
 
 describe("listEpisodeComments", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("maps the published rows and both page tokens", async () => {
     mockListEpisodeComments.mockResolvedValueOnce({
       comments: [
@@ -277,7 +273,6 @@ describe("listEpisodeComments", () => {
 
 describe("listMyEpisodeComments", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
@@ -479,7 +474,6 @@ describe("mergeOwnEpisodeComments", () => {
 
 describe("postEpisodeComment", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
@@ -554,7 +548,6 @@ describe("postEpisodeComment", () => {
 
 describe("withdrawEpisodeComment", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
@@ -587,7 +580,6 @@ describe("withdrawEpisodeComment", () => {
 
 describe("reportEpisodeComment", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 

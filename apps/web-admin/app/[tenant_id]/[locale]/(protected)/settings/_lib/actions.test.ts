@@ -213,7 +213,6 @@ beforeAll(async () => {
 
 describe("updateTenantTimezoneAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     // `withAdminSessionReauth` resolves the session before the mutation runs;
     // without a token every Action under test would redirect to /login.
@@ -372,7 +371,6 @@ const localesFormData = (values: {
 
 describe("updateTenantLocalesAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -555,7 +553,6 @@ const siteSettingsFormData = (values: Record<string, string> = {}): FormData =>
 
 describe("updateSiteSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -710,7 +707,6 @@ describe("updateTenantLegalPagesAction", () => {
   const termsPageId = "0194d3c6-6c3e-7a4a-8d2e-2f6a1b0c9d01";
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -837,7 +833,6 @@ const emailRejectionFormData = (
 
 describe("updateTenantEmailRejectionAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1020,7 +1015,6 @@ const crawlerFormData = (
 
 describe("updateTenantCrawlerSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1206,7 +1200,6 @@ describe("updateTenantCrawlerSettingsAction", () => {
 
 describe("updateTenantSignUpSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1363,7 +1356,6 @@ const siteVerificationFormData = (
 
 describe("updateTenantSiteVerificationAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1532,7 +1524,6 @@ const creatorPageFormData = (
 
 describe("updateTenantCreatorPageSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1608,7 +1599,6 @@ const episodeReviewFormData = (
 
 describe("updateTenantEpisodeReviewSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1710,7 +1700,6 @@ const taxFormData = (
 
 describe("updateTenantTaxSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1852,7 +1841,6 @@ const emailChangeFormData = (values: Record<string, string> = {}): FormData =>
 
 describe("requestEmailChangeAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1933,7 +1921,6 @@ const commentSettingsFormData = (
 
 describe("updateTenantCommentSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -2041,7 +2028,6 @@ const ageVerificationFormData = (ageVerification: string): FormData =>
 
 describe("updateTenantAgeVerificationAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -2117,7 +2103,6 @@ describe.each([
   ["a tenant ID posted as a file", new File([TENANT_ID], "tenant.txt")],
 ])("%s", (_case, tenantId) => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -2201,7 +2186,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

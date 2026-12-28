@@ -53,7 +53,6 @@ const download = (file: CsvExport) =>
 
 describe("csvDownloadResponse", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenant.mockResolvedValue({
       tenant: { name: "Purchases Press", publicId: "PrchTNNTAAA1" },
     });

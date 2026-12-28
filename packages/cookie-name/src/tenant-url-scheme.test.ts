@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { TENANT_URL_SCHEME_ENV, tenantUrlScheme } from "./tenant-url-scheme";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe("tenantUrlScheme", () => {
   it.each([

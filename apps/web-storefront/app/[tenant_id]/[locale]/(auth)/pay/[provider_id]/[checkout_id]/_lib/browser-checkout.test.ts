@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockGetBrowserCheckout } = vi.hoisted(() => ({
   mockGetBrowserCheckout: vi.fn(),
@@ -34,10 +34,6 @@ const response = {
 };
 
 describe("readBrowserCheckout", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("answers what the script is launched with and where the reader returns", async () => {
     mockGetBrowserCheckout.mockResolvedValueOnce(response);
 

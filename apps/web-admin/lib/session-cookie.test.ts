@@ -22,7 +22,6 @@ vi.mock("next/headers", () => ({
 
 describe("writeAdminSessionCookie", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockEncryptSessionPayload.mockResolvedValue("sealed-session");
   });
 

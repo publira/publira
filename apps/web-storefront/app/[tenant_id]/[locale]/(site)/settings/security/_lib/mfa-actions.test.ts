@@ -108,7 +108,6 @@ type ActionsModule = Awaited<ReturnType<typeof actions>>;
 
 describe("two-step verification under Security", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue(accessToken);
   });
 
@@ -385,7 +384,6 @@ describe("two-step verification under Security", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue(accessToken);
     mockStartMyMfaEnrollment.mockResolvedValue({
       ok: true,

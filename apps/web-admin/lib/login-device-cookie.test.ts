@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { mockGetCookie, mockSetCookie } = vi.hoisted(() => ({
   mockGetCookie: vi.fn(),
@@ -13,10 +13,6 @@ const device = {
   expiresAt: Temporal.Instant.from("2026-12-30T00:00:00Z"),
   token: "device-token",
 };
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 afterEach(() => {
   vi.restoreAllMocks();

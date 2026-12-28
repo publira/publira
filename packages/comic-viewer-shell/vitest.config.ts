@@ -8,7 +8,7 @@ export default defineConfig({
     projects: [
       {
         extends: "../../vitest.shared.ts",
-        test: { name, setupFiles: ["./vitest.setup.ts"] },
+        test: { name, setupFiles: ["../../vitest.resize-observer.ts"] },
       },
     ],
   },

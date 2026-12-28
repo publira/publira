@@ -216,7 +216,6 @@ const renderedBodies = (): string[] =>
     .map((text) => text.replaceAll(/\s+/gu, " ").trim());
 
 beforeEach(() => {
-  vi.clearAllMocks();
   messageLocale.current = "en";
   linkLocale.current = "en";
   mockGetMe.mockResolvedValue(null);

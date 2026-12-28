@@ -39,7 +39,6 @@ vi.mock("./api-client", () => ({
 
 describe("tenant-timezone", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

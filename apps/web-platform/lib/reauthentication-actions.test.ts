@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockAssertSameOrigin, mockReauthenticatePlatform, mockUpdateTag } =
   vi.hoisted(() => ({
@@ -44,10 +44,6 @@ const submit = async (fields: Record<string, string>) => {
 };
 
 describe("reauthenticateAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("sends the password, and clears the audit log and the two-step verification status", async () => {
     mockReauthenticatePlatform.mockResolvedValueOnce({ ok: true });
 

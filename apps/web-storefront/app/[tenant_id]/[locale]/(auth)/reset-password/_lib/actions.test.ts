@@ -50,7 +50,6 @@ const email = "user@example.com";
 
 describe("requestPasswordResetAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

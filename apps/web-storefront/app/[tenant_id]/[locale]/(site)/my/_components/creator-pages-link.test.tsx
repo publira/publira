@@ -51,7 +51,6 @@ const CREATOR_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 afterEach(cleanup);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetTenantCreatorPagesEnabled.mockResolvedValue(true);
 });
 

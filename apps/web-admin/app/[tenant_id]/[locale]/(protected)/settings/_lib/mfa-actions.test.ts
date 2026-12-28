@@ -177,7 +177,6 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   // `withAdminSessionReauth` resolves the session before the call runs;
   // without a token every Action under test would redirect to /login.

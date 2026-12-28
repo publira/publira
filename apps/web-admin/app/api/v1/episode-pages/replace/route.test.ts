@@ -97,7 +97,6 @@ const replace = async (
 
 describe("POST /api/v1/episode-pages/replace", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveTenantRouting.mockResolvedValue({
       defaultLocale: "en",
       tenantId: TENANT_ID,

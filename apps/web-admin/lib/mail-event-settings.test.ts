@@ -110,7 +110,6 @@ const updateInput = {
 
 describe("mail-event-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

@@ -29,7 +29,6 @@ vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockResolveAccessToken.mockResolvedValue("session-token");
   mockUpdateViewerPreferences.mockResolvedValue({});

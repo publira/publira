@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockReadLegalPageAgreementExemptPaths, mockResolveAccessToken } =
   vi.hoisted(() => ({
@@ -15,10 +15,6 @@ vi.mock("./legal-page-agreements", () => ({
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("checkLegalPageAgreementAction", () => {
   it("asks nothing of a reader who is not signed in", async () => {

@@ -149,7 +149,6 @@ beforeAll(async () => {
 
 describe("saving a payment provider", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetPaymentProvider.mockImplementation(findProvider);
@@ -439,7 +438,6 @@ describe("saving a payment provider", () => {
 
 describe("adding a payment provider beside the ones held", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetPaymentProvider.mockImplementation(findProvider);
@@ -541,7 +539,6 @@ describe("adding a payment provider beside the ones held", () => {
 
 describe("removeTenantPaymentProviderAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetPaymentProvider.mockImplementation(findProvider);
@@ -639,7 +636,6 @@ describe("removeTenantPaymentProviderAction", () => {
 
 describe("updateTenantPurchaseSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -788,7 +784,6 @@ const tipFormData = (
 
 describe("updateTenantTipSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetTenantCurrency.mockResolvedValue("JPY");
@@ -994,7 +989,6 @@ const storeFormData = (
 
 describe("updateTenantStorePaymentSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1317,7 +1311,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetPaymentProvider.mockImplementation(findProvider);

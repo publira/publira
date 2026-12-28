@@ -65,7 +65,6 @@ const creatorFollow = {
 
 describe("listMyFollows", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
@@ -244,7 +243,6 @@ describe("listMyFollows", () => {
 
 describe("resolveFollowListItems", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

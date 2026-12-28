@@ -174,7 +174,6 @@ beforeEach(() => {
 
 describe("episode create actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     // `withAdminSessionReauth` resolves the session before the mutation runs;
@@ -603,7 +602,6 @@ const setShareFormData = (share: string): FormData => {
 
 describe("bulkEditEpisodeCreditsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockListAllEpisodes.mockResolvedValue({
@@ -1010,7 +1008,6 @@ const reorderFormData = (): FormData => {
 
 describe("reorderEpisodesAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1055,7 +1052,6 @@ describe("reorderEpisodesAction", () => {
 
 describe("listEpisodeCreditRangeOptionsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockListAllEpisodes.mockResolvedValue({
       episodes: fortyEpisodes.slice(0, 2),
@@ -1270,7 +1266,6 @@ describe("createSeriesFreeWindowsAction", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
@@ -1500,7 +1495,6 @@ describe("createSeriesCampaignPricesAction", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
@@ -1698,7 +1692,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
@@ -1772,7 +1765,6 @@ describe("an operator the tenant turns away", () => {
   const loginRedirect = new Error("NEXT_REDIRECT");
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");

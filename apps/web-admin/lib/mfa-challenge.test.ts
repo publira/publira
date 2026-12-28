@@ -41,9 +41,8 @@ const sealed = <TPayload>(payload: TPayload): Promise<string> =>
 
 describe("readMfaChallenge", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
   });
 
   it("returns the challenge the console sealed", async () => {
@@ -153,9 +152,8 @@ describe("readMfaChallenge", () => {
 
 describe("writeMfaChallenge", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
   });
 
   it("writes a cookie the browser cannot read, expiring with the challenge", async () => {
@@ -194,9 +192,8 @@ describe("writeMfaChallenge", () => {
 
 describe("finishMfaChallenge", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
   });
 
   it("keeps where the login was heading and drops the spent token", async () => {
@@ -224,9 +221,8 @@ describe("finishMfaChallenge", () => {
 
 describe("clearMfaChallenge", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
   });
 
   it("deletes the challenge cookie", async () => {

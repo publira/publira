@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   getRequestHost,
@@ -6,10 +6,6 @@ import {
   getTenantHost,
   FORWARDED_HEADER_ENABLED_ENV,
 } from "./request-host";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 const behindEdge = new Headers({
   Forwarded: 'for=192.0.2.1;host="forwarded.example";proto=https',

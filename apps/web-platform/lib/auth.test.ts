@@ -57,7 +57,6 @@ vi.mock("./session", () => ({
 const UNSTORABLE = { expire: 0, revalidate: 0, stale: 0 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockResolveSessionId.mockResolvedValue("tok_abc");
 });
 

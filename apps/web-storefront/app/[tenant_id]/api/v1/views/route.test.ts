@@ -46,8 +46,6 @@ const params = (tenantId = TENANT_ID) => ({
 
 describe("POST /api/v1/views", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.unstubAllEnvs();
     mockChargeViewBeacon.mockResolvedValue({ allowed: true });
     mockRecordContentView.mockReturnValue(Promise.resolve());
   });

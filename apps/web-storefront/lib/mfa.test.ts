@@ -51,7 +51,6 @@ const reasonError = (code: Code, reason: string) =>
 
 describe("getMyMfaStatus", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("sid_001");
   });
 
@@ -84,10 +83,6 @@ describe("getMyMfaStatus", () => {
 });
 
 describe("changes to the reader's authenticator", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("starts an enrollment with the secret and its URI", async () => {
     const { startMyMfaEnrollment } = await import("./mfa");
     mockStartMfaEnrollment.mockResolvedValueOnce({

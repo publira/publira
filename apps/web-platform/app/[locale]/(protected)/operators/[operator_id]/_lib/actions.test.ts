@@ -170,7 +170,6 @@ const expectNoOperatorChange = () => {
 
 describe("operator detail actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetPlatformLocale.mockResolvedValue("en");
     mockGetPlatformCurrentOperator.mockResolvedValue({

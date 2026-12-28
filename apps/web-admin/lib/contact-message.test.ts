@@ -73,7 +73,6 @@ const contactMessageItem = {
 
 describe("contact message lib", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

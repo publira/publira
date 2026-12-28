@@ -32,7 +32,6 @@ const importOptions = async () => {
 
 describe("setPlatformLocaleAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockCookies.mockResolvedValue({ set: mockSet });
   });

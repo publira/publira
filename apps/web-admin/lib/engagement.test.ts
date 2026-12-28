@@ -58,7 +58,6 @@ const noCount = 0;
 
 describe("engagement", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });
@@ -216,7 +215,6 @@ const seriesRevenueRow = (publicId: string) => ({
 
 describe("getRevenueStats", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });
@@ -462,7 +460,6 @@ const audienceSeriesRow = (publicId: string) => ({
 
 describe("getAudienceStats", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });
@@ -596,7 +593,6 @@ const SERIES_ID = "018f0e6d-3000-7000-8000-000000000001";
 
 describe("getEpisodeDropOff", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });
@@ -659,7 +655,6 @@ describe("getEpisodeDropOff", () => {
 
 describe("getRetentionCohorts", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });
@@ -723,7 +718,6 @@ describe("getRetentionCohorts", () => {
 
 describe("getSignUpFunnel", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });
@@ -810,7 +804,6 @@ const dropOff = {
 
 describe("exportStats", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });

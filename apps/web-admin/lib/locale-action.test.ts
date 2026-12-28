@@ -32,7 +32,6 @@ const importOptions = async () => {
 
 describe("setAdminLocaleAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockCookies.mockResolvedValue({ set: mockSet });
   });

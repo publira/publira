@@ -167,7 +167,6 @@ const rerenderCard = async (
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 describe("MfaSettingsCard", { timeout: caseTimeout }, () => {

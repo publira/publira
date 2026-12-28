@@ -4,7 +4,7 @@ import {
   ErrorInfoSchema,
   RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { buildLoginPath } from "#lib/auth-shared";
 import { PUBLIC_SESSION_COOKIE_NAME } from "#lib/auth-shared";
@@ -278,10 +278,6 @@ describe("provider sign-in round trip", () => {
       microsoft: "microsoft-client",
     });
     mockRequirePublicSession.mockResolvedValue("access-token");
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("hands the API the nonce the provider was sent, and signs the reader in", async () => {

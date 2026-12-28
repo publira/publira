@@ -1,6 +1,6 @@
 import type { SessionAudience } from "@publira/web-session";
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PUBLIC_SESSION_COOKIE_NAME } from "./auth-shared";
 import { resolveAccessToken } from "./session";
@@ -59,10 +59,6 @@ describe("resolveAccessToken", () => {
       supportedLocales: ["en"],
       tenantId: TENANT_ID,
     });
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("leaves the client cache time of the route to the reads that hold its data", async () => {

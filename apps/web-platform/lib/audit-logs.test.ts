@@ -45,7 +45,6 @@ vi.mock("./session", () => ({
 }));
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockResolveSessionId.mockResolvedValue("sess_abc");
   mockBuildSessionHeaders.mockImplementation((sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },

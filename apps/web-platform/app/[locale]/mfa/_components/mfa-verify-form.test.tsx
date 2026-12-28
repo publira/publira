@@ -61,7 +61,6 @@ const submitCode = (code: string) => {
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 describe("MfaVerifyForm", () => {

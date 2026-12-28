@@ -148,7 +148,6 @@ beforeAll(async () => {
 
 describe("savePageAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockUpdatePage.mockResolvedValue({ ok: true, page: { id: PAGE_ID } });
     mockCreatePageVersion.mockResolvedValue({
@@ -378,7 +377,6 @@ const createForm = (): FormData => {
 
 describe("createPageAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -422,7 +420,6 @@ describe("createPageAction", () => {
 
 describe("createPageAction's first version", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockCreatePage.mockResolvedValue({
       ok: true,
@@ -475,7 +472,6 @@ describe("createPageAction's first version", () => {
 
 describe("publishVersionAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockPublishPageVersion.mockResolvedValue({
       ok: true,
@@ -528,7 +524,6 @@ const publishForm = (requireAgreement: string): FormData => {
 
 describe("publishVersionAction on the terms of service or privacy policy", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockPublishPageVersion.mockResolvedValue({
       ok: true,
@@ -585,7 +580,6 @@ const versionForm = (
 
 describe("publishVersionAction when it cannot publish", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -649,7 +643,6 @@ describe("publishVersionAction when it cannot publish", () => {
 
 describe("unpublishPageAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockUnpublishPage.mockResolvedValue({ ok: true, page: { id: PAGE_ID } });
   });
@@ -718,7 +711,6 @@ describe("unpublishPageAction", () => {
 
 describe("rollbackVersionAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockRollbackPageVersion.mockResolvedValue({
       ok: true,
@@ -826,7 +818,6 @@ describe("readPageVersionAction", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -921,7 +912,6 @@ describe("readPageVersionAction", () => {
 
 describe("addPageTranslationAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockFindTenantLocales.mockResolvedValue({
       defaultLocale: "ja",
@@ -1031,7 +1021,6 @@ describe("addPageTranslationAction", () => {
 
 describe("deletePageTranslationAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockDeletePageTranslation.mockResolvedValue({ ok: true });
   });
@@ -1098,7 +1087,6 @@ const deletePage = async (formData: FormData) => {
 
 describe("deletePageAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetPage.mockResolvedValue({
       ok: true,
@@ -1255,7 +1243,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -1364,7 +1351,6 @@ const withMalformedId = (data: FormData, name: string): FormData => {
 
 describe("an id that is not a record id", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

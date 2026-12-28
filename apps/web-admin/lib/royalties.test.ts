@@ -129,7 +129,6 @@ const wireTotals = {
 
 describe("royalties", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });

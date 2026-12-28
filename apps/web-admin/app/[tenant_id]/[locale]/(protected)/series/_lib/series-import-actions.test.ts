@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockAssertSameOrigin, mockUpdateTag, mockVerifyAdminSession } =
   vi.hoisted(() => ({
@@ -32,10 +32,6 @@ const { refreshAfterSeriesImportAction } =
 const TENANT_ID = "11111111-1111-4111-8111-111111111111";
 
 describe("refreshAfterSeriesImportAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("expires every tag the import may have made stale, for a signed-in operator", async () => {
     await refreshAfterSeriesImportAction({
       seriesPublicId: "SeedSERSAAA1",

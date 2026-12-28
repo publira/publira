@@ -63,10 +63,6 @@ beforeAll(async () => {
   await import("./reauthentication-actions");
 });
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe("reauthenticateAction", () => {
   it("proves the operator with the password typed in", async () => {
     mockReauthenticateAdmin.mockResolvedValueOnce({ ok: true });

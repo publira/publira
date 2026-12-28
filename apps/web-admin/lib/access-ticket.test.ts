@@ -56,7 +56,6 @@ const ticket = (publicId: string, createdAt: string) => ({
 
 describe("listAccessTickets", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -277,7 +276,6 @@ const issue = async () => {
 
 describe("issueAccessTicket", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

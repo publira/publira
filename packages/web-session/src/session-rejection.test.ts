@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { proveSessionRejection } from "./index";
 import { isSessionRevokedRedirect } from "./session-rejection";
@@ -16,10 +16,6 @@ describe("isSessionRevokedRedirect", () => {
 
   beforeEach(() => {
     vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("matches the redirect that proves this cookie was rejected", async () => {

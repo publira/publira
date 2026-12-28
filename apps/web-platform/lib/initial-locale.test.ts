@@ -14,7 +14,6 @@ const setAcceptLanguage = (value?: string) => {
 
 describe("getInitialLocaleCandidate", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     setAcceptLanguage();
   });

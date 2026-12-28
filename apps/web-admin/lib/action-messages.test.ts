@@ -33,7 +33,6 @@ const tenantFormData = (tenantId: File | string): FormData => {
 
 describe("getActionContext", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     setLocaleCookie("ja");
   });
 

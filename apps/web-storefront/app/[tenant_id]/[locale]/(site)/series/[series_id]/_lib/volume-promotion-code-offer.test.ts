@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PROMOTION_CODE_MAX_SALES } from "#lib/promotion-code";
 
@@ -49,10 +49,6 @@ describe("toVolumePromotionCodeOffer", () => {
     tenantId: "TENANT_001",
     volumeIds: ["VOLUME_1"],
   };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   it("spends no lookup while the URL carries no code", async () => {
     await expect(

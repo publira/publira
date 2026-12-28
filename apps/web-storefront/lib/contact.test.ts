@@ -39,7 +39,6 @@ const input = {
 
 describe("submitContactMessage", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockBuildClientAddressHeaders.mockResolvedValue({});
     mockSubmitContactMessage.mockResolvedValue({ reference: "7K3MA-9QXTB" });
   });

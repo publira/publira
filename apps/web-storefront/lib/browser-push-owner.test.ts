@@ -33,7 +33,6 @@ beforeEach(() => {
 
 afterEach(() => {
   window.localStorage.clear();
-  vi.clearAllMocks();
 });
 
 describe("the reader a browser's push subscription is recorded for", () => {

@@ -60,7 +60,6 @@ const announcement = (id: string, createdAt: string) => ({
 
 describe("announcement lib", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });

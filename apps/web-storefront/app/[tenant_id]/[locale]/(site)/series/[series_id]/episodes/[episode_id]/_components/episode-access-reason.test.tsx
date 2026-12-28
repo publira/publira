@@ -56,7 +56,6 @@ const renderAccessReason = async (access: EpisodeAccessState = "locked") =>
 
 describe("EpisodeAccessReason", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 

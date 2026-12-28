@@ -281,7 +281,6 @@ afterEach(() => {
 
 describe("episode actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     // `withAdminSessionReauth` resolves the session before the mutation runs;
@@ -2173,7 +2172,6 @@ describe("episode eye-catch actions", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -2508,7 +2506,6 @@ describe("episode eye-catch actions", () => {
 
 describe("renewEpisodePreviewUrlsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -2579,7 +2576,6 @@ describe("deleteEpisodeAction", () => {
     });
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetEpisode.mockResolvedValue({
@@ -2714,7 +2710,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
@@ -2819,7 +2814,6 @@ const episodeTargetWrites = [
 
 describe("a write whose URL does not name the episode its ID addresses", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");
@@ -2876,7 +2870,6 @@ describe("an operator the tenant turns away", () => {
   const loginRedirect = new Error("NEXT_REDIRECT");
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("UTC");
     mockGetAccessToken.mockResolvedValue("session-token");

@@ -26,7 +26,6 @@ const GOOGLE_GATEWAY: GoogleTagGateway = {
 const closers: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
-  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   await Promise.all(closers.splice(0).map((close) => close()));
 });

@@ -79,7 +79,6 @@ beforeEach(() => {
 
 describe("uploadIconAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockUploadMyIcon.mockResolvedValue({ me: null, ok: true });
   });
 
@@ -166,7 +165,6 @@ describe("uploadIconAction", () => {
 
 describe("selectIconAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockSelectMyIcon.mockResolvedValue({ me: null, ok: true });
   });
 
@@ -215,7 +213,6 @@ describe("selectIconAction", () => {
 
 describe("removeIconAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockDeleteMyIcon.mockResolvedValue({ me: null, ok: true });
   });
 
@@ -245,7 +242,6 @@ describe("removeIconAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockUploadMyIcon.mockResolvedValue({ me: null, ok: true });
     mockSelectMyIcon.mockResolvedValue({ me: null, ok: true });
     mockDeleteMyIcon.mockResolvedValue({ me: null, ok: true });
@@ -288,10 +284,6 @@ describe("a session that has ended", () => {
       mockDeleteMyIcon,
     ],
   ] as const;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   it.each(ICON_ACTIONS)(
     "%s sends a browser with no session to sign in and back to settings",

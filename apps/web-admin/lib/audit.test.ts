@@ -47,7 +47,6 @@ vi.mock("./api-client", () => ({
 
 describe("audit lib", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
@@ -242,7 +241,6 @@ describe("auditLogCsvPath", () => {
 
 describe("exportAuditLogs", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -345,7 +343,6 @@ describe("exportAuditLogs", () => {
 
 describe("findAuditActor", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -455,7 +452,6 @@ describe("auditActorKey", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
