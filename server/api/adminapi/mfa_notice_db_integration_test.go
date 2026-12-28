@@ -52,7 +52,7 @@ func assertMfaChangeNotices(t *testing.T, env *adminDBEnv, tenant adminDBTenant,
 
 // Every change a signed-in account makes to its second factors queues one
 // notice of it, in the order they were made.
-func TestAdminMfaChangesEachQueueOneNotice(t *testing.T) {
+func TestDBAdminMfaChangesEachQueueOneNotice(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -106,7 +106,7 @@ func TestAdminMfaChangesEachQueueOneNotice(t *testing.T) {
 }
 
 // A change the server refuses leaves nothing to announce.
-func TestAdminMfaRefusedChangesQueueNoNotice(t *testing.T) {
+func TestDBAdminMfaRefusedChangesQueueNoNotice(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -204,7 +204,7 @@ func TestAdminMfaRefusedChangesQueueNoNotice(t *testing.T) {
 // The first factor added to finish a sign-in that stopped at enrollment is
 // the owner's own doing, so neither an authenticator nor a passkey added that
 // way queues a notice.
-func TestAdminMfaEnrollChallengeQueuesNoNotice(t *testing.T) {
+func TestDBAdminMfaEnrollChallengeQueuesNoNotice(t *testing.T) {
 	t.Parallel()
 
 	t.Run("authenticator app", func(t *testing.T) {

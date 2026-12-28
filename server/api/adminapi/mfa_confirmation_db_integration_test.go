@@ -46,7 +46,7 @@ func finishSecondPasskey(t *testing.T, env *adminDBEnv, tenant adminDBTenant, co
 // Once an account holds a second factor, its session alone neither adds
 // another nor removes one: each asks for proof of a factor it already holds,
 // and a refused proof changes nothing while counting toward the lock.
-func TestAdminFactorChangeAsksForAFactorTheAccountHolds(t *testing.T) {
+func TestDBAdminFactorChangeAsksForAFactorTheAccountHolds(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -122,7 +122,7 @@ func TestAdminFactorChangeAsksForAFactorTheAccountHolds(t *testing.T) {
 
 // Whichever factor the account holds proves it: a code from the authenticator,
 // a recovery code, which the change spends, or an assertion from a passkey.
-func TestAdminFactorChangeTakesEachFactorAsProof(t *testing.T) {
+func TestDBAdminFactorChangeTakesEachFactorAsProof(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -162,7 +162,7 @@ func TestAdminFactorChangeTakesEachFactorAsProof(t *testing.T) {
 // An authenticator set up while the account held nothing to prove cannot be
 // confirmed once the account has a passkey: the passkey's registration drops
 // the unconfirmed secret, and the recovery codes stay the passkey's.
-func TestAdminMfaEnrollmentStartedBeforeAPasskeyIsNotConfirmedAfterIt(t *testing.T) {
+func TestDBAdminMfaEnrollmentStartedBeforeAPasskeyIsNotConfirmedAfterIt(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -200,7 +200,7 @@ func TestAdminMfaEnrollmentStartedBeforeAPasskeyIsNotConfirmedAfterIt(t *testing
 // secret is stored: a passkey whose registration committed in between is seen
 // there, and the start is refused rather than left to be confirmed on the
 // session alone.
-func TestAdminMfaEnrollmentStartSeesAPasskeyRegisteredMeanwhile(t *testing.T) {
+func TestDBAdminMfaEnrollmentStartSeesAPasskeyRegisteredMeanwhile(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)

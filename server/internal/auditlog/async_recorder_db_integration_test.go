@@ -55,7 +55,7 @@ func (q *committedThenTimedOut) reportFirstAsTimedOut() error {
 // An entry whose first write committed and then timed out is retried with the
 // same ID. The retry finds the row and counts the entry as persisted, so the
 // entry is stored once and nothing reports it dropped.
-func TestAsyncRecorderCountsATimedOutWriteThatCommittedAsPersisted(t *testing.T) {
+func TestDBAsyncRecorderCountsATimedOutWriteThatCommittedAsPersisted(t *testing.T) {
 	t.Parallel()
 
 	pg := testutil.StartIsolatedPostgres(t)

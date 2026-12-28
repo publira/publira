@@ -11,7 +11,7 @@
 -- types keep payload.token, if they have one. The list lives in that
 -- function alone: a new type of this kind is added there, by a
 -- migration, and every query below reads it. The integration test in
--- server/internal/db/outbox_finished_payload_integration_test.go puts
+-- server/internal/db/outbox_finished_payload_db_integration_test.go puts
 -- every type of that list through each terminal update, and fails
 -- until the type is added to its copy of the list too.
 --
