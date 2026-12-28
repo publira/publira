@@ -1,11 +1,11 @@
 /**
- * The dark palette `db/seeds/dev/110_tenant_theme_dark.sql` saves for the
- * development seed tenant, keyed by the name of the field the console's
- * Branding screen edits each color in.
+ * The dark palette `db/seeds/tenant_theme_dark.sql` saves for a seeded tenant,
+ * keyed by the name of the field the console's Branding screen edits each
+ * color in.
  *
- * `pnpm setup:e2e:db` seeds it, so every suite starts from a storefront that offers
- * the header's Theme control. A suite that deletes the palette saves these back
- * to leave the seed tenant as it found it.
+ * The tenant of the brand settings suite starts with it, so its storefront
+ * offers the header's Theme control. The test that deletes the palette saves
+ * these back for the tests after it.
  */
 export const SEED_DARK_THEME = {
   accent_color: "#1e2a42",
