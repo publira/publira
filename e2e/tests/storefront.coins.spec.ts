@@ -3,9 +3,10 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-import { setTenantCoinsAllowed, takePaymentsThroughStripe } from "../src/coins";
+import { setTenantCoinsAllowed } from "../src/coins";
 import { applyScenarioSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
+import { takePaymentsThroughStripe } from "../src/payment-providers";
 import { revalidateStorefrontTags } from "../src/revalidate";
 import { PLATFORM_TENANT_COINS_SCENARIO } from "../src/scenarios/platform-tenant-coins";
 import {
@@ -128,11 +129,9 @@ test.describe("web-storefront coins", () => {
 
     try {
       await setTenantCoinsAllowed(page, true);
-      await takePaymentsThroughStripe(
-        page,
-        STOREFRONT_COINS_ADMIN,
-        WEB_ADMIN_COINS_BASE_URL
-      );
+      await takePaymentsThroughStripe(page, WEB_ADMIN_COINS_BASE_URL, {
+        admin: STOREFRONT_COINS_ADMIN,
+      });
       await subscribeWebhookReceiver(
         page,
         WEB_ADMIN_COINS_BASE_URL,

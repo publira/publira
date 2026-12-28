@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 import type { Page } from "@playwright/test";
@@ -7,7 +6,7 @@ import { expect, test } from "@playwright/test";
 import { selectComboboxOption, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
-import { shownWebhookUrl } from "../src/payment-providers";
+import { takePaymentsThroughStripe } from "../src/payment-providers";
 import {
   PURCHASES,
   PURCHASES_ADMIN,
@@ -20,7 +19,6 @@ import {
 } from "../src/scenarios/purchases";
 import {
   registerStripePaymentIntent,
-  registerStripeWebhook,
   reportStripeRefunds,
 } from "../src/stripe";
 import { WEB_ADMIN_PURCHASES_BASE_URL } from "../src/urls";
@@ -47,39 +45,16 @@ const drawer = (page: Page) =>
 
 /**
  * Takes the tenant's payments through Stripe, which makes a Stripe purchase
- * refundable, has the stand-in hold the payment the Stripe purchase was seeded
- * with, and registers the webhook URL the console shows with the stand-in, as
- * an operator registers it in Stripe's dashboard, so that the refunds it
- * reports reach the install. Answers the secret key the stand-in knows the
- * account by.
- *
- * The key is a new one each run, a test account of its own: the stand-in
- * keeps what it refunded, and a run that starts over has seeded the purchase
- * again unrefunded under the same refund idempotency key.
+ * refundable, and has the stand-in hold the payment the Stripe purchase was
+ * seeded with. Answers the secret key the stand-in knows the account by.
  */
-const takePaymentsThroughStripe = async (page: Page): Promise<string> => {
-  const secretKey = `sk_test_${randomUUID().replaceAll("-", "")}`;
+const takeSeededPaymentThroughStripe = async (page: Page): Promise<string> => {
+  const secretKey = await takePaymentsThroughStripe(
+    page,
+    WEB_ADMIN_PURCHASES_BASE_URL
+  );
+
   await registerStripePaymentIntent(secretKey, PURCHASES.stripe.payment);
-
-  await page.goto(
-    new URL("/integrations/payment", WEB_ADMIN_PURCHASES_BASE_URL).toString()
-  );
-  const provider = page.getByRole("combobox", { name: "Payment provider" });
-  await provider.click();
-  await page.getByRole("option", { name: "Stripe" }).click();
-  await expect(provider).toContainText("Stripe");
-
-  await page.getByRole("checkbox", { name: "Enable payments" }).click();
-  await fillField(page.getByLabel(/^Secret key/u), secretKey);
-
-  const webhookSecret = await registerStripeWebhook(
-    secretKey,
-    await shownWebhookUrl(page, "stripe")
-  );
-
-  await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
-  await page.getByRole("button", { exact: true, name: "Add provider" }).click();
-  await expect(page.getByText("Stripe was added.")).toBeVisible();
 
   return secretKey;
 };
@@ -326,7 +301,7 @@ test.describe("Purchases", () => {
       "The tenant does not take payments through this provider now"
     );
 
-    const secretKey = await takePaymentsThroughStripe(page);
+    const secretKey = await takeSeededPaymentThroughStripe(page);
     await openStripePurchase(page);
     await drawer(page)
       .getByRole("button", { exact: true, name: "Refund" })
@@ -461,7 +436,7 @@ test.describe("Reconciliation", () => {
     applyScenarioSql(PURCHASES_SCENARIO);
     await signIn(page, "/integrations/payment");
 
-    const secretKey = await takePaymentsThroughStripe(page);
+    const secretKey = await takeSeededPaymentThroughStripe(page);
     await registerStripePaymentIntent(
       secretKey,
       PURCHASES_RECONCILIATION.short

@@ -1,11 +1,10 @@
-import { randomUUID } from "node:crypto";
-
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
+import { takePaymentsThroughStripe } from "../src/payment-providers";
 import {
   SUBSCRIPTION_PLANS_ADMIN,
   SUBSCRIPTION_PLANS_LABEL,
@@ -41,32 +40,6 @@ const planRow = (page: Page, name: string) =>
   page.getByRole("row").filter({
     has: page.getByRole("cell", { exact: true, name }),
   });
-
-/**
- * Takes the tenant's payments through Stripe, which a plan's Price is read
- * through, and answers the secret key it stored. The key is a new one each
- * run, a test account of its own, whose Prices are the ones the run makes.
- */
-const takePaymentsThroughStripe = async (page: Page): Promise<string> => {
-  const secretKey = `sk_test_${randomUUID().replaceAll("-", "")}`;
-
-  await page.goto(adminUrl("/integrations/payment"));
-  const provider = page.getByRole("combobox", { name: "Payment provider" });
-  await provider.click();
-  await page.getByRole("option", { name: "Stripe" }).click();
-  await expect(provider).toContainText("Stripe");
-
-  await page.getByRole("checkbox", { name: "Enable payments" }).click();
-  await fillField(page.getByLabel(/^Secret key/u), secretKey);
-  await fillField(
-    page.getByLabel(/^Webhook signing secret/u),
-    "whsec_placeholder"
-  );
-  await page.getByRole("button", { exact: true, name: "Add provider" }).click();
-  await expect(page.getByText("Stripe was added.")).toBeVisible();
-
-  return secretKey;
-};
 
 /** Fills the plan form for a plan of the scenario's label. */
 const fillLabelPlan = async (
@@ -165,7 +138,11 @@ test.describe("Subscription plans", () => {
       )
     ).toBeVisible();
 
-    const secretKey = await takePaymentsThroughStripe(page);
+    const secretKey = await takePaymentsThroughStripe(
+      page,
+      WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL,
+      { registerWebhook: false }
+    );
 
     const priceId = await createStripePrice(secretKey, {
       amount: 1200,
