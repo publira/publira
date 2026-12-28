@@ -43,8 +43,8 @@
       "sourceType": "github"
     },
     "next-dev-loop": {
-      "commit": "1a55998f9d3e6c97851a9760e89638aac1d6f4e9",
-      "computedHash": "7295a064e578716744de10dd24bff2b9a289354bb7c0fa525330201d44696b6c",
+      "commit": "ccb4f12ebbdf5f61edc266c51f37309cc894a51c",
+      "computedHash": "6a6adc024e1ce774c17c01dfdf59a3495c52a30d46e8ce0e7d9a3e24ec1108bd",
       "skillPath": "skills/next-dev-loop/SKILL.md",
       "source": "vercel/next.js",
       "sourceType": "github"
@@ -57,8 +57,8 @@
       "sourceType": "github"
     },
     "ultracite": {
-      "commit": "46866b7b5b122ae1b97c32b6525aab0febb40f64",
-      "computedHash": "7e4285707e955fea5ab0d5445e6bac73a22175c42814fb5700a8cf6656b737f7",
+      "commit": "8881828c5fe4d7351b104dc5420e78ba008be136",
+      "computedHash": "73849d6ea4c3b4d79d409b4a7a4240e23d0e3127dec2bdbeae9862ebf52fd93e",
       "skillPath": "skills/ultracite/SKILL.md",
       "source": "haydenbleasel/ultracite",
       "sourceType": "github"
