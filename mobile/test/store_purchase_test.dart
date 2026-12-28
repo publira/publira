@@ -285,6 +285,43 @@ void main() {
       });
     }
 
+    for (final kind in [
+      PurchaseFailureKind.gone,
+      PurchaseFailureKind.otherAccount,
+      PurchaseFailureKind.transactionRefused,
+    ]) {
+      testWidgets('says a purchase whose confirmation was refused with $kind '
+          'failed, and leaves it with the store', (tester) async {
+        purchases.confirmFailure = PurchaseFailure(kind);
+        await pumpApp(tester, session: fakeSession);
+        await pumpUntilFound(tester, buy);
+        await tester.tap(buy);
+        await pumpUntilFound(
+          tester,
+          snackBar('Could not start the purchase. Try again later.'),
+        );
+        expect(confirming, findsNothing);
+        expect(locked, findsOneWidget);
+        expect(purchases.confirmAttempts, ['jws-2000000000000001']);
+        expect(platform.finished, isEmpty);
+      });
+    }
+
+    testWidgets('opens an episode the server refuses a payment for because the '
+        'reader has it, and leaves the payment with the store', (tester) async {
+      purchases.confirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.alreadyPurchased,
+      );
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(tester, buy);
+      catalog.episodes = fixtureEpisodes(access: EpisodeAccess.entitled);
+      await tester.tap(buy);
+      await pumpUntilFound(tester, pages);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(purchases.confirmAttempts, ['jws-2000000000000001']);
+      expect(platform.finished, isEmpty);
+    });
+
     testWidgets('sends on sign-in a transaction whose retry was waiting', (
       tester,
     ) async {
@@ -806,6 +843,47 @@ void main() {
       expect(await play.buy(episode), StorePurchaseOutcome.pending);
       expect(purchases.confirmAttempts, ['token-GPA.1']);
       expect(addition.consumed, isEmpty);
+    });
+
+    test('fails an order Google Play reports an error for', () async {
+      platform.sheet = (_) => [FakeInAppPurchasePlatform.failedPlayOrder()];
+      await play.start();
+
+      await expectLater(
+        play.buy(episode),
+        throwsA(
+          isA<PurchaseFailure>()
+              .having(
+                (failure) => failure.kind,
+                'kind',
+                PurchaseFailureKind.unexpected,
+              )
+              .having(
+                (failure) => failure.message,
+                'message',
+                'purchase_error',
+              ),
+        ),
+      );
+      expect(purchases.confirmAttempts, isEmpty);
+    });
+
+    testWidgets('says so when Google Play reports an error for an order', (
+      tester,
+    ) async {
+      platform.sheet = (_) => [FakeInAppPurchasePlatform.failedPlayOrder()];
+      purchaser = play;
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(tester, buy);
+
+      await tester.tap(buy);
+      await pumpUntilFound(
+        tester,
+        snackBar('Could not start the purchase. Try again later.'),
+      );
+      expect(platform.bought, hasLength(1));
+      expect(confirming, findsNothing);
+      expect(tester.widget<FilledButton>(buy).onPressed, isNotNull);
     });
 
     test('does not take a purchase of another intent for this order', () async {
