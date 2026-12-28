@@ -13,7 +13,7 @@ import type { GrpcTransportOptions } from "@connectrpc/connect-node";
  * before that leaves the client as the side that ends an idle connection,
  * which it does knowing that no call is starting on it.
  */
-export const GRPC_IDLE_CONNECTION_TIMEOUT_MS = 60_000;
+const GRPC_IDLE_CONNECTION_TIMEOUT_MS = 60_000;
 
 /**
  * Whether the API closed the stream of a call before processing it: it sent

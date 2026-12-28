@@ -3,11 +3,21 @@ import * as http2 from "node:http2";
 import type { AddressInfo } from "node:net";
 import { setImmediate } from "node:timers/promises";
 
-import { Code, ConnectError } from "@connectrpc/connect";
+import { Code, ConnectError, createClient } from "@connectrpc/connect";
+import type { Interceptor } from "@connectrpc/connect";
+import { createGrpcTransport } from "@connectrpc/connect-node";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { GRPC_IDLE_CONNECTION_TIMEOUT_MS } from "./grpc-session.js";
+import { TenantService } from "./gen/publira/v1/tenant_pb.js";
+import { retryRefusedStream } from "./grpc-session.js";
 import { createPublicApiClient } from "./public/client.js";
+
+/**
+ * How long the API keeps an idle connection: `IdleTimeout` in
+ * `server/internal/httpserver/server.go`. Nothing carries the value from the
+ * Go server to this package, so a change there has to be repeated here.
+ */
+const API_IDLE_TIMEOUT_MS = 125_000;
 
 /** A trailers-only NOT_FOUND, which tells a served call from a refused one. */
 const answer = (stream: http2.ServerHttp2Stream) => {
@@ -137,6 +147,53 @@ describe("the gRPC transport the Next.js apps use", () => {
     expect(streams()).toBe(1);
   });
 
+  it("does not send again a refused call the caller has aborted", async () => {
+    const { baseUrl, streams } = await startServer(refusals.rstStream);
+    const controller = new AbortController();
+    let attempts = 0;
+
+    // Aborting from the test body would race the refusal, and a call aborted
+    // first fails as canceled. The attempts are counted here because the server
+    // never sees an aborted one: it fails before it opens a stream.
+    const abortOnceRefused: Interceptor = (next) => async (req) => {
+      attempts += 1;
+
+      try {
+        return await next(req);
+      } catch (error) {
+        controller.abort();
+
+        throw error;
+      }
+    };
+
+    const client = createClient(
+      TenantService,
+      createGrpcTransport({
+        baseUrl,
+        interceptors: [retryRefusedStream, abortOnceRefused],
+      })
+    );
+
+    await expect(
+      client.getTenant({}, { signal: controller.signal })
+    ).rejects.toThrow(ConnectError);
+    expect(attempts).toBe(1);
+    expect(streams()).toBe(1);
+  });
+
+  it("does not send a refused streaming call again", async () => {
+    const { baseUrl, streams } = await startServer(refusals.rstStream);
+    const client = createPublicApiClient({ baseUrl, transport: "grpc" });
+    const chunks = client.auth.downloadMyDataExport({});
+
+    await expect(chunks[Symbol.asyncIterator]().next()).rejects.toMatchObject({
+      code: Code.Internal,
+      rawMessage: "Stream closed with error code NGHTTP2_REFUSED_STREAM",
+    });
+    expect(streams()).toBe(1);
+  });
+
   it("closes an idle session before the API's 125-second idle timeout would", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     onTestFinished(() => {
@@ -152,8 +209,7 @@ describe("the gRPC transport the Next.js apps use", () => {
     // The session starts counting once the call's stream has closed, which
     // happens after the call has resolved.
     await setImmediate();
-    vi.advanceTimersByTime(GRPC_IDLE_CONNECTION_TIMEOUT_MS);
+    vi.advanceTimersByTime(API_IDLE_TIMEOUT_MS - 1);
     await closed;
-    expect(GRPC_IDLE_CONNECTION_TIMEOUT_MS).toBeLessThan(125_000);
   });
 });
