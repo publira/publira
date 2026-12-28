@@ -1106,7 +1106,8 @@ message UploadSeriesEyeCatchAspectImageResponse {
 message UploadSeriesEyeCatchImageRequest {
   publira.types.v1.TenantContext tenant = 1;
   string series_id = 2;
-  // image/jpeg, image/png, or image/webp, at most 10 MiB.
+  // image/jpeg, image/png, or image/webp, at most 10 MiB. An install that runs
+  // the image processing service takes image/heic, image/avif, and image/jxl too.
   bytes image_data = 3;
   // Empty is detected from image_data.
   string image_content_type = 4;
@@ -1134,7 +1135,8 @@ message DeleteSeriesEyeCatchImageResponse {
 message UploadEpisodeEyeCatchImageRequest {
   publira.types.v1.TenantContext tenant = 1;
   string episode_id = 2;
-  // image/jpeg, image/png, or image/webp, at most 10 MiB.
+  // image/jpeg, image/png, or image/webp, at most 10 MiB. An install that runs
+  // the image processing service takes image/heic, image/avif, and image/jxl too.
   bytes image_data = 3;
   // Empty is detected from image_data.
   string image_content_type = 4;
@@ -1638,7 +1640,8 @@ message ReorderVolumesResponse {
 message UploadVolumeCoverImageRequest {
   publira.types.v1.TenantContext tenant = 1;
   string volume_id = 2;
-  // image/jpeg, image/png, or image/webp, at most 10 MiB.
+  // image/jpeg, image/png, or image/webp, at most 10 MiB. An install that runs
+  // the image processing service takes image/heic, image/avif, and image/jxl too.
   bytes image_data = 3;
   // Empty is detected from image_data.
   string image_content_type = 4;

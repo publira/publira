@@ -195,6 +195,9 @@ func erase(ctx context.Context, deps Deps, logger *slog.Logger, tables []table, 
 	if err := eraseObjects(ctx, deps.Images, logger, imagePrefix(tenant.PublicID)); err != nil {
 		return err
 	}
+	if err := eraseObjects(ctx, deps.Images, logger, masterPrefix(tenant.PublicID)); err != nil {
+		return err
+	}
 	if err := eraseObjects(ctx, deps.Archives, logger, archivePrefix(tenant.PublicID)); err != nil {
 		return err
 	}

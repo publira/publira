@@ -76,23 +76,35 @@ INSERT INTO episode_image_variants (
     content_type,
     file_size_bytes,
     width,
-    height
+    height,
+    master_object_key,
+    master_content_type,
+    master_x,
+    master_y,
+    master_width,
+    master_height
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-RETURNING id, episode_image_id, label, storage_provider, object_key, content_type, file_size_bytes, width, height, created_at, tenant_id
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+RETURNING id, episode_image_id, label, storage_provider, object_key, content_type, file_size_bytes, width, height, created_at, tenant_id, master_object_key, master_content_type, master_x, master_y, master_width, master_height
 `
 
 type CreateEpisodeImageVariantParams struct {
-	ID              uuid.UUID `json:"id"`
-	TenantID        uuid.UUID `json:"tenant_id"`
-	EpisodeImageID  uuid.UUID `json:"episode_image_id"`
-	Label           string    `json:"label"`
-	StorageProvider string    `json:"storage_provider"`
-	ObjectKey       string    `json:"object_key"`
-	ContentType     string    `json:"content_type"`
-	FileSizeBytes   int64     `json:"file_size_bytes"`
-	Width           int32     `json:"width"`
-	Height          int32     `json:"height"`
+	ID                uuid.UUID      `json:"id"`
+	TenantID          uuid.UUID      `json:"tenant_id"`
+	EpisodeImageID    uuid.UUID      `json:"episode_image_id"`
+	Label             string         `json:"label"`
+	StorageProvider   string         `json:"storage_provider"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	FileSizeBytes     int64          `json:"file_size_bytes"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 func (q *Queries) CreateEpisodeImageVariant(ctx context.Context, arg CreateEpisodeImageVariantParams) (EpisodeImageVariant, error) {
@@ -107,6 +119,12 @@ func (q *Queries) CreateEpisodeImageVariant(ctx context.Context, arg CreateEpiso
 		arg.FileSizeBytes,
 		arg.Width,
 		arg.Height,
+		arg.MasterObjectKey,
+		arg.MasterContentType,
+		arg.MasterX,
+		arg.MasterY,
+		arg.MasterWidth,
+		arg.MasterHeight,
 	)
 	var i EpisodeImageVariant
 	err := row.Scan(
@@ -121,6 +139,12 @@ func (q *Queries) CreateEpisodeImageVariant(ctx context.Context, arg CreateEpiso
 		&i.Height,
 		&i.CreatedAt,
 		&i.TenantID,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
 	)
 	return i, err
 }

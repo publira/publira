@@ -9,6 +9,7 @@ import (
 	"image"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -131,6 +132,57 @@ func TestImageProcessorMakesWhatThisProcessMakes(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Artwork in a wide gamut comes with its master, and an image of branding made
+// of the same upload without one.
+func TestImageProcessorKeepsTheMasterOfArtwork(t *testing.T) {
+	processor := NewProcessor(imageprocessortest.Start(t))
+	crop := &imageproc.CropRect{Width: 1600, Height: 900}
+	for _, tc := range []struct {
+		name  string
+		build func() ([]imageproc.Variant, error)
+		kept  bool
+	}{
+		{"eye catch", func() ([]imageproc.Variant, error) {
+			return processor.EyeCatchAspect(t.Context(), wideGamutCover(t), "image/png", "landscape", crop)
+		}, true},
+		{"eye catch in sRGB", func() ([]imageproc.Variant, error) {
+			return processor.EyeCatchAspect(t.Context(), originalFixture(t, "cover.png"), "image/png", "landscape", crop)
+		}, false},
+		{"sign-in image", func() ([]imageproc.Variant, error) {
+			return one(processor.SignInImage(t.Context(), wideGamutCover(t), "image/png"))
+		}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			variants, err := tc.build()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, variant := range variants {
+				if (variant.Master != nil) != tc.kept || variant.Master != variants[0].Master {
+					t.Fatalf("%s has the master %v, want one kept: %t", variant.Label, variant.Master != nil, tc.kept)
+				}
+				if tc.kept && variant.MasterPart != *crop {
+					t.Errorf("%s shows %+v of its master, want %+v", variant.Label, variant.MasterPart, *crop)
+				}
+			}
+		})
+	}
+}
+
+// wideGamutCover is cover.png with its samples taken for Display P3.
+func wideGamutCover(t *testing.T) []byte {
+	t.Helper()
+	cover := originalFixture(t, "cover.png")
+	// The signature and the header take 33 bytes. What follows says that the
+	// colours have the primaries of Display P3 and the curve of sRGB.
+	chunk := []byte("cICP\x0c\x0d\x00\x01")
+	var cicp []byte
+	cicp = binary.BigEndian.AppendUint32(cicp, 4)
+	cicp = append(cicp, chunk...)
+	cicp = binary.BigEndian.AppendUint32(cicp, crc32.ChecksumIEEE(chunk))
+	return slices.Concat(cover[:33], cicp, cover[33:])
 }
 
 // pngStating is a PNG whose header states another size than its pixels have.

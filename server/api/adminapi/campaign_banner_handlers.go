@@ -124,7 +124,7 @@ func requireFutureCampaignBannerEnd(window campaignBannerWindow, now time.Time) 
 // database work and the cut does not run while the row is held. Nil means no
 // upload.
 func (s *adminServer) campaignBannerImageVariants(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string) ([]imageproc.Variant, error) {
-	image, err := normalizeUploadedImage(data, contentType, "image_data", "image_content_type")
+	image, err := s.normalizeUploadedImage(data, contentType, "image_data", "image_content_type")
 	if err != nil || image == nil {
 		return nil, err
 	}

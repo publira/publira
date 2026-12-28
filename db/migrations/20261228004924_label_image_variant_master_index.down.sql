@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_label_image_variants_master_object_key;

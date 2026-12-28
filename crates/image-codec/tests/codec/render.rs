@@ -10,7 +10,7 @@ use publira_image_codec::{
     Transcoded, render,
 };
 
-fn rendered(
+pub fn rendered(
     original: &[u8],
     content_type: &str,
     rendition: Rendition,
@@ -198,7 +198,7 @@ fn an_image_in_srgb_has_no_full_rendition() {
 
 /// A PNG in the color space of `points`: a primaries, a transfer function, a
 /// matrix, and whether its samples take their full range.
-fn png_in(points: [u8; 4], side: u32, depth: png::BitDepth, samples: &[u8]) -> Vec<u8> {
+pub fn png_in(points: [u8; 4], side: u32, depth: png::BitDepth, samples: &[u8]) -> Vec<u8> {
     let mut png = Vec::new();
     let mut encoder = png::Encoder::new(&mut png, side, side);
     encoder.set_color(png::ColorType::Rgb);

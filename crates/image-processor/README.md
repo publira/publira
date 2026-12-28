@@ -4,7 +4,7 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 
 | Crate | What it is |
 | --- | --- |
-| [`publira-image-codec`](../image-codec) | `convert`, which makes what image delivery serves, the operations on an [upload](#uploads), and [`transcode`](#hdr) and [`render`](#renditions-of-an-hdr-image), which no process calls yet |
+| [`publira-image-codec`](../image-codec) | `convert`, which makes what image delivery serves, the operations on an [upload](#uploads), and [`transcode`](#hdr) and [`render`](#renditions-of-an-hdr-image), whose reading, writing, and mapping of colors those operations share |
 | [`publira-image-processor`](.) | [The service](#the-service): the conversions and the operations on an upload over ConnectRPC |
 | [`publira-image-native-sys`](../image-native-sys) | Builds libjpeg-turbo, libheif, libde265, and libjxl and generates their bindings |
 
@@ -38,12 +38,20 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 | `crop` | A part of an image, or the whole of it, cut to the proportions of each `Shape` and scaled down to fit it |
 | `episode_preview` | A blurred JPEG of a page, no longer than 64 pixels on a side |
 
-- JPEG, PNG, GIF, and WebP are decoded, whichever image type was declared. An animated GIF or PNG is read as its first image, and an animated WebP is `Error::Animated`.
+- JPEG, PNG, GIF, WebP, HEIC, AVIF, and JPEG XL are decoded, whichever image type was declared. An animated GIF or PNG is read as its first image, and an animation in another format is `Error::Animated`. `episode_preview` reads a stored page, so it takes the first four alone.
 - Variants are JPEG at quality 82, or PNG. A page is stored as PNG when it is a PNG or a GIF, and `Shape` names the format of a crop. What is transparent comes out black in a JPEG, and white in a preview.
 - A PNG is written as gray or with a palette when that loses no pixel.
-- An upload is read upright: `inspect`, `page_variants`, and `crop` apply the orientation a JPEG records, and drop one another format records. `crop` takes its rectangle in pixels of the upright image. `episode_preview` applies none, because it reads a stored page.
-- A variant carries no metadata and no color profile.
+- An upload is read upright: `inspect`, `page_variants`, and `crop` apply the orientation a JPEG records and the one a HEIC, an AVIF, or a JPEG XL is displayed in, and drop one a PNG or a WebP records. `crop` takes its rectangle in pixels of the upright image. `episode_preview` applies none, because it reads a stored page.
+- A variant carries no metadata and no color profile. An upload in HDR or with colors outside sRGB is brought into sRGB as [`Rendition::Sdr`](#renditions-of-an-hdr-image) is before its variants are made. A WebP is taken for sRGB, and so is a JPEG or a PNG whose colors the policy cannot map; in the other formats that is `Error::UnsupportedFeature`.
 - `Limits` and `Cancellation` work as they do for a conversion, and the limit on the output holds all the variants of one image together.
+
+### The master of an upload
+
+Asked for one, `page_variants` and `crop` also return the `Master` of an upload in HDR or with colors outside sRGB: the whole upload, upright and at its own size, with its bit depth, color space, transfer function, transparency, and gain map, and nothing else it carried. The variants are made of the decoded master, and each says which part of it it shows, so `crop` makes the same variant of the master again. An upload in sRGB has none.
+
+- It is a JPEG XL, or an AVIF or a PNG when a JPEG XL does not hold the image. A PNG of up to 24 million pixels is kept without loss where that fits, and every other upload is encoded at quality 95.
+- It takes at most 20 MiB, and at most the size an original may have, beside the limit on the variants. An upload no format holds within that has no master, and its variants are made all the same.
+- Light levels are kept in an AVIF or a PNG, and left out when neither fits.
 
 ## HDR
 
@@ -127,7 +135,7 @@ Tracing takes the variables [`publira server`](../../server/README.md#distribute
 A request takes a place before its body is read, and keeps it until its answer has been sent, so the memory of the service is at most the sum of:
 
 - 1.5 GiB for each of `CONCURRENCY`, which is what the largest image accepted, 40 million pixels, takes as an AVIF of the highest qualities. A page of 6 million pixels takes about a tenth of that.
-- Twice `MAX_ORIGINAL_BYTES`, twice a rendition of up to 20 MiB, or twice the variants of an upload, of up to 64 MiB together, for each of `CONCURRENCY` + `QUEUE_DEPTH`.
+- Twice `MAX_ORIGINAL_BYTES`, twice a rendition of up to 20 MiB, or twice the variants of an upload, of up to 64 MiB together, with its master, of up to 20 MiB, for each of `CONCURRENCY` + `QUEUE_DEPTH`.
 
 The variants of an upload are made one after the other from an image decoded once, and a request asks for 16 at most.
 
@@ -161,6 +169,8 @@ The tests hold the variants to what `server/internal/imageproc` makes of the sam
 - The first frame of a GIF that covers a part of its canvas is drawn on the canvas. Go stores the frame alone, or stretches it.
 - A 16-bit PNG is stored with 8 bits a channel at its own size too.
 - A JPEG with stray bytes between two of its scans is refused. Anywhere else between its segments they are skipped, as Go skips them.
+- An image in HDR or with colors outside sRGB is brought into sRGB. Go takes the samples of every image for sRGB, so its colors come out dull.
+- HEIC, AVIF, and JPEG XL are taken. Go does not read them.
 - An image wider or taller than 65,535 pixels, and one whose variants take more than 64 MiB together, is refused.
 
 ## Native libraries

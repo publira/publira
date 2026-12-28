@@ -100,9 +100,11 @@ func createdImageVariantRow(imageIDColumn string, tenantID, imageID uuid.UUID, v
 	return sqlmock.NewRows([]string{
 		"id", "tenant_id", imageIDColumn, "label", "variant_type", "storage_provider",
 		"object_key", "content_type", "file_size_bytes", "width", "height", "created_at",
+		"master_object_key", "master_content_type", "master_x", "master_y", "master_width", "master_height",
 	}).AddRow(
 		uuid.Must(uuid.NewV7()), tenantID, imageID, variantType+"_1200w", variantType, "s3",
 		"tenants/TENANT/key", "image/jpeg", int64(4096), int32(1200), int32(1200), now,
+		nil, nil, nil, nil, nil, nil,
 	)
 }
 

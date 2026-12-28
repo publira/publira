@@ -3,6 +3,7 @@ package archiveimages
 import (
 	"archive/zip"
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,7 +30,7 @@ func TestExtractImageInputsSortsNaturally(t *testing.T) {
 		archiveEntry{name: "002.png", data: oneByOnePNG},
 	)
 
-	inputs, err := ExtractImageInputs(archive, 10, testMaxBytes)
+	inputs, err := ExtractImageInputs(archive, 10, testMaxBytes, false)
 	if err != nil {
 		t.Fatalf("ExtractImageInputs: %v", err)
 	}
@@ -49,7 +50,7 @@ func TestExtractImageInputsRefusesAPathOutsideTheArchive(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			archive := makeZipArchive(t, archiveEntry{name: name, data: oneByOnePNG})
 
-			_, err := ExtractImageInputs(archive, 10, testMaxBytes)
+			_, err := ExtractImageInputs(archive, 10, testMaxBytes, false)
 			if rejection, _ := RejectionOf(err); rejection != RejectionInvalidPath {
 				t.Fatalf("ExtractImageInputs error = %v, want it refused as %q", err, RejectionInvalidPath)
 			}
@@ -64,12 +65,12 @@ func TestExtractImageInputsRefusesMoreImagesThanMaxEntries(t *testing.T) {
 		archiveEntry{name: "003.png", data: oneByOnePNG},
 	)
 
-	_, err := ExtractImageInputs(archive, 2, testMaxBytes)
+	_, err := ExtractImageInputs(archive, 2, testMaxBytes, false)
 	if err == nil || !strings.Contains(err.Error(), "more than 2 images") {
 		t.Fatalf("ExtractImageInputs error = %v, want it refused for its number of images", err)
 	}
 
-	inputs, err := ExtractImageInputs(archive, 3, testMaxBytes)
+	inputs, err := ExtractImageInputs(archive, 3, testMaxBytes, false)
 	if err != nil || len(inputs) != 3 {
 		t.Fatalf("at the bound: %d inputs, %v, want all three", len(inputs), err)
 	}
@@ -96,7 +97,7 @@ func TestExtractImageInputsRefusesAnEntryStatingMoreThanMaxUploadBytes(t *testin
 		t.Fatalf("writer.Close: %v", err)
 	}
 
-	_, err = ExtractImageInputs(buf.Bytes(), 10, 2*imageproc.MaxUploadBytes)
+	_, err = ExtractImageInputs(buf.Bytes(), 10, 2*imageproc.MaxUploadBytes, false)
 	if err == nil || !strings.Contains(err.Error(), "exceeds") {
 		t.Fatalf("ExtractImageInputs error = %v, want it refused for the size of its entry", err)
 	}
@@ -105,7 +106,7 @@ func TestExtractImageInputsRefusesAnEntryStatingMoreThanMaxUploadBytes(t *testin
 func TestExtractImageInputsRefusesAnEmptyEntry(t *testing.T) {
 	archive := makeZipArchive(t, archiveEntry{name: "001.png", data: nil})
 
-	_, err := ExtractImageInputs(archive, 10, testMaxBytes)
+	_, err := ExtractImageInputs(archive, 10, testMaxBytes, false)
 	if err == nil || !strings.Contains(err.Error(), "is empty") {
 		t.Fatalf("ExtractImageInputs error = %v, want it refused for its empty entry", err)
 	}
@@ -124,12 +125,12 @@ func TestExtractImageInputsRefusesAHighlyCompressibleArchive(t *testing.T) {
 		t.Fatalf("the archive is %d bytes, want it far smaller than what it unpacks to", len(archive))
 	}
 
-	_, err := ExtractImageInputs(archive, 10, 4*page-1)
+	_, err := ExtractImageInputs(archive, 10, 4*page-1, false)
 	if err == nil || !strings.Contains(err.Error(), "unpacks to more than") {
 		t.Fatalf("ExtractImageInputs error = %v, want it refused for what it unpacks to", err)
 	}
 
-	inputs, err := ExtractImageInputs(archive, 10, 4*page)
+	inputs, err := ExtractImageInputs(archive, 10, 4*page, false)
 	if err != nil || len(inputs) != 4 {
 		t.Fatalf("at the bound: %d inputs, %v, want all four", len(inputs), err)
 	}
@@ -163,7 +164,7 @@ func TestExtractImageInputsRefusesBeforeReadingTheEntryPastTheBound(t *testing.T
 		t.Fatalf("writer.Close: %v", err)
 	}
 
-	_, err = ExtractImageInputs(buf.Bytes(), 10, 1<<10)
+	_, err = ExtractImageInputs(buf.Bytes(), 10, 1<<10, false)
 	if err == nil || !strings.Contains(err.Error(), "unpacks to more than") {
 		t.Fatalf("ExtractImageInputs error = %v, want it refused for what it unpacks to", err)
 	}
@@ -176,7 +177,7 @@ func TestExtractImageInputsLeavesOtherEntriesOutOfTheBound(t *testing.T) {
 		archiveEntry{name: "001.png", data: oneByOnePNG},
 	)
 
-	inputs, err := ExtractImageInputs(archive, 10, uint64(len(oneByOnePNG)))
+	inputs, err := ExtractImageInputs(archive, 10, uint64(len(oneByOnePNG)), false)
 	if err != nil || len(inputs) != 1 {
 		t.Fatalf("got %d inputs, %v, want the one image", len(inputs), err)
 	}
@@ -204,4 +205,33 @@ func makeZipArchive(t *testing.T, entries ...archiveEntry) []byte {
 		t.Fatalf("writer.Close: %v", err)
 	}
 	return buf.Bytes()
+}
+
+// Without the service, a page in a format only it reads is passed over with the
+// other files that are no image.
+func TestExtractImageInputsTakesTheFormatsOfTheServiceOnlyWithIt(t *testing.T) {
+	var entries []archiveEntry
+	for _, name := range []string{"1.png", "2.heic", "3.HEIF", "4.avif", "5.jxl", "6.txt"} {
+		entries = append(entries, archiveEntry{name: name, data: oneByOnePNG})
+	}
+	archive := makeZipArchive(t, entries...)
+	for _, tc := range []struct {
+		hasService bool
+		want       []string
+	}{
+		{false, []string{"image/png"}},
+		{true, []string{"image/png", "image/heic", "image/heic", "image/avif", "image/jxl"}},
+	} {
+		inputs, err := ExtractImageInputs(archive, 10, testMaxBytes, tc.hasService)
+		if err != nil {
+			t.Fatalf("ExtractImageInputs: %v", err)
+		}
+		var got []string
+		for _, input := range inputs {
+			got = append(got, input.ContentType)
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("with the service %t: pages = %v, want %v", tc.hasService, got, tc.want)
+		}
+	}
 }

@@ -456,6 +456,55 @@ fn a_request_for_variants_there_are_not_is_refused() {
     }
 }
 
+#[test]
+fn a_master_comes_with_the_variants_when_it_is_asked_for() {
+    let service = Process::start(&[]);
+    let image = fixture("hdr/hlg-10bit.png");
+    let crop = CropRect {
+        x: 8,
+        y: 4,
+        width: 20,
+        height: 30,
+        ..Default::default()
+    };
+    for with_master in [false, true] {
+        let request = GeneratePageVariantsRequest {
+            image: image.clone(),
+            with_master,
+            ..Default::default()
+        };
+        let page: GeneratePageVariantsResponse = make(service.address, &request).message();
+        let request = CropImageRequest {
+            image: image.clone(),
+            crop: crop.clone().into(),
+            shapes: vec![VariantShape {
+                format: VariantFormat::VARIANT_FORMAT_JPEG.into(),
+                ..Default::default()
+            }],
+            with_master,
+            ..Default::default()
+        };
+        let cropped: CropImageResponse = make(service.address, &request).message();
+
+        for master in [page.master, cropped.master] {
+            let master = master.into_option();
+            assert_eq!(master.is_some(), with_master);
+            if let Some(master) = master {
+                let size = (master.width, master.height);
+                assert_eq!((&*master.content_type, size), ("image/jxl", (64, 48)));
+                assert!(master.image.starts_with(b"\xff\x0a"));
+            }
+        }
+        let whole = CropRect {
+            width: 64,
+            height: 48,
+            ..Default::default()
+        };
+        assert_eq!(page.variants[0].part.as_option(), Some(&whole));
+        assert_eq!(cropped.variants[0].part.as_option(), Some(&crop));
+    }
+}
+
 /// The variants of a page are made one after the other from a page decoded
 /// once, so they take less than the bound of one conversion.
 #[test]

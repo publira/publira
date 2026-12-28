@@ -20,7 +20,9 @@ const (
 // Processor makes the variants [Store] and [ReplaceType] store of an upload:
 // through the image processing service, or in this process with imageproc when
 // it is nil. Either way a method makes what the function of imageproc it is
-// named after makes.
+// named after makes. The service also takes the formats [Processor.Takes] says,
+// and answers the artwork of EyeCatch and EyeCatchAspect with its master; an
+// icon, a logo, and the other images of branding are stored without one.
 //
 // An upload that is refused gets the error it gets from imageproc, and a
 // failure that says nothing about the upload wraps
@@ -39,12 +41,23 @@ func NewProcessor(url string) *Processor {
 	return &Processor{uploads: imageprocessor.NewUploader(url, maxUploadsInFlight, uploadTries)}
 }
 
+// Takes reports whether an upload declared as contentType may be one the
+// Processor reads.
+func (p *Processor) Takes(contentType string) bool {
+	switch contentType {
+	case "image/jpeg", "image/png", "image/webp":
+		return true
+	default:
+		return p != nil && imageproc.NeedsService(contentType)
+	}
+}
+
 // EyeCatch is [imageproc.BuildEyeCatchVariants].
 func (p *Processor) EyeCatch(ctx context.Context, data []byte, contentType string) ([]imageproc.Variant, error) {
 	if p == nil {
 		return imageproc.BuildEyeCatchVariants(data, contentType)
 	}
-	return p.build(ctx, data, contentType, imageproc.EyeCatchMaxBytes, imageproc.PlanEyeCatch)
+	return p.build(ctx, data, contentType, imageproc.EyeCatchMaxBytes, true, imageproc.PlanEyeCatch)
 }
 
 // EyeCatchAspect is [imageproc.BuildEyeCatchAspectVariants].
@@ -52,7 +65,7 @@ func (p *Processor) EyeCatchAspect(ctx context.Context, data []byte, contentType
 	if p == nil {
 		return imageproc.BuildEyeCatchAspectVariants(data, contentType, variantType, crop)
 	}
-	return p.build(ctx, data, contentType, imageproc.EyeCatchMaxBytes, func(upload imageproc.Header) (imageproc.Plan, error) {
+	return p.build(ctx, data, contentType, imageproc.EyeCatchMaxBytes, true, func(upload imageproc.Header) (imageproc.Plan, error) {
 		return imageproc.PlanEyeCatchAspect(upload, variantType, crop)
 	})
 }
@@ -111,8 +124,9 @@ func (p *Processor) SignInImage(ctx context.Context, data []byte, contentType st
 	return p.buildOne(ctx, data, contentType, imageproc.SignInImageMaxBytes, imageproc.PlanSignInImage)
 }
 
-// build has the service carry out the plan made of an upload's header.
-func (p *Processor) build(ctx context.Context, data []byte, contentType string, maxBytes int, plan func(imageproc.Header) (imageproc.Plan, error)) ([]imageproc.Variant, error) {
+// build has the service carry out the plan made of an upload's header, and keep
+// its master when withMaster.
+func (p *Processor) build(ctx context.Context, data []byte, contentType string, maxBytes int, withMaster bool, plan func(imageproc.Header) (imageproc.Plan, error)) ([]imageproc.Variant, error) {
 	if err := imageproc.CheckUpload(data, contentType, maxBytes); err != nil {
 		return nil, err
 	}
@@ -124,19 +138,21 @@ func (p *Processor) build(ctx context.Context, data []byte, contentType string, 
 	if err != nil {
 		return nil, err
 	}
-	made, err := p.uploads.Crop(ctx, data, contentType, planned)
+	made, err := p.uploads.Crop(ctx, data, contentType, planned, withMaster)
 	if err != nil {
 		return nil, err
 	}
 	variants := make([]imageproc.Variant, 0, len(made))
 	for i, variant := range made {
-		variants = append(variants, planned.Shapes[i].Variant(variant.Width, variant.Height, variant.Data))
+		named := planned.Shapes[i].Variant(variant.Width, variant.Height, variant.Data)
+		named.Master, named.MasterPart = variant.Master, variant.Part
+		variants = append(variants, named)
 	}
 	return variants, nil
 }
 
 func (p *Processor) buildOne(ctx context.Context, data []byte, contentType string, maxBytes int, plan func(imageproc.Header) (imageproc.Plan, error)) (imageproc.Variant, error) {
-	variants, err := p.build(ctx, data, contentType, maxBytes, plan)
+	variants, err := p.build(ctx, data, contentType, maxBytes, false, plan)
 	if err != nil {
 		return imageproc.Variant{}, err
 	}

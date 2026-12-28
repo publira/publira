@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/imageprocessor/imageprocessortest"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/storage"
@@ -148,6 +149,90 @@ func TestImageProcessorStoresWhatThisProcessStores(t *testing.T) {
 			}
 			if len(want) < tc.pages || !slices.Equal(got, want) {
 				t.Fatalf("stored %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
+// masterQuerier keeps the rows of the renditions written through it.
+type masterQuerier struct {
+	pageQuerier
+	rows *[]dbmodels.CreateEpisodeImageVariantParams
+}
+
+func (q masterQuerier) CreateEpisodeImageVariant(ctx context.Context, arg dbmodels.CreateEpisodeImageVariantParams) (dbmodels.EpisodeImageVariant, error) {
+	*q.rows = append(*q.rows, arg)
+	return q.pageQuerier.CreateEpisodeImageVariant(ctx, arg)
+}
+
+// A page in HDR or a wide gamut is stored with its master, in every format the
+// service reads one in and whichever way it is uploaded, and a page in sRGB
+// without one.
+func TestImageProcessorStoresTheMasterOfAPage(t *testing.T) {
+	processor := NewProcessor(imageprocessortest.Start(t))
+	tenant := dbmodels.Tenant{ID: uuid.New(), PublicID: "TENANT"}
+	episode := dbmodels.GetEpisodeSeriesByIDForTenantRow{ID: uuid.New(), PublicID: "EPISODE", SeriesID: uuid.New()}
+	hdr := func(name string) []byte { return originalFixture(t, "../hdr/"+name) }
+	image := func(contentType string, data []byte) UploadRequest {
+		return UploadRequest{Images: []*publiraadminv1.EpisodeImageUpload{{ContentType: contentType, Data: data}}}
+	}
+	var pages bytes.Buffer
+	archive := zip.NewWriter(&pages)
+	entry, err := archive.Create("page.avif")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := entry.Write(hdr("hlg-10bit.avif")); err != nil {
+		t.Fatal(err)
+	}
+	if err := archive.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name          string
+		request       UploadRequest
+		width, height int32
+		kept          bool
+	}{
+		{"HEIC", image("image/heic", hdr("pq-10bit.heic")), 64, 48, true},
+		{"undeclared HEIC", image("", hdr("pq-10bit.heic")), 64, 48, true},
+		{"turned HEIC", image("image/heic", hdr("hlg-10bit-turned.heic")), 48, 64, true},
+		{"AVIF", image("image/avif", hdr("hlg-10bit.avif")), 64, 48, true},
+		{"JPEG XL", image("image/jxl", hdr("pq-10bit.jxl")), 64, 48, true},
+		{"PNG", image("image/png", hdr("pq-10bit.png")), 64, 48, true},
+		{"AVIF in a ZIP", UploadRequest{ArchiveData: pages.Bytes(), ArchiveFilename: "pages.zip"}, 64, 48, true},
+		{"HEIC in sRGB", image("image/heic", hdr("srgb.heic")), 64, 48, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var rows []dbmodels.CreateEpisodeImageVariantParams
+			bucket := storagetest.NewMemory()
+			tc.request.Tenant, tc.request.EpisodeID, tc.request.SeriesID = tenant, episode.ID, episode.SeriesID
+			service := Service{Queries: masterQuerier{pageQuerier{episode: episode}, &rows}, Storage: bucket, Processor: processor}
+			if _, _, err := service.Upload(t.Context(), tc.request); err != nil {
+				t.Fatalf("Upload: %v", err)
+			}
+			if len(rows) != 1 || rows[0].Width != tc.width || rows[0].Height != tc.height {
+				t.Fatalf("rows = %+v, want one of %dx%d", rows, tc.width, tc.height)
+			}
+			row, keys := rows[0], bucket.Keys()
+			if row.MasterObjectKey.Valid != tc.kept {
+				t.Fatalf("the row names the master %q, want one kept: %t", row.MasterObjectKey.String, tc.kept)
+			}
+			if !tc.kept {
+				if len(keys) != 1 {
+					t.Fatalf("stored %v, want the rendition alone", keys)
+				}
+				return
+			}
+			assertPageKeys(t, []string{row.ObjectKey, strings.Replace(row.MasterObjectKey.String, "image-masters/", "tenants/", 1)}, tenant.PublicID, episode.PublicID)
+			if len(keys) != 2 || !strings.HasPrefix(row.MasterObjectKey.String, "image-masters/") || !slices.Contains(keys, row.MasterObjectKey.String) || row.MasterObjectKey.String == row.ObjectKey {
+				t.Fatalf("stored %v, want the rendition and the master %q", keys, row.MasterObjectKey.String)
+			}
+			if !imageproc.NeedsService(row.MasterContentType.String) {
+				t.Errorf("the master is in %q", row.MasterContentType.String)
+			}
+			if row.MasterX.Int32 != 0 || row.MasterY.Int32 != 0 || row.MasterWidth.Int32 != tc.width || row.MasterHeight.Int32 != tc.height {
+				t.Errorf("the page shows %+v %+v %+v %+v of its master, want all of it", row.MasterX, row.MasterY, row.MasterWidth, row.MasterHeight)
 			}
 		})
 	}

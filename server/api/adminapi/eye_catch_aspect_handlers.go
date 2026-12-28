@@ -22,11 +22,11 @@ import (
 )
 
 // An eye-catch holds one image per aspect ratio, and the ratios are
-// independent: nothing records where a ratio's image came from, and no ratio
-// stands in for another. Uploading an image for one ratio replaces that
+// independent: nothing records whether two of them came from one image, though
+// their variants may name the same master, and no ratio stands in for another. Uploading an image for one ratio replaces that
 // ratio's rows and leaves the rest untouched; uploading a whole eye-catch
 // crops all four out of the one image at that moment and stores each as its
-// own ratio, keeping no reference back to what it was cropped from.
+// own ratio.
 
 // resolveEyeCatchAspect reads the requested ratio, naming the ratios that do
 // exist when it is not one of them: the caller is a console picking from a
@@ -119,7 +119,7 @@ func (s *adminServer) uploadAspectImage(ctx context.Context, tenant dbmodels.Ten
 	if err != nil {
 		return err
 	}
-	image, err := normalizeUploadedImage(upload.GetImageData(), upload.GetImageContentType(), "image_data", "image_content_type")
+	image, err := s.normalizeUploadedImage(upload.GetImageData(), upload.GetImageContentType(), "image_data", "image_content_type")
 	if err != nil {
 		return err
 	}

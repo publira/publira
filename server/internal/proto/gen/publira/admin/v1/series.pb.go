@@ -5686,7 +5686,8 @@ type UploadSeriesEyeCatchImageRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	SeriesId string                 `protobuf:"bytes,2,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
-	// image/jpeg, image/png, or image/webp, at most 10 MiB.
+	// image/jpeg, image/png, or image/webp, at most 10 MiB. An install that runs
+	// the image processing service takes image/heic, image/avif, and image/jxl too.
 	ImageData []byte `protobuf:"bytes,3,opt,name=image_data,json=imageData,proto3" json:"image_data,omitempty"`
 	// Empty is detected from image_data.
 	ImageContentType string `protobuf:"bytes,4,opt,name=image_content_type,json=imageContentType,proto3" json:"image_content_type,omitempty"`
@@ -5902,7 +5903,8 @@ type UploadEpisodeEyeCatchImageRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Tenant    *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	EpisodeId string                 `protobuf:"bytes,2,opt,name=episode_id,json=episodeId,proto3" json:"episode_id,omitempty"`
-	// image/jpeg, image/png, or image/webp, at most 10 MiB.
+	// image/jpeg, image/png, or image/webp, at most 10 MiB. An install that runs
+	// the image processing service takes image/heic, image/avif, and image/jxl too.
 	ImageData []byte `protobuf:"bytes,3,opt,name=image_data,json=imageData,proto3" json:"image_data,omitempty"`
 	// Empty is detected from image_data.
 	ImageContentType string `protobuf:"bytes,4,opt,name=image_content_type,json=imageContentType,proto3" json:"image_content_type,omitempty"`
@@ -9315,7 +9317,8 @@ type UploadVolumeCoverImageRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	VolumeId string                 `protobuf:"bytes,2,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
-	// image/jpeg, image/png, or image/webp, at most 10 MiB.
+	// image/jpeg, image/png, or image/webp, at most 10 MiB. An install that runs
+	// the image processing service takes image/heic, image/avif, and image/jxl too.
 	ImageData []byte `protobuf:"bytes,3,opt,name=image_data,json=imageData,proto3" json:"image_data,omitempty"`
 	// Empty is detected from image_data.
 	ImageContentType string `protobuf:"bytes,4,opt,name=image_content_type,json=imageContentType,proto3" json:"image_content_type,omitempty"`

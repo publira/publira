@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/image/v1/variant.proto.
  */
 export const file_publira_image_v1_variant: GenFile = /*@__PURE__*/
-  fileDesc("Ch5wdWJsaXJhL2ltYWdlL3YxL3ZhcmlhbnQucHJvdG8SEHB1YmxpcmEuaW1hZ2UudjEiUgoMSW1hZ2VWYXJpYW50Eg0KBWltYWdlGAEgASgMEhQKDGNvbnRlbnRfdHlwZRgCIAEoCRINCgV3aWR0aBgDIAEoDRIOCgZoZWlnaHQYBCABKA0iOgoTSW5zcGVjdEltYWdlUmVxdWVzdBINCgVpbWFnZRgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkiSwoUSW5zcGVjdEltYWdlUmVzcG9uc2USFAoMY29udGVudF90eXBlGAEgASgJEg0KBXdpZHRoGAIgASgNEg4KBmhlaWdodBgDIAEoDSJSChtHZW5lcmF0ZVBhZ2VWYXJpYW50c1JlcXVlc3QSDQoFaW1hZ2UYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEg4KBndpZHRocxgDIAMoDSJQChxHZW5lcmF0ZVBhZ2VWYXJpYW50c1Jlc3BvbnNlEjAKCHZhcmlhbnRzGAEgAygLMh4ucHVibGlyYS5pbWFnZS52MS5JbWFnZVZhcmlhbnQiPwoIQ3JvcFJlY3QSCQoBeBgBIAEoDRIJCgF5GAIgASgNEg0KBXdpZHRoGAMgASgNEg4KBmhlaWdodBgEIAEoDSKTAQoMVmFyaWFudFNoYXBlEhQKDGFzcGVjdF93aWR0aBgBIAEoDRIVCg1hc3BlY3RfaGVpZ2h0GAIgASgNEhEKCW1heF93aWR0aBgDIAEoDRISCgptYXhfaGVpZ2h0GAQgASgNEi8KBmZvcm1hdBgFIAEoDjIfLnB1YmxpcmEuaW1hZ2UudjEuVmFyaWFudEZvcm1hdCKRAQoQQ3JvcEltYWdlUmVxdWVzdBINCgVpbWFnZRgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkSKAoEY3JvcBgDIAEoCzIaLnB1YmxpcmEuaW1hZ2UudjEuQ3JvcFJlY3QSLgoGc2hhcGVzGAQgAygLMh4ucHVibGlyYS5pbWFnZS52MS5WYXJpYW50U2hhcGUiRQoRQ3JvcEltYWdlUmVzcG9uc2USMAoIdmFyaWFudHMYASADKAsyHi5wdWJsaXJhLmltYWdlLnYxLkltYWdlVmFyaWFudCIsChtSZW5kZXJFcGlzb2RlUHJldmlld1JlcXVlc3QSDQoFaW1hZ2UYASABKAwiTwocUmVuZGVyRXBpc29kZVByZXZpZXdSZXNwb25zZRIvCgdwcmV2aWV3GAEgASgLMh4ucHVibGlyYS5pbWFnZS52MS5JbWFnZVZhcmlhbnQqYAoNVmFyaWFudEZvcm1hdBIeChpWQVJJQU5UX0ZPUk1BVF9VTlNQRUNJRklFRBAAEhcKE1ZBUklBTlRfRk9STUFUX0pQRUcQARIWChJWQVJJQU5UX0ZPUk1BVF9QTkcQAjLAAwoTSW1hZ2VWYXJpYW50U2VydmljZRJfCgxJbnNwZWN0SW1hZ2USJS5wdWJsaXJhLmltYWdlLnYxLkluc3BlY3RJbWFnZVJlcXVlc3QaJi5wdWJsaXJhLmltYWdlLnYxLkluc3BlY3RJbWFnZVJlc3BvbnNlIgASdwoUR2VuZXJhdGVQYWdlVmFyaWFudHMSLS5wdWJsaXJhLmltYWdlLnYxLkdlbmVyYXRlUGFnZVZhcmlhbnRzUmVxdWVzdBouLnB1YmxpcmEuaW1hZ2UudjEuR2VuZXJhdGVQYWdlVmFyaWFudHNSZXNwb25zZSIAElYKCUNyb3BJbWFnZRIiLnB1YmxpcmEuaW1hZ2UudjEuQ3JvcEltYWdlUmVxdWVzdBojLnB1YmxpcmEuaW1hZ2UudjEuQ3JvcEltYWdlUmVzcG9uc2UiABJ3ChRSZW5kZXJFcGlzb2RlUHJldmlldxItLnB1YmxpcmEuaW1hZ2UudjEuUmVuZGVyRXBpc29kZVByZXZpZXdSZXF1ZXN0Gi4ucHVibGlyYS5pbWFnZS52MS5SZW5kZXJFcGlzb2RlUHJldmlld1Jlc3BvbnNlIgBCVlpUZ2l0aHViLmNvbS9wdWJsaXJhL3B1YmxpcmEvc2VydmVyL2ludGVybmFsL3Byb3RvL2dlbi9wdWJsaXJhL2ltYWdlL3YxO3B1YmxpcmFpbWFnZXYxYgZwcm90bzM");
+  fileDesc("Ch5wdWJsaXJhL2ltYWdlL3YxL3ZhcmlhbnQucHJvdG8SEHB1YmxpcmEuaW1hZ2UudjEifAoMSW1hZ2VWYXJpYW50Eg0KBWltYWdlGAEgASgMEhQKDGNvbnRlbnRfdHlwZRgCIAEoCRINCgV3aWR0aBgDIAEoDRIOCgZoZWlnaHQYBCABKA0SKAoEcGFydBgFIAEoCzIaLnB1YmxpcmEuaW1hZ2UudjEuQ3JvcFJlY3QiUQoLSW1hZ2VNYXN0ZXISDQoFaW1hZ2UYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEg0KBXdpZHRoGAMgASgNEg4KBmhlaWdodBgEIAEoDSI6ChNJbnNwZWN0SW1hZ2VSZXF1ZXN0Eg0KBWltYWdlGAEgASgMEhQKDGNvbnRlbnRfdHlwZRgCIAEoCSJLChRJbnNwZWN0SW1hZ2VSZXNwb25zZRIUCgxjb250ZW50X3R5cGUYASABKAkSDQoFd2lkdGgYAiABKA0SDgoGaGVpZ2h0GAMgASgNImcKG0dlbmVyYXRlUGFnZVZhcmlhbnRzUmVxdWVzdBINCgVpbWFnZRgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkSDgoGd2lkdGhzGAMgAygNEhMKC3dpdGhfbWFzdGVyGAQgASgIIn8KHEdlbmVyYXRlUGFnZVZhcmlhbnRzUmVzcG9uc2USMAoIdmFyaWFudHMYASADKAsyHi5wdWJsaXJhLmltYWdlLnYxLkltYWdlVmFyaWFudBItCgZtYXN0ZXIYAiABKAsyHS5wdWJsaXJhLmltYWdlLnYxLkltYWdlTWFzdGVyIj8KCENyb3BSZWN0EgkKAXgYASABKA0SCQoBeRgCIAEoDRINCgV3aWR0aBgDIAEoDRIOCgZoZWlnaHQYBCABKA0ikwEKDFZhcmlhbnRTaGFwZRIUCgxhc3BlY3Rfd2lkdGgYASABKA0SFQoNYXNwZWN0X2hlaWdodBgCIAEoDRIRCgltYXhfd2lkdGgYAyABKA0SEgoKbWF4X2hlaWdodBgEIAEoDRIvCgZmb3JtYXQYBSABKA4yHy5wdWJsaXJhLmltYWdlLnYxLlZhcmlhbnRGb3JtYXQipgEKEENyb3BJbWFnZVJlcXVlc3QSDQoFaW1hZ2UYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEigKBGNyb3AYAyABKAsyGi5wdWJsaXJhLmltYWdlLnYxLkNyb3BSZWN0Ei4KBnNoYXBlcxgEIAMoCzIeLnB1YmxpcmEuaW1hZ2UudjEuVmFyaWFudFNoYXBlEhMKC3dpdGhfbWFzdGVyGAUgASgIInQKEUNyb3BJbWFnZVJlc3BvbnNlEjAKCHZhcmlhbnRzGAEgAygLMh4ucHVibGlyYS5pbWFnZS52MS5JbWFnZVZhcmlhbnQSLQoGbWFzdGVyGAIgASgLMh0ucHVibGlyYS5pbWFnZS52MS5JbWFnZU1hc3RlciIsChtSZW5kZXJFcGlzb2RlUHJldmlld1JlcXVlc3QSDQoFaW1hZ2UYASABKAwiTwocUmVuZGVyRXBpc29kZVByZXZpZXdSZXNwb25zZRIvCgdwcmV2aWV3GAEgASgLMh4ucHVibGlyYS5pbWFnZS52MS5JbWFnZVZhcmlhbnQqYAoNVmFyaWFudEZvcm1hdBIeChpWQVJJQU5UX0ZPUk1BVF9VTlNQRUNJRklFRBAAEhcKE1ZBUklBTlRfRk9STUFUX0pQRUcQARIWChJWQVJJQU5UX0ZPUk1BVF9QTkcQAjLAAwoTSW1hZ2VWYXJpYW50U2VydmljZRJfCgxJbnNwZWN0SW1hZ2USJS5wdWJsaXJhLmltYWdlLnYxLkluc3BlY3RJbWFnZVJlcXVlc3QaJi5wdWJsaXJhLmltYWdlLnYxLkluc3BlY3RJbWFnZVJlc3BvbnNlIgASdwoUR2VuZXJhdGVQYWdlVmFyaWFudHMSLS5wdWJsaXJhLmltYWdlLnYxLkdlbmVyYXRlUGFnZVZhcmlhbnRzUmVxdWVzdBouLnB1YmxpcmEuaW1hZ2UudjEuR2VuZXJhdGVQYWdlVmFyaWFudHNSZXNwb25zZSIAElYKCUNyb3BJbWFnZRIiLnB1YmxpcmEuaW1hZ2UudjEuQ3JvcEltYWdlUmVxdWVzdBojLnB1YmxpcmEuaW1hZ2UudjEuQ3JvcEltYWdlUmVzcG9uc2UiABJ3ChRSZW5kZXJFcGlzb2RlUHJldmlldxItLnB1YmxpcmEuaW1hZ2UudjEuUmVuZGVyRXBpc29kZVByZXZpZXdSZXF1ZXN0Gi4ucHVibGlyYS5pbWFnZS52MS5SZW5kZXJFcGlzb2RlUHJldmlld1Jlc3BvbnNlIgBCVlpUZ2l0aHViLmNvbS9wdWJsaXJhL3B1YmxpcmEvc2VydmVyL2ludGVybmFsL3Byb3RvL2dlbi9wdWJsaXJhL2ltYWdlL3YxO3B1YmxpcmFpbWFnZXYxYgZwcm90bzM");
 
 /**
  * One image made of an upload.
@@ -39,6 +39,14 @@ export type ImageVariant = Message<"publira.image.v1.ImageVariant"> & {
    * @generated from field: uint32 height = 4;
    */
   height: number;
+
+  /**
+   * The part of the upright image it shows, which is what to cut from a master to
+   * make this variant of it again.
+   *
+   * @generated from field: publira.image.v1.CropRect part = 5;
+   */
+  part?: CropRect | undefined;
 };
 
 /**
@@ -47,6 +55,45 @@ export type ImageVariant = Message<"publira.image.v1.ImageVariant"> & {
  */
 export const ImageVariantSchema: GenMessage<ImageVariant> = /*@__PURE__*/
   messageDesc(file_publira_image_v1_variant, 0);
+
+/**
+ * An upload in a form that keeps what its variants, 8 bits a channel in sRGB,
+ * have no room for: its bit depth, its colors, its transfer function, its light
+ * levels, and its gain map. It is upright, at the size of the upload, and carries
+ * nothing else the upload does.
+ *
+ * @generated from message publira.image.v1.ImageMaster
+ */
+export type ImageMaster = Message<"publira.image.v1.ImageMaster"> & {
+  /**
+   * @generated from field: bytes image = 1;
+   */
+  image: Uint8Array;
+
+  /**
+   * The media type of `image`, "image/jxl", "image/avif", or "image/png".
+   *
+   * @generated from field: string content_type = 2;
+   */
+  contentType: string;
+
+  /**
+   * @generated from field: uint32 width = 3;
+   */
+  width: number;
+
+  /**
+   * @generated from field: uint32 height = 4;
+   */
+  height: number;
+};
+
+/**
+ * Describes the message publira.image.v1.ImageMaster.
+ * Use `create(ImageMasterSchema)` to create a new message.
+ */
+export const ImageMasterSchema: GenMessage<ImageMaster> = /*@__PURE__*/
+  messageDesc(file_publira_image_v1_variant, 1);
 
 /**
  * @generated from message publira.image.v1.InspectImageRequest
@@ -71,7 +118,7 @@ export type InspectImageRequest = Message<"publira.image.v1.InspectImageRequest"
  * Use `create(InspectImageRequestSchema)` to create a new message.
  */
 export const InspectImageRequestSchema: GenMessage<InspectImageRequest> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_variant, 1);
+  messageDesc(file_publira_image_v1_variant, 2);
 
 /**
  * @generated from message publira.image.v1.InspectImageResponse
@@ -103,7 +150,7 @@ export type InspectImageResponse = Message<"publira.image.v1.InspectImageRespons
  * Use `create(InspectImageResponseSchema)` to create a new message.
  */
 export const InspectImageResponseSchema: GenMessage<InspectImageResponse> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_variant, 2);
+  messageDesc(file_publira_image_v1_variant, 3);
 
 /**
  * @generated from message publira.image.v1.GeneratePageVariantsRequest
@@ -128,6 +175,13 @@ export type GeneratePageVariantsRequest = Message<"publira.image.v1.GeneratePage
    * @generated from field: repeated uint32 widths = 3;
    */
   widths: number[];
+
+  /**
+   * Whether to answer with a master.
+   *
+   * @generated from field: bool with_master = 4;
+   */
+  withMaster: boolean;
 };
 
 /**
@@ -135,7 +189,7 @@ export type GeneratePageVariantsRequest = Message<"publira.image.v1.GeneratePage
  * Use `create(GeneratePageVariantsRequestSchema)` to create a new message.
  */
 export const GeneratePageVariantsRequestSchema: GenMessage<GeneratePageVariantsRequest> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_variant, 3);
+  messageDesc(file_publira_image_v1_variant, 4);
 
 /**
  * @generated from message publira.image.v1.GeneratePageVariantsResponse
@@ -148,6 +202,16 @@ export type GeneratePageVariantsResponse = Message<"publira.image.v1.GeneratePag
    * @generated from field: repeated publira.image.v1.ImageVariant variants = 1;
    */
   variants: ImageVariant[];
+
+  /**
+   * What the variants were made of, when a master was asked for and the page is
+   * in HDR or has colors outside sRGB. Unset for any other, which sRGB has all the
+   * colors of, and for a page that no format of a master holds within the limits
+   * on an upload.
+   *
+   * @generated from field: publira.image.v1.ImageMaster master = 2;
+   */
+  master?: ImageMaster | undefined;
 };
 
 /**
@@ -155,7 +219,7 @@ export type GeneratePageVariantsResponse = Message<"publira.image.v1.GeneratePag
  * Use `create(GeneratePageVariantsResponseSchema)` to create a new message.
  */
 export const GeneratePageVariantsResponseSchema: GenMessage<GeneratePageVariantsResponse> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_variant, 4);
+  messageDesc(file_publira_image_v1_variant, 5);
 
 /**
  * A part of an image, in pixels of the upright image, with the orientation a JPEG
@@ -190,7 +254,7 @@ export type CropRect = Message<"publira.image.v1.CropRect"> & {
  * Use `create(CropRectSchema)` to create a new message.
  */
 export const CropRectSchema: GenMessage<CropRect> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_variant, 5);
+  messageDesc(file_publira_image_v1_variant, 6);
 
 /**
  * What to make of the part of an image that is kept.
@@ -235,7 +299,7 @@ export type VariantShape = Message<"publira.image.v1.VariantShape"> & {
  * Use `create(VariantShapeSchema)` to create a new message.
  */
 export const VariantShapeSchema: GenMessage<VariantShape> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_variant, 6);
+  messageDesc(file_publira_image_v1_variant, 7);
 
 /**
  * @generated from message publira.image.v1.CropImageRequest
@@ -266,6 +330,13 @@ export type CropImageRequest = Message<"publira.image.v1.CropImageRequest"> & {
    * @generated from field: repeated publira.image.v1.VariantShape shapes = 4;
    */
   shapes: VariantShape[];
+
+  /**
+   * Whether to answer with a master.
+   *
+   * @generated from field: bool with_master = 5;
+   */
+  withMaster: boolean;
 };
 
 /**
@@ -273,7 +344,7 @@ export type CropImageRequest = Message<"publira.image.v1.CropImageRequest"> & {
  * Use `create(CropImageRequestSchema)` to create a new message.
  */
 export const CropImageRequestSchema: GenMessage<CropImageRequest> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_variant, 7);
+  messageDesc(file_publira_image_v1_variant, 8);
 
 /**
  * @generated from message publira.image.v1.CropImageResponse
@@ -285,6 +356,14 @@ export type CropImageResponse = Message<"publira.image.v1.CropImageResponse"> & 
    * @generated from field: repeated publira.image.v1.ImageVariant variants = 1;
    */
   variants: ImageVariant[];
+
+  /**
+   * As in GeneratePageVariantsResponse, of the whole image and not of the part
+   * that was kept.
+   *
+   * @generated from field: publira.image.v1.ImageMaster master = 2;
+   */
+  master?: ImageMaster | undefined;
 };
 
 /**
@@ -292,14 +371,14 @@ export type CropImageResponse = Message<"publira.image.v1.CropImageResponse"> & 
  * Use `create(CropImageResponseSchema)` to create a new message.
  */
 export const CropImageResponseSchema: GenMessage<CropImageResponse> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_variant, 8);
+  messageDesc(file_publira_image_v1_variant, 9);
 
 /**
  * @generated from message publira.image.v1.RenderEpisodePreviewRequest
  */
 export type RenderEpisodePreviewRequest = Message<"publira.image.v1.RenderEpisodePreviewRequest"> & {
   /**
-   * The page as it is stored.
+   * The page as it is stored: a variant of it, and not its master.
    *
    * @generated from field: bytes image = 1;
    */
@@ -311,7 +390,7 @@ export type RenderEpisodePreviewRequest = Message<"publira.image.v1.RenderEpisod
  * Use `create(RenderEpisodePreviewRequestSchema)` to create a new message.
  */
 export const RenderEpisodePreviewRequestSchema: GenMessage<RenderEpisodePreviewRequest> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_variant, 9);
+  messageDesc(file_publira_image_v1_variant, 10);
 
 /**
  * @generated from message publira.image.v1.RenderEpisodePreviewResponse
@@ -328,7 +407,7 @@ export type RenderEpisodePreviewResponse = Message<"publira.image.v1.RenderEpiso
  * Use `create(RenderEpisodePreviewResponseSchema)` to create a new message.
  */
 export const RenderEpisodePreviewResponseSchema: GenMessage<RenderEpisodePreviewResponse> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_variant, 10);
+  messageDesc(file_publira_image_v1_variant, 11);
 
 /**
  * A format a variant is stored in.
@@ -366,14 +445,22 @@ export const VariantFormatSchema: GenEnum<VariantFormat> = /*@__PURE__*/
  * upload has to have and which variants are made of it is the caller's to
  * decide, and arrives in the request.
  *
- * JPEG, PNG, GIF, and WebP are taken, and an animated GIF or PNG is read as its
- * first image. An upload is read upright: the orientation a JPEG records is
- * applied to its pixels, and one another format records is dropped. A variant is
+ * JPEG, PNG, GIF, WebP, HEIC, AVIF, and JPEG XL are taken, and an animated GIF or
+ * PNG is read as its first image. An upload is read upright: the orientation a
+ * JPEG records is applied to its pixels, as is the one a HEIC, an AVIF, or a JPEG
+ * XL is displayed in, and one a PNG or a WebP records is dropped. A variant is
  * encoded from the pixels alone, so it carries none of the metadata or the color
  * profile of the upload.
  *
+ * An upload in HDR or with colors outside sRGB is tone-mapped and brought into
+ * sRGB before its variants are made. A WebP is taken for sRGB, as is a JPEG or a
+ * PNG whose colors cannot be mapped, and a gain map of a JPEG that cannot be read
+ * is left out. In the formats after WebP either is refused with
+ * UNSUPPORTED_FEATURE.
+ *
  * The errors are those of ImageConverterService.ConvertImage, but
- * UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP alone.
+ * UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP, HEIC,
+ * AVIF, or JPEG XL alone.
  * CropImage adds INVALID_CROP, an invalid_argument for a crop that is empty or
  * reaches outside the image.
  *

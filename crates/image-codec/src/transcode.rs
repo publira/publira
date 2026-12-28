@@ -2,7 +2,7 @@ use crate::color::CodePoints;
 use crate::heif::CANDELA;
 use crate::orientation::Orientation;
 use crate::plan::Bounds;
-use crate::raster::{Channels, Raster, Sample, Samples, each_depth};
+use crate::raster::{Channels, GainMap, Raster, Sample, Samples, each_depth};
 use crate::{
     Animation, Cancellation, Error, InputFormat, Limit, Limits, Quality, avif, gain_map, heif, jxl,
     png, webp,
@@ -27,12 +27,16 @@ pub enum TranscodeFormat {
 impl TranscodeFormat {
     #[must_use]
     pub fn content_type(self) -> &'static str {
+        self.input().content_type()
+    }
+
+    pub(crate) fn input(self) -> InputFormat {
         match self {
-            Self::Avif => InputFormat::Avif.content_type(),
-            Self::Jxl => InputFormat::Jxl.content_type(),
-            Self::Png => InputFormat::Png.content_type(),
-            Self::Jpeg => InputFormat::Jpeg.content_type(),
-            Self::WebP => InputFormat::WebP.content_type(),
+            Self::Avif => InputFormat::Avif,
+            Self::Jxl => InputFormat::Jxl,
+            Self::Png => InputFormat::Png,
+            Self::Jpeg => InputFormat::Jpeg,
+            Self::WebP => InputFormat::WebP,
         }
     }
 
@@ -96,21 +100,33 @@ pub(crate) fn encode(
     cancellation: &Cancellation,
 ) -> Result<Transcoded, Error> {
     let raster = held(raster, format)?;
-    let bytes = match format {
-        TranscodeFormat::Avif => avif::encode_whole(&raster, quality, limits)?,
-        TranscodeFormat::Jxl => jxl::encode(&raster, quality, limits)?,
-        TranscodeFormat::Png => png::encode_whole(&raster, limits, cancellation)?,
-        TranscodeFormat::Jpeg => gain_map::encode(&raster, quality, limits)?,
-        TranscodeFormat::WebP => {
-            webp::encode(&raster.to_eight_bit(), quality, limits, cancellation)?
-        }
-    };
-    cancellation.check()?;
+    let bytes = encode_held(&raster, format, quality, limits, cancellation)?;
     Ok(Transcoded {
         bytes,
         width: raster.width,
         height: raster.height,
     })
+}
+
+/// Encodes an image that [`check_held`] lets through.
+pub(crate) fn encode_held(
+    raster: &Raster,
+    format: TranscodeFormat,
+    quality: Quality,
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Vec<u8>, Error> {
+    let bytes = match format {
+        TranscodeFormat::Avif => avif::encode_whole(raster, quality, limits)?,
+        TranscodeFormat::Jxl => jxl::encode(raster, quality, limits)?,
+        TranscodeFormat::Png => png::encode_whole(raster, limits, cancellation)?,
+        TranscodeFormat::Jpeg => gain_map::encode(raster, quality, limits)?,
+        TranscodeFormat::WebP => {
+            webp::encode(&raster.to_eight_bit(), quality, limits, cancellation)?
+        }
+    };
+    cancellation.check()?;
+    Ok(bytes)
 }
 
 pub(crate) fn input(original: &[u8], content_type: &str) -> Result<InputFormat, Error> {
@@ -150,12 +166,7 @@ pub(crate) fn decode(
                 limits,
             )?;
             if input == InputFormat::Jpeg {
-                let left = limits.decoded_bytes.saturating_sub(raster.byte_len());
-                let limits = Limits {
-                    decoded_bytes: left,
-                    ..*limits
-                };
-                raster.gain_map = gain_map::read(original, &limits)?;
+                raster.gain_map = gain_map_of(original, &raster, limits)?;
             }
             raster.oriented(orientation)
         }
@@ -176,8 +187,31 @@ pub(crate) fn decode(
     Ok(raster)
 }
 
+/// Decodes the gain map of a JPEG beside the image it was decoded into.
+pub(crate) fn gain_map_of(
+    jpeg: &[u8],
+    image: &Raster,
+    limits: &Limits,
+) -> Result<Option<GainMap>, Error> {
+    let left = limits.decoded_bytes.saturating_sub(image.byte_len());
+    let limits = Limits {
+        decoded_bytes: left,
+        ..*limits
+    };
+    gain_map::read(jpeg, &limits)
+}
+
 /// The image as `format` holds it, or what of it `format` does not hold.
-fn held(raster: Raster, format: TranscodeFormat) -> Result<Raster, Error> {
+fn held(mut raster: Raster, format: TranscodeFormat) -> Result<Raster, Error> {
+    if matches!(format, TranscodeFormat::Jpeg | TranscodeFormat::WebP) && raster.is_opaque() {
+        raster = raster.without_transparency();
+    }
+    check_held(&raster, format)?;
+    Ok(raster)
+}
+
+/// Fails with what of an image `format` does not hold.
+pub(crate) fn check_held(raster: &Raster, format: TranscodeFormat) -> Result<(), Error> {
     let refused = |feature| {
         Err(Error::Unrepresentable {
             content_type: format.content_type(),
@@ -219,7 +253,6 @@ fn held(raster: Raster, format: TranscodeFormat) -> Result<Raster, Error> {
             if levels.any(|level| level % CANDELA != 0 || level > largest) {
                 return refused("a light level other than a whole number of cd/m²");
             }
-            Ok(raster)
         }
         TranscodeFormat::Jxl => {
             let map = raster.gain_map.as_ref();
@@ -231,16 +264,11 @@ fn held(raster: Raster, format: TranscodeFormat) -> Result<Raster, Error> {
             {
                 return refused("the color space of the image");
             }
-            Ok(raster)
         }
-        TranscodeFormat::Png => Ok(raster),
+        TranscodeFormat::Png => {}
         TranscodeFormat::Jpeg | TranscodeFormat::WebP => {
-            let mut raster = raster;
-            if raster.is_opaque() {
-                raster = raster.without_transparency();
-            }
             let map = raster.gain_map.as_ref().map(|map| &*map.image);
-            for image in [Some(&raster), map].into_iter().flatten() {
+            for image in [Some(raster), map].into_iter().flatten() {
                 if image.depth > 8 {
                     return refused("more than 8 bits a channel");
                 }
@@ -255,9 +283,9 @@ fn held(raster: Raster, format: TranscodeFormat) -> Result<Raster, Error> {
                     return refused("a color space without a color profile");
                 }
             }
-            Ok(raster)
         }
     }
+    Ok(())
 }
 
 impl CodePoints {

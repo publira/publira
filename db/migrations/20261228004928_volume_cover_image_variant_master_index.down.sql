@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY IF EXISTS idx_volume_cover_image_variants_master_object_key;

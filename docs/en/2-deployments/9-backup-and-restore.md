@@ -2,7 +2,7 @@
 title: Backup and restore
 description: What an install keeps and has to be backed up, how to take a backup that restores, and how to bring an install back on empty services.
 published: 2026-10-06
-updated: 2026-12-25
+updated: 2026-12-28
 ---
 
 An install keeps its state in three places: the PostgreSQL database, the object store bucket, and the secret encryption keys, which only you hold. Restored without the others, each one is incomplete: rows name images the bucket does not have, the bucket holds images no row names, and the credentials in the database are sealed with keys nobody has. This page names what to back up and why, how to take a backup that restores into a working install, and how to bring an install back from it on empty services.
@@ -28,9 +28,10 @@ The database holds every tenant, every account, the catalog, every comment and p
 
 ### The bucket
 
-The bucket holds two kinds of objects, each under a prefix of its own, and a row in the database names each object by its key:
+The bucket holds three kinds of objects, each under a prefix of its own, and a row in the database names each object by its key:
 
 - Under `tenants/`, every image staff upload — covers, episode pages, logos, creator portraits — each one as a set of objects, one per size and format.
+- Under `image-masters/`, the masters the [image processing service](./2-installing.md#the-image-processing-service-with-image-processor) makes of the images in HDR or in a wide gamut.
 - Under `data-exports/`, the copies of their data that readers asked to download, each kept until its download expires.
 
 Publira keeps nothing else in the bucket.

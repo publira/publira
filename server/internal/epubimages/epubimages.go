@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"strings"
 
 	"github.com/publira/epub"
@@ -119,7 +118,7 @@ func ExtractImageInputs(epubData []byte, maxEntries int, maxBytes uint64) ([]arc
 			contentType = archiveimages.EntryContentType(ref.href)
 		}
 		if contentType == "" {
-			contentType = http.DetectContentType(data)
+			contentType = imageproc.DetectContentType(data)
 		}
 
 		inputs = append(inputs, archiveimages.Input{Filename: ref.href, ContentType: contentType, Data: data})

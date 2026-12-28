@@ -3067,7 +3067,8 @@ export type UploadSeriesEyeCatchImageRequest = Message<"publira.admin.v1.UploadS
   seriesId: string;
 
   /**
-   * image/jpeg, image/png, or image/webp, at most 10 MiB.
+   * image/jpeg, image/png, or image/webp, at most 10 MiB. An install that runs
+   * the image processing service takes image/heic, image/avif, and image/jxl too.
    *
    * @generated from field: bytes image_data = 3;
    */
@@ -3167,7 +3168,8 @@ export type UploadEpisodeEyeCatchImageRequest = Message<"publira.admin.v1.Upload
   episodeId: string;
 
   /**
-   * image/jpeg, image/png, or image/webp, at most 10 MiB.
+   * image/jpeg, image/png, or image/webp, at most 10 MiB. An install that runs
+   * the image processing service takes image/heic, image/avif, and image/jxl too.
    *
    * @generated from field: bytes image_data = 3;
    */
@@ -4866,7 +4868,8 @@ export type UploadVolumeCoverImageRequest = Message<"publira.admin.v1.UploadVolu
   volumeId: string;
 
   /**
-   * image/jpeg, image/png, or image/webp, at most 10 MiB.
+   * image/jpeg, image/png, or image/webp, at most 10 MiB. An install that runs
+   * the image processing service takes image/heic, image/avif, and image/jxl too.
    *
    * @generated from field: bytes image_data = 3;
    */

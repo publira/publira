@@ -117,18 +117,24 @@ type CampaignBannerImage struct {
 }
 
 type CampaignBannerImageVariant struct {
-	ID                    uuid.UUID `json:"id"`
-	TenantID              uuid.UUID `json:"tenant_id"`
-	CampaignBannerImageID uuid.UUID `json:"campaign_banner_image_id"`
-	Label                 string    `json:"label"`
-	VariantType           string    `json:"variant_type"`
-	StorageProvider       string    `json:"storage_provider"`
-	ObjectKey             string    `json:"object_key"`
-	ContentType           string    `json:"content_type"`
-	FileSizeBytes         int64     `json:"file_size_bytes"`
-	Width                 int32     `json:"width"`
-	Height                int32     `json:"height"`
-	CreatedAt             time.Time `json:"created_at"`
+	ID                    uuid.UUID      `json:"id"`
+	TenantID              uuid.UUID      `json:"tenant_id"`
+	CampaignBannerImageID uuid.UUID      `json:"campaign_banner_image_id"`
+	Label                 string         `json:"label"`
+	VariantType           string         `json:"variant_type"`
+	StorageProvider       string         `json:"storage_provider"`
+	ObjectKey             string         `json:"object_key"`
+	ContentType           string         `json:"content_type"`
+	FileSizeBytes         int64          `json:"file_size_bytes"`
+	Width                 int32          `json:"width"`
+	Height                int32          `json:"height"`
+	CreatedAt             time.Time      `json:"created_at"`
+	MasterObjectKey       sql.NullString `json:"master_object_key"`
+	MasterContentType     sql.NullString `json:"master_content_type"`
+	MasterX               sql.NullInt32  `json:"master_x"`
+	MasterY               sql.NullInt32  `json:"master_y"`
+	MasterWidth           sql.NullInt32  `json:"master_width"`
+	MasterHeight          sql.NullInt32  `json:"master_height"`
 }
 
 type CoinGrant struct {
@@ -412,18 +418,24 @@ type EpisodeEyeCatchImage struct {
 }
 
 type EpisodeEyeCatchImageVariant struct {
-	ID                     uuid.UUID `json:"id"`
-	TenantID               uuid.UUID `json:"tenant_id"`
-	EpisodeEyeCatchImageID uuid.UUID `json:"episode_eye_catch_image_id"`
-	Label                  string    `json:"label"`
-	VariantType            string    `json:"variant_type"`
-	StorageProvider        string    `json:"storage_provider"`
-	ObjectKey              string    `json:"object_key"`
-	ContentType            string    `json:"content_type"`
-	FileSizeBytes          int64     `json:"file_size_bytes"`
-	Width                  int32     `json:"width"`
-	Height                 int32     `json:"height"`
-	CreatedAt              time.Time `json:"created_at"`
+	ID                     uuid.UUID      `json:"id"`
+	TenantID               uuid.UUID      `json:"tenant_id"`
+	EpisodeEyeCatchImageID uuid.UUID      `json:"episode_eye_catch_image_id"`
+	Label                  string         `json:"label"`
+	VariantType            string         `json:"variant_type"`
+	StorageProvider        string         `json:"storage_provider"`
+	ObjectKey              string         `json:"object_key"`
+	ContentType            string         `json:"content_type"`
+	FileSizeBytes          int64          `json:"file_size_bytes"`
+	Width                  int32          `json:"width"`
+	Height                 int32          `json:"height"`
+	CreatedAt              time.Time      `json:"created_at"`
+	MasterObjectKey        sql.NullString `json:"master_object_key"`
+	MasterContentType      sql.NullString `json:"master_content_type"`
+	MasterX                sql.NullInt32  `json:"master_x"`
+	MasterY                sql.NullInt32  `json:"master_y"`
+	MasterWidth            sql.NullInt32  `json:"master_width"`
+	MasterHeight           sql.NullInt32  `json:"master_height"`
 }
 
 type EpisodeFollow struct {
@@ -465,17 +477,23 @@ type EpisodeImage struct {
 }
 
 type EpisodeImageVariant struct {
-	ID              uuid.UUID `json:"id"`
-	EpisodeImageID  uuid.UUID `json:"episode_image_id"`
-	Label           string    `json:"label"`
-	StorageProvider string    `json:"storage_provider"`
-	ObjectKey       string    `json:"object_key"`
-	ContentType     string    `json:"content_type"`
-	FileSizeBytes   int64     `json:"file_size_bytes"`
-	Width           int32     `json:"width"`
-	Height          int32     `json:"height"`
-	CreatedAt       time.Time `json:"created_at"`
-	TenantID        uuid.UUID `json:"tenant_id"`
+	ID                uuid.UUID      `json:"id"`
+	EpisodeImageID    uuid.UUID      `json:"episode_image_id"`
+	Label             string         `json:"label"`
+	StorageProvider   string         `json:"storage_provider"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	FileSizeBytes     int64          `json:"file_size_bytes"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	CreatedAt         time.Time      `json:"created_at"`
+	TenantID          uuid.UUID      `json:"tenant_id"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 type EpisodeListing struct {
@@ -623,18 +641,24 @@ type GenreImage struct {
 }
 
 type GenreImageVariant struct {
-	ID              uuid.UUID `json:"id"`
-	TenantID        uuid.UUID `json:"tenant_id"`
-	GenreImageID    uuid.UUID `json:"genre_image_id"`
-	Label           string    `json:"label"`
-	VariantType     string    `json:"variant_type"`
-	StorageProvider string    `json:"storage_provider"`
-	ObjectKey       string    `json:"object_key"`
-	ContentType     string    `json:"content_type"`
-	FileSizeBytes   int64     `json:"file_size_bytes"`
-	Width           int32     `json:"width"`
-	Height          int32     `json:"height"`
-	CreatedAt       time.Time `json:"created_at"`
+	ID                uuid.UUID      `json:"id"`
+	TenantID          uuid.UUID      `json:"tenant_id"`
+	GenreImageID      uuid.UUID      `json:"genre_image_id"`
+	Label             string         `json:"label"`
+	VariantType       string         `json:"variant_type"`
+	StorageProvider   string         `json:"storage_provider"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	FileSizeBytes     int64          `json:"file_size_bytes"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	CreatedAt         time.Time      `json:"created_at"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 type GenreTranslation struct {
@@ -674,18 +698,24 @@ type LabelImage struct {
 }
 
 type LabelImageVariant struct {
-	ID              uuid.UUID `json:"id"`
-	TenantID        uuid.UUID `json:"tenant_id"`
-	LabelImageID    uuid.UUID `json:"label_image_id"`
-	Label           string    `json:"label"`
-	VariantType     string    `json:"variant_type"`
-	StorageProvider string    `json:"storage_provider"`
-	ObjectKey       string    `json:"object_key"`
-	ContentType     string    `json:"content_type"`
-	FileSizeBytes   int64     `json:"file_size_bytes"`
-	Width           int32     `json:"width"`
-	Height          int32     `json:"height"`
-	CreatedAt       time.Time `json:"created_at"`
+	ID                uuid.UUID      `json:"id"`
+	TenantID          uuid.UUID      `json:"tenant_id"`
+	LabelImageID      uuid.UUID      `json:"label_image_id"`
+	Label             string         `json:"label"`
+	VariantType       string         `json:"variant_type"`
+	StorageProvider   string         `json:"storage_provider"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	FileSizeBytes     int64          `json:"file_size_bytes"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	CreatedAt         time.Time      `json:"created_at"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 type LabelSurface struct {
@@ -1559,18 +1589,24 @@ type SeriesImage struct {
 }
 
 type SeriesImageVariant struct {
-	ID              uuid.UUID `json:"id"`
-	TenantID        uuid.UUID `json:"tenant_id"`
-	SeriesImageID   uuid.UUID `json:"series_image_id"`
-	Label           string    `json:"label"`
-	VariantType     string    `json:"variant_type"`
-	StorageProvider string    `json:"storage_provider"`
-	ObjectKey       string    `json:"object_key"`
-	ContentType     string    `json:"content_type"`
-	FileSizeBytes   int64     `json:"file_size_bytes"`
-	Width           int32     `json:"width"`
-	Height          int32     `json:"height"`
-	CreatedAt       time.Time `json:"created_at"`
+	ID                uuid.UUID      `json:"id"`
+	TenantID          uuid.UUID      `json:"tenant_id"`
+	SeriesImageID     uuid.UUID      `json:"series_image_id"`
+	Label             string         `json:"label"`
+	VariantType       string         `json:"variant_type"`
+	StorageProvider   string         `json:"storage_provider"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	FileSizeBytes     int64          `json:"file_size_bytes"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	CreatedAt         time.Time      `json:"created_at"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 type SeriesListing struct {
@@ -2553,18 +2589,24 @@ type VolumeCoverImage struct {
 }
 
 type VolumeCoverImageVariant struct {
-	ID                 uuid.UUID `json:"id"`
-	TenantID           uuid.UUID `json:"tenant_id"`
-	VolumeCoverImageID uuid.UUID `json:"volume_cover_image_id"`
-	Label              string    `json:"label"`
-	VariantType        string    `json:"variant_type"`
-	StorageProvider    string    `json:"storage_provider"`
-	ObjectKey          string    `json:"object_key"`
-	ContentType        string    `json:"content_type"`
-	FileSizeBytes      int64     `json:"file_size_bytes"`
-	Width              int32     `json:"width"`
-	Height             int32     `json:"height"`
-	CreatedAt          time.Time `json:"created_at"`
+	ID                 uuid.UUID      `json:"id"`
+	TenantID           uuid.UUID      `json:"tenant_id"`
+	VolumeCoverImageID uuid.UUID      `json:"volume_cover_image_id"`
+	Label              string         `json:"label"`
+	VariantType        string         `json:"variant_type"`
+	StorageProvider    string         `json:"storage_provider"`
+	ObjectKey          string         `json:"object_key"`
+	ContentType        string         `json:"content_type"`
+	FileSizeBytes      int64          `json:"file_size_bytes"`
+	Width              int32          `json:"width"`
+	Height             int32          `json:"height"`
+	CreatedAt          time.Time      `json:"created_at"`
+	MasterObjectKey    sql.NullString `json:"master_object_key"`
+	MasterContentType  sql.NullString `json:"master_content_type"`
+	MasterX            sql.NullInt32  `json:"master_x"`
+	MasterY            sql.NullInt32  `json:"master_y"`
+	MasterWidth        sql.NullInt32  `json:"master_width"`
+	MasterHeight       sql.NullInt32  `json:"master_height"`
 }
 
 type VolumeEpisode struct {

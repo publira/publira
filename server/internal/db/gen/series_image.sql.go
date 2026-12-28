@@ -7,6 +7,7 @@ package dbmodels
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 	"github.com/lib/pq"
@@ -54,24 +55,36 @@ INSERT INTO series_image_variants (
         content_type,
         file_size_bytes,
         width,
-        height
+        height,
+        master_object_key,
+        master_content_type,
+        master_x,
+        master_y,
+        master_width,
+        master_height
     )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id, tenant_id, series_image_id, label, variant_type, storage_provider, object_key, content_type, file_size_bytes, width, height, created_at
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+RETURNING id, tenant_id, series_image_id, label, variant_type, storage_provider, object_key, content_type, file_size_bytes, width, height, created_at, master_object_key, master_content_type, master_x, master_y, master_width, master_height
 `
 
 type CreateSeriesImageVariantParams struct {
-	ID              uuid.UUID `json:"id"`
-	TenantID        uuid.UUID `json:"tenant_id"`
-	SeriesImageID   uuid.UUID `json:"series_image_id"`
-	VariantType     string    `json:"variant_type"`
-	Label           string    `json:"label"`
-	StorageProvider string    `json:"storage_provider"`
-	ObjectKey       string    `json:"object_key"`
-	ContentType     string    `json:"content_type"`
-	FileSizeBytes   int64     `json:"file_size_bytes"`
-	Width           int32     `json:"width"`
-	Height          int32     `json:"height"`
+	ID                uuid.UUID      `json:"id"`
+	TenantID          uuid.UUID      `json:"tenant_id"`
+	SeriesImageID     uuid.UUID      `json:"series_image_id"`
+	VariantType       string         `json:"variant_type"`
+	Label             string         `json:"label"`
+	StorageProvider   string         `json:"storage_provider"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	FileSizeBytes     int64          `json:"file_size_bytes"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 func (q *Queries) CreateSeriesImageVariant(ctx context.Context, arg CreateSeriesImageVariantParams) (SeriesImageVariant, error) {
@@ -87,6 +100,12 @@ func (q *Queries) CreateSeriesImageVariant(ctx context.Context, arg CreateSeries
 		arg.FileSizeBytes,
 		arg.Width,
 		arg.Height,
+		arg.MasterObjectKey,
+		arg.MasterContentType,
+		arg.MasterX,
+		arg.MasterY,
+		arg.MasterWidth,
+		arg.MasterHeight,
 	)
 	var i SeriesImageVariant
 	err := row.Scan(
@@ -102,6 +121,12 @@ func (q *Queries) CreateSeriesImageVariant(ctx context.Context, arg CreateSeries
 		&i.Width,
 		&i.Height,
 		&i.CreatedAt,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
 	)
 	return i, err
 }

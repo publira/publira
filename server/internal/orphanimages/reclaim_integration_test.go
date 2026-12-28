@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,7 +16,8 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-const sweepPrefix = "tenants/"
+// sweptPrefixes are where the images and their masters are stored.
+var sweptPrefixes = []string{"image-masters/", "tenants/"}
 
 // TestReclaimerRunIntegration drives one reclamation run against a real
 // PostgreSQL and a real S3 compatible bucket, over one object of every kind an
@@ -134,6 +136,34 @@ func TestReclaimerRunIntegration(t *testing.T) {
 	removedReaderIcon := "tenants/TENANT001/users/READER000002/removed-original.png"
 	removedUserImageID := seedUserImage(t, env.DB, tenant.ID, formerReader.ID, removedReaderIcon, false)
 
+	// The masters the variants of artwork were cut from: one of a live image and
+	// one of a replaced image of each kind that has them. A master is named by the
+	// rows of its variants alone.
+	var liveMasters, replacedMasters []string
+	nameMaster := func(table, objectKey string) string {
+		master := "image-masters/" + strings.TrimSuffix(strings.TrimPrefix(objectKey, "tenants/"), ".webp") + "-master.jxl"
+		exec(t, env.DB, `
+			UPDATE `+table+`
+			SET master_object_key = $1, master_content_type = 'image/jxl',
+				master_x = 0, master_y = 0, master_width = 1200, master_height = 1800
+			WHERE object_key = $2
+		`, master, objectKey)
+		return master
+	}
+	for table, keys := range map[string]struct{ live, replaced string }{
+		"series_image_variants":            {liveSeriesEyeCatch, replacedSeriesEyeCatch},
+		"label_image_variants":             {liveLabelEyeCatch, replacedLabelEyeCatch},
+		"genre_image_variants":             {liveGenreEyeCatch, clearedGenreEyeCatch},
+		"volume_cover_image_variants":      {liveVolumeCover, replacedVolumeCover},
+		"episode_eye_catch_image_variants": {liveEpisodeEyeCatch, removedEpisodeEyeCatch},
+		"campaign_banner_image_variants":   {liveBannerImage, replacedBannerImage},
+	} {
+		liveMasters = append(liveMasters, nameMaster(table, keys.live))
+		replacedMasters = append(replacedMasters, nameMaster(table, keys.replaced))
+	}
+	// A page has no replaced state: its rows are deleted.
+	liveMasters = append(liveMasters, nameMaster("episode_image_variants", liveEpisodePage))
+
 	// The object a rolled-back transaction abandoned: it was uploaded, and the
 	// rows that would have named it were never committed.
 	abandonedObject := "tenants/TENANT001/series/SERIES000001/rolled-back-portrait.webp"
@@ -148,6 +178,7 @@ func TestReclaimerRunIntegration(t *testing.T) {
 		replacedVolumeCover, replacedTenantLogo, clearedGenreEyeCatch, removedEpisodeEyeCatch, replacedBannerImage,
 		supersededReaderIcon, removedReaderIcon, abandonedObject,
 	}
+	kept, orphaned = append(kept, liveMasters...), append(orphaned, replacedMasters...)
 	unreferencedRows := []struct {
 		table string
 		id    uuid.UUID
@@ -181,7 +212,6 @@ func TestReclaimerRunIntegration(t *testing.T) {
 	// candidate, which is the guard that keeps an upload still in flight out
 	// of a sweep.
 	tooNew, err := reclaimer.Run(ctx, orphanimages.Options{
-		Prefix: sweepPrefix,
 		Cutoff: time.Now().UTC().Add(-time.Hour),
 	})
 	if err != nil {
@@ -199,15 +229,15 @@ func TestReclaimerRunIntegration(t *testing.T) {
 	// the first page, where only following its cursor reaches them.
 	const pageSize = 2
 	result, err := reclaimer.Run(ctx, orphanimages.Options{
-		Prefix:   sweepPrefix,
 		Cutoff:   time.Now().UTC().Add(time.Hour),
 		PageSize: pageSize,
 	})
 	if err != nil {
 		t.Fatalf("Run with a cutoff ahead of every object: %v", err)
 	}
-	if want := (len(stored) + pageSize - 1) / pageSize; result.PageCount != want {
-		t.Fatalf("page count = %d, want %d pages of %d objects", result.PageCount, want, pageSize)
+	masters := len(liveMasters) + len(replacedMasters)
+	if want := (len(stored)-masters+pageSize-1)/pageSize + (masters+pageSize-1)/pageSize; result.PageCount != want {
+		t.Fatalf("page count = %d, want %d pages of at most %d objects", result.PageCount, want, pageSize)
 	}
 
 	for _, row := range unreferencedRows {
@@ -234,7 +264,6 @@ func TestReclaimerRunIntegration(t *testing.T) {
 	// Reclamation is idempotent: with nothing left unreferenced, a second run
 	// over the same cutoff removes nothing.
 	again, err := reclaimer.Run(ctx, orphanimages.Options{
-		Prefix: sweepPrefix,
 		Cutoff: time.Now().UTC().Add(time.Hour),
 	})
 	if err != nil {
@@ -249,21 +278,24 @@ func listKeys(t *testing.T, ctx context.Context, store *s3.Storage) []string {
 	t.Helper()
 
 	keys := make([]string, 0)
-	cursor := ""
-	for {
-		page, err := store.List(ctx, storage.ListRequest{Prefix: sweepPrefix, Cursor: cursor})
-		if err != nil {
-			t.Fatalf("list stored objects: %v", err)
+	for _, prefix := range sweptPrefixes {
+		cursor := ""
+		for {
+			page, err := store.List(ctx, storage.ListRequest{Prefix: prefix, Cursor: cursor})
+			if err != nil {
+				t.Fatalf("list stored objects: %v", err)
+			}
+			for _, object := range page.Objects {
+				keys = append(keys, object.ObjectKey)
+			}
+			if page.NextCursor == "" {
+				break
+			}
+			cursor = page.NextCursor
 		}
-		for _, object := range page.Objects {
-			keys = append(keys, object.ObjectKey)
-		}
-		if page.NextCursor == "" {
-			slices.Sort(keys)
-			return keys
-		}
-		cursor = page.NextCursor
 	}
+	slices.Sort(keys)
+	return keys
 }
 
 func imageRowExists(t *testing.T, db *sql.DB, table string, id uuid.UUID) bool {

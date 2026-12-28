@@ -18,6 +18,10 @@ import (
 // account.
 const StubImage = "made by the service"
 
+// StubMaster is the master [Stub] answers with whenever one is asked for, a JPEG
+// XL by its own account.
+const StubMaster = "kept by the service"
+
 // StubSize is the height of a [StubImage], and the width of the first one of an
 // answer. Each one after it is a pixel wider, because an image holds no two
 // variants of one type and width.
@@ -86,7 +90,11 @@ func (s *Stub) CropImage(_ context.Context, req *publiraimagev1.CropImageRequest
 	for i := range req.GetShapes() {
 		answer.Variants = append(answer.Variants, &publiraimagev1.ImageVariant{
 			Image: []byte(StubImage), ContentType: "image/png", Width: StubSize + uint32(i), Height: StubSize,
+			Part: &publiraimagev1.CropRect{Width: s.width, Height: s.height},
 		})
+	}
+	if req.GetWithMaster() {
+		answer.Master = &publiraimagev1.ImageMaster{Image: []byte(StubMaster), ContentType: "image/jxl", Width: s.width, Height: s.height}
 	}
 	return answer, nil
 }

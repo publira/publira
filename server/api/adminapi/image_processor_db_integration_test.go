@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"testing"
 
 	"connectrpc.com/connect/v2"
@@ -17,7 +18,8 @@ import (
 
 // With the image processing service configured, every image but an episode page
 // is stored as the service made it, the first one and the one that replaces it,
-// and a failure of the service stores nothing and says nothing of itself.
+// and artwork with the master every variant of it names. A failure of the
+// service stores nothing and says nothing of itself.
 func TestDBUploadedImagesAreMadeByTheImageProcessingService(t *testing.T) {
 	t.Parallel()
 
@@ -45,58 +47,60 @@ func TestDBUploadedImagesAreMadeByTheImageProcessingService(t *testing.T) {
 	uploads := []struct {
 		name     string
 		variants int
-		upload   func() error
+		// table holds the variants of artwork, which is stored with a master.
+		table  string
+		upload func() error
 	}{
-		{"UploadSeriesEyeCatchImage", 12, func() error {
+		{"UploadSeriesEyeCatchImage", 12, "series_image_variants", func() error {
 			_, err := env.seriesClient().UploadSeriesEyeCatchImage(ctx, &publiraadminv1.UploadSeriesEyeCatchImageRequest{
 				Tenant: tenant.tenantContext(), SeriesId: series.ID.String(), ImageData: image, ImageContentType: "image/png",
 			})
 			return err
 		}},
-		{"UploadSeriesEyeCatchAspectImage", 3, func() error {
+		{"UploadSeriesEyeCatchAspectImage", 3, "series_image_variants", func() error {
 			_, err := env.seriesClient().UploadSeriesEyeCatchAspectImage(ctx, &publiraadminv1.UploadSeriesEyeCatchAspectImageRequest{
 				Tenant: tenant.tenantContext(), SeriesId: series.ID.String(), VariantType: "square", ImageData: image, ImageContentType: "image/png", Crop: crop,
 			})
 			return err
 		}},
-		{"UploadEpisodeEyeCatchImage", 12, func() error {
+		{"UploadEpisodeEyeCatchImage", 12, "episode_eye_catch_image_variants", func() error {
 			_, err := env.seriesClient().UploadEpisodeEyeCatchImage(ctx, &publiraadminv1.UploadEpisodeEyeCatchImageRequest{
 				Tenant: tenant.tenantContext(), EpisodeId: episode.ID.String(), ImageData: image, ImageContentType: "image/png",
 			})
 			return err
 		}},
-		{"UploadEpisodeEyeCatchAspectImage", 3, func() error {
+		{"UploadEpisodeEyeCatchAspectImage", 3, "episode_eye_catch_image_variants", func() error {
 			_, err := env.seriesClient().UploadEpisodeEyeCatchAspectImage(ctx, &publiraadminv1.UploadEpisodeEyeCatchAspectImageRequest{
 				Tenant: tenant.tenantContext(), EpisodeId: episode.ID.String(), VariantType: "square", ImageData: image, ImageContentType: "image/png", Crop: crop,
 			})
 			return err
 		}},
-		{"UploadVolumeCoverImage", 12, func() error {
+		{"UploadVolumeCoverImage", 12, "volume_cover_image_variants", func() error {
 			_, err := env.seriesClient().UploadVolumeCoverImage(ctx, &publiraadminv1.UploadVolumeCoverImageRequest{
 				Tenant: tenant.tenantContext(), VolumeId: volume.Volume.Id, ImageData: image, ImageContentType: "image/png",
 			})
 			return err
 		}},
-		{"CreateGenre", 12, func() error {
+		{"CreateGenre", 12, "genre_image_variants", func() error {
 			genres++
 			_, err := env.genreClient().CreateGenre(ctx, &publiraadminv1.CreateGenreRequest{
 				Tenant: tenant.tenantContext(), Name: fmt.Sprintf("Genre %d", genres), EyeCatchImageData: image, EyeCatchImageContentType: "image/png",
 			})
 			return err
 		}},
-		{"CreateLabel", 12, func() error {
+		{"CreateLabel", 12, "label_image_variants", func() error {
 			_, err := env.labelClient().CreateLabel(ctx, &publiraadminv1.CreateLabelRequest{
 				Tenant: tenant.tenantContext(), Name: "Label", EyeCatchImageData: image, EyeCatchImageContentType: "image/png",
 			})
 			return err
 		}},
-		{"CreateCreator", 1, func() error {
+		{"CreateCreator", 1, "", func() error {
 			_, err := env.creatorClient().CreateCreator(ctx, &publiraadminv1.CreateCreatorRequest{
 				Tenant: tenant.tenantContext(), Name: "Creator", IconImageData: image, IconImageContentType: "image/png", IconImageCrop: crop,
 			})
 			return err
 		}},
-		{"CreateCampaignBanner", 3, func() error {
+		{"CreateCampaignBanner", 3, "campaign_banner_image_variants", func() error {
 			created, err := env.campaignBannerClient().CreateCampaignBanner(ctx, &publiraadminv1.CreateCampaignBannerRequest{
 				Tenant: tenant.tenantContext(), LinkUrl: "/series/IMGSERIES001", StartsAt: startsAt, EndsAt: endsAt, ImageData: image, ImageContentType: "image/png",
 			})
@@ -105,38 +109,38 @@ func TestDBUploadedImagesAreMadeByTheImageProcessingService(t *testing.T) {
 			}
 			return err
 		}},
-		{"UploadCampaignBannerAspectImage", 3, func() error {
+		{"UploadCampaignBannerAspectImage", 3, "campaign_banner_image_variants", func() error {
 			_, err := env.campaignBannerClient().UploadCampaignBannerAspectImage(ctx, &publiraadminv1.UploadCampaignBannerAspectImageRequest{
 				Tenant: tenant.tenantContext(), CampaignBannerId: bannerID, VariantType: "square", ImageData: image, ImageContentType: "image/png", Crop: crop,
 			})
 			return err
 		}},
-		{"UploadTenantIcon", 1, func() error {
+		{"UploadTenantIcon", 1, "", func() error {
 			_, err := env.themeClient().UploadTenantIcon(ctx, &publiraadminv1.UploadTenantIconRequest{
 				Tenant: tenant.tenantContext(), IconData: image, IconContentType: "image/png",
 			})
 			return err
 		}},
-		{"UploadTenantLogo", 1, func() error {
+		{"UploadTenantLogo", 1, "", func() error {
 			_, err := env.themeClient().UploadTenantLogo(ctx, &publiraadminv1.UploadTenantLogoRequest{
 				Tenant: tenant.tenantContext(), LogoData: image, LogoContentType: "image/png",
 			})
 			return err
 		}},
-		{"UploadTenantSignInImage", 1, func() error {
+		{"UploadTenantSignInImage", 1, "", func() error {
 			_, err := env.themeClient().UploadTenantSignInImage(ctx, &publiraadminv1.UploadTenantSignInImageRequest{
 				Tenant: tenant.tenantContext(), ImageData: image, ImageContentType: "image/png",
 			})
 			return err
 		}},
-		{"UploadTenantBrandMark", 1, func() error {
+		{"UploadTenantBrandMark", 1, "", func() error {
 			_, err := env.brandMarkClient().UploadTenantBrandMark(ctx, &publiraadminv1.UploadTenantBrandMarkRequest{
 				Tenant: tenant.tenantContext(), Kind: publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE,
 				ImageData: image, ImageContentType: "image/png", TermsUrl: brandMarkGuidelineURLOf(t, publiratypesv1.TenantBrandMarkKind_TENANT_BRAND_MARK_KIND_APP_STORE_BADGE), TermsAccepted: true,
 			})
 			return err
 		}},
-		{"UploadReaderIconPreset", 1, func() error {
+		{"UploadReaderIconPreset", 1, "", func() error {
 			_, err := env.tenantSettingsClient().UploadReaderIconPreset(ctx, &publiraadminv1.UploadReaderIconPresetRequest{
 				Tenant: tenant.tenantContext(), IconData: image, IconContentType: "image/png", IconCrop: crop,
 			})
@@ -151,6 +155,25 @@ func TestDBUploadedImagesAreMadeByTheImageProcessingService(t *testing.T) {
 					t.Fatalf("the %s image: %v", turn, err)
 				}
 				stored := store.recorded()[before:]
+				if tc.table != "" {
+					master := stored[0]
+					stored = stored[1:]
+					if string(master.Data) != imageprocessortest.StubMaster || master.ContentType != "image/jxl" {
+						t.Fatalf("%s holds %d bytes of %s, want the master of the %s image", master.ObjectKey, len(master.Data), master.ContentType, turn)
+					}
+					var named int
+					// table is one of this test's own literals, never test input.
+					if err := env.PG.DB.QueryRowContext(ctx, `
+						SELECT count(*) FROM `+tc.table+`
+						WHERE master_object_key = $1 AND master_content_type = 'image/jxl'
+							AND (master_x, master_y, master_width, master_height) = (0, 0, 4000, 4000)
+					`, master.ObjectKey).Scan(&named); err != nil {
+						t.Fatalf("count the variants of the master: %v", err)
+					}
+					if named != tc.variants {
+						t.Fatalf("variants of the %s image that name its master = %d, want %d", turn, named, tc.variants)
+					}
+				}
 				if len(stored) != tc.variants {
 					t.Fatalf("objects stored of the %s image = %d, want %d", turn, len(stored), tc.variants)
 				}
@@ -201,5 +224,33 @@ func TestDBAFullSetOfReaderIconPresetsAsksForNoIcon(t *testing.T) {
 	}
 	if inspected, _ := stub.Requests(); inspected != maxReaderIconPresets {
 		t.Fatalf("icons asked for = %d, want %d", inspected, maxReaderIconPresets)
+	}
+}
+
+// The formats only the service reads are taken where there is one, declared or
+// not.
+func TestUploadedImagesMayBeInTheFormatsOfTheService(t *testing.T) {
+	t.Parallel()
+
+	for file, contentType := range map[string]string{
+		"pq-10bit.heic":  "image/heic",
+		"hlg-10bit.avif": "image/avif",
+		"pq-10bit.jxl":   "image/jxl",
+	} {
+		data, err := os.ReadFile("../../../crates/image-codec/fixtures/hdr/" + file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, declared := range []string{contentType, ""} {
+			with := &adminServer{imageProcessor: ownerimages.NewProcessor("http://image-processor.invalid")}
+			got, err := with.normalizeUploadedImage(data, declared, "image_data", "image_content_type")
+			if err != nil || got.ContentType != contentType {
+				t.Errorf("%s declared %q with the service: %+v, %v", file, declared, got, err)
+			}
+			_, err = (&adminServer{}).normalizeUploadedImage(data, declared, "image_data", "image_content_type")
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Errorf("%s declared %q without the service: error = %v, want invalid_argument", file, declared, err)
+			}
+		}
 	}
 }

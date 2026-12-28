@@ -381,7 +381,8 @@ export type UploadLabelEyeCatchImageRequest = Message<"publira.admin.v1.UploadLa
   labelId: string;
 
   /**
-   * image/jpeg, image/png, or image/webp, at most 10 MiB.
+   * image/jpeg, image/png, or image/webp, at most 10 MiB. An install that runs
+   * the image processing service takes image/heic, image/avif, and image/jxl too.
    *
    * @generated from field: bytes image_data = 3;
    */

@@ -41,12 +41,12 @@ type Uploader struct {
 // inFlight requests with the service at once, and sends one the service did not
 // start on at most maxTries times.
 //
-// Each request may take 20 MiB on its way there and [MaxVariantsBytes] on its
-// way back, beside the upload it is made of. The bound on that is the
+// Each request may take 20 MiB on its way there and [MaxVariantsBytes] with
+// [MaxMasterBytes] on its way back, beside the upload it is made of. The bound on that is the
 // Uploader's, so a process builds one for each kind of upload it bounds.
 func NewUploader(url string, inFlight int, maxTries uint) *Uploader {
 	return &Uploader{
-		client:       NewClient(url, inFlight, MaxVariantsBytes),
+		client:       NewClient(url, inFlight, MaxVariantsBytes+MaxMasterBytes),
 		slots:        make(chan struct{}, inFlight),
 		maxTries:     maxTries,
 		RetryBackoff: uploadRetryBackoff,
@@ -68,9 +68,9 @@ func (u *Uploader) Inspect(ctx context.Context, image []byte, contentType string
 }
 
 // Crop is [Client.Crop].
-func (u *Uploader) Crop(ctx context.Context, image []byte, contentType string, plan imageproc.Plan) ([]Variant, error) {
+func (u *Uploader) Crop(ctx context.Context, image []byte, contentType string, plan imageproc.Plan, withMaster bool) ([]Variant, error) {
 	return send(ctx, u, func(ctx context.Context) ([]Variant, error) {
-		return u.client.Crop(ctx, image, contentType, plan)
+		return u.client.Crop(ctx, image, contentType, plan, withMaster)
 	})
 }
 

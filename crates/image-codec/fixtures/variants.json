@@ -128,20 +128,6 @@
     ]
   },
   {
-    "name": "page-display-p3-png",
-    "original": "display-p3.png",
-    "contentType": "image/png",
-    "build": "BuildVariants",
-    "variants": [
-      {
-        "file": "page-display-p3-png-w240.png",
-        "contentType": "image/png",
-        "width": 240,
-        "height": 160
-      }
-    ]
-  },
-  {
     "name": "page-orientation-6-png",
     "original": "orientation-6.png",
     "contentType": "image/png",

@@ -4,7 +4,7 @@ use crate::{Error, Limit};
 /// allocated.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Limits {
-    /// The size of the original as it is stored.
+    /// The size of the original as it is stored, and of the master made of one.
     pub input_bytes: u64,
     /// The original's width as it is stored, before its orientation.
     pub width: u32,

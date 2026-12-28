@@ -235,7 +235,7 @@ func TestGeneratePageVariantsSendsThePageAndItsWidths(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GeneratePageVariants: %v", err)
 	}
-	want := &publiraimagev1.GeneratePageVariantsRequest{Image: []byte("page"), ContentType: "image/png", Widths: []uint32{480, 960}}
+	want := &publiraimagev1.GeneratePageVariantsRequest{Image: []byte("page"), ContentType: "image/png", Widths: []uint32{480, 960}, WithMaster: true}
 	if !proto.Equal(got, want) {
 		t.Fatalf("request = %v, want %v", got, want)
 	}
@@ -261,6 +261,65 @@ func TestGeneratePageVariantsRefusesAnAnswerThatCannotBeStored(t *testing.T) {
 				t.Fatalf("error = %v, want a failure of the service", err)
 			}
 		})
+	}
+}
+
+func TestVariantsShareTheMasterTheyWereMadeOf(t *testing.T) {
+	part := &publiraimagev1.CropRect{X: 10, Y: 20, Width: 90, Height: 80}
+	master := &publiraimagev1.ImageMaster{Image: []byte("master"), ContentType: "image/jxl", Width: 100, Height: 100}
+	variant := func(part *publiraimagev1.CropRect) *publiraimagev1.ImageVariant {
+		return &publiraimagev1.ImageVariant{Image: []byte("variant"), ContentType: "image/jpeg", Width: 45, Height: 40, Part: part}
+	}
+	plan := imageproc.Plan{Shapes: []imageproc.Shape{{ContentType: "image/jpeg"}, {ContentType: "image/jpeg"}}}
+	for _, tc := range []struct {
+		name   string
+		answer *publiraimagev1.CropImageResponse
+		ok     bool
+	}{
+		{"a master", &publiraimagev1.CropImageResponse{Variants: []*publiraimagev1.ImageVariant{variant(part), variant(part)}, Master: master}, true},
+		{"an empty master", &publiraimagev1.CropImageResponse{Variants: []*publiraimagev1.ImageVariant{variant(part), variant(part)}, Master: &publiraimagev1.ImageMaster{ContentType: "image/jxl", Width: 100, Height: 100}}, false},
+		{"a master in another format", &publiraimagev1.CropImageResponse{Variants: []*publiraimagev1.ImageVariant{variant(part), variant(part)}, Master: &publiraimagev1.ImageMaster{Image: []byte("master"), ContentType: "image/heic", Width: 100, Height: 100}}, false},
+		{"a variant of no part", &publiraimagev1.CropImageResponse{Variants: []*publiraimagev1.ImageVariant{variant(part), variant(nil)}, Master: master}, false},
+		{"a part past the master", &publiraimagev1.CropImageResponse{Variants: []*publiraimagev1.ImageVariant{variant(part), variant(&publiraimagev1.CropRect{X: 11, Width: 90, Height: 80})}, Master: master}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			url := newVariantService(t, variantsStub{crop: func(req *publiraimagev1.CropImageRequest) (*publiraimagev1.CropImageResponse, error) {
+				if !req.GetWithMaster() {
+					t.Error("the request asks for no master")
+				}
+				return tc.answer, nil
+			}})
+			variants, err := NewClient(url, 1, 1<<20).Crop(t.Context(), []byte("upload"), "image/png", plan, true)
+			if !tc.ok {
+				if err == nil || errors.Is(err, ErrRefused) {
+					t.Fatalf("error = %v, want a failure of the service", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Crop: %v", err)
+			}
+			got := variants[0]
+			if got.Master == nil || string(got.Master.Data) != "master" || got.Master.Extension != ".jxl" || variants[1].Master != got.Master {
+				t.Fatalf("masters = %+v and %+v, want the one of the answer", got.Master, variants[1].Master)
+			}
+			if want := (imageproc.CropRect{X: 10, Y: 20, Width: 90, Height: 80}); got.Part != want {
+				t.Fatalf("part = %+v, want %+v", got.Part, want)
+			}
+		})
+	}
+}
+
+// An answer as large as the service may make one is read.
+func TestUploaderReadsTheLargestAnswer(t *testing.T) {
+	url := newVariantService(t, variantsStub{page: func(*publiraimagev1.GeneratePageVariantsRequest) (*publiraimagev1.GeneratePageVariantsResponse, error) {
+		return &publiraimagev1.GeneratePageVariantsResponse{
+			Variants: []*publiraimagev1.ImageVariant{{Image: make([]byte, MaxVariantsBytes), ContentType: "image/png", Width: 8, Height: 12, Part: &publiraimagev1.CropRect{Width: 8, Height: 12}}},
+			Master:   &publiraimagev1.ImageMaster{Image: make([]byte, MaxMasterBytes), ContentType: "image/png", Width: 8, Height: 12},
+		}, nil
+	}})
+	if _, err := NewUploader(url, 1, 1).GeneratePageVariants(t.Context(), []byte("page"), "image/png", nil); err != nil {
+		t.Fatalf("GeneratePageVariants: %v", err)
 	}
 }
 
@@ -410,7 +469,7 @@ func TestCropSendsThePlan(t *testing.T) {
 				}
 				return &publiraimagev1.CropImageResponse{Variants: tc.answer}, nil
 			}})
-			variants, err := NewClient(url, 1, 1<<20).Crop(t.Context(), []byte("upload"), "image/png", plan)
+			variants, err := NewClient(url, 1, 1<<20).Crop(t.Context(), []byte("upload"), "image/png", plan, false)
 			if (err == nil) != tc.ok {
 				t.Fatalf("Crop() = %+v, %v", variants, err)
 			}

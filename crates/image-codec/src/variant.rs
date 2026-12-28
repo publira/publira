@@ -7,8 +7,12 @@ use crate::blur::blurred;
 use crate::orientation::Orientation;
 use crate::plan::Bounds;
 use crate::raster::Raster;
-use crate::{Animation, Cancellation, Error, InputFormat, Limit, Limits, Quality, decode};
-use crate::{gif, jpeg, png, webp};
+use crate::render::{self, Source};
+use crate::{
+    Animation, Cancellation, Error, InputFormat, Limit, Limits, Master, Quality, decode, master,
+    transcode,
+};
+use crate::{gif, heif, jpeg, jxl, png, webp};
 
 /// The quality of a stored JPEG.
 const JPEG_QUALITY: Quality = Quality(82);
@@ -53,20 +57,30 @@ pub struct Variant {
     pub format: VariantFormat,
     pub width: u32,
     pub height: u32,
+    /// The part of the upload it shows.
+    pub part: Rect,
+}
+
+/// What is made of an upload.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Made {
+    pub variants: Vec<Variant>,
+    /// What the variants were made of, when one was asked for, and the upload is in
+    /// HDR or has colors outside sRGB. There is none either for an upload that no
+    /// format of a master holds within the limits.
+    pub master: Option<Master>,
 }
 
 /// What [`inspect`] reads from the header of an image.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Inspected {
     pub format: InputFormat,
-    /// The size of the upright image, with the orientation a JPEG records
-    /// applied.
+    /// The size of the upright image.
     pub width: u32,
     pub height: u32,
 }
 
-/// A part of an image, in pixels of it upright, with the orientation a JPEG
-/// records applied.
+/// A part of an image, in pixels of it upright.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Rect {
     pub x: u32,
@@ -104,7 +118,8 @@ pub fn inspect(image: &[u8], content_type: &str, limits: &Limits) -> Result<Insp
         InputFormat::Png => png::size(image, limits)?,
         InputFormat::Gif => gif::size(image, limits)?,
         InputFormat::WebP => webp::size(image, limits)?,
-        InputFormat::Heic | InputFormat::Avif | InputFormat::Jxl => return Err(format.refused()),
+        InputFormat::Heic | InputFormat::Avif => heif::size(image, format, limits)?,
+        InputFormat::Jxl => jxl::size(image, limits)?,
     };
     let (width, height) = if upload_orientation(image, format).swaps_sides() {
         (height, width)
@@ -121,9 +136,15 @@ pub fn inspect(image: &[u8], content_type: &str, limits: &Limits) -> Result<Insp
 /// Makes the variants of an episode page: one for each of `widths` the page is
 /// wider than, and last the page at its own size.
 ///
-/// A PNG or a GIF is stored as PNG and everything else as JPEG. The orientation
-/// a JPEG records is applied to its pixels, and no other format's is read.
-/// `limits.output_bytes` bounds the variants together.
+/// A PNG or a GIF is stored as PNG and everything else as JPEG. The page is read
+/// upright, but an orientation that a PNG or a WebP records is dropped.
+/// `limits.output_bytes` bounds the variants together, and `limits.input_bytes` the
+/// master.
+///
+/// A page in HDR or with colors outside sRGB is stored as its SDR rendition, by the
+/// policy of [`render`](crate::render), and a gain map is left out. A JPEG or a PNG
+/// the policy does not say how to map is taken for sRGB, and in a format after
+/// WebP it is refused.
 ///
 /// # Errors
 ///
@@ -133,31 +154,32 @@ pub fn page_variants(
     image: &[u8],
     content_type: &str,
     widths: &[NonZeroU32],
+    with_master: bool,
     limits: &Limits,
     cancellation: &Cancellation,
-) -> Result<Vec<Variant>, Error> {
+) -> Result<Made, Error> {
     let input = recognized(image, content_type, limits)?;
-    let page = upright(image, input, limits, cancellation)?;
+    let (page, master) = upload(image, input, with_master, limits, cancellation)?;
     let (page, format) = match input {
         InputFormat::Png | InputFormat::Gif => (page, VariantFormat::Png),
         _ => (page.flattened(BLACK), VariantFormat::Jpeg),
     };
 
-    let mut output = Output::new(limits, cancellation);
+    let mut output = Output::new(master, limits, cancellation);
     let whole = page.bounds();
     for width in widths.iter().filter(|width| width.get() < page.width) {
         let height = proportional(page.height, page.width, width.get());
-        output.encode(&page.cut(whole, width.get(), height)?, format)?;
+        output.encode(&page.cut(whole, width.get(), height)?, whole, format)?;
     }
-    output.encode(&page, format)?;
-    Ok(output.variants)
+    output.encode(&page, whole, format)?;
+    Ok(output.made)
 }
 
 /// Makes one variant of `part` of an image, or of the whole of it, for each of
 /// `shapes`.
 ///
-/// The orientation a JPEG records is applied to its pixels, and no other
-/// format's is read. `limits.output_bytes` bounds the variants together.
+/// The image is read, and its master made, as those of [`page_variants`] are. The
+/// master is of the whole image.
 ///
 /// # Errors
 ///
@@ -168,11 +190,12 @@ pub fn crop(
     content_type: &str,
     part: Option<Rect>,
     shapes: &[Shape],
+    with_master: bool,
     limits: &Limits,
     cancellation: &Cancellation,
-) -> Result<Vec<Variant>, Error> {
+) -> Result<Made, Error> {
     let input = recognized(image, content_type, limits)?;
-    let source = upright(image, input, limits, cancellation)?;
+    let (source, master) = upload(image, input, with_master, limits, cancellation)?;
     let whole = source.bounds();
     let part = match part {
         Some(part) if !part.lies_within(whole) => {
@@ -185,7 +208,7 @@ pub fn crop(
         part => part.unwrap_or(whole),
     };
 
-    let mut output = Output::new(limits, cancellation);
+    let mut output = Output::new(master, limits, cancellation);
     for shape in shapes {
         let cut = match shape.aspect {
             Some((width, height)) => part.fitted(width, height),
@@ -202,9 +225,9 @@ pub fn crop(
             VariantFormat::Jpeg => variant.flattened(BLACK),
             VariantFormat::Png => variant,
         };
-        output.encode(&variant, shape.format)?;
+        output.encode(&variant, cut, shape.format)?;
     }
-    Ok(output.variants)
+    Ok(output.made)
 }
 
 /// Renders the preview of a stored episode page: too small to be read, blurred,
@@ -221,18 +244,20 @@ pub fn episode_preview(
 ) -> Result<Variant, Error> {
     let input = recognized(page, "", limits)?;
     let page = pixels(page, input, Orientation::default(), limits, cancellation)?;
+    let whole = page.bounds();
     let bounds = Bounds {
         width: Some(PREVIEW_SIDE),
         height: Some(PREVIEW_SIDE),
     };
     let (width, height) = scaled_down(page.width, page.height, bounds);
-    let reduced = page.cut(page.bounds(), width, height)?.flattened(WHITE);
+    let reduced = page.cut(whole, width, height)?.flattened(WHITE);
     let preview = blurred(&reduced, PREVIEW_SIGMA);
     Ok(Variant {
         bytes: jpeg::encode(&preview.to_eight_bit(), PREVIEW_QUALITY, limits, 0)?,
         format: VariantFormat::Jpeg,
         width,
         height,
+        part: whole,
     })
 }
 
@@ -248,7 +273,8 @@ fn recognized(image: &[u8], content_type: &str, limits: &Limits) -> Result<Input
         })
 }
 
-/// The orientation an upload is turned by, which is read from a JPEG alone.
+/// The orientation an upload is turned by after it is decoded. That of a PNG or a
+/// WebP is not read, and the decoders after those apply their own.
 fn upload_orientation(image: &[u8], input: InputFormat) -> Orientation {
     match input {
         InputFormat::Jpeg => Orientation::read(image),
@@ -256,7 +282,49 @@ fn upload_orientation(image: &[u8], input: InputFormat) -> Orientation {
     }
 }
 
-/// Decodes an upload as [`pixels`] does, and turns it upright.
+/// Decodes an upload to what its variants are made of, and makes its master.
+fn upload(
+    image: &[u8],
+    input: InputFormat,
+    with_master: bool,
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<(Raster, Option<Master>), Error> {
+    let (mut raster, exceeds_sdr) = match input {
+        InputFormat::Heic | InputFormat::Avif | InputFormat::Jxl => {
+            cancellation.check()?;
+            let raster = transcode::decode(image, input, limits)?;
+            cancellation.check()?;
+            let exceeds_sdr = render::exceeds_sdr(&raster, input)?;
+            (raster, exceeds_sdr)
+        }
+        _ => {
+            let raster = upright(image, input, limits, cancellation)?;
+            if !render::exceeds_sdr(&raster, input).unwrap_or(false) {
+                return Ok((raster, None));
+            }
+            (raster, true)
+        }
+    };
+    let kept = if exceeds_sdr && with_master {
+        master::make(&mut raster, input, limits, cancellation)?
+    } else {
+        None
+    };
+    let (master, source, format) = match kept {
+        Some((master, kept)) => {
+            drop(raster);
+            let format = master.format.input();
+            (Some(master), kept, format)
+        }
+        None => (None, raster, input),
+    };
+    let picture = Source::of(source, format)?.sdr(cancellation)?;
+    Ok((picture, master))
+}
+
+/// Decodes an upload as [`pixels`] does, with the gain map of a JPEG when it can be
+/// applied, and turns it upright.
 fn upright(
     image: &[u8],
     input: InputFormat,
@@ -264,7 +332,14 @@ fn upright(
     cancellation: &Cancellation,
 ) -> Result<Raster, Error> {
     let orientation = upload_orientation(image, input);
-    let raster = pixels(image, input, orientation, limits, cancellation)?.oriented(orientation);
+    let mut raster = pixels(image, input, orientation, limits, cancellation)?;
+    if input == InputFormat::Jpeg {
+        raster.gain_map = transcode::gain_map_of(image, &raster, limits).unwrap_or_default();
+        if render::gain_of(&raster, input).is_err() {
+            raster.gain_map = None;
+        }
+    }
+    let raster = raster.oriented(orientation);
     cancellation.check()?;
     Ok(raster)
 }
@@ -290,25 +365,29 @@ fn pixels(
     Ok(raster)
 }
 
-/// The variants made so far, which share one output limit.
+/// The images made so far. The variants share one output limit.
 struct Output<'a> {
     limits: &'a Limits,
     cancellation: &'a Cancellation,
     used: u64,
-    variants: Vec<Variant>,
+    made: Made,
 }
 
 impl<'a> Output<'a> {
-    fn new(limits: &'a Limits, cancellation: &'a Cancellation) -> Self {
+    fn new(master: Option<Master>, limits: &'a Limits, cancellation: &'a Cancellation) -> Self {
         Self {
             limits,
             cancellation,
             used: 0,
-            variants: Vec::new(),
+            made: Made {
+                variants: Vec::new(),
+                master,
+            },
         }
     }
 
-    fn encode(&mut self, raster: &Raster, format: VariantFormat) -> Result<(), Error> {
+    /// Encodes an image that shows `part` of the upload.
+    fn encode(&mut self, raster: &Raster, part: Rect, format: VariantFormat) -> Result<(), Error> {
         self.cancellation.check()?;
         let image = raster.to_eight_bit();
         let bytes = match format {
@@ -316,11 +395,12 @@ impl<'a> Output<'a> {
             VariantFormat::Png => png::encode(&image, self.limits, self.used, self.cancellation)?,
         };
         self.used += bytes.len() as u64;
-        self.variants.push(Variant {
+        self.made.variants.push(Variant {
             bytes,
             format,
             width: raster.width,
             height: raster.height,
+            part,
         });
         Ok(())
     }

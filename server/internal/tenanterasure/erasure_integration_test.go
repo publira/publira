@@ -57,7 +57,7 @@ func TestDBRunPendingErasesEveryTenantMarkedForDeletion(t *testing.T) {
 
 	bucket := storagetest.NewMemory()
 	for _, publicID := range append(publicIDsMarked(ctx, t, pg.DB), keptTenant) {
-		for _, key := range []string{"tenants/" + publicID + "/series/a.jpg", "data-exports/" + publicID + "/r/b.zip"} {
+		for _, key := range []string{"tenants/" + publicID + "/series/a.jpg", "image-masters/" + publicID + "/series/a.jxl", "data-exports/" + publicID + "/r/b.zip"} {
 			if _, err := bucket.Upload(ctx, storage.UploadRequest{ObjectKey: key, Data: []byte("x")}); err != nil {
 				t.Fatalf("upload %s: %v", key, err)
 			}
@@ -100,7 +100,7 @@ func TestDBRunPendingErasesEveryTenantMarkedForDeletion(t *testing.T) {
 	if keptAfter := rowCounts(ctx, t, pg.DB, keptTenantID(ctx, t, pg.DB)); !mapsEqual(keptBefore, keptAfter) {
 		t.Errorf("the kept tenant's rows changed:\nbefore %v\nafter  %v", keptBefore, keptAfter)
 	}
-	if want := []string{"data-exports/" + keptTenant + "/r/b.zip", "tenants/" + keptTenant + "/series/a.jpg"}; !slices.Equal(bucket.Keys(), want) {
+	if want := []string{"data-exports/" + keptTenant + "/r/b.zip", "image-masters/" + keptTenant + "/series/a.jxl", "tenants/" + keptTenant + "/series/a.jpg"}; !slices.Equal(bucket.Keys(), want) {
 		t.Errorf("bucket = %v, want only the kept tenant's objects %v", bucket.Keys(), want)
 	}
 	if !sameIDs(search.tenants, deleted) {
