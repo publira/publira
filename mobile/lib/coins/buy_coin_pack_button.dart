@@ -63,7 +63,7 @@ class _BuyCoinPackButtonState extends State<BuyCoinPackButton> {
     void say(String text) =>
         messenger.showSnackBar(SnackBar(content: AutospacedText(text)));
     if (purchaser == null) {
-      say(messages.purchaseStoreUnavailable);
+      say(messages.purchaseErrorsStoreUnavailable);
       return;
     }
     final lock = widget.lock;
@@ -99,9 +99,9 @@ class _BuyCoinPackButtonState extends State<BuyCoinPackButton> {
         case PurchaseFailureKind.rateLimited:
           say(messages.errorsRpcRateLimited);
         case PurchaseFailureKind.storeUnavailable:
-          say(messages.purchaseStoreUnavailable);
+          say(messages.purchaseErrorsStoreUnavailable);
         case PurchaseFailureKind.notSold || PurchaseFailureKind.gone:
-          say(messages.coinsPacksUnavailable(coinName: widget.coinName));
+          say(messages.coinsErrorsPacksUnavailable(coinName: widget.coinName));
           widget.onChanged();
         case PurchaseFailureKind.alreadyPurchased ||
             PurchaseFailureKind.notSettled ||

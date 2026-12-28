@@ -156,8 +156,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {
     return switch (failure) {
-      AuthFailureKind.linkInvalid => messages.verifyEmailInvalidToken,
-      AuthFailureKind.linkExpired => messages.verifyEmailExpired,
+      AuthFailureKind.linkInvalid => messages.verifyEmailErrorsInvalidToken,
+      AuthFailureKind.linkExpired => messages.verifyEmailErrorsExpired,
       _ => authFailureCopy(messages, failure, messages.verifyEmailFailed),
     };
   }

@@ -13,10 +13,10 @@ final emailShape = RegExp(r'^[^\s@]+@[^\s@]+$');
 String? validateAuthEmail(AppMessages messages, String value) {
   final email = value.trim();
   if (email.isEmpty) {
-    return messages.authEmailRequired;
+    return messages.authValidationEmailRequired;
   }
   if (!emailShape.hasMatch(email)) {
-    return messages.authEmailInvalid;
+    return messages.authValidationEmailInvalid;
   }
   return null;
 }

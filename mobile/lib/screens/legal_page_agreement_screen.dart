@@ -123,7 +123,7 @@ class _LegalPageAgreementScreenState extends State<LegalPageAgreementScreen> {
                   ] else if (_legalPagesChanged) ...[
                     const SizedBox(height: 16),
                     AutospacedText(
-                      messages.signUpConsentChanged,
+                      messages.signUpErrorsConsentChanged,
                       key: const ValueKey('legal-page-agreement-changed'),
                       style: TextStyle(color: error),
                     ),
@@ -137,7 +137,8 @@ class _LegalPageAgreementScreenState extends State<LegalPageAgreementScreen> {
                       ),
                       pages: pages,
                       pagePath: AppRoutes.agreementPagePath,
-                      requiredMessage: messages.legalPageAgreementRequired,
+                      requiredMessage:
+                          messages.legalPageAgreementValidationRequired,
                     ),
                   const SizedBox(height: 24),
                   FilledButton(

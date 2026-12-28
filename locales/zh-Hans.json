@@ -7860,12 +7860,23 @@
   "mobile": {
     "account": {
       "billing_failed": "无法打开付款管理。请重试。",
-      "billing_unavailable": "本站目前无法管理付款。",
+      "errors": {
+        "billing_unavailable": "本站目前无法管理付款。",
+        "birth_date_invalid": "请以过去的日期填写出生日期。",
+        "data_export_gone": "这份数据已无法下载。请重新申请。",
+        "data_export_in_progress": "您的数据已在准备中。准备好后会通知您。",
+        "data_export_storage_unavailable": "此网站目前无法准备您的数据。如果问题持续，请联系网站。",
+        "icon_not_allowed": "此网站已不再允许这样更改头像。",
+        "icon_preset_unavailable": "此头像已无法选择。请选择其他头像。",
+        "icon_refused": "此图片无法用作头像。请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。",
+        "icon_storage_unavailable": "此网站目前无法上传头像。如果问题持续，请联系网站。",
+        "notifications_denied": "此应用的通知已关闭。请在设备的系统设置中开启。",
+        "restore_other_account": "此订阅属于另一个账户。请使用该账户登录后阅读。"
+      },
       "birth_date": "出生日期",
       "birth_date_confirm_description": "出生日期登记后无法更改。",
       "birth_date_confirm_title": "要将{$date}登记为您的出生日期吗？",
       "birth_date_help": "打开有年龄限制的作品前会核对年龄。登记后无法更改。",
-      "birth_date_invalid": "请以过去的日期填写出生日期。",
       "birth_date_load_failed": "无法读取您的出生日期。",
       "birth_date_save": "登记",
       "birth_date_save_failed": "无法登记出生日期。请重试。",
@@ -7879,26 +7890,20 @@
       "data_export_download_failed": "无法下载您的数据。请重试。",
       "data_export_downloading": "正在下载…",
       "data_export_failed": "上次申请的数据未能准备好。请重新申请。",
-      "data_export_gone": "这份数据已无法下载。请重新申请。",
       "data_export_heading": "下载您的数据",
-      "data_export_in_progress": "您的数据已在准备中。准备好后会通知您。",
       "data_export_load_failed": "无法加载数据下载。",
       "data_export_pending": "正在准备您的数据。可以下载时会通过通知和邮件告诉您。",
       "data_export_ready": "您的数据已准备好。您可以在{$date}之前下载，之后将被删除。",
       "data_export_request": "申请数据",
       "data_export_request_again": "重新申请",
       "data_export_request_failed": "无法申请您的数据。请稍后再试。",
-      "data_export_storage_unavailable": "此网站目前无法准备您的数据。如果问题持续，请联系网站。",
       "delete": "注销账户",
       "icon_alt": "您的头像",
       "icon_help": "请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。图片将从中心裁剪为正方形。",
       "icon_load_failed": "无法加载您的头像设置。",
-      "icon_not_allowed": "此网站已不再允许这样更改头像。",
       "icon_preset_help": "请从此网站提供的头像中选择一个。",
       "icon_preset_option": "头像{$number :integer}",
-      "icon_preset_unavailable": "此头像已无法选择。请选择其他头像。",
       "icon_presets_label": "可选择的头像",
-      "icon_refused": "此图片无法用作头像。请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。",
       "icon_remove": "删除头像",
       "icon_remove_failed": "无法删除您的头像。请重试。",
       "icon_removed": "您的头像已删除。",
@@ -7906,10 +7911,11 @@
       "icon_replace": "更换头像",
       "icon_select_failed": "无法更新您的头像。请重试。",
       "icon_selected": "您的头像已更新。",
-      "icon_storage_unavailable": "此网站目前无法上传头像。如果问题持续，请联系网站。",
-      "icon_too_large": "图片超过10MB。请选择更小的图片。",
-      "icon_too_small": "图片小于128x128px。请选择更大的图片。",
-      "icon_unsupported": "无法使用此文件。请选择JPEG、PNG或WebP图片。",
+      "validation": {
+        "icon_too_large": "图片超过10MB。请选择更小的图片。",
+        "icon_too_small": "图片小于128x128px。请选择更大的图片。",
+        "icon_unsupported": "无法使用此文件。请选择JPEG、PNG或WebP图片。"
+      },
       "icon_upload": "上传头像",
       "icon_upload_failed": "无法更新您的头像。请重试。",
       "icon_uploaded": "您的头像已更新。",
@@ -7935,7 +7941,6 @@
       "notification_preferences_update_failed": "无法更改您的通知设置。请重试。",
       "notification_settings_load_failed": "无法读取您的通知设置。",
       "notifications": "在此设备上接收推送通知",
-      "notifications_denied": "此应用的通知已关闭。请在设备的系统设置中开启。",
       "notifications_description": "在“应用”中开启的通知，仅在此项开启时才会送达此设备。",
       "notifications_unavailable": "无法开启通知。请重试。",
       "pages": "关于本站点",
@@ -7955,7 +7960,6 @@
       "restore_failed": "无法恢复购买。请稍后再试。",
       "restore_found": "已恢复您的方案。",
       "restore_none": "商店中没有可恢复的订阅。",
-      "restore_other_account": "此订阅属于另一个账户。请使用该账户登录后阅读。",
       "restore_purchases": "恢复购买",
       "sign_out": "退出登录",
       "signed_out": "您尚未登录。",
@@ -8018,9 +8022,11 @@
       "pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count}{$coin_name}}}\n* {{{$count}{$coin_name}（含赠送{$bonus}）}}",
       "packs_heading": "购买{$coin_name}",
       "packs_not_selling": "{$coin_name}目前暂停销售。您持有的部分仍可继续使用。",
-      "packs_unavailable": "目前无法在应用中购买{$coin_name}。请稍后再试。",
+      "errors": {
+        "packs_unavailable": "目前无法在应用中购买{$coin_name}。请稍后再试。",
+        "price_changed": "该章节的{$coin_name}价格已变更。请确认新价格后再试。"
+      },
       "pay_failed": "无法使用{$coin_name}支付。请稍后再试。",
-      "price_changed": "该章节的{$coin_name}价格已变更。请确认新价格后再试。",
       "sign_in_prompt": "登录后即可查看您持有的{$coin_name}。",
       "terms_link": "查看使用条款"
     },
@@ -8049,8 +8055,11 @@
       "awaiting_approval": "等待审核",
       "body_label": "您的评论",
       "body_placeholder": "分享您对这一章的感想",
-      "body_required": "请先输入内容再发表。",
-      "body_too_long": "评论最多{$max :integer}个字符。",
+      "validation": {
+        "body_required": "请先输入内容再发表。",
+        "body_too_long": "评论最多{$max :integer}个字符。",
+        "report_note_too_long": "补充说明最多{$max :integer}个字符。"
+      },
       "creator_badge": "作者",
       "delete": "删除",
       "delete_aria": "删除您在{$date}发表的评论",
@@ -8063,7 +8072,9 @@
       "older": "更早的评论",
       "own_failed": "无法加载您自己的评论。请稍后再试。",
       "page_empty": "本页没有评论。",
-      "post_duplicate": "您刚刚已发表过这条评论。相同的内容需过一段时间才能再次发表。",
+      "errors": {
+        "post_duplicate": "您刚刚已发表过这条评论。相同的内容需过一段时间才能再次发表。"
+      },
       "post_failed": "无法发表评论。请稍后再试。",
       "posted": "您的评论已发表。",
       "posted_awaiting_approval": "您的评论已提交审核。审核通过后会显示在这里。",
@@ -8075,7 +8086,6 @@
       "report_failed": "无法提交举报。请稍后再试。",
       "report_note_label": "补充说明",
       "report_note_placeholder": "选填。请描述这条评论有什么问题。",
-      "report_note_too_long": "补充说明最多{$max :integer}个字符。",
       "report_reason_abuse": "辱骂或骚扰",
       "report_reason_label": "您举报这条评论的原因是什么？",
       "report_reason_other": "其他原因",
@@ -8090,15 +8100,18 @@
     },
     "contact": {
       "body_label": "留言内容",
-      "body_required": "请输入留言内容。",
-      "body_too_long": "留言内容不能超过{$max :integer}个字符。",
+      "validation": {
+        "body_required": "请输入留言内容。",
+        "body_too_long": "留言内容不能超过{$max :integer}个字符。",
+        "email_invalid": "请输入有效的邮箱地址。",
+        "email_required": "请输入邮箱地址。",
+        "email_too_long": "邮箱地址过长。",
+        "subject_too_long": "主题不能超过{$max :integer}个字符。"
+      },
       "description": "向本站点的运营者发送消息。回复将发送到您填写的邮箱地址。",
       "done": "完成",
       "email_help": "回复将发送到此地址。",
-      "email_invalid": "请输入有效的邮箱地址。",
       "email_label": "您的邮箱地址",
-      "email_required": "请输入邮箱地址。",
-      "email_too_long": "邮箱地址过长。",
       "sent_description": "回复将发送到您填写的邮箱地址。",
       "sent_heading": "您的消息已发送",
       "sent_reference_copied": "已复制咨询编号。",
@@ -8106,9 +8119,10 @@
       "sent_reference_help": "再次就此消息联系本站点时，请提供此编号。",
       "sent_reference_label": "咨询编号",
       "subject_label": "主题（可选）",
-      "subject_too_long": "主题不能超过{$max :integer}个字符。",
       "submit": "发送",
-      "submit_duplicate": "您刚刚已发送过这条消息。相同的内容需过一段时间才能再次发送。",
+      "errors": {
+        "submit_duplicate": "您刚刚已发送过这条消息。相同的内容需过一段时间才能再次发送。"
+      },
       "submit_failed": "无法发送您的消息。请重试。",
       "title": "联系我们"
     },
@@ -8339,14 +8353,26 @@
       "fallback_notice": "此公告没有以您所用的语言撰写的版本，因此以{$language}显示。"
     },
     "purchase": {
-      "already_subscribed": "您已有方案，可在账户页面查看。",
+      "errors": {
+        "already_subscribed": "您已有方案，可在账户页面查看。",
+        "not_sold_in_app": "目前无法在应用中购买该章节。请稍后再试。",
+        "promotion_code_invalid": "此优惠码无效。",
+        "promotion_code_expired": "此优惠码已过期。",
+        "promotion_code_exhausted": "此优惠码的使用次数已达上限。",
+        "promotion_code_already_redeemed": "您已使用过此优惠码。",
+        "promotion_code_not_applicable_episode": "此优惠码不适用于本章。",
+        "promotion_code_not_applicable_volumes": "此优惠码不适用于这些卷。",
+        "promotion_code_not_in_app": "此优惠码无法在应用中用于本章，请在网站上使用。",
+        "promotion_code_rate_limited": "输入优惠码的次数过多，请稍后再试。",
+        "store_unavailable": "此设备无法进行购买。请确认已登录商店且未限制购买。",
+        "subscription_unavailable": "此方案目前无法在应用内订阅。请稍后再试。"
+      },
       "buy": "以{$price}购买",
       "buy_tax_included": "以含税价{$price}购买",
       "cancelled": "购买已取消，未产生任何扣款。",
       "check_again": "再次确认",
       "confirming": "我们正在确认您的付款。购买生效后即可打开该章节。",
       "included_in_plan": "已包含在您的方案中",
-      "not_sold_in_app": "目前无法在应用中购买该章节。请稍后再试。",
       "payment_provider": {
         "continue": "前往付款页面",
         "label": "支付方式",
@@ -8376,14 +8402,6 @@
       "promotion_code_apply": "使用",
       "promotion_code_applied": "已使用优惠码{$code}。",
       "promotion_code_list_price": "优惠前价格{$price}",
-      "promotion_code_invalid": "此优惠码无效。",
-      "promotion_code_expired": "此优惠码已过期。",
-      "promotion_code_exhausted": "此优惠码的使用次数已达上限。",
-      "promotion_code_already_redeemed": "您已使用过此优惠码。",
-      "promotion_code_not_applicable_episode": "此优惠码不适用于本章。",
-      "promotion_code_not_applicable_volumes": "此优惠码不适用于这些卷。",
-      "promotion_code_not_in_app": "此优惠码无法在应用中用于本章，请在网站上使用。",
-      "promotion_code_rate_limited": "输入优惠码的次数过多，请稍后再试。",
       "promotion_code_error": "无法验证优惠码，请重试。",
       "rent_for": "租阅{$period}（{$price}）",
       "rent_for_tax_included": "租阅{$period}（含税{$price}）",
@@ -8391,10 +8409,8 @@
       "see_plans": "查看方案",
       "sold_on_web": "在网站上销售",
       "start_failed": "无法开始购买。请稍后再试。",
-      "store_unavailable": "此设备无法进行购买。请确认已登录商店且未限制购买。",
       "subscribe": "订阅",
-      "subscription_failed": "无法开始订阅。请稍后再试。",
-      "subscription_unavailable": "此方案目前无法在应用内订阅。请稍后再试。"
+      "subscription_failed": "无法开始订阅。请稍后再试。"
     },
     "purchases": {
       "account_description": "查看您购买的章节和套餐，包括未保存在此设备上的章节。",
@@ -8492,7 +8508,9 @@
       "thanks": "感谢您的打赏。打赏将送达本章节的作者。",
       "pending": "我们正在确认您的打赏付款。商店完成付款后即会记录。",
       "cancelled": "打赏已取消，未产生任何扣款。",
-      "not_sold_in_app": "目前无法在应用中打赏该金额。请稍后再试。",
+      "errors": {
+        "not_sold_in_app": "目前无法在应用中打赏该金额。请稍后再试。"
+      },
       "start_failed": "无法开始打赏。请稍后再试。"
     },
     "series": {
@@ -8528,8 +8546,10 @@
       "saved_offline": "已保存到此设备",
       "save_offline_aria": "保存“{$title}”以供离线阅读",
       "save_offline_failed": "无法保存“{$title}”。请重试。",
-      "save_offline_not_readable": "“{$title}”无法保存到此设备。",
-      "save_offline_no_storage": "无法将“{$title}”保存到此设备。请释放存储空间后重试。",
+      "errors": {
+        "save_offline_not_readable": "“{$title}”无法保存到此设备。",
+        "save_offline_no_storage": "无法将“{$title}”保存到此设备。请释放存储空间后重试。"
+      },
       "save_offline_saved": "“{$title}”已保存到此设备。",
       "saving_offline": "正在保存“{$title}”",
       "schedule": "{$weekdays}更新",
@@ -8549,21 +8569,23 @@
       "volumes_heading": "卷"
     },
     "sign_in": {
-      "account_suspended": "此账户已被暂停，无法登录。详情请联系本站点的运营者。",
+      "errors": {
+        "account_suspended": "此账户已被暂停，无法登录。详情请联系本站点的运营者。",
+        "email_not_verified": "您的邮箱地址尚未确认。请打开确认邮件中的链接。",
+        "invalid_credentials": "邮箱地址或密码不正确。",
+        "passkey_cancelled": "通行密钥请求已取消或超时。请重试，或使用邮箱地址和密码登录。",
+        "provider_refused": "此账户无法在此登录。请使用邮箱地址登录。",
+        "provider_unavailable": "此登录方式目前不可用。"
+      },
       "continue_with_apple": "通过Apple继续",
       "continue_with_google": "通过Google继续",
       "continue_with_microsoft": "通过Microsoft继续",
       "divider": "或",
-      "email_not_verified": "您的邮箱地址尚未确认。请打开确认邮件中的链接。",
       "failed": "无法登录。",
       "forgot_password": "忘记密码？",
-      "invalid_credentials": "邮箱地址或密码不正确。",
       "no_account": "还没有账户？",
-      "passkey_cancelled": "通行密钥请求已取消或超时。请重试，或使用邮箱地址和密码登录。",
       "passkey_failed": "无法使用此通行密钥登录。请重试，或使用邮箱地址和密码登录。",
       "provider_failed": "无法登录。请重试。",
-      "provider_refused": "此账户无法在此登录。请使用邮箱地址登录。",
-      "provider_unavailable": "此登录方式目前不可用。",
       "sign_up": "注册",
       "with_passkey": "使用通行密钥登录"
     },
@@ -8580,8 +8602,10 @@
         "count": "{$count :integer}位读者已反馈",
         "failed": "无法记录反馈。请重试。",
         "press": "反馈",
-        "reader_credited": "您无法对自己作为作者的章节进行反馈。",
-        "reader_is_staff": "您拥有工作人员角色期间无法对章节进行反馈，工作人员的阅读不计入读者看到的评价。",
+        "errors": {
+          "reader_credited": "您无法对自己作为作者的章节进行反馈。",
+          "reader_is_staff": "您拥有工作人员角色期间无法对章节进行反馈，工作人员的阅读不计入读者看到的评价。"
+        },
         "score": "反馈 ({$score :integer}/5)",
         "sign_in": "登录后反馈",
         "submitting": "正在反馈…"
@@ -8634,22 +8658,26 @@
     },
     "auth": {
       "check_spam": "如果没有收到邮件，请查看垃圾邮件文件夹。",
-      "email_disposable_domain": "本站不接受一次性邮箱服务的地址。请使用其他电子邮件地址。",
-      "email_invalid": "请输入有效的邮箱地址。",
+      "errors": {
+        "email_disposable_domain": "本站不接受一次性邮箱服务的地址。请使用其他电子邮件地址。",
+        "email_refused": "本站不接受此电子邮件地址。请使用其他电子邮件地址。"
+      },
+      "validation": {
+        "email_invalid": "请输入有效的邮箱地址。",
+        "email_required": "请输入邮箱地址。",
+        "name_required": "请输入显示名称。",
+        "name_too_long": "显示名称请控制在100个字符以内。",
+        "password_confirm_required": "请再次输入密码进行确认。",
+        "password_mismatch": "两次输入的密码不一致。",
+        "password_required": "请输入密码。",
+        "password_too_long": "密码过长。仅含英文字母、数字和符号时最多{$max :integer}个字符，含其他字符时请更短。",
+        "password_too_short": "密码过短。请至少输入{$min :integer}个字符。"
+      },
       "email_label": "邮箱地址",
-      "email_refused": "本站不接受此电子邮件地址。请使用其他电子邮件地址。",
-      "email_required": "请输入邮箱地址。",
-      "name_required": "请输入显示名称。",
-      "name_too_long": "显示名称请控制在100个字符以内。",
-      "password_confirm_required": "请再次输入密码进行确认。",
       "password_hide": "隐藏密码",
       "password_label": "密码",
-      "password_mismatch": "两次输入的密码不一致。",
-      "password_required": "请输入密码。",
       "password_requirement": "请设置至少{$min :integer}个字符的密码。",
       "password_show": "显示密码",
-      "password_too_long": "密码过长。仅含英文字母、数字和符号时最多{$max :integer}个字符，含其他字符时请更短。",
-      "password_too_short": "密码过短。请至少输入{$min :integer}个字符。",
       "resend_failed": "无法发送确认邮件。请重试。",
       "resend_verification": "重新发送确认邮件",
       "sent_to": "发送至：{$email}",
@@ -8659,9 +8687,13 @@
       "birth_date_clear": "清除出生日期",
       "birth_date_help": "本站点在打开有年龄限制的作品前会核对年龄。您也可以稍后登记，但登记后无法更改。",
       "birth_date_label": "出生日期",
-      "consent_changed": "需要同意的页面已更新。请阅读后重新同意。",
+      "errors": {
+        "consent_changed": "需要同意的页面已更新。请阅读后重新同意。"
+      },
       "consent_label": "我已阅读并同意以下内容。",
-      "consent_required": "要创建账户，请同意所列页面。",
+      "validation": {
+        "consent_required": "要创建账户，请同意所列页面。"
+      },
       "failed": "无法创建您的账户。请检查您输入的内容。",
       "have_account": "已经有账户了？",
       "name_label": "昵称",
@@ -8674,9 +8706,11 @@
       "title": "请查收邮件"
     },
     "verify_email": {
-      "expired": "此确认链接已失效。",
+      "errors": {
+        "expired": "此确认链接已失效。",
+        "invalid_token": "此确认链接无效。"
+      },
       "failed": "无法确认您的邮箱地址。请重试。",
-      "invalid_token": "此确认链接无效。",
       "title": "邮箱地址确认",
       "verified": "您的邮箱地址已确认。现在可以登录了。",
       "verifying": "正在确认您的邮箱地址…"
@@ -8697,9 +8731,11 @@
     },
     "confirm_password": {
       "done": "您的密码已重设。请使用新密码登录。",
-      "expired": "此重设链接已失效。",
+      "errors": {
+        "expired": "此重设链接已失效。",
+        "invalid_token": "此重设链接无效。"
+      },
       "failed": "无法重设您的密码。请重试。",
-      "invalid_token": "此重设链接无效。",
       "password_confirm_label": "确认新密码",
       "password_label": "新密码",
       "request_again": "重新申请重设邮件",
@@ -8724,7 +8760,9 @@
       "no_provider": "与您关联的账户目前都无法在此应用中登录。如需变更邮箱地址，请先设置密码。",
       "password_label": "当前密码",
       "requested": "我们已向您的当前邮箱地址和新邮箱地址各发送一封确认邮件。请打开两个链接完成变更。",
-      "same_email": "请输入与当前不同的邮箱地址。",
+      "validation": {
+        "same_email": "请输入与当前不同的邮箱地址。"
+      },
       "submit": "发送确认邮件",
       "title": "变更邮箱地址",
       "with_apple": "通过Apple确认",
@@ -8744,7 +8782,9 @@
       "set_title": "设置密码",
       "submit": "变更密码",
       "title": "变更密码",
-      "unchanged": "请输入与当前密码不同的新密码。"
+      "validation": {
+        "unchanged": "请输入与当前密码不同的新密码。"
+      }
     },
     "delete_account": {
       "confirm": "注销",
@@ -8766,7 +8806,9 @@
       "deleted": "您的账户已注销。感谢您的使用。",
       "description": "注销账户会永久取消您对它的访问权限，且无法撤销。",
       "failed": "无法注销您的账户。请检查您输入的内容。",
-      "last_tenant_admin": "此账户是本站最后一位租户管理员，因此无法删除。请先将其他成员设为租户管理员。",
+      "errors": {
+        "last_tenant_admin": "此账户是本站最后一位租户管理员，因此无法删除。请先将其他成员设为租户管理员。"
+      },
       "load_failed": "无法加载注销账户的确认方式。",
       "no_provider": "与您关联的账户目前都无法在此应用中登录。如需注销账户，请联系本站。",
       "password_label": "当前密码",
@@ -8780,9 +8822,11 @@
     "confirm_email": {
       "changed": "您的邮箱地址已变更。",
       "confirming": "正在确认邮箱地址的变更…",
-      "expired": "此确认链接已失效或不再适用。请重新申请变更。",
+      "errors": {
+        "expired": "此确认链接已失效或不再适用。请重新申请变更。",
+        "invalid_token": "此确认链接无效。"
+      },
       "failed": "无法确认邮箱地址的变更。请重试。",
-      "invalid_token": "此确认链接无效。",
       "pending_current_email": "此确认已完成。待当前邮箱地址也完成确认后，变更即会生效。",
       "pending_new_email": "此确认已完成。待新的邮箱地址也完成确认后，变更即会生效。",
       "title": "邮箱地址变更确认",
@@ -8790,19 +8834,23 @@
     },
     "continue_sign_up": {
       "description": "同意以下页面后即可创建账户。",
-      "expired": "登录已超时。请重新开始。",
+      "errors": {
+        "expired": "登录已超时。请重新开始。"
+      },
       "submit": "创建账户",
       "title": "完成注册"
     },
     "linked_accounts": {
       "description": "可用于登录的Apple、Google和Microsoft账户。",
       "empty": "没有关联的Apple、Google或Microsoft账户。",
-      "last": "您的账户没有密码，也没有通行密钥，因此无法解除最后一个关联的账户。",
+      "errors": {
+        "last": "您的账户没有密码，也没有通行密钥，因此无法解除最后一个关联的账户。",
+        "link_already_linked": "您的账户已关联了一个{$provider}账户。如需关联其他账户，请先解除现有关联。",
+        "link_another_account": "此{$provider}账户已关联到另一个账户。请先在该账户中解除关联。",
+        "link_unverified": "无法确认您的{$provider}登录。请重试。"
+      },
       "link": "关联",
-      "link_already_linked": "您的账户已关联了一个{$provider}账户。如需关联其他账户，请先解除现有关联。",
-      "link_another_account": "此{$provider}账户已关联到另一个账户。请先在该账户中解除关联。",
       "link_failed": "无法关联账户。请稍后重试。",
-      "link_unverified": "无法确认您的{$provider}登录。请重试。",
       "linked": "已关联{$provider}账户。现在也可以使用{$provider}登录。",
       "linked_at": "关联于{$date}",
       "load_failed": "无法加载关联账户。",
@@ -8817,20 +8865,23 @@
     "passkeys": {
       "actions": "{$name}的操作",
       "add": "添加通行密钥",
-      "add_cancelled": "通行密钥请求已取消或超时。请重试。",
+      "errors": {
+        "add_cancelled": "通行密钥请求已取消或超时。请重试。",
+        "already_registered": "此通行密钥已注册到您的账户。",
+        "confirm_cancelled": "通行密钥请求已取消或超时。请重试。",
+        "confirm_none": "您的账户没有注册通行密钥。请使用其他方式确认。",
+        "last": "您的账户没有密码，也没有关联的账户，因此无法移除最后一个通行密钥。",
+        "limit": "您的账户中的通行密钥已达到上限。请先移除一个再添加。",
+        "not_found": "该通行密钥已不再注册到您的账户。"
+      },
       "add_confirm_description": "请输入当前密码以添加通行密钥。",
       "add_failed": "无法添加通行密钥。请稍后重试。",
       "added": "已添加通行密钥。现在可以使用它登录。",
       "added_at": "添加于{$date}",
-      "already_registered": "此通行密钥已注册到您的账户。",
-      "confirm_cancelled": "通行密钥请求已取消或超时。请重试。",
       "confirm_failed": "无法使用此通行密钥确认。请重试。",
-      "confirm_none": "您的账户没有注册通行密钥。请使用其他方式确认。",
       "description": "使用设备的屏幕锁定或密码管理器代替密码登录此应用和网站。",
       "empty": "尚未注册通行密钥。",
-      "last": "您的账户没有密码，也没有关联的账户，因此无法移除最后一个通行密钥。",
       "last_used_at": "上次使用于{$date}",
-      "limit": "您的账户中的通行密钥已达到上限。请先移除一个再添加。",
       "load_failed": "无法加载通行密钥。",
       "name_description": "以保存它的设备或密码管理器命名，便于区分您的通行密钥。",
       "name_failed": "无法保存名称。请稍后重试。",
@@ -8838,10 +8889,11 @@
       "name_save": "保存",
       "name_skip": "跳过",
       "name_title": "为通行密钥命名",
-      "name_too_long": "名称不能超过64个字符。",
+      "validation": {
+        "name_too_long": "名称不能超过64个字符。"
+      },
       "named": "已保存通行密钥的名称。",
       "never_used": "尚未使用",
-      "not_found": "该通行密钥已不再注册到您的账户。",
       "remove": "移除",
       "remove_confirm_description": "请输入当前密码以删除{$name}。",
       "remove_confirm_title": "要删除{$name}吗？",
@@ -8854,13 +8906,15 @@
     "step_confirmation": {
       "no_method": "您的关联账户目前都无法在此设备上登录。请先设置密码。",
       "password_label": "当前密码",
-      "unconfirmed": "无法确认您的登录。请重试。",
+      "errors": {
+        "unconfirmed": "无法确认您的登录。请重试。",
+        "wrong_password": "密码不正确。"
+      },
       "with_apple": "使用Apple确认",
       "with_google": "使用Google确认",
       "with_microsoft": "使用Microsoft确认",
       "with_passkey": "使用通行密钥确认",
-      "without_password": "您的账户没有密码。请使用通行密钥或关联账户确认。",
-      "wrong_password": "密码不正确。"
+      "without_password": "您的账户没有密码。请使用通行密钥或关联账户确认。"
     },
     "two_step": {
       "title": "两步验证",
@@ -8868,15 +8922,19 @@
       "recovery_description": "请输入开启两步验证时保存的某个恢复码。",
       "code_label": "验证码",
       "recovery_code_label": "恢复码",
-      "code_required": "请输入验证码。",
+      "validation": {
+        "code_required": "请输入验证码。"
+      },
       "submit": "验证",
       "use_recovery_code": "使用恢复码",
       "use_authenticator": "使用身份验证器应用",
-      "expired": "本次登录已过期。请重新登录。",
-      "invalid_code": "验证码不正确。请检查身份验证器应用后重试。",
-      "invalid_recovery_code": "恢复码不正确，或已被使用。",
-      "invalid_code_or_recovery_code": "验证码不正确。请输入身份验证器应用当前显示的验证码，或一个未使用的恢复码。",
-      "locked": "验证失败次数过多。请稍候再试。"
+      "errors": {
+        "expired": "本次登录已过期。请重新登录。",
+        "invalid_code": "验证码不正确。请检查身份验证器应用后重试。",
+        "invalid_recovery_code": "恢复码不正确，或已被使用。",
+        "invalid_code_or_recovery_code": "验证码不正确。请输入身份验证器应用当前显示的验证码，或一个未使用的恢复码。",
+        "locked": "验证失败次数过多。请稍候再试。"
+      }
     },
     "two_step_verification": {
       "title": "两步验证",
@@ -8887,7 +8945,9 @@
       "remaining_recovery_codes": "还剩{$count :integer}个恢复码",
       "enable": "开启",
       "enable_failed": "无法开启两步验证。请稍后再试。",
-      "set_up_in_console": "此账户使用通行密钥登录租户的控制台，请在控制台的账户设置中设置两步验证。",
+      "errors": {
+        "set_up_in_console": "此账户使用通行密钥登录租户的控制台，请在控制台的账户设置中设置两步验证。"
+      },
       "setup_description": "请将此账户添加到身份验证器应用，然后输入它显示的6位验证码。本设备上的应用请复制设置密钥并输入，其他设备上的应用请扫描二维码。",
       "qr_label": "用于设置两步验证的二维码",
       "secret_label": "设置密钥",
@@ -8923,7 +8983,9 @@
       "decline": "如果不同意，您可以退出登录或注销账户。",
       "description": "以下页面已更新。如需继续使用您的账户，请阅读并同意。",
       "failed": "无法记录您的同意。请重试。",
-      "required": "请同意列出的页面后继续。",
+      "validation": {
+        "required": "请同意列出的页面后继续。"
+      },
       "submit": "同意并继续",
       "title": "同意更新后的条款"
     },

@@ -250,7 +250,7 @@ class _ContactScreenState extends State<ContactScreen> {
             validator: (value) =>
                 (value ?? '').trim().runes.length >
                     ContactScreen.maxSubjectLength
-                ? messages.contactSubjectTooLong(
+                ? messages.contactValidationSubjectTooLong(
                     max: ContactScreen.maxSubjectLength,
                   )
                 : null,
@@ -289,13 +289,13 @@ class _ContactScreenState extends State<ContactScreen> {
   String? _validateEmail(AppMessages messages, String value) {
     final email = value.trim();
     if (email.isEmpty) {
-      return messages.contactEmailRequired;
+      return messages.contactValidationEmailRequired;
     }
     if (utf8.encode(email).length > ContactScreen.maxReplyToBytes) {
-      return messages.contactEmailTooLong;
+      return messages.contactValidationEmailTooLong;
     }
     if (!emailShape.hasMatch(email)) {
-      return messages.contactEmailInvalid;
+      return messages.contactValidationEmailInvalid;
     }
     return null;
   }
@@ -303,10 +303,12 @@ class _ContactScreenState extends State<ContactScreen> {
   String? _validateBody(AppMessages messages, String value) {
     final body = value.trim();
     if (body.isEmpty) {
-      return messages.contactBodyRequired;
+      return messages.contactValidationBodyRequired;
     }
     if (body.runes.length > ContactScreen.maxBodyLength) {
-      return messages.contactBodyTooLong(max: ContactScreen.maxBodyLength);
+      return messages.contactValidationBodyTooLong(
+        max: ContactScreen.maxBodyLength,
+      );
     }
     return null;
   }
@@ -316,7 +318,7 @@ class _ContactScreenState extends State<ContactScreen> {
       ContactFailureKind.network => messages.errorsRpcUnavailable,
       ContactFailureKind.invalid => messages.errorsRpcInvalidArgument,
       ContactFailureKind.rateLimited => messages.errorsRpcRateLimited,
-      ContactFailureKind.duplicate => messages.contactSubmitDuplicate,
+      ContactFailureKind.duplicate => messages.contactErrorsSubmitDuplicate,
       ContactFailureKind.unexpected => messages.contactSubmitFailed,
     };
   }

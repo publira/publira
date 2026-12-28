@@ -376,7 +376,7 @@ String _failureCopy(AppMessages messages, Object? error, String fallback) {
     CommentFailureKind.network => messages.errorsRpcUnavailable,
     CommentFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
     CommentFailureKind.rateLimited => messages.errorsRpcRateLimited,
-    CommentFailureKind.duplicate => messages.commentsPostDuplicate,
+    CommentFailureKind.duplicate => messages.commentsErrorsPostDuplicate,
     CommentFailureKind.rejected => messages.errorsRpcInvalidArgument,
     CommentFailureKind.notAllowed => messages.errorsRpcForbidden,
     CommentFailureKind.gone => messages.errorsRpcNotFound,
@@ -447,11 +447,14 @@ class _CommentFormState extends State<_CommentForm> {
     final messages = AppMessages.of(context);
     final body = _body.text.trim();
     if (body.isEmpty) {
-      _report(messages.commentsBodyRequired, failed: true);
+      _report(messages.commentsValidationBodyRequired, failed: true);
       return;
     }
     if (body.runes.length > _maxBodyRunes) {
-      _report(messages.commentsBodyTooLong(max: _maxBodyRunes), failed: true);
+      _report(
+        messages.commentsValidationBodyTooLong(max: _maxBodyRunes),
+        failed: true,
+      );
       return;
     }
 
@@ -765,7 +768,9 @@ class _ReportDialogState extends State<_ReportDialog> {
     final note = _note.text.trim();
     if (note.runes.length > _maxNoteRunes) {
       setState(() {
-        _error = messages.commentsReportNoteTooLong(max: _maxNoteRunes);
+        _error = messages.commentsValidationReportNoteTooLong(
+          max: _maxNoteRunes,
+        );
       });
       return;
     }

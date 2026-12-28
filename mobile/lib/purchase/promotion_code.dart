@@ -196,21 +196,21 @@ class _PromotionCodeFieldState extends State<PromotionCodeField> {
   String _refusal(AppMessages messages, PurchaseFailureKind reason) {
     return switch (reason) {
       PurchaseFailureKind.promotionCodeInvalid =>
-        messages.purchasePromotionCodeInvalid,
+        messages.purchaseErrorsPromotionCodeInvalid,
       PurchaseFailureKind.promotionCodeExpired =>
-        messages.purchasePromotionCodeExpired,
+        messages.purchaseErrorsPromotionCodeExpired,
       PurchaseFailureKind.promotionCodeExhausted =>
-        messages.purchasePromotionCodeExhausted,
+        messages.purchaseErrorsPromotionCodeExhausted,
       PurchaseFailureKind.promotionCodeAlreadyRedeemed =>
-        messages.purchasePromotionCodeAlreadyRedeemed,
+        messages.purchaseErrorsPromotionCodeAlreadyRedeemed,
       PurchaseFailureKind.promotionCodeNotApplicable =>
         widget.sales.any((sale) => sale.volumeInternalId != null)
-            ? messages.purchasePromotionCodeNotApplicableVolumes
-            : messages.purchasePromotionCodeNotApplicableEpisode,
+            ? messages.purchaseErrorsPromotionCodeNotApplicableVolumes
+            : messages.purchaseErrorsPromotionCodeNotApplicableEpisode,
       PurchaseFailureKind.promotionCodeNotInApp =>
-        messages.purchasePromotionCodeNotInApp,
+        messages.purchaseErrorsPromotionCodeNotInApp,
       PurchaseFailureKind.rateLimited =>
-        messages.purchasePromotionCodeRateLimited,
+        messages.purchaseErrorsPromotionCodeRateLimited,
       _ => messages.purchasePromotionCodeError,
     };
   }

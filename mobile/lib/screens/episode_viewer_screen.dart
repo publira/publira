@@ -929,16 +929,16 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
           case PurchaseFailureKind.alreadyPurchased:
             // The reader holds a plan already, which may be the one that
             // opens the episode.
-            report(messages.purchaseAlreadySubscribed);
+            report(messages.purchaseErrorsAlreadySubscribed);
             _reload();
           case PurchaseFailureKind.network:
             report(messages.errorsRpcUnavailable);
           case PurchaseFailureKind.rateLimited:
             report(messages.errorsRpcRateLimited);
           case PurchaseFailureKind.storeUnavailable:
-            report(messages.purchaseStoreUnavailable);
+            report(messages.purchaseErrorsStoreUnavailable);
           case PurchaseFailureKind.notSold || PurchaseFailureKind.gone:
-            report(messages.purchaseSubscriptionUnavailable);
+            report(messages.purchaseErrorsSubscriptionUnavailable);
             _reload();
           case PurchaseFailureKind.notSettled ||
               PurchaseFailureKind.otherAccount ||

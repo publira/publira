@@ -228,7 +228,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
               // The API compares addresses without regard to case, and
               // refuses the one the account already holds.
               if (email.trim().toLowerCase() == currentEmail.toLowerCase()) {
-                return messages.changeEmailSameEmail;
+                return messages.changeEmailValidationSameEmail;
               }
               return null;
             },
@@ -268,9 +268,9 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
     return switch (failure) {
       ConfirmationRefused(:final refusal) => refusal.copy(messages),
       ConfirmationFailed(:final kind) => switch (kind) {
-        AuthFailureKind.emailRefused => messages.authEmailRefused,
+        AuthFailureKind.emailRefused => messages.authErrorsEmailRefused,
         AuthFailureKind.emailDisposableDomain =>
-          messages.authEmailDisposableDomain,
+          messages.authErrorsEmailDisposableDomain,
         _ => authFailureCopy(messages, kind, messages.changeEmailFailed),
       },
     };

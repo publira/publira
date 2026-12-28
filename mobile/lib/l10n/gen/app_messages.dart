@@ -228,11 +228,6 @@ final class AppMessages {
     return _format('mobile.account.billing_failed');
   }
 
-  /// `mobile.account.billing_unavailable`
-  String get accountBillingUnavailable {
-    return _format('mobile.account.billing_unavailable');
-  }
-
   /// `mobile.account.birth_date`
   String get accountBirthDate {
     return _format('mobile.account.birth_date');
@@ -251,11 +246,6 @@ final class AppMessages {
   /// `mobile.account.birth_date_help`
   String get accountBirthDateHelp {
     return _format('mobile.account.birth_date_help');
-  }
-
-  /// `mobile.account.birth_date_invalid`
-  String get accountBirthDateInvalid {
-    return _format('mobile.account.birth_date_invalid');
   }
 
   /// `mobile.account.birth_date_load_failed`
@@ -323,19 +313,9 @@ final class AppMessages {
     return _format('mobile.account.data_export_failed');
   }
 
-  /// `mobile.account.data_export_gone`
-  String get accountDataExportGone {
-    return _format('mobile.account.data_export_gone');
-  }
-
   /// `mobile.account.data_export_heading`
   String get accountDataExportHeading {
     return _format('mobile.account.data_export_heading');
-  }
-
-  /// `mobile.account.data_export_in_progress`
-  String get accountDataExportInProgress {
-    return _format('mobile.account.data_export_in_progress');
   }
 
   /// `mobile.account.data_export_load_failed`
@@ -368,14 +348,64 @@ final class AppMessages {
     return _format('mobile.account.data_export_request_failed');
   }
 
-  /// `mobile.account.data_export_storage_unavailable`
-  String get accountDataExportStorageUnavailable {
-    return _format('mobile.account.data_export_storage_unavailable');
-  }
-
   /// `mobile.account.delete`
   String get accountDelete {
     return _format('mobile.account.delete');
+  }
+
+  /// `mobile.account.errors.billing_unavailable`
+  String get accountErrorsBillingUnavailable {
+    return _format('mobile.account.errors.billing_unavailable');
+  }
+
+  /// `mobile.account.errors.birth_date_invalid`
+  String get accountErrorsBirthDateInvalid {
+    return _format('mobile.account.errors.birth_date_invalid');
+  }
+
+  /// `mobile.account.errors.data_export_gone`
+  String get accountErrorsDataExportGone {
+    return _format('mobile.account.errors.data_export_gone');
+  }
+
+  /// `mobile.account.errors.data_export_in_progress`
+  String get accountErrorsDataExportInProgress {
+    return _format('mobile.account.errors.data_export_in_progress');
+  }
+
+  /// `mobile.account.errors.data_export_storage_unavailable`
+  String get accountErrorsDataExportStorageUnavailable {
+    return _format('mobile.account.errors.data_export_storage_unavailable');
+  }
+
+  /// `mobile.account.errors.icon_not_allowed`
+  String get accountErrorsIconNotAllowed {
+    return _format('mobile.account.errors.icon_not_allowed');
+  }
+
+  /// `mobile.account.errors.icon_preset_unavailable`
+  String get accountErrorsIconPresetUnavailable {
+    return _format('mobile.account.errors.icon_preset_unavailable');
+  }
+
+  /// `mobile.account.errors.icon_refused`
+  String get accountErrorsIconRefused {
+    return _format('mobile.account.errors.icon_refused');
+  }
+
+  /// `mobile.account.errors.icon_storage_unavailable`
+  String get accountErrorsIconStorageUnavailable {
+    return _format('mobile.account.errors.icon_storage_unavailable');
+  }
+
+  /// `mobile.account.errors.notifications_denied`
+  String get accountErrorsNotificationsDenied {
+    return _format('mobile.account.errors.notifications_denied');
+  }
+
+  /// `mobile.account.errors.restore_other_account`
+  String get accountErrorsRestoreOtherAccount {
+    return _format('mobile.account.errors.restore_other_account');
   }
 
   /// `mobile.account.icon_alt`
@@ -393,11 +423,6 @@ final class AppMessages {
     return _format('mobile.account.icon_load_failed');
   }
 
-  /// `mobile.account.icon_not_allowed`
-  String get accountIconNotAllowed {
-    return _format('mobile.account.icon_not_allowed');
-  }
-
   /// `mobile.account.icon_preset_help`
   String get accountIconPresetHelp {
     return _format('mobile.account.icon_preset_help');
@@ -408,19 +433,9 @@ final class AppMessages {
     return _format('mobile.account.icon_preset_option', {'number': number});
   }
 
-  /// `mobile.account.icon_preset_unavailable`
-  String get accountIconPresetUnavailable {
-    return _format('mobile.account.icon_preset_unavailable');
-  }
-
   /// `mobile.account.icon_presets_label`
   String get accountIconPresetsLabel {
     return _format('mobile.account.icon_presets_label');
-  }
-
-  /// `mobile.account.icon_refused`
-  String get accountIconRefused {
-    return _format('mobile.account.icon_refused');
   }
 
   /// `mobile.account.icon_remove`
@@ -456,26 +471,6 @@ final class AppMessages {
   /// `mobile.account.icon_selected`
   String get accountIconSelected {
     return _format('mobile.account.icon_selected');
-  }
-
-  /// `mobile.account.icon_storage_unavailable`
-  String get accountIconStorageUnavailable {
-    return _format('mobile.account.icon_storage_unavailable');
-  }
-
-  /// `mobile.account.icon_too_large`
-  String get accountIconTooLarge {
-    return _format('mobile.account.icon_too_large');
-  }
-
-  /// `mobile.account.icon_too_small`
-  String get accountIconTooSmall {
-    return _format('mobile.account.icon_too_small');
-  }
-
-  /// `mobile.account.icon_unsupported`
-  String get accountIconUnsupported {
-    return _format('mobile.account.icon_unsupported');
   }
 
   /// `mobile.account.icon_upload`
@@ -603,11 +598,6 @@ final class AppMessages {
     return _format('mobile.account.notifications');
   }
 
-  /// `mobile.account.notifications_denied`
-  String get accountNotificationsDenied {
-    return _format('mobile.account.notifications_denied');
-  }
-
   /// `mobile.account.notifications_description`
   String get accountNotificationsDescription {
     return _format('mobile.account.notifications_description');
@@ -703,11 +693,6 @@ final class AppMessages {
     return _format('mobile.account.restore_none');
   }
 
-  /// `mobile.account.restore_other_account`
-  String get accountRestoreOtherAccount {
-    return _format('mobile.account.restore_other_account');
-  }
-
   /// `mobile.account.restore_purchases`
   String get accountRestorePurchases {
     return _format('mobile.account.restore_purchases');
@@ -731,6 +716,21 @@ final class AppMessages {
   /// `mobile.account.two_step_verification`
   String get accountTwoStepVerification {
     return _format('mobile.account.two_step_verification');
+  }
+
+  /// `mobile.account.validation.icon_too_large`
+  String get accountValidationIconTooLarge {
+    return _format('mobile.account.validation.icon_too_large');
+  }
+
+  /// `mobile.account.validation.icon_too_small`
+  String get accountValidationIconTooSmall {
+    return _format('mobile.account.validation.icon_too_small');
+  }
+
+  /// `mobile.account.validation.icon_unsupported`
+  String get accountValidationIconUnsupported {
+    return _format('mobile.account.validation.icon_unsupported');
   }
 
   /// `mobile.announcements.banner_dismiss`
@@ -835,44 +835,19 @@ final class AppMessages {
     return _format('mobile.auth.check_spam');
   }
 
-  /// `mobile.auth.email_disposable_domain`
-  String get authEmailDisposableDomain {
-    return _format('mobile.auth.email_disposable_domain');
-  }
-
-  /// `mobile.auth.email_invalid`
-  String get authEmailInvalid {
-    return _format('mobile.auth.email_invalid');
-  }
-
   /// `mobile.auth.email_label`
   String get authEmailLabel {
     return _format('mobile.auth.email_label');
   }
 
-  /// `mobile.auth.email_refused`
-  String get authEmailRefused {
-    return _format('mobile.auth.email_refused');
+  /// `mobile.auth.errors.email_disposable_domain`
+  String get authErrorsEmailDisposableDomain {
+    return _format('mobile.auth.errors.email_disposable_domain');
   }
 
-  /// `mobile.auth.email_required`
-  String get authEmailRequired {
-    return _format('mobile.auth.email_required');
-  }
-
-  /// `mobile.auth.name_required`
-  String get authNameRequired {
-    return _format('mobile.auth.name_required');
-  }
-
-  /// `mobile.auth.name_too_long`
-  String get authNameTooLong {
-    return _format('mobile.auth.name_too_long');
-  }
-
-  /// `mobile.auth.password_confirm_required`
-  String get authPasswordConfirmRequired {
-    return _format('mobile.auth.password_confirm_required');
+  /// `mobile.auth.errors.email_refused`
+  String get authErrorsEmailRefused {
+    return _format('mobile.auth.errors.email_refused');
   }
 
   /// `mobile.auth.password_hide`
@@ -885,16 +860,6 @@ final class AppMessages {
     return _format('mobile.auth.password_label');
   }
 
-  /// `mobile.auth.password_mismatch`
-  String get authPasswordMismatch {
-    return _format('mobile.auth.password_mismatch');
-  }
-
-  /// `mobile.auth.password_required`
-  String get authPasswordRequired {
-    return _format('mobile.auth.password_required');
-  }
-
   /// `mobile.auth.password_requirement`
   String authPasswordRequirement({required num min}) {
     return _format('mobile.auth.password_requirement', {'min': min});
@@ -903,16 +868,6 @@ final class AppMessages {
   /// `mobile.auth.password_show`
   String get authPasswordShow {
     return _format('mobile.auth.password_show');
-  }
-
-  /// `mobile.auth.password_too_long`
-  String authPasswordTooLong({required num max}) {
-    return _format('mobile.auth.password_too_long', {'max': max});
-  }
-
-  /// `mobile.auth.password_too_short`
-  String authPasswordTooShort({required num min}) {
-    return _format('mobile.auth.password_too_short', {'min': min});
   }
 
   /// `mobile.auth.resend_failed`
@@ -928,6 +883,51 @@ final class AppMessages {
   /// `mobile.auth.sent_to`
   String authSentTo({required String email}) {
     return _format('mobile.auth.sent_to', {'email': email});
+  }
+
+  /// `mobile.auth.validation.email_invalid`
+  String get authValidationEmailInvalid {
+    return _format('mobile.auth.validation.email_invalid');
+  }
+
+  /// `mobile.auth.validation.email_required`
+  String get authValidationEmailRequired {
+    return _format('mobile.auth.validation.email_required');
+  }
+
+  /// `mobile.auth.validation.name_required`
+  String get authValidationNameRequired {
+    return _format('mobile.auth.validation.name_required');
+  }
+
+  /// `mobile.auth.validation.name_too_long`
+  String get authValidationNameTooLong {
+    return _format('mobile.auth.validation.name_too_long');
+  }
+
+  /// `mobile.auth.validation.password_confirm_required`
+  String get authValidationPasswordConfirmRequired {
+    return _format('mobile.auth.validation.password_confirm_required');
+  }
+
+  /// `mobile.auth.validation.password_mismatch`
+  String get authValidationPasswordMismatch {
+    return _format('mobile.auth.validation.password_mismatch');
+  }
+
+  /// `mobile.auth.validation.password_required`
+  String get authValidationPasswordRequired {
+    return _format('mobile.auth.validation.password_required');
+  }
+
+  /// `mobile.auth.validation.password_too_long`
+  String authValidationPasswordTooLong({required num max}) {
+    return _format('mobile.auth.validation.password_too_long', {'max': max});
+  }
+
+  /// `mobile.auth.validation.password_too_short`
+  String authValidationPasswordTooShort({required num min}) {
+    return _format('mobile.auth.validation.password_too_short', {'min': min});
   }
 
   /// `mobile.auth.verification_sent`
@@ -1086,11 +1086,6 @@ final class AppMessages {
     return _format('mobile.change_email.requested');
   }
 
-  /// `mobile.change_email.same_email`
-  String get changeEmailSameEmail {
-    return _format('mobile.change_email.same_email');
-  }
-
   /// `mobile.change_email.submit`
   String get changeEmailSubmit {
     return _format('mobile.change_email.submit');
@@ -1099,6 +1094,11 @@ final class AppMessages {
   /// `mobile.change_email.title`
   String get changeEmailTitle {
     return _format('mobile.change_email.title');
+  }
+
+  /// `mobile.change_email.validation.same_email`
+  String get changeEmailValidationSameEmail {
+    return _format('mobile.change_email.validation.same_email');
   }
 
   /// `mobile.change_email.with_apple`
@@ -1176,9 +1176,9 @@ final class AppMessages {
     return _format('mobile.change_password.title');
   }
 
-  /// `mobile.change_password.unchanged`
-  String get changePasswordUnchanged {
-    return _format('mobile.change_password.unchanged');
+  /// `mobile.change_password.validation.unchanged`
+  String get changePasswordValidationUnchanged {
+    return _format('mobile.change_password.validation.unchanged');
   }
 
   /// `mobile.coins.amount_added`
@@ -1226,6 +1226,20 @@ final class AppMessages {
   /// `mobile.coins.contact`
   String get coinsContact {
     return _format('mobile.coins.contact');
+  }
+
+  /// `mobile.coins.errors.packs_unavailable`
+  String coinsErrorsPacksUnavailable({required String coinName}) {
+    return _format('mobile.coins.errors.packs_unavailable', {
+      'coin_name': coinName,
+    });
+  }
+
+  /// `mobile.coins.errors.price_changed`
+  String coinsErrorsPriceChanged({required String coinName}) {
+    return _format('mobile.coins.errors.price_changed', {
+      'coin_name': coinName,
+    });
   }
 
   /// `mobile.coins.failed`
@@ -1419,19 +1433,9 @@ final class AppMessages {
     return _format('mobile.coins.packs_not_selling', {'coin_name': coinName});
   }
 
-  /// `mobile.coins.packs_unavailable`
-  String coinsPacksUnavailable({required String coinName}) {
-    return _format('mobile.coins.packs_unavailable', {'coin_name': coinName});
-  }
-
   /// `mobile.coins.pay_failed`
   String coinsPayFailed({required String coinName}) {
     return _format('mobile.coins.pay_failed', {'coin_name': coinName});
-  }
-
-  /// `mobile.coins.price_changed`
-  String coinsPriceChanged({required String coinName}) {
-    return _format('mobile.coins.price_changed', {'coin_name': coinName});
   }
 
   /// `mobile.coins.sign_in_prompt`
@@ -1462,16 +1466,6 @@ final class AppMessages {
   /// `mobile.comments.body_placeholder`
   String get commentsBodyPlaceholder {
     return _format('mobile.comments.body_placeholder');
-  }
-
-  /// `mobile.comments.body_required`
-  String get commentsBodyRequired {
-    return _format('mobile.comments.body_required');
-  }
-
-  /// `mobile.comments.body_too_long`
-  String commentsBodyTooLong({required num max}) {
-    return _format('mobile.comments.body_too_long', {'max': max});
   }
 
   /// `mobile.comments.creator_badge`
@@ -1509,6 +1503,11 @@ final class AppMessages {
     return _format('mobile.comments.empty');
   }
 
+  /// `mobile.comments.errors.post_duplicate`
+  String get commentsErrorsPostDuplicate {
+    return _format('mobile.comments.errors.post_duplicate');
+  }
+
   /// `mobile.comments.list_failed`
   String get commentsListFailed {
     return _format('mobile.comments.list_failed');
@@ -1532,11 +1531,6 @@ final class AppMessages {
   /// `mobile.comments.page_empty`
   String get commentsPageEmpty {
     return _format('mobile.comments.page_empty');
-  }
-
-  /// `mobile.comments.post_duplicate`
-  String get commentsPostDuplicate {
-    return _format('mobile.comments.post_duplicate');
   }
 
   /// `mobile.comments.post_failed`
@@ -1597,11 +1591,6 @@ final class AppMessages {
     return _format('mobile.comments.report_note_placeholder');
   }
 
-  /// `mobile.comments.report_note_too_long`
-  String commentsReportNoteTooLong({required num max}) {
-    return _format('mobile.comments.report_note_too_long', {'max': max});
-  }
-
   /// `mobile.comments.report_reason_abuse`
   String get commentsReportReasonAbuse {
     return _format('mobile.comments.report_reason_abuse');
@@ -1655,6 +1644,23 @@ final class AppMessages {
   /// `mobile.comments.title`
   String get commentsTitle {
     return _format('mobile.comments.title');
+  }
+
+  /// `mobile.comments.validation.body_required`
+  String get commentsValidationBodyRequired {
+    return _format('mobile.comments.validation.body_required');
+  }
+
+  /// `mobile.comments.validation.body_too_long`
+  String commentsValidationBodyTooLong({required num max}) {
+    return _format('mobile.comments.validation.body_too_long', {'max': max});
+  }
+
+  /// `mobile.comments.validation.report_note_too_long`
+  String commentsValidationReportNoteTooLong({required num max}) {
+    return _format('mobile.comments.validation.report_note_too_long', {
+      'max': max,
+    });
   }
 
   /// `mobile.common.back_to_catalog`
@@ -1757,19 +1763,19 @@ final class AppMessages {
     return _format('mobile.confirm_email.confirming');
   }
 
-  /// `mobile.confirm_email.expired`
-  String get confirmEmailExpired {
-    return _format('mobile.confirm_email.expired');
+  /// `mobile.confirm_email.errors.expired`
+  String get confirmEmailErrorsExpired {
+    return _format('mobile.confirm_email.errors.expired');
+  }
+
+  /// `mobile.confirm_email.errors.invalid_token`
+  String get confirmEmailErrorsInvalidToken {
+    return _format('mobile.confirm_email.errors.invalid_token');
   }
 
   /// `mobile.confirm_email.failed`
   String get confirmEmailFailed {
     return _format('mobile.confirm_email.failed');
-  }
-
-  /// `mobile.confirm_email.invalid_token`
-  String get confirmEmailInvalidToken {
-    return _format('mobile.confirm_email.invalid_token');
   }
 
   /// `mobile.confirm_email.pending_current_email`
@@ -1797,19 +1803,19 @@ final class AppMessages {
     return _format('mobile.confirm_password.done');
   }
 
-  /// `mobile.confirm_password.expired`
-  String get confirmPasswordExpired {
-    return _format('mobile.confirm_password.expired');
+  /// `mobile.confirm_password.errors.expired`
+  String get confirmPasswordErrorsExpired {
+    return _format('mobile.confirm_password.errors.expired');
+  }
+
+  /// `mobile.confirm_password.errors.invalid_token`
+  String get confirmPasswordErrorsInvalidToken {
+    return _format('mobile.confirm_password.errors.invalid_token');
   }
 
   /// `mobile.confirm_password.failed`
   String get confirmPasswordFailed {
     return _format('mobile.confirm_password.failed');
-  }
-
-  /// `mobile.confirm_password.invalid_token`
-  String get confirmPasswordInvalidToken {
-    return _format('mobile.confirm_password.invalid_token');
   }
 
   /// `mobile.confirm_password.password_confirm_label`
@@ -1842,16 +1848,6 @@ final class AppMessages {
     return _format('mobile.contact.body_label');
   }
 
-  /// `mobile.contact.body_required`
-  String get contactBodyRequired {
-    return _format('mobile.contact.body_required');
-  }
-
-  /// `mobile.contact.body_too_long`
-  String contactBodyTooLong({required num max}) {
-    return _format('mobile.contact.body_too_long', {'max': max});
-  }
-
   /// `mobile.contact.description`
   String get contactDescription {
     return _format('mobile.contact.description');
@@ -1867,24 +1863,14 @@ final class AppMessages {
     return _format('mobile.contact.email_help');
   }
 
-  /// `mobile.contact.email_invalid`
-  String get contactEmailInvalid {
-    return _format('mobile.contact.email_invalid');
-  }
-
   /// `mobile.contact.email_label`
   String get contactEmailLabel {
     return _format('mobile.contact.email_label');
   }
 
-  /// `mobile.contact.email_required`
-  String get contactEmailRequired {
-    return _format('mobile.contact.email_required');
-  }
-
-  /// `mobile.contact.email_too_long`
-  String get contactEmailTooLong {
-    return _format('mobile.contact.email_too_long');
+  /// `mobile.contact.errors.submit_duplicate`
+  String get contactErrorsSubmitDuplicate {
+    return _format('mobile.contact.errors.submit_duplicate');
   }
 
   /// `mobile.contact.sent_description`
@@ -1922,19 +1908,9 @@ final class AppMessages {
     return _format('mobile.contact.subject_label');
   }
 
-  /// `mobile.contact.subject_too_long`
-  String contactSubjectTooLong({required num max}) {
-    return _format('mobile.contact.subject_too_long', {'max': max});
-  }
-
   /// `mobile.contact.submit`
   String get contactSubmit {
     return _format('mobile.contact.submit');
-  }
-
-  /// `mobile.contact.submit_duplicate`
-  String get contactSubmitDuplicate {
-    return _format('mobile.contact.submit_duplicate');
   }
 
   /// `mobile.contact.submit_failed`
@@ -1947,14 +1923,44 @@ final class AppMessages {
     return _format('mobile.contact.title');
   }
 
+  /// `mobile.contact.validation.body_required`
+  String get contactValidationBodyRequired {
+    return _format('mobile.contact.validation.body_required');
+  }
+
+  /// `mobile.contact.validation.body_too_long`
+  String contactValidationBodyTooLong({required num max}) {
+    return _format('mobile.contact.validation.body_too_long', {'max': max});
+  }
+
+  /// `mobile.contact.validation.email_invalid`
+  String get contactValidationEmailInvalid {
+    return _format('mobile.contact.validation.email_invalid');
+  }
+
+  /// `mobile.contact.validation.email_required`
+  String get contactValidationEmailRequired {
+    return _format('mobile.contact.validation.email_required');
+  }
+
+  /// `mobile.contact.validation.email_too_long`
+  String get contactValidationEmailTooLong {
+    return _format('mobile.contact.validation.email_too_long');
+  }
+
+  /// `mobile.contact.validation.subject_too_long`
+  String contactValidationSubjectTooLong({required num max}) {
+    return _format('mobile.contact.validation.subject_too_long', {'max': max});
+  }
+
   /// `mobile.continue_sign_up.description`
   String get continueSignUpDescription {
     return _format('mobile.continue_sign_up.description');
   }
 
-  /// `mobile.continue_sign_up.expired`
-  String get continueSignUpExpired {
-    return _format('mobile.continue_sign_up.expired');
+  /// `mobile.continue_sign_up.errors.expired`
+  String get continueSignUpErrorsExpired {
+    return _format('mobile.continue_sign_up.errors.expired');
   }
 
   /// `mobile.continue_sign_up.submit`
@@ -2359,14 +2365,14 @@ final class AppMessages {
     return _format('mobile.delete_account.description');
   }
 
+  /// `mobile.delete_account.errors.last_tenant_admin`
+  String get deleteAccountErrorsLastTenantAdmin {
+    return _format('mobile.delete_account.errors.last_tenant_admin');
+  }
+
   /// `mobile.delete_account.failed`
   String get deleteAccountFailed {
     return _format('mobile.delete_account.failed');
-  }
-
-  /// `mobile.delete_account.last_tenant_admin`
-  String get deleteAccountLastTenantAdmin {
-    return _format('mobile.delete_account.last_tenant_admin');
   }
 
   /// `mobile.delete_account.load_failed`
@@ -2730,11 +2736,6 @@ final class AppMessages {
     return _format('mobile.legal_page_agreement.failed');
   }
 
-  /// `mobile.legal_page_agreement.required`
-  String get legalPageAgreementRequired {
-    return _format('mobile.legal_page_agreement.required');
-  }
-
   /// `mobile.legal_page_agreement.submit`
   String get legalPageAgreementSubmit {
     return _format('mobile.legal_page_agreement.submit');
@@ -2743,6 +2744,11 @@ final class AppMessages {
   /// `mobile.legal_page_agreement.title`
   String get legalPageAgreementTitle {
     return _format('mobile.legal_page_agreement.title');
+  }
+
+  /// `mobile.legal_page_agreement.validation.required`
+  String get legalPageAgreementValidationRequired {
+    return _format('mobile.legal_page_agreement.validation.required');
   }
 
   /// `mobile.library.continue_empty`
@@ -2770,9 +2776,30 @@ final class AppMessages {
     return _format('mobile.linked_accounts.empty');
   }
 
-  /// `mobile.linked_accounts.last`
-  String get linkedAccountsLast {
-    return _format('mobile.linked_accounts.last');
+  /// `mobile.linked_accounts.errors.last`
+  String get linkedAccountsErrorsLast {
+    return _format('mobile.linked_accounts.errors.last');
+  }
+
+  /// `mobile.linked_accounts.errors.link_already_linked`
+  String linkedAccountsErrorsLinkAlreadyLinked({required String provider}) {
+    return _format('mobile.linked_accounts.errors.link_already_linked', {
+      'provider': provider,
+    });
+  }
+
+  /// `mobile.linked_accounts.errors.link_another_account`
+  String linkedAccountsErrorsLinkAnotherAccount({required String provider}) {
+    return _format('mobile.linked_accounts.errors.link_another_account', {
+      'provider': provider,
+    });
+  }
+
+  /// `mobile.linked_accounts.errors.link_unverified`
+  String linkedAccountsErrorsLinkUnverified({required String provider}) {
+    return _format('mobile.linked_accounts.errors.link_unverified', {
+      'provider': provider,
+    });
   }
 
   /// `mobile.linked_accounts.link`
@@ -2780,30 +2807,9 @@ final class AppMessages {
     return _format('mobile.linked_accounts.link');
   }
 
-  /// `mobile.linked_accounts.link_already_linked`
-  String linkedAccountsLinkAlreadyLinked({required String provider}) {
-    return _format('mobile.linked_accounts.link_already_linked', {
-      'provider': provider,
-    });
-  }
-
-  /// `mobile.linked_accounts.link_another_account`
-  String linkedAccountsLinkAnotherAccount({required String provider}) {
-    return _format('mobile.linked_accounts.link_another_account', {
-      'provider': provider,
-    });
-  }
-
   /// `mobile.linked_accounts.link_failed`
   String get linkedAccountsLinkFailed {
     return _format('mobile.linked_accounts.link_failed');
-  }
-
-  /// `mobile.linked_accounts.link_unverified`
-  String linkedAccountsLinkUnverified({required String provider}) {
-    return _format('mobile.linked_accounts.link_unverified', {
-      'provider': provider,
-    });
   }
 
   /// `mobile.linked_accounts.linked`
@@ -3130,11 +3136,6 @@ final class AppMessages {
     return _format('mobile.passkeys.add');
   }
 
-  /// `mobile.passkeys.add_cancelled`
-  String get passkeysAddCancelled {
-    return _format('mobile.passkeys.add_cancelled');
-  }
-
   /// `mobile.passkeys.add_confirm_description`
   String get passkeysAddConfirmDescription {
     return _format('mobile.passkeys.add_confirm_description');
@@ -3155,24 +3156,9 @@ final class AppMessages {
     return _format('mobile.passkeys.added_at', {'date': date});
   }
 
-  /// `mobile.passkeys.already_registered`
-  String get passkeysAlreadyRegistered {
-    return _format('mobile.passkeys.already_registered');
-  }
-
-  /// `mobile.passkeys.confirm_cancelled`
-  String get passkeysConfirmCancelled {
-    return _format('mobile.passkeys.confirm_cancelled');
-  }
-
   /// `mobile.passkeys.confirm_failed`
   String get passkeysConfirmFailed {
     return _format('mobile.passkeys.confirm_failed');
-  }
-
-  /// `mobile.passkeys.confirm_none`
-  String get passkeysConfirmNone {
-    return _format('mobile.passkeys.confirm_none');
   }
 
   /// `mobile.passkeys.description`
@@ -3185,19 +3171,44 @@ final class AppMessages {
     return _format('mobile.passkeys.empty');
   }
 
-  /// `mobile.passkeys.last`
-  String get passkeysLast {
-    return _format('mobile.passkeys.last');
+  /// `mobile.passkeys.errors.add_cancelled`
+  String get passkeysErrorsAddCancelled {
+    return _format('mobile.passkeys.errors.add_cancelled');
+  }
+
+  /// `mobile.passkeys.errors.already_registered`
+  String get passkeysErrorsAlreadyRegistered {
+    return _format('mobile.passkeys.errors.already_registered');
+  }
+
+  /// `mobile.passkeys.errors.confirm_cancelled`
+  String get passkeysErrorsConfirmCancelled {
+    return _format('mobile.passkeys.errors.confirm_cancelled');
+  }
+
+  /// `mobile.passkeys.errors.confirm_none`
+  String get passkeysErrorsConfirmNone {
+    return _format('mobile.passkeys.errors.confirm_none');
+  }
+
+  /// `mobile.passkeys.errors.last`
+  String get passkeysErrorsLast {
+    return _format('mobile.passkeys.errors.last');
+  }
+
+  /// `mobile.passkeys.errors.limit`
+  String get passkeysErrorsLimit {
+    return _format('mobile.passkeys.errors.limit');
+  }
+
+  /// `mobile.passkeys.errors.not_found`
+  String get passkeysErrorsNotFound {
+    return _format('mobile.passkeys.errors.not_found');
   }
 
   /// `mobile.passkeys.last_used_at`
   String passkeysLastUsedAt({required String date}) {
     return _format('mobile.passkeys.last_used_at', {'date': date});
-  }
-
-  /// `mobile.passkeys.limit`
-  String get passkeysLimit {
-    return _format('mobile.passkeys.limit');
   }
 
   /// `mobile.passkeys.load_failed`
@@ -3235,11 +3246,6 @@ final class AppMessages {
     return _format('mobile.passkeys.name_title');
   }
 
-  /// `mobile.passkeys.name_too_long`
-  String get passkeysNameTooLong {
-    return _format('mobile.passkeys.name_too_long');
-  }
-
   /// `mobile.passkeys.named`
   String get passkeysNamed {
     return _format('mobile.passkeys.named');
@@ -3248,11 +3254,6 @@ final class AppMessages {
   /// `mobile.passkeys.never_used`
   String get passkeysNeverUsed {
     return _format('mobile.passkeys.never_used');
-  }
-
-  /// `mobile.passkeys.not_found`
-  String get passkeysNotFound {
-    return _format('mobile.passkeys.not_found');
   }
 
   /// `mobile.passkeys.remove`
@@ -3297,9 +3298,9 @@ final class AppMessages {
     return _format('mobile.passkeys.unnamed');
   }
 
-  /// `mobile.purchase.already_subscribed`
-  String get purchaseAlreadySubscribed {
-    return _format('mobile.purchase.already_subscribed');
+  /// `mobile.passkeys.validation.name_too_long`
+  String get passkeysValidationNameTooLong {
+    return _format('mobile.passkeys.validation.name_too_long');
   }
 
   /// `mobile.purchase.buy`
@@ -3327,14 +3328,73 @@ final class AppMessages {
     return _format('mobile.purchase.confirming');
   }
 
+  /// `mobile.purchase.errors.already_subscribed`
+  String get purchaseErrorsAlreadySubscribed {
+    return _format('mobile.purchase.errors.already_subscribed');
+  }
+
+  /// `mobile.purchase.errors.not_sold_in_app`
+  String get purchaseErrorsNotSoldInApp {
+    return _format('mobile.purchase.errors.not_sold_in_app');
+  }
+
+  /// `mobile.purchase.errors.promotion_code_already_redeemed`
+  String get purchaseErrorsPromotionCodeAlreadyRedeemed {
+    return _format('mobile.purchase.errors.promotion_code_already_redeemed');
+  }
+
+  /// `mobile.purchase.errors.promotion_code_exhausted`
+  String get purchaseErrorsPromotionCodeExhausted {
+    return _format('mobile.purchase.errors.promotion_code_exhausted');
+  }
+
+  /// `mobile.purchase.errors.promotion_code_expired`
+  String get purchaseErrorsPromotionCodeExpired {
+    return _format('mobile.purchase.errors.promotion_code_expired');
+  }
+
+  /// `mobile.purchase.errors.promotion_code_invalid`
+  String get purchaseErrorsPromotionCodeInvalid {
+    return _format('mobile.purchase.errors.promotion_code_invalid');
+  }
+
+  /// `mobile.purchase.errors.promotion_code_not_applicable_episode`
+  String get purchaseErrorsPromotionCodeNotApplicableEpisode {
+    return _format(
+      'mobile.purchase.errors.promotion_code_not_applicable_episode',
+    );
+  }
+
+  /// `mobile.purchase.errors.promotion_code_not_applicable_volumes`
+  String get purchaseErrorsPromotionCodeNotApplicableVolumes {
+    return _format(
+      'mobile.purchase.errors.promotion_code_not_applicable_volumes',
+    );
+  }
+
+  /// `mobile.purchase.errors.promotion_code_not_in_app`
+  String get purchaseErrorsPromotionCodeNotInApp {
+    return _format('mobile.purchase.errors.promotion_code_not_in_app');
+  }
+
+  /// `mobile.purchase.errors.promotion_code_rate_limited`
+  String get purchaseErrorsPromotionCodeRateLimited {
+    return _format('mobile.purchase.errors.promotion_code_rate_limited');
+  }
+
+  /// `mobile.purchase.errors.store_unavailable`
+  String get purchaseErrorsStoreUnavailable {
+    return _format('mobile.purchase.errors.store_unavailable');
+  }
+
+  /// `mobile.purchase.errors.subscription_unavailable`
+  String get purchaseErrorsSubscriptionUnavailable {
+    return _format('mobile.purchase.errors.subscription_unavailable');
+  }
+
   /// `mobile.purchase.included_in_plan`
   String get purchaseIncludedInPlan {
     return _format('mobile.purchase.included_in_plan');
-  }
-
-  /// `mobile.purchase.not_sold_in_app`
-  String get purchaseNotSoldInApp {
-    return _format('mobile.purchase.not_sold_in_app');
   }
 
   /// `mobile.purchase.payment_provider.continue`
@@ -3459,11 +3519,6 @@ final class AppMessages {
     return _format('mobile.purchase.promotion_code');
   }
 
-  /// `mobile.purchase.promotion_code_already_redeemed`
-  String get purchasePromotionCodeAlreadyRedeemed {
-    return _format('mobile.purchase.promotion_code_already_redeemed');
-  }
-
   /// `mobile.purchase.promotion_code_applied`
   String purchasePromotionCodeApplied({required String code}) {
     return _format('mobile.purchase.promotion_code_applied', {'code': code});
@@ -3479,46 +3534,11 @@ final class AppMessages {
     return _format('mobile.purchase.promotion_code_error');
   }
 
-  /// `mobile.purchase.promotion_code_exhausted`
-  String get purchasePromotionCodeExhausted {
-    return _format('mobile.purchase.promotion_code_exhausted');
-  }
-
-  /// `mobile.purchase.promotion_code_expired`
-  String get purchasePromotionCodeExpired {
-    return _format('mobile.purchase.promotion_code_expired');
-  }
-
-  /// `mobile.purchase.promotion_code_invalid`
-  String get purchasePromotionCodeInvalid {
-    return _format('mobile.purchase.promotion_code_invalid');
-  }
-
   /// `mobile.purchase.promotion_code_list_price`
   String purchasePromotionCodeListPrice({required String price}) {
     return _format('mobile.purchase.promotion_code_list_price', {
       'price': price,
     });
-  }
-
-  /// `mobile.purchase.promotion_code_not_applicable_episode`
-  String get purchasePromotionCodeNotApplicableEpisode {
-    return _format('mobile.purchase.promotion_code_not_applicable_episode');
-  }
-
-  /// `mobile.purchase.promotion_code_not_applicable_volumes`
-  String get purchasePromotionCodeNotApplicableVolumes {
-    return _format('mobile.purchase.promotion_code_not_applicable_volumes');
-  }
-
-  /// `mobile.purchase.promotion_code_not_in_app`
-  String get purchasePromotionCodeNotInApp {
-    return _format('mobile.purchase.promotion_code_not_in_app');
-  }
-
-  /// `mobile.purchase.promotion_code_rate_limited`
-  String get purchasePromotionCodeRateLimited {
-    return _format('mobile.purchase.promotion_code_rate_limited');
   }
 
   /// `mobile.purchase.rent_for`
@@ -3560,11 +3580,6 @@ final class AppMessages {
     return _format('mobile.purchase.start_failed');
   }
 
-  /// `mobile.purchase.store_unavailable`
-  String get purchaseStoreUnavailable {
-    return _format('mobile.purchase.store_unavailable');
-  }
-
   /// `mobile.purchase.subscribe`
   String get purchaseSubscribe {
     return _format('mobile.purchase.subscribe');
@@ -3573,11 +3588,6 @@ final class AppMessages {
   /// `mobile.purchase.subscription_failed`
   String get purchaseSubscriptionFailed {
     return _format('mobile.purchase.subscription_failed');
-  }
-
-  /// `mobile.purchase.subscription_unavailable`
-  String get purchaseSubscriptionUnavailable {
-    return _format('mobile.purchase.subscription_unavailable');
   }
 
   /// `mobile.purchases.access_ended_at`
@@ -4104,6 +4114,20 @@ final class AppMessages {
     return _format('mobile.series.episodes_heading');
   }
 
+  /// `mobile.series.errors.save_offline_no_storage`
+  String seriesErrorsSaveOfflineNoStorage({required String title}) {
+    return _format('mobile.series.errors.save_offline_no_storage', {
+      'title': title,
+    });
+  }
+
+  /// `mobile.series.errors.save_offline_not_readable`
+  String seriesErrorsSaveOfflineNotReadable({required String title}) {
+    return _format('mobile.series.errors.save_offline_not_readable', {
+      'title': title,
+    });
+  }
+
   /// `mobile.series.fallback_notice`
   String seriesFallbackNotice({required String language}) {
     return _format('mobile.series.fallback_notice', {'language': language});
@@ -4200,16 +4224,6 @@ final class AppMessages {
   /// `mobile.series.save_offline_failed`
   String seriesSaveOfflineFailed({required String title}) {
     return _format('mobile.series.save_offline_failed', {'title': title});
-  }
-
-  /// `mobile.series.save_offline_no_storage`
-  String seriesSaveOfflineNoStorage({required String title}) {
-    return _format('mobile.series.save_offline_no_storage', {'title': title});
-  }
-
-  /// `mobile.series.save_offline_not_readable`
-  String seriesSaveOfflineNotReadable({required String title}) {
-    return _format('mobile.series.save_offline_not_readable', {'title': title});
   }
 
   /// `mobile.series.save_offline_saved`
@@ -4332,11 +4346,6 @@ final class AppMessages {
     return _format('mobile.share.text', {'creators': creators, 'title': title});
   }
 
-  /// `mobile.sign_in.account_suspended`
-  String get signInAccountSuspended {
-    return _format('mobile.sign_in.account_suspended');
-  }
-
   /// `mobile.sign_in.continue_with_apple`
   String get signInContinueWithApple {
     return _format('mobile.sign_in.continue_with_apple');
@@ -4357,9 +4366,34 @@ final class AppMessages {
     return _format('mobile.sign_in.divider');
   }
 
-  /// `mobile.sign_in.email_not_verified`
-  String get signInEmailNotVerified {
-    return _format('mobile.sign_in.email_not_verified');
+  /// `mobile.sign_in.errors.account_suspended`
+  String get signInErrorsAccountSuspended {
+    return _format('mobile.sign_in.errors.account_suspended');
+  }
+
+  /// `mobile.sign_in.errors.email_not_verified`
+  String get signInErrorsEmailNotVerified {
+    return _format('mobile.sign_in.errors.email_not_verified');
+  }
+
+  /// `mobile.sign_in.errors.invalid_credentials`
+  String get signInErrorsInvalidCredentials {
+    return _format('mobile.sign_in.errors.invalid_credentials');
+  }
+
+  /// `mobile.sign_in.errors.passkey_cancelled`
+  String get signInErrorsPasskeyCancelled {
+    return _format('mobile.sign_in.errors.passkey_cancelled');
+  }
+
+  /// `mobile.sign_in.errors.provider_refused`
+  String get signInErrorsProviderRefused {
+    return _format('mobile.sign_in.errors.provider_refused');
+  }
+
+  /// `mobile.sign_in.errors.provider_unavailable`
+  String get signInErrorsProviderUnavailable {
+    return _format('mobile.sign_in.errors.provider_unavailable');
   }
 
   /// `mobile.sign_in.failed`
@@ -4372,19 +4406,9 @@ final class AppMessages {
     return _format('mobile.sign_in.forgot_password');
   }
 
-  /// `mobile.sign_in.invalid_credentials`
-  String get signInInvalidCredentials {
-    return _format('mobile.sign_in.invalid_credentials');
-  }
-
   /// `mobile.sign_in.no_account`
   String get signInNoAccount {
     return _format('mobile.sign_in.no_account');
-  }
-
-  /// `mobile.sign_in.passkey_cancelled`
-  String get signInPasskeyCancelled {
-    return _format('mobile.sign_in.passkey_cancelled');
   }
 
   /// `mobile.sign_in.passkey_failed`
@@ -4395,16 +4419,6 @@ final class AppMessages {
   /// `mobile.sign_in.provider_failed`
   String get signInProviderFailed {
     return _format('mobile.sign_in.provider_failed');
-  }
-
-  /// `mobile.sign_in.provider_refused`
-  String get signInProviderRefused {
-    return _format('mobile.sign_in.provider_refused');
-  }
-
-  /// `mobile.sign_in.provider_unavailable`
-  String get signInProviderUnavailable {
-    return _format('mobile.sign_in.provider_unavailable');
   }
 
   /// `mobile.sign_in.sign_up`
@@ -4432,19 +4446,14 @@ final class AppMessages {
     return _format('mobile.sign_up.birth_date_label');
   }
 
-  /// `mobile.sign_up.consent_changed`
-  String get signUpConsentChanged {
-    return _format('mobile.sign_up.consent_changed');
-  }
-
   /// `mobile.sign_up.consent_label`
   String get signUpConsentLabel {
     return _format('mobile.sign_up.consent_label');
   }
 
-  /// `mobile.sign_up.consent_required`
-  String get signUpConsentRequired {
-    return _format('mobile.sign_up.consent_required');
+  /// `mobile.sign_up.errors.consent_changed`
+  String get signUpErrorsConsentChanged {
+    return _format('mobile.sign_up.errors.consent_changed');
   }
 
   /// `mobile.sign_up.failed`
@@ -4477,6 +4486,11 @@ final class AppMessages {
     return _format('mobile.sign_up.title');
   }
 
+  /// `mobile.sign_up.validation.consent_required`
+  String get signUpValidationConsentRequired {
+    return _format('mobile.sign_up.validation.consent_required');
+  }
+
   /// `mobile.sign_up_pending.sent`
   String get signUpPendingSent {
     return _format('mobile.sign_up_pending.sent');
@@ -4487,6 +4501,16 @@ final class AppMessages {
     return _format('mobile.sign_up_pending.title');
   }
 
+  /// `mobile.step_confirmation.errors.unconfirmed`
+  String get stepConfirmationErrorsUnconfirmed {
+    return _format('mobile.step_confirmation.errors.unconfirmed');
+  }
+
+  /// `mobile.step_confirmation.errors.wrong_password`
+  String get stepConfirmationErrorsWrongPassword {
+    return _format('mobile.step_confirmation.errors.wrong_password');
+  }
+
   /// `mobile.step_confirmation.no_method`
   String get stepConfirmationNoMethod {
     return _format('mobile.step_confirmation.no_method');
@@ -4495,11 +4519,6 @@ final class AppMessages {
   /// `mobile.step_confirmation.password_label`
   String get stepConfirmationPasswordLabel {
     return _format('mobile.step_confirmation.password_label');
-  }
-
-  /// `mobile.step_confirmation.unconfirmed`
-  String get stepConfirmationUnconfirmed {
-    return _format('mobile.step_confirmation.unconfirmed');
   }
 
   /// `mobile.step_confirmation.with_apple`
@@ -4525,11 +4544,6 @@ final class AppMessages {
   /// `mobile.step_confirmation.without_password`
   String get stepConfirmationWithoutPassword {
     return _format('mobile.step_confirmation.without_password');
-  }
-
-  /// `mobile.step_confirmation.wrong_password`
-  String get stepConfirmationWrongPassword {
-    return _format('mobile.step_confirmation.wrong_password');
   }
 
   /// `mobile.tag.load_failed`
@@ -4572,9 +4586,9 @@ final class AppMessages {
     return _format('mobile.tip.cancelled');
   }
 
-  /// `mobile.tip.not_sold_in_app`
-  String get tipNotSoldInApp {
-    return _format('mobile.tip.not_sold_in_app');
+  /// `mobile.tip.errors.not_sold_in_app`
+  String get tipErrorsNotSoldInApp {
+    return _format('mobile.tip.errors.not_sold_in_app');
   }
 
   /// `mobile.tip.pending`
@@ -4612,39 +4626,34 @@ final class AppMessages {
     return _format('mobile.two_step.code_label');
   }
 
-  /// `mobile.two_step.code_required`
-  String get twoStepCodeRequired {
-    return _format('mobile.two_step.code_required');
-  }
-
   /// `mobile.two_step.description`
   String get twoStepDescription {
     return _format('mobile.two_step.description');
   }
 
-  /// `mobile.two_step.expired`
-  String get twoStepExpired {
-    return _format('mobile.two_step.expired');
+  /// `mobile.two_step.errors.expired`
+  String get twoStepErrorsExpired {
+    return _format('mobile.two_step.errors.expired');
   }
 
-  /// `mobile.two_step.invalid_code`
-  String get twoStepInvalidCode {
-    return _format('mobile.two_step.invalid_code');
+  /// `mobile.two_step.errors.invalid_code`
+  String get twoStepErrorsInvalidCode {
+    return _format('mobile.two_step.errors.invalid_code');
   }
 
-  /// `mobile.two_step.invalid_code_or_recovery_code`
-  String get twoStepInvalidCodeOrRecoveryCode {
-    return _format('mobile.two_step.invalid_code_or_recovery_code');
+  /// `mobile.two_step.errors.invalid_code_or_recovery_code`
+  String get twoStepErrorsInvalidCodeOrRecoveryCode {
+    return _format('mobile.two_step.errors.invalid_code_or_recovery_code');
   }
 
-  /// `mobile.two_step.invalid_recovery_code`
-  String get twoStepInvalidRecoveryCode {
-    return _format('mobile.two_step.invalid_recovery_code');
+  /// `mobile.two_step.errors.invalid_recovery_code`
+  String get twoStepErrorsInvalidRecoveryCode {
+    return _format('mobile.two_step.errors.invalid_recovery_code');
   }
 
-  /// `mobile.two_step.locked`
-  String get twoStepLocked {
-    return _format('mobile.two_step.locked');
+  /// `mobile.two_step.errors.locked`
+  String get twoStepErrorsLocked {
+    return _format('mobile.two_step.errors.locked');
   }
 
   /// `mobile.two_step.recovery_code_label`
@@ -4675,6 +4684,11 @@ final class AppMessages {
   /// `mobile.two_step.use_recovery_code`
   String get twoStepUseRecoveryCode {
     return _format('mobile.two_step.use_recovery_code');
+  }
+
+  /// `mobile.two_step.validation.code_required`
+  String get twoStepValidationCodeRequired {
+    return _format('mobile.two_step.validation.code_required');
   }
 
   /// `mobile.two_step_verification.code_help`
@@ -4767,6 +4781,11 @@ final class AppMessages {
     return _format('mobile.two_step_verification.enabled');
   }
 
+  /// `mobile.two_step_verification.errors.set_up_in_console`
+  String get twoStepVerificationErrorsSetUpInConsole {
+    return _format('mobile.two_step_verification.errors.set_up_in_console');
+  }
+
   /// `mobile.two_step_verification.load_failed`
   String get twoStepVerificationLoadFailed {
     return _format('mobile.two_step_verification.load_failed');
@@ -4849,11 +4868,6 @@ final class AppMessages {
     return _format('mobile.two_step_verification.secret_label');
   }
 
-  /// `mobile.two_step_verification.set_up_in_console`
-  String get twoStepVerificationSetUpInConsole {
-    return _format('mobile.two_step_verification.set_up_in_console');
-  }
-
   /// `mobile.two_step_verification.setup_description`
   String get twoStepVerificationSetupDescription {
     return _format('mobile.two_step_verification.setup_description');
@@ -4876,19 +4890,19 @@ final class AppMessages {
     return _format('mobile.two_step_verification.title');
   }
 
-  /// `mobile.verify_email.expired`
-  String get verifyEmailExpired {
-    return _format('mobile.verify_email.expired');
+  /// `mobile.verify_email.errors.expired`
+  String get verifyEmailErrorsExpired {
+    return _format('mobile.verify_email.errors.expired');
+  }
+
+  /// `mobile.verify_email.errors.invalid_token`
+  String get verifyEmailErrorsInvalidToken {
+    return _format('mobile.verify_email.errors.invalid_token');
   }
 
   /// `mobile.verify_email.failed`
   String get verifyEmailFailed {
     return _format('mobile.verify_email.failed');
-  }
-
-  /// `mobile.verify_email.invalid_token`
-  String get verifyEmailInvalidToken {
-    return _format('mobile.verify_email.invalid_token');
   }
 
   /// `mobile.verify_email.title`
@@ -5091,6 +5105,16 @@ final class AppMessages {
     return _format('mobile.viewer.reaction.count', {'count': count});
   }
 
+  /// `mobile.viewer.reaction.errors.reader_credited`
+  String get viewerReactionErrorsReaderCredited {
+    return _format('mobile.viewer.reaction.errors.reader_credited');
+  }
+
+  /// `mobile.viewer.reaction.errors.reader_is_staff`
+  String get viewerReactionErrorsReaderIsStaff {
+    return _format('mobile.viewer.reaction.errors.reader_is_staff');
+  }
+
   /// `mobile.viewer.reaction.failed`
   String get viewerReactionFailed {
     return _format('mobile.viewer.reaction.failed');
@@ -5099,16 +5123,6 @@ final class AppMessages {
   /// `mobile.viewer.reaction.press`
   String get viewerReactionPress {
     return _format('mobile.viewer.reaction.press');
-  }
-
-  /// `mobile.viewer.reaction.reader_credited`
-  String get viewerReactionReaderCredited {
-    return _format('mobile.viewer.reaction.reader_credited');
-  }
-
-  /// `mobile.viewer.reaction.reader_is_staff`
-  String get viewerReactionReaderIsStaff {
-    return _format('mobile.viewer.reaction.reader_is_staff');
   }
 
   /// `mobile.viewer.reaction.score`
@@ -5203,12 +5217,10 @@ const _jaSources = <String, String>{
   'errors.smtp_test.unknown': 'SMTP接続テストに失敗しました。SMTPの設定を確認して再試行してください。',
   'errors.validation': '入力内容を確認してください。',
   'mobile.account.billing_failed': '支払いの管理を開けませんでした。もう一度お試しください。',
-  'mobile.account.billing_unavailable': '現在このサイトでは支払いの管理を利用できません。',
   'mobile.account.birth_date': '生年月日',
   'mobile.account.birth_date_confirm_description': '生年月日は一度登録すると変更できません。',
   'mobile.account.birth_date_confirm_title': '生年月日を{\$date}で登録しますか？',
   'mobile.account.birth_date_help': '年齢制限のある作品を開くときに年齢を確認します。一度登録すると変更できません。',
-  'mobile.account.birth_date_invalid': '生年月日を過去の日付で入力してください。',
   'mobile.account.birth_date_load_failed': '生年月日を読み込めませんでした。',
   'mobile.account.birth_date_save': '登録する',
   'mobile.account.birth_date_save_failed': '生年月日を登録できませんでした。もう一度お試しください。',
@@ -5226,9 +5238,7 @@ const _jaSources = <String, String>{
   'mobile.account.data_export_downloading': 'ダウンロード中…',
   'mobile.account.data_export_failed':
       '前回のリクエストではデータを準備できませんでした。もう一度リクエストしてください。',
-  'mobile.account.data_export_gone': 'このデータはダウンロードできなくなりました。新しくリクエストしてください。',
   'mobile.account.data_export_heading': 'データのダウンロード',
-  'mobile.account.data_export_in_progress': 'データはすでに準備中です。準備ができたらお知らせします。',
   'mobile.account.data_export_load_failed': 'データのダウンロードを読み込めませんでした。',
   'mobile.account.data_export_pending':
       'データを準備しています。ダウンロードできるようになったら通知とメールでお知らせします。',
@@ -5238,20 +5248,33 @@ const _jaSources = <String, String>{
   'mobile.account.data_export_request_again': '新しくリクエスト',
   'mobile.account.data_export_request_failed':
       'データをリクエストできませんでした。時間をおいて再度お試しください。',
-  'mobile.account.data_export_storage_unavailable':
-      '現在このサイトではデータを準備できません。解決しない場合はサイトにお問い合わせください。',
   'mobile.account.delete': 'アカウントを削除',
+  'mobile.account.errors.billing_unavailable': '現在このサイトでは支払いの管理を利用できません。',
+  'mobile.account.errors.birth_date_invalid': '生年月日を過去の日付で入力してください。',
+  'mobile.account.errors.data_export_gone':
+      'このデータはダウンロードできなくなりました。新しくリクエストしてください。',
+  'mobile.account.errors.data_export_in_progress':
+      'データはすでに準備中です。準備ができたらお知らせします。',
+  'mobile.account.errors.data_export_storage_unavailable':
+      '現在このサイトではデータを準備できません。解決しない場合はサイトにお問い合わせください。',
+  'mobile.account.errors.icon_not_allowed': 'このサイトでは現在このアイコンの変更はできません。',
+  'mobile.account.errors.icon_preset_unavailable':
+      'このアイコンは選べなくなりました。別のアイコンを選んでください。',
+  'mobile.account.errors.icon_refused':
+      'この画像はアイコンに使用できません。JPEG/PNG/WebP、10MB以下、128x128px以上の画像を選択してください。',
+  'mobile.account.errors.icon_storage_unavailable':
+      '現在このサイトではアイコンをアップロードできません。解決しない場合はサイトにお問い合わせください。',
+  'mobile.account.errors.notifications_denied':
+      'このアプリの通知がオフになっています。端末の設定でオンにしてください。',
+  'mobile.account.errors.restore_other_account':
+      'このサブスクリプションは別のアカウントで登録されています。そのアカウントでログインすると読めます。',
   'mobile.account.icon_alt': 'あなたのアイコン',
   'mobile.account.icon_help':
       'JPEG/PNG/WebP、10MB以下、128x128px以上の画像を選択してください。中央から正方形に切り抜かれます。',
   'mobile.account.icon_load_failed': 'アイコンの設定を読み込めませんでした。',
-  'mobile.account.icon_not_allowed': 'このサイトでは現在このアイコンの変更はできません。',
   'mobile.account.icon_preset_help': 'このサイトが用意したアイコンから選んでください。',
   'mobile.account.icon_preset_option': 'アイコン{\$number :integer}',
-  'mobile.account.icon_preset_unavailable': 'このアイコンは選べなくなりました。別のアイコンを選んでください。',
   'mobile.account.icon_presets_label': '選べるアイコン',
-  'mobile.account.icon_refused':
-      'この画像はアイコンに使用できません。JPEG/PNG/WebP、10MB以下、128x128px以上の画像を選択してください。',
   'mobile.account.icon_remove': 'アイコンを削除',
   'mobile.account.icon_remove_failed': 'アイコンを削除できませんでした。もう一度お試しください。',
   'mobile.account.icon_removed': 'アイコンを削除しました。',
@@ -5259,12 +5282,6 @@ const _jaSources = <String, String>{
   'mobile.account.icon_replace': 'アイコンを変更',
   'mobile.account.icon_select_failed': 'アイコンを更新できませんでした。もう一度お試しください。',
   'mobile.account.icon_selected': 'アイコンを更新しました。',
-  'mobile.account.icon_storage_unavailable':
-      '現在このサイトではアイコンをアップロードできません。解決しない場合はサイトにお問い合わせください。',
-  'mobile.account.icon_too_large': '画像が10MBを超えています。より小さい画像を選択してください。',
-  'mobile.account.icon_too_small': '画像が128x128pxより小さいです。より大きい画像を選択してください。',
-  'mobile.account.icon_unsupported':
-      'このファイルは使用できません。JPEG/PNG/WebPの画像を選択してください。',
   'mobile.account.icon_upload': 'アイコンをアップロード',
   'mobile.account.icon_upload_failed': 'アイコンを更新できませんでした。もう一度お試しください。',
   'mobile.account.icon_uploaded': 'アイコンを更新しました。',
@@ -5294,7 +5311,6 @@ const _jaSources = <String, String>{
       '通知設定を変更できませんでした。もう一度お試しください。',
   'mobile.account.notification_settings_load_failed': '通知設定を読み込めませんでした。',
   'mobile.account.notifications': 'この端末でプッシュ通知を受け取る',
-  'mobile.account.notifications_denied': 'このアプリの通知がオフになっています。端末の設定でオンにしてください。',
   'mobile.account.notifications_description':
       '「アプリ」でオンにした通知は、ここがオンのあいだだけこの端末に届きます。',
   'mobile.account.notifications_unavailable': '通知をオンにできませんでした。もう一度お試しください。',
@@ -5317,13 +5333,17 @@ const _jaSources = <String, String>{
   'mobile.account.restore_failed': '購入を復元できませんでした。時間をおいて再試行してください。',
   'mobile.account.restore_found': 'プランを復元しました。',
   'mobile.account.restore_none': '復元できるサブスクリプションはストアにありません。',
-  'mobile.account.restore_other_account':
-      'このサブスクリプションは別のアカウントで登録されています。そのアカウントでログインすると読めます。',
   'mobile.account.restore_purchases': '購入を復元',
   'mobile.account.sign_out': 'ログアウト',
   'mobile.account.signed_out': 'ログインしていません',
   'mobile.account.title': 'アカウント',
   'mobile.account.two_step_verification': '2段階認証',
+  'mobile.account.validation.icon_too_large':
+      '画像が10MBを超えています。より小さい画像を選択してください。',
+  'mobile.account.validation.icon_too_small':
+      '画像が128x128pxより小さいです。より大きい画像を選択してください。',
+  'mobile.account.validation.icon_unsupported':
+      'このファイルは使用できません。JPEG/PNG/WebPの画像を選択してください。',
   'mobile.announcements.banner_dismiss': 'このお知らせを閉じる',
   'mobile.announcements.banner_link': 'お知らせを読む',
   'mobile.announcements.detail_failed': 'このお知らせを表示できませんでした。もう一度お試しください。',
@@ -5346,28 +5366,30 @@ const _jaSources = <String, String>{
   'mobile.app_update.open_store': 'ストアを開く',
   'mobile.app_update.title': 'アプリをアップデートしてください',
   'mobile.auth.check_spam': 'メールが届かない場合は、迷惑メールフォルダもご確認ください。',
-  'mobile.auth.email_disposable_domain':
-      'このサイトでは使い捨てメールサービスのアドレスは使えません。別のメールアドレスを入力してください。',
-  'mobile.auth.email_invalid': 'メールアドレスの形式が正しくありません。',
   'mobile.auth.email_label': 'メールアドレス',
-  'mobile.auth.email_refused': 'このサイトではこのメールアドレスは使えません。別のメールアドレスを入力してください。',
-  'mobile.auth.email_required': 'メールアドレスを入力してください',
-  'mobile.auth.name_required': '表示名を入力してください。',
-  'mobile.auth.name_too_long': '表示名は100文字以内で入力してください。',
-  'mobile.auth.password_confirm_required': 'パスワード確認を入力してください。',
+  'mobile.auth.errors.email_disposable_domain':
+      'このサイトでは使い捨てメールサービスのアドレスは使えません。別のメールアドレスを入力してください。',
+  'mobile.auth.errors.email_refused':
+      'このサイトではこのメールアドレスは使えません。別のメールアドレスを入力してください。',
   'mobile.auth.password_hide': 'パスワードを隠す',
   'mobile.auth.password_label': 'パスワード',
-  'mobile.auth.password_mismatch': 'パスワード確認が一致しません。同じパスワードを入力してください。',
-  'mobile.auth.password_required': 'パスワードを入力してください',
   'mobile.auth.password_requirement': '{\$min :integer}文字以上で設定してください。',
   'mobile.auth.password_show': 'パスワードを表示',
-  'mobile.auth.password_too_long':
-      'パスワードが長すぎます。半角の英数字と記号だけなら{\$max :integer}文字まで、それ以外の文字を含む場合はさらに短くしてください。',
-  'mobile.auth.password_too_short':
-      'パスワードが短すぎます。{\$min :integer}文字以上で入力してください。',
   'mobile.auth.resend_failed': '確認メールを送信できませんでした。再試行してください。',
   'mobile.auth.resend_verification': '確認メールを再送する',
   'mobile.auth.sent_to': '送信先は{\$email}です。',
+  'mobile.auth.validation.email_invalid': 'メールアドレスの形式が正しくありません。',
+  'mobile.auth.validation.email_required': 'メールアドレスを入力してください',
+  'mobile.auth.validation.name_required': '表示名を入力してください。',
+  'mobile.auth.validation.name_too_long': '表示名は100文字以内で入力してください。',
+  'mobile.auth.validation.password_confirm_required': 'パスワード確認を入力してください。',
+  'mobile.auth.validation.password_mismatch':
+      'パスワード確認が一致しません。同じパスワードを入力してください。',
+  'mobile.auth.validation.password_required': 'パスワードを入力してください',
+  'mobile.auth.validation.password_too_long':
+      'パスワードが長すぎます。半角の英数字と記号だけなら{\$max :integer}文字まで、それ以外の文字を含む場合はさらに短くしてください。',
+  'mobile.auth.validation.password_too_short':
+      'パスワードが短すぎます。{\$min :integer}文字以上で入力してください。',
   'mobile.auth.verification_sent': '確認メールを送信しました。メール内のリンクを開いて登録を完了してください。',
   'mobile.catalog.all_series_heading': 'すべてのシリーズ',
   'mobile.catalog.campaign_banner': 'キャンペーンバナー',
@@ -5405,9 +5427,9 @@ const _jaSources = <String, String>{
   'mobile.change_email.password_label': '現在のパスワード',
   'mobile.change_email.requested':
       '現在のメールアドレスと新しいメールアドレスの両方に確認メールを送信しました。両方のリンクを開いて変更を完了してください。',
-  'mobile.change_email.same_email': '現在とは異なるメールアドレスを入力してください。',
   'mobile.change_email.submit': '確認メールを送信',
   'mobile.change_email.title': 'メールアドレス変更',
+  'mobile.change_email.validation.same_email': '現在とは異なるメールアドレスを入力してください。',
   'mobile.change_email.with_apple': 'Appleで確認',
   'mobile.change_email.with_google': 'Googleで確認',
   'mobile.change_email.with_microsoft': 'Microsoftで確認',
@@ -5424,7 +5446,7 @@ const _jaSources = <String, String>{
   'mobile.change_password.set_title': 'パスワード設定',
   'mobile.change_password.submit': 'パスワードを変更',
   'mobile.change_password.title': 'パスワード変更',
-  'mobile.change_password.unchanged': '現在のパスワードとは異なるパスワードを入力してください。',
+  'mobile.change_password.validation.unchanged': '現在のパスワードとは異なるパスワードを入力してください。',
   'mobile.coins.amount_added': '+{\$count :integer}{\$coin_name}',
   'mobile.coins.amount_owed': '{\$count :integer}{\$coin_name}不足',
   'mobile.coins.amount_removed': '−{\$count :integer}{\$coin_name}',
@@ -5432,6 +5454,10 @@ const _jaSources = <String, String>{
   'mobile.coins.balance_heading': '残高',
   'mobile.coins.balance_value': '{\$count :integer}{\$coin_name}',
   'mobile.coins.contact': 'お問い合わせ先',
+  'mobile.coins.errors.packs_unavailable':
+      '現在、{\$coin_name}はアプリで購入できません。時間をおいて再試行してください。',
+  'mobile.coins.errors.price_changed':
+      'このエピソードの{\$coin_name}での価格が変わりました。新しい価格を確認して、もう一度お試しください。',
   'mobile.coins.failed': 'このページを表示できませんでした。もう一度お試しください。',
   'mobile.coins.gate_balance': '{\$count :integer}{\$coin_name}を保有しています。',
   'mobile.coins.gate_pack_buy':
@@ -5465,19 +5491,13 @@ const _jaSources = <String, String>{
   'mobile.coins.packs_heading': '{\$coin_name}を購入',
   'mobile.coins.packs_not_selling':
       '{\$coin_name}は現在販売していません。保有している分は引き続き使えます。',
-  'mobile.coins.packs_unavailable':
-      '現在、{\$coin_name}はアプリで購入できません。時間をおいて再試行してください。',
   'mobile.coins.pay_failed': '{\$coin_name}で支払えませんでした。時間をおいて再試行してください。',
-  'mobile.coins.price_changed':
-      'このエピソードの{\$coin_name}での価格が変わりました。新しい価格を確認して、もう一度お試しください。',
   'mobile.coins.sign_in_prompt': 'ログインすると保有している{\$coin_name}を確認できます。',
   'mobile.coins.terms_link': '利用規約を読む',
   'mobile.comments.approval_notice': 'コメントは運営の承認後に表示されます。',
   'mobile.comments.awaiting_approval': '承認待ち',
   'mobile.comments.body_label': 'コメント',
   'mobile.comments.body_placeholder': 'このエピソードの感想を書く',
-  'mobile.comments.body_required': 'コメントを入力してください。',
-  'mobile.comments.body_too_long': 'コメントは{\$max :integer}文字以内で入力してください。',
   'mobile.comments.creator_badge': '著者',
   'mobile.comments.delete': '削除',
   'mobile.comments.delete_aria': '{\$date}に投稿したコメントを削除',
@@ -5485,13 +5505,13 @@ const _jaSources = <String, String>{
   'mobile.comments.deleting': '削除中…',
   'mobile.comments.disabled': 'このサイトではコメントを受け付けていません。',
   'mobile.comments.empty': 'まだコメントはありません。最初のコメントを投稿してください。',
+  'mobile.comments.errors.post_duplicate':
+      'このコメントはさきほど投稿済みです。同じ内容は、しばらく時間をおいてから投稿できます。',
   'mobile.comments.list_failed': 'コメントを読み込めませんでした。時間をおいて再度お試しください。',
   'mobile.comments.newer': '新しいコメント',
   'mobile.comments.older': '古いコメント',
   'mobile.comments.own_failed': '自分のコメントを読み込めませんでした。時間をおいて再度お試しください。',
   'mobile.comments.page_empty': 'このページにコメントはありません。',
-  'mobile.comments.post_duplicate':
-      'このコメントはさきほど投稿済みです。同じ内容は、しばらく時間をおいてから投稿できます。',
   'mobile.comments.post_failed': 'コメントを投稿できませんでした。時間をおいて再度お試しください。',
   'mobile.comments.posted': 'コメントを投稿しました。',
   'mobile.comments.posted_awaiting_approval': 'コメントを送信しました。運営の承認後に表示されます。',
@@ -5504,7 +5524,6 @@ const _jaSources = <String, String>{
   'mobile.comments.report_failed': '報告を送信できませんでした。しばらくしてからもう一度お試しください。',
   'mobile.comments.report_note_label': '補足',
   'mobile.comments.report_note_placeholder': '任意。このコメントの何が問題かを書いてください。',
-  'mobile.comments.report_note_too_long': '補足は{\$max :integer}文字以内で入力してください。',
   'mobile.comments.report_reason_abuse': '誹謗中傷や嫌がらせ',
   'mobile.comments.report_reason_label': '報告する理由を選んでください',
   'mobile.comments.report_reason_other': 'その他',
@@ -5516,6 +5535,11 @@ const _jaSources = <String, String>{
   'mobile.comments.sign_in_prompt': 'コメントするにはログインしてください。',
   'mobile.comments.submit': 'コメントを投稿',
   'mobile.comments.title': 'コメント',
+  'mobile.comments.validation.body_required': 'コメントを入力してください。',
+  'mobile.comments.validation.body_too_long':
+      'コメントは{\$max :integer}文字以内で入力してください。',
+  'mobile.comments.validation.report_note_too_long':
+      '補足は{\$max :integer}文字以内で入力してください。',
   'mobile.common.back_to_catalog': 'カタログへ戻る',
   'mobile.common.campaign_until': '{\$date}までキャンペーン価格',
   'mobile.common.cancel': 'キャンセル',
@@ -5536,10 +5560,10 @@ const _jaSources = <String, String>{
   'mobile.common.sign_in': 'ログイン',
   'mobile.confirm_email.changed': 'メールアドレスの変更が完了しました。',
   'mobile.confirm_email.confirming': 'メールアドレスの変更を確認しています…',
-  'mobile.confirm_email.expired':
+  'mobile.confirm_email.errors.expired':
       'この確認リンクは有効期限が切れたか、使えなくなっています。もう一度変更を申請してください。',
+  'mobile.confirm_email.errors.invalid_token': 'この確認リンクは無効です。',
   'mobile.confirm_email.failed': 'メールアドレスの変更を確認できませんでした。もう一度お試しください。',
-  'mobile.confirm_email.invalid_token': 'この確認リンクは無効です。',
   'mobile.confirm_email.pending_current_email':
       'この確認は完了しました。現在のメールアドレス側の確認が完了すると変更が反映されます。',
   'mobile.confirm_email.pending_new_email':
@@ -5547,24 +5571,21 @@ const _jaSources = <String, String>{
   'mobile.confirm_email.title': 'メール変更確認',
   'mobile.confirm_email.to_account': 'アカウントへ戻る',
   'mobile.confirm_password.done': 'パスワードを再設定しました。新しいパスワードでログインしてください。',
-  'mobile.confirm_password.expired': 'この再設定リンクは有効期限が切れています。',
+  'mobile.confirm_password.errors.expired': 'この再設定リンクは有効期限が切れています。',
+  'mobile.confirm_password.errors.invalid_token': 'この再設定リンクは無効です。',
   'mobile.confirm_password.failed': 'パスワードを再設定できませんでした。再試行してください。',
-  'mobile.confirm_password.invalid_token': 'この再設定リンクは無効です。',
   'mobile.confirm_password.password_confirm_label': '新しいパスワード (確認)',
   'mobile.confirm_password.password_label': '新しいパスワード',
   'mobile.confirm_password.request_again': '再設定メールを送り直す',
   'mobile.confirm_password.submit': 'パスワードを再設定',
   'mobile.confirm_password.title': '新しいパスワード設定',
   'mobile.contact.body_label': 'お問い合わせ内容',
-  'mobile.contact.body_required': 'お問い合わせ内容を入力してください。',
-  'mobile.contact.body_too_long': 'お問い合わせ内容は{\$max :integer}文字以内で入力してください。',
   'mobile.contact.description': 'このサイトの運営者にメッセージを送ります。返信は入力したメールアドレスに届きます。',
   'mobile.contact.done': '完了',
   'mobile.contact.email_help': '返信はこのアドレスに届きます。',
-  'mobile.contact.email_invalid': 'メールアドレスの形式が正しくありません。',
   'mobile.contact.email_label': 'メールアドレス',
-  'mobile.contact.email_required': 'メールアドレスを入力してください',
-  'mobile.contact.email_too_long': 'メールアドレスが長すぎます。',
+  'mobile.contact.errors.submit_duplicate':
+      'このメッセージはさきほど送信済みです。同じ内容は、しばらく時間をおいてから送信できます。',
   'mobile.contact.sent_description': '返信は入力したメールアドレスに届きます。',
   'mobile.contact.sent_heading': 'お問い合わせを送信しました',
   'mobile.contact.sent_reference_copied': 'お問い合わせ番号をコピーしました。',
@@ -5572,14 +5593,19 @@ const _jaSources = <String, String>{
   'mobile.contact.sent_reference_help': 'この件であらためて連絡するときは、この番号をお伝えください。',
   'mobile.contact.sent_reference_label': 'お問い合わせ番号',
   'mobile.contact.subject_label': '件名 (任意)',
-  'mobile.contact.subject_too_long': '件名は{\$max :integer}文字以内で入力してください。',
   'mobile.contact.submit': '送信する',
-  'mobile.contact.submit_duplicate':
-      'このメッセージはさきほど送信済みです。同じ内容は、しばらく時間をおいてから送信できます。',
   'mobile.contact.submit_failed': '送信できませんでした。もう一度お試しください。',
   'mobile.contact.title': 'お問い合わせ',
+  'mobile.contact.validation.body_required': 'お問い合わせ内容を入力してください。',
+  'mobile.contact.validation.body_too_long':
+      'お問い合わせ内容は{\$max :integer}文字以内で入力してください。',
+  'mobile.contact.validation.email_invalid': 'メールアドレスの形式が正しくありません。',
+  'mobile.contact.validation.email_required': 'メールアドレスを入力してください',
+  'mobile.contact.validation.email_too_long': 'メールアドレスが長すぎます。',
+  'mobile.contact.validation.subject_too_long':
+      '件名は{\$max :integer}文字以内で入力してください。',
   'mobile.continue_sign_up.description': '下記のページに同意すると、アカウントが作成されます。',
-  'mobile.continue_sign_up.expired': 'ログインの有効期限が切れました。もう一度やり直してください。',
+  'mobile.continue_sign_up.errors.expired': 'ログインの有効期限が切れました。もう一度やり直してください。',
   'mobile.continue_sign_up.submit': 'アカウントを作成',
   'mobile.continue_sign_up.title': '新規登録を完了',
   'mobile.creator.load_failed': '著者を表示できませんでした。もう一度お試しください。',
@@ -5676,9 +5702,9 @@ const _jaSources = <String, String>{
   'mobile.delete_account.deleted': 'アカウントを削除しました。ご利用ありがとうございました。',
   'mobile.delete_account.description':
       '退会するとアカウント情報にアクセスできなくなります。この操作は取り消せません。',
-  'mobile.delete_account.failed': '退会処理に失敗しました。入力内容をご確認ください。',
-  'mobile.delete_account.last_tenant_admin':
+  'mobile.delete_account.errors.last_tenant_admin':
       'このアカウントはこのサイトで最後のテナント管理者のため、削除できません。先にほかのメンバーをテナント管理者にしてください。',
+  'mobile.delete_account.failed': '退会処理に失敗しました。入力内容をご確認ください。',
   'mobile.delete_account.load_failed': '退会の確認方法を読み込めませんでした。',
   'mobile.delete_account.no_provider':
       '連携しているアカウントは、いまこのアプリでログインに使えません。退会するにはサイトにお問い合わせください。',
@@ -5755,24 +5781,25 @@ const _jaSources = <String, String>{
   'mobile.legal_page_agreement.description':
       '下記のページが更新されました。アカウントを引き続き利用するには、内容を読んで同意してください。',
   'mobile.legal_page_agreement.failed': '同意を記録できませんでした。もう一度お試しください。',
-  'mobile.legal_page_agreement.required': '続けるには、表示されたページに同意してください。',
   'mobile.legal_page_agreement.submit': '同意して続ける',
   'mobile.legal_page_agreement.title': '更新された規約への同意',
+  'mobile.legal_page_agreement.validation.required': '続けるには、表示されたページに同意してください。',
   'mobile.library.continue_empty': '読みかけの作品はまだありません。エピソードを読み始めると、ここに表示されます。',
   'mobile.library.continue_sign_in_prompt': 'ログインすると、読みかけの作品を確認できます。',
   'mobile.library.title': '本棚',
   'mobile.linked_accounts.description':
       'ログインに使えるApple、Google、Microsoftのアカウントです。',
   'mobile.linked_accounts.empty': '連携しているApple、Google、Microsoftのアカウントはありません。',
-  'mobile.linked_accounts.last': 'このアカウントにはパスワードもパスキーもないため、最後の連携アカウントは解除できません。',
-  'mobile.linked_accounts.link': '連携する',
-  'mobile.linked_accounts.link_already_linked':
+  'mobile.linked_accounts.errors.last':
+      'このアカウントにはパスワードもパスキーもないため、最後の連携アカウントは解除できません。',
+  'mobile.linked_accounts.errors.link_already_linked':
       'このアカウントにはすでに{\$provider}のアカウントが連携されています。別のアカウントを連携するには、先に連携を解除してください。',
-  'mobile.linked_accounts.link_another_account':
+  'mobile.linked_accounts.errors.link_another_account':
       'この{\$provider}アカウントは別のアカウントに連携されています。先にそちらのアカウントで連携を解除してください。',
-  'mobile.linked_accounts.link_failed': '連携できませんでした。しばらくしてからもう一度お試しください。',
-  'mobile.linked_accounts.link_unverified':
+  'mobile.linked_accounts.errors.link_unverified':
       '{\$provider}でのログインを確認できませんでした。もう一度お試しください。',
+  'mobile.linked_accounts.link': '連携する',
+  'mobile.linked_accounts.link_failed': '連携できませんでした。しばらくしてからもう一度お試しください。',
   'mobile.linked_accounts.linked':
       '{\$provider}アカウントを連携しました。今後は{\$provider}でもログインできます。',
   'mobile.linked_accounts.linked_at': '{\$date}に連携',
@@ -5843,23 +5870,26 @@ const _jaSources = <String, String>{
   'mobile.pages.not_found': 'このページは表示できなくなりました。',
   'mobile.passkeys.actions': '{\$name}の操作',
   'mobile.passkeys.add': 'パスキーを追加',
-  'mobile.passkeys.add_cancelled': 'パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。',
   'mobile.passkeys.add_confirm_description': 'パスキーを追加するには、現在のパスワードを入力してください。',
   'mobile.passkeys.add_failed': 'パスキーを追加できませんでした。しばらくしてからもう一度お試しください。',
   'mobile.passkeys.added': 'パスキーを追加しました。このパスキーでログインできます。',
   'mobile.passkeys.added_at': '{\$date}に追加',
-  'mobile.passkeys.already_registered': 'このパスキーはすでにアカウントに登録されています。',
-  'mobile.passkeys.confirm_cancelled':
-      'パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。',
   'mobile.passkeys.confirm_failed': 'このパスキーで確認できませんでした。もう一度お試しください。',
-  'mobile.passkeys.confirm_none': 'このアカウントにはパスキーが登録されていません。別の方法で確認してください。',
   'mobile.passkeys.description':
       'パスワードの代わりに、端末の画面ロックやパスワードマネージャーでこのアプリとサイトにログインできます。',
   'mobile.passkeys.empty': '登録されているパスキーはありません。',
-  'mobile.passkeys.last': 'このアカウントにはパスワードも連携アカウントもないため、最後のパスキーは削除できません。',
-  'mobile.passkeys.last_used_at': '{\$date}に最終使用',
-  'mobile.passkeys.limit':
+  'mobile.passkeys.errors.add_cancelled':
+      'パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。',
+  'mobile.passkeys.errors.already_registered': 'このパスキーはすでにアカウントに登録されています。',
+  'mobile.passkeys.errors.confirm_cancelled':
+      'パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。',
+  'mobile.passkeys.errors.confirm_none':
+      'このアカウントにはパスキーが登録されていません。別の方法で確認してください。',
+  'mobile.passkeys.errors.last': 'このアカウントにはパスワードも連携アカウントもないため、最後のパスキーは削除できません。',
+  'mobile.passkeys.errors.limit':
       'このアカウントに登録できるパスキーの数が上限に達しています。追加する前に、いずれかを削除してください。',
+  'mobile.passkeys.errors.not_found': 'そのパスキーはアカウントに登録されていません。',
+  'mobile.passkeys.last_used_at': '{\$date}に最終使用',
   'mobile.passkeys.load_failed': 'パスキーを読み込めませんでした。',
   'mobile.passkeys.name_description':
       '保存先の端末やパスワードマネージャーの名前を付けておくと、パスキーを見分けられます。',
@@ -5868,10 +5898,8 @@ const _jaSources = <String, String>{
   'mobile.passkeys.name_save': '保存',
   'mobile.passkeys.name_skip': 'スキップ',
   'mobile.passkeys.name_title': 'パスキーの名前',
-  'mobile.passkeys.name_too_long': '名前は64文字以内で入力してください。',
   'mobile.passkeys.named': 'パスキーの名前を保存しました。',
   'mobile.passkeys.never_used': '未使用',
-  'mobile.passkeys.not_found': 'そのパスキーはアカウントに登録されていません。',
   'mobile.passkeys.remove': '削除',
   'mobile.passkeys.remove_confirm_description':
       '{\$name}を削除するには、現在のパスワードを入力してください。',
@@ -5881,14 +5909,32 @@ const _jaSources = <String, String>{
   'mobile.passkeys.rename': '名前を変更',
   'mobile.passkeys.title': 'パスキー',
   'mobile.passkeys.unnamed': '名前のないパスキー',
-  'mobile.purchase.already_subscribed': 'すでにプランを利用しています。アカウント画面で確認できます。',
+  'mobile.passkeys.validation.name_too_long': '名前は64文字以内で入力してください。',
   'mobile.purchase.buy': '{\$price}で購入',
   'mobile.purchase.buy_tax_included': '税込{\$price}で購入',
   'mobile.purchase.cancelled': '購入手続きをキャンセルしました。料金は発生していません。',
   'mobile.purchase.check_again': 'もう一度確認',
   'mobile.purchase.confirming': '決済を確認しています。購入が反映されると本文を表示します。',
+  'mobile.purchase.errors.already_subscribed': 'すでにプランを利用しています。アカウント画面で確認できます。',
+  'mobile.purchase.errors.not_sold_in_app':
+      '現在、このエピソードはアプリで購入できません。時間をおいて再試行してください。',
+  'mobile.purchase.errors.promotion_code_already_redeemed': 'このコードはすでに使用済みです。',
+  'mobile.purchase.errors.promotion_code_exhausted': 'このコードは利用回数の上限に達しました。',
+  'mobile.purchase.errors.promotion_code_expired': 'このコードは有効期限が切れています。',
+  'mobile.purchase.errors.promotion_code_invalid': 'このコードは無効です。',
+  'mobile.purchase.errors.promotion_code_not_applicable_episode':
+      'このコードはこのエピソードには使えません。',
+  'mobile.purchase.errors.promotion_code_not_applicable_volumes':
+      'このコードはこれらの巻には使えません。',
+  'mobile.purchase.errors.promotion_code_not_in_app':
+      'このエピソードにはアプリでこのコードを使えません。ウェブサイトでご利用ください。',
+  'mobile.purchase.errors.promotion_code_rate_limited':
+      'コードの入力回数が多すぎます。しばらく待ってからもう一度お試しください。',
+  'mobile.purchase.errors.store_unavailable':
+      'この端末では購入できません。ストアにログインしているか、購入が制限されていないかを確認してください。',
+  'mobile.purchase.errors.subscription_unavailable':
+      '現在このプランはアプリで購読できません。時間をおいて再試行してください。',
   'mobile.purchase.included_in_plan': 'プランに含まれています',
-  'mobile.purchase.not_sold_in_app': '現在、このエピソードはアプリで購入できません。時間をおいて再試行してください。',
   'mobile.purchase.payment_provider.continue': '決済ページへ進む',
   'mobile.purchase.payment_provider.label': '支払い方法',
   'mobile.purchase.payment_provider.methods.paidy': 'カード不要のあと払い',
@@ -5918,34 +5964,18 @@ const _jaSources = <String, String>{
   'mobile.purchase.plans_terms': '利用規約',
   'mobile.purchase.plans_title': 'サブスクリプションプラン',
   'mobile.purchase.promotion_code': 'プロモーションコード',
-  'mobile.purchase.promotion_code_already_redeemed': 'このコードはすでに使用済みです。',
   'mobile.purchase.promotion_code_applied': 'コード{\$code}を適用しました。',
   'mobile.purchase.promotion_code_apply': '適用',
   'mobile.purchase.promotion_code_error': 'コードを確認できませんでした。もう一度お試しください。',
-  'mobile.purchase.promotion_code_exhausted': 'このコードは利用回数の上限に達しました。',
-  'mobile.purchase.promotion_code_expired': 'このコードは有効期限が切れています。',
-  'mobile.purchase.promotion_code_invalid': 'このコードは無効です。',
   'mobile.purchase.promotion_code_list_price': '割引前の価格{\$price}',
-  'mobile.purchase.promotion_code_not_applicable_episode':
-      'このコードはこのエピソードには使えません。',
-  'mobile.purchase.promotion_code_not_applicable_volumes':
-      'このコードはこれらの巻には使えません。',
-  'mobile.purchase.promotion_code_not_in_app':
-      'このエピソードにはアプリでこのコードを使えません。ウェブサイトでご利用ください。',
-  'mobile.purchase.promotion_code_rate_limited':
-      'コードの入力回数が多すぎます。しばらく待ってからもう一度お試しください。',
   'mobile.purchase.rent_for': '{\$period}レンタル ({\$price})',
   'mobile.purchase.rent_for_tax_included': '{\$period}レンタル (税込{\$price})',
   'mobile.purchase.rental_period': '{\$hours :integer}時間',
   'mobile.purchase.see_plans': 'プランを見る',
   'mobile.purchase.sold_on_web': 'ウェブサイトで販売',
   'mobile.purchase.start_failed': '購入手続きを開始できませんでした。時間をおいて再試行してください。',
-  'mobile.purchase.store_unavailable':
-      'この端末では購入できません。ストアにログインしているか、購入が制限されていないかを確認してください。',
   'mobile.purchase.subscribe': '購読する',
   'mobile.purchase.subscription_failed': '購読の手続きを開始できませんでした。時間をおいて再試行してください。',
-  'mobile.purchase.subscription_unavailable':
-      '現在このプランはアプリで購読できません。時間をおいて再試行してください。',
   'mobile.purchases.access_ended_at': '{\$date}に閲覧終了',
   'mobile.purchases.account_description':
       'この端末に保存していないエピソードも含め、購入したエピソードとパックを確認できます。',
@@ -6059,6 +6089,9 @@ const _jaSources = <String, String>{
   'mobile.series.episode_finished': '読了',
   'mobile.series.episodes_empty': '公開中のエピソードはありません',
   'mobile.series.episodes_heading': 'エピソード一覧',
+  'mobile.series.errors.save_offline_no_storage':
+      '「{\$title}」をこの端末に保存できませんでした。空き容量を確保してもう一度お試しください。',
+  'mobile.series.errors.save_offline_not_readable': '「{\$title}」はこの端末に保存できません。',
   'mobile.series.fallback_notice':
       'このシリーズはお使いの言語のタイトルと概要がないため、{\$language}で表示しています。',
   'mobile.series.load_failed': 'ページを表示できませんでした。もう一度お試しください。',
@@ -6078,9 +6111,6 @@ const _jaSources = <String, String>{
   'mobile.series.remainder_failed': '残りのエピソードの価格を表示できませんでした',
   'mobile.series.save_offline_aria': '「{\$title}」をオフラインで読めるように保存',
   'mobile.series.save_offline_failed': '「{\$title}」を保存できませんでした。もう一度お試しください。',
-  'mobile.series.save_offline_no_storage':
-      '「{\$title}」をこの端末に保存できませんでした。空き容量を確保してもう一度お試しください。',
-  'mobile.series.save_offline_not_readable': '「{\$title}」はこの端末に保存できません。',
   'mobile.series.save_offline_saved': '「{\$title}」をこの端末に保存しました。',
   'mobile.series.saved_offline': '保存済み',
   'mobile.series.saving_offline': '「{\$title}」を保存中',
@@ -6105,53 +6135,56 @@ const _jaSources = <String, String>{
   'mobile.series_filter.status_all': 'すべての状況',
   'mobile.share.aria': '「{\$title}」を共有',
   'mobile.share.text': '{\$title} ({\$creators})',
-  'mobile.sign_in.account_suspended':
-      'このアカウントは停止されているため、ログインできません。詳しくはこのサイトの運営者にお問い合わせください。',
   'mobile.sign_in.continue_with_apple': 'Appleで続ける',
   'mobile.sign_in.continue_with_google': 'Googleで続ける',
   'mobile.sign_in.continue_with_microsoft': 'Microsoftで続ける',
   'mobile.sign_in.divider': 'または',
-  'mobile.sign_in.email_not_verified': 'メールアドレスの確認が完了していません。確認メールのリンクを開いてください。',
+  'mobile.sign_in.errors.account_suspended':
+      'このアカウントは停止されているため、ログインできません。詳しくはこのサイトの運営者にお問い合わせください。',
+  'mobile.sign_in.errors.email_not_verified':
+      'メールアドレスの確認が完了していません。確認メールのリンクを開いてください。',
+  'mobile.sign_in.errors.invalid_credentials':
+      'メールアドレスまたはパスワードが正しくありません。入力内容を確認して再試行してください。',
+  'mobile.sign_in.errors.passkey_cancelled':
+      'パスキーの操作がキャンセルされたか、時間切れになりました。もう一度試すか、メールアドレスとパスワードでログインしてください。',
+  'mobile.sign_in.errors.provider_refused':
+      'このアカウントではログインできません。メールアドレスでログインしてください。',
+  'mobile.sign_in.errors.provider_unavailable': 'このログイン方法は現在利用できません。',
   'mobile.sign_in.failed': 'ログインできませんでした',
   'mobile.sign_in.forgot_password': 'パスワードをお忘れですか？',
-  'mobile.sign_in.invalid_credentials':
-      'メールアドレスまたはパスワードが正しくありません。入力内容を確認して再試行してください。',
   'mobile.sign_in.no_account': 'アカウントをお持ちでない方は',
-  'mobile.sign_in.passkey_cancelled':
-      'パスキーの操作がキャンセルされたか、時間切れになりました。もう一度試すか、メールアドレスとパスワードでログインしてください。',
   'mobile.sign_in.passkey_failed':
       'このパスキーではログインできませんでした。もう一度試すか、メールアドレスとパスワードでログインしてください。',
   'mobile.sign_in.provider_failed': 'ログインできませんでした。もう一度お試しください。',
-  'mobile.sign_in.provider_refused': 'このアカウントではログインできません。メールアドレスでログインしてください。',
-  'mobile.sign_in.provider_unavailable': 'このログイン方法は現在利用できません。',
   'mobile.sign_in.sign_up': '新規登録',
   'mobile.sign_in.with_passkey': 'パスキーでログイン',
   'mobile.sign_up.birth_date_clear': '生年月日を消す',
   'mobile.sign_up.birth_date_help':
       '年齢制限のある作品を開くときに年齢を確認します。あとから登録することもできますが、一度登録すると変更できません。',
   'mobile.sign_up.birth_date_label': '生年月日',
-  'mobile.sign_up.consent_changed': '同意するページが更新されました。内容を読み、あらためて同意してください。',
   'mobile.sign_up.consent_label': '以下の内容を読み、同意します。',
-  'mobile.sign_up.consent_required': 'アカウントを作成するには、記載のページに同意してください。',
+  'mobile.sign_up.errors.consent_changed':
+      '同意するページが更新されました。内容を読み、あらためて同意してください。',
   'mobile.sign_up.failed': '新規登録に失敗しました。入力内容をご確認ください。',
   'mobile.sign_up.have_account': 'すでにアカウントをお持ちの方は',
   'mobile.sign_up.name_label': 'お名前',
   'mobile.sign_up.password_confirm_label': 'パスワード (確認)',
   'mobile.sign_up.submit': '新規登録',
   'mobile.sign_up.title': '新規登録',
+  'mobile.sign_up.validation.consent_required': 'アカウントを作成するには、記載のページに同意してください。',
   'mobile.sign_up_pending.sent': '入力されたメールアドレス宛にメールを送信しました。続きはメールをご確認ください。',
   'mobile.sign_up_pending.title': 'メールの確認',
+  'mobile.step_confirmation.errors.unconfirmed': 'ログインを確認できませんでした。もう一度お試しください。',
+  'mobile.step_confirmation.errors.wrong_password': 'パスワードが正しくありません。',
   'mobile.step_confirmation.no_method':
       '連携アカウントのどれも、この端末ではいまログインできません。先にパスワードを設定してください。',
   'mobile.step_confirmation.password_label': '現在のパスワード',
-  'mobile.step_confirmation.unconfirmed': 'ログインを確認できませんでした。もう一度お試しください。',
   'mobile.step_confirmation.with_apple': 'Appleで確認',
   'mobile.step_confirmation.with_google': 'Googleで確認',
   'mobile.step_confirmation.with_microsoft': 'Microsoftで確認',
   'mobile.step_confirmation.with_passkey': 'パスキーで確認',
   'mobile.step_confirmation.without_password':
       'アカウントにパスワードがありません。パスキーか連携アカウントで確認してください。',
-  'mobile.step_confirmation.wrong_password': 'パスワードが正しくありません。',
   'mobile.tag.load_failed': 'タグを表示できませんでした。もう一度お試しください。',
   'mobile.tag.not_found': 'タグが見つかりません ({\$slug})',
   'mobile.tag.series_empty': 'このタグのシリーズはまだ公開されていません。',
@@ -6160,7 +6193,7 @@ const _jaSources = <String, String>{
   'mobile.tenant_suspended.title': 'このアプリは現在ご利用いただけません',
   'mobile.tip.button': '著者にチップを贈る',
   'mobile.tip.cancelled': 'チップの手続きをキャンセルしました。料金は発生していません。',
-  'mobile.tip.not_sold_in_app': '現在、この金額のチップはアプリで贈れません。時間をおいて再試行してください。',
+  'mobile.tip.errors.not_sold_in_app': '現在、この金額のチップはアプリで贈れません。時間をおいて再試行してください。',
   'mobile.tip.pending': 'チップの決済を確認しています。ストアで決済が完了すると記録されます。',
   'mobile.tip.sheet_creators': '{\$creators}へ',
   'mobile.tip.sheet_description':
@@ -6169,14 +6202,16 @@ const _jaSources = <String, String>{
   'mobile.tip.start_failed': 'チップの手続きを開始できませんでした。時間をおいて再試行してください。',
   'mobile.tip.thanks': 'チップをありがとうございます。このエピソードの著者に届けます。',
   'mobile.two_step.code_label': '確認コード',
-  'mobile.two_step.code_required': 'コードを入力してください。',
   'mobile.two_step.description': '認証アプリに表示されている6桁のコードを入力して、ログインを完了してください。',
-  'mobile.two_step.expired': 'ログインの有効期限が切れました。もう一度ログインしてください。',
-  'mobile.two_step.invalid_code': 'コードが正しくありません。認証アプリを確認して、もう一度入力してください。',
-  'mobile.two_step.invalid_code_or_recovery_code':
+  'mobile.two_step.errors.expired': 'ログインの有効期限が切れました。もう一度ログインしてください。',
+  'mobile.two_step.errors.invalid_code':
+      'コードが正しくありません。認証アプリを確認して、もう一度入力してください。',
+  'mobile.two_step.errors.invalid_code_or_recovery_code':
       'コードが正しくありません。認証アプリの現在のコードか、未使用のリカバリーコードを入力してください。',
-  'mobile.two_step.invalid_recovery_code': 'リカバリーコードが正しくないか、すでに使用されています。',
-  'mobile.two_step.locked': '認証の失敗が続いたため、一時的にロックされています。しばらく待ってから再試行してください。',
+  'mobile.two_step.errors.invalid_recovery_code':
+      'リカバリーコードが正しくないか、すでに使用されています。',
+  'mobile.two_step.errors.locked':
+      '認証の失敗が続いたため、一時的にロックされています。しばらく待ってから再試行してください。',
   'mobile.two_step.recovery_code_label': 'リカバリーコード',
   'mobile.two_step.recovery_description':
       '2段階認証を有効にしたときに保存したリカバリーコードを1つ入力してください。',
@@ -6184,6 +6219,7 @@ const _jaSources = <String, String>{
   'mobile.two_step.title': '2段階認証',
   'mobile.two_step.use_authenticator': '認証アプリを使う',
   'mobile.two_step.use_recovery_code': 'リカバリーコードを使う',
+  'mobile.two_step.validation.code_required': 'コードを入力してください。',
   'mobile.two_step_verification.code_help': '認証アプリの6桁のコードを入力します。',
   'mobile.two_step_verification.code_or_recovery_help':
       '認証アプリの6桁のコードか、リカバリーコードを1つ入力します。',
@@ -6208,6 +6244,8 @@ const _jaSources = <String, String>{
   'mobile.two_step_verification.enable_failed':
       '2段階認証を有効にできませんでした。しばらくしてから再試行してください。',
   'mobile.two_step_verification.enabled': '2段階認証を有効にしました。',
+  'mobile.two_step_verification.errors.set_up_in_console':
+      'このアカウントはテナントのコンソールにパスキーでログインしているため、2段階認証はコンソールのアカウント設定から設定してください。',
   'mobile.two_step_verification.load_failed': '2段階認証の設定を表示できませんでした。',
   'mobile.two_step_verification.password_label': '現在のパスワード',
   'mobile.two_step_verification.qr_label': '2段階認証を設定するためのQRコード',
@@ -6228,16 +6266,14 @@ const _jaSources = <String, String>{
   'mobile.two_step_verification.secret_copied': 'セットアップキーをコピーしました。',
   'mobile.two_step_verification.secret_copy': 'セットアップキーをコピー',
   'mobile.two_step_verification.secret_label': 'セットアップキー',
-  'mobile.two_step_verification.set_up_in_console':
-      'このアカウントはテナントのコンソールにパスキーでログインしているため、2段階認証はコンソールのアカウント設定から設定してください。',
   'mobile.two_step_verification.setup_description':
       '認証アプリにこのアカウントを追加し、表示された6桁のコードを入力してください。この端末の認証アプリにはセットアップキーをコピーして入力し、別の端末の認証アプリではQRコードを読み取ります。',
   'mobile.two_step_verification.status_disabled': '2段階認証は無効です。',
   'mobile.two_step_verification.status_enabled': '{\$date}から2段階認証が有効です。',
   'mobile.two_step_verification.title': '2段階認証',
-  'mobile.verify_email.expired': 'この確認リンクは有効期限が切れています。',
+  'mobile.verify_email.errors.expired': 'この確認リンクは有効期限が切れています。',
+  'mobile.verify_email.errors.invalid_token': 'この確認リンクは無効です。',
   'mobile.verify_email.failed': 'メールアドレスを確認できませんでした。再試行してください。',
-  'mobile.verify_email.invalid_token': 'この確認リンクは無効です。',
   'mobile.verify_email.title': 'メール確認',
   'mobile.verify_email.verified': 'メールアドレスの確認が完了しました。ログインしてください。',
   'mobile.verify_email.verifying': 'メールアドレスを確認しています…',
@@ -6284,12 +6320,12 @@ const _jaSources = <String, String>{
   'mobile.viewer.previous_page': '前のページ',
   'mobile.viewer.progress': '読み進み',
   'mobile.viewer.reaction.count': '{\$count :integer}人がリアクションしました',
+  'mobile.viewer.reaction.errors.reader_credited':
+      '著者としてクレジットされているエピソードにはリアクションできません。',
+  'mobile.viewer.reaction.errors.reader_is_staff':
+      'スタッフの役割を持つ間はエピソードにリアクションできません。スタッフの閲覧は読者に表示される評価に含まれません。',
   'mobile.viewer.reaction.failed': 'リアクションを記録できませんでした。もう一度お試しください。',
   'mobile.viewer.reaction.press': 'リアクションする',
-  'mobile.viewer.reaction.reader_credited':
-      '著者としてクレジットされているエピソードにはリアクションできません。',
-  'mobile.viewer.reaction.reader_is_staff':
-      'スタッフの役割を持つ間はエピソードにリアクションできません。スタッフの閲覧は読者に表示される評価に含まれません。',
   'mobile.viewer.reaction.score': 'リアクションする ({\$score :integer}/5)',
   'mobile.viewer.reaction.sign_in': 'リアクションするにはログイン',
   'mobile.viewer.reaction.submitting': 'リアクション中…',
@@ -6341,8 +6377,6 @@ const _enSources = <String, String>{
       'The SMTP connection test failed. Check the SMTP settings and try again.',
   'errors.validation': 'Please check the information you entered.',
   'mobile.account.billing_failed': 'Could not open billing. Try again.',
-  'mobile.account.billing_unavailable':
-      'Billing cannot be managed on this site at the moment.',
   'mobile.account.birth_date': 'Date of birth',
   'mobile.account.birth_date_confirm_description':
       'Your date of birth cannot be changed once it is saved.',
@@ -6350,8 +6384,6 @@ const _enSources = <String, String>{
       'Save {\$date} as your date of birth?',
   'mobile.account.birth_date_help':
       'Your age is checked before age-rated works open. It cannot be changed once given.',
-  'mobile.account.birth_date_invalid':
-      'Enter your date of birth as a past calendar date.',
   'mobile.account.birth_date_load_failed': 'Could not load your date of birth.',
   'mobile.account.birth_date_save': 'Save',
   'mobile.account.birth_date_save_failed':
@@ -6371,11 +6403,7 @@ const _enSources = <String, String>{
   'mobile.account.data_export_downloading': 'Downloading…',
   'mobile.account.data_export_failed':
       'Your last request could not be prepared. Request a copy again.',
-  'mobile.account.data_export_gone':
-      'That copy of your data is no longer available. Request a new copy.',
   'mobile.account.data_export_heading': 'Download your data',
-  'mobile.account.data_export_in_progress':
-      'A copy of your data is already being prepared. You are told when it is ready.',
   'mobile.account.data_export_load_failed':
       'Could not load your data download.',
   'mobile.account.data_export_pending':
@@ -6386,23 +6414,37 @@ const _enSources = <String, String>{
   'mobile.account.data_export_request_again': 'Request a new copy',
   'mobile.account.data_export_request_failed':
       'Could not request a copy of your data. Please try again later.',
-  'mobile.account.data_export_storage_unavailable':
-      'Copies of your data cannot be prepared on this site right now. Contact the site if this continues.',
   'mobile.account.delete': 'Delete account',
+  'mobile.account.errors.billing_unavailable':
+      'Billing cannot be managed on this site at the moment.',
+  'mobile.account.errors.birth_date_invalid':
+      'Enter your date of birth as a past calendar date.',
+  'mobile.account.errors.data_export_gone':
+      'That copy of your data is no longer available. Request a new copy.',
+  'mobile.account.errors.data_export_in_progress':
+      'A copy of your data is already being prepared. You are told when it is ready.',
+  'mobile.account.errors.data_export_storage_unavailable':
+      'Copies of your data cannot be prepared on this site right now. Contact the site if this continues.',
+  'mobile.account.errors.icon_not_allowed':
+      'This site no longer allows this change to your icon.',
+  'mobile.account.errors.icon_preset_unavailable':
+      'This icon is no longer available. Choose another.',
+  'mobile.account.errors.icon_refused':
+      'This image cannot be used as an icon. Select a JPEG, PNG, or WebP image no larger than 10MB and at least 128x128px.',
+  'mobile.account.errors.icon_storage_unavailable':
+      'Icons cannot be uploaded on this site right now. Contact the site if this continues.',
+  'mobile.account.errors.notifications_denied':
+      'Notifications are turned off for this app. Turn them on in your device settings.',
+  'mobile.account.errors.restore_other_account':
+      'This subscription belongs to another account. Sign in with that account to read with it.',
   'mobile.account.icon_alt': 'Your icon',
   'mobile.account.icon_help':
       'Select a JPEG, PNG, or WebP image no larger than 10MB and at least 128x128px. It is cropped to a square from the center.',
   'mobile.account.icon_load_failed': 'Could not load your icon settings.',
-  'mobile.account.icon_not_allowed':
-      'This site no longer allows this change to your icon.',
   'mobile.account.icon_preset_help':
       'Choose one of the icons this site provides.',
   'mobile.account.icon_preset_option': 'Icon {\$number :integer}',
-  'mobile.account.icon_preset_unavailable':
-      'This icon is no longer available. Choose another.',
   'mobile.account.icon_presets_label': 'Icons to choose from',
-  'mobile.account.icon_refused':
-      'This image cannot be used as an icon. Select a JPEG, PNG, or WebP image no larger than 10MB and at least 128x128px.',
   'mobile.account.icon_remove': 'Remove icon',
   'mobile.account.icon_remove_failed': 'Could not remove your icon. Try again.',
   'mobile.account.icon_removed': 'Your icon has been removed.',
@@ -6410,14 +6452,6 @@ const _enSources = <String, String>{
   'mobile.account.icon_replace': 'Change icon',
   'mobile.account.icon_select_failed': 'Could not update your icon. Try again.',
   'mobile.account.icon_selected': 'Your icon has been updated.',
-  'mobile.account.icon_storage_unavailable':
-      'Icons cannot be uploaded on this site right now. Contact the site if this continues.',
-  'mobile.account.icon_too_large':
-      'This image is larger than 10MB. Select a smaller one.',
-  'mobile.account.icon_too_small':
-      'This image is smaller than 128x128px. Select a larger one.',
-  'mobile.account.icon_unsupported':
-      'This file cannot be used. Select a JPEG, PNG, or WebP image.',
   'mobile.account.icon_upload': 'Upload icon',
   'mobile.account.icon_upload_failed': 'Could not update your icon. Try again.',
   'mobile.account.icon_uploaded': 'Your icon has been updated.',
@@ -6450,8 +6484,6 @@ const _enSources = <String, String>{
   'mobile.account.notification_settings_load_failed':
       'Could not load your notification settings.',
   'mobile.account.notifications': 'Receive push notifications on this device',
-  'mobile.account.notifications_denied':
-      'Notifications are turned off for this app. Turn them on in your device settings.',
   'mobile.account.notifications_description':
       'Notifications turned on under Mobile app reach this device only while this is on.',
   'mobile.account.notifications_unavailable':
@@ -6482,13 +6514,17 @@ const _enSources = <String, String>{
       'Could not restore purchases. Try again later.',
   'mobile.account.restore_found': 'Your plan has been restored.',
   'mobile.account.restore_none': 'The store holds no subscription to restore.',
-  'mobile.account.restore_other_account':
-      'This subscription belongs to another account. Sign in with that account to read with it.',
   'mobile.account.restore_purchases': 'Restore purchases',
   'mobile.account.sign_out': 'Sign out',
   'mobile.account.signed_out': 'You are not signed in.',
   'mobile.account.title': 'Account',
   'mobile.account.two_step_verification': 'Two-step verification',
+  'mobile.account.validation.icon_too_large':
+      'This image is larger than 10MB. Select a smaller one.',
+  'mobile.account.validation.icon_too_small':
+      'This image is smaller than 128x128px. Select a larger one.',
+  'mobile.account.validation.icon_unsupported':
+      'This file cannot be used. Select a JPEG, PNG, or WebP image.',
   'mobile.announcements.banner_dismiss': 'Close this announcement',
   'mobile.announcements.banner_link': 'Read the announcement',
   'mobile.announcements.detail_failed':
@@ -6517,33 +6553,33 @@ const _enSources = <String, String>{
   'mobile.app_update.title': 'Update the app',
   'mobile.auth.check_spam':
       'If the email does not arrive, check your spam folder.',
-  'mobile.auth.email_disposable_domain':
-      'This site does not accept addresses from disposable email services. Use another email address.',
-  'mobile.auth.email_invalid': 'Enter a valid email address.',
   'mobile.auth.email_label': 'Email address',
-  'mobile.auth.email_refused':
+  'mobile.auth.errors.email_disposable_domain':
+      'This site does not accept addresses from disposable email services. Use another email address.',
+  'mobile.auth.errors.email_refused':
       'This site does not accept this email address. Use another email address.',
-  'mobile.auth.email_required': 'Enter your email address.',
-  'mobile.auth.name_required': 'Enter a display name.',
-  'mobile.auth.name_too_long':
-      'Use 100 characters or fewer for the display name.',
-  'mobile.auth.password_confirm_required': 'Confirm your password.',
   'mobile.auth.password_hide': 'Hide password',
   'mobile.auth.password_label': 'Password',
-  'mobile.auth.password_mismatch':
-      'The passwords do not match. Enter the same password in both fields.',
-  'mobile.auth.password_required': 'Enter your password.',
   'mobile.auth.password_requirement':
       'Use at least {\$min :integer} characters.',
   'mobile.auth.password_show': 'Show password',
-  'mobile.auth.password_too_long':
-      'This password is too long. Use up to {\$max :integer} characters if it has only unaccented letters, digits, and symbols, and fewer if it has any other character.',
-  'mobile.auth.password_too_short':
-      'This password is too short. Use at least {\$min :integer} characters.',
   'mobile.auth.resend_failed':
       'Could not send the confirmation email. Try again.',
   'mobile.auth.resend_verification': 'Send a new confirmation email',
   'mobile.auth.sent_to': 'Sent to: {\$email}',
+  'mobile.auth.validation.email_invalid': 'Enter a valid email address.',
+  'mobile.auth.validation.email_required': 'Enter your email address.',
+  'mobile.auth.validation.name_required': 'Enter a display name.',
+  'mobile.auth.validation.name_too_long':
+      'Use 100 characters or fewer for the display name.',
+  'mobile.auth.validation.password_confirm_required': 'Confirm your password.',
+  'mobile.auth.validation.password_mismatch':
+      'The passwords do not match. Enter the same password in both fields.',
+  'mobile.auth.validation.password_required': 'Enter your password.',
+  'mobile.auth.validation.password_too_long':
+      'This password is too long. Use up to {\$max :integer} characters if it has only unaccented letters, digits, and symbols, and fewer if it has any other character.',
+  'mobile.auth.validation.password_too_short':
+      'This password is too short. Use at least {\$min :integer} characters.',
   'mobile.auth.verification_sent':
       'We sent a confirmation email. Open the link in it to finish signing up.',
   'mobile.catalog.all_series_heading': 'All series',
@@ -6588,10 +6624,10 @@ const _enSources = <String, String>{
   'mobile.change_email.password_label': 'Current password',
   'mobile.change_email.requested':
       'We sent a confirmation email to both your current and your new address. Open both links to finish the change.',
-  'mobile.change_email.same_email':
-      'Enter an address different from your current one.',
   'mobile.change_email.submit': 'Send confirmation emails',
   'mobile.change_email.title': 'Change email address',
+  'mobile.change_email.validation.same_email':
+      'Enter an address different from your current one.',
   'mobile.change_email.with_apple': 'Confirm with Apple',
   'mobile.change_email.with_google': 'Confirm with Google',
   'mobile.change_email.with_microsoft': 'Confirm with Microsoft',
@@ -6611,7 +6647,7 @@ const _enSources = <String, String>{
   'mobile.change_password.set_title': 'Set a password',
   'mobile.change_password.submit': 'Change password',
   'mobile.change_password.title': 'Change password',
-  'mobile.change_password.unchanged':
+  'mobile.change_password.validation.unchanged':
       'Enter a new password that is different from your current one.',
   'mobile.coins.amount_added': '+{\$count :integer} {\$coin_name}',
   'mobile.coins.amount_owed': '{\$count :integer} {\$coin_name} owed',
@@ -6620,6 +6656,10 @@ const _enSources = <String, String>{
   'mobile.coins.balance_heading': 'Balance',
   'mobile.coins.balance_value': '{\$count :integer} {\$coin_name}',
   'mobile.coins.contact': 'Contact',
+  'mobile.coins.errors.packs_unavailable':
+      '{\$coin_name} cannot be bought in the app right now. Try again later.',
+  'mobile.coins.errors.price_changed':
+      'The price of this episode in {\$coin_name} has changed. Check the new price and try again.',
   'mobile.coins.failed': 'Could not show this page. Try again.',
   'mobile.coins.gate_balance': 'You have {\$count :integer} {\$coin_name}.',
   'mobile.coins.gate_pack_buy':
@@ -6658,12 +6698,8 @@ const _enSources = <String, String>{
   'mobile.coins.packs_heading': 'Buy {\$coin_name}',
   'mobile.coins.packs_not_selling':
       '{\$coin_name} are not on sale at the moment. You can keep spending the ones you hold.',
-  'mobile.coins.packs_unavailable':
-      '{\$coin_name} cannot be bought in the app right now. Try again later.',
   'mobile.coins.pay_failed':
       'Could not pay with {\$coin_name}. Try again later.',
-  'mobile.coins.price_changed':
-      'The price of this episode in {\$coin_name} has changed. Check the new price and try again.',
   'mobile.coins.sign_in_prompt': 'Sign in to see your {\$coin_name}.',
   'mobile.coins.terms_link': 'Read the terms',
   'mobile.comments.approval_notice':
@@ -6671,9 +6707,6 @@ const _enSources = <String, String>{
   'mobile.comments.awaiting_approval': 'Awaiting approval',
   'mobile.comments.body_label': 'Your comment',
   'mobile.comments.body_placeholder': 'Share what you thought of this episode',
-  'mobile.comments.body_required': 'Write something before posting.',
-  'mobile.comments.body_too_long':
-      'A comment can be at most {\$max :integer} characters.',
   'mobile.comments.creator_badge': 'Author',
   'mobile.comments.delete': 'Delete',
   'mobile.comments.delete_aria': 'Delete your comment posted on {\$date}',
@@ -6682,6 +6715,8 @@ const _enSources = <String, String>{
   'mobile.comments.deleting': 'Deleting…',
   'mobile.comments.disabled': 'This site is not taking comments.',
   'mobile.comments.empty': 'No comments yet. Be the first to post one.',
+  'mobile.comments.errors.post_duplicate':
+      'You have just posted this comment. The same text can be posted again after a while.',
   'mobile.comments.list_failed':
       'Could not load the comments. Please try again later.',
   'mobile.comments.newer': 'Newer comments',
@@ -6689,8 +6724,6 @@ const _enSources = <String, String>{
   'mobile.comments.own_failed':
       'Could not load your own comments. Please try again later.',
   'mobile.comments.page_empty': 'This page has no comments.',
-  'mobile.comments.post_duplicate':
-      'You have just posted this comment. The same text can be posted again after a while.',
   'mobile.comments.post_failed':
       'Could not post the comment. Please try again later.',
   'mobile.comments.posted': 'Your comment has been posted.',
@@ -6708,8 +6741,6 @@ const _enSources = <String, String>{
   'mobile.comments.report_note_label': 'Anything to add',
   'mobile.comments.report_note_placeholder':
       'Optional. Describe what is wrong with this comment.',
-  'mobile.comments.report_note_too_long':
-      'A note can be at most {\$max :integer} characters.',
   'mobile.comments.report_reason_abuse': 'Abuse or harassment',
   'mobile.comments.report_reason_label': 'Why are you reporting this comment?',
   'mobile.comments.report_reason_other': 'Something else',
@@ -6722,6 +6753,11 @@ const _enSources = <String, String>{
   'mobile.comments.sign_in_prompt': 'Sign in to leave a comment.',
   'mobile.comments.submit': 'Post comment',
   'mobile.comments.title': 'Comments',
+  'mobile.comments.validation.body_required': 'Write something before posting.',
+  'mobile.comments.validation.body_too_long':
+      'A comment can be at most {\$max :integer} characters.',
+  'mobile.comments.validation.report_note_too_long':
+      'A note can be at most {\$max :integer} characters.',
   'mobile.common.back_to_catalog': 'Back to the catalog',
   'mobile.common.campaign_until': 'Sale until {\$date}',
   'mobile.common.cancel': 'Cancel',
@@ -6743,11 +6779,12 @@ const _enSources = <String, String>{
   'mobile.confirm_email.changed': 'Your email address has been changed.',
   'mobile.confirm_email.confirming':
       'Confirming the change to your email address…',
-  'mobile.confirm_email.expired':
+  'mobile.confirm_email.errors.expired':
       'This confirmation link has expired or no longer applies. Request the change again.',
+  'mobile.confirm_email.errors.invalid_token':
+      'This confirmation link is not valid.',
   'mobile.confirm_email.failed':
       'Could not confirm the change to your email address. Try again.',
-  'mobile.confirm_email.invalid_token': 'This confirmation link is not valid.',
   'mobile.confirm_email.pending_current_email':
       'This confirmation is complete. The change takes effect once the current address is confirmed as well.',
   'mobile.confirm_email.pending_new_email':
@@ -6756,26 +6793,23 @@ const _enSources = <String, String>{
   'mobile.confirm_email.to_account': 'Back to account',
   'mobile.confirm_password.done':
       'Your password has been reset. Sign in with your new password.',
-  'mobile.confirm_password.expired': 'This reset link has expired.',
+  'mobile.confirm_password.errors.expired': 'This reset link has expired.',
+  'mobile.confirm_password.errors.invalid_token':
+      'This reset link is not valid.',
   'mobile.confirm_password.failed': 'Could not reset your password. Try again.',
-  'mobile.confirm_password.invalid_token': 'This reset link is not valid.',
   'mobile.confirm_password.password_confirm_label': 'Confirm new password',
   'mobile.confirm_password.password_label': 'New password',
   'mobile.confirm_password.request_again': 'Request a new reset email',
   'mobile.confirm_password.submit': 'Reset password',
   'mobile.confirm_password.title': 'Set a new password',
   'mobile.contact.body_label': 'Message',
-  'mobile.contact.body_required': 'Enter a message.',
-  'mobile.contact.body_too_long':
-      'Keep the message to {\$max :integer} characters or fewer.',
   'mobile.contact.description':
       'Send a message to the people who run this site. They reply to the email address you give.',
   'mobile.contact.done': 'Done',
   'mobile.contact.email_help': 'Replies are sent to this address.',
-  'mobile.contact.email_invalid': 'Enter a valid email address.',
   'mobile.contact.email_label': 'Your email address',
-  'mobile.contact.email_required': 'Enter your email address.',
-  'mobile.contact.email_too_long': 'The email address is too long.',
+  'mobile.contact.errors.submit_duplicate':
+      'You have just sent this message. The same message can be sent again after a while.',
   'mobile.contact.sent_description':
       'Replies come to the email address you gave.',
   'mobile.contact.sent_heading': 'Your message has been sent',
@@ -6785,17 +6819,22 @@ const _enSources = <String, String>{
       'If you contact this site about this message again, include this reference so they can find it.',
   'mobile.contact.sent_reference_label': 'Reference',
   'mobile.contact.subject_label': 'Subject (optional)',
-  'mobile.contact.subject_too_long':
-      'Keep the subject to {\$max :integer} characters or fewer.',
   'mobile.contact.submit': 'Send',
-  'mobile.contact.submit_duplicate':
-      'You have just sent this message. The same message can be sent again after a while.',
   'mobile.contact.submit_failed':
       'Could not send your message. Please try again.',
   'mobile.contact.title': 'Contact',
+  'mobile.contact.validation.body_required': 'Enter a message.',
+  'mobile.contact.validation.body_too_long':
+      'Keep the message to {\$max :integer} characters or fewer.',
+  'mobile.contact.validation.email_invalid': 'Enter a valid email address.',
+  'mobile.contact.validation.email_required': 'Enter your email address.',
+  'mobile.contact.validation.email_too_long': 'The email address is too long.',
+  'mobile.contact.validation.subject_too_long':
+      'Keep the subject to {\$max :integer} characters or fewer.',
   'mobile.continue_sign_up.description':
       'Agree to the pages below to create your account.',
-  'mobile.continue_sign_up.expired': 'The sign-in took too long. Start again.',
+  'mobile.continue_sign_up.errors.expired':
+      'The sign-in took too long. Start again.',
   'mobile.continue_sign_up.submit': 'Create account',
   'mobile.continue_sign_up.title': 'Finish signing up',
   'mobile.creator.load_failed': 'Could not show the author. Try again.',
@@ -6905,10 +6944,10 @@ const _enSources = <String, String>{
       'Your account has been deleted. Thank you for using the site.',
   'mobile.delete_account.description':
       'Deleting your account permanently removes your access to it. This cannot be undone.',
+  'mobile.delete_account.errors.last_tenant_admin':
+      'This account is the last tenant admin of this site, so it cannot be deleted. Make another member a tenant admin first.',
   'mobile.delete_account.failed':
       'Could not delete your account. Check what you entered.',
-  'mobile.delete_account.last_tenant_admin':
-      'This account is the last tenant admin of this site, so it cannot be deleted. Make another member a tenant admin first.',
   'mobile.delete_account.load_failed':
       'Could not check how to confirm the deletion.',
   'mobile.delete_account.no_provider':
@@ -6996,10 +7035,10 @@ const _enSources = <String, String>{
       'The pages below have been updated. Read them and agree to them to keep using your account.',
   'mobile.legal_page_agreement.failed':
       'Could not record your agreement. Try again.',
-  'mobile.legal_page_agreement.required':
-      'Agree to the listed pages to continue.',
   'mobile.legal_page_agreement.submit': 'Agree and continue',
   'mobile.legal_page_agreement.title': 'Agree to the updated terms',
+  'mobile.legal_page_agreement.validation.required':
+      'Agree to the listed pages to continue.',
   'mobile.library.continue_empty':
       'Nothing to continue yet. Start reading an episode, and it appears here.',
   'mobile.library.continue_sign_in_prompt':
@@ -7009,17 +7048,17 @@ const _enSources = <String, String>{
       'The Apple, Google, and Microsoft accounts you can sign in with.',
   'mobile.linked_accounts.empty':
       'No Apple, Google, or Microsoft account is linked.',
-  'mobile.linked_accounts.last':
+  'mobile.linked_accounts.errors.last':
       'Your account has no password or passkey, so the last linked account stays linked.',
-  'mobile.linked_accounts.link': 'Link',
-  'mobile.linked_accounts.link_already_linked':
+  'mobile.linked_accounts.errors.link_already_linked':
       'Your account already has a {\$provider} account linked. Unlink it first to link another one.',
-  'mobile.linked_accounts.link_another_account':
+  'mobile.linked_accounts.errors.link_another_account':
       'This {\$provider} account is already linked to another account. Unlink it from that account first.',
+  'mobile.linked_accounts.errors.link_unverified':
+      'Could not confirm your sign-in with {\$provider}. Try again.',
+  'mobile.linked_accounts.link': 'Link',
   'mobile.linked_accounts.link_failed':
       'Could not link the account. Try again later.',
-  'mobile.linked_accounts.link_unverified':
-      'Could not confirm your sign-in with {\$provider}. Try again.',
   'mobile.linked_accounts.linked':
       'Your {\$provider} account was linked. You can now sign in with it.',
   'mobile.linked_accounts.linked_at': 'Linked on {\$date}',
@@ -7100,30 +7139,32 @@ const _enSources = <String, String>{
   'mobile.pages.not_found': 'This page is no longer available.',
   'mobile.passkeys.actions': 'Actions for {\$name}',
   'mobile.passkeys.add': 'Add a passkey',
-  'mobile.passkeys.add_cancelled':
-      'The passkey request was cancelled or timed out. Try again.',
   'mobile.passkeys.add_confirm_description':
       'Enter your current password to add a passkey.',
   'mobile.passkeys.add_failed': 'Could not add the passkey. Try again later.',
   'mobile.passkeys.added':
       'The passkey has been added. You can now sign in with it.',
   'mobile.passkeys.added_at': 'Added on {\$date}',
-  'mobile.passkeys.already_registered':
-      'This passkey is already registered to your account.',
-  'mobile.passkeys.confirm_cancelled':
-      'The passkey request was cancelled or timed out. Try again.',
   'mobile.passkeys.confirm_failed':
       'Could not confirm with this passkey. Try again.',
-  'mobile.passkeys.confirm_none':
-      'No passkey is registered to your account. Confirm another way.',
   'mobile.passkeys.description':
       'Sign in to this app and the site with your device\'s screen lock or a password manager instead of a password.',
   'mobile.passkeys.empty': 'No passkeys are registered.',
-  'mobile.passkeys.last':
+  'mobile.passkeys.errors.add_cancelled':
+      'The passkey request was cancelled or timed out. Try again.',
+  'mobile.passkeys.errors.already_registered':
+      'This passkey is already registered to your account.',
+  'mobile.passkeys.errors.confirm_cancelled':
+      'The passkey request was cancelled or timed out. Try again.',
+  'mobile.passkeys.errors.confirm_none':
+      'No passkey is registered to your account. Confirm another way.',
+  'mobile.passkeys.errors.last':
       'Your account has no password or linked account, so its last passkey stays registered.',
-  'mobile.passkeys.last_used_at': 'Last used on {\$date}',
-  'mobile.passkeys.limit':
+  'mobile.passkeys.errors.limit':
       'Your account has as many passkeys as it can hold. Remove one before adding another.',
+  'mobile.passkeys.errors.not_found':
+      'That passkey is no longer registered to your account.',
+  'mobile.passkeys.last_used_at': 'Last used on {\$date}',
   'mobile.passkeys.load_failed': 'Could not load your passkeys.',
   'mobile.passkeys.name_description':
       'Name it after the device or password manager that keeps it, to tell your passkeys apart.',
@@ -7132,11 +7173,8 @@ const _enSources = <String, String>{
   'mobile.passkeys.name_save': 'Save',
   'mobile.passkeys.name_skip': 'Skip',
   'mobile.passkeys.name_title': 'Name this passkey',
-  'mobile.passkeys.name_too_long': 'Use 64 characters or fewer for the name.',
   'mobile.passkeys.named': 'The passkey\'s name has been saved.',
   'mobile.passkeys.never_used': 'Not used yet',
-  'mobile.passkeys.not_found':
-      'That passkey is no longer registered to your account.',
   'mobile.passkeys.remove': 'Remove',
   'mobile.passkeys.remove_confirm_description':
       'Enter your current password to remove {\$name}.',
@@ -7147,8 +7185,8 @@ const _enSources = <String, String>{
   'mobile.passkeys.rename': 'Rename',
   'mobile.passkeys.title': 'Passkeys',
   'mobile.passkeys.unnamed': 'Unnamed passkey',
-  'mobile.purchase.already_subscribed':
-      'You already have a plan. See it on the account screen.',
+  'mobile.passkeys.validation.name_too_long':
+      'Use 64 characters or fewer for the name.',
   'mobile.purchase.buy': 'Buy for {\$price}',
   'mobile.purchase.buy_tax_included': 'Buy for {\$price} incl. tax',
   'mobile.purchase.cancelled':
@@ -7156,9 +7194,29 @@ const _enSources = <String, String>{
   'mobile.purchase.check_again': 'Check again',
   'mobile.purchase.confirming':
       'We are confirming your payment. The episode opens once the purchase is applied.',
-  'mobile.purchase.included_in_plan': 'Included in your plan',
-  'mobile.purchase.not_sold_in_app':
+  'mobile.purchase.errors.already_subscribed':
+      'You already have a plan. See it on the account screen.',
+  'mobile.purchase.errors.not_sold_in_app':
       'This episode cannot be bought in the app right now. Try again later.',
+  'mobile.purchase.errors.promotion_code_already_redeemed':
+      'You have already used this code.',
+  'mobile.purchase.errors.promotion_code_exhausted':
+      'This code has been used up.',
+  'mobile.purchase.errors.promotion_code_expired': 'This code has expired.',
+  'mobile.purchase.errors.promotion_code_invalid': 'This code isn\'t valid.',
+  'mobile.purchase.errors.promotion_code_not_applicable_episode':
+      'This code can\'t be used on this episode.',
+  'mobile.purchase.errors.promotion_code_not_applicable_volumes':
+      'This code can\'t be used on these volumes.',
+  'mobile.purchase.errors.promotion_code_not_in_app':
+      'This code can\'t be used in the app for this episode; use it on the website.',
+  'mobile.purchase.errors.promotion_code_rate_limited':
+      'Too many codes entered. Wait a moment and try again.',
+  'mobile.purchase.errors.store_unavailable':
+      'Purchases are not available on this device. Check that you are signed in to the store and that purchases are allowed.',
+  'mobile.purchase.errors.subscription_unavailable':
+      'This plan cannot be subscribed to in the app right now. Try again later.',
+  'mobile.purchase.included_in_plan': 'Included in your plan',
   'mobile.purchase.payment_provider.continue': 'Go to the payment page',
   'mobile.purchase.payment_provider.label': 'Pay with',
   'mobile.purchase.payment_provider.methods.paidy': 'Pay later, no card needed',
@@ -7190,25 +7248,12 @@ const _enSources = <String, String>{
   'mobile.purchase.plans_terms': 'Terms of use',
   'mobile.purchase.plans_title': 'Subscription plans',
   'mobile.purchase.promotion_code': 'Promotion code',
-  'mobile.purchase.promotion_code_already_redeemed':
-      'You have already used this code.',
   'mobile.purchase.promotion_code_applied': 'Code {\$code} applied.',
   'mobile.purchase.promotion_code_apply': 'Apply',
   'mobile.purchase.promotion_code_error':
       'The code could not be checked. Try again.',
-  'mobile.purchase.promotion_code_exhausted': 'This code has been used up.',
-  'mobile.purchase.promotion_code_expired': 'This code has expired.',
-  'mobile.purchase.promotion_code_invalid': 'This code isn\'t valid.',
   'mobile.purchase.promotion_code_list_price':
       'Price before the code {\$price}',
-  'mobile.purchase.promotion_code_not_applicable_episode':
-      'This code can\'t be used on this episode.',
-  'mobile.purchase.promotion_code_not_applicable_volumes':
-      'This code can\'t be used on these volumes.',
-  'mobile.purchase.promotion_code_not_in_app':
-      'This code can\'t be used in the app for this episode; use it on the website.',
-  'mobile.purchase.promotion_code_rate_limited':
-      'Too many codes entered. Wait a moment and try again.',
   'mobile.purchase.rent_for': 'Rent for {\$period} ({\$price})',
   'mobile.purchase.rent_for_tax_included':
       'Rent for {\$period} ({\$price} incl. tax)',
@@ -7218,13 +7263,9 @@ const _enSources = <String, String>{
   'mobile.purchase.sold_on_web': 'Sold on the website',
   'mobile.purchase.start_failed':
       'Could not start the purchase. Try again later.',
-  'mobile.purchase.store_unavailable':
-      'Purchases are not available on this device. Check that you are signed in to the store and that purchases are allowed.',
   'mobile.purchase.subscribe': 'Subscribe',
   'mobile.purchase.subscription_failed':
       'Could not start the subscription. Try again later.',
-  'mobile.purchase.subscription_unavailable':
-      'This plan cannot be subscribed to in the app right now. Try again later.',
   'mobile.purchases.access_ended_at': 'Access ended {\$date}',
   'mobile.purchases.account_description':
       'Episodes and packs you bought, including episodes not saved on this device.',
@@ -7355,6 +7396,10 @@ const _enSources = <String, String>{
   'mobile.series.episode_finished': 'Finished',
   'mobile.series.episodes_empty': 'No episodes have been published yet.',
   'mobile.series.episodes_heading': 'Episodes',
+  'mobile.series.errors.save_offline_no_storage':
+      'Could not keep “{\$title}” on this device. Free up space and try again.',
+  'mobile.series.errors.save_offline_not_readable':
+      '“{\$title}” cannot be saved on this device.',
   'mobile.series.fallback_notice':
       'This series has no title or synopsis in your language, so it is shown in {\$language}.',
   'mobile.series.load_failed': 'Could not show the series. Try again.',
@@ -7378,10 +7423,6 @@ const _enSources = <String, String>{
       'Could not show the price of the remaining episodes',
   'mobile.series.save_offline_aria': 'Save “{\$title}” for offline reading',
   'mobile.series.save_offline_failed': 'Could not save “{\$title}”. Try again.',
-  'mobile.series.save_offline_no_storage':
-      'Could not keep “{\$title}” on this device. Free up space and try again.',
-  'mobile.series.save_offline_not_readable':
-      '“{\$title}” cannot be saved on this device.',
   'mobile.series.save_offline_saved': '“{\$title}” is saved on this device.',
   'mobile.series.saved_offline': 'Saved on this device',
   'mobile.series.saving_offline': 'Saving “{\$title}”',
@@ -7407,39 +7448,37 @@ const _enSources = <String, String>{
   'mobile.series_filter.status_all': 'All statuses',
   'mobile.share.aria': 'Share “{\$title}”',
   'mobile.share.text': '{\$title} by {\$creators}',
-  'mobile.sign_in.account_suspended':
-      'This account has been suspended and cannot sign in. Contact the people who run this site for details.',
   'mobile.sign_in.continue_with_apple': 'Continue with Apple',
   'mobile.sign_in.continue_with_google': 'Continue with Google',
   'mobile.sign_in.continue_with_microsoft': 'Continue with Microsoft',
   'mobile.sign_in.divider': 'or',
-  'mobile.sign_in.email_not_verified':
+  'mobile.sign_in.errors.account_suspended':
+      'This account has been suspended and cannot sign in. Contact the people who run this site for details.',
+  'mobile.sign_in.errors.email_not_verified':
       'Your email address has not been confirmed yet. Open the link in the confirmation email.',
+  'mobile.sign_in.errors.invalid_credentials':
+      'That email address or password is incorrect. Check them and try again.',
+  'mobile.sign_in.errors.passkey_cancelled':
+      'The passkey request was cancelled or timed out. Try again, or sign in with your email address and password.',
+  'mobile.sign_in.errors.provider_refused':
+      'This account cannot sign in here. Sign in with your email address instead.',
+  'mobile.sign_in.errors.provider_unavailable':
+      'This sign-in method is not available right now.',
   'mobile.sign_in.failed': 'Could not sign in.',
   'mobile.sign_in.forgot_password': 'Forgot your password?',
-  'mobile.sign_in.invalid_credentials':
-      'That email address or password is incorrect. Check them and try again.',
   'mobile.sign_in.no_account': 'Don\'t have an account?',
-  'mobile.sign_in.passkey_cancelled':
-      'The passkey request was cancelled or timed out. Try again, or sign in with your email address and password.',
   'mobile.sign_in.passkey_failed':
       'Could not sign in with this passkey. Try again, or sign in with your email address and password.',
   'mobile.sign_in.provider_failed': 'Could not sign in. Try again.',
-  'mobile.sign_in.provider_refused':
-      'This account cannot sign in here. Sign in with your email address instead.',
-  'mobile.sign_in.provider_unavailable':
-      'This sign-in method is not available right now.',
   'mobile.sign_in.sign_up': 'Sign up',
   'mobile.sign_in.with_passkey': 'Sign in with a passkey',
   'mobile.sign_up.birth_date_clear': 'Clear the date of birth',
   'mobile.sign_up.birth_date_help':
       'This site checks your age before opening age-rated works. You can add it later, but it cannot be changed once given.',
   'mobile.sign_up.birth_date_label': 'Date of birth',
-  'mobile.sign_up.consent_changed':
-      'The pages to agree to have been updated. Read them and agree again.',
   'mobile.sign_up.consent_label': 'I have read and agree to the following.',
-  'mobile.sign_up.consent_required':
-      'Agree to the listed pages to create an account.',
+  'mobile.sign_up.errors.consent_changed':
+      'The pages to agree to have been updated. Read them and agree again.',
   'mobile.sign_up.failed':
       'Could not create your account. Please check what you entered.',
   'mobile.sign_up.have_account': 'Already have an account?',
@@ -7447,21 +7486,24 @@ const _enSources = <String, String>{
   'mobile.sign_up.password_confirm_label': 'Confirm password',
   'mobile.sign_up.submit': 'Sign up',
   'mobile.sign_up.title': 'Sign up',
+  'mobile.sign_up.validation.consent_required':
+      'Agree to the listed pages to create an account.',
   'mobile.sign_up_pending.sent':
       'We sent an email to the address you entered. Open it to continue.',
   'mobile.sign_up_pending.title': 'Check your email',
+  'mobile.step_confirmation.errors.unconfirmed':
+      'Your sign-in could not be confirmed. Try again.',
+  'mobile.step_confirmation.errors.wrong_password':
+      'The password is incorrect.',
   'mobile.step_confirmation.no_method':
       'None of your linked accounts can sign in on this device. Set a password first.',
   'mobile.step_confirmation.password_label': 'Current password',
-  'mobile.step_confirmation.unconfirmed':
-      'Your sign-in could not be confirmed. Try again.',
   'mobile.step_confirmation.with_apple': 'Confirm with Apple',
   'mobile.step_confirmation.with_google': 'Confirm with Google',
   'mobile.step_confirmation.with_microsoft': 'Confirm with Microsoft',
   'mobile.step_confirmation.with_passkey': 'Confirm with a passkey',
   'mobile.step_confirmation.without_password':
       'Your account has no password. Confirm with a passkey or a linked account.',
-  'mobile.step_confirmation.wrong_password': 'The password is incorrect.',
   'mobile.tag.load_failed': 'Could not show the tag. Try again.',
   'mobile.tag.not_found': 'Tag not found ({\$slug})',
   'mobile.tag.series_empty': 'No published series carry this tag yet.',
@@ -7470,7 +7512,7 @@ const _enSources = <String, String>{
   'mobile.tenant_suspended.title': 'This app is unavailable right now',
   'mobile.tip.button': 'Tip the Authors',
   'mobile.tip.cancelled': 'The tip was cancelled. You have not been charged.',
-  'mobile.tip.not_sold_in_app':
+  'mobile.tip.errors.not_sold_in_app':
       'This amount cannot be given in the app right now. Try again later.',
   'mobile.tip.pending':
       'We are confirming your tip. It is recorded once the store settles the payment.',
@@ -7482,17 +7524,16 @@ const _enSources = <String, String>{
   'mobile.tip.thanks':
       'Thank you for your tip. It goes to the Authors of this episode.',
   'mobile.two_step.code_label': 'Verification code',
-  'mobile.two_step.code_required': 'Enter the code.',
   'mobile.two_step.description':
       'Enter the 6-digit code from your authenticator app to finish signing in.',
-  'mobile.two_step.expired': 'This sign-in has expired. Sign in again.',
-  'mobile.two_step.invalid_code':
+  'mobile.two_step.errors.expired': 'This sign-in has expired. Sign in again.',
+  'mobile.two_step.errors.invalid_code':
       'The code is incorrect. Check your authenticator app and try again.',
-  'mobile.two_step.invalid_code_or_recovery_code':
+  'mobile.two_step.errors.invalid_code_or_recovery_code':
       'The code is incorrect. Enter the current code from your authenticator app or an unused recovery code.',
-  'mobile.two_step.invalid_recovery_code':
+  'mobile.two_step.errors.invalid_recovery_code':
       'The recovery code is incorrect or has already been used.',
-  'mobile.two_step.locked':
+  'mobile.two_step.errors.locked':
       'Too many incorrect codes. Wait a while before trying again.',
   'mobile.two_step.recovery_code_label': 'Recovery code',
   'mobile.two_step.recovery_description':
@@ -7501,6 +7542,7 @@ const _enSources = <String, String>{
   'mobile.two_step.title': 'Two-step verification',
   'mobile.two_step.use_authenticator': 'Use your authenticator app',
   'mobile.two_step.use_recovery_code': 'Use a recovery code',
+  'mobile.two_step.validation.code_required': 'Enter the code.',
   'mobile.two_step_verification.code_help':
       'Enter the 6-digit code from your authenticator app.',
   'mobile.two_step_verification.code_or_recovery_help':
@@ -7529,6 +7571,8 @@ const _enSources = <String, String>{
   'mobile.two_step_verification.enable_failed':
       'Could not turn on two-step verification. Please try again later.',
   'mobile.two_step_verification.enabled': 'Two-step verification is now on.',
+  'mobile.two_step_verification.errors.set_up_in_console':
+      'This account signs in to the tenant\'s console with a passkey, so set up two-step verification from Account settings in the console.',
   'mobile.two_step_verification.load_failed':
       'Could not show your two-step verification settings.',
   'mobile.two_step_verification.password_label': 'Current password',
@@ -7554,8 +7598,6 @@ const _enSources = <String, String>{
   'mobile.two_step_verification.secret_copied': 'Setup key copied.',
   'mobile.two_step_verification.secret_copy': 'Copy the setup key',
   'mobile.two_step_verification.secret_label': 'Setup key',
-  'mobile.two_step_verification.set_up_in_console':
-      'This account signs in to the tenant\'s console with a passkey, so set up two-step verification from Account settings in the console.',
   'mobile.two_step_verification.setup_description':
       'Add this account to an authenticator app, then enter the 6-digit code it shows. For an app on this device, copy the setup key into it; for one on another device, scan the QR code.',
   'mobile.two_step_verification.status_disabled':
@@ -7563,10 +7605,11 @@ const _enSources = <String, String>{
   'mobile.two_step_verification.status_enabled':
       'Two-step verification has been on since {\$date}.',
   'mobile.two_step_verification.title': 'Two-step verification',
-  'mobile.verify_email.expired': 'This confirmation link has expired.',
+  'mobile.verify_email.errors.expired': 'This confirmation link has expired.',
+  'mobile.verify_email.errors.invalid_token':
+      'This confirmation link is not valid.',
   'mobile.verify_email.failed':
       'Could not confirm your email address. Try again.',
-  'mobile.verify_email.invalid_token': 'This confirmation link is not valid.',
   'mobile.verify_email.title': 'Email confirmation',
   'mobile.verify_email.verified':
       'Your email address has been confirmed. You can sign in now.',
@@ -7621,12 +7664,12 @@ const _enSources = <String, String>{
   'mobile.viewer.progress': 'Reading progress',
   'mobile.viewer.reaction.count':
       '.input {\$count :integer}\n.match \$count\none {{{\$count} reader reacted}}\n* {{{\$count} readers reacted}}',
+  'mobile.viewer.reaction.errors.reader_credited':
+      'You cannot react to an episode you are credited on as its author.',
+  'mobile.viewer.reaction.errors.reader_is_staff':
+      'You cannot react to episodes while you hold a staff role, so your reading does not count toward the ratings readers see.',
   'mobile.viewer.reaction.failed': 'Could not record the reaction. Try again.',
   'mobile.viewer.reaction.press': 'React',
-  'mobile.viewer.reaction.reader_credited':
-      'You cannot react to an episode you are credited on as its author.',
-  'mobile.viewer.reaction.reader_is_staff':
-      'You cannot react to episodes while you hold a staff role, so your reading does not count toward the ratings readers see.',
   'mobile.viewer.reaction.score': 'React ({\$score :integer}/5)',
   'mobile.viewer.reaction.sign_in': 'Sign in to react',
   'mobile.viewer.reaction.submitting': 'Reacting…',
@@ -7671,13 +7714,11 @@ const _koSources = <String, String>{
   'errors.smtp_test.unknown': 'SMTP 연결 테스트에 실패했습니다',
   'errors.validation': '입력한 내용을 확인해 주세요.',
   'mobile.account.billing_failed': '결제 관리를 열 수 없습니다. 다시 시도해 주세요.',
-  'mobile.account.billing_unavailable': '현재 이 사이트에서는 결제 관리를 이용할 수 없습니다.',
   'mobile.account.birth_date': '생년월일',
   'mobile.account.birth_date_confirm_description': '생년월일은 한 번 등록하면 변경할 수 없습니다.',
   'mobile.account.birth_date_confirm_title': '생년월일을 {\$date}(으)로 등록할까요?',
   'mobile.account.birth_date_help':
       '연령 제한이 있는 작품을 열 때 나이를 확인합니다. 한 번 등록하면 변경할 수 없습니다.',
-  'mobile.account.birth_date_invalid': '생년월일을 과거 날짜로 입력해 주세요.',
   'mobile.account.birth_date_load_failed': '생년월일을 불러오지 못했습니다.',
   'mobile.account.birth_date_save': '등록',
   'mobile.account.birth_date_save_failed': '생년월일을 등록하지 못했습니다. 다시 시도해 주세요.',
@@ -7694,9 +7735,7 @@ const _koSources = <String, String>{
       '데이터를 다운로드하지 못했습니다. 다시 시도해 주세요.',
   'mobile.account.data_export_downloading': '다운로드 중…',
   'mobile.account.data_export_failed': '지난 요청은 데이터를 준비하지 못했습니다. 다시 요청해 주세요.',
-  'mobile.account.data_export_gone': '이 데이터는 더 이상 다운로드할 수 없습니다. 새로 요청해 주세요.',
   'mobile.account.data_export_heading': '데이터 다운로드',
-  'mobile.account.data_export_in_progress': '데이터를 이미 준비하고 있습니다. 준비되면 알려 드립니다.',
   'mobile.account.data_export_load_failed': '데이터 다운로드를 불러오지 못했습니다.',
   'mobile.account.data_export_pending':
       '데이터를 준비하고 있습니다. 다운로드할 수 있게 되면 알림과 이메일로 알려 드립니다.',
@@ -7706,21 +7745,33 @@ const _koSources = <String, String>{
   'mobile.account.data_export_request_again': '새로 요청',
   'mobile.account.data_export_request_failed':
       '데이터를 요청하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-  'mobile.account.data_export_storage_unavailable':
-      '지금은 이 사이트에서 데이터를 준비할 수 없습니다. 계속되면 사이트에 문의해 주세요.',
   'mobile.account.delete': '계정 삭제',
+  'mobile.account.errors.billing_unavailable': '현재 이 사이트에서는 결제 관리를 이용할 수 없습니다.',
+  'mobile.account.errors.birth_date_invalid': '생년월일을 과거 날짜로 입력해 주세요.',
+  'mobile.account.errors.data_export_gone':
+      '이 데이터는 더 이상 다운로드할 수 없습니다. 새로 요청해 주세요.',
+  'mobile.account.errors.data_export_in_progress':
+      '데이터를 이미 준비하고 있습니다. 준비되면 알려 드립니다.',
+  'mobile.account.errors.data_export_storage_unavailable':
+      '지금은 이 사이트에서 데이터를 준비할 수 없습니다. 계속되면 사이트에 문의해 주세요.',
+  'mobile.account.errors.icon_not_allowed': '이 사이트에서는 지금 이 아이콘 변경을 할 수 없습니다.',
+  'mobile.account.errors.icon_preset_unavailable':
+      '이 아이콘은 더 이상 선택할 수 없습니다. 다른 아이콘을 선택해 주세요.',
+  'mobile.account.errors.icon_refused':
+      '이 이미지는 아이콘으로 사용할 수 없습니다. JPEG, PNG, WebP 형식으로 10MB 이하, 128x128px 이상인 이미지를 선택해 주세요.',
+  'mobile.account.errors.icon_storage_unavailable':
+      '지금은 이 사이트에서 아이콘을 업로드할 수 없습니다. 계속되면 사이트에 문의해 주세요.',
+  'mobile.account.errors.notifications_denied':
+      '이 앱의 알림이 꺼져 있습니다. 기기 설정에서 켜 주세요.',
+  'mobile.account.errors.restore_other_account':
+      '이 구독은 다른 계정에 등록되어 있습니다. 해당 계정으로 로그인하면 읽을 수 있습니다.',
   'mobile.account.icon_alt': '내 아이콘',
   'mobile.account.icon_help':
       'JPEG, PNG, WebP 형식으로 10MB 이하, 128x128px 이상인 이미지를 선택해 주세요. 가운데를 기준으로 정사각형으로 잘립니다.',
   'mobile.account.icon_load_failed': '아이콘 설정을 불러오지 못했습니다.',
-  'mobile.account.icon_not_allowed': '이 사이트에서는 지금 이 아이콘 변경을 할 수 없습니다.',
   'mobile.account.icon_preset_help': '이 사이트에서 제공하는 아이콘 중에서 선택해 주세요.',
   'mobile.account.icon_preset_option': '아이콘 {\$number :integer}',
-  'mobile.account.icon_preset_unavailable':
-      '이 아이콘은 더 이상 선택할 수 없습니다. 다른 아이콘을 선택해 주세요.',
   'mobile.account.icon_presets_label': '선택할 수 있는 아이콘',
-  'mobile.account.icon_refused':
-      '이 이미지는 아이콘으로 사용할 수 없습니다. JPEG, PNG, WebP 형식으로 10MB 이하, 128x128px 이상인 이미지를 선택해 주세요.',
   'mobile.account.icon_remove': '아이콘 삭제',
   'mobile.account.icon_remove_failed': '아이콘을 삭제하지 못했습니다. 다시 시도해 주세요.',
   'mobile.account.icon_removed': '아이콘을 삭제했습니다.',
@@ -7728,12 +7779,6 @@ const _koSources = <String, String>{
   'mobile.account.icon_replace': '아이콘 변경',
   'mobile.account.icon_select_failed': '아이콘을 변경하지 못했습니다. 다시 시도해 주세요.',
   'mobile.account.icon_selected': '아이콘을 변경했습니다.',
-  'mobile.account.icon_storage_unavailable':
-      '지금은 이 사이트에서 아이콘을 업로드할 수 없습니다. 계속되면 사이트에 문의해 주세요.',
-  'mobile.account.icon_too_large': '이미지가 10MB를 넘습니다. 더 작은 이미지를 선택해 주세요.',
-  'mobile.account.icon_too_small': '이미지가 128x128px보다 작습니다. 더 큰 이미지를 선택해 주세요.',
-  'mobile.account.icon_unsupported':
-      '이 파일은 사용할 수 없습니다. JPEG, PNG, WebP 이미지를 선택해 주세요.',
   'mobile.account.icon_upload': '아이콘 업로드',
   'mobile.account.icon_upload_failed': '아이콘을 변경하지 못했습니다. 다시 시도해 주세요.',
   'mobile.account.icon_uploaded': '아이콘을 변경했습니다.',
@@ -7764,7 +7809,6 @@ const _koSources = <String, String>{
       '알림 설정을 변경하지 못했습니다. 다시 시도해 주세요.',
   'mobile.account.notification_settings_load_failed': '알림 설정을 불러오지 못했습니다.',
   'mobile.account.notifications': '이 기기에서 푸시 알림 받기',
-  'mobile.account.notifications_denied': '이 앱의 알림이 꺼져 있습니다. 기기 설정에서 켜 주세요.',
   'mobile.account.notifications_description':
       '\'앱\'에서 켠 알림은 이 설정이 켜져 있을 때만 이 기기로 전달됩니다.',
   'mobile.account.notifications_unavailable': '알림을 켜지 못했습니다. 다시 시도해 주세요.',
@@ -7787,13 +7831,17 @@ const _koSources = <String, String>{
   'mobile.account.restore_failed': '구매를 복원할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.account.restore_found': '플랜을 복원했습니다.',
   'mobile.account.restore_none': '스토어에 복원할 구독이 없습니다.',
-  'mobile.account.restore_other_account':
-      '이 구독은 다른 계정에 등록되어 있습니다. 해당 계정으로 로그인하면 읽을 수 있습니다.',
   'mobile.account.restore_purchases': '구매 복원',
   'mobile.account.sign_out': '로그아웃',
   'mobile.account.signed_out': '로그인되어 있지 않습니다',
   'mobile.account.title': '계정',
   'mobile.account.two_step_verification': '2단계 인증',
+  'mobile.account.validation.icon_too_large':
+      '이미지가 10MB를 넘습니다. 더 작은 이미지를 선택해 주세요.',
+  'mobile.account.validation.icon_too_small':
+      '이미지가 128x128px보다 작습니다. 더 큰 이미지를 선택해 주세요.',
+  'mobile.account.validation.icon_unsupported':
+      '이 파일은 사용할 수 없습니다. JPEG, PNG, WebP 이미지를 선택해 주세요.',
   'mobile.announcements.banner_dismiss': '이 공지사항 닫기',
   'mobile.announcements.banner_link': '공지사항 읽기',
   'mobile.announcements.detail_failed': '이 공지사항을 표시할 수 없습니다. 다시 시도해 주세요.',
@@ -7817,29 +7865,29 @@ const _koSources = <String, String>{
   'mobile.app_update.open_store': '스토어 열기',
   'mobile.app_update.title': '앱을 업데이트해 주세요',
   'mobile.auth.check_spam': '메일이 도착하지 않으면 스팸함도 확인해 주세요.',
-  'mobile.auth.email_disposable_domain':
-      '이 사이트에서는 일회용 이메일 서비스의 주소를 사용할 수 없습니다. 다른 이메일 주소를 입력해 주세요.',
-  'mobile.auth.email_invalid': '올바른 이메일 주소를 입력해 주세요.',
   'mobile.auth.email_label': '이메일 주소',
-  'mobile.auth.email_refused':
+  'mobile.auth.errors.email_disposable_domain':
+      '이 사이트에서는 일회용 이메일 서비스의 주소를 사용할 수 없습니다. 다른 이메일 주소를 입력해 주세요.',
+  'mobile.auth.errors.email_refused':
       '이 사이트에서는 이 이메일 주소를 사용할 수 없습니다. 다른 이메일 주소를 입력해 주세요.',
-  'mobile.auth.email_required': '이메일 주소를 입력해 주세요.',
-  'mobile.auth.name_required': '표시 이름을 입력해 주세요.',
-  'mobile.auth.name_too_long': '표시 이름은 100자 이내로 입력해 주세요.',
-  'mobile.auth.password_confirm_required': '비밀번호 확인을 입력해 주세요.',
   'mobile.auth.password_hide': '비밀번호 숨기기',
   'mobile.auth.password_label': '비밀번호',
-  'mobile.auth.password_mismatch': '비밀번호가 일치하지 않습니다.',
-  'mobile.auth.password_required': '비밀번호를 입력해 주세요.',
   'mobile.auth.password_requirement': '{\$min :integer}자 이상으로 설정해 주세요.',
   'mobile.auth.password_show': '비밀번호 표시',
-  'mobile.auth.password_too_long':
-      '비밀번호가 너무 깁니다. 영문, 숫자, 기호만 쓰면 {\$max :integer}자까지이며, 그 밖의 문자가 들어가면 더 짧게 입력해 주세요.',
-  'mobile.auth.password_too_short':
-      '비밀번호가 너무 짧습니다. {\$min :integer}자 이상으로 입력해 주세요.',
   'mobile.auth.resend_failed': '확인 메일을 보내지 못했습니다. 다시 시도해 주세요.',
   'mobile.auth.resend_verification': '확인 메일 다시 보내기',
   'mobile.auth.sent_to': '받는 사람: {\$email}',
+  'mobile.auth.validation.email_invalid': '올바른 이메일 주소를 입력해 주세요.',
+  'mobile.auth.validation.email_required': '이메일 주소를 입력해 주세요.',
+  'mobile.auth.validation.name_required': '표시 이름을 입력해 주세요.',
+  'mobile.auth.validation.name_too_long': '표시 이름은 100자 이내로 입력해 주세요.',
+  'mobile.auth.validation.password_confirm_required': '비밀번호 확인을 입력해 주세요.',
+  'mobile.auth.validation.password_mismatch': '비밀번호가 일치하지 않습니다.',
+  'mobile.auth.validation.password_required': '비밀번호를 입력해 주세요.',
+  'mobile.auth.validation.password_too_long':
+      '비밀번호가 너무 깁니다. 영문, 숫자, 기호만 쓰면 {\$max :integer}자까지이며, 그 밖의 문자가 들어가면 더 짧게 입력해 주세요.',
+  'mobile.auth.validation.password_too_short':
+      '비밀번호가 너무 짧습니다. {\$min :integer}자 이상으로 입력해 주세요.',
   'mobile.auth.verification_sent': '확인 메일을 보냈습니다. 메일의 링크를 열어 가입을 완료해 주세요.',
   'mobile.catalog.all_series_heading': '전체 시리즈',
   'mobile.catalog.campaign_banner': '캠페인 배너',
@@ -7876,9 +7924,9 @@ const _koSources = <String, String>{
   'mobile.change_email.password_label': '현재 비밀번호',
   'mobile.change_email.requested':
       '현재 주소와 새 주소 양쪽으로 확인 메일을 보냈습니다. 두 링크를 모두 열어 변경을 완료해 주세요.',
-  'mobile.change_email.same_email': '현재 주소와 다른 주소를 입력해 주세요.',
   'mobile.change_email.submit': '확인 메일 보내기',
   'mobile.change_email.title': '이메일 주소 변경',
+  'mobile.change_email.validation.same_email': '현재 주소와 다른 주소를 입력해 주세요.',
   'mobile.change_email.with_apple': 'Apple로 확인',
   'mobile.change_email.with_google': 'Google로 확인',
   'mobile.change_email.with_microsoft': 'Microsoft로 확인',
@@ -7895,7 +7943,7 @@ const _koSources = <String, String>{
   'mobile.change_password.set_title': '비밀번호 설정',
   'mobile.change_password.submit': '비밀번호 변경',
   'mobile.change_password.title': '비밀번호 변경',
-  'mobile.change_password.unchanged': '현재 비밀번호와 다른 비밀번호를 입력해 주세요.',
+  'mobile.change_password.validation.unchanged': '현재 비밀번호와 다른 비밀번호를 입력해 주세요.',
   'mobile.coins.amount_added': '+{\$count :integer} {\$coin_name}',
   'mobile.coins.amount_owed': '부족 {\$count :integer} {\$coin_name}',
   'mobile.coins.amount_removed': '−{\$count :integer} {\$coin_name}',
@@ -7903,6 +7951,10 @@ const _koSources = <String, String>{
   'mobile.coins.balance_heading': '잔액',
   'mobile.coins.balance_value': '{\$count :integer} {\$coin_name}',
   'mobile.coins.contact': '문의처',
+  'mobile.coins.errors.packs_unavailable':
+      '지금은 앱에서 {\$coin_name}을(를) 구매할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+  'mobile.coins.errors.price_changed':
+      '이 에피소드의 {\$coin_name} 가격이 변경되었습니다. 새 가격을 확인하고 다시 시도해 주세요.',
   'mobile.coins.failed': '이 페이지를 표시할 수 없습니다. 다시 시도해 주세요.',
   'mobile.coins.gate_balance':
       '{\$count :integer} {\$coin_name}을(를) 보유하고 있습니다.',
@@ -7939,19 +7991,13 @@ const _koSources = <String, String>{
   'mobile.coins.packs_heading': '{\$coin_name} 구매',
   'mobile.coins.packs_not_selling':
       '{\$coin_name}은(는) 현재 판매하지 않습니다. 보유한 분량은 계속 사용할 수 있습니다.',
-  'mobile.coins.packs_unavailable':
-      '지금은 앱에서 {\$coin_name}을(를) 구매할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.coins.pay_failed': '{\$coin_name}(으)로 결제하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-  'mobile.coins.price_changed':
-      '이 에피소드의 {\$coin_name} 가격이 변경되었습니다. 새 가격을 확인하고 다시 시도해 주세요.',
   'mobile.coins.sign_in_prompt': '로그인하면 보유한 {\$coin_name}을(를) 볼 수 있습니다.',
   'mobile.coins.terms_link': '이용약관 보기',
   'mobile.comments.approval_notice': '댓글은 모더레이터가 승인한 후에 표시됩니다.',
   'mobile.comments.awaiting_approval': '승인 대기 중',
   'mobile.comments.body_label': '댓글',
   'mobile.comments.body_placeholder': '이 에피소드를 읽은 소감을 남겨 주세요',
-  'mobile.comments.body_required': '댓글을 입력해 주세요.',
-  'mobile.comments.body_too_long': '댓글은 {\$max :integer}자 이내로 입력해 주세요.',
   'mobile.comments.creator_badge': '작가',
   'mobile.comments.delete': '삭제',
   'mobile.comments.delete_aria': '{\$date}에 작성한 댓글 삭제',
@@ -7959,12 +8005,13 @@ const _koSources = <String, String>{
   'mobile.comments.deleting': '삭제하는 중…',
   'mobile.comments.disabled': '이 사이트는 댓글을 받지 않습니다.',
   'mobile.comments.empty': '아직 댓글이 없습니다.',
+  'mobile.comments.errors.post_duplicate':
+      '방금 등록한 댓글입니다. 같은 내용은 잠시 후에 다시 등록할 수 있습니다.',
   'mobile.comments.list_failed': '댓글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.comments.newer': '최신 댓글',
   'mobile.comments.older': '이전 댓글',
   'mobile.comments.own_failed': '내 댓글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.comments.page_empty': '이 페이지에는 댓글이 없습니다.',
-  'mobile.comments.post_duplicate': '방금 등록한 댓글입니다. 같은 내용은 잠시 후에 다시 등록할 수 있습니다.',
   'mobile.comments.post_failed': '댓글을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.comments.posted': '댓글을 등록했습니다.',
   'mobile.comments.posted_awaiting_approval':
@@ -7979,8 +8026,6 @@ const _koSources = <String, String>{
   'mobile.comments.report_note_label': '추가 설명',
   'mobile.comments.report_note_placeholder':
       '선택 사항입니다. 이 댓글의 어떤 점이 문제인지 적어 주세요.',
-  'mobile.comments.report_note_too_long':
-      '추가 설명은 {\$max :integer}자 이내로 입력해 주세요.',
   'mobile.comments.report_reason_abuse': '비방 또는 괴롭힘',
   'mobile.comments.report_reason_label': '신고하는 이유를 선택해 주세요',
   'mobile.comments.report_reason_other': '기타',
@@ -7992,6 +8037,11 @@ const _koSources = <String, String>{
   'mobile.comments.sign_in_prompt': '댓글을 남기려면 로그인해 주세요.',
   'mobile.comments.submit': '댓글 등록',
   'mobile.comments.title': '댓글',
+  'mobile.comments.validation.body_required': '댓글을 입력해 주세요.',
+  'mobile.comments.validation.body_too_long':
+      '댓글은 {\$max :integer}자 이내로 입력해 주세요.',
+  'mobile.comments.validation.report_note_too_long':
+      '추가 설명은 {\$max :integer}자 이내로 입력해 주세요.',
   'mobile.common.back_to_catalog': '카탈로그로 돌아가기',
   'mobile.common.campaign_until': '{\$date}까지 할인가',
   'mobile.common.cancel': '취소',
@@ -8012,10 +8062,10 @@ const _koSources = <String, String>{
   'mobile.common.sign_in': '로그인',
   'mobile.confirm_email.changed': '이메일 주소 변경이 완료되었습니다.',
   'mobile.confirm_email.confirming': '이메일 주소 변경을 확인하고 있습니다…',
-  'mobile.confirm_email.expired':
+  'mobile.confirm_email.errors.expired':
       '이 확인 링크는 유효 기간이 지났거나 더 이상 사용할 수 없습니다. 변경을 다시 요청해 주세요.',
+  'mobile.confirm_email.errors.invalid_token': '이 확인 링크는 유효하지 않습니다.',
   'mobile.confirm_email.failed': '이메일 주소 변경을 확인하지 못했습니다. 다시 시도해 주세요.',
-  'mobile.confirm_email.invalid_token': '이 확인 링크는 유효하지 않습니다.',
   'mobile.confirm_email.pending_current_email':
       '이 확인은 완료되었습니다. 현재 주소에서도 확인이 완료되면 변경이 반영됩니다.',
   'mobile.confirm_email.pending_new_email':
@@ -8023,24 +8073,21 @@ const _koSources = <String, String>{
   'mobile.confirm_email.title': '이메일 변경 확인',
   'mobile.confirm_email.to_account': '계정으로 돌아가기',
   'mobile.confirm_password.done': '비밀번호를 재설정했습니다. 새 비밀번호로 로그인해 주세요.',
-  'mobile.confirm_password.expired': '이 재설정 링크는 유효 기간이 지났습니다.',
+  'mobile.confirm_password.errors.expired': '이 재설정 링크는 유효 기간이 지났습니다.',
+  'mobile.confirm_password.errors.invalid_token': '이 재설정 링크는 유효하지 않습니다.',
   'mobile.confirm_password.failed': '비밀번호를 재설정하지 못했습니다. 다시 시도해 주세요.',
-  'mobile.confirm_password.invalid_token': '이 재설정 링크는 유효하지 않습니다.',
   'mobile.confirm_password.password_confirm_label': '새 비밀번호 확인',
   'mobile.confirm_password.password_label': '새 비밀번호',
   'mobile.confirm_password.request_again': '재설정 메일 다시 요청하기',
   'mobile.confirm_password.submit': '비밀번호 재설정',
   'mobile.confirm_password.title': '새 비밀번호 설정',
   'mobile.contact.body_label': '문의 내용',
-  'mobile.contact.body_required': '문의 내용을 입력해 주세요.',
-  'mobile.contact.body_too_long': '문의 내용은 {\$max :integer}자 이내로 입력해 주세요.',
   'mobile.contact.description': '이 사이트 운영자에게 메시지를 보냅니다. 답장은 입력한 이메일 주소로 전달됩니다.',
   'mobile.contact.done': '완료',
   'mobile.contact.email_help': '답장은 이 주소로 전달됩니다.',
-  'mobile.contact.email_invalid': '올바른 이메일 주소를 입력해 주세요.',
   'mobile.contact.email_label': '이메일 주소',
-  'mobile.contact.email_required': '이메일 주소를 입력해 주세요.',
-  'mobile.contact.email_too_long': '이메일 주소가 너무 깁니다.',
+  'mobile.contact.errors.submit_duplicate':
+      '방금 보낸 메시지입니다. 같은 내용은 잠시 후에 다시 보낼 수 있습니다.',
   'mobile.contact.sent_description': '답장은 입력한 이메일 주소로 전달됩니다.',
   'mobile.contact.sent_heading': '문의를 보냈습니다',
   'mobile.contact.sent_reference_copied': '문의 번호를 복사했습니다.',
@@ -8048,13 +8095,19 @@ const _koSources = <String, String>{
   'mobile.contact.sent_reference_help': '이 문의에 대해 다시 연락할 때 이 번호를 알려 주세요.',
   'mobile.contact.sent_reference_label': '문의 번호',
   'mobile.contact.subject_label': '제목(선택)',
-  'mobile.contact.subject_too_long': '제목은 {\$max :integer}자 이내로 입력해 주세요.',
   'mobile.contact.submit': '보내기',
-  'mobile.contact.submit_duplicate': '방금 보낸 메시지입니다. 같은 내용은 잠시 후에 다시 보낼 수 있습니다.',
   'mobile.contact.submit_failed': '메시지를 보내지 못했습니다. 다시 시도해 주세요.',
   'mobile.contact.title': '문의하기',
+  'mobile.contact.validation.body_required': '문의 내용을 입력해 주세요.',
+  'mobile.contact.validation.body_too_long':
+      '문의 내용은 {\$max :integer}자 이내로 입력해 주세요.',
+  'mobile.contact.validation.email_invalid': '올바른 이메일 주소를 입력해 주세요.',
+  'mobile.contact.validation.email_required': '이메일 주소를 입력해 주세요.',
+  'mobile.contact.validation.email_too_long': '이메일 주소가 너무 깁니다.',
+  'mobile.contact.validation.subject_too_long':
+      '제목은 {\$max :integer}자 이내로 입력해 주세요.',
   'mobile.continue_sign_up.description': '아래 페이지에 동의하면 계정이 만들어집니다.',
-  'mobile.continue_sign_up.expired': '로그인 시간이 초과되었습니다. 처음부터 다시 시도해 주세요.',
+  'mobile.continue_sign_up.errors.expired': '로그인 시간이 초과되었습니다. 처음부터 다시 시도해 주세요.',
   'mobile.continue_sign_up.submit': '계정 만들기',
   'mobile.continue_sign_up.title': '회원가입 완료',
   'mobile.creator.load_failed': '작가를 표시할 수 없습니다. 다시 시도해 주세요.',
@@ -8154,9 +8207,9 @@ const _koSources = <String, String>{
   'mobile.delete_account.deleted': '계정을 삭제했습니다. 그동안 이용해 주셔서 감사합니다.',
   'mobile.delete_account.description':
       '계정을 삭제하면 계정에 다시 접근할 수 없습니다. 이 작업은 되돌릴 수 없습니다.',
-  'mobile.delete_account.failed': '계정을 삭제하지 못했습니다. 입력한 내용을 확인해 주세요.',
-  'mobile.delete_account.last_tenant_admin':
+  'mobile.delete_account.errors.last_tenant_admin':
       '이 계정은 이 사이트의 마지막 테넌트 관리자이므로 삭제할 수 없습니다. 먼저 다른 멤버를 테넌트 관리자로 지정하세요.',
+  'mobile.delete_account.failed': '계정을 삭제하지 못했습니다. 입력한 내용을 확인해 주세요.',
   'mobile.delete_account.load_failed': '계정 삭제 확인 방법을 불러오지 못했습니다.',
   'mobile.delete_account.no_provider':
       '연결된 계정 중 지금 이 앱에서 로그인할 수 있는 계정이 없습니다. 계정을 삭제하려면 사이트에 문의해 주세요.',
@@ -8237,9 +8290,9 @@ const _koSources = <String, String>{
   'mobile.legal_page_agreement.description':
       '아래 페이지가 업데이트되었습니다. 계정을 계속 이용하려면 내용을 읽고 동의해 주세요.',
   'mobile.legal_page_agreement.failed': '동의를 기록하지 못했습니다. 다시 시도해 주세요.',
-  'mobile.legal_page_agreement.required': '계속하려면 표시된 페이지에 동의해 주세요.',
   'mobile.legal_page_agreement.submit': '동의하고 계속',
   'mobile.legal_page_agreement.title': '업데이트된 약관에 동의',
+  'mobile.legal_page_agreement.validation.required': '계속하려면 표시된 페이지에 동의해 주세요.',
   'mobile.library.continue_empty':
       '아직 읽고 있는 작품이 없습니다. 에피소드를 읽기 시작하면 여기에 표시됩니다.',
   'mobile.library.continue_sign_in_prompt': '로그인하면 읽고 있는 작품을 볼 수 있습니다.',
@@ -8247,16 +8300,16 @@ const _koSources = <String, String>{
   'mobile.linked_accounts.description':
       '로그인에 사용할 수 있는 Apple, Google 및 Microsoft 계정입니다.',
   'mobile.linked_accounts.empty': '연결된 Apple, Google 또는 Microsoft 계정이 없습니다.',
-  'mobile.linked_accounts.last':
+  'mobile.linked_accounts.errors.last':
       '이 계정에는 비밀번호도 패스키도 없어 마지막으로 연결된 계정은 해제할 수 없습니다.',
-  'mobile.linked_accounts.link': '연결',
-  'mobile.linked_accounts.link_already_linked':
+  'mobile.linked_accounts.errors.link_already_linked':
       '이 계정에는 이미 {\$provider} 계정이 연결되어 있습니다. 다른 계정을 연결하려면 먼저 연결을 해제해 주세요.',
-  'mobile.linked_accounts.link_another_account':
+  'mobile.linked_accounts.errors.link_another_account':
       '이 {\$provider} 계정은 다른 계정에 연결되어 있습니다. 먼저 해당 계정에서 연결을 해제해 주세요.',
-  'mobile.linked_accounts.link_failed': '계정을 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-  'mobile.linked_accounts.link_unverified':
+  'mobile.linked_accounts.errors.link_unverified':
       '{\$provider} 로그인을 확인하지 못했습니다. 다시 시도해 주세요.',
+  'mobile.linked_accounts.link': '연결',
+  'mobile.linked_accounts.link_failed': '계정을 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.linked_accounts.linked':
       '{\$provider} 계정을 연결했습니다. 이제 {\$provider}로 로그인할 수 있습니다.',
   'mobile.linked_accounts.linked_at': '{\$date}에 연결됨',
@@ -8329,23 +8382,26 @@ const _koSources = <String, String>{
   'mobile.pages.not_found': '이 페이지는 더 이상 볼 수 없습니다.',
   'mobile.passkeys.actions': '{\$name} 작업',
   'mobile.passkeys.add': '패스키 추가',
-  'mobile.passkeys.add_cancelled': '패스키 요청이 취소되었거나 시간이 초과되었습니다. 다시 시도해 주세요.',
   'mobile.passkeys.add_confirm_description': '패스키를 추가하려면 현재 비밀번호를 입력해 주세요.',
   'mobile.passkeys.add_failed': '패스키를 추가하지 못했습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.passkeys.added': '패스키를 추가했습니다. 이제 이 패스키로 로그인할 수 있습니다.',
   'mobile.passkeys.added_at': '{\$date}에 추가',
-  'mobile.passkeys.already_registered': '이 패스키는 이미 계정에 등록되어 있습니다.',
-  'mobile.passkeys.confirm_cancelled':
-      '패스키 요청이 취소되었거나 시간이 초과되었습니다. 다시 시도해 주세요.',
   'mobile.passkeys.confirm_failed': '이 패스키로 확인하지 못했습니다. 다시 시도해 주세요.',
-  'mobile.passkeys.confirm_none': '이 계정에는 등록된 패스키가 없습니다. 다른 방법으로 확인해 주세요.',
   'mobile.passkeys.description':
       '비밀번호 대신 기기의 화면 잠금이나 비밀번호 관리자로 이 앱과 사이트에 로그인할 수 있습니다.',
   'mobile.passkeys.empty': '등록된 패스키가 없습니다.',
-  'mobile.passkeys.last': '이 계정에는 비밀번호도 연결된 계정도 없어 마지막 패스키는 삭제할 수 없습니다.',
-  'mobile.passkeys.last_used_at': '마지막 사용 {\$date}',
-  'mobile.passkeys.limit':
+  'mobile.passkeys.errors.add_cancelled':
+      '패스키 요청이 취소되었거나 시간이 초과되었습니다. 다시 시도해 주세요.',
+  'mobile.passkeys.errors.already_registered': '이 패스키는 이미 계정에 등록되어 있습니다.',
+  'mobile.passkeys.errors.confirm_cancelled':
+      '패스키 요청이 취소되었거나 시간이 초과되었습니다. 다시 시도해 주세요.',
+  'mobile.passkeys.errors.confirm_none':
+      '이 계정에는 등록된 패스키가 없습니다. 다른 방법으로 확인해 주세요.',
+  'mobile.passkeys.errors.last': '이 계정에는 비밀번호도 연결된 계정도 없어 마지막 패스키는 삭제할 수 없습니다.',
+  'mobile.passkeys.errors.limit':
       '이 계정에 등록할 수 있는 패스키 수가 한도에 도달했습니다. 추가하기 전에 하나를 삭제해 주세요.',
+  'mobile.passkeys.errors.not_found': '그 패스키는 더 이상 계정에 등록되어 있지 않습니다.',
+  'mobile.passkeys.last_used_at': '마지막 사용 {\$date}',
   'mobile.passkeys.load_failed': '패스키를 불러오지 못했습니다.',
   'mobile.passkeys.name_description':
       '패스키를 보관하는 기기나 비밀번호 관리자의 이름을 붙여 두면 패스키를 구별할 수 있습니다.',
@@ -8354,10 +8410,8 @@ const _koSources = <String, String>{
   'mobile.passkeys.name_save': '저장',
   'mobile.passkeys.name_skip': '건너뛰기',
   'mobile.passkeys.name_title': '패스키 이름',
-  'mobile.passkeys.name_too_long': '이름은 64자 이내로 입력해 주세요.',
   'mobile.passkeys.named': '패스키 이름을 저장했습니다.',
   'mobile.passkeys.never_used': '아직 사용하지 않음',
-  'mobile.passkeys.not_found': '그 패스키는 더 이상 계정에 등록되어 있지 않습니다.',
   'mobile.passkeys.remove': '삭제',
   'mobile.passkeys.remove_confirm_description':
       '{\$name}을(를) 삭제하려면 현재 비밀번호를 입력해 주세요.',
@@ -8367,16 +8421,33 @@ const _koSources = <String, String>{
   'mobile.passkeys.rename': '이름 변경',
   'mobile.passkeys.title': '패스키',
   'mobile.passkeys.unnamed': '이름 없는 패스키',
-  'mobile.purchase.already_subscribed':
-      '이미 이용 중인 플랜이 있습니다. 계정 화면에서 확인할 수 있습니다.',
+  'mobile.passkeys.validation.name_too_long': '이름은 64자 이내로 입력해 주세요.',
   'mobile.purchase.buy': '{\$price}에 구매',
   'mobile.purchase.buy_tax_included': '{\$price}(세금 포함)에 구매',
   'mobile.purchase.cancelled': '구매를 취소했습니다. 요금은 청구되지 않았습니다.',
   'mobile.purchase.check_again': '다시 확인',
   'mobile.purchase.confirming': '결제를 확인하고 있습니다. 구매가 반영되면 에피소드가 열립니다.',
-  'mobile.purchase.included_in_plan': '플랜에 포함됨',
-  'mobile.purchase.not_sold_in_app':
+  'mobile.purchase.errors.already_subscribed':
+      '이미 이용 중인 플랜이 있습니다. 계정 화면에서 확인할 수 있습니다.',
+  'mobile.purchase.errors.not_sold_in_app':
       '지금은 앱에서 이 에피소드를 구매할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+  'mobile.purchase.errors.promotion_code_already_redeemed': '이미 사용한 코드입니다.',
+  'mobile.purchase.errors.promotion_code_exhausted': '사용 횟수 한도에 도달한 코드입니다.',
+  'mobile.purchase.errors.promotion_code_expired': '기간이 만료된 코드입니다.',
+  'mobile.purchase.errors.promotion_code_invalid': '유효하지 않은 코드입니다.',
+  'mobile.purchase.errors.promotion_code_not_applicable_episode':
+      '이 에피소드에는 사용할 수 없는 코드입니다.',
+  'mobile.purchase.errors.promotion_code_not_applicable_volumes':
+      '이 권에는 사용할 수 없는 코드입니다.',
+  'mobile.purchase.errors.promotion_code_not_in_app':
+      '이 에피소드에는 앱에서 이 코드를 사용할 수 없습니다. 웹사이트에서 사용해 주세요.',
+  'mobile.purchase.errors.promotion_code_rate_limited':
+      '코드 입력 횟수가 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+  'mobile.purchase.errors.store_unavailable':
+      '이 기기에서는 구매할 수 없습니다. 스토어에 로그인되어 있는지, 구매가 제한되어 있지 않은지 확인해 주세요.',
+  'mobile.purchase.errors.subscription_unavailable':
+      '현재 이 플랜은 앱에서 구독할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+  'mobile.purchase.included_in_plan': '플랜에 포함됨',
   'mobile.purchase.payment_provider.continue': '결제 페이지로 이동',
   'mobile.purchase.payment_provider.label': '결제 수단',
   'mobile.purchase.payment_provider.methods.paidy': '카드 없이 나중에 결제',
@@ -8406,34 +8477,18 @@ const _koSources = <String, String>{
   'mobile.purchase.plans_terms': '이용약관',
   'mobile.purchase.plans_title': '구독 플랜',
   'mobile.purchase.promotion_code': '프로모션 코드',
-  'mobile.purchase.promotion_code_already_redeemed': '이미 사용한 코드입니다.',
   'mobile.purchase.promotion_code_applied': '{\$code} 코드가 적용되었습니다.',
   'mobile.purchase.promotion_code_apply': '적용',
   'mobile.purchase.promotion_code_error': '코드를 확인하지 못했습니다. 다시 시도해 주세요.',
-  'mobile.purchase.promotion_code_exhausted': '사용 횟수 한도에 도달한 코드입니다.',
-  'mobile.purchase.promotion_code_expired': '기간이 만료된 코드입니다.',
-  'mobile.purchase.promotion_code_invalid': '유효하지 않은 코드입니다.',
   'mobile.purchase.promotion_code_list_price': '할인 전 가격 {\$price}',
-  'mobile.purchase.promotion_code_not_applicable_episode':
-      '이 에피소드에는 사용할 수 없는 코드입니다.',
-  'mobile.purchase.promotion_code_not_applicable_volumes':
-      '이 권에는 사용할 수 없는 코드입니다.',
-  'mobile.purchase.promotion_code_not_in_app':
-      '이 에피소드에는 앱에서 이 코드를 사용할 수 없습니다. 웹사이트에서 사용해 주세요.',
-  'mobile.purchase.promotion_code_rate_limited':
-      '코드 입력 횟수가 너무 많습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.purchase.rent_for': '{\$period} 대여 ({\$price})',
   'mobile.purchase.rent_for_tax_included': '{\$period} 대여 ({\$price}, 세금 포함)',
   'mobile.purchase.rental_period': '{\$hours :integer}시간',
   'mobile.purchase.see_plans': '플랜 보기',
   'mobile.purchase.sold_on_web': '웹사이트에서 판매',
   'mobile.purchase.start_failed': '구매를 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.',
-  'mobile.purchase.store_unavailable':
-      '이 기기에서는 구매할 수 없습니다. 스토어에 로그인되어 있는지, 구매가 제한되어 있지 않은지 확인해 주세요.',
   'mobile.purchase.subscribe': '구독하기',
   'mobile.purchase.subscription_failed': '구독을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.',
-  'mobile.purchase.subscription_unavailable':
-      '현재 이 플랜은 앱에서 구독할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.purchases.access_ended_at': '{\$date}에 열람 종료',
   'mobile.purchases.account_description':
       '이 기기에 저장하지 않은 에피소드까지 포함해 구매한 에피소드와 팩을 확인할 수 있습니다.',
@@ -8548,6 +8603,10 @@ const _koSources = <String, String>{
   'mobile.series.episode_finished': '완독',
   'mobile.series.episodes_empty': '아직 공개된 에피소드가 없습니다',
   'mobile.series.episodes_heading': '에피소드',
+  'mobile.series.errors.save_offline_no_storage':
+      '“{\$title}”을(를) 이 기기에 저장하지 못했습니다. 저장 공간을 확보한 뒤 다시 시도해 주세요.',
+  'mobile.series.errors.save_offline_not_readable':
+      '“{\$title}”은(는) 이 기기에 저장할 수 없습니다.',
   'mobile.series.fallback_notice':
       '이 시리즈는 사용 중인 언어로 된 제목과 줄거리가 없어 {\$language}로 표시합니다.',
   'mobile.series.load_failed': '시리즈를 표시할 수 없습니다',
@@ -8568,10 +8627,6 @@ const _koSources = <String, String>{
   'mobile.series.save_offline_aria': '“{\$title}”을(를) 오프라인으로 읽을 수 있도록 저장',
   'mobile.series.save_offline_failed':
       '“{\$title}”을(를) 저장하지 못했습니다. 다시 시도해 주세요.',
-  'mobile.series.save_offline_no_storage':
-      '“{\$title}”을(를) 이 기기에 저장하지 못했습니다. 저장 공간을 확보한 뒤 다시 시도해 주세요.',
-  'mobile.series.save_offline_not_readable':
-      '“{\$title}”은(는) 이 기기에 저장할 수 없습니다.',
   'mobile.series.save_offline_saved': '“{\$title}”을(를) 이 기기에 저장했습니다.',
   'mobile.series.saved_offline': '이 기기에 저장됨',
   'mobile.series.saving_offline': '“{\$title}” 저장 중',
@@ -8596,53 +8651,55 @@ const _koSources = <String, String>{
   'mobile.series_filter.status_all': '전체 상태',
   'mobile.share.aria': '“{\$title}” 공유',
   'mobile.share.text': '{\$title} ({\$creators})',
-  'mobile.sign_in.account_suspended':
-      '이 계정은 정지되어 로그인할 수 없습니다. 자세한 내용은 이 사이트 운영자에게 문의해 주세요.',
   'mobile.sign_in.continue_with_apple': 'Apple로 계속하기',
   'mobile.sign_in.continue_with_google': 'Google로 계속하기',
   'mobile.sign_in.continue_with_microsoft': 'Microsoft로 계속하기',
   'mobile.sign_in.divider': '또는',
-  'mobile.sign_in.email_not_verified':
+  'mobile.sign_in.errors.account_suspended':
+      '이 계정은 정지되어 로그인할 수 없습니다. 자세한 내용은 이 사이트 운영자에게 문의해 주세요.',
+  'mobile.sign_in.errors.email_not_verified':
       '이메일 주소 확인이 완료되지 않았습니다. 확인 메일의 링크를 열어 주세요.',
+  'mobile.sign_in.errors.invalid_credentials': '이메일 주소 또는 비밀번호가 올바르지 않습니다',
+  'mobile.sign_in.errors.passkey_cancelled':
+      '패스키 요청이 취소되었거나 시간이 초과되었습니다. 다시 시도하거나 이메일 주소와 비밀번호로 로그인해 주세요.',
+  'mobile.sign_in.errors.provider_refused':
+      '이 계정으로는 로그인할 수 없습니다. 이메일 주소로 로그인해 주세요.',
+  'mobile.sign_in.errors.provider_unavailable': '지금은 이 로그인 방법을 사용할 수 없습니다.',
   'mobile.sign_in.failed': '로그인할 수 없습니다',
   'mobile.sign_in.forgot_password': '비밀번호를 잊으셨나요?',
-  'mobile.sign_in.invalid_credentials': '이메일 주소 또는 비밀번호가 올바르지 않습니다',
   'mobile.sign_in.no_account': '계정이 없으신가요?',
-  'mobile.sign_in.passkey_cancelled':
-      '패스키 요청이 취소되었거나 시간이 초과되었습니다. 다시 시도하거나 이메일 주소와 비밀번호로 로그인해 주세요.',
   'mobile.sign_in.passkey_failed':
       '이 패스키로 로그인하지 못했습니다. 다시 시도하거나 이메일 주소와 비밀번호로 로그인해 주세요.',
   'mobile.sign_in.provider_failed': '로그인하지 못했습니다. 다시 시도해 주세요.',
-  'mobile.sign_in.provider_refused': '이 계정으로는 로그인할 수 없습니다. 이메일 주소로 로그인해 주세요.',
-  'mobile.sign_in.provider_unavailable': '지금은 이 로그인 방법을 사용할 수 없습니다.',
   'mobile.sign_in.sign_up': '회원가입',
   'mobile.sign_in.with_passkey': '패스키로 로그인',
   'mobile.sign_up.birth_date_clear': '생년월일 지우기',
   'mobile.sign_up.birth_date_help':
       '연령 제한이 있는 작품을 열 때 나이를 확인합니다. 나중에 등록할 수도 있지만, 한 번 등록하면 변경할 수 없습니다.',
   'mobile.sign_up.birth_date_label': '생년월일',
-  'mobile.sign_up.consent_changed': '동의할 페이지가 업데이트되었습니다. 내용을 읽고 다시 동의해 주세요.',
   'mobile.sign_up.consent_label': '아래 내용을 읽고 동의합니다.',
-  'mobile.sign_up.consent_required': '계정을 만들려면 안내된 페이지에 동의해 주세요.',
+  'mobile.sign_up.errors.consent_changed':
+      '동의할 페이지가 업데이트되었습니다. 내용을 읽고 다시 동의해 주세요.',
   'mobile.sign_up.failed': '계정을 만들지 못했습니다. 입력한 내용을 확인해 주세요.',
   'mobile.sign_up.have_account': '이미 계정이 있으신가요?',
   'mobile.sign_up.name_label': '이름',
   'mobile.sign_up.password_confirm_label': '비밀번호 확인',
   'mobile.sign_up.submit': '회원가입',
   'mobile.sign_up.title': '회원가입',
+  'mobile.sign_up.validation.consent_required': '계정을 만들려면 안내된 페이지에 동의해 주세요.',
   'mobile.sign_up_pending.sent': '입력하신 이메일 주소로 메일을 보냈습니다. 메일을 열어 계속 진행해 주세요.',
   'mobile.sign_up_pending.title': '메일 확인',
+  'mobile.step_confirmation.errors.unconfirmed': '로그인을 확인하지 못했습니다. 다시 시도해 주세요.',
+  'mobile.step_confirmation.errors.wrong_password': '비밀번호가 올바르지 않습니다.',
   'mobile.step_confirmation.no_method':
       '연결된 계정 중 지금 이 기기에서 로그인할 수 있는 계정이 없습니다. 먼저 비밀번호를 설정해 주세요.',
   'mobile.step_confirmation.password_label': '현재 비밀번호',
-  'mobile.step_confirmation.unconfirmed': '로그인을 확인하지 못했습니다. 다시 시도해 주세요.',
   'mobile.step_confirmation.with_apple': 'Apple로 확인',
   'mobile.step_confirmation.with_google': 'Google로 확인',
   'mobile.step_confirmation.with_microsoft': 'Microsoft로 확인',
   'mobile.step_confirmation.with_passkey': '패스키로 확인',
   'mobile.step_confirmation.without_password':
       '계정에 비밀번호가 없습니다. 패스키나 연결된 계정으로 확인해 주세요.',
-  'mobile.step_confirmation.wrong_password': '비밀번호가 올바르지 않습니다.',
   'mobile.tag.load_failed': '태그를 표시할 수 없습니다. 다시 시도해 주세요.',
   'mobile.tag.not_found': '태그를 찾을 수 없습니다 ({\$slug})',
   'mobile.tag.series_empty': '이 태그의 시리즈는 아직 공개되지 않았습니다.',
@@ -8651,7 +8708,8 @@ const _koSources = <String, String>{
   'mobile.tenant_suspended.title': '이 앱은 현재 이용할 수 없습니다',
   'mobile.tip.button': '작가에게 팁 보내기',
   'mobile.tip.cancelled': '팁 보내기를 취소했습니다. 요금은 청구되지 않았습니다.',
-  'mobile.tip.not_sold_in_app': '지금은 앱에서 이 금액의 팁을 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.',
+  'mobile.tip.errors.not_sold_in_app':
+      '지금은 앱에서 이 금액의 팁을 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.tip.pending': '팁 결제를 확인하고 있습니다. 스토어에서 결제가 완료되면 기록됩니다.',
   'mobile.tip.sheet_creators': '{\$creators}에게',
   'mobile.tip.sheet_description':
@@ -8660,20 +8718,22 @@ const _koSources = <String, String>{
   'mobile.tip.start_failed': '팁 보내기를 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.tip.thanks': '팁을 보내 주셔서 감사합니다. 이 에피소드의 작가에게 전달됩니다.',
   'mobile.two_step.code_label': '확인 코드',
-  'mobile.two_step.code_required': '코드를 입력해 주세요.',
   'mobile.two_step.description': '인증 앱에 표시된 6자리 코드를 입력해 로그인을 완료해 주세요.',
-  'mobile.two_step.expired': '이 로그인은 만료되었습니다. 다시 로그인해 주세요.',
-  'mobile.two_step.invalid_code': '코드가 올바르지 않습니다. 인증 앱을 확인한 뒤 다시 입력해 주세요.',
-  'mobile.two_step.invalid_code_or_recovery_code':
+  'mobile.two_step.errors.expired': '이 로그인은 만료되었습니다. 다시 로그인해 주세요.',
+  'mobile.two_step.errors.invalid_code':
+      '코드가 올바르지 않습니다. 인증 앱을 확인한 뒤 다시 입력해 주세요.',
+  'mobile.two_step.errors.invalid_code_or_recovery_code':
       '코드가 올바르지 않습니다. 인증 앱의 현재 코드나 사용하지 않은 복구 코드를 입력해 주세요.',
-  'mobile.two_step.invalid_recovery_code': '복구 코드가 올바르지 않거나 이미 사용되었습니다.',
-  'mobile.two_step.locked': '인증 실패가 반복되어 일시적으로 잠겼습니다. 잠시 기다린 뒤 다시 시도해 주세요.',
+  'mobile.two_step.errors.invalid_recovery_code': '복구 코드가 올바르지 않거나 이미 사용되었습니다.',
+  'mobile.two_step.errors.locked':
+      '인증 실패가 반복되어 일시적으로 잠겼습니다. 잠시 기다린 뒤 다시 시도해 주세요.',
   'mobile.two_step.recovery_code_label': '복구 코드',
   'mobile.two_step.recovery_description': '2단계 인증을 켤 때 저장한 복구 코드 하나를 입력해 주세요.',
   'mobile.two_step.submit': '확인',
   'mobile.two_step.title': '2단계 인증',
   'mobile.two_step.use_authenticator': '인증 앱 사용',
   'mobile.two_step.use_recovery_code': '복구 코드 사용',
+  'mobile.two_step.validation.code_required': '코드를 입력해 주세요.',
   'mobile.two_step_verification.code_help': '인증 앱의 6자리 코드를 입력합니다.',
   'mobile.two_step_verification.code_or_recovery_help':
       '인증 앱의 6자리 코드나 복구 코드 하나를 입력합니다.',
@@ -8698,6 +8758,8 @@ const _koSources = <String, String>{
   'mobile.two_step_verification.enable_failed':
       '2단계 인증을 켜지 못했습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.two_step_verification.enabled': '2단계 인증을 켰습니다.',
+  'mobile.two_step_verification.errors.set_up_in_console':
+      '이 계정은 테넌트의 콘솔에 패스키로 로그인하므로, 2단계 인증은 콘솔의 계정 설정에서 설정해 주세요.',
   'mobile.two_step_verification.load_failed': '2단계 인증 설정을 표시할 수 없습니다.',
   'mobile.two_step_verification.password_label': '현재 비밀번호',
   'mobile.two_step_verification.qr_label': '2단계 인증을 설정하기 위한 QR 코드',
@@ -8718,16 +8780,14 @@ const _koSources = <String, String>{
   'mobile.two_step_verification.secret_copied': '설정 키를 복사했습니다.',
   'mobile.two_step_verification.secret_copy': '설정 키 복사',
   'mobile.two_step_verification.secret_label': '설정 키',
-  'mobile.two_step_verification.set_up_in_console':
-      '이 계정은 테넌트의 콘솔에 패스키로 로그인하므로, 2단계 인증은 콘솔의 계정 설정에서 설정해 주세요.',
   'mobile.two_step_verification.setup_description':
       '인증 앱에 이 계정을 추가한 뒤 표시된 6자리 코드를 입력해 주세요. 이 기기의 인증 앱에는 설정 키를 복사해 입력하고, 다른 기기의 인증 앱에서는 QR 코드를 스캔합니다.',
   'mobile.two_step_verification.status_disabled': '2단계 인증이 꺼져 있습니다.',
   'mobile.two_step_verification.status_enabled': '{\$date}부터 2단계 인증이 켜져 있습니다.',
   'mobile.two_step_verification.title': '2단계 인증',
-  'mobile.verify_email.expired': '이 확인 링크는 유효 기간이 지났습니다.',
+  'mobile.verify_email.errors.expired': '이 확인 링크는 유효 기간이 지났습니다.',
+  'mobile.verify_email.errors.invalid_token': '이 확인 링크는 유효하지 않습니다.',
   'mobile.verify_email.failed': '이메일 주소를 확인하지 못했습니다. 다시 시도해 주세요.',
-  'mobile.verify_email.invalid_token': '이 확인 링크는 유효하지 않습니다.',
   'mobile.verify_email.title': '이메일 확인',
   'mobile.verify_email.verified': '이메일 주소 확인이 완료되었습니다. 이제 로그인하실 수 있습니다.',
   'mobile.verify_email.verifying': '이메일 주소를 확인하고 있습니다…',
@@ -8774,11 +8834,11 @@ const _koSources = <String, String>{
   'mobile.viewer.previous_page': '이전 페이지',
   'mobile.viewer.progress': '읽은 분량',
   'mobile.viewer.reaction.count': '{\$count :integer}명이 반응했습니다',
+  'mobile.viewer.reaction.errors.reader_credited': '작가로 등록된 에피소드에는 반응할 수 없습니다.',
+  'mobile.viewer.reaction.errors.reader_is_staff':
+      '스태프 역할이 있는 동안에는 에피소드에 반응할 수 없습니다. 스태프의 열람은 독자에게 표시되는 평가에 포함되지 않습니다.',
   'mobile.viewer.reaction.failed': '반응을 기록하지 못했습니다. 다시 시도해 주세요.',
   'mobile.viewer.reaction.press': '반응하기',
-  'mobile.viewer.reaction.reader_credited': '작가로 등록된 에피소드에는 반응할 수 없습니다.',
-  'mobile.viewer.reaction.reader_is_staff':
-      '스태프 역할이 있는 동안에는 에피소드에 반응할 수 없습니다. 스태프의 열람은 독자에게 표시되는 평가에 포함되지 않습니다.',
   'mobile.viewer.reaction.score': '반응하기 ({\$score :integer}/5)',
   'mobile.viewer.reaction.sign_in': '반응하려면 로그인',
   'mobile.viewer.reaction.submitting': '반응하는 중…',
@@ -8818,12 +8878,10 @@ const _zhHansSources = <String, String>{
   'errors.smtp_test.unknown': 'SMTP连接测试失败。',
   'errors.validation': '请检查您输入的内容。',
   'mobile.account.billing_failed': '无法打开付款管理。请重试。',
-  'mobile.account.billing_unavailable': '本站目前无法管理付款。',
   'mobile.account.birth_date': '出生日期',
   'mobile.account.birth_date_confirm_description': '出生日期登记后无法更改。',
   'mobile.account.birth_date_confirm_title': '要将{\$date}登记为您的出生日期吗？',
   'mobile.account.birth_date_help': '打开有年龄限制的作品前会核对年龄。登记后无法更改。',
-  'mobile.account.birth_date_invalid': '请以过去的日期填写出生日期。',
   'mobile.account.birth_date_load_failed': '无法读取您的出生日期。',
   'mobile.account.birth_date_save': '登记',
   'mobile.account.birth_date_save_failed': '无法登记出生日期。请重试。',
@@ -8838,29 +8896,34 @@ const _zhHansSources = <String, String>{
   'mobile.account.data_export_download_failed': '无法下载您的数据。请重试。',
   'mobile.account.data_export_downloading': '正在下载…',
   'mobile.account.data_export_failed': '上次申请的数据未能准备好。请重新申请。',
-  'mobile.account.data_export_gone': '这份数据已无法下载。请重新申请。',
   'mobile.account.data_export_heading': '下载您的数据',
-  'mobile.account.data_export_in_progress': '您的数据已在准备中。准备好后会通知您。',
   'mobile.account.data_export_load_failed': '无法加载数据下载。',
   'mobile.account.data_export_pending': '正在准备您的数据。可以下载时会通过通知和邮件告诉您。',
   'mobile.account.data_export_ready': '您的数据已准备好。您可以在{\$date}之前下载，之后将被删除。',
   'mobile.account.data_export_request': '申请数据',
   'mobile.account.data_export_request_again': '重新申请',
   'mobile.account.data_export_request_failed': '无法申请您的数据。请稍后再试。',
-  'mobile.account.data_export_storage_unavailable':
-      '此网站目前无法准备您的数据。如果问题持续，请联系网站。',
   'mobile.account.delete': '注销账户',
+  'mobile.account.errors.billing_unavailable': '本站目前无法管理付款。',
+  'mobile.account.errors.birth_date_invalid': '请以过去的日期填写出生日期。',
+  'mobile.account.errors.data_export_gone': '这份数据已无法下载。请重新申请。',
+  'mobile.account.errors.data_export_in_progress': '您的数据已在准备中。准备好后会通知您。',
+  'mobile.account.errors.data_export_storage_unavailable':
+      '此网站目前无法准备您的数据。如果问题持续，请联系网站。',
+  'mobile.account.errors.icon_not_allowed': '此网站已不再允许这样更改头像。',
+  'mobile.account.errors.icon_preset_unavailable': '此头像已无法选择。请选择其他头像。',
+  'mobile.account.errors.icon_refused':
+      '此图片无法用作头像。请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。',
+  'mobile.account.errors.icon_storage_unavailable': '此网站目前无法上传头像。如果问题持续，请联系网站。',
+  'mobile.account.errors.notifications_denied': '此应用的通知已关闭。请在设备的系统设置中开启。',
+  'mobile.account.errors.restore_other_account': '此订阅属于另一个账户。请使用该账户登录后阅读。',
   'mobile.account.icon_alt': '您的头像',
   'mobile.account.icon_help':
       '请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。图片将从中心裁剪为正方形。',
   'mobile.account.icon_load_failed': '无法加载您的头像设置。',
-  'mobile.account.icon_not_allowed': '此网站已不再允许这样更改头像。',
   'mobile.account.icon_preset_help': '请从此网站提供的头像中选择一个。',
   'mobile.account.icon_preset_option': '头像{\$number :integer}',
-  'mobile.account.icon_preset_unavailable': '此头像已无法选择。请选择其他头像。',
   'mobile.account.icon_presets_label': '可选择的头像',
-  'mobile.account.icon_refused':
-      '此图片无法用作头像。请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。',
   'mobile.account.icon_remove': '删除头像',
   'mobile.account.icon_remove_failed': '无法删除您的头像。请重试。',
   'mobile.account.icon_removed': '您的头像已删除。',
@@ -8868,10 +8931,6 @@ const _zhHansSources = <String, String>{
   'mobile.account.icon_replace': '更换头像',
   'mobile.account.icon_select_failed': '无法更新您的头像。请重试。',
   'mobile.account.icon_selected': '您的头像已更新。',
-  'mobile.account.icon_storage_unavailable': '此网站目前无法上传头像。如果问题持续，请联系网站。',
-  'mobile.account.icon_too_large': '图片超过10MB。请选择更小的图片。',
-  'mobile.account.icon_too_small': '图片小于128x128px。请选择更大的图片。',
-  'mobile.account.icon_unsupported': '无法使用此文件。请选择JPEG、PNG或WebP图片。',
   'mobile.account.icon_upload': '上传头像',
   'mobile.account.icon_upload_failed': '无法更新您的头像。请重试。',
   'mobile.account.icon_uploaded': '您的头像已更新。',
@@ -8898,7 +8957,6 @@ const _zhHansSources = <String, String>{
   'mobile.account.notification_preferences_update_failed': '无法更改您的通知设置。请重试。',
   'mobile.account.notification_settings_load_failed': '无法读取您的通知设置。',
   'mobile.account.notifications': '在此设备上接收推送通知',
-  'mobile.account.notifications_denied': '此应用的通知已关闭。请在设备的系统设置中开启。',
   'mobile.account.notifications_description': '在“应用”中开启的通知，仅在此项开启时才会送达此设备。',
   'mobile.account.notifications_unavailable': '无法开启通知。请重试。',
   'mobile.account.pages': '关于本站点',
@@ -8920,12 +8978,14 @@ const _zhHansSources = <String, String>{
   'mobile.account.restore_failed': '无法恢复购买。请稍后再试。',
   'mobile.account.restore_found': '已恢复您的方案。',
   'mobile.account.restore_none': '商店中没有可恢复的订阅。',
-  'mobile.account.restore_other_account': '此订阅属于另一个账户。请使用该账户登录后阅读。',
   'mobile.account.restore_purchases': '恢复购买',
   'mobile.account.sign_out': '退出登录',
   'mobile.account.signed_out': '您尚未登录。',
   'mobile.account.title': '账户',
   'mobile.account.two_step_verification': '两步验证',
+  'mobile.account.validation.icon_too_large': '图片超过10MB。请选择更小的图片。',
+  'mobile.account.validation.icon_too_small': '图片小于128x128px。请选择更大的图片。',
+  'mobile.account.validation.icon_unsupported': '无法使用此文件。请选择JPEG、PNG或WebP图片。',
   'mobile.announcements.banner_dismiss': '关闭该公告',
   'mobile.announcements.banner_link': '阅读公告',
   'mobile.announcements.detail_failed': '无法显示该公告。请重试。',
@@ -8947,26 +9007,26 @@ const _zhHansSources = <String, String>{
   'mobile.app_update.open_store': '打开商店',
   'mobile.app_update.title': '请更新应用',
   'mobile.auth.check_spam': '如果没有收到邮件，请查看垃圾邮件文件夹。',
-  'mobile.auth.email_disposable_domain': '本站不接受一次性邮箱服务的地址。请使用其他电子邮件地址。',
-  'mobile.auth.email_invalid': '请输入有效的邮箱地址。',
   'mobile.auth.email_label': '邮箱地址',
-  'mobile.auth.email_refused': '本站不接受此电子邮件地址。请使用其他电子邮件地址。',
-  'mobile.auth.email_required': '请输入邮箱地址。',
-  'mobile.auth.name_required': '请输入显示名称。',
-  'mobile.auth.name_too_long': '显示名称请控制在100个字符以内。',
-  'mobile.auth.password_confirm_required': '请再次输入密码进行确认。',
+  'mobile.auth.errors.email_disposable_domain': '本站不接受一次性邮箱服务的地址。请使用其他电子邮件地址。',
+  'mobile.auth.errors.email_refused': '本站不接受此电子邮件地址。请使用其他电子邮件地址。',
   'mobile.auth.password_hide': '隐藏密码',
   'mobile.auth.password_label': '密码',
-  'mobile.auth.password_mismatch': '两次输入的密码不一致。',
-  'mobile.auth.password_required': '请输入密码。',
   'mobile.auth.password_requirement': '请设置至少{\$min :integer}个字符的密码。',
   'mobile.auth.password_show': '显示密码',
-  'mobile.auth.password_too_long':
-      '密码过长。仅含英文字母、数字和符号时最多{\$max :integer}个字符，含其他字符时请更短。',
-  'mobile.auth.password_too_short': '密码过短。请至少输入{\$min :integer}个字符。',
   'mobile.auth.resend_failed': '无法发送确认邮件。请重试。',
   'mobile.auth.resend_verification': '重新发送确认邮件',
   'mobile.auth.sent_to': '发送至：{\$email}',
+  'mobile.auth.validation.email_invalid': '请输入有效的邮箱地址。',
+  'mobile.auth.validation.email_required': '请输入邮箱地址。',
+  'mobile.auth.validation.name_required': '请输入显示名称。',
+  'mobile.auth.validation.name_too_long': '显示名称请控制在100个字符以内。',
+  'mobile.auth.validation.password_confirm_required': '请再次输入密码进行确认。',
+  'mobile.auth.validation.password_mismatch': '两次输入的密码不一致。',
+  'mobile.auth.validation.password_required': '请输入密码。',
+  'mobile.auth.validation.password_too_long':
+      '密码过长。仅含英文字母、数字和符号时最多{\$max :integer}个字符，含其他字符时请更短。',
+  'mobile.auth.validation.password_too_short': '密码过短。请至少输入{\$min :integer}个字符。',
   'mobile.auth.verification_sent': '我们已发送确认邮件。请打开邮件中的链接完成注册。',
   'mobile.catalog.all_series_heading': '全部系列',
   'mobile.catalog.campaign_banner': '活动横幅',
@@ -8999,9 +9059,9 @@ const _zhHansSources = <String, String>{
   'mobile.change_email.no_provider': '与您关联的账户目前都无法在此应用中登录。如需变更邮箱地址，请先设置密码。',
   'mobile.change_email.password_label': '当前密码',
   'mobile.change_email.requested': '我们已向您的当前邮箱地址和新邮箱地址各发送一封确认邮件。请打开两个链接完成变更。',
-  'mobile.change_email.same_email': '请输入与当前不同的邮箱地址。',
   'mobile.change_email.submit': '发送确认邮件',
   'mobile.change_email.title': '变更邮箱地址',
+  'mobile.change_email.validation.same_email': '请输入与当前不同的邮箱地址。',
   'mobile.change_email.with_apple': '通过Apple确认',
   'mobile.change_email.with_google': '通过Google确认',
   'mobile.change_email.with_microsoft': '通过Microsoft确认',
@@ -9018,7 +9078,7 @@ const _zhHansSources = <String, String>{
   'mobile.change_password.set_title': '设置密码',
   'mobile.change_password.submit': '变更密码',
   'mobile.change_password.title': '变更密码',
-  'mobile.change_password.unchanged': '请输入与当前密码不同的新密码。',
+  'mobile.change_password.validation.unchanged': '请输入与当前密码不同的新密码。',
   'mobile.coins.amount_added': '+{\$count :integer}{\$coin_name}',
   'mobile.coins.amount_owed': '欠缺{\$count :integer}{\$coin_name}',
   'mobile.coins.amount_removed': '−{\$count :integer}{\$coin_name}',
@@ -9026,6 +9086,8 @@ const _zhHansSources = <String, String>{
   'mobile.coins.balance_heading': '余额',
   'mobile.coins.balance_value': '{\$count :integer}{\$coin_name}',
   'mobile.coins.contact': '联系方式',
+  'mobile.coins.errors.packs_unavailable': '目前无法在应用中购买{\$coin_name}。请稍后再试。',
+  'mobile.coins.errors.price_changed': '该章节的{\$coin_name}价格已变更。请确认新价格后再试。',
   'mobile.coins.failed': '无法显示此页面。请重试。',
   'mobile.coins.gate_balance': '您持有{\$count :integer}{\$coin_name}。',
   'mobile.coins.gate_pack_buy':
@@ -9057,17 +9119,13 @@ const _zhHansSources = <String, String>{
       '.input {\$count :integer}\n.input {\$bonus :integer}\n.match \$bonus\n0 {{{\$count}{\$coin_name}}}\n* {{{\$count}{\$coin_name}（含赠送{\$bonus}）}}',
   'mobile.coins.packs_heading': '购买{\$coin_name}',
   'mobile.coins.packs_not_selling': '{\$coin_name}目前暂停销售。您持有的部分仍可继续使用。',
-  'mobile.coins.packs_unavailable': '目前无法在应用中购买{\$coin_name}。请稍后再试。',
   'mobile.coins.pay_failed': '无法使用{\$coin_name}支付。请稍后再试。',
-  'mobile.coins.price_changed': '该章节的{\$coin_name}价格已变更。请确认新价格后再试。',
   'mobile.coins.sign_in_prompt': '登录后即可查看您持有的{\$coin_name}。',
   'mobile.coins.terms_link': '查看使用条款',
   'mobile.comments.approval_notice': '评论经审核通过后会显示在这里。',
   'mobile.comments.awaiting_approval': '等待审核',
   'mobile.comments.body_label': '您的评论',
   'mobile.comments.body_placeholder': '分享您对这一章的感想',
-  'mobile.comments.body_required': '请先输入内容再发表。',
-  'mobile.comments.body_too_long': '评论最多{\$max :integer}个字符。',
   'mobile.comments.creator_badge': '作者',
   'mobile.comments.delete': '删除',
   'mobile.comments.delete_aria': '删除您在{\$date}发表的评论',
@@ -9075,12 +9133,12 @@ const _zhHansSources = <String, String>{
   'mobile.comments.deleting': '正在删除…',
   'mobile.comments.disabled': '本站点未开放评论。',
   'mobile.comments.empty': '还没有评论。',
+  'mobile.comments.errors.post_duplicate': '您刚刚已发表过这条评论。相同的内容需过一段时间才能再次发表。',
   'mobile.comments.list_failed': '无法加载评论。请稍后再试。',
   'mobile.comments.newer': '更新的评论',
   'mobile.comments.older': '更早的评论',
   'mobile.comments.own_failed': '无法加载您自己的评论。请稍后再试。',
   'mobile.comments.page_empty': '本页没有评论。',
-  'mobile.comments.post_duplicate': '您刚刚已发表过这条评论。相同的内容需过一段时间才能再次发表。',
   'mobile.comments.post_failed': '无法发表评论。请稍后再试。',
   'mobile.comments.posted': '您的评论已发表。',
   'mobile.comments.posted_awaiting_approval': '您的评论已提交审核。审核通过后会显示在这里。',
@@ -9093,7 +9151,6 @@ const _zhHansSources = <String, String>{
   'mobile.comments.report_failed': '无法提交举报。请稍后再试。',
   'mobile.comments.report_note_label': '补充说明',
   'mobile.comments.report_note_placeholder': '选填。请描述这条评论有什么问题。',
-  'mobile.comments.report_note_too_long': '补充说明最多{\$max :integer}个字符。',
   'mobile.comments.report_reason_abuse': '辱骂或骚扰',
   'mobile.comments.report_reason_label': '您举报这条评论的原因是什么？',
   'mobile.comments.report_reason_other': '其他原因',
@@ -9105,6 +9162,10 @@ const _zhHansSources = <String, String>{
   'mobile.comments.sign_in_prompt': '登录后即可发表评论。',
   'mobile.comments.submit': '发表评论',
   'mobile.comments.title': '评论',
+  'mobile.comments.validation.body_required': '请先输入内容再发表。',
+  'mobile.comments.validation.body_too_long': '评论最多{\$max :integer}个字符。',
+  'mobile.comments.validation.report_note_too_long':
+      '补充说明最多{\$max :integer}个字符。',
   'mobile.common.back_to_catalog': '返回作品目录',
   'mobile.common.campaign_until': '优惠价至{\$date}',
   'mobile.common.cancel': '取消',
@@ -9125,32 +9186,28 @@ const _zhHansSources = <String, String>{
   'mobile.common.sign_in': '登录',
   'mobile.confirm_email.changed': '您的邮箱地址已变更。',
   'mobile.confirm_email.confirming': '正在确认邮箱地址的变更…',
-  'mobile.confirm_email.expired': '此确认链接已失效或不再适用。请重新申请变更。',
+  'mobile.confirm_email.errors.expired': '此确认链接已失效或不再适用。请重新申请变更。',
+  'mobile.confirm_email.errors.invalid_token': '此确认链接无效。',
   'mobile.confirm_email.failed': '无法确认邮箱地址的变更。请重试。',
-  'mobile.confirm_email.invalid_token': '此确认链接无效。',
   'mobile.confirm_email.pending_current_email': '此确认已完成。待当前邮箱地址也完成确认后，变更即会生效。',
   'mobile.confirm_email.pending_new_email': '此确认已完成。待新的邮箱地址也完成确认后，变更即会生效。',
   'mobile.confirm_email.title': '邮箱地址变更确认',
   'mobile.confirm_email.to_account': '返回账户',
   'mobile.confirm_password.done': '您的密码已重设。请使用新密码登录。',
-  'mobile.confirm_password.expired': '此重设链接已失效。',
+  'mobile.confirm_password.errors.expired': '此重设链接已失效。',
+  'mobile.confirm_password.errors.invalid_token': '此重设链接无效。',
   'mobile.confirm_password.failed': '无法重设您的密码。请重试。',
-  'mobile.confirm_password.invalid_token': '此重设链接无效。',
   'mobile.confirm_password.password_confirm_label': '确认新密码',
   'mobile.confirm_password.password_label': '新密码',
   'mobile.confirm_password.request_again': '重新申请重设邮件',
   'mobile.confirm_password.submit': '重设密码',
   'mobile.confirm_password.title': '设置新密码',
   'mobile.contact.body_label': '留言内容',
-  'mobile.contact.body_required': '请输入留言内容。',
-  'mobile.contact.body_too_long': '留言内容不能超过{\$max :integer}个字符。',
   'mobile.contact.description': '向本站点的运营者发送消息。回复将发送到您填写的邮箱地址。',
   'mobile.contact.done': '完成',
   'mobile.contact.email_help': '回复将发送到此地址。',
-  'mobile.contact.email_invalid': '请输入有效的邮箱地址。',
   'mobile.contact.email_label': '您的邮箱地址',
-  'mobile.contact.email_required': '请输入邮箱地址。',
-  'mobile.contact.email_too_long': '邮箱地址过长。',
+  'mobile.contact.errors.submit_duplicate': '您刚刚已发送过这条消息。相同的内容需过一段时间才能再次发送。',
   'mobile.contact.sent_description': '回复将发送到您填写的邮箱地址。',
   'mobile.contact.sent_heading': '您的消息已发送',
   'mobile.contact.sent_reference_copied': '已复制咨询编号。',
@@ -9158,13 +9215,17 @@ const _zhHansSources = <String, String>{
   'mobile.contact.sent_reference_help': '再次就此消息联系本站点时，请提供此编号。',
   'mobile.contact.sent_reference_label': '咨询编号',
   'mobile.contact.subject_label': '主题（可选）',
-  'mobile.contact.subject_too_long': '主题不能超过{\$max :integer}个字符。',
   'mobile.contact.submit': '发送',
-  'mobile.contact.submit_duplicate': '您刚刚已发送过这条消息。相同的内容需过一段时间才能再次发送。',
   'mobile.contact.submit_failed': '无法发送您的消息。请重试。',
   'mobile.contact.title': '联系我们',
+  'mobile.contact.validation.body_required': '请输入留言内容。',
+  'mobile.contact.validation.body_too_long': '留言内容不能超过{\$max :integer}个字符。',
+  'mobile.contact.validation.email_invalid': '请输入有效的邮箱地址。',
+  'mobile.contact.validation.email_required': '请输入邮箱地址。',
+  'mobile.contact.validation.email_too_long': '邮箱地址过长。',
+  'mobile.contact.validation.subject_too_long': '主题不能超过{\$max :integer}个字符。',
   'mobile.continue_sign_up.description': '同意以下页面后即可创建账户。',
-  'mobile.continue_sign_up.expired': '登录已超时。请重新开始。',
+  'mobile.continue_sign_up.errors.expired': '登录已超时。请重新开始。',
   'mobile.continue_sign_up.submit': '创建账户',
   'mobile.continue_sign_up.title': '完成注册',
   'mobile.creator.load_failed': '无法显示该作者。请重试。',
@@ -9252,9 +9313,9 @@ const _zhHansSources = <String, String>{
   'mobile.delete_account.consequences_lead': '注销账户后：',
   'mobile.delete_account.deleted': '您的账户已注销。感谢您的使用。',
   'mobile.delete_account.description': '注销账户会永久取消您对它的访问权限，且无法撤销。',
-  'mobile.delete_account.failed': '无法注销您的账户。请检查您输入的内容。',
-  'mobile.delete_account.last_tenant_admin':
+  'mobile.delete_account.errors.last_tenant_admin':
       '此账户是本站最后一位租户管理员，因此无法删除。请先将其他成员设为租户管理员。',
+  'mobile.delete_account.failed': '无法注销您的账户。请检查您输入的内容。',
   'mobile.delete_account.load_failed': '无法加载注销账户的确认方式。',
   'mobile.delete_account.no_provider': '与您关联的账户目前都无法在此应用中登录。如需注销账户，请联系本站。',
   'mobile.delete_account.password_label': '当前密码',
@@ -9328,22 +9389,22 @@ const _zhHansSources = <String, String>{
   'mobile.legal_page_agreement.decline': '如果不同意，您可以退出登录或注销账户。',
   'mobile.legal_page_agreement.description': '以下页面已更新。如需继续使用您的账户，请阅读并同意。',
   'mobile.legal_page_agreement.failed': '无法记录您的同意。请重试。',
-  'mobile.legal_page_agreement.required': '请同意列出的页面后继续。',
   'mobile.legal_page_agreement.submit': '同意并继续',
   'mobile.legal_page_agreement.title': '同意更新后的条款',
+  'mobile.legal_page_agreement.validation.required': '请同意列出的页面后继续。',
   'mobile.library.continue_empty': '您还没有正在阅读的作品。开始阅读章节后，会显示在这里。',
   'mobile.library.continue_sign_in_prompt': '登录后即可查看您正在阅读的作品。',
   'mobile.library.title': '书架',
   'mobile.linked_accounts.description': '可用于登录的Apple、Google和Microsoft账户。',
   'mobile.linked_accounts.empty': '没有关联的Apple、Google或Microsoft账户。',
-  'mobile.linked_accounts.last': '您的账户没有密码，也没有通行密钥，因此无法解除最后一个关联的账户。',
-  'mobile.linked_accounts.link': '关联',
-  'mobile.linked_accounts.link_already_linked':
+  'mobile.linked_accounts.errors.last': '您的账户没有密码，也没有通行密钥，因此无法解除最后一个关联的账户。',
+  'mobile.linked_accounts.errors.link_already_linked':
       '您的账户已关联了一个{\$provider}账户。如需关联其他账户，请先解除现有关联。',
-  'mobile.linked_accounts.link_another_account':
+  'mobile.linked_accounts.errors.link_another_account':
       '此{\$provider}账户已关联到另一个账户。请先在该账户中解除关联。',
+  'mobile.linked_accounts.errors.link_unverified': '无法确认您的{\$provider}登录。请重试。',
+  'mobile.linked_accounts.link': '关联',
   'mobile.linked_accounts.link_failed': '无法关联账户。请稍后重试。',
-  'mobile.linked_accounts.link_unverified': '无法确认您的{\$provider}登录。请重试。',
   'mobile.linked_accounts.linked': '已关联{\$provider}账户。现在也可以使用{\$provider}登录。',
   'mobile.linked_accounts.linked_at': '关联于{\$date}',
   'mobile.linked_accounts.load_failed': '无法加载关联账户。',
@@ -9408,20 +9469,21 @@ const _zhHansSources = <String, String>{
   'mobile.pages.not_found': '该页面已无法查看。',
   'mobile.passkeys.actions': '{\$name}的操作',
   'mobile.passkeys.add': '添加通行密钥',
-  'mobile.passkeys.add_cancelled': '通行密钥请求已取消或超时。请重试。',
   'mobile.passkeys.add_confirm_description': '请输入当前密码以添加通行密钥。',
   'mobile.passkeys.add_failed': '无法添加通行密钥。请稍后重试。',
   'mobile.passkeys.added': '已添加通行密钥。现在可以使用它登录。',
   'mobile.passkeys.added_at': '添加于{\$date}',
-  'mobile.passkeys.already_registered': '此通行密钥已注册到您的账户。',
-  'mobile.passkeys.confirm_cancelled': '通行密钥请求已取消或超时。请重试。',
   'mobile.passkeys.confirm_failed': '无法使用此通行密钥确认。请重试。',
-  'mobile.passkeys.confirm_none': '您的账户没有注册通行密钥。请使用其他方式确认。',
   'mobile.passkeys.description': '使用设备的屏幕锁定或密码管理器代替密码登录此应用和网站。',
   'mobile.passkeys.empty': '尚未注册通行密钥。',
-  'mobile.passkeys.last': '您的账户没有密码，也没有关联的账户，因此无法移除最后一个通行密钥。',
+  'mobile.passkeys.errors.add_cancelled': '通行密钥请求已取消或超时。请重试。',
+  'mobile.passkeys.errors.already_registered': '此通行密钥已注册到您的账户。',
+  'mobile.passkeys.errors.confirm_cancelled': '通行密钥请求已取消或超时。请重试。',
+  'mobile.passkeys.errors.confirm_none': '您的账户没有注册通行密钥。请使用其他方式确认。',
+  'mobile.passkeys.errors.last': '您的账户没有密码，也没有关联的账户，因此无法移除最后一个通行密钥。',
+  'mobile.passkeys.errors.limit': '您的账户中的通行密钥已达到上限。请先移除一个再添加。',
+  'mobile.passkeys.errors.not_found': '该通行密钥已不再注册到您的账户。',
   'mobile.passkeys.last_used_at': '上次使用于{\$date}',
-  'mobile.passkeys.limit': '您的账户中的通行密钥已达到上限。请先移除一个再添加。',
   'mobile.passkeys.load_failed': '无法加载通行密钥。',
   'mobile.passkeys.name_description': '以保存它的设备或密码管理器命名，便于区分您的通行密钥。',
   'mobile.passkeys.name_failed': '无法保存名称。请稍后重试。',
@@ -9429,10 +9491,8 @@ const _zhHansSources = <String, String>{
   'mobile.passkeys.name_save': '保存',
   'mobile.passkeys.name_skip': '跳过',
   'mobile.passkeys.name_title': '为通行密钥命名',
-  'mobile.passkeys.name_too_long': '名称不能超过64个字符。',
   'mobile.passkeys.named': '已保存通行密钥的名称。',
   'mobile.passkeys.never_used': '尚未使用',
-  'mobile.passkeys.not_found': '该通行密钥已不再注册到您的账户。',
   'mobile.passkeys.remove': '移除',
   'mobile.passkeys.remove_confirm_description': '请输入当前密码以删除{\$name}。',
   'mobile.passkeys.remove_confirm_title': '要删除{\$name}吗？',
@@ -9441,14 +9501,26 @@ const _zhHansSources = <String, String>{
   'mobile.passkeys.rename': '重命名',
   'mobile.passkeys.title': '通行密钥',
   'mobile.passkeys.unnamed': '未命名的通行密钥',
-  'mobile.purchase.already_subscribed': '您已有方案，可在账户页面查看。',
+  'mobile.passkeys.validation.name_too_long': '名称不能超过64个字符。',
   'mobile.purchase.buy': '以{\$price}购买',
   'mobile.purchase.buy_tax_included': '以含税价{\$price}购买',
   'mobile.purchase.cancelled': '购买已取消，未产生任何扣款。',
   'mobile.purchase.check_again': '再次确认',
   'mobile.purchase.confirming': '我们正在确认您的付款。购买生效后即可打开该章节。',
+  'mobile.purchase.errors.already_subscribed': '您已有方案，可在账户页面查看。',
+  'mobile.purchase.errors.not_sold_in_app': '目前无法在应用中购买该章节。请稍后再试。',
+  'mobile.purchase.errors.promotion_code_already_redeemed': '您已使用过此优惠码。',
+  'mobile.purchase.errors.promotion_code_exhausted': '此优惠码的使用次数已达上限。',
+  'mobile.purchase.errors.promotion_code_expired': '此优惠码已过期。',
+  'mobile.purchase.errors.promotion_code_invalid': '此优惠码无效。',
+  'mobile.purchase.errors.promotion_code_not_applicable_episode': '此优惠码不适用于本章。',
+  'mobile.purchase.errors.promotion_code_not_applicable_volumes':
+      '此优惠码不适用于这些卷。',
+  'mobile.purchase.errors.promotion_code_not_in_app': '此优惠码无法在应用中用于本章，请在网站上使用。',
+  'mobile.purchase.errors.promotion_code_rate_limited': '输入优惠码的次数过多，请稍后再试。',
+  'mobile.purchase.errors.store_unavailable': '此设备无法进行购买。请确认已登录商店且未限制购买。',
+  'mobile.purchase.errors.subscription_unavailable': '此方案目前无法在应用内订阅。请稍后再试。',
   'mobile.purchase.included_in_plan': '已包含在您的方案中',
-  'mobile.purchase.not_sold_in_app': '目前无法在应用中购买该章节。请稍后再试。',
   'mobile.purchase.payment_provider.continue': '前往付款页面',
   'mobile.purchase.payment_provider.label': '支付方式',
   'mobile.purchase.payment_provider.methods.paidy': '先买后付，无需银行卡',
@@ -9475,28 +9547,18 @@ const _zhHansSources = <String, String>{
   'mobile.purchase.plans_terms': '使用条款',
   'mobile.purchase.plans_title': '订阅方案',
   'mobile.purchase.promotion_code': '优惠码',
-  'mobile.purchase.promotion_code_already_redeemed': '您已使用过此优惠码。',
   'mobile.purchase.promotion_code_applied': '已使用优惠码{\$code}。',
   'mobile.purchase.promotion_code_apply': '使用',
   'mobile.purchase.promotion_code_error': '无法验证优惠码，请重试。',
-  'mobile.purchase.promotion_code_exhausted': '此优惠码的使用次数已达上限。',
-  'mobile.purchase.promotion_code_expired': '此优惠码已过期。',
-  'mobile.purchase.promotion_code_invalid': '此优惠码无效。',
   'mobile.purchase.promotion_code_list_price': '优惠前价格{\$price}',
-  'mobile.purchase.promotion_code_not_applicable_episode': '此优惠码不适用于本章。',
-  'mobile.purchase.promotion_code_not_applicable_volumes': '此优惠码不适用于这些卷。',
-  'mobile.purchase.promotion_code_not_in_app': '此优惠码无法在应用中用于本章，请在网站上使用。',
-  'mobile.purchase.promotion_code_rate_limited': '输入优惠码的次数过多，请稍后再试。',
   'mobile.purchase.rent_for': '租阅{\$period}（{\$price}）',
   'mobile.purchase.rent_for_tax_included': '租阅{\$period}（含税{\$price}）',
   'mobile.purchase.rental_period': '{\$hours :integer}小时',
   'mobile.purchase.see_plans': '查看方案',
   'mobile.purchase.sold_on_web': '在网站上销售',
   'mobile.purchase.start_failed': '无法开始购买。请稍后再试。',
-  'mobile.purchase.store_unavailable': '此设备无法进行购买。请确认已登录商店且未限制购买。',
   'mobile.purchase.subscribe': '订阅',
   'mobile.purchase.subscription_failed': '无法开始订阅。请稍后再试。',
-  'mobile.purchase.subscription_unavailable': '此方案目前无法在应用内订阅。请稍后再试。',
   'mobile.purchases.access_ended_at': '{\$date}阅读已结束',
   'mobile.purchases.account_description': '查看您购买的章节和套餐，包括未保存在此设备上的章节。',
   'mobile.purchases.canceled': '已取消',
@@ -9602,6 +9664,9 @@ const _zhHansSources = <String, String>{
   'mobile.series.episode_finished': '已读完',
   'mobile.series.episodes_empty': '还没有发布任何章节。',
   'mobile.series.episodes_heading': '章节',
+  'mobile.series.errors.save_offline_no_storage':
+      '无法将“{\$title}”保存到此设备。请释放存储空间后重试。',
+  'mobile.series.errors.save_offline_not_readable': '“{\$title}”无法保存到此设备。',
   'mobile.series.fallback_notice': '此系列没有以您所用的语言撰写的标题和简介，因此以{\$language}显示。',
   'mobile.series.load_failed': '无法显示该系列。',
   'mobile.series.not_found': '找不到系列（{\$id}）',
@@ -9619,8 +9684,6 @@ const _zhHansSources = <String, String>{
   'mobile.series.remainder_failed': '无法显示剩余章节的价格',
   'mobile.series.save_offline_aria': '保存“{\$title}”以供离线阅读',
   'mobile.series.save_offline_failed': '无法保存“{\$title}”。请重试。',
-  'mobile.series.save_offline_no_storage': '无法将“{\$title}”保存到此设备。请释放存储空间后重试。',
-  'mobile.series.save_offline_not_readable': '“{\$title}”无法保存到此设备。',
   'mobile.series.save_offline_saved': '“{\$title}”已保存到此设备。',
   'mobile.series.saved_offline': '已保存到此设备',
   'mobile.series.saving_offline': '正在保存“{\$title}”',
@@ -9645,46 +9708,46 @@ const _zhHansSources = <String, String>{
   'mobile.series_filter.status_all': '全部状态',
   'mobile.share.aria': '分享“{\$title}”',
   'mobile.share.text': '{\$title}（{\$creators}）',
-  'mobile.sign_in.account_suspended': '此账户已被暂停，无法登录。详情请联系本站点的运营者。',
   'mobile.sign_in.continue_with_apple': '通过Apple继续',
   'mobile.sign_in.continue_with_google': '通过Google继续',
   'mobile.sign_in.continue_with_microsoft': '通过Microsoft继续',
   'mobile.sign_in.divider': '或',
-  'mobile.sign_in.email_not_verified': '您的邮箱地址尚未确认。请打开确认邮件中的链接。',
+  'mobile.sign_in.errors.account_suspended': '此账户已被暂停，无法登录。详情请联系本站点的运营者。',
+  'mobile.sign_in.errors.email_not_verified': '您的邮箱地址尚未确认。请打开确认邮件中的链接。',
+  'mobile.sign_in.errors.invalid_credentials': '邮箱地址或密码不正确。',
+  'mobile.sign_in.errors.passkey_cancelled': '通行密钥请求已取消或超时。请重试，或使用邮箱地址和密码登录。',
+  'mobile.sign_in.errors.provider_refused': '此账户无法在此登录。请使用邮箱地址登录。',
+  'mobile.sign_in.errors.provider_unavailable': '此登录方式目前不可用。',
   'mobile.sign_in.failed': '无法登录。',
   'mobile.sign_in.forgot_password': '忘记密码？',
-  'mobile.sign_in.invalid_credentials': '邮箱地址或密码不正确。',
   'mobile.sign_in.no_account': '还没有账户？',
-  'mobile.sign_in.passkey_cancelled': '通行密钥请求已取消或超时。请重试，或使用邮箱地址和密码登录。',
   'mobile.sign_in.passkey_failed': '无法使用此通行密钥登录。请重试，或使用邮箱地址和密码登录。',
   'mobile.sign_in.provider_failed': '无法登录。请重试。',
-  'mobile.sign_in.provider_refused': '此账户无法在此登录。请使用邮箱地址登录。',
-  'mobile.sign_in.provider_unavailable': '此登录方式目前不可用。',
   'mobile.sign_in.sign_up': '注册',
   'mobile.sign_in.with_passkey': '使用通行密钥登录',
   'mobile.sign_up.birth_date_clear': '清除出生日期',
   'mobile.sign_up.birth_date_help': '本站点在打开有年龄限制的作品前会核对年龄。您也可以稍后登记，但登记后无法更改。',
   'mobile.sign_up.birth_date_label': '出生日期',
-  'mobile.sign_up.consent_changed': '需要同意的页面已更新。请阅读后重新同意。',
   'mobile.sign_up.consent_label': '我已阅读并同意以下内容。',
-  'mobile.sign_up.consent_required': '要创建账户，请同意所列页面。',
+  'mobile.sign_up.errors.consent_changed': '需要同意的页面已更新。请阅读后重新同意。',
   'mobile.sign_up.failed': '无法创建您的账户。请检查您输入的内容。',
   'mobile.sign_up.have_account': '已经有账户了？',
   'mobile.sign_up.name_label': '昵称',
   'mobile.sign_up.password_confirm_label': '确认密码',
   'mobile.sign_up.submit': '注册',
   'mobile.sign_up.title': '注册',
+  'mobile.sign_up.validation.consent_required': '要创建账户，请同意所列页面。',
   'mobile.sign_up_pending.sent': '我们已向您输入的邮箱地址发送邮件。请打开它继续注册。',
   'mobile.sign_up_pending.title': '请查收邮件',
+  'mobile.step_confirmation.errors.unconfirmed': '无法确认您的登录。请重试。',
+  'mobile.step_confirmation.errors.wrong_password': '密码不正确。',
   'mobile.step_confirmation.no_method': '您的关联账户目前都无法在此设备上登录。请先设置密码。',
   'mobile.step_confirmation.password_label': '当前密码',
-  'mobile.step_confirmation.unconfirmed': '无法确认您的登录。请重试。',
   'mobile.step_confirmation.with_apple': '使用Apple确认',
   'mobile.step_confirmation.with_google': '使用Google确认',
   'mobile.step_confirmation.with_microsoft': '使用Microsoft确认',
   'mobile.step_confirmation.with_passkey': '使用通行密钥确认',
   'mobile.step_confirmation.without_password': '您的账户没有密码。请使用通行密钥或关联账户确认。',
-  'mobile.step_confirmation.wrong_password': '密码不正确。',
   'mobile.tag.load_failed': '无法显示该标签。请重试。',
   'mobile.tag.not_found': '找不到该标签（{\$slug}）',
   'mobile.tag.series_empty': '尚无带有该标签的已发布系列。',
@@ -9693,7 +9756,7 @@ const _zhHansSources = <String, String>{
   'mobile.tenant_suspended.title': '此应用目前无法使用',
   'mobile.tip.button': '打赏作者',
   'mobile.tip.cancelled': '打赏已取消，未产生任何扣款。',
-  'mobile.tip.not_sold_in_app': '目前无法在应用中打赏该金额。请稍后再试。',
+  'mobile.tip.errors.not_sold_in_app': '目前无法在应用中打赏该金额。请稍后再试。',
   'mobile.tip.pending': '我们正在确认您的打赏付款。商店完成付款后即会记录。',
   'mobile.tip.sheet_creators': '致{\$creators}',
   'mobile.tip.sheet_description': '打赏将送达本章节署名的作者。打赏不会解锁任何可阅读的内容。',
@@ -9701,20 +9764,20 @@ const _zhHansSources = <String, String>{
   'mobile.tip.start_failed': '无法开始打赏。请稍后再试。',
   'mobile.tip.thanks': '感谢您的打赏。打赏将送达本章节的作者。',
   'mobile.two_step.code_label': '验证码',
-  'mobile.two_step.code_required': '请输入验证码。',
   'mobile.two_step.description': '请输入身份验证器应用中显示的6位验证码以完成登录。',
-  'mobile.two_step.expired': '本次登录已过期。请重新登录。',
-  'mobile.two_step.invalid_code': '验证码不正确。请检查身份验证器应用后重试。',
-  'mobile.two_step.invalid_code_or_recovery_code':
+  'mobile.two_step.errors.expired': '本次登录已过期。请重新登录。',
+  'mobile.two_step.errors.invalid_code': '验证码不正确。请检查身份验证器应用后重试。',
+  'mobile.two_step.errors.invalid_code_or_recovery_code':
       '验证码不正确。请输入身份验证器应用当前显示的验证码，或一个未使用的恢复码。',
-  'mobile.two_step.invalid_recovery_code': '恢复码不正确，或已被使用。',
-  'mobile.two_step.locked': '验证失败次数过多。请稍候再试。',
+  'mobile.two_step.errors.invalid_recovery_code': '恢复码不正确，或已被使用。',
+  'mobile.two_step.errors.locked': '验证失败次数过多。请稍候再试。',
   'mobile.two_step.recovery_code_label': '恢复码',
   'mobile.two_step.recovery_description': '请输入开启两步验证时保存的某个恢复码。',
   'mobile.two_step.submit': '验证',
   'mobile.two_step.title': '两步验证',
   'mobile.two_step.use_authenticator': '使用身份验证器应用',
   'mobile.two_step.use_recovery_code': '使用恢复码',
+  'mobile.two_step.validation.code_required': '请输入验证码。',
   'mobile.two_step_verification.code_help': '请输入身份验证器应用显示的6位验证码。',
   'mobile.two_step_verification.code_or_recovery_help':
       '请输入身份验证器应用显示的6位验证码，或您的某个恢复码。',
@@ -9737,6 +9800,8 @@ const _zhHansSources = <String, String>{
   'mobile.two_step_verification.enable': '开启',
   'mobile.two_step_verification.enable_failed': '无法开启两步验证。请稍后再试。',
   'mobile.two_step_verification.enabled': '两步验证现已开启。',
+  'mobile.two_step_verification.errors.set_up_in_console':
+      '此账户使用通行密钥登录租户的控制台，请在控制台的账户设置中设置两步验证。',
   'mobile.two_step_verification.load_failed': '无法显示两步验证设置。',
   'mobile.two_step_verification.password_label': '当前密码',
   'mobile.two_step_verification.qr_label': '用于设置两步验证的二维码',
@@ -9756,16 +9821,14 @@ const _zhHansSources = <String, String>{
   'mobile.two_step_verification.secret_copied': '已复制设置密钥。',
   'mobile.two_step_verification.secret_copy': '复制设置密钥',
   'mobile.two_step_verification.secret_label': '设置密钥',
-  'mobile.two_step_verification.set_up_in_console':
-      '此账户使用通行密钥登录租户的控制台，请在控制台的账户设置中设置两步验证。',
   'mobile.two_step_verification.setup_description':
       '请将此账户添加到身份验证器应用，然后输入它显示的6位验证码。本设备上的应用请复制设置密钥并输入，其他设备上的应用请扫描二维码。',
   'mobile.two_step_verification.status_disabled': '两步验证已关闭。',
   'mobile.two_step_verification.status_enabled': '两步验证已于{\$date}开启。',
   'mobile.two_step_verification.title': '两步验证',
-  'mobile.verify_email.expired': '此确认链接已失效。',
+  'mobile.verify_email.errors.expired': '此确认链接已失效。',
+  'mobile.verify_email.errors.invalid_token': '此确认链接无效。',
   'mobile.verify_email.failed': '无法确认您的邮箱地址。请重试。',
-  'mobile.verify_email.invalid_token': '此确认链接无效。',
   'mobile.verify_email.title': '邮箱地址确认',
   'mobile.verify_email.verified': '您的邮箱地址已确认。现在可以登录了。',
   'mobile.verify_email.verifying': '正在确认您的邮箱地址…',
@@ -9805,11 +9868,11 @@ const _zhHansSources = <String, String>{
   'mobile.viewer.previous_page': '上一页',
   'mobile.viewer.progress': '阅读进度',
   'mobile.viewer.reaction.count': '{\$count :integer}位读者已反馈',
+  'mobile.viewer.reaction.errors.reader_credited': '您无法对自己作为作者的章节进行反馈。',
+  'mobile.viewer.reaction.errors.reader_is_staff':
+      '您拥有工作人员角色期间无法对章节进行反馈，工作人员的阅读不计入读者看到的评价。',
   'mobile.viewer.reaction.failed': '无法记录反馈。请重试。',
   'mobile.viewer.reaction.press': '反馈',
-  'mobile.viewer.reaction.reader_credited': '您无法对自己作为作者的章节进行反馈。',
-  'mobile.viewer.reaction.reader_is_staff':
-      '您拥有工作人员角色期间无法对章节进行反馈，工作人员的阅读不计入读者看到的评价。',
   'mobile.viewer.reaction.score': '反馈 ({\$score :integer}/5)',
   'mobile.viewer.reaction.sign_in': '登录后反馈',
   'mobile.viewer.reaction.submitting': '正在反馈…',
@@ -9846,12 +9909,10 @@ const _zhHantSources = <String, String>{
   'errors.smtp_test.unknown': 'SMTP連線測試失敗。',
   'errors.validation': '請檢查您輸入的內容。',
   'mobile.account.billing_failed': '無法開啟付款管理。請重試。',
-  'mobile.account.billing_unavailable': '本站目前無法管理付款。',
   'mobile.account.birth_date': '出生日期',
   'mobile.account.birth_date_confirm_description': '出生日期登錄後無法變更。',
   'mobile.account.birth_date_confirm_title': '要將{\$date}登錄為您的出生日期嗎？',
   'mobile.account.birth_date_help': '開啟有年齡限制的作品前會核對年齡。登錄後無法變更。',
-  'mobile.account.birth_date_invalid': '請以過去的日期填寫出生日期。',
   'mobile.account.birth_date_load_failed': '無法讀取您的出生日期。',
   'mobile.account.birth_date_save': '登錄',
   'mobile.account.birth_date_save_failed': '無法登錄出生日期。請重試。',
@@ -9866,29 +9927,34 @@ const _zhHantSources = <String, String>{
   'mobile.account.data_export_download_failed': '無法下載您的資料。請重試。',
   'mobile.account.data_export_downloading': '正在下載…',
   'mobile.account.data_export_failed': '上次申請的資料未能準備好。請重新申請。',
-  'mobile.account.data_export_gone': '這份資料已無法下載。請重新申請。',
   'mobile.account.data_export_heading': '下載您的資料',
-  'mobile.account.data_export_in_progress': '您的資料已在準備中。準備好後會通知您。',
   'mobile.account.data_export_load_failed': '無法載入資料下載。',
   'mobile.account.data_export_pending': '正在準備您的資料。可以下載時會透過通知和電子郵件告訴您。',
   'mobile.account.data_export_ready': '您的資料已準備好。您可以在{\$date}之前下載，之後將會刪除。',
   'mobile.account.data_export_request': '申請資料',
   'mobile.account.data_export_request_again': '重新申請',
   'mobile.account.data_export_request_failed': '無法申請您的資料。請稍後再試。',
-  'mobile.account.data_export_storage_unavailable':
-      '此網站目前無法準備您的資料。如果問題持續，請聯絡網站。',
   'mobile.account.delete': '刪除帳戶',
+  'mobile.account.errors.billing_unavailable': '本站目前無法管理付款。',
+  'mobile.account.errors.birth_date_invalid': '請以過去的日期填寫出生日期。',
+  'mobile.account.errors.data_export_gone': '這份資料已無法下載。請重新申請。',
+  'mobile.account.errors.data_export_in_progress': '您的資料已在準備中。準備好後會通知您。',
+  'mobile.account.errors.data_export_storage_unavailable':
+      '此網站目前無法準備您的資料。如果問題持續，請聯絡網站。',
+  'mobile.account.errors.icon_not_allowed': '此網站已不再允許這樣變更頭像。',
+  'mobile.account.errors.icon_preset_unavailable': '此頭像已無法選擇。請選擇其他頭像。',
+  'mobile.account.errors.icon_refused':
+      '此圖片無法用作頭像。請選擇不超過10MB、尺寸至少為128x128px的JPEG、PNG或WebP圖片。',
+  'mobile.account.errors.icon_storage_unavailable': '此網站目前無法上傳頭像。如果問題持續，請聯絡網站。',
+  'mobile.account.errors.notifications_denied': '此應用程式的通知已關閉。請在裝置的系統設定中開啟。',
+  'mobile.account.errors.restore_other_account': '此訂閱屬於另一個帳戶。請使用該帳戶登入後閱讀。',
   'mobile.account.icon_alt': '您的頭像',
   'mobile.account.icon_help':
       '請選擇不超過10MB、尺寸至少為128x128px的JPEG、PNG或WebP圖片。圖片將從中心裁切為正方形。',
   'mobile.account.icon_load_failed': '無法載入您的頭像設定。',
-  'mobile.account.icon_not_allowed': '此網站已不再允許這樣變更頭像。',
   'mobile.account.icon_preset_help': '請從此網站提供的頭像中選擇一個。',
   'mobile.account.icon_preset_option': '頭像{\$number :integer}',
-  'mobile.account.icon_preset_unavailable': '此頭像已無法選擇。請選擇其他頭像。',
   'mobile.account.icon_presets_label': '可選擇的頭像',
-  'mobile.account.icon_refused':
-      '此圖片無法用作頭像。請選擇不超過10MB、尺寸至少為128x128px的JPEG、PNG或WebP圖片。',
   'mobile.account.icon_remove': '刪除頭像',
   'mobile.account.icon_remove_failed': '無法刪除您的頭像。請重試。',
   'mobile.account.icon_removed': '您的頭像已刪除。',
@@ -9896,10 +9962,6 @@ const _zhHantSources = <String, String>{
   'mobile.account.icon_replace': '更換頭像',
   'mobile.account.icon_select_failed': '無法更新您的頭像。請重試。',
   'mobile.account.icon_selected': '您的頭像已更新。',
-  'mobile.account.icon_storage_unavailable': '此網站目前無法上傳頭像。如果問題持續，請聯絡網站。',
-  'mobile.account.icon_too_large': '圖片超過10MB。請選擇更小的圖片。',
-  'mobile.account.icon_too_small': '圖片小於128x128px。請選擇更大的圖片。',
-  'mobile.account.icon_unsupported': '無法使用此檔案。請選擇JPEG、PNG或WebP圖片。',
   'mobile.account.icon_upload': '上傳頭像',
   'mobile.account.icon_upload_failed': '無法更新您的頭像。請重試。',
   'mobile.account.icon_uploaded': '您的頭像已更新。',
@@ -9926,7 +9988,6 @@ const _zhHantSources = <String, String>{
   'mobile.account.notification_preferences_update_failed': '無法變更您的通知設定。請重試。',
   'mobile.account.notification_settings_load_failed': '無法讀取您的通知設定。',
   'mobile.account.notifications': '在此裝置上接收推播通知',
-  'mobile.account.notifications_denied': '此應用程式的通知已關閉。請在裝置的系統設定中開啟。',
   'mobile.account.notifications_description': '在「應用程式」中開啟的通知，僅在此項開啟時才會送達此裝置。',
   'mobile.account.notifications_unavailable': '無法開啟通知。請重試。',
   'mobile.account.pages': '關於本網站',
@@ -9948,12 +10009,14 @@ const _zhHantSources = <String, String>{
   'mobile.account.restore_failed': '無法恢復購買。請稍後再試。',
   'mobile.account.restore_found': '已恢復您的方案。',
   'mobile.account.restore_none': '商店中沒有可恢復的訂閱。',
-  'mobile.account.restore_other_account': '此訂閱屬於另一個帳戶。請使用該帳戶登入後閱讀。',
   'mobile.account.restore_purchases': '恢復購買',
   'mobile.account.sign_out': '登出',
   'mobile.account.signed_out': '您尚未登入。',
   'mobile.account.title': '帳戶',
   'mobile.account.two_step_verification': '兩步驟驗證',
+  'mobile.account.validation.icon_too_large': '圖片超過10MB。請選擇更小的圖片。',
+  'mobile.account.validation.icon_too_small': '圖片小於128x128px。請選擇更大的圖片。',
+  'mobile.account.validation.icon_unsupported': '無法使用此檔案。請選擇JPEG、PNG或WebP圖片。',
   'mobile.announcements.banner_dismiss': '關閉該公告',
   'mobile.announcements.banner_link': '閱讀公告',
   'mobile.announcements.detail_failed': '無法顯示該公告。請重試。',
@@ -9975,26 +10038,26 @@ const _zhHantSources = <String, String>{
   'mobile.app_update.open_store': '開啟商店',
   'mobile.app_update.title': '請更新應用程式',
   'mobile.auth.check_spam': '如果沒有收到郵件，請查看垃圾郵件資料夾。',
-  'mobile.auth.email_disposable_domain': '本站不接受拋棄式信箱服務的地址。請使用其他電子郵件地址。',
-  'mobile.auth.email_invalid': '請輸入有效的電子郵件地址。',
   'mobile.auth.email_label': '電子郵件地址',
-  'mobile.auth.email_refused': '本站不接受此電子郵件地址。請使用其他電子郵件地址。',
-  'mobile.auth.email_required': '請輸入電子郵件地址。',
-  'mobile.auth.name_required': '請輸入顯示名稱。',
-  'mobile.auth.name_too_long': '顯示名稱請控制在100個字元以內。',
-  'mobile.auth.password_confirm_required': '請再次輸入密碼以確認。',
+  'mobile.auth.errors.email_disposable_domain': '本站不接受拋棄式信箱服務的地址。請使用其他電子郵件地址。',
+  'mobile.auth.errors.email_refused': '本站不接受此電子郵件地址。請使用其他電子郵件地址。',
   'mobile.auth.password_hide': '隱藏密碼',
   'mobile.auth.password_label': '密碼',
-  'mobile.auth.password_mismatch': '兩次輸入的密碼不一致。',
-  'mobile.auth.password_required': '請輸入密碼。',
   'mobile.auth.password_requirement': '請設定至少{\$min :integer}個字元的密碼。',
   'mobile.auth.password_show': '顯示密碼',
-  'mobile.auth.password_too_long':
-      '密碼過長。僅含英文字母、數字和符號時最多{\$max :integer}個字元，含其他字元時請更短。',
-  'mobile.auth.password_too_short': '密碼過短。請至少輸入{\$min :integer}個字元。',
   'mobile.auth.resend_failed': '無法寄送確認郵件。請重試。',
   'mobile.auth.resend_verification': '重新寄送確認郵件',
   'mobile.auth.sent_to': '寄送至：{\$email}',
+  'mobile.auth.validation.email_invalid': '請輸入有效的電子郵件地址。',
+  'mobile.auth.validation.email_required': '請輸入電子郵件地址。',
+  'mobile.auth.validation.name_required': '請輸入顯示名稱。',
+  'mobile.auth.validation.name_too_long': '顯示名稱請控制在100個字元以內。',
+  'mobile.auth.validation.password_confirm_required': '請再次輸入密碼以確認。',
+  'mobile.auth.validation.password_mismatch': '兩次輸入的密碼不一致。',
+  'mobile.auth.validation.password_required': '請輸入密碼。',
+  'mobile.auth.validation.password_too_long':
+      '密碼過長。僅含英文字母、數字和符號時最多{\$max :integer}個字元，含其他字元時請更短。',
+  'mobile.auth.validation.password_too_short': '密碼過短。請至少輸入{\$min :integer}個字元。',
   'mobile.auth.verification_sent': '我們已寄出確認郵件。請開啟郵件中的連結完成註冊。',
   'mobile.catalog.all_series_heading': '全部系列',
   'mobile.catalog.campaign_banner': '活動橫幅',
@@ -10028,9 +10091,9 @@ const _zhHantSources = <String, String>{
   'mobile.change_email.password_label': '目前的密碼',
   'mobile.change_email.requested':
       '我們已向您目前的電子郵件地址與新的電子郵件地址各寄出一封確認郵件。請開啟兩個連結完成變更。',
-  'mobile.change_email.same_email': '請輸入與目前不同的電子郵件地址。',
   'mobile.change_email.submit': '寄送確認郵件',
   'mobile.change_email.title': '變更電子郵件地址',
+  'mobile.change_email.validation.same_email': '請輸入與目前不同的電子郵件地址。',
   'mobile.change_email.with_apple': '透過Apple確認',
   'mobile.change_email.with_google': '透過Google確認',
   'mobile.change_email.with_microsoft': '透過Microsoft確認',
@@ -10047,7 +10110,7 @@ const _zhHantSources = <String, String>{
   'mobile.change_password.set_title': '設定密碼',
   'mobile.change_password.submit': '變更密碼',
   'mobile.change_password.title': '變更密碼',
-  'mobile.change_password.unchanged': '請輸入與目前密碼不同的新密碼。',
+  'mobile.change_password.validation.unchanged': '請輸入與目前密碼不同的新密碼。',
   'mobile.coins.amount_added': '+{\$count :integer}{\$coin_name}',
   'mobile.coins.amount_owed': '不足{\$count :integer}{\$coin_name}',
   'mobile.coins.amount_removed': '−{\$count :integer}{\$coin_name}',
@@ -10055,6 +10118,8 @@ const _zhHantSources = <String, String>{
   'mobile.coins.balance_heading': '餘額',
   'mobile.coins.balance_value': '{\$count :integer}{\$coin_name}',
   'mobile.coins.contact': '聯絡方式',
+  'mobile.coins.errors.packs_unavailable': '目前無法在應用程式中購買{\$coin_name}。請稍後再試。',
+  'mobile.coins.errors.price_changed': '該章節的{\$coin_name}價格已變更。請確認新價格後再試。',
   'mobile.coins.failed': '無法顯示此頁面。請重試。',
   'mobile.coins.gate_balance': '您持有{\$count :integer}{\$coin_name}。',
   'mobile.coins.gate_pack_buy':
@@ -10086,17 +10151,13 @@ const _zhHantSources = <String, String>{
       '.input {\$count :integer}\n.input {\$bonus :integer}\n.match \$bonus\n0 {{{\$count}{\$coin_name}}}\n* {{{\$count}{\$coin_name}（含贈送{\$bonus}）}}',
   'mobile.coins.packs_heading': '購買{\$coin_name}',
   'mobile.coins.packs_not_selling': '{\$coin_name}目前暫停販售。您持有的部分仍可繼續使用。',
-  'mobile.coins.packs_unavailable': '目前無法在應用程式中購買{\$coin_name}。請稍後再試。',
   'mobile.coins.pay_failed': '無法使用{\$coin_name}支付。請稍後再試。',
-  'mobile.coins.price_changed': '該章節的{\$coin_name}價格已變更。請確認新價格後再試。',
   'mobile.coins.sign_in_prompt': '登入後即可查看您持有的{\$coin_name}。',
   'mobile.coins.terms_link': '查看使用條款',
   'mobile.comments.approval_notice': '留言經審核通過後會顯示在這裡。',
   'mobile.comments.awaiting_approval': '等待審核',
   'mobile.comments.body_label': '您的留言',
   'mobile.comments.body_placeholder': '分享您對這一章的感想',
-  'mobile.comments.body_required': '請先輸入內容再發表。',
-  'mobile.comments.body_too_long': '留言最多{\$max :integer}個字元。',
   'mobile.comments.creator_badge': '作者',
   'mobile.comments.delete': '刪除',
   'mobile.comments.delete_aria': '刪除您在{\$date}發表的留言',
@@ -10104,12 +10165,12 @@ const _zhHantSources = <String, String>{
   'mobile.comments.deleting': '正在刪除…',
   'mobile.comments.disabled': '本站未開放留言。',
   'mobile.comments.empty': '還沒有留言。',
+  'mobile.comments.errors.post_duplicate': '您剛剛已發表過這則留言。相同的內容需過一段時間才能再次發表。',
   'mobile.comments.list_failed': '無法載入留言。請稍後再試。',
   'mobile.comments.newer': '較新的留言',
   'mobile.comments.older': '較早的留言',
   'mobile.comments.own_failed': '無法載入您自己的留言。請稍後再試。',
   'mobile.comments.page_empty': '本頁沒有留言。',
-  'mobile.comments.post_duplicate': '您剛剛已發表過這則留言。相同的內容需過一段時間才能再次發表。',
   'mobile.comments.post_failed': '無法發表留言。請稍後再試。',
   'mobile.comments.posted': '您的留言已發表。',
   'mobile.comments.posted_awaiting_approval': '您的留言已送出審核。審核通過後會顯示在這裡。',
@@ -10122,7 +10183,6 @@ const _zhHantSources = <String, String>{
   'mobile.comments.report_failed': '無法送出檢舉。請稍後再試。',
   'mobile.comments.report_note_label': '補充說明',
   'mobile.comments.report_note_placeholder': '選填。請描述這則留言有什麼問題。',
-  'mobile.comments.report_note_too_long': '補充說明最多{\$max :integer}個字元。',
   'mobile.comments.report_reason_abuse': '辱罵或騷擾',
   'mobile.comments.report_reason_label': '您檢舉這則留言的原因是什麼？',
   'mobile.comments.report_reason_other': '其他原因',
@@ -10134,6 +10194,10 @@ const _zhHantSources = <String, String>{
   'mobile.comments.sign_in_prompt': '登入後即可發表留言。',
   'mobile.comments.submit': '發表留言',
   'mobile.comments.title': '留言',
+  'mobile.comments.validation.body_required': '請先輸入內容再發表。',
+  'mobile.comments.validation.body_too_long': '留言最多{\$max :integer}個字元。',
+  'mobile.comments.validation.report_note_too_long':
+      '補充說明最多{\$max :integer}個字元。',
   'mobile.common.back_to_catalog': '返回作品目錄',
   'mobile.common.campaign_until': '優惠價至{\$date}',
   'mobile.common.cancel': '取消',
@@ -10154,33 +10218,29 @@ const _zhHantSources = <String, String>{
   'mobile.common.sign_in': '登入',
   'mobile.confirm_email.changed': '您的電子郵件地址已變更。',
   'mobile.confirm_email.confirming': '正在確認電子郵件地址的變更…',
-  'mobile.confirm_email.expired': '此確認連結已失效或不再適用。請重新申請變更。',
+  'mobile.confirm_email.errors.expired': '此確認連結已失效或不再適用。請重新申請變更。',
+  'mobile.confirm_email.errors.invalid_token': '此確認連結無效。',
   'mobile.confirm_email.failed': '無法確認電子郵件地址的變更。請重試。',
-  'mobile.confirm_email.invalid_token': '此確認連結無效。',
   'mobile.confirm_email.pending_current_email':
       '此確認已完成。待目前的電子郵件地址也完成確認後，變更才會生效。',
   'mobile.confirm_email.pending_new_email': '此確認已完成。待新的電子郵件地址也完成確認後，變更才會生效。',
   'mobile.confirm_email.title': '電子郵件地址變更確認',
   'mobile.confirm_email.to_account': '返回帳戶',
   'mobile.confirm_password.done': '您的密碼已重設。請使用新密碼登入。',
-  'mobile.confirm_password.expired': '此重設連結已失效。',
+  'mobile.confirm_password.errors.expired': '此重設連結已失效。',
+  'mobile.confirm_password.errors.invalid_token': '此重設連結無效。',
   'mobile.confirm_password.failed': '無法重設您的密碼。請重試。',
-  'mobile.confirm_password.invalid_token': '此重設連結無效。',
   'mobile.confirm_password.password_confirm_label': '確認新密碼',
   'mobile.confirm_password.password_label': '新密碼',
   'mobile.confirm_password.request_again': '重新申請重設郵件',
   'mobile.confirm_password.submit': '重設密碼',
   'mobile.confirm_password.title': '設定新密碼',
   'mobile.contact.body_label': '留言內容',
-  'mobile.contact.body_required': '請輸入留言內容。',
-  'mobile.contact.body_too_long': '留言內容不能超過{\$max :integer}個字元。',
   'mobile.contact.description': '向本網站的營運者傳送訊息。回覆會寄到您填寫的電子郵件地址。',
   'mobile.contact.done': '完成',
   'mobile.contact.email_help': '回覆會寄到這個地址。',
-  'mobile.contact.email_invalid': '請輸入有效的電子郵件地址。',
   'mobile.contact.email_label': '您的電子郵件地址',
-  'mobile.contact.email_required': '請輸入電子郵件地址。',
-  'mobile.contact.email_too_long': '電子郵件地址過長。',
+  'mobile.contact.errors.submit_duplicate': '您剛剛已傳送過這則訊息。相同的內容需過一段時間才能再次傳送。',
   'mobile.contact.sent_description': '回覆會寄到您填寫的電子郵件地址。',
   'mobile.contact.sent_heading': '您的訊息已傳送',
   'mobile.contact.sent_reference_copied': '已複製諮詢編號。',
@@ -10188,13 +10248,17 @@ const _zhHantSources = <String, String>{
   'mobile.contact.sent_reference_help': '再次就這則訊息聯絡本網站時，請提供此編號。',
   'mobile.contact.sent_reference_label': '諮詢編號',
   'mobile.contact.subject_label': '主旨（選填）',
-  'mobile.contact.subject_too_long': '主旨不能超過{\$max :integer}個字元。',
   'mobile.contact.submit': '傳送',
-  'mobile.contact.submit_duplicate': '您剛剛已傳送過這則訊息。相同的內容需過一段時間才能再次傳送。',
   'mobile.contact.submit_failed': '無法傳送您的訊息。請再試一次。',
   'mobile.contact.title': '聯絡我們',
+  'mobile.contact.validation.body_required': '請輸入留言內容。',
+  'mobile.contact.validation.body_too_long': '留言內容不能超過{\$max :integer}個字元。',
+  'mobile.contact.validation.email_invalid': '請輸入有效的電子郵件地址。',
+  'mobile.contact.validation.email_required': '請輸入電子郵件地址。',
+  'mobile.contact.validation.email_too_long': '電子郵件地址過長。',
+  'mobile.contact.validation.subject_too_long': '主旨不能超過{\$max :integer}個字元。',
   'mobile.continue_sign_up.description': '同意以下頁面後即可建立帳戶。',
-  'mobile.continue_sign_up.expired': '登入已逾時。請重新開始。',
+  'mobile.continue_sign_up.errors.expired': '登入已逾時。請重新開始。',
   'mobile.continue_sign_up.submit': '建立帳戶',
   'mobile.continue_sign_up.title': '完成註冊',
   'mobile.creator.load_failed': '無法顯示該作者。請重試。',
@@ -10282,9 +10346,9 @@ const _zhHantSources = <String, String>{
   'mobile.delete_account.consequences_lead': '刪除帳戶後：',
   'mobile.delete_account.deleted': '您的帳戶已刪除。感謝您的使用。',
   'mobile.delete_account.description': '刪除帳戶會永久取消您對它的存取權限，且無法復原。',
-  'mobile.delete_account.failed': '無法刪除您的帳戶。請檢查您輸入的內容。',
-  'mobile.delete_account.last_tenant_admin':
+  'mobile.delete_account.errors.last_tenant_admin':
       '此帳戶是本站最後一位租戶管理員，因此無法刪除。請先將其他成員設為租戶管理員。',
+  'mobile.delete_account.failed': '無法刪除您的帳戶。請檢查您輸入的內容。',
   'mobile.delete_account.load_failed': '無法載入刪除帳戶的確認方式。',
   'mobile.delete_account.no_provider': '與您連結的帳戶目前都無法在此應用程式中登入。如需刪除帳戶，請聯絡本站。',
   'mobile.delete_account.password_label': '目前的密碼',
@@ -10358,22 +10422,23 @@ const _zhHantSources = <String, String>{
   'mobile.legal_page_agreement.decline': '如果不同意，您可以登出或刪除帳戶。',
   'mobile.legal_page_agreement.description': '以下頁面已更新。如需繼續使用您的帳戶，請閱讀並同意。',
   'mobile.legal_page_agreement.failed': '無法記錄您的同意。請再試一次。',
-  'mobile.legal_page_agreement.required': '請同意列出的頁面後繼續。',
   'mobile.legal_page_agreement.submit': '同意並繼續',
   'mobile.legal_page_agreement.title': '同意更新後的條款',
+  'mobile.legal_page_agreement.validation.required': '請同意列出的頁面後繼續。',
   'mobile.library.continue_empty': '您還沒有正在閱讀的作品。開始閱讀章節後，就會顯示在這裡。',
   'mobile.library.continue_sign_in_prompt': '登入後即可查看您正在閱讀的作品。',
   'mobile.library.title': '書架',
   'mobile.linked_accounts.description': '可用於登入的Apple、Google和Microsoft帳戶。',
   'mobile.linked_accounts.empty': '沒有已連結的Apple、Google或Microsoft帳戶。',
-  'mobile.linked_accounts.last': '您的帳戶沒有密碼，也沒有通行金鑰，因此無法解除最後一個已連結的帳戶。',
-  'mobile.linked_accounts.link': '連結',
-  'mobile.linked_accounts.link_already_linked':
+  'mobile.linked_accounts.errors.last': '您的帳戶沒有密碼，也沒有通行金鑰，因此無法解除最後一個已連結的帳戶。',
+  'mobile.linked_accounts.errors.link_already_linked':
       '您的帳戶已連結一個{\$provider}帳戶。如需連結其他帳戶，請先解除現有連結。',
-  'mobile.linked_accounts.link_another_account':
+  'mobile.linked_accounts.errors.link_another_account':
       '此{\$provider}帳戶已連結到另一個帳戶。請先在該帳戶中解除連結。',
+  'mobile.linked_accounts.errors.link_unverified':
+      '無法確認您的{\$provider}登入。請再試一次。',
+  'mobile.linked_accounts.link': '連結',
   'mobile.linked_accounts.link_failed': '無法連結帳戶。請稍後再試。',
-  'mobile.linked_accounts.link_unverified': '無法確認您的{\$provider}登入。請再試一次。',
   'mobile.linked_accounts.linked': '已連結{\$provider}帳戶。現在也可以使用{\$provider}登入。',
   'mobile.linked_accounts.linked_at': '連結於{\$date}',
   'mobile.linked_accounts.load_failed': '無法載入已連結的帳戶。',
@@ -10438,20 +10503,21 @@ const _zhHantSources = <String, String>{
   'mobile.pages.not_found': '該頁面已無法查看。',
   'mobile.passkeys.actions': '{\$name}的操作',
   'mobile.passkeys.add': '新增通行金鑰',
-  'mobile.passkeys.add_cancelled': '通行金鑰要求已取消或逾時。請重試。',
   'mobile.passkeys.add_confirm_description': '請輸入目前的密碼以新增通行金鑰。',
   'mobile.passkeys.add_failed': '無法新增通行金鑰。請稍後再試。',
   'mobile.passkeys.added': '已新增通行金鑰。現在可以使用它登入。',
   'mobile.passkeys.added_at': '新增於{\$date}',
-  'mobile.passkeys.already_registered': '此通行金鑰已註冊到您的帳戶。',
-  'mobile.passkeys.confirm_cancelled': '通行金鑰要求已取消或逾時。請重試。',
   'mobile.passkeys.confirm_failed': '無法使用此通行金鑰確認。請重試。',
-  'mobile.passkeys.confirm_none': '您的帳戶沒有註冊通行金鑰。請使用其他方式確認。',
   'mobile.passkeys.description': '使用裝置的螢幕鎖定或密碼管理工具代替密碼登入此應用程式和網站。',
   'mobile.passkeys.empty': '尚未註冊通行金鑰。',
-  'mobile.passkeys.last': '您的帳戶沒有密碼，也沒有已連結的帳戶，因此無法移除最後一個通行金鑰。',
+  'mobile.passkeys.errors.add_cancelled': '通行金鑰要求已取消或逾時。請重試。',
+  'mobile.passkeys.errors.already_registered': '此通行金鑰已註冊到您的帳戶。',
+  'mobile.passkeys.errors.confirm_cancelled': '通行金鑰要求已取消或逾時。請重試。',
+  'mobile.passkeys.errors.confirm_none': '您的帳戶沒有註冊通行金鑰。請使用其他方式確認。',
+  'mobile.passkeys.errors.last': '您的帳戶沒有密碼，也沒有已連結的帳戶，因此無法移除最後一個通行金鑰。',
+  'mobile.passkeys.errors.limit': '您的帳戶中的通行金鑰已達上限。請先移除一個再新增。',
+  'mobile.passkeys.errors.not_found': '該通行金鑰已不再註冊到您的帳戶。',
   'mobile.passkeys.last_used_at': '上次使用於{\$date}',
-  'mobile.passkeys.limit': '您的帳戶中的通行金鑰已達上限。請先移除一個再新增。',
   'mobile.passkeys.load_failed': '無法載入通行金鑰。',
   'mobile.passkeys.name_description': '以保存它的裝置或密碼管理工具命名，便於區分您的通行金鑰。',
   'mobile.passkeys.name_failed': '無法儲存名稱。請稍後再試。',
@@ -10459,10 +10525,8 @@ const _zhHantSources = <String, String>{
   'mobile.passkeys.name_save': '儲存',
   'mobile.passkeys.name_skip': '略過',
   'mobile.passkeys.name_title': '為通行金鑰命名',
-  'mobile.passkeys.name_too_long': '名稱不能超過64個字元。',
   'mobile.passkeys.named': '已儲存通行金鑰的名稱。',
   'mobile.passkeys.never_used': '尚未使用',
-  'mobile.passkeys.not_found': '該通行金鑰已不再註冊到您的帳戶。',
   'mobile.passkeys.remove': '移除',
   'mobile.passkeys.remove_confirm_description': '請輸入目前的密碼以刪除{\$name}。',
   'mobile.passkeys.remove_confirm_title': '要刪除{\$name}嗎？',
@@ -10471,14 +10535,28 @@ const _zhHantSources = <String, String>{
   'mobile.passkeys.rename': '重新命名',
   'mobile.passkeys.title': '通行金鑰',
   'mobile.passkeys.unnamed': '未命名的通行金鑰',
-  'mobile.purchase.already_subscribed': '您已有方案，可在帳戶頁面查看。',
+  'mobile.passkeys.validation.name_too_long': '名稱不能超過64個字元。',
   'mobile.purchase.buy': '以{\$price}購買',
   'mobile.purchase.buy_tax_included': '以含稅價{\$price}購買',
   'mobile.purchase.cancelled': '購買已取消，未產生任何扣款。',
   'mobile.purchase.check_again': '再次確認',
   'mobile.purchase.confirming': '我們正在確認您的付款。購買生效後即可開啟該章節。',
+  'mobile.purchase.errors.already_subscribed': '您已有方案，可在帳戶頁面查看。',
+  'mobile.purchase.errors.not_sold_in_app': '目前無法在應用程式中購買該章節。請稍後再試。',
+  'mobile.purchase.errors.promotion_code_already_redeemed': '您已使用過此促銷代碼。',
+  'mobile.purchase.errors.promotion_code_exhausted': '此促銷代碼的使用次數已達上限。',
+  'mobile.purchase.errors.promotion_code_expired': '此促銷代碼已過期。',
+  'mobile.purchase.errors.promotion_code_invalid': '此促銷代碼無效。',
+  'mobile.purchase.errors.promotion_code_not_applicable_episode':
+      '此促銷代碼不適用於本章。',
+  'mobile.purchase.errors.promotion_code_not_applicable_volumes':
+      '此促銷代碼不適用於這些卷。',
+  'mobile.purchase.errors.promotion_code_not_in_app':
+      '此促銷代碼無法在應用程式中用於本章，請在網站上使用。',
+  'mobile.purchase.errors.promotion_code_rate_limited': '輸入促銷代碼的次數過多，請稍後再試。',
+  'mobile.purchase.errors.store_unavailable': '此裝置無法進行購買。請確認已登入商店且未限制購買。',
+  'mobile.purchase.errors.subscription_unavailable': '此方案目前無法在應用程式內訂閱。請稍後再試。',
   'mobile.purchase.included_in_plan': '已包含在您的方案中',
-  'mobile.purchase.not_sold_in_app': '目前無法在應用程式中購買該章節。請稍後再試。',
   'mobile.purchase.payment_provider.continue': '前往付款頁面',
   'mobile.purchase.payment_provider.label': '付款方式',
   'mobile.purchase.payment_provider.methods.paidy': '先買後付，免用信用卡',
@@ -10505,28 +10583,18 @@ const _zhHantSources = <String, String>{
   'mobile.purchase.plans_terms': '使用條款',
   'mobile.purchase.plans_title': '訂閱方案',
   'mobile.purchase.promotion_code': '促銷代碼',
-  'mobile.purchase.promotion_code_already_redeemed': '您已使用過此促銷代碼。',
   'mobile.purchase.promotion_code_applied': '已套用促銷代碼{\$code}。',
   'mobile.purchase.promotion_code_apply': '套用',
   'mobile.purchase.promotion_code_error': '無法驗證促銷代碼，請重試。',
-  'mobile.purchase.promotion_code_exhausted': '此促銷代碼的使用次數已達上限。',
-  'mobile.purchase.promotion_code_expired': '此促銷代碼已過期。',
-  'mobile.purchase.promotion_code_invalid': '此促銷代碼無效。',
   'mobile.purchase.promotion_code_list_price': '折扣前價格{\$price}',
-  'mobile.purchase.promotion_code_not_applicable_episode': '此促銷代碼不適用於本章。',
-  'mobile.purchase.promotion_code_not_applicable_volumes': '此促銷代碼不適用於這些卷。',
-  'mobile.purchase.promotion_code_not_in_app': '此促銷代碼無法在應用程式中用於本章，請在網站上使用。',
-  'mobile.purchase.promotion_code_rate_limited': '輸入促銷代碼的次數過多，請稍後再試。',
   'mobile.purchase.rent_for': '租閱{\$period}（{\$price}）',
   'mobile.purchase.rent_for_tax_included': '租閱{\$period}（含稅{\$price}）',
   'mobile.purchase.rental_period': '{\$hours :integer}小時',
   'mobile.purchase.see_plans': '查看方案',
   'mobile.purchase.sold_on_web': '在網站上販售',
   'mobile.purchase.start_failed': '無法開始購買。請稍後再試。',
-  'mobile.purchase.store_unavailable': '此裝置無法進行購買。請確認已登入商店且未限制購買。',
   'mobile.purchase.subscribe': '訂閱',
   'mobile.purchase.subscription_failed': '無法開始訂閱。請稍後再試。',
-  'mobile.purchase.subscription_unavailable': '此方案目前無法在應用程式內訂閱。請稍後再試。',
   'mobile.purchases.access_ended_at': '{\$date}閱讀已結束',
   'mobile.purchases.account_description': '查看您購買的章節和套餐，包括未儲存在此裝置上的章節。',
   'mobile.purchases.canceled': '已取消',
@@ -10632,6 +10700,9 @@ const _zhHantSources = <String, String>{
   'mobile.series.episode_finished': '已讀完',
   'mobile.series.episodes_empty': '尚未發布任何章節。',
   'mobile.series.episodes_heading': '章節',
+  'mobile.series.errors.save_offline_no_storage':
+      '無法將「{\$title}」儲存到此裝置。請釋放儲存空間後重試。',
+  'mobile.series.errors.save_offline_not_readable': '「{\$title}」無法儲存到此裝置。',
   'mobile.series.fallback_notice': '此系列沒有以你所使用的語言撰寫的標題和簡介，因此以{\$language}顯示。',
   'mobile.series.load_failed': '無法顯示該系列。',
   'mobile.series.not_found': '找不到系列（{\$id}）',
@@ -10649,8 +10720,6 @@ const _zhHantSources = <String, String>{
   'mobile.series.remainder_failed': '無法顯示剩餘章節的價格',
   'mobile.series.save_offline_aria': '儲存「{\$title}」以供離線閱讀',
   'mobile.series.save_offline_failed': '無法儲存「{\$title}」。請重試。',
-  'mobile.series.save_offline_no_storage': '無法將「{\$title}」儲存到此裝置。請釋放儲存空間後重試。',
-  'mobile.series.save_offline_not_readable': '「{\$title}」無法儲存到此裝置。',
   'mobile.series.save_offline_saved': '「{\$title}」已儲存到此裝置。',
   'mobile.series.saved_offline': '已儲存到此裝置',
   'mobile.series.saving_offline': '正在儲存「{\$title}」',
@@ -10675,46 +10744,46 @@ const _zhHantSources = <String, String>{
   'mobile.series_filter.status_all': '全部狀態',
   'mobile.share.aria': '分享「{\$title}」',
   'mobile.share.text': '{\$title}（{\$creators}）',
-  'mobile.sign_in.account_suspended': '此帳戶已被暫停，無法登入。詳情請聯絡本網站的營運者。',
   'mobile.sign_in.continue_with_apple': '透過Apple繼續',
   'mobile.sign_in.continue_with_google': '透過Google繼續',
   'mobile.sign_in.continue_with_microsoft': '透過Microsoft繼續',
   'mobile.sign_in.divider': '或',
-  'mobile.sign_in.email_not_verified': '您的電子郵件地址尚未確認。請開啟確認信中的連結。',
+  'mobile.sign_in.errors.account_suspended': '此帳戶已被暫停，無法登入。詳情請聯絡本網站的營運者。',
+  'mobile.sign_in.errors.email_not_verified': '您的電子郵件地址尚未確認。請開啟確認信中的連結。',
+  'mobile.sign_in.errors.invalid_credentials': '電子郵件地址或密碼不正確。',
+  'mobile.sign_in.errors.passkey_cancelled': '通行金鑰要求已取消或逾時。請重試，或使用電子郵件地址和密碼登入。',
+  'mobile.sign_in.errors.provider_refused': '此帳戶無法在此登入。請使用電子郵件地址登入。',
+  'mobile.sign_in.errors.provider_unavailable': '此登入方式目前無法使用。',
   'mobile.sign_in.failed': '無法登入。',
   'mobile.sign_in.forgot_password': '忘記密碼？',
-  'mobile.sign_in.invalid_credentials': '電子郵件地址或密碼不正確。',
   'mobile.sign_in.no_account': '還沒有帳戶嗎？',
-  'mobile.sign_in.passkey_cancelled': '通行金鑰要求已取消或逾時。請重試，或使用電子郵件地址和密碼登入。',
   'mobile.sign_in.passkey_failed': '無法使用此通行金鑰登入。請重試，或使用電子郵件地址和密碼登入。',
   'mobile.sign_in.provider_failed': '無法登入。請再試一次。',
-  'mobile.sign_in.provider_refused': '此帳戶無法在此登入。請使用電子郵件地址登入。',
-  'mobile.sign_in.provider_unavailable': '此登入方式目前無法使用。',
   'mobile.sign_in.sign_up': '註冊',
   'mobile.sign_in.with_passkey': '使用通行金鑰登入',
   'mobile.sign_up.birth_date_clear': '清除出生日期',
   'mobile.sign_up.birth_date_help': '本網站在開啟有年齡限制的作品前會核對年齡。您也可以稍後登錄，但登錄後無法變更。',
   'mobile.sign_up.birth_date_label': '出生日期',
-  'mobile.sign_up.consent_changed': '需要同意的頁面已更新。請閱讀後重新同意。',
   'mobile.sign_up.consent_label': '我已閱讀並同意以下內容。',
-  'mobile.sign_up.consent_required': '要建立帳戶，請同意所列頁面。',
+  'mobile.sign_up.errors.consent_changed': '需要同意的頁面已更新。請閱讀後重新同意。',
   'mobile.sign_up.failed': '無法建立您的帳戶。請檢查您輸入的內容。',
   'mobile.sign_up.have_account': '已經有帳戶了嗎？',
   'mobile.sign_up.name_label': '名稱',
   'mobile.sign_up.password_confirm_label': '確認密碼',
   'mobile.sign_up.submit': '註冊',
   'mobile.sign_up.title': '註冊',
+  'mobile.sign_up.validation.consent_required': '要建立帳戶，請同意所列頁面。',
   'mobile.sign_up_pending.sent': '我們已向您輸入的電子郵件地址寄出郵件。請開啟它繼續註冊。',
   'mobile.sign_up_pending.title': '請查收郵件',
+  'mobile.step_confirmation.errors.unconfirmed': '無法確認您的登入。請再試一次。',
+  'mobile.step_confirmation.errors.wrong_password': '密碼不正確。',
   'mobile.step_confirmation.no_method': '您已連結的帳戶目前都無法在此裝置上登入。請先設定密碼。',
   'mobile.step_confirmation.password_label': '目前的密碼',
-  'mobile.step_confirmation.unconfirmed': '無法確認您的登入。請再試一次。',
   'mobile.step_confirmation.with_apple': '使用Apple確認',
   'mobile.step_confirmation.with_google': '使用Google確認',
   'mobile.step_confirmation.with_microsoft': '使用Microsoft確認',
   'mobile.step_confirmation.with_passkey': '使用通行金鑰確認',
   'mobile.step_confirmation.without_password': '您的帳戶沒有密碼。請使用通行金鑰或已連結的帳戶確認。',
-  'mobile.step_confirmation.wrong_password': '密碼不正確。',
   'mobile.tag.load_failed': '無法顯示該標籤。請重試。',
   'mobile.tag.not_found': '找不到該標籤（{\$slug}）',
   'mobile.tag.series_empty': '尚無帶有該標籤的已發布系列。',
@@ -10723,7 +10792,7 @@ const _zhHantSources = <String, String>{
   'mobile.tenant_suspended.title': '此應用程式目前無法使用',
   'mobile.tip.button': '打賞作者',
   'mobile.tip.cancelled': '打賞已取消，未產生任何扣款。',
-  'mobile.tip.not_sold_in_app': '目前無法在應用程式中打賞該金額。請稍後再試。',
+  'mobile.tip.errors.not_sold_in_app': '目前無法在應用程式中打賞該金額。請稍後再試。',
   'mobile.tip.pending': '我們正在確認您的打賞付款。商店完成付款後即會記錄。',
   'mobile.tip.sheet_creators': '致{\$creators}',
   'mobile.tip.sheet_description': '打賞將送達本章節署名的作者。打賞不會解鎖任何可閱讀的內容。',
@@ -10731,20 +10800,20 @@ const _zhHantSources = <String, String>{
   'mobile.tip.start_failed': '無法開始打賞。請稍後再試。',
   'mobile.tip.thanks': '感謝您的打賞。打賞將送達本章節的作者。',
   'mobile.two_step.code_label': '驗證碼',
-  'mobile.two_step.code_required': '請輸入驗證碼。',
   'mobile.two_step.description': '請輸入驗證器應用程式中顯示的6位數驗證碼以完成登入。',
-  'mobile.two_step.expired': '本次登入已過期。請重新登入。',
-  'mobile.two_step.invalid_code': '驗證碼不正確。請檢查驗證器應用程式後重試。',
-  'mobile.two_step.invalid_code_or_recovery_code':
+  'mobile.two_step.errors.expired': '本次登入已過期。請重新登入。',
+  'mobile.two_step.errors.invalid_code': '驗證碼不正確。請檢查驗證器應用程式後重試。',
+  'mobile.two_step.errors.invalid_code_or_recovery_code':
       '驗證碼不正確。請輸入驗證器應用程式目前顯示的驗證碼，或一組未使用的復原碼。',
-  'mobile.two_step.invalid_recovery_code': '復原碼不正確，或已被使用。',
-  'mobile.two_step.locked': '驗證失敗次數過多。請稍候再試。',
+  'mobile.two_step.errors.invalid_recovery_code': '復原碼不正確，或已被使用。',
+  'mobile.two_step.errors.locked': '驗證失敗次數過多。請稍候再試。',
   'mobile.two_step.recovery_code_label': '復原碼',
   'mobile.two_step.recovery_description': '請輸入開啟兩步驟驗證時儲存的其中一組復原碼。',
   'mobile.two_step.submit': '驗證',
   'mobile.two_step.title': '兩步驟驗證',
   'mobile.two_step.use_authenticator': '使用驗證器應用程式',
   'mobile.two_step.use_recovery_code': '使用復原碼',
+  'mobile.two_step.validation.code_required': '請輸入驗證碼。',
   'mobile.two_step_verification.code_help': '請輸入驗證器應用程式顯示的6位數驗證碼。',
   'mobile.two_step_verification.code_or_recovery_help':
       '請輸入驗證器應用程式顯示的6位數驗證碼，或您的其中一組復原碼。',
@@ -10767,6 +10836,8 @@ const _zhHantSources = <String, String>{
   'mobile.two_step_verification.enable': '開啟',
   'mobile.two_step_verification.enable_failed': '無法開啟兩步驟驗證。請稍後再試。',
   'mobile.two_step_verification.enabled': '兩步驟驗證現已開啟。',
+  'mobile.two_step_verification.errors.set_up_in_console':
+      '此帳戶使用通行金鑰登入租戶的主控台，請在主控台的帳戶設定中設定兩步驟驗證。',
   'mobile.two_step_verification.load_failed': '無法顯示兩步驟驗證設定。',
   'mobile.two_step_verification.password_label': '目前的密碼',
   'mobile.two_step_verification.qr_label': '用於設定兩步驟驗證的QR碼',
@@ -10786,16 +10857,14 @@ const _zhHantSources = <String, String>{
   'mobile.two_step_verification.secret_copied': '已複製設定金鑰。',
   'mobile.two_step_verification.secret_copy': '複製設定金鑰',
   'mobile.two_step_verification.secret_label': '設定金鑰',
-  'mobile.two_step_verification.set_up_in_console':
-      '此帳戶使用通行金鑰登入租戶的主控台，請在主控台的帳戶設定中設定兩步驟驗證。',
   'mobile.two_step_verification.setup_description':
       '請將此帳戶加入驗證器應用程式，然後輸入它顯示的6位數驗證碼。本裝置上的應用程式請複製設定金鑰並輸入，其他裝置上的應用程式請掃描QR碼。',
   'mobile.two_step_verification.status_disabled': '兩步驟驗證已關閉。',
   'mobile.two_step_verification.status_enabled': '兩步驟驗證已於{\$date}開啟。',
   'mobile.two_step_verification.title': '兩步驟驗證',
-  'mobile.verify_email.expired': '此確認連結已失效。',
+  'mobile.verify_email.errors.expired': '此確認連結已失效。',
+  'mobile.verify_email.errors.invalid_token': '此確認連結無效。',
   'mobile.verify_email.failed': '無法確認您的電子郵件地址。請重試。',
-  'mobile.verify_email.invalid_token': '此確認連結無效。',
   'mobile.verify_email.title': '電子郵件地址確認',
   'mobile.verify_email.verified': '您的電子郵件地址已確認。現在可以登入了。',
   'mobile.verify_email.verifying': '正在確認您的電子郵件地址…',
@@ -10835,11 +10904,11 @@ const _zhHantSources = <String, String>{
   'mobile.viewer.previous_page': '上一頁',
   'mobile.viewer.progress': '閱讀進度',
   'mobile.viewer.reaction.count': '{\$count :integer}位讀者已回應',
+  'mobile.viewer.reaction.errors.reader_credited': '您無法回應自己作為作者的章節。',
+  'mobile.viewer.reaction.errors.reader_is_staff':
+      '您擁有工作人員角色期間無法回應章節，工作人員的閱讀不計入讀者看到的評價。',
   'mobile.viewer.reaction.failed': '無法記錄回應。請再試一次。',
   'mobile.viewer.reaction.press': '回應',
-  'mobile.viewer.reaction.reader_credited': '您無法回應自己作為作者的章節。',
-  'mobile.viewer.reaction.reader_is_staff':
-      '您擁有工作人員角色期間無法回應章節，工作人員的閱讀不計入讀者看到的評價。',
   'mobile.viewer.reaction.score': '回應 ({\$score :integer}/5)',
   'mobile.viewer.reaction.sign_in': '登入後即可回應',
   'mobile.viewer.reaction.submitting': '正在回應…',

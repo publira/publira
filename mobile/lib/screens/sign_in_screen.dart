@@ -218,8 +218,9 @@ class _SignInScreenState extends State<SignInScreen> {
             label: messages.authPasswordLabel,
             autofillHints: const [AutofillHints.password],
             textInputAction: TextInputAction.done,
-            validator: (value) =>
-                (value ?? '').isEmpty ? messages.authPasswordRequired : null,
+            validator: (value) => (value ?? '').isEmpty
+                ? messages.authValidationPasswordRequired
+                : null,
             onFieldSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: 24),
@@ -277,9 +278,10 @@ class _SignInScreenState extends State<SignInScreen> {
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {
     return switch (failure) {
-      AuthFailureKind.invalidCredentials => messages.signInInvalidCredentials,
-      AuthFailureKind.emailNotVerified => messages.signInEmailNotVerified,
-      AuthFailureKind.accountSuspended => messages.signInAccountSuspended,
+      AuthFailureKind.invalidCredentials =>
+        messages.signInErrorsInvalidCredentials,
+      AuthFailureKind.emailNotVerified => messages.signInErrorsEmailNotVerified,
+      AuthFailureKind.accountSuspended => messages.signInErrorsAccountSuspended,
       _ => authFailureCopy(messages, failure, messages.signInFailed),
     };
   }

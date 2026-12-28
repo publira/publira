@@ -19,14 +19,14 @@ void main() {
       test('7 characters are refused with a message naming the minimum', () {
         final refusal = validateNewPassword(messages, 'seven77');
 
-        expect(refusal, messages.authPasswordTooShort(min: 8));
+        expect(refusal, messages.authValidationPasswordTooShort(min: 8));
         expect(refusal, contains('8'));
       });
 
       test('more than 72 bytes are refused as too long', () {
         expect(
           validateNewPassword(messages, tooLong),
-          messages.authPasswordTooLong(max: 72),
+          messages.authValidationPasswordTooLong(max: 72),
         );
       });
     });
@@ -49,7 +49,7 @@ void main() {
       expect(validateNewPassword(messages, 'p' * 72), isNull);
       expect(
         validateNewPassword(messages, 'p' * 73),
-        messages.authPasswordTooLong(max: 72),
+        messages.authValidationPasswordTooLong(max: 72),
       );
     });
 
@@ -61,7 +61,7 @@ void main() {
 
       expect(
         validateNewPassword(messages, 'accepted-here', refused: refused),
-        messages.authPasswordTooShort(min: 8),
+        messages.authValidationPasswordTooShort(min: 8),
       );
       expect(
         validateNewPassword(messages, 'another-password', refused: refused),

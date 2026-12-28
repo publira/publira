@@ -7860,12 +7860,23 @@
   "mobile": {
     "account": {
       "billing_failed": "支払いの管理を開けませんでした。もう一度お試しください。",
-      "billing_unavailable": "現在このサイトでは支払いの管理を利用できません。",
+      "errors": {
+        "billing_unavailable": "現在このサイトでは支払いの管理を利用できません。",
+        "birth_date_invalid": "生年月日を過去の日付で入力してください。",
+        "data_export_gone": "このデータはダウンロードできなくなりました。新しくリクエストしてください。",
+        "data_export_in_progress": "データはすでに準備中です。準備ができたらお知らせします。",
+        "data_export_storage_unavailable": "現在このサイトではデータを準備できません。解決しない場合はサイトにお問い合わせください。",
+        "icon_not_allowed": "このサイトでは現在このアイコンの変更はできません。",
+        "icon_preset_unavailable": "このアイコンは選べなくなりました。別のアイコンを選んでください。",
+        "icon_refused": "この画像はアイコンに使用できません。JPEG/PNG/WebP、10MB以下、128x128px以上の画像を選択してください。",
+        "icon_storage_unavailable": "現在このサイトではアイコンをアップロードできません。解決しない場合はサイトにお問い合わせください。",
+        "notifications_denied": "このアプリの通知がオフになっています。端末の設定でオンにしてください。",
+        "restore_other_account": "このサブスクリプションは別のアカウントで登録されています。そのアカウントでログインすると読めます。"
+      },
       "birth_date": "生年月日",
       "birth_date_confirm_description": "生年月日は一度登録すると変更できません。",
       "birth_date_confirm_title": "生年月日を{$date}で登録しますか？",
       "birth_date_help": "年齢制限のある作品を開くときに年齢を確認します。一度登録すると変更できません。",
-      "birth_date_invalid": "生年月日を過去の日付で入力してください。",
       "birth_date_load_failed": "生年月日を読み込めませんでした。",
       "birth_date_save": "登録する",
       "birth_date_save_failed": "生年月日を登録できませんでした。もう一度お試しください。",
@@ -7879,26 +7890,20 @@
       "data_export_download_failed": "データをダウンロードできませんでした。もう一度お試しください。",
       "data_export_downloading": "ダウンロード中…",
       "data_export_failed": "前回のリクエストではデータを準備できませんでした。もう一度リクエストしてください。",
-      "data_export_gone": "このデータはダウンロードできなくなりました。新しくリクエストしてください。",
       "data_export_heading": "データのダウンロード",
-      "data_export_in_progress": "データはすでに準備中です。準備ができたらお知らせします。",
       "data_export_load_failed": "データのダウンロードを読み込めませんでした。",
       "data_export_pending": "データを準備しています。ダウンロードできるようになったら通知とメールでお知らせします。",
       "data_export_ready": "データの準備ができました。{$date}までダウンロードでき、その後は削除されます。",
       "data_export_request": "データをリクエスト",
       "data_export_request_again": "新しくリクエスト",
       "data_export_request_failed": "データをリクエストできませんでした。時間をおいて再度お試しください。",
-      "data_export_storage_unavailable": "現在このサイトではデータを準備できません。解決しない場合はサイトにお問い合わせください。",
       "delete": "アカウントを削除",
       "icon_alt": "あなたのアイコン",
       "icon_help": "JPEG/PNG/WebP、10MB以下、128x128px以上の画像を選択してください。中央から正方形に切り抜かれます。",
       "icon_load_failed": "アイコンの設定を読み込めませんでした。",
-      "icon_not_allowed": "このサイトでは現在このアイコンの変更はできません。",
       "icon_preset_help": "このサイトが用意したアイコンから選んでください。",
       "icon_preset_option": "アイコン{$number :integer}",
-      "icon_preset_unavailable": "このアイコンは選べなくなりました。別のアイコンを選んでください。",
       "icon_presets_label": "選べるアイコン",
-      "icon_refused": "この画像はアイコンに使用できません。JPEG/PNG/WebP、10MB以下、128x128px以上の画像を選択してください。",
       "icon_remove": "アイコンを削除",
       "icon_remove_failed": "アイコンを削除できませんでした。もう一度お試しください。",
       "icon_removed": "アイコンを削除しました。",
@@ -7906,10 +7911,11 @@
       "icon_replace": "アイコンを変更",
       "icon_select_failed": "アイコンを更新できませんでした。もう一度お試しください。",
       "icon_selected": "アイコンを更新しました。",
-      "icon_storage_unavailable": "現在このサイトではアイコンをアップロードできません。解決しない場合はサイトにお問い合わせください。",
-      "icon_too_large": "画像が10MBを超えています。より小さい画像を選択してください。",
-      "icon_too_small": "画像が128x128pxより小さいです。より大きい画像を選択してください。",
-      "icon_unsupported": "このファイルは使用できません。JPEG/PNG/WebPの画像を選択してください。",
+      "validation": {
+        "icon_too_large": "画像が10MBを超えています。より小さい画像を選択してください。",
+        "icon_too_small": "画像が128x128pxより小さいです。より大きい画像を選択してください。",
+        "icon_unsupported": "このファイルは使用できません。JPEG/PNG/WebPの画像を選択してください。"
+      },
       "icon_upload": "アイコンをアップロード",
       "icon_upload_failed": "アイコンを更新できませんでした。もう一度お試しください。",
       "icon_uploaded": "アイコンを更新しました。",
@@ -7935,7 +7941,6 @@
       "notification_preferences_update_failed": "通知設定を変更できませんでした。もう一度お試しください。",
       "notification_settings_load_failed": "通知設定を読み込めませんでした。",
       "notifications": "この端末でプッシュ通知を受け取る",
-      "notifications_denied": "このアプリの通知がオフになっています。端末の設定でオンにしてください。",
       "notifications_description": "「アプリ」でオンにした通知は、ここがオンのあいだだけこの端末に届きます。",
       "notifications_unavailable": "通知をオンにできませんでした。もう一度お試しください。",
       "pages": "このサイトについて",
@@ -7955,7 +7960,6 @@
       "restore_failed": "購入を復元できませんでした。時間をおいて再試行してください。",
       "restore_found": "プランを復元しました。",
       "restore_none": "復元できるサブスクリプションはストアにありません。",
-      "restore_other_account": "このサブスクリプションは別のアカウントで登録されています。そのアカウントでログインすると読めます。",
       "restore_purchases": "購入を復元",
       "sign_out": "ログアウト",
       "signed_out": "ログインしていません",
@@ -8018,9 +8022,11 @@
       "pack_title": ".input {$count :integer}\n.input {$bonus :integer}\n.match $bonus\n0 {{{$count}{$coin_name}}}\n* {{{$count}{$coin_name} (うちボーナス{$bonus})}}",
       "packs_heading": "{$coin_name}を購入",
       "packs_not_selling": "{$coin_name}は現在販売していません。保有している分は引き続き使えます。",
-      "packs_unavailable": "現在、{$coin_name}はアプリで購入できません。時間をおいて再試行してください。",
+      "errors": {
+        "packs_unavailable": "現在、{$coin_name}はアプリで購入できません。時間をおいて再試行してください。",
+        "price_changed": "このエピソードの{$coin_name}での価格が変わりました。新しい価格を確認して、もう一度お試しください。"
+      },
       "pay_failed": "{$coin_name}で支払えませんでした。時間をおいて再試行してください。",
-      "price_changed": "このエピソードの{$coin_name}での価格が変わりました。新しい価格を確認して、もう一度お試しください。",
       "sign_in_prompt": "ログインすると保有している{$coin_name}を確認できます。",
       "terms_link": "利用規約を読む"
     },
@@ -8049,8 +8055,11 @@
       "awaiting_approval": "承認待ち",
       "body_label": "コメント",
       "body_placeholder": "このエピソードの感想を書く",
-      "body_required": "コメントを入力してください。",
-      "body_too_long": "コメントは{$max :integer}文字以内で入力してください。",
+      "validation": {
+        "body_required": "コメントを入力してください。",
+        "body_too_long": "コメントは{$max :integer}文字以内で入力してください。",
+        "report_note_too_long": "補足は{$max :integer}文字以内で入力してください。"
+      },
       "creator_badge": "著者",
       "delete": "削除",
       "delete_aria": "{$date}に投稿したコメントを削除",
@@ -8063,7 +8072,9 @@
       "older": "古いコメント",
       "own_failed": "自分のコメントを読み込めませんでした。時間をおいて再度お試しください。",
       "page_empty": "このページにコメントはありません。",
-      "post_duplicate": "このコメントはさきほど投稿済みです。同じ内容は、しばらく時間をおいてから投稿できます。",
+      "errors": {
+        "post_duplicate": "このコメントはさきほど投稿済みです。同じ内容は、しばらく時間をおいてから投稿できます。"
+      },
       "post_failed": "コメントを投稿できませんでした。時間をおいて再度お試しください。",
       "posted": "コメントを投稿しました。",
       "posted_awaiting_approval": "コメントを送信しました。運営の承認後に表示されます。",
@@ -8075,7 +8086,6 @@
       "report_failed": "報告を送信できませんでした。しばらくしてからもう一度お試しください。",
       "report_note_label": "補足",
       "report_note_placeholder": "任意。このコメントの何が問題かを書いてください。",
-      "report_note_too_long": "補足は{$max :integer}文字以内で入力してください。",
       "report_reason_abuse": "誹謗中傷や嫌がらせ",
       "report_reason_label": "報告する理由を選んでください",
       "report_reason_other": "その他",
@@ -8090,15 +8100,18 @@
     },
     "contact": {
       "body_label": "お問い合わせ内容",
-      "body_required": "お問い合わせ内容を入力してください。",
-      "body_too_long": "お問い合わせ内容は{$max :integer}文字以内で入力してください。",
+      "validation": {
+        "body_required": "お問い合わせ内容を入力してください。",
+        "body_too_long": "お問い合わせ内容は{$max :integer}文字以内で入力してください。",
+        "email_invalid": "メールアドレスの形式が正しくありません。",
+        "email_required": "メールアドレスを入力してください",
+        "email_too_long": "メールアドレスが長すぎます。",
+        "subject_too_long": "件名は{$max :integer}文字以内で入力してください。"
+      },
       "description": "このサイトの運営者にメッセージを送ります。返信は入力したメールアドレスに届きます。",
       "done": "完了",
       "email_help": "返信はこのアドレスに届きます。",
-      "email_invalid": "メールアドレスの形式が正しくありません。",
       "email_label": "メールアドレス",
-      "email_required": "メールアドレスを入力してください",
-      "email_too_long": "メールアドレスが長すぎます。",
       "sent_description": "返信は入力したメールアドレスに届きます。",
       "sent_heading": "お問い合わせを送信しました",
       "sent_reference_copied": "お問い合わせ番号をコピーしました。",
@@ -8106,9 +8119,10 @@
       "sent_reference_help": "この件であらためて連絡するときは、この番号をお伝えください。",
       "sent_reference_label": "お問い合わせ番号",
       "subject_label": "件名 (任意)",
-      "subject_too_long": "件名は{$max :integer}文字以内で入力してください。",
       "submit": "送信する",
-      "submit_duplicate": "このメッセージはさきほど送信済みです。同じ内容は、しばらく時間をおいてから送信できます。",
+      "errors": {
+        "submit_duplicate": "このメッセージはさきほど送信済みです。同じ内容は、しばらく時間をおいてから送信できます。"
+      },
       "submit_failed": "送信できませんでした。もう一度お試しください。",
       "title": "お問い合わせ"
     },
@@ -8339,14 +8353,26 @@
       "fallback_notice": "このお知らせはお使いの言語で書かれていないため、{$language}で表示しています。"
     },
     "purchase": {
-      "already_subscribed": "すでにプランを利用しています。アカウント画面で確認できます。",
+      "errors": {
+        "already_subscribed": "すでにプランを利用しています。アカウント画面で確認できます。",
+        "not_sold_in_app": "現在、このエピソードはアプリで購入できません。時間をおいて再試行してください。",
+        "promotion_code_invalid": "このコードは無効です。",
+        "promotion_code_expired": "このコードは有効期限が切れています。",
+        "promotion_code_exhausted": "このコードは利用回数の上限に達しました。",
+        "promotion_code_already_redeemed": "このコードはすでに使用済みです。",
+        "promotion_code_not_applicable_episode": "このコードはこのエピソードには使えません。",
+        "promotion_code_not_applicable_volumes": "このコードはこれらの巻には使えません。",
+        "promotion_code_not_in_app": "このエピソードにはアプリでこのコードを使えません。ウェブサイトでご利用ください。",
+        "promotion_code_rate_limited": "コードの入力回数が多すぎます。しばらく待ってからもう一度お試しください。",
+        "store_unavailable": "この端末では購入できません。ストアにログインしているか、購入が制限されていないかを確認してください。",
+        "subscription_unavailable": "現在このプランはアプリで購読できません。時間をおいて再試行してください。"
+      },
       "buy": "{$price}で購入",
       "buy_tax_included": "税込{$price}で購入",
       "cancelled": "購入手続きをキャンセルしました。料金は発生していません。",
       "check_again": "もう一度確認",
       "confirming": "決済を確認しています。購入が反映されると本文を表示します。",
       "included_in_plan": "プランに含まれています",
-      "not_sold_in_app": "現在、このエピソードはアプリで購入できません。時間をおいて再試行してください。",
       "payment_provider": {
         "continue": "決済ページへ進む",
         "label": "支払い方法",
@@ -8376,14 +8402,6 @@
       "promotion_code_apply": "適用",
       "promotion_code_applied": "コード{$code}を適用しました。",
       "promotion_code_list_price": "割引前の価格{$price}",
-      "promotion_code_invalid": "このコードは無効です。",
-      "promotion_code_expired": "このコードは有効期限が切れています。",
-      "promotion_code_exhausted": "このコードは利用回数の上限に達しました。",
-      "promotion_code_already_redeemed": "このコードはすでに使用済みです。",
-      "promotion_code_not_applicable_episode": "このコードはこのエピソードには使えません。",
-      "promotion_code_not_applicable_volumes": "このコードはこれらの巻には使えません。",
-      "promotion_code_not_in_app": "このエピソードにはアプリでこのコードを使えません。ウェブサイトでご利用ください。",
-      "promotion_code_rate_limited": "コードの入力回数が多すぎます。しばらく待ってからもう一度お試しください。",
       "promotion_code_error": "コードを確認できませんでした。もう一度お試しください。",
       "rent_for": "{$period}レンタル ({$price})",
       "rent_for_tax_included": "{$period}レンタル (税込{$price})",
@@ -8391,10 +8409,8 @@
       "see_plans": "プランを見る",
       "sold_on_web": "ウェブサイトで販売",
       "start_failed": "購入手続きを開始できませんでした。時間をおいて再試行してください。",
-      "store_unavailable": "この端末では購入できません。ストアにログインしているか、購入が制限されていないかを確認してください。",
       "subscribe": "購読する",
-      "subscription_failed": "購読の手続きを開始できませんでした。時間をおいて再試行してください。",
-      "subscription_unavailable": "現在このプランはアプリで購読できません。時間をおいて再試行してください。"
+      "subscription_failed": "購読の手続きを開始できませんでした。時間をおいて再試行してください。"
     },
     "purchases": {
       "account_description": "この端末に保存していないエピソードも含め、購入したエピソードとパックを確認できます。",
@@ -8492,7 +8508,9 @@
       "thanks": "チップをありがとうございます。このエピソードの著者に届けます。",
       "pending": "チップの決済を確認しています。ストアで決済が完了すると記録されます。",
       "cancelled": "チップの手続きをキャンセルしました。料金は発生していません。",
-      "not_sold_in_app": "現在、この金額のチップはアプリで贈れません。時間をおいて再試行してください。",
+      "errors": {
+        "not_sold_in_app": "現在、この金額のチップはアプリで贈れません。時間をおいて再試行してください。"
+      },
       "start_failed": "チップの手続きを開始できませんでした。時間をおいて再試行してください。"
     },
     "series": {
@@ -8528,8 +8546,10 @@
       "saved_offline": "保存済み",
       "save_offline_aria": "「{$title}」をオフラインで読めるように保存",
       "save_offline_failed": "「{$title}」を保存できませんでした。もう一度お試しください。",
-      "save_offline_not_readable": "「{$title}」はこの端末に保存できません。",
-      "save_offline_no_storage": "「{$title}」をこの端末に保存できませんでした。空き容量を確保してもう一度お試しください。",
+      "errors": {
+        "save_offline_not_readable": "「{$title}」はこの端末に保存できません。",
+        "save_offline_no_storage": "「{$title}」をこの端末に保存できませんでした。空き容量を確保してもう一度お試しください。"
+      },
       "save_offline_saved": "「{$title}」をこの端末に保存しました。",
       "saving_offline": "「{$title}」を保存中",
       "schedule": "{$weekdays}に更新",
@@ -8549,21 +8569,23 @@
       "volumes_heading": "巻"
     },
     "sign_in": {
-      "account_suspended": "このアカウントは停止されているため、ログインできません。詳しくはこのサイトの運営者にお問い合わせください。",
+      "errors": {
+        "account_suspended": "このアカウントは停止されているため、ログインできません。詳しくはこのサイトの運営者にお問い合わせください。",
+        "email_not_verified": "メールアドレスの確認が完了していません。確認メールのリンクを開いてください。",
+        "invalid_credentials": "メールアドレスまたはパスワードが正しくありません。入力内容を確認して再試行してください。",
+        "passkey_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度試すか、メールアドレスとパスワードでログインしてください。",
+        "provider_refused": "このアカウントではログインできません。メールアドレスでログインしてください。",
+        "provider_unavailable": "このログイン方法は現在利用できません。"
+      },
       "continue_with_apple": "Appleで続ける",
       "continue_with_google": "Googleで続ける",
       "continue_with_microsoft": "Microsoftで続ける",
       "divider": "または",
-      "email_not_verified": "メールアドレスの確認が完了していません。確認メールのリンクを開いてください。",
       "failed": "ログインできませんでした",
       "forgot_password": "パスワードをお忘れですか？",
-      "invalid_credentials": "メールアドレスまたはパスワードが正しくありません。入力内容を確認して再試行してください。",
       "no_account": "アカウントをお持ちでない方は",
-      "passkey_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度試すか、メールアドレスとパスワードでログインしてください。",
       "passkey_failed": "このパスキーではログインできませんでした。もう一度試すか、メールアドレスとパスワードでログインしてください。",
       "provider_failed": "ログインできませんでした。もう一度お試しください。",
-      "provider_refused": "このアカウントではログインできません。メールアドレスでログインしてください。",
-      "provider_unavailable": "このログイン方法は現在利用できません。",
       "sign_up": "新規登録",
       "with_passkey": "パスキーでログイン"
     },
@@ -8580,8 +8602,10 @@
         "count": "{$count :integer}人がリアクションしました",
         "failed": "リアクションを記録できませんでした。もう一度お試しください。",
         "press": "リアクションする",
-        "reader_credited": "著者としてクレジットされているエピソードにはリアクションできません。",
-        "reader_is_staff": "スタッフの役割を持つ間はエピソードにリアクションできません。スタッフの閲覧は読者に表示される評価に含まれません。",
+        "errors": {
+          "reader_credited": "著者としてクレジットされているエピソードにはリアクションできません。",
+          "reader_is_staff": "スタッフの役割を持つ間はエピソードにリアクションできません。スタッフの閲覧は読者に表示される評価に含まれません。"
+        },
         "score": "リアクションする ({$score :integer}/5)",
         "sign_in": "リアクションするにはログイン",
         "submitting": "リアクション中…"
@@ -8634,22 +8658,26 @@
     },
     "auth": {
       "check_spam": "メールが届かない場合は、迷惑メールフォルダもご確認ください。",
-      "email_disposable_domain": "このサイトでは使い捨てメールサービスのアドレスは使えません。別のメールアドレスを入力してください。",
-      "email_invalid": "メールアドレスの形式が正しくありません。",
+      "errors": {
+        "email_disposable_domain": "このサイトでは使い捨てメールサービスのアドレスは使えません。別のメールアドレスを入力してください。",
+        "email_refused": "このサイトではこのメールアドレスは使えません。別のメールアドレスを入力してください。"
+      },
+      "validation": {
+        "email_invalid": "メールアドレスの形式が正しくありません。",
+        "email_required": "メールアドレスを入力してください",
+        "name_required": "表示名を入力してください。",
+        "name_too_long": "表示名は100文字以内で入力してください。",
+        "password_confirm_required": "パスワード確認を入力してください。",
+        "password_mismatch": "パスワード確認が一致しません。同じパスワードを入力してください。",
+        "password_required": "パスワードを入力してください",
+        "password_too_long": "パスワードが長すぎます。半角の英数字と記号だけなら{$max :integer}文字まで、それ以外の文字を含む場合はさらに短くしてください。",
+        "password_too_short": "パスワードが短すぎます。{$min :integer}文字以上で入力してください。"
+      },
       "email_label": "メールアドレス",
-      "email_refused": "このサイトではこのメールアドレスは使えません。別のメールアドレスを入力してください。",
-      "email_required": "メールアドレスを入力してください",
-      "name_required": "表示名を入力してください。",
-      "name_too_long": "表示名は100文字以内で入力してください。",
-      "password_confirm_required": "パスワード確認を入力してください。",
       "password_hide": "パスワードを隠す",
       "password_label": "パスワード",
-      "password_mismatch": "パスワード確認が一致しません。同じパスワードを入力してください。",
-      "password_required": "パスワードを入力してください",
       "password_requirement": "{$min :integer}文字以上で設定してください。",
       "password_show": "パスワードを表示",
-      "password_too_long": "パスワードが長すぎます。半角の英数字と記号だけなら{$max :integer}文字まで、それ以外の文字を含む場合はさらに短くしてください。",
-      "password_too_short": "パスワードが短すぎます。{$min :integer}文字以上で入力してください。",
       "resend_failed": "確認メールを送信できませんでした。再試行してください。",
       "resend_verification": "確認メールを再送する",
       "sent_to": "送信先は{$email}です。",
@@ -8659,9 +8687,13 @@
       "birth_date_clear": "生年月日を消す",
       "birth_date_help": "年齢制限のある作品を開くときに年齢を確認します。あとから登録することもできますが、一度登録すると変更できません。",
       "birth_date_label": "生年月日",
-      "consent_changed": "同意するページが更新されました。内容を読み、あらためて同意してください。",
+      "errors": {
+        "consent_changed": "同意するページが更新されました。内容を読み、あらためて同意してください。"
+      },
       "consent_label": "以下の内容を読み、同意します。",
-      "consent_required": "アカウントを作成するには、記載のページに同意してください。",
+      "validation": {
+        "consent_required": "アカウントを作成するには、記載のページに同意してください。"
+      },
       "failed": "新規登録に失敗しました。入力内容をご確認ください。",
       "have_account": "すでにアカウントをお持ちの方は",
       "name_label": "お名前",
@@ -8674,9 +8706,11 @@
       "title": "メールの確認"
     },
     "verify_email": {
-      "expired": "この確認リンクは有効期限が切れています。",
+      "errors": {
+        "expired": "この確認リンクは有効期限が切れています。",
+        "invalid_token": "この確認リンクは無効です。"
+      },
       "failed": "メールアドレスを確認できませんでした。再試行してください。",
-      "invalid_token": "この確認リンクは無効です。",
       "title": "メール確認",
       "verified": "メールアドレスの確認が完了しました。ログインしてください。",
       "verifying": "メールアドレスを確認しています…"
@@ -8697,9 +8731,11 @@
     },
     "confirm_password": {
       "done": "パスワードを再設定しました。新しいパスワードでログインしてください。",
-      "expired": "この再設定リンクは有効期限が切れています。",
+      "errors": {
+        "expired": "この再設定リンクは有効期限が切れています。",
+        "invalid_token": "この再設定リンクは無効です。"
+      },
       "failed": "パスワードを再設定できませんでした。再試行してください。",
-      "invalid_token": "この再設定リンクは無効です。",
       "password_confirm_label": "新しいパスワード (確認)",
       "password_label": "新しいパスワード",
       "request_again": "再設定メールを送り直す",
@@ -8724,7 +8760,9 @@
       "no_provider": "連携しているアカウントは、いまこのアプリでログインに使えません。メールアドレスを変更するには、先にパスワードを設定してください。",
       "password_label": "現在のパスワード",
       "requested": "現在のメールアドレスと新しいメールアドレスの両方に確認メールを送信しました。両方のリンクを開いて変更を完了してください。",
-      "same_email": "現在とは異なるメールアドレスを入力してください。",
+      "validation": {
+        "same_email": "現在とは異なるメールアドレスを入力してください。"
+      },
       "submit": "確認メールを送信",
       "title": "メールアドレス変更",
       "with_apple": "Appleで確認",
@@ -8744,7 +8782,9 @@
       "set_title": "パスワード設定",
       "submit": "パスワードを変更",
       "title": "パスワード変更",
-      "unchanged": "現在のパスワードとは異なるパスワードを入力してください。"
+      "validation": {
+        "unchanged": "現在のパスワードとは異なるパスワードを入力してください。"
+      }
     },
     "delete_account": {
       "confirm": "削除する",
@@ -8766,7 +8806,9 @@
       "deleted": "アカウントを削除しました。ご利用ありがとうございました。",
       "description": "退会するとアカウント情報にアクセスできなくなります。この操作は取り消せません。",
       "failed": "退会処理に失敗しました。入力内容をご確認ください。",
-      "last_tenant_admin": "このアカウントはこのサイトで最後のテナント管理者のため、削除できません。先にほかのメンバーをテナント管理者にしてください。",
+      "errors": {
+        "last_tenant_admin": "このアカウントはこのサイトで最後のテナント管理者のため、削除できません。先にほかのメンバーをテナント管理者にしてください。"
+      },
       "load_failed": "退会の確認方法を読み込めませんでした。",
       "no_provider": "連携しているアカウントは、いまこのアプリでログインに使えません。退会するにはサイトにお問い合わせください。",
       "password_label": "現在のパスワード",
@@ -8780,9 +8822,11 @@
     "confirm_email": {
       "changed": "メールアドレスの変更が完了しました。",
       "confirming": "メールアドレスの変更を確認しています…",
-      "expired": "この確認リンクは有効期限が切れたか、使えなくなっています。もう一度変更を申請してください。",
+      "errors": {
+        "expired": "この確認リンクは有効期限が切れたか、使えなくなっています。もう一度変更を申請してください。",
+        "invalid_token": "この確認リンクは無効です。"
+      },
       "failed": "メールアドレスの変更を確認できませんでした。もう一度お試しください。",
-      "invalid_token": "この確認リンクは無効です。",
       "pending_current_email": "この確認は完了しました。現在のメールアドレス側の確認が完了すると変更が反映されます。",
       "pending_new_email": "この確認は完了しました。新しいメールアドレス側の確認が完了すると変更が反映されます。",
       "title": "メール変更確認",
@@ -8790,19 +8834,23 @@
     },
     "continue_sign_up": {
       "description": "下記のページに同意すると、アカウントが作成されます。",
-      "expired": "ログインの有効期限が切れました。もう一度やり直してください。",
+      "errors": {
+        "expired": "ログインの有効期限が切れました。もう一度やり直してください。"
+      },
       "submit": "アカウントを作成",
       "title": "新規登録を完了"
     },
     "linked_accounts": {
       "description": "ログインに使えるApple、Google、Microsoftのアカウントです。",
       "empty": "連携しているApple、Google、Microsoftのアカウントはありません。",
-      "last": "このアカウントにはパスワードもパスキーもないため、最後の連携アカウントは解除できません。",
+      "errors": {
+        "last": "このアカウントにはパスワードもパスキーもないため、最後の連携アカウントは解除できません。",
+        "link_already_linked": "このアカウントにはすでに{$provider}のアカウントが連携されています。別のアカウントを連携するには、先に連携を解除してください。",
+        "link_another_account": "この{$provider}アカウントは別のアカウントに連携されています。先にそちらのアカウントで連携を解除してください。",
+        "link_unverified": "{$provider}でのログインを確認できませんでした。もう一度お試しください。"
+      },
       "link": "連携する",
-      "link_already_linked": "このアカウントにはすでに{$provider}のアカウントが連携されています。別のアカウントを連携するには、先に連携を解除してください。",
-      "link_another_account": "この{$provider}アカウントは別のアカウントに連携されています。先にそちらのアカウントで連携を解除してください。",
       "link_failed": "連携できませんでした。しばらくしてからもう一度お試しください。",
-      "link_unverified": "{$provider}でのログインを確認できませんでした。もう一度お試しください。",
       "linked": "{$provider}アカウントを連携しました。今後は{$provider}でもログインできます。",
       "linked_at": "{$date}に連携",
       "load_failed": "連携アカウントを読み込めませんでした。",
@@ -8817,20 +8865,23 @@
     "passkeys": {
       "actions": "{$name}の操作",
       "add": "パスキーを追加",
-      "add_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。",
+      "errors": {
+        "add_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。",
+        "already_registered": "このパスキーはすでにアカウントに登録されています。",
+        "confirm_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。",
+        "confirm_none": "このアカウントにはパスキーが登録されていません。別の方法で確認してください。",
+        "last": "このアカウントにはパスワードも連携アカウントもないため、最後のパスキーは削除できません。",
+        "limit": "このアカウントに登録できるパスキーの数が上限に達しています。追加する前に、いずれかを削除してください。",
+        "not_found": "そのパスキーはアカウントに登録されていません。"
+      },
       "add_confirm_description": "パスキーを追加するには、現在のパスワードを入力してください。",
       "add_failed": "パスキーを追加できませんでした。しばらくしてからもう一度お試しください。",
       "added": "パスキーを追加しました。このパスキーでログインできます。",
       "added_at": "{$date}に追加",
-      "already_registered": "このパスキーはすでにアカウントに登録されています。",
-      "confirm_cancelled": "パスキーの操作がキャンセルされたか、時間切れになりました。もう一度お試しください。",
       "confirm_failed": "このパスキーで確認できませんでした。もう一度お試しください。",
-      "confirm_none": "このアカウントにはパスキーが登録されていません。別の方法で確認してください。",
       "description": "パスワードの代わりに、端末の画面ロックやパスワードマネージャーでこのアプリとサイトにログインできます。",
       "empty": "登録されているパスキーはありません。",
-      "last": "このアカウントにはパスワードも連携アカウントもないため、最後のパスキーは削除できません。",
       "last_used_at": "{$date}に最終使用",
-      "limit": "このアカウントに登録できるパスキーの数が上限に達しています。追加する前に、いずれかを削除してください。",
       "load_failed": "パスキーを読み込めませんでした。",
       "name_description": "保存先の端末やパスワードマネージャーの名前を付けておくと、パスキーを見分けられます。",
       "name_failed": "名前を保存できませんでした。しばらくしてからもう一度お試しください。",
@@ -8838,10 +8889,11 @@
       "name_save": "保存",
       "name_skip": "スキップ",
       "name_title": "パスキーの名前",
-      "name_too_long": "名前は64文字以内で入力してください。",
+      "validation": {
+        "name_too_long": "名前は64文字以内で入力してください。"
+      },
       "named": "パスキーの名前を保存しました。",
       "never_used": "未使用",
-      "not_found": "そのパスキーはアカウントに登録されていません。",
       "remove": "削除",
       "remove_confirm_description": "{$name}を削除するには、現在のパスワードを入力してください。",
       "remove_confirm_title": "{$name}を削除しますか？",
@@ -8854,13 +8906,15 @@
     "step_confirmation": {
       "no_method": "連携アカウントのどれも、この端末ではいまログインできません。先にパスワードを設定してください。",
       "password_label": "現在のパスワード",
-      "unconfirmed": "ログインを確認できませんでした。もう一度お試しください。",
+      "errors": {
+        "unconfirmed": "ログインを確認できませんでした。もう一度お試しください。",
+        "wrong_password": "パスワードが正しくありません。"
+      },
       "with_apple": "Appleで確認",
       "with_google": "Googleで確認",
       "with_microsoft": "Microsoftで確認",
       "with_passkey": "パスキーで確認",
-      "without_password": "アカウントにパスワードがありません。パスキーか連携アカウントで確認してください。",
-      "wrong_password": "パスワードが正しくありません。"
+      "without_password": "アカウントにパスワードがありません。パスキーか連携アカウントで確認してください。"
     },
     "two_step": {
       "title": "2段階認証",
@@ -8868,15 +8922,19 @@
       "recovery_description": "2段階認証を有効にしたときに保存したリカバリーコードを1つ入力してください。",
       "code_label": "確認コード",
       "recovery_code_label": "リカバリーコード",
-      "code_required": "コードを入力してください。",
+      "validation": {
+        "code_required": "コードを入力してください。"
+      },
       "submit": "確認",
       "use_recovery_code": "リカバリーコードを使う",
       "use_authenticator": "認証アプリを使う",
-      "expired": "ログインの有効期限が切れました。もう一度ログインしてください。",
-      "invalid_code": "コードが正しくありません。認証アプリを確認して、もう一度入力してください。",
-      "invalid_recovery_code": "リカバリーコードが正しくないか、すでに使用されています。",
-      "invalid_code_or_recovery_code": "コードが正しくありません。認証アプリの現在のコードか、未使用のリカバリーコードを入力してください。",
-      "locked": "認証の失敗が続いたため、一時的にロックされています。しばらく待ってから再試行してください。"
+      "errors": {
+        "expired": "ログインの有効期限が切れました。もう一度ログインしてください。",
+        "invalid_code": "コードが正しくありません。認証アプリを確認して、もう一度入力してください。",
+        "invalid_recovery_code": "リカバリーコードが正しくないか、すでに使用されています。",
+        "invalid_code_or_recovery_code": "コードが正しくありません。認証アプリの現在のコードか、未使用のリカバリーコードを入力してください。",
+        "locked": "認証の失敗が続いたため、一時的にロックされています。しばらく待ってから再試行してください。"
+      }
     },
     "two_step_verification": {
       "title": "2段階認証",
@@ -8887,7 +8945,9 @@
       "remaining_recovery_codes": "残りのリカバリーコードは{$count :integer}個です",
       "enable": "有効にする",
       "enable_failed": "2段階認証を有効にできませんでした。しばらくしてから再試行してください。",
-      "set_up_in_console": "このアカウントはテナントのコンソールにパスキーでログインしているため、2段階認証はコンソールのアカウント設定から設定してください。",
+      "errors": {
+        "set_up_in_console": "このアカウントはテナントのコンソールにパスキーでログインしているため、2段階認証はコンソールのアカウント設定から設定してください。"
+      },
       "setup_description": "認証アプリにこのアカウントを追加し、表示された6桁のコードを入力してください。この端末の認証アプリにはセットアップキーをコピーして入力し、別の端末の認証アプリではQRコードを読み取ります。",
       "qr_label": "2段階認証を設定するためのQRコード",
       "secret_label": "セットアップキー",
@@ -8923,7 +8983,9 @@
       "decline": "同意しない場合は、ログアウトするか、アカウントを削除できます。",
       "description": "下記のページが更新されました。アカウントを引き続き利用するには、内容を読んで同意してください。",
       "failed": "同意を記録できませんでした。もう一度お試しください。",
-      "required": "続けるには、表示されたページに同意してください。",
+      "validation": {
+        "required": "続けるには、表示されたページに同意してください。"
+      },
       "submit": "同意して続ける",
       "title": "更新された規約への同意"
     },

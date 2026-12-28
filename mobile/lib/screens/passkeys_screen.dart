@@ -157,10 +157,10 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
       }
     } on PasskeyCancelled {
       copy = confirmation == null
-          ? messages.passkeysConfirmCancelled
-          : messages.passkeysAddCancelled;
+          ? messages.passkeysErrorsConfirmCancelled
+          : messages.passkeysErrorsAddCancelled;
     } on PasskeyAlreadyRegistered {
-      copy = messages.passkeysAlreadyRegistered;
+      copy = messages.passkeysErrorsAlreadyRegistered;
     } on PasskeyFailure {
       copy = confirmation == null
           ? messages.passkeysConfirmFailed
@@ -172,10 +172,10 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
       copy = switch (failure.kind) {
         _ when refused != null => refused,
         AuthFailureKind.passkeyNotFound when confirmation == null =>
-          messages.passkeysConfirmNone,
+          messages.passkeysErrorsConfirmNone,
         AuthFailureKind.passkeyAlreadyRegistered =>
-          messages.passkeysAlreadyRegistered,
-        AuthFailureKind.passkeyLimit => messages.passkeysLimit,
+          messages.passkeysErrorsAlreadyRegistered,
+        AuthFailureKind.passkeyLimit => messages.passkeysErrorsLimit,
         _ => authFailureCopy(
           messages,
           failure.kind,
@@ -209,8 +209,8 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
       copy = messages.passkeysNamed;
     } on AuthFailure catch (failure) {
       copy = switch (failure.kind) {
-        AuthFailureKind.passkeyNotFound => messages.passkeysNotFound,
-        AuthFailureKind.invalidInput => messages.passkeysNameTooLong,
+        AuthFailureKind.passkeyNotFound => messages.passkeysErrorsNotFound,
+        AuthFailureKind.invalidInput => messages.passkeysValidationNameTooLong,
         _ => authFailureCopy(
           messages,
           failure.kind,
@@ -253,7 +253,7 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
       await auth.deletePasskey(passkey.id, confirmation);
       copy = messages.passkeysRemoved;
     } on PasskeyCancelled {
-      copy = messages.passkeysConfirmCancelled;
+      copy = messages.passkeysErrorsConfirmCancelled;
     } on PasskeyFailure {
       copy = messages.passkeysConfirmFailed;
     } on AuthFailure catch (failure) {
@@ -262,8 +262,8 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
           : refusedConfirmationCopy(messages, confirmation, failure);
       copy = switch (failure.kind) {
         _ when refused != null => refused,
-        AuthFailureKind.passkeyNotFound => messages.passkeysConfirmNone,
-        AuthFailureKind.lastSignInMethod => messages.passkeysLast,
+        AuthFailureKind.passkeyNotFound => messages.passkeysErrorsConfirmNone,
+        AuthFailureKind.lastSignInMethod => messages.passkeysErrorsLast,
         _ => authFailureCopy(
           messages,
           failure.kind,
@@ -416,7 +416,7 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: AutospacedText(
-            messages.passkeysLast,
+            messages.passkeysErrorsLast,
             key: const ValueKey('passkeys-last'),
             style: theme.textTheme.bodySmall,
           ),
@@ -495,7 +495,7 @@ class _PasskeyNameDialogState extends State<_PasskeyNameDialog> {
               // emoji is measured as the server measures it.
               validator: (value) =>
                   (value ?? '').trim().runes.length > _maxLength
-                  ? messages.passkeysNameTooLong
+                  ? messages.passkeysValidationNameTooLong
                   : null,
               onFieldSubmitted: (_) => _save(),
             ),

@@ -414,10 +414,10 @@ class _AccountIconSectionState extends State<AccountIconSection> {
       setState(() {
         _changing = null;
         _failure = switch (problem) {
-          AccountIconProblem.tooLarge => messages.accountIconTooLarge,
-          AccountIconProblem.tooSmall => messages.accountIconTooSmall,
+          AccountIconProblem.tooLarge => messages.accountValidationIconTooLarge,
+          AccountIconProblem.tooSmall => messages.accountValidationIconTooSmall,
           AccountIconProblem.unsupported ||
-          null => messages.accountIconUnsupported,
+          null => messages.accountValidationIconUnsupported,
         };
       });
       return;
@@ -491,9 +491,9 @@ class _AccountIconSectionState extends State<AccountIconSection> {
         return;
       }
       final outdated = switch (failure.kind) {
-        AuthFailureKind.iconNotAllowed => messages.accountIconNotAllowed,
+        AuthFailureKind.iconNotAllowed => messages.accountErrorsIconNotAllowed,
         AuthFailureKind.iconPresetUnavailable =>
-          messages.accountIconPresetUnavailable,
+          messages.accountErrorsIconPresetUnavailable,
         _ => null,
       };
       if (outdated != null) {
@@ -505,9 +505,9 @@ class _AccountIconSectionState extends State<AccountIconSection> {
       setState(() {
         _changing = null;
         _failure = switch (failure.kind) {
-          AuthFailureKind.iconRefused => messages.accountIconRefused,
+          AuthFailureKind.iconRefused => messages.accountErrorsIconRefused,
           AuthFailureKind.storageNotConfigured =>
-            messages.accountIconStorageUnavailable,
+            messages.accountErrorsIconStorageUnavailable,
           _ => authFailureCopy(messages, failure.kind, failed),
         };
       });

@@ -128,7 +128,7 @@ class _TwoStepSignInScreenState extends State<TwoStepSignInScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AutospacedText(
-          messages.twoStepExpired,
+          messages.twoStepErrorsExpired,
           key: const ValueKey('two-step-expired'),
         ),
         const SizedBox(height: 24),
@@ -202,9 +202,9 @@ class _TwoStepSignInScreenState extends State<TwoStepSignInScreen> {
     return switch (failure) {
       AuthFailureKind.mfaInvalidCode =>
         _recovery
-            ? messages.twoStepInvalidRecoveryCode
-            : messages.twoStepInvalidCode,
-      AuthFailureKind.mfaLocked => messages.twoStepLocked,
+            ? messages.twoStepErrorsInvalidRecoveryCode
+            : messages.twoStepErrorsInvalidCode,
+      AuthFailureKind.mfaLocked => messages.twoStepErrorsLocked,
       _ => authFailureCopy(messages, failure, messages.signInFailed),
     };
   }
@@ -258,8 +258,9 @@ class TwoStepCodeField extends StatelessWidget {
       autofillHints: const [AutofillHints.oneTimeCode],
       textInputAction: TextInputAction.done,
       errorBuilder: (context, error) => AutospacedText(error),
-      validator: (value) =>
-          (value ?? '').trim().isEmpty ? messages.twoStepCodeRequired : null,
+      validator: (value) => (value ?? '').trim().isEmpty
+          ? messages.twoStepValidationCodeRequired
+          : null,
       onFieldSubmitted: (_) => onSubmitted?.call(),
     );
   }

@@ -368,7 +368,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
     if (!settings.selling) {
       unavailable = messages.coinsPacksNotSelling(coinName: coinName);
     } else if (shop.packs.isEmpty) {
-      unavailable = messages.coinsPacksUnavailable(coinName: coinName);
+      unavailable = messages.coinsErrorsPacksUnavailable(coinName: coinName);
     } else {
       unavailable = null;
     }

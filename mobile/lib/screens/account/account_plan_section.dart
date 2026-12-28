@@ -156,7 +156,7 @@ class _AccountPlanSectionState extends State<AccountPlanSection> {
           // The app has signed the reader out and offers the way back in.
           break;
         case PurchaseFailureKind.notSold:
-          report(messages.accountBillingUnavailable);
+          report(messages.accountErrorsBillingUnavailable);
         case PurchaseFailureKind.network:
           report(messages.errorsRpcUnavailable);
         case PurchaseFailureKind.rateLimited:
@@ -239,7 +239,8 @@ class _AccountPlanSectionState extends State<AccountPlanSection> {
       final outcome = await subscriber.restore();
       report(switch (outcome) {
         StoreRestoreOutcome.restored => messages.accountRestoreFound,
-        StoreRestoreOutcome.otherAccount => messages.accountRestoreOtherAccount,
+        StoreRestoreOutcome.otherAccount =>
+          messages.accountErrorsRestoreOtherAccount,
         StoreRestoreOutcome.none => messages.accountRestoreNone,
       });
     } on PurchaseFailure catch (failure) {
@@ -253,7 +254,7 @@ class _AccountPlanSectionState extends State<AccountPlanSection> {
         case PurchaseFailureKind.network:
           report(messages.errorsRpcUnavailable);
         case PurchaseFailureKind.storeUnavailable:
-          report(messages.purchaseStoreUnavailable);
+          report(messages.purchaseErrorsStoreUnavailable);
         case PurchaseFailureKind.rateLimited:
           report(messages.errorsRpcRateLimited);
         case PurchaseFailureKind.alreadyPurchased ||

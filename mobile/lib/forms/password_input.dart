@@ -47,16 +47,16 @@ String? validateNewPassword(
   PasswordLengthRefusal? refused,
 }) {
   if (value.trim().isEmpty) {
-    return messages.authPasswordRequired;
+    return messages.authValidationPasswordRequired;
   }
   final refusedKind = refused?.password == value ? refused?.kind : null;
   if (value.runes.length < minPasswordLength ||
       refusedKind == AuthFailureKind.passwordTooShort) {
-    return messages.authPasswordTooShort(min: minPasswordLength);
+    return messages.authValidationPasswordTooShort(min: minPasswordLength);
   }
   if (utf8.encode(value).length > maxPasswordBytes ||
       refusedKind == AuthFailureKind.passwordTooLong) {
-    return messages.authPasswordTooLong(max: maxPasswordBytes);
+    return messages.authValidationPasswordTooLong(max: maxPasswordBytes);
   }
   return null;
 }
@@ -68,10 +68,10 @@ String? validatePasswordConfirmation(
   required String password,
 }) {
   if (value.isEmpty) {
-    return messages.authPasswordConfirmRequired;
+    return messages.authValidationPasswordConfirmRequired;
   }
   if (value != password) {
-    return messages.authPasswordMismatch;
+    return messages.authValidationPasswordMismatch;
   }
   return null;
 }
