@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_failure_copy.dart';
@@ -142,7 +143,7 @@ class _AccountBirthDateRowState extends State<AccountBirthDateRow> {
   /// keeps whatever is saved here for good.
   Future<void> _record(ReaderAge age) async {
     final messages = AppMessages.of(context);
-    final now = DateTime.now();
+    final now = clock.now();
     final picked = await showDatePicker(
       context: context,
       initialEntryMode: DatePickerEntryMode.input,

@@ -708,6 +708,9 @@ class ConnectFixtureServer {
   /// `failed_precondition`, or `null` to answer them.
   String? waitFreeRefusal;
 
+  /// The clock every instant the server answers is read from.
+  DateTime Function() clock = DateTime.now;
+
   /// How long a ticket `UseTicket` spends opens its episode for.
   Duration ticketAccess = const Duration(hours: 72);
 
@@ -3357,7 +3360,7 @@ class ConnectFixtureServer {
       );
       return;
     }
-    final now = DateTime.now().toUtc();
+    final now = clock().toUtc();
     final ticket = pb.WaitFreeTicket(
       episodeId: internalIdOf(episodeId),
       expiresAt: now.add(ticketAccess).toIso8601String(),
@@ -3801,7 +3804,7 @@ class ConnectFixtureServer {
       final comment = pb.MyEpisodeComment(
         publicId: 'SeedCMNT${(myEpisodeComments[episodeId]?.length ?? 0) + 1}',
         body: post.body,
-        createdAt: DateTime.now().toUtc().toIso8601String(),
+        createdAt: clock().toUtc().toIso8601String(),
         awaitingApproval:
             commentMode == pb.CommentMode.COMMENT_MODE_APPROVAL_REQUIRED
             ? true
@@ -3901,7 +3904,7 @@ class ConnectFixtureServer {
           pb.MyFollow(
             targetType: targetType,
             targetPublicId: targetPublicId,
-            followedAt: DateTime.now().toUtc().toIso8601String(),
+            followedAt: clock().toUtc().toIso8601String(),
           ),
           ...myFollows,
         ];
@@ -3983,7 +3986,7 @@ class ConnectFixtureServer {
     }
     pb.NotificationItem read(pb.NotificationItem item) => item.deepCopy()
       ..isRead = true
-      ..readAt = DateTime.now().toUtc().toIso8601String();
+      ..readAt = clock().toUtc().toIso8601String();
     if (mark == null) {
       final marked = unread.length;
       notifications = [
@@ -4099,7 +4102,7 @@ class ConnectFixtureServer {
         ? item
         : (item.deepCopy()
             ..isRead = true
-            ..readAt = DateTime.now().toUtc().toIso8601String());
+            ..readAt = clock().toUtc().toIso8601String());
     if (mark == null) {
       final count = announcements.where((item) => !item.isRead).length;
       announcements = [for (final item in announcements) read(item)];
@@ -4222,7 +4225,7 @@ class ConnectFixtureServer {
       }
       final readAt = episodeReads.putIfAbsent(
         publicIdOf(markRead.episodeId),
-        () => DateTime.now().toUtc().toIso8601String(),
+        () => clock().toUtc().toIso8601String(),
       );
       await _writeMessage(
         request,
@@ -4260,7 +4263,7 @@ class ConnectFixtureServer {
       episodeId: internalIdOf(episodeId),
       pageIndex: pageIndex,
       pageCount: seedEpisodePageCount,
-      updatedAt: DateTime.now().toUtc().toIso8601String(),
+      updatedAt: clock().toUtc().toIso8601String(),
     );
   }
 
@@ -4830,10 +4833,7 @@ class ConnectFixtureServer {
 
   pb.AccessToken _accessToken(String token) => pb.AccessToken(
     token: token,
-    expiresAt: DateTime.now()
-        .toUtc()
-        .add(const Duration(hours: 24))
-        .toIso8601String(),
+    expiresAt: clock().toUtc().add(const Duration(hours: 24)).toIso8601String(),
   );
 
   /// The member's own account as `UpdateMe`, `UploadMyIcon`, and
@@ -4882,7 +4882,7 @@ class ConnectFixtureServer {
         return;
       }
       final born = parseBirthDate(birthDate);
-      final today = calendarDayIn(tenantTimeZone, DateTime.now())!;
+      final today = calendarDayIn(tenantTimeZone, clock())!;
       if (born == null || born.isAfter(today) || ageOn(born, today) > 130) {
         await _writeInvalidArgument(request, 'invalid birth date');
         return;
@@ -5261,7 +5261,7 @@ class ConnectFixtureServer {
     }
     final pending = pb.DataExport(
       state: pb.DataExportState.DATA_EXPORT_STATE_PENDING,
-      requestedAt: DateTime.now().toUtc().toIso8601String(),
+      requestedAt: clock().toUtc().toIso8601String(),
     );
     memberDataExport = pending;
     await _writeMessage(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/catalog/campaign_price_note.dart';
 import 'package:publira/catalog/episode_cover.dart';
@@ -62,7 +63,7 @@ class SeriesEpisodeRow extends StatelessWidget {
     final location = AppRoutes.episodeViewerPath(series.id, episode.id);
     // A window that closed since the series was read leaves the row priced
     // again the next time the screen is drawn.
-    final now = DateTime.now();
+    final now = clock.now();
     final freeUntil = episode.isFreeAt(now) ? episode.freeUntil : null;
     final campaign = offers.quotedCampaign(episode, now);
     final rental = offers.rentalOffer(messages, episode, now);

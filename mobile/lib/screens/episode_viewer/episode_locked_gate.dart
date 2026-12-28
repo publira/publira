@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/campaign_price_note.dart';
@@ -117,7 +118,7 @@ class EpisodeLockedGate extends StatelessWidget {
     final messages = AppMessages.of(context);
     final signedIn = AuthScope.of(context).isSignedIn;
     final waitFree = this.waitFree;
-    final now = DateTime.now();
+    final now = clock.now();
     final sold =
         terms.acceptsPayments &&
         detail.episode.price > 0 &&

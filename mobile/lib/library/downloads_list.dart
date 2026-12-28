@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/episode_cover.dart';
@@ -207,7 +208,7 @@ class _SavedEpisodes extends StatelessWidget {
       }
       (bySeries[stored.episode.detail.seriesId] ??= []).add(stored);
     }
-    final now = DateTime.now();
+    final now = clock.now();
 
     return ReadableScrollPadding(
       builder: (context, padding) => ListView(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
@@ -56,7 +57,7 @@ class _TwoStepSignInScreenState extends State<TwoStepSignInScreen> {
   bool get _expired {
     final challenge = widget.challenge;
     return challenge == null ||
-        challenge.hasExpired(DateTime.now()) ||
+        challenge.hasExpired(clock.now()) ||
         _failure == AuthFailureKind.sessionExpired;
   }
 

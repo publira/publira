@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/catalog/campaign_price_note.dart';
 import 'package:publira/l10n/formatting.dart';
@@ -246,7 +247,7 @@ class _UpNext extends StatelessWidget {
       price = messages.purchaseSoldOnWeb;
     } else if (currency case final currency?) {
       final open = episode.campaign;
-      if (open != null && open.isOpenAt(DateTime.now())) {
+      if (open != null && open.isOpenAt(clock.now())) {
         price = messages.formatOfferedPrice(
           open.price,
           currency,

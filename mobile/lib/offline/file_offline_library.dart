@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/offline/backup_exclusion.dart';
@@ -336,7 +337,7 @@ class FileOfflineLibrary implements OfflineLibrary {
     required String readerId,
     DateTime? now,
   }) async {
-    final at = now ?? DateTime.now();
+    final at = now ?? clock.now();
     final ids = await _read<Set<String>>((home, index) async {
       final onDisk = await _listPageKeys(home);
       return {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/api/episode_page_store.dart';
@@ -197,7 +198,7 @@ class EpisodeDownloader extends ChangeNotifier {
   ) async {
     final saved = await _library.readEpisode(seriesPublicId, episodePublicId);
     if (saved == null ||
-        !isReadableOffline(saved, readerId: reader, now: DateTime.now())) {
+        !isReadableOffline(saved, readerId: reader, now: clock.now())) {
       throw const EpisodeDownloadFailure(
         EpisodeDownloadFailureKind.notReadable,
         message: 'the library did not keep the episode for this reader',

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/offline/offline_library.dart';
 import 'package:publira/tenant/tenant_brand.dart';
@@ -192,7 +193,7 @@ class InMemoryOfflineLibrary implements OfflineLibrary {
     required String readerId,
     DateTime? now,
   }) async {
-    final at = now ?? DateTime.now();
+    final at = now ?? clock.now();
     return {
       for (final episode in episodes.values)
         if (episode.detail.seriesId == seriesPublicId &&

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -1374,7 +1375,7 @@ void main() {
     await offline.writeEpisode(
       SavedEpisode(
         ownerId: '',
-        checkedAt: DateTime.now(),
+        checkedAt: clock.now(),
         detail: EpisodeDetail(
           episode: next,
           seriesId: seriesId,

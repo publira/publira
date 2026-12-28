@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:publira/catalog/window_end_timer.dart';
 
@@ -9,11 +10,13 @@ void main() {
   ({List<String> calls, void Function(Duration) advance}) arm(Duration ahead) {
     var now = start;
     final calls = <String>[];
-    windowEndTimer(
-      end: start.add(ahead),
-      onEnd: () => calls.add('end'),
-      onStep: () => calls.add('step'),
-      clock: () => now,
+    withClock(
+      Clock(() => now),
+      () => windowEndTimer(
+        end: start.add(ahead),
+        onEnd: () => calls.add('end'),
+        onStep: () => calls.add('step'),
+      ),
     );
     return (calls: calls, advance: (elapsed) => now = now.add(elapsed));
   }

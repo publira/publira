@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -27,10 +28,6 @@ import 'support/tap.dart';
 
 void main() {
   final seriesId = fixtureSeries.first.id;
-  final now = DateTime.utc(2026, 9, 22, 12);
-
-  /// What the board reads as the current time, which a test moves on.
-  late DateTime clock;
 
   Announcement announcement(
     String id, {
@@ -76,7 +73,6 @@ void main() {
         ),
       ],
     );
-    clock = now;
   });
 
   Future<void> pumpApp(
@@ -100,7 +96,6 @@ void main() {
         announcements: AnnouncementBoard(
           repository: repository,
           dismissed: dismissed,
-          now: () => clock,
         ),
         pages: pages,
         site: const PublicSite(host: 'shop.example'),
@@ -225,7 +220,7 @@ void main() {
       repository.announcements = [
         announcement(
           'a-1',
-          pinnedUntil: now.subtract(const Duration(hours: 1)),
+          pinnedUntil: clock.now().subtract(const Duration(hours: 1)),
         ),
       ];
 
@@ -238,13 +233,15 @@ void main() {
 
     testWidgets('is drawn until its window closes on screen', (tester) async {
       repository.announcements = [
-        announcement('a-1', pinnedUntil: now.add(const Duration(hours: 1))),
+        announcement(
+          'a-1',
+          pinnedUntil: clock.now().add(const Duration(hours: 1)),
+        ),
       ];
 
       await pumpApp(tester);
       await pumpUntilFound(tester, banner('a-1'));
 
-      clock = now.add(const Duration(hours: 1));
       await tester.pump(const Duration(hours: 1));
 
       expect(banner('a-1'), findsNothing);

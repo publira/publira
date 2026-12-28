@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:publira/wait_free/wait_free_failure.dart';
 import 'package:publira/wait_free/wait_free_repository.dart';
 
@@ -55,7 +56,7 @@ class FakeWaitFreeRepository implements WaitFreeRepository {
     if (useFailure case final failure?) {
       throw failure;
     }
-    final now = DateTime.now();
+    final now = clock.now();
     final ticket = WaitFreeTicket(
       episodeId: episodeInternalId,
       expiresAt: now.add(ticketAccess),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_controller.dart';
@@ -506,7 +507,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
       detail: detail,
       startPage: resumePageIndex(saved, detail.images.length),
       readerHasBirthDate: age?.hasBirthDate ?? false,
-      provenRating: age?.provenAgeRating(DateTime.now()),
+      provenRating: age?.provenAgeRating(clock.now()),
       waitFree: offer,
       plans: plans,
       coins: coinOffer,
@@ -517,7 +518,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
   /// on the episode after it, or for none when neither has one.
   void _scheduleCampaignEnd(EpisodeDetail detail) {
     _campaignEnd?.cancel();
-    final now = DateTime.now();
+    final now = clock.now();
     DateTime? soonest;
     for (final campaign in [
       detail.episode.campaign,

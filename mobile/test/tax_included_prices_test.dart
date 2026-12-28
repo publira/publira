@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
@@ -179,7 +180,7 @@ void main() {
     ) async {
       final campaign = EpisodeCampaign(
         price: 300,
-        endsAt: DateTime.now().add(const Duration(days: 3)),
+        endsAt: clock.now().add(const Duration(days: 3)),
       );
       catalog
         ..details = fixtureDetails(campaign: campaign)

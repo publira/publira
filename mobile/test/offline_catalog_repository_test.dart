@@ -145,7 +145,7 @@ void main() {
       library: library,
       readerId: () => readerId,
       imageRequestHeaders: _imageHeaders,
-      clock: () => now,
+      now: () => now,
       waitFree: waitFree,
     );
   }

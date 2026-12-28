@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+
 /// The longest a [windowEndTimer] waits in one step.
 ///
 /// On the web build a [Timer] is a `setTimeout`, which browsers fire at once
@@ -17,21 +19,17 @@ const windowEndTimerStep = Duration(hours: 24);
 /// A step that fires after [end] calls [onEnd] instead: a device asleep, or a
 /// browser tab in the background, holds a timer past its delay, and a screen
 /// asking again which end is the soonest would pass over one already gone.
-///
-/// [clock] answers the current time, the device's unless a test stands its
-/// own in for it.
 Timer windowEndTimer({
   required DateTime end,
   required void Function() onEnd,
   required void Function() onStep,
-  DateTime Function() clock = DateTime.now,
 }) {
-  final remaining = end.difference(clock());
+  final remaining = end.difference(clock.now());
   if (remaining <= windowEndTimerStep) {
     return Timer(remaining, onEnd);
   }
   return Timer(windowEndTimerStep, () {
-    if (clock().isBefore(end)) {
+    if (clock.now().isBefore(end)) {
       onStep();
     } else {
       onEnd();
