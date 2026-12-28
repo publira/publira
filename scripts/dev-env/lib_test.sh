@@ -134,23 +134,26 @@ for refused_slot in "" 0 "$((DEV_ENV_SLOT_MAX + 1))" 18446744073709551617; do
 done
 pass "a profile is never written without a Valkey logical database of its own"
 
-if create_output="$(
-  PUBLIRA_DEV_ENV_HOME="${full_home}" PATH="${cli_bin_dir}:${PATH}" \
-    PUBLIRA_DEV_ENV_PROFILE=sixteenth bash "${REPO_ROOT}/scripts/dev-env.sh" create 2>&1
-)"; then
-  fail "creating a profile succeeded with every Valkey slot held"
-fi
-[[ ! -e "${full_home}/profiles/sixteenth.env" ]] || fail "a profile file was written with no slot to give it"
-[[ "${create_output}" == *"held-1 (slot 1)"* ]] ||
-  fail "the profiles to destroy were not named: ${create_output}"
-pass "creating a profile with every slot held fails, writes nothing, and says what holds them"
-
 # A create that succeeds selects its profile in the checkout the script runs
-# from, so these run from a copy of the scripts rather than from this worktree.
+# from, so every create here, one expected to fail included, runs from a copy of
+# the scripts rather than from this worktree.
 create_root="${test_dir}/create-root"
 mkdir -p "${create_root}/scripts/dev-env"
 cp "${REPO_ROOT}/scripts/dev-env.sh" "${create_root}/scripts/dev-env.sh"
 cp "${SCRIPT_DIR}/lib.sh" "${create_root}/scripts/dev-env/lib.sh"
+
+if create_output="$(
+  PUBLIRA_DEV_ENV_HOME="${full_home}" PATH="${cli_bin_dir}:${PATH}" \
+    PUBLIRA_DEV_ENV_PROFILE=sixteenth bash "${create_root}/scripts/dev-env.sh" create 2>&1
+)"; then
+  fail "creating a profile succeeded with every Valkey slot held"
+fi
+[[ ! -e "${full_home}/profiles/sixteenth.env" ]] || fail "a profile file was written with no slot to give it"
+[[ ! -e "${create_root}/.publira-dev-env" ]] || fail "a profile was selected with no slot to give it"
+[[ "${create_output}" == *"held-1 (slot 1)"* ]] ||
+  fail "the profiles to destroy were not named: ${create_output}"
+pass "creating a profile with every slot held fails, writes nothing, and says what holds them"
+
 concurrent_creates=8
 
 start_create() {
