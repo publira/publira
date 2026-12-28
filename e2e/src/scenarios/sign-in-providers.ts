@@ -8,8 +8,6 @@ export const SIGN_IN_PROVIDERS_SCENARIO = "340_sign_in_providers";
 
 /** Tenant whose console the sign-in providers suite signs in on. */
 export const SIGN_IN_PROVIDERS_TENANT = {
-  adminDomain: "admin.sign-in.localhost",
-  domain: "sign-in.localhost",
   /** The iOS app the scenario names under App links. */
   iosBundleIdentifier: "com.example.reader",
   name: "Sign-in Providers Tenant",

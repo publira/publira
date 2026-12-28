@@ -8,8 +8,6 @@ export const PAYMENT_SETTINGS_SCENARIO = "330_payment_settings";
 
 /** Tenant whose console the payment settings suite signs in on. */
 export const PAYMENT_SETTINGS_TENANT = {
-  adminDomain: "admin.payment.localhost",
-  domain: "payment.localhost",
   name: "Payment Settings Tenant",
   publicId: "PaymTNNTAAA1",
 } as const;

@@ -7,8 +7,6 @@
 export const PAYPAY_CHECKOUT_SCENARIO = "890_paypay_checkout";
 
 export const PAYPAY_CHECKOUT_TENANT = {
-  adminDomain: "admin.paypay.localhost",
-  domain: "paypay.localhost",
   name: "PayPay Tenant",
   publicId: "PpayTNNTAAA1",
 } as const;

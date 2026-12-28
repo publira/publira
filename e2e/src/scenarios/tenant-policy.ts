@@ -7,8 +7,6 @@ export const TENANT_POLICY_SCENARIO = "240_tenant_policy";
 
 /** Tenant whose console the policy suite signs in on. */
 export const TENANT_POLICY_TENANT = {
-  adminDomain: "admin.policy.localhost",
-  domain: "policy.localhost",
   name: "Policy Tenant",
   publicId: "PocyTNNTAAA1",
 } as const;

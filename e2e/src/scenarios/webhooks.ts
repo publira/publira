@@ -8,8 +8,6 @@ export const WEBHOOKS_SCENARIO = "800_webhooks";
 
 /** Tenant whose console the API keys and webhooks suite signs in on. */
 export const WEBHOOKS_TENANT = {
-  adminDomain: "admin.webhooks.localhost",
-  domain: "webhooks.localhost",
   name: "Webhooks Tenant",
   publicId: "WhokTNNTAAA1",
 } as const;

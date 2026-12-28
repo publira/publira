@@ -8,8 +8,6 @@ export const GOOGLE_TAG_SCENARIO = "570_google_tag";
 
 /** Tenant whose console the Google tag suite signs in on. */
 export const GOOGLE_TAG_TENANT = {
-  adminDomain: "admin.google-tag.localhost",
-  domain: "google-tag.localhost",
   name: "Google Tag Tenant",
   publicId: "GtagTNNTAAA1",
 } as const;
