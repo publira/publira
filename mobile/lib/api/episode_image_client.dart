@@ -121,14 +121,7 @@ class EpisodeImageClient {
     final store = pages;
     final (_, saving) = await _load(url, headers);
     await saving;
-    final key = episodePageKey(url);
-    Uint8List? kept;
-    try {
-      kept = store == null ? null : await store.readPage(key);
-    } catch (_) {
-      kept = null;
-    }
-    if (kept == null || kept.isEmpty) {
+    if (await _read(store, episodePageKey(url)) == null) {
       throw EpisodeImageException(
         EpisodeImageFailureKind.storage,
         'the device did not keep the page at $url',
@@ -216,14 +209,25 @@ class EpisodeImageClient {
   /// The saved page for [url], or the network failure [message] describes when
   /// this device holds none.
   Future<Uint8List> _saved(Uri url, String message) async {
-    final store = pages;
-    final saved = store == null
-        ? null
-        : await store.readPage(episodePageKey(url));
-    if (saved != null && saved.isNotEmpty) {
+    final saved = await _read(pages, episodePageKey(url));
+    if (saved != null) {
       return saved;
     }
     throw EpisodeImageException(EpisodeImageFailureKind.network, message);
+  }
+
+  /// The page [store] holds under [key], or `null` when it holds none, holds an
+  /// empty one, or fails to read it.
+  ///
+  /// Callers handle [EpisodeImageException] alone, so what a store throws stops
+  /// here for the reason [_save] gives.
+  Future<Uint8List?> _read(EpisodePageStore? store, String key) async {
+    try {
+      final page = await store?.readPage(key);
+      return page == null || page.isEmpty ? null : page;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<Uint8List> _decrypt(
