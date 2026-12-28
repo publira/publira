@@ -204,49 +204,48 @@ void main() {
       expect(button, findsOne);
     });
 
-    testWidgets('tells a reader whose follow was rate limited to wait', (
-      tester,
-    ) async {
-      follows.writeFailure = const FollowFailure(FollowFailureKind.rateLimited);
-      await openSeries(tester, session: fakeSession);
-      final control = find.byKey(
-        ValueKey('follow-${fixtureInternalId(series.id)}'),
-      );
-      await pumpUntilFound(tester, control);
+    for (final (kind, copy) in [
+      (
+        FollowFailureKind.network,
+        'Could not connect to the server. Please try again later.',
+      ),
+      (
+        FollowFailureKind.sessionExpired,
+        'Your session is no longer valid. Please sign in again.',
+      ),
+      (FollowFailureKind.rateLimited, rateLimitCopy),
+      (
+        FollowFailureKind.gone,
+        'The requested item could not be found. '
+            'Go back and open it from the list.',
+      ),
+      (
+        FollowFailureKind.unexpected,
+        'Could not change what you follow. Try again.',
+      ),
+    ]) {
+      testWidgets('says why a follow that failed as ${kind.name} did not '
+          'happen', (tester) async {
+        follows.writeFailure = FollowFailure(kind);
+        await openSeries(tester, session: fakeSession);
+        final control = find.byKey(
+          ValueKey('follow-${fixtureInternalId(series.id)}'),
+        );
+        await pumpUntilFound(tester, control);
 
-      await tester.tap(control);
-      await pumpUntilFound(
-        tester,
-        find.byKey(const ValueKey('follow-failure')),
-      );
+        await tester.tap(control);
+        await pumpUntilFound(
+          tester,
+          find.byKey(const ValueKey('follow-failure')),
+        );
 
-      expect(find.text(rateLimitCopy), findsOne);
-    });
-
-    testWidgets('says why a follow the reader asked for did not happen', (
-      tester,
-    ) async {
-      follows.writeFailure = const FollowFailure(FollowFailureKind.network);
-      await openSeries(tester, session: fakeSession);
-      await pumpUntilFound(
-        tester,
-        find.byKey(ValueKey('follow-${fixtureInternalId(series.id)}')),
-      );
-
-      await tester.tap(
-        find.byKey(ValueKey('follow-${fixtureInternalId(series.id)}')),
-      );
-      await pumpUntilFound(
-        tester,
-        find.byKey(const ValueKey('follow-failure')),
-      );
-
-      expect(
-        find.text('Could not connect to the server. Please try again later.'),
-        findsOne,
-      );
-      expect(find.text('Follow'), findsWidgets);
-    });
+        expect(find.text(copy), findsOne);
+        expect(
+          find.descendant(of: control, matching: find.text('Follow')),
+          findsOne,
+        );
+      });
+    }
 
     testWidgets('offers to follow when the state could not be read', (
       tester,
