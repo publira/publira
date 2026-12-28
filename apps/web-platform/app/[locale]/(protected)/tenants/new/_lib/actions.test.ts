@@ -252,8 +252,11 @@ describe("createTenantAction cache tags", () => {
     const { createTenantAction } = await import("./actions");
 
     await expect(createTenantAction(null, tenantFormData())).rejects.toThrow(
-      "NEXT_REDIRECT:/tenants"
+      "NEXT_REDIRECT:"
     );
+    // `toThrow` matches part of the message, so `/tenants/<id>` would pass
+    // there.
+    expect(mockRedirect).toHaveBeenCalledWith("/tenants");
     expect(mockUpdateTag.mock.calls.map(([tag]) => tag)).toEqual([
       "platform:tenants",
       "platform:users",
