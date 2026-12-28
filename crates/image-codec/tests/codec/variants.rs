@@ -46,7 +46,8 @@ fn make(row: &Value, image: &[u8]) -> Result<Vec<Variant>, Error> {
     match row["build"].as_str().expect("a string") {
         "BuildVariants" => {
             let widths = sides(&PAGE_WIDTHS);
-            page_variants(image, content_type, &widths, &limits, &cancellation)
+            page_variants(image, content_type, &widths, false, &limits, &cancellation)
+                .map(|made| made.variants)
         }
         "BuildEpisodePreview" => {
             episode_preview(image, &limits, &cancellation).map(|preview| vec![preview])
@@ -60,7 +61,16 @@ fn make(row: &Value, image: &[u8]) -> Result<Vec<Variant>, Error> {
             });
             let shapes = row["shapes"].as_array().expect("shapes");
             let shapes: Vec<Shape> = shapes.iter().map(shape).collect();
-            crop(image, content_type, part, &shapes, &limits, &cancellation)
+            crop(
+                image,
+                content_type,
+                part,
+                &shapes,
+                false,
+                &limits,
+                &cancellation,
+            )
+            .map(|made| made.variants)
         }
     }
 }
@@ -131,8 +141,17 @@ const SQUARE: Shape = Shape {
 /// The first error of each operation that decodes an image, which have to agree.
 fn refusal(image: &[u8], content_type: &str, limits: &Limits) -> Option<Error> {
     let cancellation = Cancellation::default();
-    let page = page_variants(image, content_type, &[], limits, &cancellation).err();
-    let cropped = crop(image, content_type, None, &[SQUARE], limits, &cancellation).err();
+    let page = page_variants(image, content_type, &[], false, limits, &cancellation).err();
+    let cropped = crop(
+        image,
+        content_type,
+        None,
+        &[SQUARE],
+        false,
+        limits,
+        &cancellation,
+    )
+    .err();
     assert_eq!(page, cropped);
     if content_type.is_empty() {
         assert_eq!(page, episode_preview(image, limits, &cancellation).err());
@@ -142,7 +161,9 @@ fn refusal(image: &[u8], content_type: &str, limits: &Limits) -> Option<Error> {
 
 fn page(image: &[u8]) -> Vec<Variant> {
     let (limits, cancellation) = (Limits::default(), Cancellation::default());
-    page_variants(image, "", &sides(&[60]), &limits, &cancellation).expect("variants")
+    page_variants(image, "", &sides(&[60]), false, &limits, &cancellation)
+        .expect("variants")
+        .variants
 }
 
 #[test]
@@ -328,8 +349,16 @@ fn a_crop_that_is_no_part_of_the_image_is_invalid() {
             width: None,
             ..SQUARE
         };
-        let made = crop(&photo, "", Some(part), &[shape], &limits, &cancellation);
-        made.map(|variants| (variants[0].width, variants[0].height))
+        let made = crop(
+            &photo,
+            "",
+            Some(part),
+            &[shape],
+            false,
+            &limits,
+            &cancellation,
+        );
+        made.map(|made| (made.variants[0].width, made.variants[0].height))
             .map_err(|error| {
                 let expected = Error::InvalidCrop {
                     crop: part,
@@ -368,8 +397,8 @@ fn a_crop_is_taken_from_the_upright_image() {
         let name = format!("orientation-{orientation}.jpg");
         let image = original(&name);
         let whole = page(&image).pop().expect("the page at its own size");
-        let made = crop(&image, "", None, &[shape], &limits, &cancellation);
-        assert_eq!(made, Ok(vec![whole.clone()]), "{name}");
+        let made = crop(&image, "", None, &[shape], false, &limits, &cancellation).expect("a crop");
+        assert_eq!(made.variants, std::slice::from_ref(&whole), "{name}");
 
         let part = Rect {
             x: 0,
@@ -377,24 +406,41 @@ fn a_crop_is_taken_from_the_upright_image() {
             width: 40,
             height: 40,
         };
-        let made = crop(&image, "", Some(part), &[shape], &limits, &cancellation);
+        let made = crop(
+            &image,
+            "",
+            Some(part),
+            &[shape],
+            false,
+            &limits,
+            &cancellation,
+        );
         let of_page = crop(
             &whole.bytes,
             "",
             Some(part),
             &[shape],
+            false,
             &limits,
             &cancellation,
         );
         let (made, of_page) = (made.expect("a part"), of_page.expect("a part"));
-        let difference = pixels(&made[0]).exact_difference(&pixels(&of_page[0]));
+        let difference = pixels(&made.variants[0]).exact_difference(&pixels(&of_page.variants[0]));
         assert!(difference < 3.0, "{name}: {difference:.2}");
 
         let outside = Rect {
             x: whole.width - 39,
             ..part
         };
-        let refused = crop(&image, "", Some(outside), &[shape], &limits, &cancellation);
+        let refused = crop(
+            &image,
+            "",
+            Some(outside),
+            &[shape],
+            false,
+            &limits,
+            &cancellation,
+        );
         let error = Error::InvalidCrop {
             crop: outside,
             width: whole.width,
@@ -444,7 +490,11 @@ fn a_png_is_written_in_its_most_compact_layout() {
         ("palette.png", png::ColorType::Indexed, png::BitDepth::Eight),
         ("gray.png", png::ColorType::Grayscale, png::BitDepth::Eight),
         ("strip.png", png::ColorType::Indexed, png::BitDepth::Two),
-        ("display-p3.png", png::ColorType::Rgb, png::BitDepth::Eight),
+        (
+            "orientation-6.png",
+            png::ColorType::Rgb,
+            png::BitDepth::Eight,
+        ),
         (
             "transparent.png",
             png::ColorType::Rgba,
@@ -524,7 +574,14 @@ fn the_output_limit_holds_the_variants_together() {
             output_bytes,
             ..Limits::default()
         };
-        page_variants(&photo, "", &sides(&[60]), &limits, &Cancellation::default())
+        page_variants(
+            &photo,
+            "",
+            &sides(&[60]),
+            false,
+            &limits,
+            &Cancellation::default(),
+        )
     };
     let together = sizes.iter().sum();
     assert!(made(together).is_ok());
@@ -543,9 +600,9 @@ fn a_cancelled_operation_does_not_start() {
     let (limits, cancellation) = (Limits::default(), Cancellation::default());
     cancellation.cancel();
     let error = Some(Error::Cancelled);
-    let made = page_variants(&photo, "", &[], &limits, &cancellation);
+    let made = page_variants(&photo, "", &[], false, &limits, &cancellation);
     assert_eq!(made.err(), error);
-    let made = crop(&photo, "", None, &[SQUARE], &limits, &cancellation);
+    let made = crop(&photo, "", None, &[SQUARE], false, &limits, &cancellation);
     assert_eq!(made.err(), error);
     assert_eq!(episode_preview(&photo, &limits, &cancellation).err(), error);
 }
@@ -572,6 +629,7 @@ fn a_jpeg_longer_than_its_format_holds_is_refused() {
             "",
             None,
             &[shape],
+            false,
             &limits,
             &Cancellation::default()
         ),

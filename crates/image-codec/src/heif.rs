@@ -3,6 +3,7 @@
 #![allow(unsafe_code)]
 
 use std::ffi::{CStr, c_char, c_int};
+use std::marker::PhantomData;
 use std::ptr::{self, NonNull};
 use std::slice;
 use std::sync::OnceLock;
@@ -177,11 +178,9 @@ fn names<T>(
         .collect()
 }
 
-/// Decodes the primary image of a HEIC or an AVIF, upright: its orientation is a
-/// property of it that libheif applies.
-pub(crate) fn decode(bytes: &[u8], format: InputFormat, limits: &Limits) -> Result<Raster, Error> {
-    initialize()?;
-    let decoded = |error: native::heif_error| match (error.code, error.subcode) {
+/// What libheif says of reading a file, as the refusal of the image in it.
+fn read(error: native::heif_error, format: InputFormat, limits: &Limits) -> Result<(), Error> {
+    match (error.code, error.subcode) {
         (native::heif_error_Ok, _) => Ok(()),
         (
             native::heif_error_Memory_allocation_error,
@@ -198,8 +197,22 @@ pub(crate) fn decode(bytes: &[u8], format: InputFormat, limits: &Limits) -> Resu
             })
         }
         _ => Err(Error::malformed(format, message(error))),
-    };
+    }
+}
 
+/// The primary image of a file, none of whose pixels are decoded.
+struct Opened<'a> {
+    /// Released before the context, whose image it is.
+    handle: Handle,
+    context: Owned<native::heif_context>,
+    stored: Stored,
+    /// The context reads it as long as it lives.
+    _bytes: PhantomData<&'a [u8]>,
+}
+
+fn open<'a>(bytes: &'a [u8], format: InputFormat, limits: &Limits) -> Result<Opened<'a>, Error> {
+    initialize()?;
+    let decoded = |error| read(error, format, limits);
     let context = context()?;
     bound(&context, limits);
     // SAFETY: the context is live, null asks for the default options, and the
@@ -229,23 +242,51 @@ pub(crate) fn decode(bytes: &[u8], format: InputFormat, limits: &Limits) -> Resu
 
     let stored = Stored::of(&handle, format)?;
     limits.check_size(stored.width, stored.height)?;
+    Ok(Opened {
+        handle,
+        context,
+        stored,
+        _bytes: PhantomData,
+    })
+}
+
+/// The upright size of the primary image, read without decoding its pixels.
+pub(crate) fn size(
+    bytes: &[u8],
+    format: InputFormat,
+    limits: &Limits,
+) -> Result<(u32, u32), Error> {
+    let Opened { stored, .. } = open(bytes, format, limits)?;
+    Ok((stored.width, stored.height))
+}
+
+/// Decodes the primary image of a HEIC or an AVIF, upright: its orientation is a
+/// property of it that libheif applies.
+pub(crate) fn decode(bytes: &[u8], format: InputFormat, limits: &Limits) -> Result<Raster, Error> {
+    let decoded = |error| read(error, format, limits);
+    let Opened {
+        handle,
+        context,
+        stored,
+        ..
+    } = &open(bytes, format, limits)?;
     let samples = u64::from(stored.width) * u64::from(stored.height);
     let samples = samples * stored.channels.count() as u64;
     // libheif's own pixels, and the copy of them this returns.
     let sample_bytes = if stored.depth > 8 { 2 } else { 1 };
     let pixels = samples * sample_bytes;
     // libheif's own profile, the one read from it, and the copy the image keeps.
-    let profile = profile_size(&handle) as u64 * 3;
+    let profile = profile_size(handle) as u64 * 3;
     limits.check(Limit::DecodedBytes, pixels * 2 + profile)?;
 
     let (width, height, samples) = {
         let rgb = (native::heif_colorspace_RGB, stored.chroma());
-        let image = decode_image(&handle, rgb, format, &decoded)?;
-        samples_of(&image, &stored, format)?
+        let image = decode_image(handle, rgb, format, &decoded)?;
+        samples_of(&image, stored, format)?
     };
     limits.check_size(width, height)?;
 
-    let mut color = color_description(&handle);
+    let mut color = color_description(handle);
     if color.profile.is_none() && color.code_points.is_none() {
         // The container leaves the color space to the coded image, whose code
         // points libheif drops when it converts the samples to RGB. It is decoded
@@ -254,12 +295,12 @@ pub(crate) fn decode(bytes: &[u8], format: InputFormat, limits: &Limits) -> Resu
             decoded_bytes: limits.decoded_bytes - pixels,
             ..*limits
         };
-        bound(&context, &left);
+        bound(context, &left);
         let as_coded = (
             native::heif_colorspace_undefined,
             native::heif_chroma_undefined,
         );
-        let image = decode_image(&handle, as_coded, format, &decoded)?;
+        let image = decode_image(handle, as_coded, format, &decoded)?;
         color.code_points = code_points(|points| {
             // SAFETY: the image is live, and the caller passes an out-pointer.
             unsafe { native::heif_image_get_nclx_color_profile(image.as_ptr(), points) }

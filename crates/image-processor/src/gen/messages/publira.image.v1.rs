@@ -465,6 +465,11 @@ pub struct ImageVariant {
     pub width: u32,
     /// Field 4: `height`
     pub height: u32,
+    /// The part of the upright image it shows, which is what to cut from a master to
+    /// make this variant of it again.
+    ///
+    /// Field 5: `part`
+    pub part: ::buffa::MessageField<CropRect, ::buffa::Inline<CropRect>>,
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
@@ -475,6 +480,7 @@ impl ::core::fmt::Debug for ImageVariant {
             .field("content_type", &self.content_type)
             .field("width", &self.width)
             .field("height", &self.height)
+            .field("part", &self.part)
             .finish()
     }
 }
@@ -493,6 +499,189 @@ impl ::buffa::MessageName for ImageVariant {
     const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.ImageVariant";
 }
 impl ::buffa::Message for ImageVariant {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.image.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.image) as u64;
+        }
+        if !self.content_type.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.content_type) as u64;
+        }
+        if self.width != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.width) as u64;
+        }
+        if self.height != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.height) as u64;
+        }
+        if self.part.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.part.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.image.is_empty() {
+            ::buffa::types::put_shared_bytes_field(1u32, &self.image, buf);
+        }
+        if !self.content_type.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.content_type, buf);
+        }
+        if self.width != 0u32 {
+            ::buffa::types::put_uint32_field(3u32, self.width, buf);
+        }
+        if self.height != 0u32 {
+            ::buffa::types::put_uint32_field(4u32, self.height, buf);
+        }
+        if self.part.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                5u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.part.write_to(__cache, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_bytes(&mut self.image, buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.content_type, buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.width = ::buffa::types::decode_uint32(buf)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.height = ::buffa::types::decode_uint32(buf)?;
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.part.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.image.clear();
+        self.content_type.clear();
+        self.width = 0u32;
+        self.height = 0u32;
+        self.part = ::buffa::MessageField::none();
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for ImageVariant {
+    const PROTO_FQN: &'static str = "publira.image.v1.ImageVariant";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+/// An upload in a form that keeps what its variants, 8 bits a channel in sRGB,
+/// have no room for: its bit depth, its colors, its transfer function, its light
+/// levels, and its gain map. It is upright, at the size of the upload, and carries
+/// nothing else the upload does.
+#[derive(Clone, PartialEq, Default)]
+pub struct ImageMaster {
+    /// Field 1: `image`
+    pub image: ::buffa::alloc::vec::Vec<u8>,
+    /// The media type of `image`, "image/jxl", "image/avif", or "image/png".
+    ///
+    /// Field 2: `content_type`
+    pub content_type: ::buffa::alloc::string::String,
+    /// Field 3: `width`
+    pub width: u32,
+    /// Field 4: `height`
+    pub height: u32,
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for ImageMaster {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("ImageMaster")
+            .field("image", &self.image)
+            .field("content_type", &self.content_type)
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .finish()
+    }
+}
+impl ImageMaster {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.ImageMaster";
+}
+::buffa::impl_default_instance!(ImageMaster);
+impl ::buffa::MessageName for ImageMaster {
+    const PACKAGE: &'static str = "publira.image.v1";
+    const NAME: &'static str = "ImageMaster";
+    const FULL_NAME: &'static str = "publira.image.v1.ImageMaster";
+    const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.ImageMaster";
+}
+impl ::buffa::Message for ImageMaster {
     /// Returns the total encoded size in bytes.
     ///
     /// Accumulates in `u64` (which cannot overflow for in-memory
@@ -595,8 +784,8 @@ impl ::buffa::Message for ImageVariant {
         self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for ImageVariant {
-    const PROTO_FQN: &'static str = "publira.image.v1.ImageVariant";
+impl ::buffa::ExtensionSet for ImageMaster {
+    const PROTO_FQN: &'static str = "publira.image.v1.ImageMaster";
     fn unknown_fields(&self) -> &::buffa::UnknownFields {
         &self.__buffa_unknown_fields
     }
@@ -872,6 +1061,10 @@ pub struct GeneratePageVariantsRequest {
     ///
     /// Field 3: `widths`
     pub widths: ::buffa::alloc::vec::Vec<u32>,
+    /// Whether to answer with a master.
+    ///
+    /// Field 4: `with_master`
+    pub with_master: bool,
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
@@ -881,6 +1074,7 @@ impl ::core::fmt::Debug for GeneratePageVariantsRequest {
             .field("image", &self.image)
             .field("content_type", &self.content_type)
             .field("widths", &self.widths)
+            .field("with_master", &self.with_master)
             .finish()
     }
 }
@@ -925,6 +1119,9 @@ impl ::buffa::Message for GeneratePageVariantsRequest {
                 .sum::<u64>();
             size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
         }
+        if self.with_master {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -951,6 +1148,9 @@ impl ::buffa::Message for GeneratePageVariantsRequest {
             for &v in &self.widths {
                 ::buffa::types::encode_uint32(v, buf);
             }
+        }
+        if self.with_master {
+            ::buffa::types::put_bool_field(4u32, self.with_master, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1019,6 +1219,13 @@ impl ::buffa::Message for GeneratePageVariantsRequest {
                     );
                 }
             }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.with_master = ::buffa::types::decode_bool(buf)?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1030,6 +1237,7 @@ impl ::buffa::Message for GeneratePageVariantsRequest {
         self.image.clear();
         self.content_type.clear();
         self.widths.clear();
+        self.with_master = false;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1049,6 +1257,13 @@ pub struct GeneratePageVariantsResponse {
     ///
     /// Field 1: `variants`
     pub variants: ::buffa::alloc::vec::Vec<ImageVariant>,
+    /// What the variants were made of, when a master was asked for and the page is
+    /// in HDR or has colors outside sRGB. Unset for any other, which sRGB has all the
+    /// colors of, and for a page that no format of a master holds within the limits
+    /// on an upload.
+    ///
+    /// Field 2: `master`
+    pub master: ::buffa::MessageField<ImageMaster, ::buffa::Inline<ImageMaster>>,
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
@@ -1056,6 +1271,7 @@ impl ::core::fmt::Debug for GeneratePageVariantsResponse {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("GeneratePageVariantsResponse")
             .field("variants", &self.variants)
+            .field("master", &self.master)
             .finish()
     }
 }
@@ -1094,6 +1310,14 @@ impl ::buffa::Message for GeneratePageVariantsResponse {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if self.master.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.master.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -1111,6 +1335,14 @@ impl ::buffa::Message for GeneratePageVariantsResponse {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if self.master.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.master.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1137,6 +1369,17 @@ impl ::buffa::Message for GeneratePageVariantsResponse {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.variants.push(elem);
             }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.master.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1146,6 +1389,7 @@ impl ::buffa::Message for GeneratePageVariantsResponse {
     }
     fn clear(&mut self) {
         self.variants.clear();
+        self.master = ::buffa::MessageField::none();
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1506,6 +1750,10 @@ pub struct CropImageRequest {
     ///
     /// Field 4: `shapes`
     pub shapes: ::buffa::alloc::vec::Vec<VariantShape>,
+    /// Whether to answer with a master.
+    ///
+    /// Field 5: `with_master`
+    pub with_master: bool,
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
@@ -1516,6 +1764,7 @@ impl ::core::fmt::Debug for CropImageRequest {
             .field("content_type", &self.content_type)
             .field("crop", &self.crop)
             .field("shapes", &self.shapes)
+            .field("with_master", &self.with_master)
             .finish()
     }
 }
@@ -1568,6 +1817,9 @@ impl ::buffa::Message for CropImageRequest {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if self.with_master {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -1599,6 +1851,9 @@ impl ::buffa::Message for CropImageRequest {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if self.with_master {
+            ::buffa::types::put_bool_field(5u32, self.with_master, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1650,6 +1905,13 @@ impl ::buffa::Message for CropImageRequest {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.shapes.push(elem);
             }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.with_master = ::buffa::types::decode_bool(buf)?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1662,6 +1924,7 @@ impl ::buffa::Message for CropImageRequest {
         self.content_type.clear();
         self.crop = ::buffa::MessageField::none();
         self.shapes.clear();
+        self.with_master = false;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1680,12 +1943,20 @@ pub struct CropImageResponse {
     ///
     /// Field 1: `variants`
     pub variants: ::buffa::alloc::vec::Vec<ImageVariant>,
+    /// As in GeneratePageVariantsResponse, of the whole image and not of the part
+    /// that was kept.
+    ///
+    /// Field 2: `master`
+    pub master: ::buffa::MessageField<ImageMaster, ::buffa::Inline<ImageMaster>>,
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for CropImageResponse {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("CropImageResponse").field("variants", &self.variants).finish()
+        f.debug_struct("CropImageResponse")
+            .field("variants", &self.variants)
+            .field("master", &self.master)
+            .finish()
     }
 }
 impl CropImageResponse {
@@ -1723,6 +1994,14 @@ impl ::buffa::Message for CropImageResponse {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if self.master.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.master.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -1740,6 +2019,14 @@ impl ::buffa::Message for CropImageResponse {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if self.master.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.master.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1766,6 +2053,17 @@ impl ::buffa::Message for CropImageResponse {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.variants.push(elem);
             }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.master.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1775,6 +2073,7 @@ impl ::buffa::Message for CropImageResponse {
     }
     fn clear(&mut self) {
         self.variants.clear();
+        self.master = ::buffa::MessageField::none();
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1789,7 +2088,7 @@ impl ::buffa::ExtensionSet for CropImageResponse {
 }
 #[derive(Clone, PartialEq, Default)]
 pub struct RenderEpisodePreviewRequest {
-    /// The page as it is stored.
+    /// The page as it is stored: a variant of it, and not its master.
     ///
     /// Field 1: `image`
     pub image: ::buffa::alloc::vec::Vec<u8>,
@@ -2671,6 +2970,13 @@ pub mod __buffa {
             pub width: u32,
             /// Field 4: `height`
             pub height: u32,
+            /// The part of the upright image it shows, which is what to cut from a master to
+            /// make this variant of it again.
+            ///
+            /// Field 5: `part`
+            pub part: ::buffa::MessageFieldView<
+                super::super::__buffa::view::CropRectView<'a>,
+            >,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for ImageVariantView<'a> {
@@ -2737,6 +3043,31 @@ pub mod __buffa {
                         )?;
                         view.height = ::buffa::types::decode_uint32(&mut cur)?;
                     }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.part.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.part = ::buffa::MessageFieldView::set(
+                                    <super::super::__buffa::view::CropRectView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                         let span_len = before_tag.len() - cur.len();
@@ -2770,6 +3101,15 @@ pub mod __buffa {
                     content_type: self.content_type.to_string(),
                     width: self.width,
                     height: self.height,
+                    part: match self.part.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::CropRect,
+                                ::buffa::Inline<super::super::CropRect>,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -2780,7 +3120,7 @@ pub mod __buffa {
         }
         impl<'a> ::buffa::ViewEncode<'a> for ImageVariantView<'a> {
             #[allow(clippy::needless_borrow, clippy::let_and_return)]
-            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
                 #[allow(unused_imports)]
                 use ::buffa::Enumeration as _;
                 let mut size = 0u64;
@@ -2800,13 +3140,21 @@ pub mod __buffa {
                     size
                         += 1u64 + ::buffa::types::uint32_encoded_len(self.height) as u64;
                 }
+                if self.part.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.part.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
             #[allow(clippy::needless_borrow)]
             fn write_to(
                 &self,
-                _cache: &mut ::buffa::SizeCache,
+                __cache: &mut ::buffa::SizeCache,
                 buf: &mut impl ::buffa::EncodeSink,
             ) {
                 #[allow(unused_imports)]
@@ -2822,6 +3170,14 @@ pub mod __buffa {
                 }
                 if self.height != 0u32 {
                     ::buffa::types::put_uint32_field(4u32, self.height, buf);
+                }
+                if self.part.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        5u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.part.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -2938,6 +3294,18 @@ pub mod __buffa {
             pub fn height(&self) -> u32 {
                 self.0.reborrow().height
             }
+            /// The part of the upright image it shows, which is what to cut from a master to
+            /// make this variant of it again.
+            ///
+            /// Field 5: `part`
+            #[must_use]
+            pub fn part(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::__buffa::view::CropRectView<'_>,
+            > {
+                &self.0.reborrow().part
+            }
         }
         impl ::core::convert::From<::buffa::OwnedView<ImageVariantView<'static>>>
         for ImageVariantOwnedView {
@@ -2960,6 +3328,312 @@ pub mod __buffa {
         impl ::buffa::HasMessageView for super::super::ImageVariant {
             type View<'a> = ImageVariantView<'a>;
             type ViewHandle = ImageVariantOwnedView;
+        }
+        /// An upload in a form that keeps what its variants, 8 bits a channel in sRGB,
+        /// have no room for: its bit depth, its colors, its transfer function, its light
+        /// levels, and its gain map. It is upright, at the size of the upload, and carries
+        /// nothing else the upload does.
+        #[derive(Clone, Debug, Default)]
+        pub struct ImageMasterView<'a> {
+            /// Field 1: `image`
+            pub image: &'a [u8],
+            /// The media type of `image`, "image/jxl", "image/avif", or "image/png".
+            ///
+            /// Field 2: `content_type`
+            pub content_type: &'a str,
+            /// Field 3: `width`
+            pub width: u32,
+            /// Field 4: `height`
+            pub height: u32,
+            pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for ImageMasterView<'a> {
+            type Owned = super::super::ImageMaster;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                let __elem = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                        .with_element_memory(&__elem),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.image = ::buffa::types::borrow_bytes(&mut cur)?;
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.content_type = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.width = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.height = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                        let span_len = before_tag.len() - cur.len();
+                        view.__buffa_unknown_fields
+                            .push_record(before_tag, span_len, ctx)?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::ImageMaster,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::ImageMaster,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::ImageMaster {
+                    image: (self.image).to_vec(),
+                    content_type: self.content_type.to_string(),
+                    width: self.width,
+                    height: self.height,
+                    __buffa_unknown_fields: self
+                        .__buffa_unknown_fields
+                        .to_owned()?
+                        .into(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for ImageMasterView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if !self.image.is_empty() {
+                    size += 1u64 + ::buffa::types::bytes_encoded_len(&self.image) as u64;
+                }
+                if !self.content_type.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.content_type)
+                                as u64;
+                }
+                if self.width != 0u32 {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(self.width) as u64;
+                }
+                if self.height != 0u32 {
+                    size
+                        += 1u64 + ::buffa::types::uint32_encoded_len(self.height) as u64;
+                }
+                size += self.__buffa_unknown_fields.encoded_len() as u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if !self.image.is_empty() {
+                    ::buffa::types::put_shared_bytes_field(1u32, &self.image, buf);
+                }
+                if !self.content_type.is_empty() {
+                    ::buffa::types::put_string_field(2u32, &self.content_type, buf);
+                }
+                if self.width != 0u32 {
+                    ::buffa::types::put_uint32_field(3u32, self.width, buf);
+                }
+                if self.height != 0u32 {
+                    ::buffa::types::put_uint32_field(4u32, self.height, buf);
+                }
+                self.__buffa_unknown_fields.write_to(buf);
+            }
+        }
+        impl<'a> ::buffa::MessageName for ImageMasterView<'a> {
+            const PACKAGE: &'static str = "publira.image.v1";
+            const NAME: &'static str = "ImageMaster";
+            const FULL_NAME: &'static str = "publira.image.v1.ImageMaster";
+            const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.ImageMaster";
+        }
+        ::buffa::impl_default_view_instance!(ImageMasterView);
+        ::buffa::impl_view_reborrow!(ImageMasterView);
+        /** Self-contained, `'static` owned view of a `ImageMaster` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ImageMasterView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ImageMasterView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct ImageMasterOwnedView(::buffa::OwnedView<ImageMasterView<'static>>);
+        impl ImageMasterOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ImageMasterOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ImageMasterOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::ImageMaster,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ImageMasterOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`ImageMasterView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &ImageMasterView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::ImageMaster {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `image`
+            #[must_use]
+            pub fn image(&self) -> &'_ [u8] {
+                self.0.reborrow().image
+            }
+            /// The media type of `image`, "image/jxl", "image/avif", or "image/png".
+            ///
+            /// Field 2: `content_type`
+            #[must_use]
+            pub fn content_type(&self) -> &'_ str {
+                self.0.reborrow().content_type
+            }
+            /// Field 3: `width`
+            #[must_use]
+            pub fn width(&self) -> u32 {
+                self.0.reborrow().width
+            }
+            /// Field 4: `height`
+            #[must_use]
+            pub fn height(&self) -> u32 {
+                self.0.reborrow().height
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<ImageMasterView<'static>>>
+        for ImageMasterOwnedView {
+            fn from(inner: ::buffa::OwnedView<ImageMasterView<'static>>) -> Self {
+                ImageMasterOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<ImageMasterOwnedView>
+        for ::buffa::OwnedView<ImageMasterView<'static>> {
+            fn from(wrapper: ImageMasterOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<::buffa::OwnedView<ImageMasterView<'static>>>
+        for ImageMasterOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<ImageMasterView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::ImageMaster {
+            type View<'a> = ImageMasterView<'a>;
+            type ViewHandle = ImageMasterOwnedView;
         }
         #[derive(Clone, Debug, Default)]
         pub struct InspectImageRequestView<'a> {
@@ -3531,6 +4205,10 @@ pub mod __buffa {
             ///
             /// Field 3: `widths`
             pub widths: ::buffa::RepeatedView<'a, u32>,
+            /// Whether to answer with a master.
+            ///
+            /// Field 4: `with_master`
+            pub with_master: bool,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for GeneratePageVariantsRequestView<'a> {
@@ -3582,6 +4260,13 @@ pub mod __buffa {
                             ::buffa::encoding::WireType::LengthDelimited,
                         )?;
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.with_master = ::buffa::types::decode_bool(&mut cur)?;
                     }
                     3u32 => {
                         if tag.wire_type()
@@ -3637,6 +4322,7 @@ pub mod __buffa {
                     image: (self.image).to_vec(),
                     content_type: self.content_type.to_string(),
                     widths: self.widths.to_vec(),
+                    with_master: self.with_master,
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -3670,6 +4356,9 @@ pub mod __buffa {
                         += 1u64 + ::buffa::encoding::varint_len(payload) as u64
                             + payload;
                 }
+                if self.with_master {
+                    size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
@@ -3697,6 +4386,9 @@ pub mod __buffa {
                     for &v in &self.widths {
                         ::buffa::types::encode_uint32(v, buf);
                     }
+                }
+                if self.with_master {
+                    ::buffa::types::put_bool_field(4u32, self.with_master, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -3817,6 +4509,13 @@ pub mod __buffa {
             pub fn widths(&self) -> &::buffa::RepeatedView<'_, u32> {
                 &self.0.reborrow().widths
             }
+            /// Whether to answer with a master.
+            ///
+            /// Field 4: `with_master`
+            #[must_use]
+            pub fn with_master(&self) -> bool {
+                self.0.reborrow().with_master
+            }
         }
         impl ::core::convert::From<
             ::buffa::OwnedView<GeneratePageVariantsRequestView<'static>>,
@@ -3856,6 +4555,15 @@ pub mod __buffa {
                 'a,
                 super::super::__buffa::view::ImageVariantView<'a>,
             >,
+            /// What the variants were made of, when a master was asked for and the page is
+            /// in HDR or has colors outside sRGB. Unset for any other, which sRGB has all the
+            /// colors of, and for a page that no format of a master holds within the limits
+            /// on an upload.
+            ///
+            /// Field 2: `master`
+            pub master: ::buffa::MessageFieldView<
+                super::super::__buffa::view::ImageMasterView<'a>,
+            >,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for GeneratePageVariantsResponseView<'a> {
@@ -3894,6 +4602,31 @@ pub mod __buffa {
                 let view = self;
                 let mut cur = cur;
                 match tag.field_number() {
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.master.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.master = ::buffa::MessageFieldView::set(
+                                    <super::super::__buffa::view::ImageMasterView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
                     1u32 => {
                         ::buffa::encoding::check_wire_type(
                             tag,
@@ -3948,6 +4681,15 @@ pub mod __buffa {
                         .iter()
                         .map(|v| v.to_owned_from_source(__buffa_src))
                         .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+                    master: match self.master.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::ImageMaster,
+                                ::buffa::Inline<super::super::ImageMaster>,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -3965,6 +4707,14 @@ pub mod __buffa {
                 for v in &self.variants {
                     let __slot = __cache.reserve();
                     let inner_size = v.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.master.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.master.compute_size(__cache);
                     __cache.set(__slot, inner_size);
                     size
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -3988,6 +4738,14 @@ pub mod __buffa {
                         buf,
                     );
                     v.write_to(__cache, buf);
+                }
+                if self.master.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        2u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.master.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -4102,6 +4860,20 @@ pub mod __buffa {
                 super::super::__buffa::view::ImageVariantView<'_>,
             > {
                 &self.0.reborrow().variants
+            }
+            /// What the variants were made of, when a master was asked for and the page is
+            /// in HDR or has colors outside sRGB. Unset for any other, which sRGB has all the
+            /// colors of, and for a page that no format of a master holds within the limits
+            /// on an upload.
+            ///
+            /// Field 2: `master`
+            #[must_use]
+            pub fn master(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::__buffa::view::ImageMasterView<'_>,
+            > {
+                &self.0.reborrow().master
             }
         }
         impl ::core::convert::From<
@@ -4790,6 +5562,10 @@ pub mod __buffa {
                 'a,
                 super::super::__buffa::view::VariantShapeView<'a>,
             >,
+            /// Whether to answer with a master.
+            ///
+            /// Field 5: `with_master`
+            pub with_master: bool,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for CropImageRequestView<'a> {
@@ -4867,6 +5643,13 @@ pub mod __buffa {
                             }
                         }
                     }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.with_master = ::buffa::types::decode_bool(&mut cur)?;
+                    }
                     4u32 => {
                         ::buffa::encoding::check_wire_type(
                             tag,
@@ -4932,6 +5715,7 @@ pub mod __buffa {
                         .iter()
                         .map(|v| v.to_owned_from_source(__buffa_src))
                         .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+                    with_master: self.with_master,
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -4971,6 +5755,9 @@ pub mod __buffa {
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                             + inner_size as u64;
                 }
+                if self.with_master {
+                    size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
@@ -5003,6 +5790,9 @@ pub mod __buffa {
                         buf,
                     );
                     v.write_to(__cache, buf);
+                }
+                if self.with_master {
+                    ::buffa::types::put_bool_field(5u32, self.with_master, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -5134,6 +5924,13 @@ pub mod __buffa {
             > {
                 &self.0.reborrow().shapes
             }
+            /// Whether to answer with a master.
+            ///
+            /// Field 5: `with_master`
+            #[must_use]
+            pub fn with_master(&self) -> bool {
+                self.0.reborrow().with_master
+            }
         }
         impl ::core::convert::From<::buffa::OwnedView<CropImageRequestView<'static>>>
         for CropImageRequestOwnedView {
@@ -5165,6 +5962,13 @@ pub mod __buffa {
             pub variants: ::buffa::RepeatedView<
                 'a,
                 super::super::__buffa::view::ImageVariantView<'a>,
+            >,
+            /// As in GeneratePageVariantsResponse, of the whole image and not of the part
+            /// that was kept.
+            ///
+            /// Field 2: `master`
+            pub master: ::buffa::MessageFieldView<
+                super::super::__buffa::view::ImageMasterView<'a>,
             >,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
@@ -5204,6 +6008,31 @@ pub mod __buffa {
                 let view = self;
                 let mut cur = cur;
                 match tag.field_number() {
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.master.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.master = ::buffa::MessageFieldView::set(
+                                    <super::super::__buffa::view::ImageMasterView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
                     1u32 => {
                         ::buffa::encoding::check_wire_type(
                             tag,
@@ -5258,6 +6087,15 @@ pub mod __buffa {
                         .iter()
                         .map(|v| v.to_owned_from_source(__buffa_src))
                         .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+                    master: match self.master.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::ImageMaster,
+                                ::buffa::Inline<super::super::ImageMaster>,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -5275,6 +6113,14 @@ pub mod __buffa {
                 for v in &self.variants {
                     let __slot = __cache.reserve();
                     let inner_size = v.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.master.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.master.compute_size(__cache);
                     __cache.set(__slot, inner_size);
                     size
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -5298,6 +6144,14 @@ pub mod __buffa {
                         buf,
                     );
                     v.write_to(__cache, buf);
+                }
+                if self.master.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        2u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.master.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -5406,6 +6260,18 @@ pub mod __buffa {
             > {
                 &self.0.reborrow().variants
             }
+            /// As in GeneratePageVariantsResponse, of the whole image and not of the part
+            /// that was kept.
+            ///
+            /// Field 2: `master`
+            #[must_use]
+            pub fn master(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::__buffa::view::ImageMasterView<'_>,
+            > {
+                &self.0.reborrow().master
+            }
         }
         impl ::core::convert::From<::buffa::OwnedView<CropImageResponseView<'static>>>
         for CropImageResponseOwnedView {
@@ -5431,7 +6297,7 @@ pub mod __buffa {
         }
         #[derive(Clone, Debug, Default)]
         pub struct RenderEpisodePreviewRequestView<'a> {
-            /// The page as it is stored.
+            /// The page as it is stored: a variant of it, and not its master.
             ///
             /// Field 1: `image`
             pub image: &'a [u8],
@@ -5640,7 +6506,7 @@ pub mod __buffa {
             pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
                 self.0.into_bytes()
             }
-            /// The page as it is stored.
+            /// The page as it is stored: a variant of it, and not its master.
             ///
             /// Field 1: `image`
             #[must_use]
@@ -5977,6 +6843,10 @@ pub use self::__buffa::view::ConvertImageResponseOwnedView;
 pub use self::__buffa::view::ImageVariantView;
 #[doc(inline)]
 pub use self::__buffa::view::ImageVariantOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::ImageMasterView;
+#[doc(inline)]
+pub use self::__buffa::view::ImageMasterOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::InspectImageRequestView;
 #[doc(inline)]

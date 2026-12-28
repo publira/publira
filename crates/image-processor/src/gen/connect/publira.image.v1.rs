@@ -718,14 +718,22 @@ pub const IMAGE_VARIANT_SERVICE_RENDER_EPISODE_PREVIEW_SPEC: ::connectrpc::Spec 
 /// upload has to have and which variants are made of it is the caller's to
 /// decide, and arrives in the request.
 ///
-/// JPEG, PNG, GIF, and WebP are taken, and an animated GIF or PNG is read as its
-/// first image. An upload is read upright: the orientation a JPEG records is
-/// applied to its pixels, and one another format records is dropped. A variant is
+/// JPEG, PNG, GIF, WebP, HEIC, AVIF, and JPEG XL are taken, and an animated GIF or
+/// PNG is read as its first image. An upload is read upright: the orientation a
+/// JPEG records is applied to its pixels, as is the one a HEIC, an AVIF, or a JPEG
+/// XL is displayed in, and one a PNG or a WebP records is dropped. A variant is
 /// encoded from the pixels alone, so it carries none of the metadata or the color
 /// profile of the upload.
 ///
+/// An upload in HDR or with colors outside sRGB is tone-mapped and brought into
+/// sRGB before its variants are made. A WebP is taken for sRGB, as is a JPEG or a
+/// PNG whose colors cannot be mapped, and a gain map of a JPEG that cannot be read
+/// is left out. In the formats after WebP either is refused with
+/// UNSUPPORTED_FEATURE.
+///
 /// The errors are those of ImageConverterService.ConvertImage, but
-/// UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP alone.
+/// UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP, HEIC,
+/// AVIF, or JPEG XL alone.
 /// CropImage adds INVALID_CROP, an invalid_argument for a crop that is empty or
 /// reaches outside the image.
 ///

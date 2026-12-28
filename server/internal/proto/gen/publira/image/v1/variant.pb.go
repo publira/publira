@@ -77,9 +77,12 @@ type ImageVariant struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Image []byte                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
 	// The media type of `image`, "image/jpeg" or "image/png".
-	ContentType   string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
-	Width         uint32 `protobuf:"varint,3,opt,name=width,proto3" json:"width,omitempty"`
-	Height        uint32 `protobuf:"varint,4,opt,name=height,proto3" json:"height,omitempty"`
+	ContentType string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	Width       uint32 `protobuf:"varint,3,opt,name=width,proto3" json:"width,omitempty"`
+	Height      uint32 `protobuf:"varint,4,opt,name=height,proto3" json:"height,omitempty"`
+	// The part of the upright image it shows, which is what to cut from a master to
+	// make this variant of it again.
+	Part          *CropRect `protobuf:"bytes,5,opt,name=part,proto3" json:"part,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -142,6 +145,86 @@ func (x *ImageVariant) GetHeight() uint32 {
 	return 0
 }
 
+func (x *ImageVariant) GetPart() *CropRect {
+	if x != nil {
+		return x.Part
+	}
+	return nil
+}
+
+// An upload in a form that keeps what its variants, 8 bits a channel in sRGB,
+// have no room for: its bit depth, its colors, its transfer function, its light
+// levels, and its gain map. It is upright, at the size of the upload, and carries
+// nothing else the upload does.
+type ImageMaster struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Image []byte                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
+	// The media type of `image`, "image/jxl", "image/avif", or "image/png".
+	ContentType   string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	Width         uint32 `protobuf:"varint,3,opt,name=width,proto3" json:"width,omitempty"`
+	Height        uint32 `protobuf:"varint,4,opt,name=height,proto3" json:"height,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImageMaster) Reset() {
+	*x = ImageMaster{}
+	mi := &file_publira_image_v1_variant_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImageMaster) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImageMaster) ProtoMessage() {}
+
+func (x *ImageMaster) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_image_v1_variant_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImageMaster.ProtoReflect.Descriptor instead.
+func (*ImageMaster) Descriptor() ([]byte, []int) {
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ImageMaster) GetImage() []byte {
+	if x != nil {
+		return x.Image
+	}
+	return nil
+}
+
+func (x *ImageMaster) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *ImageMaster) GetWidth() uint32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *ImageMaster) GetHeight() uint32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
 type InspectImageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Image []byte                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
@@ -154,7 +237,7 @@ type InspectImageRequest struct {
 
 func (x *InspectImageRequest) Reset() {
 	*x = InspectImageRequest{}
-	mi := &file_publira_image_v1_variant_proto_msgTypes[1]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -166,7 +249,7 @@ func (x *InspectImageRequest) String() string {
 func (*InspectImageRequest) ProtoMessage() {}
 
 func (x *InspectImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_variant_proto_msgTypes[1]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -179,7 +262,7 @@ func (x *InspectImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InspectImageRequest.ProtoReflect.Descriptor instead.
 func (*InspectImageRequest) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{1}
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *InspectImageRequest) GetImage() []byte {
@@ -210,7 +293,7 @@ type InspectImageResponse struct {
 
 func (x *InspectImageResponse) Reset() {
 	*x = InspectImageResponse{}
-	mi := &file_publira_image_v1_variant_proto_msgTypes[2]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -222,7 +305,7 @@ func (x *InspectImageResponse) String() string {
 func (*InspectImageResponse) ProtoMessage() {}
 
 func (x *InspectImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_variant_proto_msgTypes[2]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -235,7 +318,7 @@ func (x *InspectImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InspectImageResponse.ProtoReflect.Descriptor instead.
 func (*InspectImageResponse) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{2}
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *InspectImageResponse) GetContentType() string {
@@ -266,14 +349,16 @@ type GeneratePageVariantsRequest struct {
 	ContentType string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	// The widths to scale the page down to, at most 16 and none of them zero. One
 	// the page is no wider than is left out.
-	Widths        []uint32 `protobuf:"varint,3,rep,packed,name=widths,proto3" json:"widths,omitempty"`
+	Widths []uint32 `protobuf:"varint,3,rep,packed,name=widths,proto3" json:"widths,omitempty"`
+	// Whether to answer with a master.
+	WithMaster    bool `protobuf:"varint,4,opt,name=with_master,json=withMaster,proto3" json:"with_master,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GeneratePageVariantsRequest) Reset() {
 	*x = GeneratePageVariantsRequest{}
-	mi := &file_publira_image_v1_variant_proto_msgTypes[3]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -285,7 +370,7 @@ func (x *GeneratePageVariantsRequest) String() string {
 func (*GeneratePageVariantsRequest) ProtoMessage() {}
 
 func (x *GeneratePageVariantsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_variant_proto_msgTypes[3]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -298,7 +383,7 @@ func (x *GeneratePageVariantsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GeneratePageVariantsRequest.ProtoReflect.Descriptor instead.
 func (*GeneratePageVariantsRequest) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{3}
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GeneratePageVariantsRequest) GetImage() []byte {
@@ -322,18 +407,30 @@ func (x *GeneratePageVariantsRequest) GetWidths() []uint32 {
 	return nil
 }
 
+func (x *GeneratePageVariantsRequest) GetWithMaster() bool {
+	if x != nil {
+		return x.WithMaster
+	}
+	return false
+}
+
 type GeneratePageVariantsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// One for each width that was not left out, in the order of the request, and
 	// last the page at its own size.
-	Variants      []*ImageVariant `protobuf:"bytes,1,rep,name=variants,proto3" json:"variants,omitempty"`
+	Variants []*ImageVariant `protobuf:"bytes,1,rep,name=variants,proto3" json:"variants,omitempty"`
+	// What the variants were made of, when a master was asked for and the page is
+	// in HDR or has colors outside sRGB. Unset for any other, which sRGB has all the
+	// colors of, and for a page that no format of a master holds within the limits
+	// on an upload.
+	Master        *ImageMaster `protobuf:"bytes,2,opt,name=master,proto3" json:"master,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GeneratePageVariantsResponse) Reset() {
 	*x = GeneratePageVariantsResponse{}
-	mi := &file_publira_image_v1_variant_proto_msgTypes[4]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -345,7 +442,7 @@ func (x *GeneratePageVariantsResponse) String() string {
 func (*GeneratePageVariantsResponse) ProtoMessage() {}
 
 func (x *GeneratePageVariantsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_variant_proto_msgTypes[4]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -358,12 +455,19 @@ func (x *GeneratePageVariantsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GeneratePageVariantsResponse.ProtoReflect.Descriptor instead.
 func (*GeneratePageVariantsResponse) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{4}
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GeneratePageVariantsResponse) GetVariants() []*ImageVariant {
 	if x != nil {
 		return x.Variants
+	}
+	return nil
+}
+
+func (x *GeneratePageVariantsResponse) GetMaster() *ImageMaster {
+	if x != nil {
+		return x.Master
 	}
 	return nil
 }
@@ -382,7 +486,7 @@ type CropRect struct {
 
 func (x *CropRect) Reset() {
 	*x = CropRect{}
-	mi := &file_publira_image_v1_variant_proto_msgTypes[5]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -394,7 +498,7 @@ func (x *CropRect) String() string {
 func (*CropRect) ProtoMessage() {}
 
 func (x *CropRect) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_variant_proto_msgTypes[5]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -407,7 +511,7 @@ func (x *CropRect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CropRect.ProtoReflect.Descriptor instead.
 func (*CropRect) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{5}
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CropRect) GetX() uint32 {
@@ -456,7 +560,7 @@ type VariantShape struct {
 
 func (x *VariantShape) Reset() {
 	*x = VariantShape{}
-	mi := &file_publira_image_v1_variant_proto_msgTypes[6]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -468,7 +572,7 @@ func (x *VariantShape) String() string {
 func (*VariantShape) ProtoMessage() {}
 
 func (x *VariantShape) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_variant_proto_msgTypes[6]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -481,7 +585,7 @@ func (x *VariantShape) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VariantShape.ProtoReflect.Descriptor instead.
 func (*VariantShape) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{6}
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *VariantShape) GetAspectWidth() uint32 {
@@ -527,14 +631,16 @@ type CropImageRequest struct {
 	// The part to keep. Unset keeps the whole image.
 	Crop *CropRect `protobuf:"bytes,3,opt,name=crop,proto3" json:"crop,omitempty"`
 	// From 1 to 16.
-	Shapes        []*VariantShape `protobuf:"bytes,4,rep,name=shapes,proto3" json:"shapes,omitempty"`
+	Shapes []*VariantShape `protobuf:"bytes,4,rep,name=shapes,proto3" json:"shapes,omitempty"`
+	// Whether to answer with a master.
+	WithMaster    bool `protobuf:"varint,5,opt,name=with_master,json=withMaster,proto3" json:"with_master,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CropImageRequest) Reset() {
 	*x = CropImageRequest{}
-	mi := &file_publira_image_v1_variant_proto_msgTypes[7]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -546,7 +652,7 @@ func (x *CropImageRequest) String() string {
 func (*CropImageRequest) ProtoMessage() {}
 
 func (x *CropImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_variant_proto_msgTypes[7]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -559,7 +665,7 @@ func (x *CropImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CropImageRequest.ProtoReflect.Descriptor instead.
 func (*CropImageRequest) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{7}
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CropImageRequest) GetImage() []byte {
@@ -590,17 +696,27 @@ func (x *CropImageRequest) GetShapes() []*VariantShape {
 	return nil
 }
 
+func (x *CropImageRequest) GetWithMaster() bool {
+	if x != nil {
+		return x.WithMaster
+	}
+	return false
+}
+
 type CropImageResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// One for each shape, in the order of the request.
-	Variants      []*ImageVariant `protobuf:"bytes,1,rep,name=variants,proto3" json:"variants,omitempty"`
+	Variants []*ImageVariant `protobuf:"bytes,1,rep,name=variants,proto3" json:"variants,omitempty"`
+	// As in GeneratePageVariantsResponse, of the whole image and not of the part
+	// that was kept.
+	Master        *ImageMaster `protobuf:"bytes,2,opt,name=master,proto3" json:"master,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CropImageResponse) Reset() {
 	*x = CropImageResponse{}
-	mi := &file_publira_image_v1_variant_proto_msgTypes[8]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -612,7 +728,7 @@ func (x *CropImageResponse) String() string {
 func (*CropImageResponse) ProtoMessage() {}
 
 func (x *CropImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_variant_proto_msgTypes[8]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -625,7 +741,7 @@ func (x *CropImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CropImageResponse.ProtoReflect.Descriptor instead.
 func (*CropImageResponse) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{8}
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CropImageResponse) GetVariants() []*ImageVariant {
@@ -635,9 +751,16 @@ func (x *CropImageResponse) GetVariants() []*ImageVariant {
 	return nil
 }
 
+func (x *CropImageResponse) GetMaster() *ImageMaster {
+	if x != nil {
+		return x.Master
+	}
+	return nil
+}
+
 type RenderEpisodePreviewRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The page as it is stored.
+	// The page as it is stored: a variant of it, and not its master.
 	Image         []byte `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -645,7 +768,7 @@ type RenderEpisodePreviewRequest struct {
 
 func (x *RenderEpisodePreviewRequest) Reset() {
 	*x = RenderEpisodePreviewRequest{}
-	mi := &file_publira_image_v1_variant_proto_msgTypes[9]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -657,7 +780,7 @@ func (x *RenderEpisodePreviewRequest) String() string {
 func (*RenderEpisodePreviewRequest) ProtoMessage() {}
 
 func (x *RenderEpisodePreviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_variant_proto_msgTypes[9]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -670,7 +793,7 @@ func (x *RenderEpisodePreviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderEpisodePreviewRequest.ProtoReflect.Descriptor instead.
 func (*RenderEpisodePreviewRequest) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{9}
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RenderEpisodePreviewRequest) GetImage() []byte {
@@ -689,7 +812,7 @@ type RenderEpisodePreviewResponse struct {
 
 func (x *RenderEpisodePreviewResponse) Reset() {
 	*x = RenderEpisodePreviewResponse{}
-	mi := &file_publira_image_v1_variant_proto_msgTypes[10]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -701,7 +824,7 @@ func (x *RenderEpisodePreviewResponse) String() string {
 func (*RenderEpisodePreviewResponse) ProtoMessage() {}
 
 func (x *RenderEpisodePreviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_variant_proto_msgTypes[10]
+	mi := &file_publira_image_v1_variant_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -714,7 +837,7 @@ func (x *RenderEpisodePreviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderEpisodePreviewResponse.ProtoReflect.Descriptor instead.
 func (*RenderEpisodePreviewResponse) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{10}
+	return file_publira_image_v1_variant_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RenderEpisodePreviewResponse) GetPreview() *ImageVariant {
@@ -728,8 +851,14 @@ var File_publira_image_v1_variant_proto protoreflect.FileDescriptor
 
 const file_publira_image_v1_variant_proto_rawDesc = "" +
 	"\n" +
-	"\x1epublira/image/v1/variant.proto\x12\x10publira.image.v1\"u\n" +
+	"\x1epublira/image/v1/variant.proto\x12\x10publira.image.v1\"\xa5\x01\n" +
 	"\fImageVariant\x12\x14\n" +
+	"\x05image\x18\x01 \x01(\fR\x05image\x12!\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x14\n" +
+	"\x05width\x18\x03 \x01(\rR\x05width\x12\x16\n" +
+	"\x06height\x18\x04 \x01(\rR\x06height\x12.\n" +
+	"\x04part\x18\x05 \x01(\v2\x1a.publira.image.v1.CropRectR\x04part\"t\n" +
+	"\vImageMaster\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\fR\x05image\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x14\n" +
 	"\x05width\x18\x03 \x01(\rR\x05width\x12\x16\n" +
@@ -740,13 +869,16 @@ const file_publira_image_v1_variant_proto_rawDesc = "" +
 	"\x14InspectImageResponse\x12!\n" +
 	"\fcontent_type\x18\x01 \x01(\tR\vcontentType\x12\x14\n" +
 	"\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n" +
-	"\x06height\x18\x03 \x01(\rR\x06height\"n\n" +
+	"\x06height\x18\x03 \x01(\rR\x06height\"\x8f\x01\n" +
 	"\x1bGeneratePageVariantsRequest\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\fR\x05image\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x16\n" +
-	"\x06widths\x18\x03 \x03(\rR\x06widths\"Z\n" +
+	"\x06widths\x18\x03 \x03(\rR\x06widths\x12\x1f\n" +
+	"\vwith_master\x18\x04 \x01(\bR\n" +
+	"withMaster\"\x91\x01\n" +
 	"\x1cGeneratePageVariantsResponse\x12:\n" +
-	"\bvariants\x18\x01 \x03(\v2\x1e.publira.image.v1.ImageVariantR\bvariants\"T\n" +
+	"\bvariants\x18\x01 \x03(\v2\x1e.publira.image.v1.ImageVariantR\bvariants\x125\n" +
+	"\x06master\x18\x02 \x01(\v2\x1d.publira.image.v1.ImageMasterR\x06master\"T\n" +
 	"\bCropRect\x12\f\n" +
 	"\x01x\x18\x01 \x01(\rR\x01x\x12\f\n" +
 	"\x01y\x18\x02 \x01(\rR\x01y\x12\x14\n" +
@@ -758,14 +890,17 @@ const file_publira_image_v1_variant_proto_rawDesc = "" +
 	"\tmax_width\x18\x03 \x01(\rR\bmaxWidth\x12\x1d\n" +
 	"\n" +
 	"max_height\x18\x04 \x01(\rR\tmaxHeight\x127\n" +
-	"\x06format\x18\x05 \x01(\x0e2\x1f.publira.image.v1.VariantFormatR\x06format\"\xb3\x01\n" +
+	"\x06format\x18\x05 \x01(\x0e2\x1f.publira.image.v1.VariantFormatR\x06format\"\xd4\x01\n" +
 	"\x10CropImageRequest\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\fR\x05image\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12.\n" +
 	"\x04crop\x18\x03 \x01(\v2\x1a.publira.image.v1.CropRectR\x04crop\x126\n" +
-	"\x06shapes\x18\x04 \x03(\v2\x1e.publira.image.v1.VariantShapeR\x06shapes\"O\n" +
+	"\x06shapes\x18\x04 \x03(\v2\x1e.publira.image.v1.VariantShapeR\x06shapes\x12\x1f\n" +
+	"\vwith_master\x18\x05 \x01(\bR\n" +
+	"withMaster\"\x86\x01\n" +
 	"\x11CropImageResponse\x12:\n" +
-	"\bvariants\x18\x01 \x03(\v2\x1e.publira.image.v1.ImageVariantR\bvariants\"3\n" +
+	"\bvariants\x18\x01 \x03(\v2\x1e.publira.image.v1.ImageVariantR\bvariants\x125\n" +
+	"\x06master\x18\x02 \x01(\v2\x1d.publira.image.v1.ImageMasterR\x06master\"3\n" +
 	"\x1bRenderEpisodePreviewRequest\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\fR\x05image\"X\n" +
 	"\x1cRenderEpisodePreviewResponse\x128\n" +
@@ -793,41 +928,45 @@ func file_publira_image_v1_variant_proto_rawDescGZIP() []byte {
 }
 
 var file_publira_image_v1_variant_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_publira_image_v1_variant_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_publira_image_v1_variant_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_publira_image_v1_variant_proto_goTypes = []any{
 	(VariantFormat)(0),                   // 0: publira.image.v1.VariantFormat
 	(*ImageVariant)(nil),                 // 1: publira.image.v1.ImageVariant
-	(*InspectImageRequest)(nil),          // 2: publira.image.v1.InspectImageRequest
-	(*InspectImageResponse)(nil),         // 3: publira.image.v1.InspectImageResponse
-	(*GeneratePageVariantsRequest)(nil),  // 4: publira.image.v1.GeneratePageVariantsRequest
-	(*GeneratePageVariantsResponse)(nil), // 5: publira.image.v1.GeneratePageVariantsResponse
-	(*CropRect)(nil),                     // 6: publira.image.v1.CropRect
-	(*VariantShape)(nil),                 // 7: publira.image.v1.VariantShape
-	(*CropImageRequest)(nil),             // 8: publira.image.v1.CropImageRequest
-	(*CropImageResponse)(nil),            // 9: publira.image.v1.CropImageResponse
-	(*RenderEpisodePreviewRequest)(nil),  // 10: publira.image.v1.RenderEpisodePreviewRequest
-	(*RenderEpisodePreviewResponse)(nil), // 11: publira.image.v1.RenderEpisodePreviewResponse
+	(*ImageMaster)(nil),                  // 2: publira.image.v1.ImageMaster
+	(*InspectImageRequest)(nil),          // 3: publira.image.v1.InspectImageRequest
+	(*InspectImageResponse)(nil),         // 4: publira.image.v1.InspectImageResponse
+	(*GeneratePageVariantsRequest)(nil),  // 5: publira.image.v1.GeneratePageVariantsRequest
+	(*GeneratePageVariantsResponse)(nil), // 6: publira.image.v1.GeneratePageVariantsResponse
+	(*CropRect)(nil),                     // 7: publira.image.v1.CropRect
+	(*VariantShape)(nil),                 // 8: publira.image.v1.VariantShape
+	(*CropImageRequest)(nil),             // 9: publira.image.v1.CropImageRequest
+	(*CropImageResponse)(nil),            // 10: publira.image.v1.CropImageResponse
+	(*RenderEpisodePreviewRequest)(nil),  // 11: publira.image.v1.RenderEpisodePreviewRequest
+	(*RenderEpisodePreviewResponse)(nil), // 12: publira.image.v1.RenderEpisodePreviewResponse
 }
 var file_publira_image_v1_variant_proto_depIdxs = []int32{
-	1,  // 0: publira.image.v1.GeneratePageVariantsResponse.variants:type_name -> publira.image.v1.ImageVariant
-	0,  // 1: publira.image.v1.VariantShape.format:type_name -> publira.image.v1.VariantFormat
-	6,  // 2: publira.image.v1.CropImageRequest.crop:type_name -> publira.image.v1.CropRect
-	7,  // 3: publira.image.v1.CropImageRequest.shapes:type_name -> publira.image.v1.VariantShape
-	1,  // 4: publira.image.v1.CropImageResponse.variants:type_name -> publira.image.v1.ImageVariant
-	1,  // 5: publira.image.v1.RenderEpisodePreviewResponse.preview:type_name -> publira.image.v1.ImageVariant
-	2,  // 6: publira.image.v1.ImageVariantService.InspectImage:input_type -> publira.image.v1.InspectImageRequest
-	4,  // 7: publira.image.v1.ImageVariantService.GeneratePageVariants:input_type -> publira.image.v1.GeneratePageVariantsRequest
-	8,  // 8: publira.image.v1.ImageVariantService.CropImage:input_type -> publira.image.v1.CropImageRequest
-	10, // 9: publira.image.v1.ImageVariantService.RenderEpisodePreview:input_type -> publira.image.v1.RenderEpisodePreviewRequest
-	3,  // 10: publira.image.v1.ImageVariantService.InspectImage:output_type -> publira.image.v1.InspectImageResponse
-	5,  // 11: publira.image.v1.ImageVariantService.GeneratePageVariants:output_type -> publira.image.v1.GeneratePageVariantsResponse
-	9,  // 12: publira.image.v1.ImageVariantService.CropImage:output_type -> publira.image.v1.CropImageResponse
-	11, // 13: publira.image.v1.ImageVariantService.RenderEpisodePreview:output_type -> publira.image.v1.RenderEpisodePreviewResponse
-	10, // [10:14] is the sub-list for method output_type
-	6,  // [6:10] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	7,  // 0: publira.image.v1.ImageVariant.part:type_name -> publira.image.v1.CropRect
+	1,  // 1: publira.image.v1.GeneratePageVariantsResponse.variants:type_name -> publira.image.v1.ImageVariant
+	2,  // 2: publira.image.v1.GeneratePageVariantsResponse.master:type_name -> publira.image.v1.ImageMaster
+	0,  // 3: publira.image.v1.VariantShape.format:type_name -> publira.image.v1.VariantFormat
+	7,  // 4: publira.image.v1.CropImageRequest.crop:type_name -> publira.image.v1.CropRect
+	8,  // 5: publira.image.v1.CropImageRequest.shapes:type_name -> publira.image.v1.VariantShape
+	1,  // 6: publira.image.v1.CropImageResponse.variants:type_name -> publira.image.v1.ImageVariant
+	2,  // 7: publira.image.v1.CropImageResponse.master:type_name -> publira.image.v1.ImageMaster
+	1,  // 8: publira.image.v1.RenderEpisodePreviewResponse.preview:type_name -> publira.image.v1.ImageVariant
+	3,  // 9: publira.image.v1.ImageVariantService.InspectImage:input_type -> publira.image.v1.InspectImageRequest
+	5,  // 10: publira.image.v1.ImageVariantService.GeneratePageVariants:input_type -> publira.image.v1.GeneratePageVariantsRequest
+	9,  // 11: publira.image.v1.ImageVariantService.CropImage:input_type -> publira.image.v1.CropImageRequest
+	11, // 12: publira.image.v1.ImageVariantService.RenderEpisodePreview:input_type -> publira.image.v1.RenderEpisodePreviewRequest
+	4,  // 13: publira.image.v1.ImageVariantService.InspectImage:output_type -> publira.image.v1.InspectImageResponse
+	6,  // 14: publira.image.v1.ImageVariantService.GeneratePageVariants:output_type -> publira.image.v1.GeneratePageVariantsResponse
+	10, // 15: publira.image.v1.ImageVariantService.CropImage:output_type -> publira.image.v1.CropImageResponse
+	12, // 16: publira.image.v1.ImageVariantService.RenderEpisodePreview:output_type -> publira.image.v1.RenderEpisodePreviewResponse
+	13, // [13:17] is the sub-list for method output_type
+	9,  // [9:13] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_publira_image_v1_variant_proto_init() }
@@ -841,7 +980,7 @@ func file_publira_image_v1_variant_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_image_v1_variant_proto_rawDesc), len(file_publira_image_v1_variant_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

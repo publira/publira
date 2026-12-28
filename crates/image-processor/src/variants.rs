@@ -4,16 +4,16 @@ use std::num::NonZeroU32;
 
 use connectrpc::{RequestContext, ServiceRequest, ServiceResult};
 use publira_image_codec::{
-    Inspected, Limits, Rect, Shape, Variant, VariantFormat, crop, episode_preview, inspect,
-    page_variants,
+    Inspected, Limits, Made, Master, Rect, Shape, Variant, VariantFormat, crop, episode_preview,
+    inspect, page_variants,
 };
 
 use crate::connect::publira::image::v1::ImageVariantService;
 use crate::error::Refusal;
 use crate::proto::publira::image::v1::{
-    self as proto, CropImageRequest, CropImageResponse, GeneratePageVariantsRequest,
-    GeneratePageVariantsResponse, ImageVariant, InspectImageRequest, InspectImageResponse,
-    RenderEpisodePreviewRequest, RenderEpisodePreviewResponse,
+    self as proto, CropImageRequest, CropImageResponse, CropRect, GeneratePageVariantsRequest,
+    GeneratePageVariantsResponse, ImageMaster, ImageVariant, InspectImageRequest,
+    InspectImageResponse, RenderEpisodePreviewRequest, RenderEpisodePreviewResponse,
 };
 use crate::service::{Admitted, Service};
 
@@ -22,7 +22,8 @@ use crate::service::{Admitted, Service};
 const MAX_VARIANTS: usize = 16;
 
 /// The most the variants of one request may take together. A PNG of 20 MiB is
-/// stored at its own size and at up to three widths below it.
+/// stored at its own size and at up to three widths below it. A master may take as
+/// much as an original beside them.
 const MAX_VARIANT_BYTES: u64 = 64 << 20;
 
 impl Service {
@@ -51,7 +52,7 @@ impl Service {
         &self,
         request: ServiceRequest<'_, GeneratePageVariantsRequest>,
         admitted: &Admitted,
-    ) -> Result<Vec<Variant>, Refusal> {
+    ) -> Result<Made, Refusal> {
         if request.widths.len() > MAX_VARIANTS {
             return Err(too_many("widths"));
         }
@@ -69,6 +70,7 @@ impl Service {
                 request.image,
                 request.content_type,
                 &widths,
+                request.with_master,
                 &limits,
                 cancellation,
             )
@@ -80,7 +82,7 @@ impl Service {
         &self,
         request: ServiceRequest<'_, CropImageRequest>,
         admitted: &Admitted,
-    ) -> Result<Vec<Variant>, Refusal> {
+    ) -> Result<Made, Refusal> {
         if request.shapes.len() > MAX_VARIANTS {
             return Err(too_many("shapes"));
         }
@@ -104,6 +106,7 @@ impl Service {
                 request.content_type,
                 part,
                 &shapes,
+                request.with_master,
                 &limits,
                 cancellation,
             )
@@ -158,11 +161,29 @@ fn shape(shape: &proto::VariantShapeView<'_>) -> Result<Shape, Refusal> {
 }
 
 fn message(variant: Variant) -> ImageVariant {
+    let part = CropRect {
+        x: variant.part.x,
+        y: variant.part.y,
+        width: variant.part.width,
+        height: variant.part.height,
+        ..Default::default()
+    };
     ImageVariant {
         image: variant.bytes,
         content_type: variant.format.content_type().into(),
         width: variant.width,
         height: variant.height,
+        part: part.into(),
+        ..Default::default()
+    }
+}
+
+fn master_message(master: Master) -> ImageMaster {
+    ImageMaster {
+        image: master.bytes,
+        content_type: master.format.content_type().into(),
+        width: master.width,
+        height: master.height,
         ..Default::default()
     }
 }
@@ -194,9 +215,10 @@ impl ImageVariantService for Service {
         request: ServiceRequest<'_, GeneratePageVariantsRequest>,
     ) -> ServiceResult<GeneratePageVariantsResponse> {
         let admitted = Admitted::of(&ctx);
-        admitted.answer(self.page_variants(request, admitted).await, |variants| {
+        admitted.answer(self.page_variants(request, admitted).await, |made| {
             GeneratePageVariantsResponse {
-                variants: variants.into_iter().map(message).collect(),
+                variants: made.variants.into_iter().map(message).collect(),
+                master: made.master.map(master_message).into(),
                 ..Default::default()
             }
         })
@@ -208,9 +230,10 @@ impl ImageVariantService for Service {
         request: ServiceRequest<'_, CropImageRequest>,
     ) -> ServiceResult<CropImageResponse> {
         let admitted = Admitted::of(&ctx);
-        admitted.answer(self.cropped(request, admitted).await, |variants| {
+        admitted.answer(self.cropped(request, admitted).await, |made| {
             CropImageResponse {
-                variants: variants.into_iter().map(message).collect(),
+                variants: made.variants.into_iter().map(message).collect(),
+                master: made.master.map(master_message).into(),
                 ..Default::default()
             }
         })

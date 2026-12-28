@@ -85,8 +85,41 @@ pub fn render(
     transcode::encode(raster, format, quality, limits, cancellation)
 }
 
+/// Whether the image has more than its SDR rendition: range, or colors outside
+/// sRGB.
+///
+/// # Errors
+///
+/// That of an image the policy does not say how to map.
+pub(crate) fn exceeds_sdr(raster: &Raster, format: InputFormat) -> Result<bool, Error> {
+    let gain = gain_of(raster, format)?;
+    Light::<u8>::of(raster, &[], format)?;
+    let color = &raster.color;
+    Ok(gain.is_some() || color.hdr_points().is_some() || color.is_wide(format)?)
+}
+
+/// How the gain map of an image is applied, or nothing when it has none.
+pub(crate) fn gain_of(raster: &Raster, format: InputFormat) -> Result<Option<Parameters>, Error> {
+    /// What a JPEG XL in SDR states, in cd/m².
+    const SDR_RANGE: f32 = 255.0;
+    let unsupported = |feature| Err(Error::UnsupportedFeature { format, feature });
+    let color = &raster.color;
+    let is_hdr = color.hdr_points().is_some();
+    let range = color.luminance.range;
+    if !is_hdr && range.is_some_and(|range| range.maximum > SDR_RANGE) {
+        return unsupported("an HDR range without PQ or HLG");
+    }
+    let gain = raster.gain_map.as_ref();
+    let gain = gain.map(|map| Parameters::read(&map.metadata, format));
+    let gain = gain.transpose()?;
+    if gain.is_some_and(|gain| is_hdr || !gain.add_range()) {
+        return unsupported("a gain map that adds no range to its image");
+    }
+    Ok(gain)
+}
+
 /// A decoded image that the policy says how to map.
-struct Source {
+pub(crate) struct Source {
     raster: Raster,
     /// How its gain map is applied.
     gain: Option<Parameters>,
@@ -94,25 +127,10 @@ struct Source {
 }
 
 impl Source {
-    fn of(raster: Raster, format: InputFormat) -> Result<Self, Error> {
-        /// What a JPEG XL in SDR states, in cd/m².
-        const SDR_RANGE: f32 = 255.0;
-        let unsupported = |feature| Err(Error::UnsupportedFeature { format, feature });
-        let color = &raster.color;
-        let is_hdr = color.hdr_points().is_some();
-        let range = color.luminance.range;
-        if !is_hdr && range.is_some_and(|range| range.maximum > SDR_RANGE) {
-            return unsupported("an HDR range without PQ or HLG");
-        }
-        let gain = raster.gain_map.as_ref();
-        let gain = gain.map(|map| Parameters::read(&map.metadata, format));
-        let gain = gain.transpose()?;
-        if gain.is_some_and(|gain| is_hdr || !gain.add_range()) {
-            return unsupported("a gain map that adds no range to its image");
-        }
+    pub(crate) fn of(raster: Raster, format: InputFormat) -> Result<Self, Error> {
         Ok(Self {
+            gain: gain_of(&raster, format)?,
             raster,
-            gain,
             format,
         })
     }
@@ -206,7 +224,7 @@ impl Source {
         Ok(made)
     }
 
-    fn sdr(self, cancellation: &Cancellation) -> Result<Raster, Error> {
+    pub(crate) fn sdr(self, cancellation: &Cancellation) -> Result<Raster, Error> {
         let samples = match &self.raster.samples {
             Samples::U8(samples) => self.in_srgb(samples, cancellation)?,
             Samples::U16(samples) => self.in_srgb(samples, cancellation)?,

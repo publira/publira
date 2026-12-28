@@ -3,15 +3,13 @@
 //! the ones under test, of the PNG beside them.
 
 use std::io::Cursor;
-use std::num::NonZeroU32;
 use std::thread;
 use std::time::Duration;
 
 use crate::support::fixture;
 use publira_image_codec::{
-    Cancellation, Error, InputFormat, Limit, Limits, OutputFormat, Quality, Shape, TranscodeFormat,
-    Transcoded, Transform, VariantFormat, convert, crop, inspect, page_variants, transcode,
-    verify_codecs,
+    Cancellation, Error, InputFormat, Limit, Limits, OutputFormat, Quality, TranscodeFormat,
+    Transcoded, Transform, convert, episode_preview, transcode, verify_codecs,
 };
 
 pub const AVIF: &str = "image/avif";
@@ -20,7 +18,7 @@ pub const JPEG: &str = "image/jpeg";
 pub const JXL: &str = "image/jxl";
 pub const PNG: &str = "image/png";
 
-fn hdr(name: &str) -> Vec<u8> {
+pub fn hdr(name: &str) -> Vec<u8> {
     fixture(&format!("hdr/{name}"))
 }
 
@@ -94,14 +92,14 @@ impl Picture {
         }
     }
 
-    fn of(original: &[u8], content_type: &str) -> Self {
+    pub fn of(original: &[u8], content_type: &str) -> Self {
         let made = transcoded(original, content_type, TranscodeFormat::Png, 100);
         Self::read(&made.expect("a PNG").bytes)
     }
 
     /// Asserts that everything but the samples is the same, and that those are
     /// within `tolerance`, on a mean, of the whole range.
-    fn assert_close(&self, other: &Self, tolerance: f64) {
+    pub fn assert_close(&self, other: &Self, tolerance: f64) {
         assert_eq!((self.width, self.height), (other.width, other.height));
         assert_eq!(self.channels, other.channels);
         assert_eq!(self.depth, other.depth);
@@ -313,7 +311,7 @@ fn an_image_turned_by_its_container_comes_out_upright() {
 const ISO: &[u8] = b"urn:iso:std:iso:ts:21496:-1\0";
 
 /// Where `needle` first is after `start`.
-fn position(bytes: &[u8], needle: &[u8], start: usize) -> usize {
+pub fn position(bytes: &[u8], needle: &[u8], start: usize) -> usize {
     let found = bytes[start..]
         .windows(needle.len())
         .position(|part| part == needle);
@@ -453,16 +451,10 @@ fn only_the_named_formats_are_taken_and_only_by_their_own_names() {
     }
 }
 
-/// Uploads and image delivery take what they took before.
+/// No reader is delivered one of these, and no page is stored as one.
 #[test]
-fn the_other_operations_take_no_new_format() {
+fn image_delivery_takes_no_new_format() {
     let (limits, cancellation) = (Limits::default(), Cancellation::default());
-    let shape = Shape {
-        aspect: None,
-        width: NonZeroU32::new(10),
-        height: None,
-        format: VariantFormat::Jpeg,
-    };
     for (name, content_type, format) in [
         ("srgb.heic", HEIC, InputFormat::Heic),
         ("hlg-10bit.avif", AVIF, InputFormat::Avif),
@@ -472,9 +464,7 @@ fn the_other_operations_take_no_new_format() {
         let transform = Transform::new(OutputFormat::WebP);
         let refusals = [
             convert(&image, content_type, &transform, &limits, &cancellation).err(),
-            inspect(&image, content_type, &limits).err(),
-            page_variants(&image, content_type, &[], &limits, &cancellation).err(),
-            crop(&image, content_type, None, &[shape], &limits, &cancellation).err(),
+            episode_preview(&image, &limits, &cancellation).err(),
         ];
         for refusal in refusals {
             assert!(
@@ -485,7 +475,7 @@ fn the_other_operations_take_no_new_format() {
     }
 }
 
-const NEW: [(&str, &str); 6] = [
+pub const NEW: [(&str, &str); 6] = [
     ("pq-10bit.heic", HEIC),
     ("hlg-10bit.avif", AVIF),
     ("p3-12bit.avif", AVIF),

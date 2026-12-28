@@ -17,11 +17,10 @@ use crate::{Error, InputFormat, Limit, Limits, Quality, gain_map};
 
 /// The box of a gain map.
 const GAIN_MAP: &[u8; 4] = b"jhgm";
-/// How long the encoder looks for a smaller file, from 1 to 10. Ten million pixels
-/// of 10-bit PQ take 7 seconds without loss and 8 at quality 80. At 7, which is the
-/// default of libjxl, they take 15 and 10 seconds, for a file 0.4% smaller without
-/// loss and 13% larger at quality 80.
-const EFFORT: i64 = 5;
+/// How long the encoder looks for a smaller file, from 1 to 10. Six million pixels
+/// of 10-bit PQ take 0.8 seconds without loss. At 5 they take 3.6 seconds, for a
+/// file 2% smaller.
+const EFFORT: i64 = 3;
 /// How a codestream outside of a container starts.
 const CODESTREAM: [u8; 2] = [0xff, 0x0a];
 
@@ -137,6 +136,7 @@ unsafe extern "C" fn release(budget: *mut c_void, address: *mut c_void) {
     budget.give_back(layout.size() as u64);
 }
 
+/// Lives as long as the bytes it reads and the budget it allocates from.
 struct Decoder<'a> {
     decoder: NonNull<native::JxlDecoder>,
     budget: &'a Budget,
@@ -161,6 +161,29 @@ impl<'a> Decoder<'a> {
 
     fn as_ptr(&self) -> *mut native::JxlDecoder {
         self.decoder.as_ptr()
+    }
+
+    /// Has libjxl read the whole of `bytes`, and stop at each of `events`.
+    fn start(&self, bytes: &'a [u8], events: native::JxlDecoderStatus) -> Result<(), Error> {
+        // SAFETY: the decoder is live and has not started.
+        let subscribed =
+            unsafe { native::JxlDecoderSubscribeEvents(self.as_ptr(), events.cast_signed()) };
+        // SAFETY: the decoder is live and has not started.
+        let unpremultiplied = unsafe { native::JxlDecoderSetUnpremultiplyAlpha(self.as_ptr(), 1) };
+        // SAFETY: the decoder is live and has not started.
+        let decompressed = unsafe { native::JxlDecoderSetDecompressBoxes(self.as_ptr(), 1) };
+        // SAFETY: the decoder is live, and the input outlives it.
+        let given =
+            unsafe { native::JxlDecoderSetInput(self.as_ptr(), bytes.as_ptr(), bytes.len()) };
+        if ![subscribed, unpremultiplied, decompressed, given]
+            .into_iter()
+            .all(is_done)
+        {
+            return Err(Error::processing("libjxl refused its settings"));
+        }
+        // SAFETY: the decoder is live.
+        unsafe { native::JxlDecoderCloseInput(self.as_ptr()) };
+        Ok(())
     }
 
     /// Why libjxl stopped at an image, `reason` unless it was the memory.
@@ -203,6 +226,22 @@ pub(crate) fn decode(bytes: &[u8], limits: &Limits) -> Result<Raster, Error> {
     Ok(raster)
 }
 
+/// The upright size of an image, read from its header alone.
+pub(crate) fn size(bytes: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
+    let budget = Budget::new(limits.decoded_bytes);
+    let decoder = Decoder::new(&budget)?;
+    decoder.start(bytes, native::JXL_DEC_BASIC_INFO)?;
+    // SAFETY: the decoder is live, and holds no buffer.
+    match unsafe { native::JxlDecoderProcessInput(decoder.as_ptr()) } {
+        native::JXL_DEC_BASIC_INFO => {
+            let stored = Stored::of(&decoder, limits)?;
+            Ok((stored.width, stored.height))
+        }
+        native::JXL_DEC_NEED_MORE_INPUT => Err(decoder.failure("it is cut short", limits)),
+        _ => Err(decoder.failure("libjxl cannot read it", limits)),
+    }
+}
+
 /// Decodes the image, and returns the box of its gain map with it.
 fn decode_codestream(bytes: &[u8], limits: &Limits) -> Result<(Raster, Option<Vec<u8>>), Error> {
     const EVENTS: native::JxlDecoderStatus = native::JXL_DEC_BASIC_INFO
@@ -213,24 +252,7 @@ fn decode_codestream(bytes: &[u8], limits: &Limits) -> Result<(Raster, Option<Ve
 
     let budget = Budget::new(limits.decoded_bytes);
     let decoder = Decoder::new(&budget)?;
-    // SAFETY: the decoder is live and has not started.
-    let subscribed =
-        unsafe { native::JxlDecoderSubscribeEvents(decoder.as_ptr(), EVENTS.cast_signed()) };
-    // SAFETY: the decoder is live and has not started.
-    let unpremultiplied = unsafe { native::JxlDecoderSetUnpremultiplyAlpha(decoder.as_ptr(), 1) };
-    // SAFETY: the decoder is live and has not started.
-    let decompressed = unsafe { native::JxlDecoderSetDecompressBoxes(decoder.as_ptr(), 1) };
-    // SAFETY: the decoder is live, and the input outlives it.
-    let given =
-        unsafe { native::JxlDecoderSetInput(decoder.as_ptr(), bytes.as_ptr(), bytes.len()) };
-    if ![subscribed, unpremultiplied, decompressed, given]
-        .into_iter()
-        .all(is_done)
-    {
-        return Err(Error::processing("libjxl refused its settings"));
-    }
-    // SAFETY: the decoder is live.
-    unsafe { native::JxlDecoderCloseInput(decoder.as_ptr()) };
+    decoder.start(bytes, EVENTS)?;
 
     let mut stored = None;
     let mut color = ColorDescription::default();

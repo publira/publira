@@ -19,6 +19,21 @@ message ImageVariant {
   string content_type = 2;
   uint32 width = 3;
   uint32 height = 4;
+  // The part of the upright image it shows, which is what to cut from a master to
+  // make this variant of it again.
+  CropRect part = 5;
+}
+
+// An upload in a form that keeps what its variants, 8 bits a channel in sRGB,
+// have no room for: its bit depth, its colors, its transfer function, its light
+// levels, and its gain map. It is upright, at the size of the upload, and carries
+// nothing else the upload does.
+message ImageMaster {
+  bytes image = 1;
+  // The media type of `image`, "image/jxl", "image/avif", or "image/png".
+  string content_type = 2;
+  uint32 width = 3;
+  uint32 height = 4;
 }
 
 message InspectImageRequest {
@@ -44,12 +59,19 @@ message GeneratePageVariantsRequest {
   // The widths to scale the page down to, at most 16 and none of them zero. One
   // the page is no wider than is left out.
   repeated uint32 widths = 3;
+  // Whether to answer with a master.
+  bool with_master = 4;
 }
 
 message GeneratePageVariantsResponse {
   // One for each width that was not left out, in the order of the request, and
   // last the page at its own size.
   repeated ImageVariant variants = 1;
+  // What the variants were made of, when a master was asked for and the page is
+  // in HDR or has colors outside sRGB. Unset for any other, which sRGB has all the
+  // colors of, and for a page that no format of a master holds within the limits
+  // on an upload.
+  ImageMaster master = 2;
 }
 
 // A part of an image, in pixels of the upright image, with the orientation a JPEG
@@ -82,15 +104,20 @@ message CropImageRequest {
   CropRect crop = 3;
   // From 1 to 16.
   repeated VariantShape shapes = 4;
+  // Whether to answer with a master.
+  bool with_master = 5;
 }
 
 message CropImageResponse {
   // One for each shape, in the order of the request.
   repeated ImageVariant variants = 1;
+  // As in GeneratePageVariantsResponse, of the whole image and not of the part
+  // that was kept.
+  ImageMaster master = 2;
 }
 
 message RenderEpisodePreviewRequest {
-  // The page as it is stored.
+  // The page as it is stored: a variant of it, and not its master.
   bytes image = 1;
 }
 
@@ -103,14 +130,22 @@ message RenderEpisodePreviewResponse {
 // upload has to have and which variants are made of it is the caller's to
 // decide, and arrives in the request.
 //
-// JPEG, PNG, GIF, and WebP are taken, and an animated GIF or PNG is read as its
-// first image. An upload is read upright: the orientation a JPEG records is
-// applied to its pixels, and one another format records is dropped. A variant is
+// JPEG, PNG, GIF, WebP, HEIC, AVIF, and JPEG XL are taken, and an animated GIF or
+// PNG is read as its first image. An upload is read upright: the orientation a
+// JPEG records is applied to its pixels, as is the one a HEIC, an AVIF, or a JPEG
+// XL is displayed in, and one a PNG or a WebP records is dropped. A variant is
 // encoded from the pixels alone, so it carries none of the metadata or the color
 // profile of the upload.
 //
+// An upload in HDR or with colors outside sRGB is tone-mapped and brought into
+// sRGB before its variants are made. A WebP is taken for sRGB, as is a JPEG or a
+// PNG whose colors cannot be mapped, and a gain map of a JPEG that cannot be read
+// is left out. In the formats after WebP either is refused with
+// UNSUPPORTED_FEATURE.
+//
 // The errors are those of ImageConverterService.ConvertImage, but
-// UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP alone.
+// UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP, HEIC,
+// AVIF, or JPEG XL alone.
 // CropImage adds INVALID_CROP, an invalid_argument for a crop that is empty or
 // reaches outside the image.
 service ImageVariantService {
