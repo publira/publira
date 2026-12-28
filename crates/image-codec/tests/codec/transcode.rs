@@ -659,34 +659,45 @@ pub fn cancelled_midway<T>(
     })
 }
 
-#[test]
-fn a_conversion_cancelled_while_it_encodes_is_stopped() {
-    const SIDE: u32 = 1024;
-    // Noise, which takes an encoder far longer than the image takes to decode.
+/// A PNG of noise, which takes an encoder far longer than it takes to decode.
+fn noise(side: u32) -> Vec<u8> {
     let mut state = 1_u32;
-    let noise: Vec<u8> = (0..SIDE * SIDE * 3)
+    let samples: Vec<u8> = (0..side * side * 3)
         .map(|_| {
             state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             state.to_be_bytes()[0]
         })
         .collect();
     let mut original = Vec::new();
-    let mut encoder = png::Encoder::new(&mut original, SIDE, SIDE);
+    let mut encoder = png::Encoder::new(&mut original, side, side);
     encoder.set_color(png::ColorType::Rgb);
     let mut writer = encoder.write_header().expect("a header");
-    writer.write_image_data(&noise).expect("the pixels");
+    writer.write_image_data(&samples).expect("the pixels");
     writer.finish().expect("a PNG");
+    original
+}
 
-    let limits = Limits::default();
-    for format in [TranscodeFormat::Avif, TranscodeFormat::Jxl] {
+#[test]
+fn a_conversion_cancelled_while_it_encodes_is_stopped() {
+    let limits = Limits {
+        input_bytes: 1 << 30,
+        ..Limits::default()
+    };
+    let small = noise(1024);
+    // libjxl encodes the small one before it is cancelled.
+    let large = noise(3072);
+    for (original, format) in [
+        (&small, TranscodeFormat::Avif),
+        (&large, TranscodeFormat::Jxl),
+    ] {
         let quality = Quality::new(90).expect("a quality");
         let stopped = cancelled_midway(|cancellation| {
-            transcode(&original, PNG, format, quality, &limits, cancellation)
+            transcode(original, PNG, format, quality, &limits, cancellation)
         });
         assert_eq!(stopped, Some(Error::Cancelled), "{format:?}");
     }
 
-    let jpeg = transcoded(&original, PNG, TranscodeFormat::Jpeg, 90).expect("a JPEG");
+    let jpeg = transcoded(&small, PNG, TranscodeFormat::Jpeg, 90).expect("a JPEG");
     let to_avif = Transform::new(OutputFormat::Avif);
     let stopped = cancelled_midway(|cancellation| {
         convert(&jpeg.bytes, JPEG, &to_avif, &limits, cancellation)
