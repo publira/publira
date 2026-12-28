@@ -213,8 +213,8 @@ export const checkUpstreamReadyz = async (
 
   try {
     url = new URL(path, trimmed.endsWith("/") ? trimmed : `${trimmed}/`);
-  } catch {
-    throw new Error(`invalid upstream base URL: ${trimmed}`);
+  } catch (error) {
+    throw new Error(`invalid upstream base URL: ${trimmed}`, { cause: error });
   }
 
   let response: Response;
