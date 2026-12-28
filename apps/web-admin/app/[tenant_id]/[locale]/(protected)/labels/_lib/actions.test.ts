@@ -383,6 +383,158 @@ describe("label actions", () => {
   });
 });
 
+const createFormData = (name: string): FormData => {
+  const formData = new FormData();
+  formData.set("tenant_id", TENANT_ID);
+  formData.set("name", name);
+
+  return formData;
+};
+
+describe("createLabelAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("creates the label, clears the list, and opens the label's page", async () => {
+    mockCreateLabel.mockResolvedValueOnce({
+      label: { publicId: "SeedLABLAAA1" },
+      ok: true,
+    });
+
+    const { createLabelAction } = await import("./actions");
+    await createLabelAction(null, createFormData(" Harbor Press "));
+
+    expect(mockCreateLabel).toHaveBeenCalledWith(
+      { name: "Harbor Press", tenantId: TENANT_ID },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-labels`
+    );
+    expect(mockRedirect).toHaveBeenCalledWith("/labels/SeedLABLAAA1?created=1");
+  });
+
+  it("refuses an empty name beside its field before calling the API", async () => {
+    const { createLabelAction } = await import("./actions");
+    const result = await createLabelAction(null, createFormData("  "));
+
+    expect(result).toEqual({
+      fieldErrors: { name: "Label name is required." },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockCreateLabel).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("stays on the form with the API's refusal and clears nothing", async () => {
+    mockCreateLabel.mockResolvedValueOnce({
+      message: "Could not create the label.",
+      ok: false,
+    });
+
+    const { createLabelAction } = await import("./actions");
+
+    const result = await createLabelAction(
+      null,
+      createFormData("Harbor Press")
+    );
+
+    expect(result).toEqual({
+      message: "Could not create the label.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("uploadLabelEyeCatchAspectImageAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("replaces one ratio and clears the list and the label's own page", async () => {
+    mockUploadLabelEyeCatchAspectImage.mockResolvedValueOnce({
+      label: { publicId: "SeedLABLAAA1" },
+      ok: true,
+    });
+
+    const { uploadLabelEyeCatchAspectImageAction } = await import("./actions");
+
+    const result = await uploadLabelEyeCatchAspectImageAction(
+      null,
+      eyeCatchFormData({ aspect_image: imageFile(), variant_type: "square" })
+    );
+
+    expect(result).toEqual({
+      message: "The image for this ratio was replaced.",
+      ok: true,
+    });
+    expect(mockUploadLabelEyeCatchAspectImage).toHaveBeenCalledWith(
+      {
+        id: "018f0e6a-5000-7000-8000-000000000001",
+        imageContentType: "image/png",
+        imageData: new Uint8Array([1, 2, 3]),
+        tenantId: TENANT_ID,
+        variantType: "square",
+      },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-labels`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-labels:SeedLABLAAA1`
+    );
+  });
+
+  it("refuses a form that does not say which label before calling the API", async () => {
+    const { uploadLabelEyeCatchAspectImageAction } = await import("./actions");
+
+    const result = await uploadLabelEyeCatchAspectImageAction(
+      null,
+      eyeCatchFormData({
+        aspect_image: imageFile(),
+        label_id: "",
+        variant_type: "square",
+      })
+    );
+
+    expect(result).toEqual({
+      message: "The label ID to update is missing.",
+      ok: false,
+    });
+    expect(mockUploadLabelEyeCatchAspectImage).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes on the API's refusal and clears nothing", async () => {
+    mockUploadLabelEyeCatchAspectImage.mockResolvedValueOnce({
+      message: "Register a cover image first.",
+      ok: false,
+    });
+
+    const { uploadLabelEyeCatchAspectImageAction } = await import("./actions");
+
+    const result = await uploadLabelEyeCatchAspectImageAction(
+      null,
+      eyeCatchFormData({ aspect_image: imageFile(), variant_type: "square" })
+    );
+
+    expect(result).toEqual({
+      message: "Register a cover image first.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
 describe("deleteLabelAction", () => {
   const LABEL_ID = "018f0e6a-5000-7000-8000-000000000001";
 

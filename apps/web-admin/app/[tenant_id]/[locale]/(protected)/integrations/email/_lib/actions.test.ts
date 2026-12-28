@@ -9,6 +9,7 @@ import {
   endSessionOnce,
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
+import { TEST_EMAIL_RECIPIENT_TYPE_CUSTOM } from "#lib/email-settings-shared";
 
 const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
 
@@ -317,6 +318,86 @@ describe("updateTenantEmailSettingsAction", () => {
     ).resolves.toEqual({
       fieldErrors: { username: refusal },
       message: "Please check the information you entered.",
+      ok: false,
+    });
+  });
+});
+
+describe("sendTenantSmtpTestEmailAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("sends the test with the settings on the form and names who it went to", async () => {
+    mockSendTenantSmtpTestEmail.mockResolvedValueOnce({
+      ok: true,
+      recipientEmail: "ops@example.com",
+    });
+
+    const { sendTenantSmtpTestEmailAction } = await import("./actions");
+    const formData = smtpFormData();
+    formData.set("password_mode", "replace");
+    formData.set("password", "relay-password");
+    formData.set("recipient_type", String(TEST_EMAIL_RECIPIENT_TYPE_CUSTOM));
+    formData.set("recipient_email", " ops@example.com ");
+    formData.set("reply_to", "support@example.com");
+
+    const result = await sendTenantSmtpTestEmailAction(null, formData);
+
+    expect(result).toEqual({
+      message: "The test message was sent to ops@example.com.",
+      ok: true,
+      recipientEmail: "ops@example.com",
+    });
+    expect(mockSendTenantSmtpTestEmail).toHaveBeenCalledWith(
+      {
+        encryption: "starttls",
+        fromAddress: "noreply@example.com",
+        fromName: "Publira",
+        host: "smtp.example.com",
+        password: "relay-password",
+        passwordUpdateMode: SECRET_UPDATE_MODE_REPLACE,
+        port: 587,
+        recipientEmail: "ops@example.com",
+        recipientType: TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
+        replyTo: "support@example.com",
+        smtpOverrideEnabled: true,
+        tenantId: TENANT_ID,
+        username: "mailer",
+      },
+      "en"
+    );
+    // A test saves nothing, so no cached read is out of date after it.
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("says what is wrong with a field in its own message, before calling the API", async () => {
+    const { sendTenantSmtpTestEmailAction } = await import("./actions");
+    const formData = smtpFormData();
+    formData.set("port", "58.7");
+
+    const result = await sendTenantSmtpTestEmailAction(null, formData);
+
+    expect(result).toEqual({
+      message: "Enter an integer port between 1 and 65535.",
+      ok: false,
+    });
+    expect(mockSendTenantSmtpTestEmail).not.toHaveBeenCalled();
+  });
+
+  it("passes on why the test could not be sent", async () => {
+    mockSendTenantSmtpTestEmail.mockResolvedValueOnce({
+      message: "The SMTP server refused the connection.",
+      ok: false,
+    });
+
+    const { sendTenantSmtpTestEmailAction } = await import("./actions");
+    const result = await sendTenantSmtpTestEmailAction(null, smtpFormData());
+
+    expect(result).toEqual({
+      message: "The SMTP server refused the connection.",
       ok: false,
     });
   });

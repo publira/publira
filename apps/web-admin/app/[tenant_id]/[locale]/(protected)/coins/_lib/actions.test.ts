@@ -396,6 +396,66 @@ describe("coin settings actions", () => {
   });
 });
 
+describe("retireCoinPackAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("retires the pack and clears the tag its list is read under", async () => {
+    mockRetireCoinPack.mockResolvedValueOnce({ ok: true });
+
+    const { retireCoinPackAction } = await import("./actions");
+
+    const result = await retireCoinPackAction(
+      null,
+      formData({ coin_pack_id: PACK_ONE })
+    );
+
+    expect(result).toEqual({ message: "The pack was retired.", ok: true });
+    expect(mockRetireCoinPack).toHaveBeenCalledWith(
+      { id: PACK_ONE, tenantId: TENANT_ID },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:coins`);
+  });
+
+  it("refuses a form that does not say which pack before calling the API", async () => {
+    const { retireCoinPackAction } = await import("./actions");
+
+    const result = await retireCoinPackAction(
+      null,
+      formData({ coin_pack_id: "" })
+    );
+
+    expect(result).toEqual({
+      message: "The pack no longer exists. Reload the page.",
+      ok: false,
+    });
+    expect(mockRetireCoinPack).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes on the API's refusal and leaves the cache tag alone", async () => {
+    mockRetireCoinPack.mockResolvedValueOnce({
+      message: "Could not retire the pack.",
+      ok: false,
+    });
+
+    const { retireCoinPackAction } = await import("./actions");
+
+    const result = await retireCoinPackAction(
+      null,
+      formData({ coin_pack_id: PACK_ONE })
+    );
+
+    expect(result).toEqual({
+      message: "Could not retire the pack.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
 /** What a pack form posts for a pack of 100 coins on sale at 1,000 yen. */
 const packForm = (fields: Record<string, string> = {}) =>
   formData({

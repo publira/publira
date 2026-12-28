@@ -108,6 +108,54 @@ beforeEach(() => {
 });
 
 describe("createCreatorAction", () => {
+  it("creates the author, clears the list, and opens the author's page", async () => {
+    mockCreateCreator.mockResolvedValueOnce({
+      creator: { publicId: "SeedAUTHAAA1" },
+      ok: true,
+    });
+    const { createCreatorAction } = await import("./actions");
+
+    await createCreatorAction(
+      null,
+      formData({ name: " Mina Sato ", profile_text: "Draws the sea." })
+    );
+
+    expect(mockCreateCreator).toHaveBeenCalledWith(
+      {
+        name: "Mina Sato",
+        profileText: "Draws the sea.",
+        tenantId: TENANT_ID,
+      },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-creators`
+    );
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/creators/SeedAUTHAAA1?created=1"
+    );
+  });
+
+  it("stays on the form with the API's refusal and clears nothing", async () => {
+    mockCreateCreator.mockResolvedValueOnce({
+      message: "Could not create the author.",
+      ok: false,
+    });
+    const { createCreatorAction } = await import("./actions");
+
+    const result = await createCreatorAction(
+      null,
+      formData({ name: "Mina Sato" })
+    );
+
+    expect(result).toEqual({
+      message: "Could not create the author.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
   it("refuses a name one character over the limit as too long, not as missing", async () => {
     const { createCreatorAction } = await import("./actions");
 
@@ -122,6 +170,76 @@ describe("createCreatorAction", () => {
       ok: false,
     });
     expect(mockCreateCreator).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateCreatorAction", () => {
+  it("saves the author and clears the list and the author's own page", async () => {
+    mockUpdateCreator.mockResolvedValueOnce({
+      creator: { publicId: "SeedAUTHAAA1" },
+      ok: true,
+    });
+    const { updateCreatorAction } = await import("./actions");
+
+    const result = await updateCreatorAction(
+      null,
+      formData({
+        clear_icon_image: "1",
+        name: " Mina Sato ",
+        profile_text: "Draws the sea.",
+      })
+    );
+
+    expect(result).toEqual({ message: "Author updated.", ok: true });
+    expect(mockUpdateCreator).toHaveBeenCalledWith(
+      {
+        clearIconImage: true,
+        id: creatorId,
+        name: "Mina Sato",
+        profileText: "Draws the sea.",
+        tenantId: TENANT_ID,
+      },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-creators`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-creators:SeedAUTHAAA1`
+    );
+  });
+
+  it("refuses an empty name beside its field before calling the API", async () => {
+    const { updateCreatorAction } = await import("./actions");
+
+    const result = await updateCreatorAction(null, formData({ name: "  " }));
+
+    expect(result).toEqual({
+      fieldErrors: { name: "Name is required." },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockUpdateCreator).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes on the API's refusal and clears nothing", async () => {
+    mockUpdateCreator.mockResolvedValueOnce({
+      message: "Could not save the author.",
+      ok: false,
+    });
+    const { updateCreatorAction } = await import("./actions");
+
+    const result = await updateCreatorAction(
+      null,
+      formData({ name: "Mina Sato" })
+    );
+
+    expect(result).toEqual({
+      message: "Could not save the author.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
 
