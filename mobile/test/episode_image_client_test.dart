@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -53,10 +54,16 @@ void main() {
     Future<http.Response> Function(http.Request request) handler, {
     EpisodePageStore? pages,
     Uri? credentialOrigin,
+    Duration timeout = const Duration(seconds: 20),
   }) => EpisodeImageClient(
     httpClient: MockClient(handler),
     pages: pages,
     credentialOrigin: credentialOrigin ?? Uri.parse(_pageUrl),
+    timeout: timeout,
+  );
+
+  Matcher throwsImageException(EpisodeImageFailureKind kind) => throwsA(
+    isA<EpisodeImageException>().having((error) => error.kind, 'kind', kind),
   );
 
   /// Lets the write the client did not wait for land before it is asserted on.
@@ -366,9 +373,38 @@ void main() {
         Uri.parse(_pageUrl),
         headers: {'authorization': 'Bearer $readerToken'},
       ),
-      throwsA(isA<EpisodeImageException>()),
+      throwsImageException(EpisodeImageFailureKind.decryption),
     );
   });
+
+  for (final (name, contentType) in [
+    ('without a content type', null),
+    ('whose content type is not an image', 'text/html'),
+  ]) {
+    test('fetch rejects an encrypted page $name', () async {
+      final responseHeaders = encryptionHeaders();
+      if (contentType == null) {
+        responseHeaders.remove(imageContentTypeHeader);
+      } else {
+        responseHeaders[imageContentTypeHeader] = contentType;
+      }
+      final client = clientAnswering(
+        (_) async => http.Response.bytes(
+          encrypted(readerToken, 'USRPUBLIC0001'),
+          200,
+          headers: responseHeaders,
+        ),
+      );
+
+      await expectLater(
+        client.fetch(
+          Uri.parse(_pageUrl),
+          headers: {'authorization': 'Bearer $readerToken'},
+        ),
+        throwsImageException(EpisodeImageFailureKind.decryption),
+      );
+    });
+  }
 
   test(
     'fetch rejects an encrypted page the request carries no key for',
@@ -540,6 +576,31 @@ void main() {
     },
   );
 
+  for (final (name, error) in [
+    ('a refused socket', const SocketException('connection refused')),
+    ('a failed TLS handshake', const HandshakeException('bad certificate')),
+  ]) {
+    test('fetch answers from the device after $name', () async {
+      final pages = InMemoryOfflineLibrary();
+      await pages.writePage(episodePageKey(Uri.parse(_pageUrl)), _plaintext);
+      final client = clientAnswering((_) async => throw error, pages: pages);
+
+      expect(await client.fetch(Uri.parse(_pageUrl)), _plaintext);
+    });
+  }
+
+  test('fetch answers from the device when the request times out', () async {
+    final pages = InMemoryOfflineLibrary();
+    await pages.writePage(episodePageKey(Uri.parse(_pageUrl)), _plaintext);
+    final client = clientAnswering(
+      (_) => Completer<http.Response>().future,
+      pages: pages,
+      timeout: const Duration(milliseconds: 1),
+    );
+
+    expect(await client.fetch(Uri.parse(_pageUrl)), _plaintext);
+  });
+
   test('a page saved under one media token is found under the next', () async {
     final pages = InMemoryOfflineLibrary();
     await pages.writePage(
@@ -604,6 +665,17 @@ void main() {
           EpisodeImageFailureKind.network,
         ),
       ),
+    );
+  });
+
+  test('a device that fails to read leaves the network failure', () async {
+    final client = clientAnswering((_) async {
+      throw http.ClientException('connection refused');
+    }, pages: _RefusingPageStore());
+
+    await expectLater(
+      client.fetch(Uri.parse(_pageUrl)),
+      throwsImageException(EpisodeImageFailureKind.network),
     );
   });
 
