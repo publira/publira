@@ -306,6 +306,35 @@ void main() {
     );
   });
 
+  for (final (code, status, kind) in [
+    ('not_found', HttpStatus.notFound, FollowFailureKind.gone),
+    ('permission_denied', HttpStatus.forbidden, FollowFailureKind.gone),
+    ('internal', HttpStatus.internalServerError, FollowFailureKind.unexpected),
+  ]) {
+    test(
+      'a follow or unfollow refused as $code fails as ${kind.name}',
+      () async {
+        final client = refusingClient(code, status);
+        final refused = HttpFollowRepository(
+          client: client,
+          tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+        );
+        final fails = throwsA(
+          isA<FollowFailure>().having((failure) => failure.kind, 'kind', kind),
+        );
+
+        await expectLater(
+          refused.follow(FollowTargetKind.series, seriesId),
+          fails,
+        );
+        await expectLater(
+          refused.unfollow(FollowTargetKind.series, seriesId),
+          fails,
+        );
+      },
+    );
+  }
+
   test('a rate limit carries the wait the API named', () async {
     final client = rateLimitedClient();
     final limited = HttpFollowRepository(
