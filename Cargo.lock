@@ -162,12 +162,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "buffa"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b51dccc1a176916a7ae01ba0269c4684ea6c70bc741225d5d83f59f4452ac55e"
+dependencies = [
+ "bytes",
+ "foldhash",
+ "hashbrown 0.15.5",
+ "once_cell",
+ "rustversion",
+ "thiserror",
+]
+
+[[package]]
 name = "buffa-types"
 version = "0.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b15b05c8418f1e200e406e5b19df97400dffa833e2450e4392c506896cbc97ac"
 dependencies = [
- "buffa",
+ "buffa 0.9.2",
  "bytes",
  "jiff",
  "serde",
@@ -258,7 +272,7 @@ dependencies = [
  "async-trait",
  "axum",
  "base64 0.22.1",
- "buffa",
+ "buffa 0.9.2",
  "bytes",
  "futures",
  "http",
@@ -283,7 +297,7 @@ version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "10fde6b25522e76132243a32a5070055eeef33d87c8447ab280a02177928ed83"
 dependencies = [
- "buffa",
+ "buffa 0.9.2",
  "buffa-types",
 ]
 
@@ -1243,7 +1257,7 @@ dependencies = [
  "async-trait",
  "axum",
  "base64 0.23.1",
- "buffa",
+ "buffa 0.10.0",
  "bytes",
  "connectrpc",
  "connectrpc-types",
