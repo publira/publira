@@ -17,6 +17,7 @@ import 'package:publira/auth/auth_session.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/purchase/http_purchase_repository.dart';
+import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/router.dart';
@@ -27,6 +28,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_in_app_purchase.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
+import 'support/session_refusal.dart';
 
 void main() {
   final seriesId = fixtureSeries.first.id;
@@ -455,6 +457,54 @@ void main() {
 
       expect(purchases.tipCheckouts, ['$episodeInternalId:1000']);
       expect(purchases.checkoutProviders, ['stripe']);
+    });
+
+    testWidgets(
+      'leaves a session that ended to the app, which offers sign-in',
+      (tester) async {
+        purchases.tipCheckoutFailure = const PurchaseFailure(
+          PurchaseFailureKind.sessionExpired,
+        );
+        await pumpApp(tester, session: fakeSession);
+        await turnToEnd(tester);
+
+        await give(tester, 1000);
+        expect(purchases.tipCheckouts, ['$episodeInternalId:1000']);
+        expect(find.byType(SnackBar), findsNothing);
+
+        await refuseHeldToken(tester, endPanel);
+        await openSignInFromEndedSessionNotice(tester);
+        expect(launcher.opened, isEmpty);
+      },
+    );
+
+    testWidgets('says so when the API cannot be reached', (tester) async {
+      purchases.tipCheckoutFailure = const PurchaseFailure(
+        PurchaseFailureKind.network,
+      );
+      await pumpApp(tester, session: fakeSession);
+      await turnToEnd(tester);
+
+      await give(tester, 1000);
+      await pumpUntilFound(
+        tester,
+        snackBar('Could not connect to the server. Please try again later.'),
+      );
+      expect(launcher.opened, isEmpty);
+    });
+
+    testWidgets('says so when the browser could not be opened', (tester) async {
+      launcher.opens = false;
+      await pumpApp(tester, session: fakeSession);
+      await turnToEnd(tester);
+
+      await give(tester, 1000);
+      await pumpUntilFound(
+        tester,
+        snackBar('Could not start the tip. Try again later.'),
+      );
+      expect(launcher.opened, hasLength(1));
+      expect(tester.widget<OutlinedButton>(tip).onPressed, isNotNull);
     });
 
     testWidgets('thanks the reader the browser hands back', (tester) async {
