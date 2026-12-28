@@ -37,7 +37,7 @@ func RunMainIfChild(main func()) bool {
 // Process is a command started by [StartMain].
 type Process struct {
 	cmd    *exec.Cmd
-	output *syncBuffer
+	output *SyncBuffer
 	done   chan struct{}
 	err    error
 }
@@ -171,9 +171,9 @@ func RunMain(t *testing.T, env []string, args ...string) (int, string) {
 	}
 }
 
-func mainCommand(t *testing.T, env, args []string) (*exec.Cmd, *syncBuffer) {
+func mainCommand(t *testing.T, env, args []string) (*exec.Cmd, *SyncBuffer) {
 	t.Helper()
-	output := &syncBuffer{}
+	output := &SyncBuffer{}
 	cmd := exec.CommandContext(t.Context(), os.Args[0], append([]string{mainChildArg}, args...)...)
 	cmd.Env = env
 	cmd.Stdout = output
@@ -234,18 +234,20 @@ func Env(groups ...map[string]string) []string {
 	return env
 }
 
-type syncBuffer struct {
+// SyncBuffer collects output that one goroutine or process writes while the
+// test reads it.
+type SyncBuffer struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
 }
 
-func (b *syncBuffer) Write(p []byte) (int, error) {
+func (b *SyncBuffer) Write(p []byte) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buf.Write(p)
 }
 
-func (b *syncBuffer) String() string {
+func (b *SyncBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buf.String()
