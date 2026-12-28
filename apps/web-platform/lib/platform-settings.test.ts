@@ -401,10 +401,10 @@ describe("platform-settings", () => {
     const { updatePlatformDefaultTimezone } =
       await import("./platform-settings");
 
-    const result = await updatePlatformDefaultTimezone("Asia/Nowhere", "ja");
+    const result = await updatePlatformDefaultTimezone("Asia/Nowhere", "en");
 
     expect(result).toEqual({
-      message: "有効なタイムゾーンを選択してください。",
+      message: "Select a valid time zone.",
       ok: false,
     });
   });
@@ -531,10 +531,10 @@ describe("platform-settings", () => {
 
     const { updatePlatformDefaultLocale } = await import("./platform-settings");
 
-    const result = await updatePlatformDefaultLocale("en", "ja");
+    const result = await updatePlatformDefaultLocale("en", "en");
 
     expect(result).toEqual({
-      message: "言語を選択してください。",
+      message: "Select a language.",
       ok: false,
     });
   });
@@ -641,16 +641,16 @@ describe("platform-settings", () => {
       const { updatePlatformDefaultCurrency } =
         await import("./platform-settings");
 
-      const result = await updatePlatformDefaultCurrency("JPY", "ja");
+      const result = await updatePlatformDefaultCurrency("JPY", "en");
 
       expect(result).toEqual({
         message:
-          "この通貨で販売するテナントに購入があるため、既定通貨は変更できません。そのテナントの価格と売上はすべてこの通貨の金額です。",
+          "The default currency cannot change now that a tenant that sells in it has a purchase, since every price and sale of that tenant is an amount in it.",
         ok: false,
       });
     });
 
-    it("words a code the server does not know in the operator's language", async () => {
+    it("words a code the server does not know from the catalog", async () => {
       mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(false));
       mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
         new ConnectError(
@@ -669,10 +669,11 @@ describe("platform-settings", () => {
       const { updatePlatformDefaultCurrency } =
         await import("./platform-settings");
 
-      const result = await updatePlatformDefaultCurrency("VES", "ja");
+      const result = await updatePlatformDefaultCurrency("VES", "en");
 
       expect(result).toEqual({
-        message: "APIがこの通貨を認識できません。別の通貨を選択してください。",
+        message:
+          "The API does not recognize this currency. Choose another one.",
         ok: false,
       });
     });

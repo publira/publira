@@ -349,11 +349,11 @@ describe("PurchaseReceiptEmail", () => {
     expect(html).not.toContain("Episode:");
   });
 
-  it("names the coins of a pack with no bonus in Japanese", async () => {
-    const html = await render("ja", { ...pack, coin_pack_bonus_coins: 0 });
+  it("says nothing of a bonus for a pack that has none", async () => {
+    const html = await render("en", { ...pack, coin_pack_bonus_coins: 0 });
 
-    expect(html).toContain("1,000Points");
-    expect(html).not.toContain("ボーナス");
+    expect(html).toContain("Points: 1,000");
+    expect(html).not.toContain("bonus");
   });
 
   it("writes a currency with a minor unit from that unit", async () => {

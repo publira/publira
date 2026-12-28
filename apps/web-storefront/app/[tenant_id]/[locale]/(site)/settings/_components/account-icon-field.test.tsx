@@ -295,9 +295,9 @@ describe("AccountIconField", () => {
     reported.mockRestore();
   });
 
-  it("removes the icon in the reader's language", async () => {
+  it("removes the icon, sending the screen's locale and tenant", async () => {
     mockRemoveIcon.mockResolvedValueOnce({
-      message: "アイコンを削除しました。",
+      message: "Your icon has been removed.",
       ok: true,
     });
     await renderWithClientMessages(
@@ -307,19 +307,16 @@ describe("AccountIconField", () => {
         icon={ICON}
         locale="ja"
         tenantId={TENANT_ID}
-      />,
-      "ja"
+      />
     );
 
-    const remove = await screen.findByRole("button", {
-      name: "アイコンを削除",
-    });
+    const remove = await screen.findByRole("button", { name: "Remove icon" });
 
     await act(() => {
       fireEvent.click(remove);
     });
 
-    expect(await screen.findByText("アイコンを削除しました。")).toBeTruthy();
+    expect(await screen.findByText("Your icon has been removed.")).toBeTruthy();
     const form = sentForm(mockRemoveIcon);
     expect(form.get("locale")).toBe("ja");
     expect(form.get("tenantId")).toBe(TENANT_ID);

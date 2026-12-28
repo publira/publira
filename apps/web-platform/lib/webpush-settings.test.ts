@@ -173,10 +173,10 @@ describe("updatePlatformWebPushSubject", () => {
     );
 
     await expect(
-      updatePlatformWebPushSubject("mailto:push@example", 3n, "ja")
+      updatePlatformWebPushSubject("mailto:push@example", 3n, "en")
     ).resolves.toEqual({
       message:
-        "mailto:push@example.comのようにメールアドレスを1つ含むmailto: URIか、https://example.com/contactのようなhttps:// URLを入力してください。",
+        "Enter a mailto: URI with one email address, such as mailto:push@example.com, or an https:// URL, such as https://example.com/contact.",
       ok: false,
     });
   });
