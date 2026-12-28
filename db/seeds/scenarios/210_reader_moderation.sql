@@ -134,11 +134,16 @@ UPDATE users
 SET icon_image_id = '018f0f31-0004-7000-8000-000000000003'::uuid
 WHERE public_id = 'RmodMMBRAAA3';
 
--- The confirmed authenticator the suite removes. Its secret is never
--- decrypted: the suite only sees the sign-in stop at the code step and then
--- go through on the password alone, and enters no code.
+-- The confirmed authenticator the suite removes. Its secret decrypts to
+-- IUZEKICSIVAUIRKSEAZDCMBAKRHVIUBO, sealed with the E2E stack's secret
+-- encryption key (PUBLIRA_SECRET_ENCRYPTION_KEYS in e2e/scripts/lib.sh) for the
+-- tenant it is stored under.
 INSERT INTO user_mfa_totp (user_id, tenant_id, secret_encrypted, enabled_at)
-SELECT u.id, u.tenant_id, 'e2e-not-a-sealed-secret', NOW()
+SELECT
+    u.id,
+    u.tenant_id,
+    'enc:v2:e2e:IsESmm3nkesD3OXT:TpKVPfxsLdF6c784PhkA5S6OqXBIYP-f1KmMClpYTl9EF3n0_jnaujLEVxQHXSNS',
+    NOW()
 FROM users u
 WHERE u.public_id = 'RmodMMBRAAA4'
 ON CONFLICT (user_id) DO UPDATE

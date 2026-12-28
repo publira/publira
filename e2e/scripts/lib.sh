@@ -289,11 +289,11 @@ export PUBLIRA_PLATFORM_APP_URL="${PUBLIRA_E2E_WEB_PLATFORM_BASE_URL}"
 # This edge serves plain HTTP.
 export PUBLIRA_TENANT_URL_SCHEME=http
 
-# Secret decryption. The seeded platform SMTP settings name no password, but the
-# VAPID private key 250_web_push.sql seeds is sealed with this key, so changing
-# it means sealing that key again. 32 bytes, base64url, as the parser requires.
-# Never inherited, the _FILE form included: the seeds open with this key alone,
-# and a process given both forms refuses to start.
+# Secret decryption. Every secret the seeds under db/seeds/scenarios/ store is
+# sealed with this key, so changing it means sealing each of them again.
+# 32 bytes, base64url, as the parser requires. Never inherited, the _FILE form
+# included: the seeds open with this key alone, and a process given both forms
+# refuses to start.
 export PUBLIRA_SECRET_ENCRYPTION_KEYS="e2e:ZTJlLW9ubHktaW5zZWN1cmUtc2VjcmV0LWtleS0zMmI"
 export PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID=e2e
 unset PUBLIRA_SECRET_ENCRYPTION_KEYS_FILE

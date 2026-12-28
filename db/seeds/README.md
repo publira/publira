@@ -66,6 +66,7 @@ The edge routes only the hosts it is given, so a seeded tenant's two hosts are l
 - Add schema changes only to migrations
 - Limit seeds to fixed development data and reference data
 - Keep seeds idempotent with `ON CONFLICT`
+- Seal a secret a scenario stores with the E2E stack's key, `PUBLIRA_SECRET_ENCRYPTION_KEYS` in `e2e/scripts/lib.sh`, for the tenant and column it is stored in; `TestSeedsSealEverySecretWithTheE2EKey` in `server/internal/db/` applies every seed and fails on one that does not open
 
 ## Development sample accounts
 
