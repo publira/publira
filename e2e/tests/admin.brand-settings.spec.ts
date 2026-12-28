@@ -15,6 +15,7 @@ import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
 import { MULTI_TENANT_SCENARIO } from "../src/scenarios/multi-tenant";
 import { SEED_DARK_THEME } from "../src/scenarios/seed-dark-theme";
 import { serverActionAnswered } from "../src/server-action";
+import { requestTenantUrl } from "../src/tenant-request";
 import {
   storefrontPath,
   WEB_ADMIN_BRAND_SETTINGS_BASE_URL,
@@ -152,18 +153,13 @@ const openBrandingAsAdmin = async (page: Page): Promise<void> => {
  * `"use cache"` entry is a different store: revalidation marks it stale rather
  * than dropping it, so the caller still has to poll.
  */
-const fetchThemeCss = async (
-  request: APIRequestContext,
-  origin = WEB_STOREFRONT_BRAND_SETTINGS_BASE_URL
-): Promise<string> => {
-  const url = new URL(THEME_CSS_PATH, `${origin}/`);
+const fetchThemeCss = async (request: APIRequestContext): Promise<string> => {
+  const url = new URL(storefrontUrl(THEME_CSS_PATH));
   url.searchParams.set("e2e", crypto.randomUUID());
 
-  const response = await request.get(url.toString(), {
-    headers: {
-      "Cache-Control": "no-cache",
-      Pragma: "no-cache",
-    },
+  const response = await requestTenantUrl(request, url, {
+    "Cache-Control": "no-cache",
+    Pragma: "no-cache",
   });
 
   expect(response.status(), await response.text()).toBe(200);
@@ -180,12 +176,11 @@ const themePrimaryDeclaration = (css: string): string => {
 
 const expectThemeCssToContain = async (
   request: APIRequestContext,
-  snippet: string,
-  origin = WEB_STOREFRONT_BRAND_SETTINGS_BASE_URL
+  snippet: string
 ): Promise<void> => {
   await expect
-    .poll(async () => await fetchThemeCss(request, origin), {
-      message: `${origin}${THEME_CSS_PATH} never contained ${snippet}`,
+    .poll(async () => await fetchThemeCss(request), {
+      message: `${THEME_CSS_PATH} never contained ${snippet}`,
       timeout: 30_000,
     })
     .toContain(snippet);
@@ -415,7 +410,7 @@ const expectDeliveredImage = async (
   request: APIRequestContext,
   src: string
 ): Promise<void> => {
-  const response = await request.get(toStorefrontAssetUrl(src));
+  const response = await requestTenantUrl(request, toStorefrontAssetUrl(src));
   expect(response.status(), src).toBe(200);
   expect(response.headers()["content-type"]).toMatch(/^image\//u);
 };
