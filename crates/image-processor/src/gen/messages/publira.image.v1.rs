@@ -100,8 +100,15 @@ impl ::core::fmt::Debug for ImageVariant {
     }
 }
 impl ImageVariant {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.ImageVariant";
@@ -138,9 +145,9 @@ impl ::buffa::Message for ImageVariant {
         if self.height != 0u32 {
             size += 1u64 + ::buffa::types::uint32_encoded_len(self.height) as u64;
         }
-        if self.part.is_set() {
+        if let ::core::option::Option::Some(__v) = self.part.as_option() {
             let __slot = __cache.reserve();
-            let inner_size = self.part.compute_size(__cache);
+            let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -168,13 +175,13 @@ impl ::buffa::Message for ImageVariant {
         if self.height != 0u32 {
             ::buffa::types::put_uint32_field(4u32, self.height, buf);
         }
-        if self.part.is_set() {
+        if let ::core::option::Option::Some(__v) = self.part.as_option() {
             ::buffa::types::put_len_delimited_header(
                 5u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
-            self.part.write_to(__cache, buf);
+            __v.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -188,40 +195,20 @@ impl ::buffa::Message for ImageVariant {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_bytes(&mut self.image, buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (3u32, ::buffa::encoding::WireType::Varint) => {
                 self.width = ::buffa::types::decode_uint32(buf)?;
             }
-            4u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (4u32, ::buffa::encoding::WireType::Varint) => {
                 self.height = ::buffa::types::decode_uint32(buf)?;
             }
-            5u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (5u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::Message::merge_length_delimited(
                     self.part.get_or_insert_default(),
                     buf,
@@ -283,8 +270,15 @@ impl ::core::fmt::Debug for ImageMaster {
     }
 }
 impl ImageMaster {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.ImageMaster";
@@ -355,33 +349,17 @@ impl ::buffa::Message for ImageMaster {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_bytes(&mut self.image, buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (3u32, ::buffa::encoding::WireType::Varint) => {
                 self.width = ::buffa::types::decode_uint32(buf)?;
             }
-            4u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (4u32, ::buffa::encoding::WireType::Varint) => {
                 self.height = ::buffa::types::decode_uint32(buf)?;
             }
             _ => {
@@ -429,8 +407,15 @@ impl ::core::fmt::Debug for InspectImageRequest {
     }
 }
 impl InspectImageRequest {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.InspectImageRequest";
@@ -489,19 +474,11 @@ impl ::buffa::Message for InspectImageRequest {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_bytes(&mut self.image, buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
             _ => {
@@ -552,8 +529,15 @@ impl ::core::fmt::Debug for InspectImageResponse {
     }
 }
 impl InspectImageResponse {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.InspectImageResponse";
@@ -618,26 +602,14 @@ impl ::buffa::Message for InspectImageResponse {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (2u32, ::buffa::encoding::WireType::Varint) => {
                 self.width = ::buffa::types::decode_uint32(buf)?;
             }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (3u32, ::buffa::encoding::WireType::Varint) => {
                 self.height = ::buffa::types::decode_uint32(buf)?;
             }
             _ => {
@@ -694,8 +666,15 @@ impl ::core::fmt::Debug for GeneratePageVariantsRequest {
     }
 }
 impl GeneratePageVariantsRequest {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.GeneratePageVariantsRequest";
@@ -779,66 +758,46 @@ impl ::buffa::Message for GeneratePageVariantsRequest {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_bytes(&mut self.image, buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
-            3u32 => {
-                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
-                    let len = ::buffa::encoding::decode_varint(buf)?;
-                    let len = usize::try_from(len)
-                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
-                    if buf.remaining() < len {
-                        return ::core::result::Result::Err(
-                            ::buffa::DecodeError::UnexpectedEof,
-                        );
-                    }
-                    if buf.chunk().len() >= len {
-                        ::buffa::types::extend_packed_uint32(
-                            &buf.chunk()[..len],
-                            &mut self.widths,
-                            len,
-                        )?;
-                        buf.advance(len);
-                    } else {
-                        self.widths.reserve(len);
-                        let mut limited = buf.take(len);
-                        while limited.has_remaining() {
-                            self.widths
-                                .push(::buffa::types::decode_uint32_packed(&mut limited)?);
-                        }
-                        let leftover = limited.remaining();
-                        if leftover > 0 {
-                            limited.advance(leftover);
-                        }
-                    }
-                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
-                    self.widths.push(::buffa::types::decode_uint32(buf)?);
-                } else {
+            (3u32, ::buffa::encoding::WireType::LengthDelimited) => {
+                let len = ::buffa::encoding::decode_varint(buf)?;
+                let len = usize::try_from(len)
+                    .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
+                if buf.remaining() < len {
                     return ::core::result::Result::Err(
-                        ::buffa::encoding::wire_type_mismatch(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        ),
+                        ::buffa::DecodeError::UnexpectedEof,
                     );
                 }
+                if buf.chunk().len() >= len {
+                    ::buffa::types::extend_packed_uint32(
+                        &buf.chunk()[..len],
+                        &mut self.widths,
+                        len,
+                    )?;
+                    buf.advance(len);
+                } else {
+                    self.widths.reserve(len);
+                    let mut limited = buf.take(len);
+                    while limited.has_remaining() {
+                        self.widths
+                            .push(::buffa::types::decode_uint32_packed(&mut limited)?);
+                    }
+                    let leftover = limited.remaining();
+                    if leftover > 0 {
+                        limited.advance(leftover);
+                    }
+                }
             }
-            4u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (3u32, ::buffa::encoding::WireType::Varint) => {
+                self.widths.push(::buffa::types::decode_uint32(buf)?);
+            }
+            (4u32, ::buffa::encoding::WireType::Varint) => {
                 self.with_master = ::buffa::types::decode_bool(buf)?;
             }
             _ => {
@@ -891,8 +850,15 @@ impl ::core::fmt::Debug for GeneratePageVariantsResponse {
     }
 }
 impl GeneratePageVariantsResponse {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.GeneratePageVariantsResponse";
@@ -925,9 +891,9 @@ impl ::buffa::Message for GeneratePageVariantsResponse {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if self.master.is_set() {
+        if let ::core::option::Option::Some(__v) = self.master.as_option() {
             let __slot = __cache.reserve();
-            let inner_size = self.master.compute_size(__cache);
+            let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -951,13 +917,13 @@ impl ::buffa::Message for GeneratePageVariantsResponse {
             );
             v.write_to(__cache, buf);
         }
-        if self.master.is_set() {
+        if let ::core::option::Option::Some(__v) = self.master.as_option() {
             ::buffa::types::put_len_delimited_header(
                 2u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
-            self.master.write_to(__cache, buf);
+            __v.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -971,12 +937,8 @@ impl ::buffa::Message for GeneratePageVariantsResponse {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 let mut elem = ::core::default::Default::default();
                 ctx.register_element_memory(
                     ::buffa::__private::element_footprint(&elem),
@@ -984,11 +946,7 @@ impl ::buffa::Message for GeneratePageVariantsResponse {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.variants.push(elem);
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::Message::merge_length_delimited(
                     self.master.get_or_insert_default(),
                     buf,
@@ -1043,8 +1001,15 @@ impl ::core::fmt::Debug for CropRect {
     }
 }
 impl CropRect {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.CropRect";
@@ -1115,33 +1080,17 @@ impl ::buffa::Message for CropRect {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::Varint) => {
                 self.x = ::buffa::types::decode_uint32(buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (2u32, ::buffa::encoding::WireType::Varint) => {
                 self.y = ::buffa::types::decode_uint32(buf)?;
             }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (3u32, ::buffa::encoding::WireType::Varint) => {
                 self.width = ::buffa::types::decode_uint32(buf)?;
             }
-            4u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (4u32, ::buffa::encoding::WireType::Varint) => {
                 self.height = ::buffa::types::decode_uint32(buf)?;
             }
             _ => {
@@ -1202,8 +1151,15 @@ impl ::core::fmt::Debug for VariantShape {
     }
 }
 impl VariantShape {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.VariantShape";
@@ -1286,40 +1242,20 @@ impl ::buffa::Message for VariantShape {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::Varint) => {
                 self.aspect_width = ::buffa::types::decode_uint32(buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (2u32, ::buffa::encoding::WireType::Varint) => {
                 self.aspect_height = ::buffa::types::decode_uint32(buf)?;
             }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (3u32, ::buffa::encoding::WireType::Varint) => {
                 self.max_width = ::buffa::types::decode_uint32(buf)?;
             }
-            4u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (4u32, ::buffa::encoding::WireType::Varint) => {
                 self.max_height = ::buffa::types::decode_uint32(buf)?;
             }
-            5u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (5u32, ::buffa::encoding::WireType::Varint) => {
                 self.format = ::buffa::EnumValue::from(
                     ::buffa::types::decode_int32(buf)?,
                 );
@@ -1384,8 +1320,15 @@ impl ::core::fmt::Debug for CropImageRequest {
     }
 }
 impl CropImageRequest {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.CropImageRequest";
@@ -1416,9 +1359,9 @@ impl ::buffa::Message for CropImageRequest {
         if !self.content_type.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.content_type) as u64;
         }
-        if self.crop.is_set() {
+        if let ::core::option::Option::Some(__v) = self.crop.as_option() {
             let __slot = __cache.reserve();
-            let inner_size = self.crop.compute_size(__cache);
+            let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -1451,13 +1394,13 @@ impl ::buffa::Message for CropImageRequest {
         if !self.content_type.is_empty() {
             ::buffa::types::put_string_field(2u32, &self.content_type, buf);
         }
-        if self.crop.is_set() {
+        if let ::core::option::Option::Some(__v) = self.crop.as_option() {
             ::buffa::types::put_len_delimited_header(
                 3u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
-            self.crop.write_to(__cache, buf);
+            __v.write_to(__cache, buf);
         }
         for v in &self.shapes {
             ::buffa::types::put_len_delimited_header(
@@ -1482,37 +1425,21 @@ impl ::buffa::Message for CropImageRequest {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_bytes(&mut self.image, buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (3u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::Message::merge_length_delimited(
                     self.crop.get_or_insert_default(),
                     buf,
                     ctx,
                 )?;
             }
-            4u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (4u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 let mut elem = ::core::default::Default::default();
                 ctx.register_element_memory(
                     ::buffa::__private::element_footprint(&elem),
@@ -1520,11 +1447,7 @@ impl ::buffa::Message for CropImageRequest {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.shapes.push(elem);
             }
-            5u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (5u32, ::buffa::encoding::WireType::Varint) => {
                 self.with_master = ::buffa::types::decode_bool(buf)?;
             }
             _ => {
@@ -1575,8 +1498,15 @@ impl ::core::fmt::Debug for CropImageResponse {
     }
 }
 impl CropImageResponse {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.CropImageResponse";
@@ -1609,9 +1539,9 @@ impl ::buffa::Message for CropImageResponse {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if self.master.is_set() {
+        if let ::core::option::Option::Some(__v) = self.master.as_option() {
             let __slot = __cache.reserve();
-            let inner_size = self.master.compute_size(__cache);
+            let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -1635,13 +1565,13 @@ impl ::buffa::Message for CropImageResponse {
             );
             v.write_to(__cache, buf);
         }
-        if self.master.is_set() {
+        if let ::core::option::Option::Some(__v) = self.master.as_option() {
             ::buffa::types::put_len_delimited_header(
                 2u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
-            self.master.write_to(__cache, buf);
+            __v.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1655,12 +1585,8 @@ impl ::buffa::Message for CropImageResponse {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 let mut elem = ::core::default::Default::default();
                 ctx.register_element_memory(
                     ::buffa::__private::element_footprint(&elem),
@@ -1668,11 +1594,7 @@ impl ::buffa::Message for CropImageResponse {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.variants.push(elem);
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::Message::merge_length_delimited(
                     self.master.get_or_insert_default(),
                     buf,
@@ -1718,8 +1640,15 @@ impl ::core::fmt::Debug for RenderEpisodePreviewRequest {
     }
 }
 impl RenderEpisodePreviewRequest {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.RenderEpisodePreviewRequest";
@@ -1772,12 +1701,8 @@ impl ::buffa::Message for RenderEpisodePreviewRequest {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_bytes(&mut self.image, buf)?;
             }
             _ => {
@@ -1816,8 +1741,15 @@ impl ::core::fmt::Debug for RenderEpisodePreviewResponse {
     }
 }
 impl RenderEpisodePreviewResponse {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.RenderEpisodePreviewResponse";
@@ -1842,9 +1774,9 @@ impl ::buffa::Message for RenderEpisodePreviewResponse {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if self.preview.is_set() {
+        if let ::core::option::Option::Some(__v) = self.preview.as_option() {
             let __slot = __cache.reserve();
-            let inner_size = self.preview.compute_size(__cache);
+            let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -1860,13 +1792,13 @@ impl ::buffa::Message for RenderEpisodePreviewResponse {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if self.preview.is_set() {
+        if let ::core::option::Option::Some(__v) = self.preview.as_option() {
             ::buffa::types::put_len_delimited_header(
                 1u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
-            self.preview.write_to(__cache, buf);
+            __v.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1880,12 +1812,8 @@ impl ::buffa::Message for RenderEpisodePreviewResponse {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::Message::merge_length_delimited(
                     self.preview.get_or_insert_default(),
                     buf,
@@ -2020,8 +1948,15 @@ impl ::core::fmt::Debug for ConvertImageRequest {
     }
 }
 impl ConvertImageRequest {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.ConvertImageRequest";
@@ -2110,49 +2045,25 @@ impl ::buffa::Message for ConvertImageRequest {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_bytes(&mut self.original, buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (3u32, ::buffa::encoding::WireType::Varint) => {
                 self.format = ::buffa::EnumValue::from(
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
-            4u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (4u32, ::buffa::encoding::WireType::Varint) => {
                 self.width = ::buffa::types::decode_uint32(buf)?;
             }
-            5u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (5u32, ::buffa::encoding::WireType::Varint) => {
                 self.height = ::buffa::types::decode_uint32(buf)?;
             }
-            6u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (6u32, ::buffa::encoding::WireType::Varint) => {
                 self.quality = ::buffa::types::decode_uint32(buf)?;
             }
             _ => {
@@ -2201,8 +2112,15 @@ impl ::core::fmt::Debug for ConvertImageResponse {
     }
 }
 impl ConvertImageResponse {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.ConvertImageResponse";
@@ -2261,19 +2179,11 @@ impl ::buffa::Message for ConvertImageResponse {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_bytes(&mut self.image, buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
             _ => {
@@ -2343,8 +2253,15 @@ impl ::core::fmt::Debug for ConvertMasterRequest {
     }
 }
 impl ConvertMasterRequest {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.ConvertMasterRequest";
@@ -2375,9 +2292,9 @@ impl ::buffa::Message for ConvertMasterRequest {
         if !self.content_type.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.content_type) as u64;
         }
-        if self.part.is_set() {
+        if let ::core::option::Option::Some(__v) = self.part.as_option() {
             let __slot = __cache.reserve();
-            let inner_size = self.part.compute_size(__cache);
+            let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -2412,13 +2329,13 @@ impl ::buffa::Message for ConvertMasterRequest {
         if !self.content_type.is_empty() {
             ::buffa::types::put_string_field(2u32, &self.content_type, buf);
         }
-        if self.part.is_set() {
+        if let ::core::option::Option::Some(__v) = self.part.as_option() {
             ::buffa::types::put_len_delimited_header(
                 3u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
-            self.part.write_to(__cache, buf);
+            __v.write_to(__cache, buf);
         }
         if self.width != 0u32 {
             ::buffa::types::put_uint32_field(4u32, self.width, buf);
@@ -2444,58 +2361,30 @@ impl ::buffa::Message for ConvertMasterRequest {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_bytes(&mut self.master, buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (3u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::Message::merge_length_delimited(
                     self.part.get_or_insert_default(),
                     buf,
                     ctx,
                 )?;
             }
-            4u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (4u32, ::buffa::encoding::WireType::Varint) => {
                 self.width = ::buffa::types::decode_uint32(buf)?;
             }
-            5u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (5u32, ::buffa::encoding::WireType::Varint) => {
                 self.height = ::buffa::types::decode_uint32(buf)?;
             }
-            6u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (6u32, ::buffa::encoding::WireType::Varint) => {
                 self.quality = ::buffa::types::decode_uint32(buf)?;
             }
-            7u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
+            (7u32, ::buffa::encoding::WireType::Varint) => {
                 self.policy_version = ::buffa::types::decode_uint32(buf)?;
             }
             _ => {
@@ -2545,8 +2434,15 @@ impl ::core::fmt::Debug for ConvertMasterResponse {
     }
 }
 impl ConvertMasterResponse {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
+    /// Protobuf type URL for this message, the same as
+    /// [`::buffa::MessageName::TYPE_URL`].
+    ///
+    /// Most callers want `Any::pack_message`, which packs under this URL,
+    /// and `Any::unpack_message`, which matches the message's full name
+    /// under any prefix (`Any` is in `buffa_types`). `Any::pack` and
+    /// `Any::unpack_if` take a URL argument; `unpack_if` compares the
+    /// whole URL, prefix included, so it returns `Ok(None)` for this
+    /// message packed under another prefix.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.ConvertMasterResponse";
@@ -2605,19 +2501,11 @@ impl ::buffa::Message for ConvertMasterResponse {
         use ::buffa::bytes::Buf as _;
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+        match (tag.field_number(), tag.wire_type()) {
+            (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_bytes(&mut self.image, buf)?;
             }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
+            (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
             _ => {
@@ -2651,7 +2539,8 @@ impl ::buffa::ExtensionSet for ConvertMasterResponse {
     clippy::match_single_binding,
     clippy::uninlined_format_args,
     clippy::doc_lazy_continuation,
-    clippy::module_inception
+    clippy::module_inception,
+    rustdoc::redundant_explicit_links
 )]
 pub mod __buffa {
     #[allow(unused_imports)]
@@ -2716,40 +2605,20 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.image = ::buffa::types::borrow_bytes(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
-                    3u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (3u32, ::buffa::encoding::WireType::Varint) => {
                         view.width = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    4u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (4u32, ::buffa::encoding::WireType::Varint) => {
                         view.height = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    5u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (5u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         let __sub_ctx = ctx.descend()?;
                         let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                         match view.part.as_mut() {
@@ -2842,9 +2711,9 @@ pub mod __buffa {
                     size
                         += 1u64 + ::buffa::types::uint32_encoded_len(self.height) as u64;
                 }
-                if self.part.is_set() {
+                if let ::core::option::Option::Some(__v) = self.part.as_option() {
                     let __slot = __cache.reserve();
-                    let inner_size = self.part.compute_size(__cache);
+                    let inner_size = __v.compute_size(__cache);
                     __cache.set(__slot, inner_size);
                     size
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -2873,13 +2742,13 @@ pub mod __buffa {
                 if self.height != 0u32 {
                     ::buffa::types::put_uint32_field(4u32, self.height, buf);
                 }
-                if self.part.is_set() {
+                if let ::core::option::Option::Some(__v) = self.part.as_option() {
                     ::buffa::types::put_len_delimited_header(
                         5u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
-                    self.part.write_to(__cache, buf);
+                    __v.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -2892,6 +2761,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(ImageVariantView);
         ::buffa::impl_view_reborrow!(ImageVariantView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(ImageVariantView);
         /** Self-contained, `'static` owned view of a `ImageVariant` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`ImageVariantView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -3084,33 +2954,17 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.image = ::buffa::types::borrow_bytes(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
-                    3u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (3u32, ::buffa::encoding::WireType::Varint) => {
                         view.width = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    4u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (4u32, ::buffa::encoding::WireType::Varint) => {
                         view.height = ::buffa::types::decode_uint32(&mut cur)?;
                     }
                     _ => {
@@ -3210,6 +3064,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(ImageMasterView);
         ::buffa::impl_view_reborrow!(ImageMasterView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(ImageMasterView);
         /** Self-contained, `'static` owned view of a `ImageMaster` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`ImageMasterView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -3383,19 +3238,11 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.image = ::buffa::types::borrow_bytes(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
                     _ => {
@@ -3480,6 +3327,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(InspectImageRequestView);
         ::buffa::impl_view_reborrow!(InspectImageRequestView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(InspectImageRequestView);
         /** Self-contained, `'static` owned view of a `InspectImageRequest` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`InspectImageRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -3652,26 +3500,14 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::Varint) => {
                         view.width = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    3u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (3u32, ::buffa::encoding::WireType::Varint) => {
                         view.height = ::buffa::types::decode_uint32(&mut cur)?;
                     }
                     _ => {
@@ -3764,6 +3600,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(InspectImageResponseView);
         ::buffa::impl_view_reborrow!(InspectImageResponseView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(InspectImageResponseView);
         /** Self-contained, `'static` owned view of a `InspectImageResponse` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`InspectImageResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -3948,49 +3785,26 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.image = ::buffa::types::borrow_bytes(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
-                    4u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (4u32, ::buffa::encoding::WireType::Varint) => {
                         view.with_master = ::buffa::types::decode_bool(&mut cur)?;
                     }
-                    3u32 => {
-                        if tag.wire_type()
-                            == ::buffa::encoding::WireType::LengthDelimited
-                        {
-                            let payload = ::buffa::types::borrow_bytes(&mut cur)?;
-                            ::buffa::types::extend_packed_uint32(
-                                payload,
-                                view.widths.as_mut_vec(),
-                                ::buffa::encoding::count_varints(payload),
-                            )?;
-                        } else if tag.wire_type() == ::buffa::encoding::WireType::Varint
-                        {
-                            view.widths.push(::buffa::types::decode_uint32(&mut cur)?);
-                        } else {
-                            return Err(
-                                ::buffa::encoding::wire_type_mismatch(
-                                    tag,
-                                    ::buffa::encoding::WireType::LengthDelimited,
-                                ),
-                            );
-                        }
+                    (3u32, ::buffa::encoding::WireType::LengthDelimited) => {
+                        let payload = ::buffa::types::borrow_bytes(&mut cur)?;
+                        ::buffa::types::extend_packed_uint32(
+                            payload,
+                            view.widths.as_mut_vec(),
+                            ::buffa::encoding::count_varints(payload),
+                        )?;
+                    }
+                    (3u32, ::buffa::encoding::WireType::Varint) => {
+                        view.widths.push(::buffa::types::decode_uint32(&mut cur)?);
                     }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -4103,6 +3917,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(GeneratePageVariantsRequestView);
         ::buffa::impl_view_reborrow!(GeneratePageVariantsRequestView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(GeneratePageVariantsRequestView);
         /** Self-contained, `'static` owned view of a `GeneratePageVariantsRequest` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`GeneratePageVariantsRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -4303,12 +4118,8 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         let __sub_ctx = ctx.descend()?;
                         let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                         match view.master.as_mut() {
@@ -4329,17 +4140,16 @@ pub mod __buffa {
                             }
                         }
                     }
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         let __sub_ctx = ctx.descend()?;
                         let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                         ctx.register_element_memory(
-                            ::core::mem::size_of::<
-                                super::super::__buffa::view::ImageVariantView,
-                            >(),
+                            ::buffa::__private::view_element_footprint(
+                                &view.variants,
+                                |__owned: &super::super::GeneratePageVariantsResponse| {
+                                    &__owned.variants
+                                },
+                            ),
                         )?;
                         view.variants
                             .push(
@@ -4414,9 +4224,9 @@ pub mod __buffa {
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                             + inner_size as u64;
                 }
-                if self.master.is_set() {
+                if let ::core::option::Option::Some(__v) = self.master.as_option() {
                     let __slot = __cache.reserve();
-                    let inner_size = self.master.compute_size(__cache);
+                    let inner_size = __v.compute_size(__cache);
                     __cache.set(__slot, inner_size);
                     size
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -4441,13 +4251,13 @@ pub mod __buffa {
                     );
                     v.write_to(__cache, buf);
                 }
-                if self.master.is_set() {
+                if let ::core::option::Option::Some(__v) = self.master.as_option() {
                     ::buffa::types::put_len_delimited_header(
                         2u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
-                    self.master.write_to(__cache, buf);
+                    __v.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -4460,6 +4270,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(GeneratePageVariantsResponseView);
         ::buffa::impl_view_reborrow!(GeneratePageVariantsResponseView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(GeneratePageVariantsResponseView);
         /** Self-contained, `'static` owned view of a `GeneratePageVariantsResponse` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`GeneratePageVariantsResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -4655,33 +4466,17 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::Varint) => {
                         view.x = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::Varint) => {
                         view.y = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    3u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (3u32, ::buffa::encoding::WireType::Varint) => {
                         view.width = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    4u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (4u32, ::buffa::encoding::WireType::Varint) => {
                         view.height = ::buffa::types::decode_uint32(&mut cur)?;
                     }
                     _ => {
@@ -4772,6 +4567,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(CropRectView);
         ::buffa::impl_view_reborrow!(CropRectView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(CropRectView);
         /** Self-contained, `'static` owned view of a `CropRect` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`CropRectView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -4953,40 +4749,20 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::Varint) => {
                         view.aspect_width = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::Varint) => {
                         view.aspect_height = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    3u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (3u32, ::buffa::encoding::WireType::Varint) => {
                         view.max_width = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    4u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (4u32, ::buffa::encoding::WireType::Varint) => {
                         view.max_height = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    5u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (5u32, ::buffa::encoding::WireType::Varint) => {
                         view.format = ::buffa::EnumValue::from(
                             ::buffa::types::decode_int32(&mut cur)?,
                         );
@@ -5107,6 +4883,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(VariantShapeView);
         ::buffa::impl_view_reborrow!(VariantShapeView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(VariantShapeView);
         /** Self-contained, `'static` owned view of a `VariantShape` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`VariantShapeView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -5305,26 +5082,14 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.image = ::buffa::types::borrow_bytes(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
-                    3u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (3u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         let __sub_ctx = ctx.descend()?;
                         let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                         match view.crop.as_mut() {
@@ -5345,24 +5110,17 @@ pub mod __buffa {
                             }
                         }
                     }
-                    5u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (5u32, ::buffa::encoding::WireType::Varint) => {
                         view.with_master = ::buffa::types::decode_bool(&mut cur)?;
                     }
-                    4u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (4u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         let __sub_ctx = ctx.descend()?;
                         let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                         ctx.register_element_memory(
-                            ::core::mem::size_of::<
-                                super::super::__buffa::view::VariantShapeView,
-                            >(),
+                            ::buffa::__private::view_element_footprint(
+                                &view.shapes,
+                                |__owned: &super::super::CropImageRequest| &__owned.shapes,
+                            ),
                         )?;
                         view.shapes
                             .push(
@@ -5441,9 +5199,9 @@ pub mod __buffa {
                             + ::buffa::types::string_encoded_len(&self.content_type)
                                 as u64;
                 }
-                if self.crop.is_set() {
+                if let ::core::option::Option::Some(__v) = self.crop.as_option() {
                     let __slot = __cache.reserve();
-                    let inner_size = self.crop.compute_size(__cache);
+                    let inner_size = __v.compute_size(__cache);
                     __cache.set(__slot, inner_size);
                     size
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -5477,13 +5235,13 @@ pub mod __buffa {
                 if !self.content_type.is_empty() {
                     ::buffa::types::put_string_field(2u32, &self.content_type, buf);
                 }
-                if self.crop.is_set() {
+                if let ::core::option::Option::Some(__v) = self.crop.as_option() {
                     ::buffa::types::put_len_delimited_header(
                         3u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
-                    self.crop.write_to(__cache, buf);
+                    __v.write_to(__cache, buf);
                 }
                 for v in &self.shapes {
                     ::buffa::types::put_len_delimited_header(
@@ -5507,6 +5265,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(CropImageRequestView);
         ::buffa::impl_view_reborrow!(CropImageRequestView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(CropImageRequestView);
         /** Self-contained, `'static` owned view of a `CropImageRequest` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`CropImageRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -5709,12 +5468,8 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         let __sub_ctx = ctx.descend()?;
                         let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                         match view.master.as_mut() {
@@ -5735,17 +5490,16 @@ pub mod __buffa {
                             }
                         }
                     }
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         let __sub_ctx = ctx.descend()?;
                         let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                         ctx.register_element_memory(
-                            ::core::mem::size_of::<
-                                super::super::__buffa::view::ImageVariantView,
-                            >(),
+                            ::buffa::__private::view_element_footprint(
+                                &view.variants,
+                                |__owned: &super::super::CropImageResponse| {
+                                    &__owned.variants
+                                },
+                            ),
                         )?;
                         view.variants
                             .push(
@@ -5820,9 +5574,9 @@ pub mod __buffa {
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                             + inner_size as u64;
                 }
-                if self.master.is_set() {
+                if let ::core::option::Option::Some(__v) = self.master.as_option() {
                     let __slot = __cache.reserve();
-                    let inner_size = self.master.compute_size(__cache);
+                    let inner_size = __v.compute_size(__cache);
                     __cache.set(__slot, inner_size);
                     size
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -5847,13 +5601,13 @@ pub mod __buffa {
                     );
                     v.write_to(__cache, buf);
                 }
-                if self.master.is_set() {
+                if let ::core::option::Option::Some(__v) = self.master.as_option() {
                     ::buffa::types::put_len_delimited_header(
                         2u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
-                    self.master.write_to(__cache, buf);
+                    __v.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -5866,6 +5620,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(CropImageResponseView);
         ::buffa::impl_view_reborrow!(CropImageResponseView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(CropImageResponseView);
         /** Self-contained, `'static` owned view of a `CropImageResponse` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`CropImageResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -6040,12 +5795,8 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.image = ::buffa::types::borrow_bytes(&mut cur)?;
                     }
                     _ => {
@@ -6120,6 +5871,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(RenderEpisodePreviewRequestView);
         ::buffa::impl_view_reborrow!(RenderEpisodePreviewRequestView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(RenderEpisodePreviewRequestView);
         /** Self-contained, `'static` owned view of a `RenderEpisodePreviewRequest` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`RenderEpisodePreviewRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -6287,12 +6039,8 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         let __sub_ctx = ctx.descend()?;
                         let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                         match view.preview.as_mut() {
@@ -6365,9 +6113,9 @@ pub mod __buffa {
                 #[allow(unused_imports)]
                 use ::buffa::Enumeration as _;
                 let mut size = 0u64;
-                if self.preview.is_set() {
+                if let ::core::option::Option::Some(__v) = self.preview.as_option() {
                     let __slot = __cache.reserve();
-                    let inner_size = self.preview.compute_size(__cache);
+                    let inner_size = __v.compute_size(__cache);
                     __cache.set(__slot, inner_size);
                     size
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -6384,13 +6132,13 @@ pub mod __buffa {
             ) {
                 #[allow(unused_imports)]
                 use ::buffa::Enumeration as _;
-                if self.preview.is_set() {
+                if let ::core::option::Option::Some(__v) = self.preview.as_option() {
                     ::buffa::types::put_len_delimited_header(
                         1u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
-                    self.preview.write_to(__cache, buf);
+                    __v.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -6403,6 +6151,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(RenderEpisodePreviewResponseView);
         ::buffa::impl_view_reborrow!(RenderEpisodePreviewResponseView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(RenderEpisodePreviewResponseView);
         /** Self-contained, `'static` owned view of a `RenderEpisodePreviewResponse` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`RenderEpisodePreviewResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -6593,49 +6342,25 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.original = ::buffa::types::borrow_bytes(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
-                    3u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (3u32, ::buffa::encoding::WireType::Varint) => {
                         view.format = ::buffa::EnumValue::from(
                             ::buffa::types::decode_int32(&mut cur)?,
                         );
                     }
-                    4u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (4u32, ::buffa::encoding::WireType::Varint) => {
                         view.width = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    5u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (5u32, ::buffa::encoding::WireType::Varint) => {
                         view.height = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    6u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (6u32, ::buffa::encoding::WireType::Varint) => {
                         view.quality = ::buffa::types::decode_uint32(&mut cur)?;
                     }
                     _ => {
@@ -6759,6 +6484,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(ConvertImageRequestView);
         ::buffa::impl_view_reborrow!(ConvertImageRequestView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(ConvertImageRequestView);
         /** Self-contained, `'static` owned view of a `ConvertImageRequest` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`ConvertImageRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -6954,19 +6680,11 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.image = ::buffa::types::borrow_bytes(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
                     _ => {
@@ -7051,6 +6769,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(ConvertImageResponseView);
         ::buffa::impl_view_reborrow!(ConvertImageResponseView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(ConvertImageResponseView);
         /** Self-contained, `'static` owned view of a `ConvertImageResponse` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`ConvertImageResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -7240,26 +6959,14 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.master = ::buffa::types::borrow_bytes(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
-                    3u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (3u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         let __sub_ctx = ctx.descend()?;
                         let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                         match view.part.as_mut() {
@@ -7280,32 +6987,16 @@ pub mod __buffa {
                             }
                         }
                     }
-                    4u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (4u32, ::buffa::encoding::WireType::Varint) => {
                         view.width = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    5u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (5u32, ::buffa::encoding::WireType::Varint) => {
                         view.height = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    6u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (6u32, ::buffa::encoding::WireType::Varint) => {
                         view.quality = ::buffa::types::decode_uint32(&mut cur)?;
                     }
-                    7u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::Varint,
-                        )?;
+                    (7u32, ::buffa::encoding::WireType::Varint) => {
                         view.policy_version = ::buffa::types::decode_uint32(&mut cur)?;
                     }
                     _ => {
@@ -7376,9 +7067,9 @@ pub mod __buffa {
                             + ::buffa::types::string_encoded_len(&self.content_type)
                                 as u64;
                 }
-                if self.part.is_set() {
+                if let ::core::option::Option::Some(__v) = self.part.as_option() {
                     let __slot = __cache.reserve();
-                    let inner_size = self.part.compute_size(__cache);
+                    let inner_size = __v.compute_size(__cache);
                     __cache.set(__slot, inner_size);
                     size
                         += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
@@ -7419,13 +7110,13 @@ pub mod __buffa {
                 if !self.content_type.is_empty() {
                     ::buffa::types::put_string_field(2u32, &self.content_type, buf);
                 }
-                if self.part.is_set() {
+                if let ::core::option::Option::Some(__v) = self.part.as_option() {
                     ::buffa::types::put_len_delimited_header(
                         3u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
-                    self.part.write_to(__cache, buf);
+                    __v.write_to(__cache, buf);
                 }
                 if self.width != 0u32 {
                     ::buffa::types::put_uint32_field(4u32, self.width, buf);
@@ -7450,6 +7141,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(ConvertMasterRequestView);
         ::buffa::impl_view_reborrow!(ConvertMasterRequestView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(ConvertMasterRequestView);
         /** Self-contained, `'static` owned view of a `ConvertMasterRequest` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`ConvertMasterRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
@@ -7656,19 +7348,11 @@ pub mod __buffa {
                 #[allow(unused_variables)]
                 let view = self;
                 let mut cur = cur;
-                match tag.field_number() {
-                    1u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                match (tag.field_number(), tag.wire_type()) {
+                    (1u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.image = ::buffa::types::borrow_bytes(&mut cur)?;
                     }
-                    2u32 => {
-                        ::buffa::encoding::check_wire_type(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        )?;
+                    (2u32, ::buffa::encoding::WireType::LengthDelimited) => {
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
                     _ => {
@@ -7753,6 +7437,7 @@ pub mod __buffa {
         }
         ::buffa::impl_default_view_instance!(ConvertMasterResponseView);
         ::buffa::impl_view_reborrow!(ConvertMasterResponseView);
+        ::buffa::unsafe_impl_view_lifetime_parametric!(ConvertMasterResponseView);
         /** Self-contained, `'static` owned view of a `ConvertMasterResponse` message.
 
  Wraps [`::buffa::OwnedView`]`<`[`ConvertMasterResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
