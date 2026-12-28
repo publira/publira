@@ -68,7 +68,7 @@ WHERE announcement_id = '018f1010-0001-7000-8000-000000000001'::uuid;
 DELETE FROM notifications n
 USING users u
 WHERE n.user_id = u.id
-  AND u.email = 'member@example.com'
+  AND u.public_id = 'SeedMMBRAAA1'
   AND n.notification_type = 'episode_published'
   AND n.subject_key = 'episode:SeedEPSDAAA1';
 

@@ -123,7 +123,7 @@ SELECT
     'tenant_admin',
     u.tenant_id
 FROM users u
-WHERE u.email = 'admin@example.com'
+WHERE u.public_id = 'SeedADMNAAA1'
 ON CONFLICT (user_id, role) DO NOTHING;
 
 -- Both accounts carry password_proven_at, as a password reset or an accepted
