@@ -550,6 +550,8 @@ func TestDBPayEpisodeWithCoinsSpendsOnceUnderConcurrentRequests(t *testing.T) {
 	f := newCoinFixture(t)
 	f.grant(t, 100, 30*24*time.Hour)
 
+	token := tokenFor(t, f.tenant, f.reader)
+
 	const requests = 6
 	errs := make(chan error, requests)
 	ids := make(chan string, requests)
@@ -559,7 +561,7 @@ func TestDBPayEpisodeWithCoinsSpendsOnceUnderConcurrentRequests(t *testing.T) {
 			key = "key-" + strconv.Itoa(i)
 		}
 		go func() {
-			res, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, key)
+			res, err := f.payFor(testutil.WithBearer(context.Background(), token), f.episode.ID, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, key)
 			if err == nil {
 				ids <- res.GetPurchase().GetId()
 			}
@@ -593,6 +595,8 @@ func TestDBPayEpisodeWithCoinsAnswersEveryConcurrentRequestOfOneKey(t *testing.T
 	f := newCoinFixture(t)
 	f.grant(t, 100, 30*24*time.Hour)
 
+	token := tokenFor(t, f.tenant, f.reader)
+
 	const requests = 8
 	type answer struct {
 		purchaseID string
@@ -601,7 +605,7 @@ func TestDBPayEpisodeWithCoinsAnswersEveryConcurrentRequestOfOneKey(t *testing.T
 	answers := make(chan answer, requests)
 	for range requests {
 		go func() {
-			res, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "one-key")
+			res, err := f.payFor(testutil.WithBearer(context.Background(), token), f.episode.ID, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "one-key")
 			answers <- answer{purchaseID: res.GetPurchase().GetId(), err: err}
 		}()
 	}

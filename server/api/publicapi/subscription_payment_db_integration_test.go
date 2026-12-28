@@ -460,7 +460,10 @@ func TestDBProcessPaymentWebhookAppliesARefundRacingItsPayment(t *testing.T) {
 
 	payload, headers := f.stripe.Refunded(t, f.credentials, paymentprovidertest.Refund{PaymentID: "pi_racing", Currency: "JPY", AmountRefunded: 300})
 	delivered := make(chan error, 1)
-	go func() { delivered <- f.deliver(t, payload, headers) }()
+	go func() {
+		_, err := f.purchases.ProcessPaymentWebhook(ctx, stripeWebhookRequest(f.tenant.ID.String(), payload, headers))
+		delivered <- err
+	}()
 	testutil.WaitForBlockedCall(t, f.pg.DB, delivered)
 	if err := tx.Commit(); err != nil {
 		t.Fatalf("commit the payment: %v", err)

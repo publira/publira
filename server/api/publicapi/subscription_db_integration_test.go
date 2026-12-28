@@ -1130,7 +1130,10 @@ func TestDBProcessPaymentWebhookWaitsForAnAccountDeletionInProgress(t *testing.T
 		Metadata:   stripetest.SubscriptionMetadata(f.tenant.ID, f.reader.ID, plan.ID, "price_monthly"),
 	})
 	delivered := make(chan error, 1)
-	go func() { delivered <- f.deliver(t, payload, headers) }()
+	go func() {
+		_, err := f.purchases.ProcessPaymentWebhook(ctx, stripeWebhookRequest(f.tenant.ID.String(), payload, headers))
+		delivered <- err
+	}()
 
 	// Without the lock the webhook would commit here with the reader on the
 	// row, and the delete below would leave it naming no one.

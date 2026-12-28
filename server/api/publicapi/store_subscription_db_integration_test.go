@@ -108,15 +108,23 @@ func (e *storeSubscriptionEnv) putAppStoreSubscription(originalID string, intent
 
 func (e *storeSubscriptionEnv) confirmAppStoreSubscription(t *testing.T, token string, transaction appstoretest.Transaction) (*publirav1.Subscription, error) {
 	t.Helper()
-	res, err := e.subscriptions.ConfirmStoreSubscription(testutil.WithBearer(context.Background(), token), &publirav1.ConfirmStoreSubscriptionRequest{
-		Tenant:      tenantContext(e.tenant),
-		Store:       publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE,
-		Transaction: e.signer.Sign(t, transaction),
-	})
+	res, err := e.subscriptions.ConfirmStoreSubscription(testutil.WithBearer(context.Background(), token), e.appStoreConfirmation(t, transaction))
 	if err != nil {
 		return nil, err
 	}
 	return res.Subscription, nil
+}
+
+// appStoreConfirmation is the request that confirms transaction. A test that
+// confirms from another goroutine builds it first, because signing may call
+// t.Fatalf.
+func (e *storeSubscriptionEnv) appStoreConfirmation(t *testing.T, transaction appstoretest.Transaction) *publirav1.ConfirmStoreSubscriptionRequest {
+	t.Helper()
+	return &publirav1.ConfirmStoreSubscriptionRequest{
+		Tenant:      tenantContext(e.tenant),
+		Store:       publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE,
+		Transaction: e.signer.Sign(t, transaction),
+	}
 }
 
 func (e *storeSubscriptionEnv) confirmGooglePlaySubscription(t *testing.T, purchaseToken string) (*publirav1.Subscription, error) {
@@ -294,7 +302,7 @@ func TestDBConfirmStoreSubscriptionNeverWritesAnOlderAnswerOverANewerOne(t *test
 
 	env := newStoreSubscriptionEnv(t)
 	intent := env.mustStartSubscription(t, env.token, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
-	transaction := env.putAppStoreSubscription("2000000500000008", intent, appstore.SubscriptionStatusActive, time.Now().Add(30*24*time.Hour))
+	confirmation := env.appStoreConfirmation(t, env.putAppStoreSubscription("2000000500000008", intent, appstore.SubscriptionStatusActive, time.Now().Add(30*24*time.Hour)))
 
 	answering := make(chan struct{})
 	released := make(chan struct{})
@@ -318,7 +326,7 @@ func TestDBConfirmStoreSubscriptionNeverWritesAnOlderAnswerOverANewerOne(t *test
 	// before the answer reaches it.
 	first := make(chan error, 1)
 	go func() {
-		_, err := env.confirmAppStoreSubscription(t, env.token, transaction)
+		_, err := env.subscriptions.ConfirmStoreSubscription(testutil.WithBearer(context.Background(), env.token), confirmation)
 		first <- err
 	}()
 	<-answering
@@ -332,7 +340,7 @@ func TestDBConfirmStoreSubscriptionNeverWritesAnOlderAnswerOverANewerOne(t *test
 	env.appStore.mu.Unlock()
 	second := make(chan error, 1)
 	go func() {
-		_, err := env.confirmAppStoreSubscription(t, env.token, transaction)
+		_, err := env.subscriptions.ConfirmStoreSubscription(testutil.WithBearer(context.Background(), env.token), confirmation)
 		second <- err
 	}()
 	testutil.WaitForBlockedCall(t, env.pg.DB, second)
@@ -357,7 +365,7 @@ func TestDBConfirmStoreSubscriptionLocksInTheOrderAnAccountDeletionDoes(t *testi
 
 	env := newStoreSubscriptionEnv(t)
 	intent := env.mustStartSubscription(t, env.token, publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE)
-	transaction := env.putAppStoreSubscription("2000000500000009", intent, appstore.SubscriptionStatusActive, time.Now().Add(30*24*time.Hour))
+	confirmation := env.appStoreConfirmation(t, env.putAppStoreSubscription("2000000500000009", intent, appstore.SubscriptionStatusActive, time.Now().Add(30*24*time.Hour)))
 
 	ctx := context.Background()
 	deletion, err := env.pg.DB.BeginTx(ctx, nil)
@@ -371,7 +379,7 @@ func TestDBConfirmStoreSubscriptionLocksInTheOrderAnAccountDeletionDoes(t *testi
 
 	confirmed := make(chan error, 1)
 	go func() {
-		_, err := env.confirmAppStoreSubscription(t, env.token, transaction)
+		_, err := env.subscriptions.ConfirmStoreSubscription(testutil.WithBearer(context.Background(), env.token), confirmation)
 		confirmed <- err
 	}()
 	testutil.WaitForBlockedCall(t, env.pg.DB, confirmed)

@@ -121,8 +121,7 @@ func (h *inboundHarness) newTenant(t *testing.T, fixture inboundprovidertest.Fix
 	return inboundTenant{tenant: tenant, messageID: messageID, messagePublicID: publicID, answerMessageID: answerMessageID}
 }
 
-func (h *inboundHarness) deliver(t *testing.T, tenant testutil.Tenant, providerID string, payload []byte, headers http.Header) error {
-	t.Helper()
+func (h *inboundHarness) deliver(tenant testutil.Tenant, providerID string, payload []byte, headers http.Header) error {
 	forwarded := make(map[string]string, len(headers))
 	for name := range headers {
 		forwarded[name] = headers.Get(name)
@@ -254,7 +253,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		mail := reply(seeded)
 		mail.InReplyTo = ""
 		payload, headers := fixture.Received(t, credentials, mail)
-		if err := h.deliver(t, seeded.tenant, providerID, payload, headers); err != nil {
+		if err := h.deliver(seeded.tenant, providerID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 
@@ -297,7 +296,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		// A provider delivers the same mail again when it is not sure the first
 		// delivery landed. It is acknowledged and changes nothing.
 		payload, headers = fixture.Received(t, credentials, mail)
-		if err := h.deliver(t, seeded.tenant, providerID, payload, headers); err != nil {
+		if err := h.deliver(seeded.tenant, providerID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook (again): %v", err)
 		}
 		if entries := h.readerEntries(t, seeded.tenant.ID); len(entries) != 1 {
@@ -317,7 +316,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		mail.MessageID = ""
 		mail.InReplyTo = ""
 		payload, headers := fixture.Received(t, credentials, mail)
-		if err := h.deliver(t, seeded.tenant, providerID, payload, headers); err != nil {
+		if err := h.deliver(seeded.tenant, providerID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 		entries := h.readerEntries(t, seeded.tenant.ID)
@@ -335,7 +334,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		}
 
 		// The same request again is the provider redelivering it, or a replay.
-		if err := h.deliver(t, seeded.tenant, providerID, payload, headers); err != nil {
+		if err := h.deliver(seeded.tenant, providerID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook (again): %v", err)
 		}
 		if entries := h.readerEntries(t, seeded.tenant.ID); len(entries) != 1 {
@@ -347,7 +346,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 
 		// The reader sending the same text again is another mail.
 		payload, headers = fixture.Received(t, credentials, mail)
-		if err := h.deliver(t, seeded.tenant, providerID, payload, headers); err != nil {
+		if err := h.deliver(seeded.tenant, providerID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook (another mail): %v", err)
 		}
 		if entries := h.readerEntries(t, seeded.tenant.ID); len(entries) != 2 {
@@ -367,7 +366,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		mail.InReplyTo = ""
 		mail.References = []string{"unrelated@example.org", seeded.answerMessageID}
 		payload, headers := fixture.Received(t, credentials, mail)
-		if err := h.deliver(t, seeded.tenant, providerID, payload, headers); err != nil {
+		if err := h.deliver(seeded.tenant, providerID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 		entries := h.readerEntries(t, seeded.tenant.ID)
@@ -385,7 +384,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		mail.To = "contact+NoSuchMsg001@" + inboundTestDomain
 		mail.InReplyTo = "unknown@example.org"
 		payload, headers := fixture.Received(t, credentials, mail)
-		if err := h.deliver(t, seeded.tenant, providerID, payload, headers); err != nil {
+		if err := h.deliver(seeded.tenant, providerID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 		h.assertNothingStored(t, seeded)
@@ -397,7 +396,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		mail.To = "contact+" + seeded.messagePublicID + "@elsewhere.example.com"
 		mail.InReplyTo = ""
 		payload, headers := fixture.Received(t, credentials, mail)
-		if err := h.deliver(t, seeded.tenant, providerID, payload, headers); err != nil {
+		if err := h.deliver(seeded.tenant, providerID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 		h.assertNothingStored(t, seeded)
@@ -409,7 +408,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		named := h.newTenant(t, fixture, true)
 		receiving := h.newTenant(t, fixture, true)
 		payload, headers := fixture.Received(t, credentials, reply(named))
-		if err := h.deliver(t, receiving.tenant, providerID, payload, headers); err != nil {
+		if err := h.deliver(receiving.tenant, providerID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 		for _, seeded := range []inboundTenant{named, receiving} {
@@ -423,7 +422,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 	t.Run("a mail on a tenant whose inbound email is not ready is acknowledged and dropped", func(t *testing.T) {
 		seeded := h.newTenant(t, fixture, false)
 		payload, headers := fixture.Received(t, credentials, reply(seeded))
-		if err := h.deliver(t, seeded.tenant, providerID, payload, headers); err != nil {
+		if err := h.deliver(seeded.tenant, providerID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 		h.assertNothingStored(t, seeded)
@@ -438,7 +437,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 		h.server.inboundProviders = inboundproviders.Registry()
 		defer func() { h.server.inboundProviders = inboundprovider.NewRegistry(fixture.Provider()) }()
 		payload, headers := fixture.Received(t, credentials, reply(seeded))
-		if err := h.deliver(t, seeded.tenant, other, payload, headers); err != nil {
+		if err := h.deliver(seeded.tenant, other, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 		h.assertNothingStored(t, seeded)
@@ -447,7 +446,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 	t.Run("a request that does not verify stores nothing", func(t *testing.T) {
 		seeded := h.newTenant(t, fixture, true)
 		payload, headers := fixture.Received(t, fixture.OtherCredentials(), reply(seeded))
-		err := h.deliver(t, seeded.tenant, providerID, payload, headers)
+		err := h.deliver(seeded.tenant, providerID, payload, headers)
 		if connect.CodeOf(err) != connect.CodeUnauthenticated {
 			t.Fatalf("ProcessInboundEmailWebhook error = %v, want unauthenticated", err)
 		}
@@ -457,7 +456,7 @@ func runInboundScenarios(t *testing.T, h *inboundHarness, fixture inboundprovide
 	t.Run("an unregistered provider is not found", func(t *testing.T) {
 		seeded := h.newTenant(t, fixture, true)
 		payload, headers := fixture.Received(t, credentials, reply(seeded))
-		err := h.deliver(t, seeded.tenant, "postmark", payload, headers)
+		err := h.deliver(seeded.tenant, "postmark", payload, headers)
 		if connect.CodeOf(err) != connect.CodeNotFound {
 			t.Fatalf("ProcessInboundEmailWebhook error = %v, want not_found", err)
 		}
@@ -492,11 +491,11 @@ func TestDBInboundEmailWebhookBoundsWhatItReads(t *testing.T) {
 	seeded := harness.newTenant(t, fixture, true)
 	_, headers := fixture.Received(t, fixture.Credentials(), inboundprovidertest.Mail{From: "reader@example.net", To: "contact+" + seeded.messagePublicID + "@" + inboundTestDomain, Text: "Hello"})
 
-	err := harness.deliver(t, seeded.tenant, "sendgrid", make([]byte, maxInboundEmailWebhookRequestBytes+1), headers)
+	err := harness.deliver(seeded.tenant, "sendgrid", make([]byte, maxInboundEmailWebhookRequestBytes+1), headers)
 	if connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("a request past the read limit: error = %v, want resource_exhausted", err)
 	}
-	if err := harness.deliver(t, seeded.tenant, "sendgrid", make([]byte, maxInboundEmailWebhookPayload+1), headers); err != nil {
+	if err := harness.deliver(seeded.tenant, "sendgrid", make([]byte, maxInboundEmailWebhookPayload+1), headers); err != nil {
 		t.Fatalf("a payload past the webhook's own limit: %v, want it acknowledged", err)
 	}
 	harness.assertNothingStored(t, seeded)
@@ -525,7 +524,7 @@ func TestDBMIMEInboundEmailIsMatchedByItsEnvelopeRecipient(t *testing.T) {
 	t.Run("the envelope recipient matches the message", func(t *testing.T) {
 		seeded := harness.newTenant(t, fixture, true)
 		payload, headers := mimetest.Post(token, forwarded(), "contact+"+seeded.messagePublicID+"@"+inboundTestDomain)
-		if err := harness.deliver(t, seeded.tenant, inboundmime.ID, payload, headers); err != nil {
+		if err := harness.deliver(seeded.tenant, inboundmime.ID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 		entries := harness.readerEntries(t, seeded.tenant.ID)
@@ -546,7 +545,7 @@ func TestDBMIMEInboundEmailIsMatchedByItsEnvelopeRecipient(t *testing.T) {
 	t.Run("without it the same mail matches nothing", func(t *testing.T) {
 		seeded := harness.newTenant(t, fixture, true)
 		payload, headers := mimetest.Post(token, forwarded())
-		if err := harness.deliver(t, seeded.tenant, inboundmime.ID, payload, headers); err != nil {
+		if err := harness.deliver(seeded.tenant, inboundmime.ID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 		harness.assertNothingStored(t, seeded)
@@ -555,7 +554,7 @@ func TestDBMIMEInboundEmailIsMatchedByItsEnvelopeRecipient(t *testing.T) {
 	t.Run("a body that is not a mail is invalid", func(t *testing.T) {
 		seeded := harness.newTenant(t, fixture, true)
 		payload, headers := mimetest.Post(token, []byte("this is not a mail"), "contact+"+seeded.messagePublicID+"@"+inboundTestDomain)
-		err := harness.deliver(t, seeded.tenant, inboundmime.ID, payload, headers)
+		err := harness.deliver(seeded.tenant, inboundmime.ID, payload, headers)
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatalf("ProcessInboundEmailWebhook error = %v, want invalid_argument", err)
 		}
@@ -600,7 +599,7 @@ func TestDBInboundEmailWithAMalformedMessageIDLeavesTheNextAnswerSendable(t *tes
 				Text:      "One more thing.\n",
 				MessageID: malformed,
 			}))
-			if err := harness.deliver(t, seeded.tenant, inboundmime.ID, payload, headers); err != nil {
+			if err := harness.deliver(seeded.tenant, inboundmime.ID, payload, headers); err != nil {
 				t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 			}
 			entries := harness.readerEntries(t, seeded.tenant.ID)
@@ -692,7 +691,7 @@ func TestDBInboundEmailRepliesAreAnnouncedOnceAndBounded(t *testing.T) {
 	deliver := func(t *testing.T, harness *inboundHarness, seeded inboundTenant, raw []byte) {
 		t.Helper()
 		payload, headers := mimetest.Post(token, raw)
-		if err := harness.deliver(t, seeded.tenant, inboundmime.ID, payload, headers); err != nil {
+		if err := harness.deliver(seeded.tenant, inboundmime.ID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v, want it acknowledged", err)
 		}
 	}
@@ -739,7 +738,7 @@ func TestDBInboundEmailRepliesAreAnnouncedOnceAndBounded(t *testing.T) {
 		for range replies {
 			payload, headers := mimetest.Post(token, replyTo(seeded.messagePublicID))
 			wg.Go(func() {
-				errs <- harness.deliver(t, seeded.tenant, inboundmime.ID, payload, headers)
+				errs <- harness.deliver(seeded.tenant, inboundmime.ID, payload, headers)
 			})
 		}
 		wg.Wait()
@@ -826,7 +825,7 @@ func TestDBSESSubscriptionIsConfirmedForTheTenantsTopicOnly(t *testing.T) {
 		seeded := harness.newTenant(t, fixture, true)
 		message, token := fixture.Confirmation(t, sestest.TopicARN)
 		payload, headers := fixture.Post(t, sestest.Token, message)
-		if err := harness.deliver(t, seeded.tenant, ses.ID, payload, headers); err != nil {
+		if err := harness.deliver(seeded.tenant, ses.ID, payload, headers); err != nil {
 			t.Fatalf("ProcessInboundEmailWebhook: %v", err)
 		}
 		if got := fixture.Confirmed(); len(got) != 1 || got[0] != token {
@@ -849,7 +848,7 @@ func TestDBSESSubscriptionIsConfirmedForTheTenantsTopicOnly(t *testing.T) {
 			seeded := harness.newTenant(t, fixture, true)
 			message, _ := fixture.Confirmation(t, tc.topic)
 			payload, headers := fixture.Post(t, tc.token, message)
-			err := harness.deliver(t, seeded.tenant, ses.ID, payload, headers)
+			err := harness.deliver(seeded.tenant, ses.ID, payload, headers)
 			if connect.CodeOf(err) != connect.CodeUnauthenticated {
 				t.Fatalf("ProcessInboundEmailWebhook error = %v, want unauthenticated", err)
 			}
@@ -872,7 +871,7 @@ func TestDBSESInboundEmailItCannotReadIsRetried(t *testing.T) {
 	to := "contact+" + seeded.messagePublicID + "@" + inboundTestDomain
 	notification := sestest.S3Notification(t, sestest.TopicARN, "missing", sestest.Bucket, sestest.ObjectKeyPrefix+"missing", to)
 	payload, headers := fixture.Post(t, sestest.Token, fixture.Notification(t, sestest.TopicARN, notification))
-	err := harness.deliver(t, seeded.tenant, ses.ID, payload, headers)
+	err := harness.deliver(seeded.tenant, ses.ID, payload, headers)
 	if connect.CodeOf(err) != connect.CodeUnavailable {
 		t.Fatalf("ProcessInboundEmailWebhook error = %v, want unavailable", err)
 	}
