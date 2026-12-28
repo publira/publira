@@ -432,7 +432,7 @@ test.describe("admin published pages", () => {
     const suffix = uniqueSuffix();
     const slug = `/e2e-page-${suffix}`;
     const title = `E2E Translated Page ${suffix}`;
-    const translatedTitle = `E2E 翻訳ページ ${suffix}`;
+    const translatedTitle = `E2E Translated Page (ja) ${suffix}`;
 
     const pageId = trackPage(
       await createPageViaUi(page, {
@@ -469,8 +469,8 @@ test.describe("admin published pages", () => {
     ).toBeVisible();
 
     await writePageBody(page, {
-      heading: "日本語",
-      text: `日本語の本文 ${suffix}`,
+      heading: "Japanese",
+      text: `Body of the ja translation ${suffix}`,
     });
     await page.getByRole("button", { name: "Save page" }).click();
     await expect(versionStatus(page, 1, "Draft")).toBeVisible({
