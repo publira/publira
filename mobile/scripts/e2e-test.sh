@@ -42,17 +42,58 @@ mobile_bind_device_port "${device}" "${PUBLIRA_E2E_PUBLIC_API_PORT}"
 export PUBLIRA_BASE_URL="${PUBLIRA_BASE_URL:-http://${host_address}:${PUBLIRA_E2E_PUBLIC_API_PORT}}"
 export PUBLIRA_TENANT_HOST="${PUBLIRA_TENANT_HOST:-localhost:${PUBLIRA_E2E_EDGE_PORT}}"
 
+# How many times longer than usual the emulator waits for a package before it
+# takes it for one that stopped responding: 30 seconds instead of 5 for input.
+readonly EMULATOR_TIMEOUT_MULTIPLIER=6
+
+# The debug build's cold start can keep the main thread busy past Android's
+# usual 5 seconds on a loaded runner, and hide_emulator_error_dialogs has an app
+# past the limit killed. The limit is raised rather than lifted, with
+# `am set-debug-app`, because the integration tests have no timeout of their
+# own: Android killing an app that really hangs is what ends its run.
+#
+# Android reads the multiplier only as its framework starts, so the framework is
+# restarted once per boot of the emulator.
+raise_emulator_response_limit() {
+  local waited
+  if [[ "$(adb -s "${device}" shell getprop ro.hw_timeout_multiplier)" == "${EMULATOR_TIMEOUT_MULTIPLIER}" ]]; then
+    return 0
+  fi
+  # A Google Play image has no root to set it with.
+  if ! adb -s "${device}" shell su 0 true > /dev/null 2>&1; then
+    e2e_err "${device} gives no root access; an app slow to start may be killed as not responding"
+    return 0
+  fi
+  e2e_log "restarting Android on ${device} with ${EMULATOR_TIMEOUT_MULTIPLIER} times the response limit"
+  # A setting changed just before, such as the animations CI turns off, is
+  # written to disk up to 2 seconds later, and lost if the framework stops first.
+  sleep 2
+  adb -s "${device}" shell "su 0 stop &&
+    su 0 setprop sys.boot_completed 0 &&
+    su 0 setprop ro.hw_timeout_multiplier ${EMULATOR_TIMEOUT_MULTIPLIER} &&
+    su 0 start"
+  for ((waited = 0; waited < 120; waited++)); do
+    if [[ "$(adb -s "${device}" shell getprop sys.boot_completed)" == 1 ]]; then
+      return 0
+    fi
+    sleep 1
+  done
+  e2e_err "Android did not come back on ${device} within 120s of its restart"
+  return 1
+}
+
 # The error dialog of another package, such as a launcher slow to start on a
 # loaded runner, takes the window focus from the app for the rest of the run,
 # and Android refuses the clipboard to an app without it. Hidden, the package
-# that stopped responding is killed instead, the app under test included, which
-# fails the run. The broadcast closes a dialog already on screen.
+# that stays past the raised limit is killed instead, the app under test
+# included, which fails the run. The broadcast closes a dialog already on screen.
 hide_emulator_error_dialogs() {
   adb -s "${device}" shell settings put global hide_error_dialogs 1
   adb -s "${device}" shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
 }
 
 if [[ "${device}" == emulator-* ]]; then
+  raise_emulator_response_limit
   hide_emulator_error_dialogs
 fi
 
@@ -108,6 +149,10 @@ collect_failure_artifacts() {
     adb -s "${device}" exec-out screencap -p > "${ART_DIR}/emulator.png" 2> /dev/null || true
     adb -s "${device}" pull /sdcard/Documents/publira-integration "${ART_DIR}/screenshots" \
       > /dev/null 2>&1 || true
+    # What each thread of a package that stopped responding was doing. Only root
+    # reads them.
+    adb -s "${device}" shell -T su 0 tar -c -C /data anr > "${ART_DIR}/anr.tar" 2> /dev/null ||
+      rm -f "${ART_DIR}/anr.tar"
   fi
   if [[ -n "${linux_tmp}" ]]; then
     cp -R "${linux_tmp}/publira-integration" "${ART_DIR}/screenshots" 2> /dev/null || true

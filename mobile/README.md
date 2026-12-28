@@ -444,9 +444,11 @@ pnpm test:mobile:android-install
 pnpm test:mobile:device-ports
 ```
 
-On failure, logcat and screenshots are left in `mobile/.run/artifacts/`.
+On failure, logcat, screenshots, and Android's traces of any package that stopped responding (`anr.tar`) are left in `mobile/.run/artifacts/`.
 
-On an emulator, the run turns on Android's `hide_error_dialogs` setting and leaves it on: a package that stops responding is killed without a dialog, until `adb shell settings delete global hide_error_dialogs` brings the dialogs back.
+On an emulator, the first run after a boot restarts Android's framework, which takes some ten seconds, to have it wait six times as long as usual before it takes a package for one that stopped responding. The longer wait lasts until the emulator shuts down.
+
+The run also turns on Android's `hide_error_dialogs` setting and leaves it on: a package that stops responding is killed without a dialog, until `adb shell settings delete global hide_error_dialogs` brings the dialogs back.
 
 The app lays itself out for a tablet from a window 600 dp wide. To run the suite at a tablet's width, create a tablet AVD beside the phone one, under a name of its own, and boot it instead:
 
