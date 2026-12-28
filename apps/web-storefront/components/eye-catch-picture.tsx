@@ -1,3 +1,6 @@
+import { hdrImageUrl } from "@publira/utils/image-loader";
+import { preload } from "react-dom";
+
 export interface EyeCatchVariant {
   variantType: string;
   url: string;
@@ -22,8 +25,18 @@ const CT_PRIORITY = new Map([
   ["image/webp", 1],
 ]);
 
+/** Matches a screen that shows HDR, which `Accept` does not tell the server. */
+const HDR_SCREEN = "(dynamic-range: high)";
+
+const toSrcSet = (
+  variants: EyeCatchVariant[],
+  toUrl: (url: string) => string
+): string =>
+  variants.map(({ url, width }) => `${toUrl(url)} ${width}w`).join(", ");
+
 /**
- * Builds an `<img srcset>` from the variants of several widths.
+ * Builds an `<img srcset>` from the variants of several widths, and beside it
+ * the same one in HDR, which the browser takes on a screen that shows it.
  *
  * - Uses the variants matching `preferredType` (default: `"landscape"`),
  *   falling back to every variant when none matches.
@@ -62,22 +75,45 @@ export const EyeCatchPicture = ({
     return null;
   }
 
-  const srcSet = best.map((v) => `${v.url} ${v.width}w`).join(", ");
+  const srcSet = toSrcSet(best, (url) => url);
+  const hdrSrcSet = toSrcSet(best, hdrImageUrl);
+
+  // React preloads an eager `<img>` by itself, but not one inside a
+  // `<picture>`, whose sources it does not choose between.
+  if (loading === "eager") {
+    const image = { fetchPriority, as: "image", imageSizes: sizes } as const;
+
+    preload(largest.url, {
+      ...image,
+      imageSrcSet: srcSet,
+      media: `not ${HDR_SCREEN}`,
+    });
+
+    preload(hdrImageUrl(largest.url), {
+      ...image,
+      imageSrcSet: hdrSrcSet,
+      media: HDR_SCREEN,
+    });
+  }
 
   return (
-    // Responsive art-direction via srcSet; next/image lacks equivalent for multi-URL variants.
-    // oxlint-disable-next-line next/no-img-element, react-doctor/nextjs-no-img-element
-    <img
-      alt={alt}
-      className={imgClassName}
-      decoding="async"
-      fetchPriority={fetchPriority}
-      height={largest.height}
-      loading={loading}
-      sizes={sizes}
-      src={largest.url}
-      srcSet={srcSet}
-      width={largest.width}
-    />
+    // `contents`, so that the image is laid out by the caller's box.
+    <picture className="contents">
+      <source media={HDR_SCREEN} sizes={sizes} srcSet={hdrSrcSet} />
+      {/* Responsive art-direction via srcSet; next/image lacks equivalent for multi-URL variants. */}
+      {/* oxlint-disable-next-line next/no-img-element, react-doctor/nextjs-no-img-element */}
+      <img
+        alt={alt}
+        className={imgClassName}
+        decoding="async"
+        fetchPriority={fetchPriority}
+        height={largest.height}
+        loading={loading}
+        sizes={sizes}
+        src={largest.url}
+        srcSet={srcSet}
+        width={largest.width}
+      />
+    </picture>
   );
 };

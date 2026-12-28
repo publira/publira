@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { imageServerLoader } from "./image-loader";
+import { hdrImageUrl, imageServerLoader } from "./image-loader";
 
 describe("imageServerLoader", () => {
   it("asks the image routes for the requested width", () => {
@@ -93,5 +93,23 @@ describe("imageServerLoader", () => {
     "/logo.svg",
   ])("returns %s untouched", (src) => {
     expect(imageServerLoader({ src, width: 640 })).toBe(src);
+  });
+});
+
+describe("hdrImageUrl", () => {
+  it.each([
+    ["/images/series/cover/landscape/800", "?hdr=1"],
+    ["/images/series/cover/landscape/800?v=3", "?v=3&hdr=1"],
+    ["https://images.example.test/images/series/cover?v=3", "?v=3&hdr=1"],
+  ])("asks the image routes for the HDR rendition of %s", (src, query) => {
+    expect(hdrImageUrl(src)).toBe(`${src.split("?")[0]}${query}`);
+  });
+
+  it.each([
+    "blob:https://example.test/2f1b1e6a-1c5f-4a34-9f2f-2b3a0a4a0d1e",
+    "https://cdn.example.test/cover.png",
+    "/logo.svg",
+  ])("returns %s untouched", (src) => {
+    expect(hdrImageUrl(src)).toBe(src);
   });
 });
