@@ -11,20 +11,26 @@ vi.mock("#components/locale-context", () => ({
   useLocale: () => "en",
 }));
 
+const NOW = Temporal.Instant.from("2026-10-05T12:00:00Z");
+
 describe("RentalTimeLeft", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.spyOn(Temporal.Now, "instant").mockReturnValue(NOW);
   });
 
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it("says how long the rental still opens the episode", async () => {
-    const expiresAt = Temporal.Now.instant()
-      .add({ hours: 47, minutes: 11, seconds: 30 })
-      .toString();
+    const expiresAt = NOW.add({
+      hours: 47,
+      minutes: 11,
+      seconds: 30,
+    }).toString();
 
     await renderWithClientMessages(<RentalTimeLeft expiresAt={expiresAt} />);
 
@@ -32,22 +38,17 @@ describe("RentalTimeLeft", () => {
   });
 
   it("says nothing once the rental has run out", async () => {
-    const spy = vi.spyOn(Temporal.Now, "instant");
-    const start = Temporal.Instant.from("2026-10-05T12:00:00Z");
-    spy.mockReturnValue(start);
-
     const { container } = await renderWithClientMessages(
       <RentalTimeLeft expiresAt="2026-10-05T12:00:30Z" />
     );
 
     expect(screen.getByText("1 min left")).toBeDefined();
 
-    spy.mockReturnValue(start.add({ seconds: 30 }));
+    vi.spyOn(Temporal.Now, "instant").mockReturnValue(NOW.add({ seconds: 30 }));
     act(() => {
       vi.advanceTimersByTime(5000);
     });
 
     expect(container.textContent).toBe("");
-    spy.mockRestore();
   });
 });
