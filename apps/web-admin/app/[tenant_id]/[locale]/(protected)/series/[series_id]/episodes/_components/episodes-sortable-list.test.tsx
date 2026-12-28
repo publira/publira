@@ -92,7 +92,8 @@ const reorder = vi.fn<(formData: FormData) => Promise<EpisodeReorderResult>>();
 const renderList = (
   canEdit: boolean,
   items: EpisodeItem[] = episodes,
-  reviewRequired = false
+  reviewRequired = false,
+  timeZone = "UTC"
 ) =>
   render(
     <AdminLocaleTestProvider locale="en">
@@ -105,7 +106,7 @@ const renderList = (
           reviewRequired={reviewRequired}
           seriesId="SERIES001-ID"
           seriesPublicId="SERIES001"
-          timeZone="UTC"
+          timeZone={timeZone}
         />
       </EpisodeSelectionProvider>
     </AdminLocaleTestProvider>
@@ -207,6 +208,18 @@ describe("EpisodesSortableList", () => {
       renderList(true, [{ ...scheduled, reviewState }], true);
 
       expect(screen.getByText(label, { exact: true })).toBeTruthy();
+    }
+  );
+
+  it.each([
+    ["an editor", true],
+    ["an auditor", false],
+  ])(
+    "shows %s the scheduled time as a wall clock in the tenant time zone",
+    (_case, canEdit) => {
+      renderList(canEdit, [scheduled], false, "America/Los_Angeles");
+
+      expect(screen.getByText("Scheduled: Nov 30, 2026, 4:00 PM")).toBeTruthy();
     }
   );
 

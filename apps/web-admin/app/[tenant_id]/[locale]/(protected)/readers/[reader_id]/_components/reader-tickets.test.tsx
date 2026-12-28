@@ -148,6 +148,27 @@ describe("ReaderTickets", () => {
     expect(within(revoked).queryByRole("button")).toBeNull();
   });
 
+  it("shows a ticket's times as wall clocks in the tenant time zone", async () => {
+    await renderTickets({
+      tickets: [
+        ticket("TICKET000001", {
+          expiresAt: "2026-07-01T00:00:00Z",
+          revokedAt: "2026-06-02T00:00:00Z",
+          status: "revoked",
+        }),
+      ],
+      timeZone: "America/Los_Angeles",
+    });
+
+    expect(
+      screen.getByRole("cell", { name: "May 31, 2026, 5:00 PM" })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("cell", { name: "Jun 30, 2026, 5:00 PM" })
+    ).toBeTruthy();
+    expect(screen.getByText("Revoked: Jun 1, 2026, 5:00 PM")).toBeTruthy();
+  });
+
   it("issues a ticket to the reader the page is about", async () => {
     await renderTickets();
 

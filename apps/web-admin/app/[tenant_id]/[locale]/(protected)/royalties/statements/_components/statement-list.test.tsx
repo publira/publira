@@ -95,6 +95,21 @@ describe("StatementList", () => {
     expect(within(second).getByText("$29.50")).toBeDefined();
   });
 
+  it("shows when a month was closed as a wall clock in the tenant time zone", async () => {
+    render(
+      await StatementList({
+        locale: "en",
+        pageSize: 20,
+        statements: [statement("2026-08", "Operator")],
+        timeZone: "America/Los_Angeles",
+      })
+    );
+
+    expect(
+      screen.getByRole("cell", { name: "Sep 1, 2026, 6:30 PM" })
+    ).toBeDefined();
+  });
+
   it("says no month has been closed when the first page is empty", async () => {
     render(
       await StatementList({

@@ -59,18 +59,46 @@ describe("EpisodeReviewSection", () => {
     const [first, second] = screen.getAllByRole("listitem");
 
     expect(
-      within(first).getByText(/^Submitted by Eddie Editor on /u)
+      within(first).getByText(
+        "Submitted by Eddie Editor on Nov 1, 2026, 9:00 AM"
+      )
     ).toBeDefined();
     expect(
-      within(first).getByText(/^Returned by Ada Admin on /u)
+      within(first).getByText("Returned by Ada Admin on Nov 2, 2026, 10:30 AM")
     ).toBeDefined();
     expect(
       within(first).getByText(/Page 3 is upside down\.\s+Please fix it\./u)
     ).toBeDefined();
     // An account deleted since leaves the round without a name.
-    expect(within(second).getByText(/^Submitted on /u)).toBeDefined();
+    expect(
+      within(second).getByText("Submitted on Nov 3, 2026, 9:00 AM")
+    ).toBeDefined();
     expect(
       within(second).getByText("Waiting for a Tenant admin's decision.")
+    ).toBeDefined();
+  });
+
+  it("shows when a round was submitted and decided as wall clocks in the tenant time zone", () => {
+    render(
+      <EpisodeReviewSection
+        locale="en"
+        rounds={[
+          {
+            ...returned,
+            decidedAt: "2026-11-05T03:30:00Z",
+            submittedAt: "2026-11-04T02:00:00Z",
+          },
+        ]}
+        state="returned"
+        timeZone="America/Los_Angeles"
+      />
+    );
+
+    expect(
+      screen.getByText("Submitted by Eddie Editor on Nov 3, 2026, 6:00 PM")
+    ).toBeDefined();
+    expect(
+      screen.getByText("Returned by Ada Admin on Nov 4, 2026, 7:30 PM")
     ).toBeDefined();
   });
 
