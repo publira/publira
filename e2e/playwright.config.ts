@@ -42,8 +42,8 @@ const processIsolatedSpecs = /\.(?:outage|error-boundary)\./u;
  * The spec that changes the saved platform default locale. `platform_config`
  * is one row for the whole deployment and every console screen without a
  * `publira_locale` cookie renders in the language it names, so this one cannot
- * overlap with the rest of the web-platform project. It is chained after the
- * platform outage projects below, which stop the API it needs.
+ * overlap with the rest of the web-platform project. It is chained after
+ * `platform-error-boundary` below, which stops the API it needs.
  */
 const platformLocaleSwitchingSpecs = /platform\.locale-switching\./u;
 
@@ -531,17 +531,6 @@ const exclusiveProjects: PlaywrightTestProject[] = [
   {
     dependencies: ["image-delivery-outage"],
     fullyParallel: false,
-    name: "admin-outage",
-    testMatch: [/admin\.outage\./u],
-    timeout: 120_000,
-    use: {
-      ...desktopChrome,
-      baseURL: WEB_ADMIN_BASE_URL,
-    },
-  },
-  {
-    dependencies: ["admin-outage"],
-    fullyParallel: false,
     name: "admin-error-boundary",
     testMatch: [/admin\.error-boundary\./u],
     timeout: 120_000,
@@ -553,17 +542,6 @@ const exclusiveProjects: PlaywrightTestProject[] = [
   {
     dependencies: ["admin-error-boundary"],
     fullyParallel: false,
-    name: "platform-outage",
-    testMatch: [/platform\.outage\./u],
-    timeout: 120_000,
-    use: {
-      ...desktopChrome,
-      baseURL: WEB_PLATFORM_BASE_URL,
-    },
-  },
-  {
-    dependencies: ["platform-outage"],
-    fullyParallel: false,
     name: "platform-error-boundary",
     testMatch: [/platform\.error-boundary\./u],
     timeout: 120_000,
@@ -573,8 +551,8 @@ const exclusiveProjects: PlaywrightTestProject[] = [
     },
   },
   // Changes the saved platform default locale, which every web-platform
-  // screen without a `publira_locale` cookie renders in. Chained after the
-  // platform outage projects rather than run beside them: those stop the
+  // screen without a `publira_locale` cookie renders in. Chained after
+  // `platform-error-boundary` rather than run beside it: that one stops the
   // platform API, and the rest of the web-platform project reads the console
   // in the language this spec briefly replaces.
   {
