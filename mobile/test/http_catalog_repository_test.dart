@@ -88,8 +88,8 @@ void main() {
         ConnectFixtureServer.populatedSeries().first..ratingAverage = 6,
       ];
 
-      expect(
-        () => catalog.listSeries(locale: 'en'),
+      await expectLater(
+        catalog.listSeries(locale: 'en'),
         throwsA(
           isA<CatalogFailure>().having(
             (error) => error.kind,
@@ -211,8 +211,8 @@ void main() {
   test('a search the API could not answer is a network failure', () async {
     server.searchStatus = HttpStatus.serviceUnavailable;
 
-    expect(
-      () => catalog.searchSeries(query: 'Kitchen', locale: 'en'),
+    await expectLater(
+      catalog.searchSeries(query: 'Kitchen', locale: 'en'),
       throwsA(
         isA<CatalogFailure>().having(
           (error) => error.kind,
@@ -360,8 +360,8 @@ void main() {
   test('a chart of a genre the tenant does not curate is refused', () async {
     server.genres = ConnectFixtureServer.populatedGenres();
 
-    expect(
-      () => catalog.listRankedSeries(
+    await expectLater(
+      catalog.listRankedSeries(
         limit: 10,
         period: RankingPeriod.weekly,
         ageRating: SeriesAgeRating.all,
@@ -397,8 +397,8 @@ void main() {
   test('a ranking the API could not answer is a failure', () async {
     server.rankedStatus = HttpStatus.serviceUnavailable;
 
-    expect(
-      () => catalog.listRankedSeries(
+    await expectLater(
+      catalog.listRankedSeries(
         limit: 10,
         period: RankingPeriod.weekly,
         ageRating: SeriesAgeRating.all,
@@ -459,8 +459,8 @@ void main() {
   test('a related row the API could not answer is a failure', () async {
     server.relatedStatus = HttpStatus.serviceUnavailable;
 
-    expect(
-      () => catalog.listRelatedSeries(
+    await expectLater(
+      catalog.listRelatedSeries(
         ConnectFixtureServer.internalIdOf(ConnectFixtureServer.seedSeriesId),
         limit: 10,
         locale: 'en',
@@ -900,8 +900,8 @@ void main() {
       ),
     ];
 
-    expect(
-      () => catalog.listSeries(locale: 'en'),
+    await expectLater(
+      catalog.listSeries(locale: 'en'),
       throwsA(
         isA<CatalogFailure>().having(
           (error) => error.kind,
@@ -1285,8 +1285,8 @@ void main() {
       ),
     );
 
-    expect(() => catalog.searchCreators(query: 'Seed'), isNetwork);
-    expect(() => catalog.searchLabels(query: 'Seed'), isNetwork);
+    await expectLater(catalog.searchCreators(query: 'Seed'), isNetwork);
+    await expectLater(catalog.searchLabels(query: 'Seed'), isNetwork);
   });
 
   test(
@@ -1359,8 +1359,8 @@ void main() {
       ),
     );
 
-    expect(() => catalog.listCreators(), isNetwork);
-    expect(() => catalog.listLabels(), isNetwork);
+    await expectLater(catalog.listCreators(), isNetwork);
+    await expectLater(catalog.listLabels(), isNetwork);
   });
 
   test('getCreatorDetail carries the author and their series', () async {
@@ -1798,8 +1798,8 @@ void main() {
 
   test('listSeries maps transport failure to CatalogFailure.network', () async {
     server.listStatus = HttpStatus.serviceUnavailable;
-    expect(
-      () => catalog.listSeries(locale: 'en'),
+    await expectLater(
+      catalog.listSeries(locale: 'en'),
       throwsA(
         isA<CatalogFailure>().having(
           (error) => error.kind,
@@ -1813,8 +1813,8 @@ void main() {
   test('listSeries rejects a malformed success response', () async {
     server.listResponse = undecodableBody;
 
-    expect(
-      () => catalog.listSeries(locale: 'en'),
+    await expectLater(
+      catalog.listSeries(locale: 'en'),
       throwsA(
         isA<CatalogFailure>().having(
           (error) => error.kind,
@@ -1830,8 +1830,8 @@ void main() {
       series: pb.Series(title: 'Missing public id'),
     );
 
-    expect(
-      () => catalog.getSeries(ConnectFixtureServer.seedSeriesId, locale: 'en'),
+    await expectLater(
+      catalog.getSeries(ConnectFixtureServer.seedSeriesId, locale: 'en'),
       throwsA(
         isA<CatalogFailure>().having(
           (error) => error.kind,
@@ -2506,8 +2506,8 @@ void main() {
   test('getEpisode maps transport failure to CatalogFailure.network', () async {
     server.episodeStatus = HttpStatus.serviceUnavailable;
 
-    expect(
-      () => catalog.getEpisode(
+    await expectLater(
+      catalog.getEpisode(
         ConnectFixtureServer.seedSeriesId,
         ConnectFixtureServer.seedEpisodeId,
         locale: 'en',
@@ -2527,7 +2527,7 @@ void main() {
     () async {
       server.tenantResponse = undecodableBody;
 
-      expect(
+      await expectLater(
         catalog.listSeries(locale: 'en'),
         throwsA(
           isA<CatalogFailure>().having(
@@ -2956,8 +2956,8 @@ void main() {
     server.listStatus = HttpStatus.internalServerError;
     server.listResponse = const {'code': 'internal', 'message': 'boom'};
 
-    expect(
-      () => catalog.listSeries(locale: 'en'),
+    await expectLater(
+      catalog.listSeries(locale: 'en'),
       throwsA(
         isA<CatalogFailure>()
             .having(
@@ -3088,8 +3088,8 @@ void main() {
   test('listSeries rejects a series with a blank public id', () async {
     server.series = [pb.Series(publicId: '   ', title: 'Blank public id')];
 
-    expect(
-      () => catalog.listSeries(locale: 'en'),
+    await expectLater(
+      catalog.listSeries(locale: 'en'),
       throwsA(
         isA<CatalogFailure>().having(
           (error) => error.kind,
@@ -3155,8 +3155,8 @@ void main() {
       episodes: [pb.Episode(title: 'No public id')],
     );
 
-    expect(
-      () => catalog.getSeries(ConnectFixtureServer.seedSeriesId, locale: 'en'),
+    await expectLater(
+      catalog.getSeries(ConnectFixtureServer.seedSeriesId, locale: 'en'),
       throwsA(
         isA<CatalogFailure>().having(
           (error) => error.kind,
@@ -3170,8 +3170,8 @@ void main() {
   test('getSeries rejects a detail that does not decode', () async {
     server.detailResponse = undecodableBody;
 
-    expect(
-      () => catalog.getSeries(ConnectFixtureServer.seedSeriesId, locale: 'en'),
+    await expectLater(
+      catalog.getSeries(ConnectFixtureServer.seedSeriesId, locale: 'en'),
       throwsA(
         isA<CatalogFailure>().having(
           (error) => error.kind,
@@ -3255,8 +3255,8 @@ void main() {
       images: [pb.EpisodeImage(id: 'a')],
     );
 
-    expect(
-      () => catalog.getEpisode(
+    await expectLater(
+      catalog.getEpisode(
         ConnectFixtureServer.seedSeriesId,
         ConnectFixtureServer.seedEpisodeId,
         locale: 'en',
@@ -3423,8 +3423,8 @@ void main() {
         },
       );
 
-      expect(
-        () => signedIn.reactToEpisode(
+      await expectLater(
+        signedIn.reactToEpisode(
           ConnectFixtureServer.internalIdOf(ConnectFixtureServer.seedEpisodeId),
         ),
         throwsA(
@@ -3515,13 +3515,13 @@ void main() {
       final answer = reason == null ? code : '$code with $reason';
       test(
         'a finish answered $answer is ${refused ? '' : 'not '}a refusal',
-        () {
+        () async {
           server
             ..markReadErrorCode = code
             ..markReadErrorReason = reason;
 
-          expect(
-            () => signedIn.markEpisodeAsRead(
+          await expectLater(
+            signedIn.markEpisodeAsRead(
               ConnectFixtureServer.seedEpisodeId,
               episodeInternalId: ConnectFixtureServer.internalIdOf(
                 ConnectFixtureServer.seedEpisodeId,
@@ -3936,8 +3936,8 @@ void main() {
     test('a rejected session is reported rather than resumed from', () async {
       server.activeAccessToken = 'another-token';
 
-      expect(
-        () => signedIn.getReadingPosition(
+      await expectLater(
+        signedIn.getReadingPosition(
           ConnectFixtureServer.seedSeriesId,
           ConnectFixtureServer.seedEpisodeId,
           episodeInternalId: ConnectFixtureServer.internalIdOf(
@@ -3952,8 +3952,8 @@ void main() {
           ),
         ),
       );
-      expect(
-        () => signedIn.listEpisodeReads(limit: 20, locale: 'en'),
+      await expectLater(
+        signedIn.listEpisodeReads(limit: 20, locale: 'en'),
         throwsA(
           isA<CatalogFailure>().having(
             (error) => error.kind,
@@ -4067,8 +4067,8 @@ void main() {
     test('a rejected session is reported as one', () async {
       server.activeAccessToken = 'another-token';
 
-      expect(
-        () => signedIn.listFollowUpdates(limit: 20, locale: 'en'),
+      await expectLater(
+        signedIn.listFollowUpdates(limit: 20, locale: 'en'),
         throwsA(
           isA<CatalogFailure>().having(
             (error) => error.kind,
@@ -4086,8 +4086,8 @@ void main() {
       access: pb.EpisodeAccess.EPISODE_ACCESS_FREE,
     );
 
-    expect(
-      () => catalog.getEpisode(
+    await expectLater(
+      catalog.getEpisode(
         ConnectFixtureServer.seedSeriesId,
         ConnectFixtureServer.seedEpisodeId,
         locale: 'en',

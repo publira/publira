@@ -1328,12 +1328,12 @@ void main() {
         ..newestSeriesError = _network
         ..rankedSeriesError = _network;
 
-      expect(
-        () => catalog.listNewestSeries(limit: 10, locale: 'en'),
+      await expectLater(
+        catalog.listNewestSeries(limit: 10, locale: 'en'),
         throwsA(_network),
       );
-      expect(
-        () => catalog.listRankedSeries(
+      await expectLater(
+        catalog.listRankedSeries(
           limit: 10,
           period: RankingPeriod.weekly,
           ageRating: SeriesAgeRating.all,
@@ -1364,15 +1364,18 @@ void main() {
     expect((await library.readSeriesList())!.series.single.id, _seriesId);
   });
 
-  test('a search the API cannot answer is not answered from the device', () {
-    final catalog = build();
-    origin.searchError = _network;
+  test(
+    'a search the API cannot answer is not answered from the device',
+    () async {
+      final catalog = build();
+      origin.searchError = _network;
 
-    expect(
-      () => catalog.searchSeries(query: 'Seed', locale: 'en'),
-      throwsA(_network),
-    );
-  });
+      await expectLater(
+        catalog.searchSeries(query: 'Seed', locale: 'en'),
+        throwsA(_network),
+      );
+    },
+  );
 
   test('the ranking is answered by the API alone', () async {
     origin.rankedSeries = [

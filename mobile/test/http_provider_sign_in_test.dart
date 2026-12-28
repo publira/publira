@@ -329,10 +329,10 @@ void main() {
   });
 
   test('signInWithProvider maps a provider the tenant turned off to '
-      'providerRefused', () {
+      'providerRefused', () async {
     server.googleSignIn = null;
 
-    expect(
+    await expectLater(
       auth.signInWithProvider(issueGoogleToken(email: 'a@example.com')),
       failsWith(AuthFailureKind.providerRefused),
     );
@@ -517,23 +517,26 @@ void main() {
       );
     });
 
-    test('maps a provider the tenant turned off to providerRefused', () {
+    test('maps a provider the tenant turned off to providerRefused', () async {
       server.googleSignIn = null;
 
-      expect(
+      await expectLater(
         auth.linkIdentity(member, issueGoogleToken(email: 'd@gmail.example')),
         failsWith(AuthFailureKind.providerRefused),
       );
     });
 
-    test('maps a session the API no longer accepts to sessionExpired', () {
-      server.activeAccessToken = 'another-session';
+    test(
+      'maps a session the API no longer accepts to sessionExpired',
+      () async {
+        server.activeAccessToken = 'another-session';
 
-      expect(
-        auth.linkIdentity(member, issueGoogleToken(email: 'e@gmail.example')),
-        failsWith(AuthFailureKind.sessionExpired),
-      );
-    });
+        await expectLater(
+          auth.linkIdentity(member, issueGoogleToken(email: 'e@gmail.example')),
+          failsWith(AuthFailureKind.sessionExpired),
+        );
+      },
+    );
   });
 
   test('deleteAccountWithProvider confirms with a token of the linked '
@@ -635,14 +638,17 @@ void main() {
       );
     });
 
-    test('maps a session the API no longer accepts to sessionExpired', () {
-      server.activeAccessToken = 'another-session';
+    test(
+      'maps a session the API no longer accepts to sessionExpired',
+      () async {
+        server.activeAccessToken = 'another-session';
 
-      expect(
-        requestWith(issueGoogleToken(email: 'member@gmail.example')),
-        failsWith(AuthFailureKind.sessionExpired),
-      );
-    });
+        await expectLater(
+          requestWith(issueGoogleToken(email: 'member@gmail.example')),
+          failsWith(AuthFailureKind.sessionExpired),
+        );
+      },
+    );
 
     test('tells an address the tenant does not accept apart', () async {
       await expectLater(

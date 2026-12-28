@@ -60,8 +60,8 @@ void main() {
     });
 
     test('refuses a passkey the site does not take as a wrong password is '
-        'refused', () {
-      expect(
+        'refused', () async {
+      await expectLater(
         auth.signInWithPasskey('{"id":"unknown-passkey"}'),
         failsWith(AuthFailureKind.invalidCredentials),
       );
@@ -116,8 +116,8 @@ void main() {
     );
 
     test('are refused to a token the API does not accept as an ended '
-        'session', () {
-      expect(
+        'session', () async {
+      await expectLater(
         auth.readPasskeys(stranger),
         failsWith(AuthFailureKind.sessionExpired),
       );
@@ -154,24 +154,24 @@ void main() {
       expect(server.memberPasskeys.single.id, 'passkey-a');
     });
 
-    test('refuse another once the account holds as many as it may', () {
+    test('refuse another once the account holds as many as it may', () async {
       server.passkeyLimit = 0;
 
-      expect(
+      await expectLater(
         auth.beginPasskeyRegistration(member, password),
         failsWith(AuthFailureKind.passkeyLimit),
       );
     });
 
     test('refuse one the tenant holds already, and one that does not '
-        'verify', () {
+        'verify', () async {
       server.registeredPasskeyCredentials.add('{"id":"taken"}');
 
-      expect(
+      await expectLater(
         auth.finishPasskeyRegistration(member, '{"id":"taken"}'),
         failsWith(AuthFailureKind.passkeyAlreadyRegistered),
       );
-      expect(
+      await expectLater(
         auth.finishPasskeyRegistration(member, ''),
         failsWith(AuthFailureKind.invalidInput),
       );
@@ -184,7 +184,7 @@ void main() {
 
       expect(renamed.name, 'Pixel');
       expect(server.memberPasskeys.single.name, 'Pixel');
-      expect(
+      await expectLater(
         auth.renamePasskey(member, 'passkey-gone', 'Pixel'),
         failsWith(AuthFailureKind.passkeyNotFound),
       );
@@ -226,15 +226,15 @@ void main() {
       );
 
       server.memberPasskeys.clear();
-      expect(
+      await expectLater(
         auth.beginPasskeyConfirmation(member),
         failsWith(AuthFailureKind.passkeyNotFound),
       );
     });
 
     test('is refused to a token the API does not accept as an ended '
-        'session', () {
-      expect(
+        'session', () async {
+      await expectLater(
         auth.beginPasskeyConfirmation(stranger),
         failsWith(AuthFailureKind.sessionExpired),
       );

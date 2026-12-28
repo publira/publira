@@ -50,8 +50,8 @@ void main() {
     server.detailStatus = 503;
     final client = ConnectClient(baseUrl: server.baseUrl);
 
-    expect(
-      () => _getSeriesDetail(client),
+    await expectLater(
+      _getSeriesDetail(client),
       throwsA(
         isA<ConnectException>().having(
           (error) => error.code,
@@ -70,8 +70,8 @@ void main() {
       }),
     );
 
-    expect(
-      () => _listSeries(client),
+    await expectLater(
+      _listSeries(client),
       throwsA(
         isA<ConnectException>().having(
           (error) => error.code,
@@ -196,8 +196,8 @@ void main() {
       }),
     );
 
-    expect(
-      () => _listSeries(client),
+    await expectLater(
+      _listSeries(client),
       throwsA(
         isA<ConnectException>()
             .having((error) => error.code, 'code', 'unavailable')
@@ -212,8 +212,8 @@ void main() {
       httpClient: MockClient((_) async => protoBytesResponse(undecodableBody)),
     );
 
-    expect(
-      () => _listSeries(client),
+    await expectLater(
+      _listSeries(client),
       throwsA(
         isA<ConnectException>().having(
           (error) => error.code,
@@ -232,8 +232,8 @@ void main() {
       timeout: const Duration(milliseconds: 200),
     );
 
-    expect(
-      () => _listSeries(client),
+    await expectLater(
+      _listSeries(client),
       throwsA(
         isA<ConnectException>().having(
           (error) => error.isUnavailable,
@@ -318,8 +318,8 @@ void main() {
       }),
     );
 
-    expect(
-      () => _getSeriesDetail(client),
+    await expectLater(
+      _getSeriesDetail(client),
       throwsA(
         isA<ConnectException>()
             .having((error) => error.code, 'code', 'not_found')
@@ -348,10 +348,8 @@ void main() {
       }),
     );
 
-    expect(
-      () => pb.RatingServiceApi(
-        client,
-      ).rateEpisode(null, pb.RateEpisodeRequest()),
+    await expectLater(
+      pb.RatingServiceApi(client).rateEpisode(null, pb.RateEpisodeRequest()),
       throwsA(
         isA<ConnectException>()
             .having((error) => error.code, 'code', 'permission_denied')
@@ -555,7 +553,7 @@ void main() {
     test('throws a refusal sent before the first message', () async {
       final client = ConnectClient(baseUrl: server.baseUrl);
 
-      expect(
+      await expectLater(
         _download(client, member).toList(),
         throwsA(
           isA<ConnectException>()
@@ -613,7 +611,7 @@ void main() {
         ..dataExportStreamCutOff = true;
       final client = ConnectClient(baseUrl: server.baseUrl);
 
-      expect(
+      await expectLater(
         _download(client, member).toList(),
         throwsA(
           isA<ConnectException>().having(
@@ -680,7 +678,7 @@ void main() {
         ),
       );
 
-      expect(
+      await expectLater(
         _download(client).toList(),
         throwsA(
           isA<ConnectException>()
@@ -706,7 +704,7 @@ void main() {
         }),
       );
 
-      expect(
+      await expectLater(
         _download(client).toList(),
         throwsA(
           isA<ConnectException>()
@@ -726,7 +724,7 @@ void main() {
         httpClient: MockClient((_) async => protoBytesResponse(const [])),
       );
 
-      expect(
+      await expectLater(
         _download(client).toList(),
         throwsA(
           isA<ConnectException>().having(
@@ -753,7 +751,7 @@ void main() {
         ),
       );
 
-      expect(
+      await expectLater(
         _download(client).toList(),
         throwsA(
           isA<ConnectException>().having(
@@ -810,8 +808,8 @@ void main() {
         }),
       );
 
-      expect(
-        () => _getSeriesDetail(client),
+      await expectLater(
+        _getSeriesDetail(client),
         throwsA(
           isA<ConnectException>()
               .having((error) => error.code, 'code', 'internal')

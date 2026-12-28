@@ -151,10 +151,10 @@ void main() {
       expect(status.remainingRecoveryCodes, 10);
     });
 
-    test('is refused to staff who set it up in the console', () {
+    test('is refused to staff who set it up in the console', () async {
       server.mfaSetUpInConsole = true;
 
-      expect(
+      await expectLater(
         auth.startMfaEnrollment(member),
         failsWith(AuthFailureKind.mfaSetUpInConsole),
       );
@@ -285,18 +285,21 @@ void main() {
       expect((await auth.readMfaStatus(member)).enabled, isTrue);
     });
 
-    test('maps a session the API no longer accepts to sessionExpired', () {
-      server.activeAccessToken = 'another-session';
+    test(
+      'maps a session the API no longer accepts to sessionExpired',
+      () async {
+        server.activeAccessToken = 'another-session';
 
-      expect(
-        auth.disableMfaWithProvider(
-          member,
-          credential: credential,
-          code: ConnectFixtureServer.mfaCode,
-        ),
-        failsWith(AuthFailureKind.sessionExpired),
-      );
-    });
+        await expectLater(
+          auth.disableMfaWithProvider(
+            member,
+            credential: credential,
+            code: ConnectFixtureServer.mfaCode,
+          ),
+          failsWith(AuthFailureKind.sessionExpired),
+        );
+      },
+    );
   });
 
   group('turning two-step verification off with a passkey', () {
@@ -348,18 +351,21 @@ void main() {
       expect((await auth.readMfaStatus(member)).enabled, isTrue);
     });
 
-    test('maps a session the API no longer accepts to sessionExpired', () {
-      server.activeAccessToken = 'another-session';
+    test(
+      'maps a session the API no longer accepts to sessionExpired',
+      () async {
+        server.activeAccessToken = 'another-session';
 
-      expect(
-        auth.disableMfaWithPasskey(
-          member,
-          credentialJson: credentialJson,
-          code: ConnectFixtureServer.mfaCode,
-        ),
-        failsWith(AuthFailureKind.sessionExpired),
-      );
-    });
+        await expectLater(
+          auth.disableMfaWithPasskey(
+            member,
+            credentialJson: credentialJson,
+            code: ConnectFixtureServer.mfaCode,
+          ),
+          failsWith(AuthFailureKind.sessionExpired),
+        );
+      },
+    );
   });
 }
 
