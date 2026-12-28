@@ -9,7 +9,7 @@ import {
 import { deleteSeriesByPublicIds } from "../src/db";
 import { attachFiles, fillField } from "../src/forms";
 import { noisePng } from "../src/page-archive";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
 /** An image `src` naming the image at `path`, whatever media token follows. */

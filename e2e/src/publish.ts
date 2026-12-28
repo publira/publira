@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { querySql, runSql } from "./db";
+import { querySql, quoteSqlLiteral, runSql } from "./db";
 
 /**
  * Advance a scheduled episode so the ticker.publish_episodes job can pick it up
@@ -8,13 +8,12 @@ import { querySql, runSql } from "./db";
  * The listing stays `scheduled`; only `scheduled_at` moves into the past.
  */
 export const nudgeScheduledEpisodeReady = (episodePublicId: string): void => {
-  // public_id is Base58 from the server — safe for a single-quoted literal.
   runSql(`
     UPDATE episode_listings el
     SET scheduled_at = NOW() - INTERVAL '5 seconds'
     FROM episodes e
     WHERE e.id = el.episode_id
-      AND e.public_id = '${episodePublicId}'
+      AND e.public_id = ${quoteSqlLiteral(episodePublicId)}
       AND el.status = 'scheduled';
   `);
 };
@@ -34,7 +33,7 @@ export const waitUntilEpisodePublishedInDb = async (
           SELECT el.status
           FROM episodes e
           JOIN episode_listings el ON el.episode_id = e.id
-          WHERE e.public_id = '${episodePublicId}'
+          WHERE e.public_id = ${quoteSqlLiteral(episodePublicId)}
           LIMIT 1
         `),
       {

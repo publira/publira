@@ -7,13 +7,18 @@ import {
   signInAsSeedAdmin,
   writePageBody,
 } from "../src/admin";
-import { applyScenarioSql, deletePagesByIds, runSql } from "../src/db";
+import {
+  applyScenarioSql,
+  deletePagesByIds,
+  quoteSqlLiteral,
+  runSql,
+} from "../src/db";
 import { fillField } from "../src/forms";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   MULTI_TENANT_SCENARIO,
   OTHER_TENANT,
 } from "../src/scenarios/multi-tenant";
+import { uniqueSuffix } from "../src/unique-suffix";
 import {
   storefrontPath,
   WEB_ADMIN_BASE_URL,
@@ -377,7 +382,7 @@ test.describe("admin published pages", () => {
           'Body of v' || n || '.'
       FROM page_versions v
       CROSS JOIN generate_series(2, 22) AS n
-      WHERE v.page_id = '${pageId}' AND v.version_number = 1;
+      WHERE v.page_id = ${quoteSqlLiteral(pageId)} AND v.version_number = 1;
     `);
 
     const editor = page.getByRole("textbox", { name: "Content" });

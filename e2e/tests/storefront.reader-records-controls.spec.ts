@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { runSql } from "../src/db";
+import { quoteSqlLiteral, runSql } from "../src/db";
 import { openStorefrontLocaleMenu } from "../src/locale";
 import { SEED_MEMBER_PUBLIC_ID } from "../src/scenarios/auth";
 import { SEED_MEMBER } from "../src/scenarios/member-announcements";
@@ -31,8 +31,8 @@ const clearReadingPosition = (): void => {
     USING users u, episodes e
     WHERE u.id = p.user_id
         AND e.id = p.episode_id
-        AND u.public_id = '${SEED_MEMBER_PUBLIC_ID}'
-        AND e.public_id = '${EPISODE_ID}';
+        AND u.public_id = ${quoteSqlLiteral(SEED_MEMBER_PUBLIC_ID)}
+        AND e.public_id = ${quoteSqlLiteral(EPISODE_ID)};
   `);
 };
 

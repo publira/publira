@@ -56,7 +56,3 @@ export const SCENARIO_DEACTIVATED_OPERATOR = {
 } as const;
 
 export const PLATFORM_OPERATORS_SCENARIO = "030_platform_operators";
-
-/** Unique run suffix so re-runs do not collide with leftover tenant names/domains. */
-export const uniqueSuffix = (): string =>
-  crypto.randomUUID().replaceAll("-", "").slice(0, 12);

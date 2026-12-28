@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 import { selectOption } from "../src/admin";
 import type { ConsoleSessions } from "../src/console-sessions";
 import { test } from "../src/console-sessions";
-import { runSql } from "../src/db";
+import { quoteSqlLiteral, runSql } from "../src/db";
 import {
   DOCS_LOCALES,
   docsField,
@@ -790,11 +790,11 @@ test.describe("web-admin payment providers documentation screenshots", () => {
       runSql(`
         DELETE FROM tenant_payment_providers
         WHERE tenant_id IN (
-          SELECT id FROM tenants WHERE public_id = '${ANALYTICS_TENANT.publicId}'
+          SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(ANALYTICS_TENANT.publicId)}
         );
         DELETE FROM tenant_payment_config
         WHERE tenant_id IN (
-          SELECT id FROM tenants WHERE public_id = '${ANALYTICS_TENANT.publicId}'
+          SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(ANALYTICS_TENANT.publicId)}
         );
       `);
       await consoleSessions.signIn(

@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   MOBILE_PUSH_ADMIN,
@@ -60,7 +60,7 @@ const storedCredentials = (): string =>
       FROM tenant_fcm_config
       WHERE tenant_id = (
         SELECT id FROM tenants
-        WHERE public_id = '${MOBILE_PUSH_TENANT.publicId}'
+        WHERE public_id = ${quoteSqlLiteral(MOBILE_PUSH_TENANT.publicId)}
       )
     ), 'none');
   `);

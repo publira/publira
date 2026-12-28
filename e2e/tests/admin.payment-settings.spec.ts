@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   PAYMENT_SETTINGS_ADMIN,
@@ -44,7 +44,7 @@ const storedProviders = (): string =>
       FROM tenant_payment_providers
       WHERE tenant_id = (
         SELECT id FROM tenants
-        WHERE public_id = '${PAYMENT_SETTINGS_TENANT.publicId}'
+        WHERE public_id = ${quoteSqlLiteral(PAYMENT_SETTINGS_TENANT.publicId)}
       )
     ), 'none');
   `);
@@ -64,7 +64,7 @@ const storedTips = (): string =>
       FROM tenant_config
       WHERE tenant_id = (
         SELECT id FROM tenants
-        WHERE public_id = '${PAYMENT_SETTINGS_TENANT.publicId}'
+        WHERE public_id = ${quoteSqlLiteral(PAYMENT_SETTINGS_TENANT.publicId)}
       )
     ), 'none');
   `);

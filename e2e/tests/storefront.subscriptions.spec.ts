@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { applyScenarioSql, runSql } from "../src/db";
+import { applyScenarioSql, quoteSqlLiteral, runSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { takePaymentsThroughStripe } from "../src/payment-providers";
 import {
@@ -91,7 +91,7 @@ test.describe("web-storefront subscriptions", () => {
       // The plan bills the Price this run's account holds, which the
       // scenario cannot name ahead of the run.
       runSql(
-        `UPDATE subscription_plans SET stripe_price_id = '${priceId}' WHERE public_id = '${STOREFRONT_SUBSCRIPTIONS_PLAN.publicId}'`
+        `UPDATE subscription_plans SET stripe_price_id = ${quoteSqlLiteral(priceId)} WHERE public_id = ${quoteSqlLiteral(STOREFRONT_SUBSCRIPTIONS_PLAN.publicId)}`
       );
     } finally {
       await page.close();
@@ -253,7 +253,7 @@ test.describe("web-storefront subscriptions", () => {
       FROM reader
       JOIN subscription_plans p
         ON p.tenant_id = reader.tenant_id
-        AND p.public_id = '${STOREFRONT_SUBSCRIPTIONS_PLAN.publicId}';
+        AND p.public_id = ${quoteSqlLiteral(STOREFRONT_SUBSCRIPTIONS_PLAN.publicId)};
     `);
 
     await signInAsMember(

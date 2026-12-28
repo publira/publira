@@ -11,8 +11,8 @@ import {
 } from "../src/admin";
 import { deleteLabelsByPublicIds, deleteSeriesByPublicIds } from "../src/db";
 import { fillField } from "../src/forms";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import { EYE_CATCH_SOURCE_FIXTURE } from "../src/scenarios/eye-catch";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
 const adminUrl = (pathname: string): string =>

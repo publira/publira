@@ -13,7 +13,7 @@ import {
 import { bracketByClock, calendarDaysBetween } from "../src/clock";
 import { applyScenarioSql, deleteLabelsByPublicIds } from "../src/db";
 import { fillField } from "../src/forms";
-import { SEED_ADMIN, uniqueSuffix } from "../src/scenarios/admin-publish";
+import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import {
   ADMIN_REPORTING_SCENARIO,
   BOUNDARY_AUDIT,
@@ -33,6 +33,7 @@ import {
   OTHER_TENANT,
   SEED_TENANT,
 } from "../src/scenarios/multi-tenant";
+import { uniqueSuffix } from "../src/unique-suffix";
 import {
   WEB_ADMIN_BASE_URL,
   WEB_ADMIN_OTHER_TENANT_BASE_URL,

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { clearMessagesTo, tokenFromLink, waitForMessageTo } from "../src/mail";
 import {
   SOCIAL_SIGN_IN_CONSENT_TENANT,
@@ -121,7 +121,7 @@ const accountCount = (tenantPublicId: string, email: string): string =>
     SELECT count(*)
     FROM users u
     JOIN tenants t ON t.id = u.tenant_id
-    WHERE t.public_id = '${tenantPublicId}' AND u.email = '${email}';
+    WHERE t.public_id = ${quoteSqlLiteral(tenantPublicId)} AND u.email = ${quoteSqlLiteral(email)};
   `);
 
 const linkCount = (
@@ -132,7 +132,7 @@ const linkCount = (
     SELECT count(*)
     FROM user_identities i
     JOIN users u ON u.id = i.user_id
-    WHERE u.public_id = '${publicId}' AND i.provider = '${provider}';
+    WHERE u.public_id = ${quoteSqlLiteral(publicId)} AND i.provider = ${quoteSqlLiteral(provider)};
   `);
 
 const signInWithGoogle = async (
@@ -663,8 +663,8 @@ test.describe("Sign in with a provider on the public site", () => {
         FROM user_page_consents c
         JOIN users u ON u.id = c.user_id
         JOIN tenants t ON t.id = u.tenant_id
-        WHERE t.public_id = '${SOCIAL_SIGN_IN_CONSENT_TENANT}'
-          AND u.email = '${CONSENT_NEWCOMER.email}';
+        WHERE t.public_id = ${quoteSqlLiteral(SOCIAL_SIGN_IN_CONSENT_TENANT)}
+          AND u.email = ${quoteSqlLiteral(CONSENT_NEWCOMER.email)};
       `)
     ).toBe(SOCIAL_SIGN_IN_TERMS_PAGE.versionId);
   });

@@ -52,7 +52,7 @@ const hideComment = (body: string): void => {
         hidden_at = NOW(),
         hidden_reason = 'staff',
         updated_at = NOW()
-    WHERE episode_id = '${EPISODE_COMMENTS_EPISODE.id}'::uuid
+    WHERE episode_id = ${quoteSqlLiteral(EPISODE_COMMENTS_EPISODE.id)}::uuid
       AND body = ${quoteSqlLiteral(body)};
   `);
 };
@@ -80,7 +80,7 @@ const openReportCount = (body: string): string =>
   querySql(`
     SELECT open_report_count
     FROM episode_comments
-    WHERE episode_id = '${EPISODE_COMMENTS_EPISODE.id}'::uuid
+    WHERE episode_id = ${quoteSqlLiteral(EPISODE_COMMENTS_EPISODE.id)}::uuid
       AND body = ${quoteSqlLiteral(body)};
   `).trim();
 
@@ -89,7 +89,7 @@ const storedReports = (body: string): string =>
     SELECT count(*)
     FROM episode_comment_reports r
     JOIN episode_comments c ON c.id = r.comment_id
-    WHERE c.episode_id = '${EPISODE_COMMENTS_EPISODE.id}'::uuid
+    WHERE c.episode_id = ${quoteSqlLiteral(EPISODE_COMMENTS_EPISODE.id)}::uuid
       AND c.body = ${quoteSqlLiteral(body)};
   `).trim();
 

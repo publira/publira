@@ -5,6 +5,7 @@ import type { ConsoleSessions } from "../src/console-sessions";
 import { test } from "../src/console-sessions";
 import {
   querySql,
+  quoteSqlLiteral,
   restorePlatformSettingsRow,
   runSql,
   snapshotPlatformSettingsRow,
@@ -425,7 +426,7 @@ test.describe("web-platform search documentation screenshots", () => {
         try {
           runSql(`
             INSERT INTO platform_search_config (engine, url, index_alias)
-            VALUES ('opensearch', '${UNREACHABLE_ENGINE_URL}', 'publira-catalog')
+            VALUES ('opensearch', ${quoteSqlLiteral(UNREACHABLE_ENGINE_URL)}, 'publira-catalog')
             ON CONFLICT (singleton) DO UPDATE
             SET engine = EXCLUDED.engine,
                 url = EXCLUDED.url,

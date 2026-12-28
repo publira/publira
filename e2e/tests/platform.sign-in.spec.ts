@@ -29,9 +29,9 @@ import {
   platformGoogleAccount,
   platformMicrosoftAccount,
 } from "../src/scenarios/platform-sign-in";
-import { uniqueSuffix } from "../src/scenarios/platform-tenants";
 import { fillLoginForm } from "../src/session";
 import { stubGoogleSignIn, stubMicrosoftSignIn } from "../src/sign-in-provider";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 /**

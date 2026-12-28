@@ -5,10 +5,7 @@ import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { fillField } from "../src/forms";
 import { outboxCheckpoint, waitForWorker } from "../src/outbox";
-import {
-  toSeedTenantDateTimeLocal,
-  uniqueSuffix,
-} from "../src/scenarios/admin-publish";
+import { toSeedTenantDateTimeLocal } from "../src/scenarios/admin-publish";
 import {
   ANNOUNCEMENT_AUDIENCE_EDITOR,
   ANNOUNCEMENT_AUDIENCE_FOLLOWER,
@@ -18,6 +15,7 @@ import {
   ANNOUNCEMENT_AUDIENCE_SERIES,
   ANNOUNCEMENT_AUDIENCE_TENANT,
 } from "../src/scenarios/announcement-audience";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_ANNOUNCEMENT_AUDIENCE_BASE_URL } from "../src/urls";
 
 /** This tenant's announcement events the worker has still to drain. */
@@ -27,7 +25,7 @@ const queuedAnnouncementEvents = (): number =>
       SELECT COUNT(*)
       FROM outbox_events e
       JOIN tenants t ON t.id = e.tenant_id
-      WHERE t.public_id = '${ANNOUNCEMENT_AUDIENCE_TENANT.publicId}'
+      WHERE t.public_id = ${quoteSqlLiteral(ANNOUNCEMENT_AUDIENCE_TENANT.publicId)}
         AND e.event_type = 'announcement_notification'
         AND e.status IN ('pending', 'processing');
     `)
@@ -217,11 +215,11 @@ test.describe("admin announcement audience and schedule", () => {
       DELETE FROM notifications n
       USING tenants t
       WHERE n.tenant_id = t.id
-        AND t.public_id = '${ANNOUNCEMENT_AUDIENCE_TENANT.publicId}';
+        AND t.public_id = ${quoteSqlLiteral(ANNOUNCEMENT_AUDIENCE_TENANT.publicId)};
       DELETE FROM announcements a
       USING tenants t
       WHERE a.tenant_id = t.id
-        AND t.public_id = '${ANNOUNCEMENT_AUDIENCE_TENANT.publicId}';
+        AND t.public_id = ${quoteSqlLiteral(ANNOUNCEMENT_AUDIENCE_TENANT.publicId)};
     `);
   });
 

@@ -2,7 +2,7 @@ import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   APP_LINKS_ADMIN,
@@ -43,7 +43,7 @@ const storedAssociation = (): string =>
       FROM tenant_config
       WHERE tenant_id = (
         SELECT id FROM tenants
-        WHERE public_id = '${APP_LINKS_TENANT.publicId}'
+        WHERE public_id = ${quoteSqlLiteral(APP_LINKS_TENANT.publicId)}
       )
     ), 'none');
   `);

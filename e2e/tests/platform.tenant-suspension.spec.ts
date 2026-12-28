@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, runSql } from "../src/db";
+import { applyScenarioSql, quoteSqlLiteral, runSql } from "../src/db";
 import {
   confirmDangerAction,
   signInAsSeedPlatformSuperAdmin,
@@ -49,9 +49,9 @@ const moveTenantToFreshHosts = (): TenantHosts => {
 
   runSql(`
     UPDATE tenants
-    SET domain = '${new URL(site).host}',
-        admin_domain = '${new URL(admin).host}'
-    WHERE public_id = '${SUSPENSION_TENANT.publicId}';
+    SET domain = ${quoteSqlLiteral(new URL(site).host)},
+        admin_domain = ${quoteSqlLiteral(new URL(admin).host)}
+    WHERE public_id = ${quoteSqlLiteral(SUSPENSION_TENANT.publicId)};
   `);
 
   return { console: admin, site };

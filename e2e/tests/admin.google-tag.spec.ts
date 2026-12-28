@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   GOOGLE_TAG_ADMIN,
@@ -44,12 +44,12 @@ const storedSettings = (): string =>
       FROM tenant_analytics_settings
       WHERE tenant_id = (
         SELECT id FROM tenants
-        WHERE public_id = '${GOOGLE_TAG_TENANT.publicId}'
+        WHERE public_id = ${quoteSqlLiteral(GOOGLE_TAG_TENANT.publicId)}
       )
     ), 'none');
   `);
 
-const TENANT_ID_SQL = `(SELECT id FROM tenants WHERE public_id = '${GOOGLE_TAG_TENANT.publicId}')`;
+const TENANT_ID_SQL = `(SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(GOOGLE_TAG_TENANT.publicId)})`;
 
 const storedConsentMode = (): string =>
   querySql(`
@@ -285,7 +285,7 @@ test.describe("Google tag settings", () => {
     await expect(page.getByText(PRIVACY_PAGE_MISSING)).toHaveCount(0);
 
     runSql(`
-      UPDATE tenant_config SET privacy_page_id = '${PRIVACY_PAGE_ID}'
+      UPDATE tenant_config SET privacy_page_id = ${quoteSqlLiteral(PRIVACY_PAGE_ID)}
       WHERE tenant_id = ${TENANT_ID_SQL};
     `);
     await page.reload();

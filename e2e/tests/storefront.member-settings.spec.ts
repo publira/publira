@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { STUB_PUSH_ENDPOINT, stubPushApi } from "../src/push";
 import {
   MEMBER_SETTINGS_MEMBER,
@@ -53,7 +53,7 @@ const memberField = (
   column: "email" | "icon_image_id" | "name" | "password_hash"
 ): string =>
   querySql(
-    `SELECT ${column} FROM users WHERE public_id = '${MEMBER_SETTINGS_MEMBER.publicId}';`
+    `SELECT ${column} FROM users WHERE public_id = ${quoteSqlLiteral(MEMBER_SETTINGS_MEMBER.publicId)};`
   );
 
 /**
@@ -97,7 +97,7 @@ const insertClaimedDataExport = (): void => {
     INSERT INTO user_data_exports (id, tenant_id, user_id, claimed_at)
     SELECT gen_random_uuid(), u.tenant_id, u.id, NOW()
     FROM users u
-    WHERE u.public_id = '${MEMBER_SETTINGS_MEMBER.publicId}';
+    WHERE u.public_id = ${quoteSqlLiteral(MEMBER_SETTINGS_MEMBER.publicId)};
   `);
 };
 
@@ -106,7 +106,7 @@ const emailChangeTokenCount = (): string =>
     SELECT COUNT(*)
     FROM user_email_change_tokens t
     JOIN users u ON u.id = t.user_id
-    WHERE u.public_id = '${MEMBER_SETTINGS_MEMBER.publicId}';
+    WHERE u.public_id = ${quoteSqlLiteral(MEMBER_SETTINGS_MEMBER.publicId)};
   `);
 
 /** What the server holds for this member's browser, if anything. */
@@ -115,7 +115,7 @@ const webPushDevices = (column: string): string =>
     SELECT ${column}
     FROM user_push_devices d
     JOIN users u ON u.id = d.user_id
-    WHERE u.public_id = '${MEMBER_SETTINGS_MEMBER.publicId}'
+    WHERE u.public_id = ${quoteSqlLiteral(MEMBER_SETTINGS_MEMBER.publicId)}
       AND d.platform = 'web';
   `);
 
@@ -181,7 +181,7 @@ const announcementPushSettings = (): string =>
     SELECT s.announcements_web_push_enabled || ' ' || s.announcements_mobile_push_enabled
     FROM user_notification_settings s
     JOIN users u ON u.id = s.user_id
-    WHERE u.public_id = '${MEMBER_SETTINGS_MEMBER.publicId}';
+    WHERE u.public_id = ${quoteSqlLiteral(MEMBER_SETTINGS_MEMBER.publicId)};
   `);
 
 /**
