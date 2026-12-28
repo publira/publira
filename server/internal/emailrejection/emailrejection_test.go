@@ -124,14 +124,15 @@ func TestNormalizeEntriesBoundsTheList(t *testing.T) {
 }
 
 type fakeQuerier struct {
-	settings *dbmodels.TenantEmailRejectionSetting
-	entries  []string
-	err      error
+	settings    *dbmodels.TenantEmailRejectionSetting
+	settingsErr error
+	entries     []string
+	entriesErr  error
 }
 
 func (f fakeQuerier) GetTenantEmailRejectionSettings(context.Context, uuid.UUID) (dbmodels.TenantEmailRejectionSetting, error) {
-	if f.err != nil {
-		return dbmodels.TenantEmailRejectionSetting{}, f.err
+	if f.settingsErr != nil {
+		return dbmodels.TenantEmailRejectionSetting{}, f.settingsErr
 	}
 	if f.settings == nil {
 		return dbmodels.TenantEmailRejectionSetting{}, sql.ErrNoRows
@@ -140,35 +141,40 @@ func (f fakeQuerier) GetTenantEmailRejectionSettings(context.Context, uuid.UUID)
 }
 
 func (f fakeQuerier) ListTenantEmailRejectionEntries(context.Context, uuid.UUID) ([]string, error) {
-	return f.entries, nil
+	return f.entries, f.entriesErr
 }
 
-type fakeList map[string]bool
+type fakeList struct {
+	domains []string
+	err     error
+}
 
 func (f fakeList) IsDisposable(_ context.Context, domain string) (bool, error) {
-	return f[domain], nil
+	return slices.Contains(f.domains, domain), f.err
 }
 
 func TestCheck(t *testing.T) {
-	list := fakeList{"throwaway.example": true}
+	list := fakeList{domains: []string{"throwaway.example"}}
 	on := &dbmodels.TenantEmailRejectionSetting{RejectDisposableDomains: true}
 	off := &dbmodels.TenantEmailRejectionSetting{RejectDisposableDomains: false}
 	tests := []struct {
 		name    string
 		q       fakeQuerier
+		list    DisposableList
 		address string
 		want    Verdict
 	}{
-		{"nothing saved", fakeQuerier{}, "reader@throwaway.example", Accepted},
-		{"list switched off", fakeQuerier{settings: off}, "reader@throwaway.example", Accepted},
-		{"list switched on", fakeQuerier{settings: on}, "reader@throwaway.example", Disposable},
-		{"list switched on, domain not on it", fakeQuerier{settings: on}, "reader@example.com", Accepted},
-		{"listed by the tenant", fakeQuerier{entries: []string{"example.com"}}, "reader@example.com", Listed},
-		{"listed by the tenant and disposable", fakeQuerier{settings: on, entries: []string{"throwaway.example"}}, "reader@throwaway.example", Listed},
+		{"nothing saved", fakeQuerier{}, list, "reader@throwaway.example", Accepted},
+		{"list switched off", fakeQuerier{settings: off}, list, "reader@throwaway.example", Accepted},
+		{"list switched on", fakeQuerier{settings: on}, list, "reader@throwaway.example", Disposable},
+		{"list switched on, domain not on it", fakeQuerier{settings: on}, list, "reader@example.com", Accepted},
+		{"list switched on, no list", fakeQuerier{settings: on}, nil, "reader@throwaway.example", Accepted},
+		{"listed by the tenant", fakeQuerier{entries: []string{"example.com"}}, list, "reader@example.com", Listed},
+		{"listed by the tenant and disposable", fakeQuerier{settings: on, entries: []string{"throwaway.example"}}, list, "reader@throwaway.example", Listed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Check(context.Background(), tt.q, list, uuid.New(), tt.address)
+			got, err := Check(context.Background(), tt.q, tt.list, uuid.New(), tt.address)
 			if err != nil {
 				t.Fatalf("Check: %v", err)
 			}
@@ -181,8 +187,22 @@ func TestCheck(t *testing.T) {
 
 func TestCheckReportsAFailedRead(t *testing.T) {
 	failure := errors.New("connection reset")
-	if _, err := Check(context.Background(), fakeQuerier{err: failure}, nil, uuid.New(), "reader@example.com"); !errors.Is(err, failure) {
-		t.Fatalf("Check error = %v, want %v", err, failure)
+	on := &dbmodels.TenantEmailRejectionSetting{RejectDisposableDomains: true}
+	tests := []struct {
+		name string
+		q    fakeQuerier
+		list fakeList
+	}{
+		{"settings", fakeQuerier{settingsErr: failure}, fakeList{}},
+		{"the tenant's entries", fakeQuerier{settings: on, entriesErr: failure}, fakeList{}},
+		{"disposable-domain list", fakeQuerier{settings: on}, fakeList{err: failure}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := Check(context.Background(), tt.q, tt.list, uuid.New(), "reader@example.com"); !errors.Is(err, failure) {
+				t.Fatalf("Check error = %v, want %v", err, failure)
+			}
+		})
 	}
 }
 
