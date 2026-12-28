@@ -75,6 +75,10 @@
       "types": "./dist/resolved-locale.d.mts",
       "default": "./dist/resolved-locale.mjs"
     },
+    "./component-namespaces": {
+      "types": "./dist/component-namespaces.d.mts",
+      "default": "./dist/component-namespaces.mjs"
+    },
     "./content-security-policy": {
       "types": "./dist/content-security-policy.d.mts",
       "default": "./dist/content-security-policy.mjs"

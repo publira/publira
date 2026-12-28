@@ -286,7 +286,7 @@ const ReauthenticationForm = ({
  * the form, so its own form is not nested in the refused one, in the DOM or
  * in the React tree a submit event bubbles through.
  */
-export const ReauthenticationRoot = ({ children }: { children: ReactNode }) => {
+const ReauthenticationRoot = ({ children }: { children: ReactNode }) => {
   const [pending, setPending] = useState<{
     request: ReauthenticationAsked;
     resubmit: () => void;
@@ -346,7 +346,7 @@ export const ReauthenticationRoot = ({ children }: { children: ReactNode }) => {
  * answers that the API asked for a re-authentication, it hands the surrounding
  * `Reauthentication.Root` the way to send that submission again.
  */
-export const ReauthenticationRequest = () => {
+const ReauthenticationRequest = () => {
   const ask = use(ReauthenticationContext);
   const resubmit = ActionForm.useResubmit();
 
