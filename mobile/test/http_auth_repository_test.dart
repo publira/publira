@@ -59,11 +59,8 @@ void main() {
   });
 
   test('signIn maps rejected credentials to invalidCredentials', () async {
-    expect(
-      () => auth.signIn(
-        email: ConnectFixtureServer.memberEmail,
-        password: 'wrong',
-      ),
+    await expectLater(
+      auth.signIn(email: ConnectFixtureServer.memberEmail, password: 'wrong'),
       throwsA(
         isA<AuthFailure>().having(
           (failure) => failure.kind,
@@ -125,8 +122,8 @@ void main() {
       config: AppConfig(baseUrl: closedBaseUrl, tenantHost: 'localhost'),
     );
 
-    expect(
-      () => offline.signIn(
+    await expectLater(
+      offline.signIn(
         email: ConnectFixtureServer.memberEmail,
         password: ConnectFixtureServer.memberPassword,
       ),
@@ -281,35 +278,41 @@ void main() {
     expect(request.birthDate, '2001-02-03');
   });
 
-  test('recordBirthDate maps a date the API refuses to birthDateInvalid', () {
-    final unreached = DateTime.now().toUtc().add(const Duration(days: 2));
+  test(
+    'recordBirthDate maps a date the API refuses to birthDateInvalid',
+    () async {
+      final unreached = DateTime.now().toUtc().add(const Duration(days: 2));
 
-    expect(
-      () => auth.recordBirthDate(stored, unreached),
-      throwsA(
-        isA<AuthFailure>().having(
-          (failure) => failure.kind,
-          'kind',
-          AuthFailureKind.birthDateInvalid,
+      await expectLater(
+        auth.recordBirthDate(stored, unreached),
+        throwsA(
+          isA<AuthFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            AuthFailureKind.birthDateInvalid,
+          ),
         ),
-      ),
-    );
-  });
+      );
+    },
+  );
 
-  test('recordBirthDate maps a date already set to birthDateAlreadySet', () {
-    server.memberBirthDate = '1990-04-02';
+  test(
+    'recordBirthDate maps a date already set to birthDateAlreadySet',
+    () async {
+      server.memberBirthDate = '1990-04-02';
 
-    expect(
-      () => auth.recordBirthDate(stored, DateTime.utc(2001, 2, 3)),
-      throwsA(
-        isA<AuthFailure>().having(
-          (failure) => failure.kind,
-          'kind',
-          AuthFailureKind.birthDateAlreadySet,
+      await expectLater(
+        auth.recordBirthDate(stored, DateTime.utc(2001, 2, 3)),
+        throwsA(
+          isA<AuthFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            AuthFailureKind.birthDateAlreadySet,
+          ),
         ),
-      ),
-    );
-  });
+      );
+    },
+  );
 
   test('signUp sends what the form collected', () async {
     await auth.signUp(
@@ -423,9 +426,9 @@ void main() {
     },
   );
 
-  test('verifyEmail maps an unknown token to linkInvalid', () {
-    expect(
-      () => auth.verifyEmail('never-issued'),
+  test('verifyEmail maps an unknown token to linkInvalid', () async {
+    await expectLater(
+      auth.verifyEmail('never-issued'),
       throwsA(
         isA<AuthFailure>().having(
           (failure) => failure.kind,
@@ -436,9 +439,9 @@ void main() {
     );
   });
 
-  test('verifyEmail maps a spent link to linkExpired', () {
-    expect(
-      () => auth.verifyEmail(ConnectFixtureServer.expiredVerificationToken),
+  test('verifyEmail maps a spent link to linkExpired', () async {
+    await expectLater(
+      auth.verifyEmail(ConnectFixtureServer.expiredVerificationToken),
       throwsA(
         isA<AuthFailure>().having(
           (failure) => failure.kind,
@@ -458,21 +461,24 @@ void main() {
     );
   });
 
-  test('requestEmailVerification maps a spent allowance to rateLimited', () {
-    server.verificationRequestStatus = HttpStatus.tooManyRequests;
-    server.verificationRequestErrorCode = 'resource_exhausted';
+  test(
+    'requestEmailVerification maps a spent allowance to rateLimited',
+    () async {
+      server.verificationRequestStatus = HttpStatus.tooManyRequests;
+      server.verificationRequestErrorCode = 'resource_exhausted';
 
-    expect(
-      () => auth.requestEmailVerification('new@example.com'),
-      throwsA(
-        isA<AuthFailure>().having(
-          (failure) => failure.kind,
-          'kind',
-          AuthFailureKind.rateLimited,
+      await expectLater(
+        auth.requestEmailVerification('new@example.com'),
+        throwsA(
+          isA<AuthFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            AuthFailureKind.rateLimited,
+          ),
         ),
-      ),
-    );
-  });
+      );
+    },
+  );
 
   test('requestPasswordReset names the address it was given', () async {
     await auth.requestPasswordReset(ConnectFixtureServer.memberEmail);
@@ -483,12 +489,12 @@ void main() {
     );
   });
 
-  test('requestPasswordReset maps a spent allowance to rateLimited', () {
+  test('requestPasswordReset maps a spent allowance to rateLimited', () async {
     server.passwordResetRequestStatus = HttpStatus.tooManyRequests;
     server.passwordResetRequestErrorCode = 'resource_exhausted';
 
-    expect(
-      () => auth.requestPasswordReset(ConnectFixtureServer.memberEmail),
+    await expectLater(
+      auth.requestPasswordReset(ConnectFixtureServer.memberEmail),
       throwsA(
         isA<AuthFailure>().having(
           (failure) => failure.kind,
@@ -512,9 +518,9 @@ void main() {
     expect(session.userPublicId, ConnectFixtureServer.memberPublicId);
   });
 
-  test('confirmPasswordReset maps an unknown token to linkInvalid', () {
-    expect(
-      () => auth.confirmPasswordReset(
+  test('confirmPasswordReset maps an unknown token to linkInvalid', () async {
+    await expectLater(
+      auth.confirmPasswordReset(
         token: 'never-issued',
         newPassword: 'replaced-password',
       ),
@@ -528,9 +534,9 @@ void main() {
     );
   });
 
-  test('confirmPasswordReset maps a spent link to linkExpired', () {
-    expect(
-      () => auth.confirmPasswordReset(
+  test('confirmPasswordReset maps a spent link to linkExpired', () async {
+    await expectLater(
+      auth.confirmPasswordReset(
         token: ConnectFixtureServer.expiredPasswordResetToken,
         newPassword: 'replaced-password',
       ),
@@ -544,9 +550,9 @@ void main() {
     );
   });
 
-  test('confirmPasswordReset maps a blank password to invalidInput', () {
-    expect(
-      () => auth.confirmPasswordReset(
+  test('confirmPasswordReset maps a blank password to invalidInput', () async {
+    await expectLater(
+      auth.confirmPasswordReset(
         token: ConnectFixtureServer.passwordResetToken,
         newPassword: '   ',
       ),
@@ -752,30 +758,33 @@ void main() {
       );
     });
 
-    test('maps a version the tenant no longer asks about to invalidInput', () {
-      server.owedTermsPage = terms;
+    test(
+      'maps a version the tenant no longer asks about to invalidInput',
+      () async {
+        server.owedTermsPage = terms;
 
-      expect(
-        () => auth.agreeToLegalPages(
-          stored,
-          agreedPageVersionIds: ['terms-v1'],
-          locale: 'en',
-        ),
-        throwsA(
-          isA<AuthFailure>().having(
-            (failure) => failure.kind,
-            'kind',
-            AuthFailureKind.invalidInput,
+        await expectLater(
+          auth.agreeToLegalPages(
+            stored,
+            agreedPageVersionIds: ['terms-v1'],
+            locale: 'en',
           ),
-        ),
-      );
-    });
+          throwsA(
+            isA<AuthFailure>().having(
+              (failure) => failure.kind,
+              'kind',
+              AuthFailureKind.invalidInput,
+            ),
+          ),
+        );
+      },
+    );
 
-    test('maps a rejected session to sessionExpired', () {
+    test('maps a rejected session to sessionExpired', () async {
       server.activeAccessToken = 'another-token';
 
-      expect(
-        () => auth.readOwedLegalPages(stored, locale: 'en'),
+      await expectLater(
+        auth.readOwedLegalPages(stored, locale: 'en'),
         throwsA(
           isA<AuthFailure>().having(
             (failure) => failure.kind,
@@ -795,8 +804,8 @@ void main() {
       userName: ConnectFixtureServer.memberName,
     );
 
-    expect(
-      () => auth.refresh(stored),
+    await expectLater(
+      auth.refresh(stored),
       throwsA(
         isA<AuthFailure>().having(
           (failure) => failure.kind,
@@ -831,9 +840,9 @@ void main() {
     );
   });
 
-  test('updateName maps a name the API refuses to invalidInput', () {
-    expect(
-      () => auth.updateName(stored, '   '),
+  test('updateName maps a name the API refuses to invalidInput', () async {
+    await expectLater(
+      auth.updateName(stored, '   '),
       failsWith(AuthFailureKind.invalidInput),
     );
   });
@@ -879,9 +888,9 @@ void main() {
     expect(updated.userIconUrl, isNull);
   });
 
-  test('uploadIcon maps an image the API refuses to iconRefused', () {
-    expect(
-      () => auth.uploadIcon(
+  test('uploadIcon maps an image the API refuses to iconRefused', () async {
+    await expectLater(
+      auth.uploadIcon(
         stored,
         AccountIconUpload(bytes: pngIcon(), contentType: 'text/plain'),
       ),
@@ -890,11 +899,11 @@ void main() {
   });
 
   test('uploadIcon maps an install without an object store to '
-      'storageNotConfigured', () {
+      'storageNotConfigured', () async {
     server.iconStorageConfigured = false;
 
-    expect(
-      () => auth.uploadIcon(
+    await expectLater(
+      auth.uploadIcon(
         stored,
         AccountIconUpload(bytes: pngIcon(), contentType: 'image/png'),
       ),
@@ -902,17 +911,20 @@ void main() {
     );
   });
 
-  test('uploadIcon maps a tenant that takes no upload to iconNotAllowed', () {
-    server.readerIconPolicy = pb.ReaderIconPolicy.READER_ICON_POLICY_PRESET;
+  test(
+    'uploadIcon maps a tenant that takes no upload to iconNotAllowed',
+    () async {
+      server.readerIconPolicy = pb.ReaderIconPolicy.READER_ICON_POLICY_PRESET;
 
-    expect(
-      () => auth.uploadIcon(
-        stored,
-        AccountIconUpload(bytes: pngIcon(), contentType: 'image/png'),
-      ),
-      failsWith(AuthFailureKind.iconNotAllowed),
-    );
-  });
+      await expectLater(
+        auth.uploadIcon(
+          stored,
+          AccountIconUpload(bytes: pngIcon(), contentType: 'image/png'),
+        ),
+        failsWith(AuthFailureKind.iconNotAllowed),
+      );
+    },
+  );
 
   group('the reader icon policy', () {
     test('readIconChoice reads an upload policy', () async {
@@ -1007,29 +1019,29 @@ void main() {
     );
 
     test('selectIcon maps a preset the tenant does not hold to '
-        'iconPresetUnavailable', () {
+        'iconPresetUnavailable', () async {
       server.readerIconPolicy = pb.ReaderIconPolicy.READER_ICON_POLICY_PRESET;
 
-      expect(
-        () => auth.selectIcon(stored, 'deleted-preset'),
+      await expectLater(
+        auth.selectIcon(stored, 'deleted-preset'),
         failsWith(AuthFailureKind.iconPresetUnavailable),
       );
     });
 
     test('selectIcon maps a tenant that offers no presets to '
-        'iconNotAllowed', () {
-      expect(
-        () => auth.selectIcon(stored, 'preset-a'),
+        'iconNotAllowed', () async {
+      await expectLater(
+        auth.selectIcon(stored, 'preset-a'),
         failsWith(AuthFailureKind.iconNotAllowed),
       );
     });
   });
 
-  test('removeIcon maps a session the API refuses to sessionExpired', () {
+  test('removeIcon maps a session the API refuses to sessionExpired', () async {
     server.activeAccessToken = 'another-token';
 
-    expect(
-      () => auth.removeIcon(stored),
+    await expectLater(
+      auth.removeIcon(stored),
       failsWith(AuthFailureKind.sessionExpired),
     );
   });
@@ -1055,22 +1067,25 @@ void main() {
     expect((await auth.refresh(changed)).userName, stored.userName);
   });
 
-  test('changePassword maps a wrong current password to wrongPassword', () {
-    expect(
-      () => auth.changePassword(
-        stored,
-        currentPassword: 'mistyped-password',
-        newPassword: 'replaced-password',
-      ),
-      failsWith(AuthFailureKind.wrongPassword),
-    );
-  });
+  test(
+    'changePassword maps a wrong current password to wrongPassword',
+    () async {
+      await expectLater(
+        auth.changePassword(
+          stored,
+          currentPassword: 'mistyped-password',
+          newPassword: 'replaced-password',
+        ),
+        failsWith(AuthFailureKind.wrongPassword),
+      );
+    },
+  );
 
-  test('changePassword maps a rejected session to sessionExpired', () {
+  test('changePassword maps a rejected session to sessionExpired', () async {
     server.activeAccessToken = 'another-token';
 
-    expect(
-      () => auth.changePassword(
+    await expectLater(
+      auth.changePassword(
         stored,
         currentPassword: ConnectFixtureServer.memberPassword,
         newPassword: 'replaced-password',
@@ -1083,17 +1098,17 @@ void main() {
     // 25 characters, but 75 bytes: past the 72 bcrypt hashes.
     final tooLong = 'パスワード' * 5;
 
-    test('is told apart on a sign-up', () {
-      expect(
-        () => auth.signUp(
+    test('is told apart on a sign-up', () async {
+      await expectLater(
+        auth.signUp(
           name: 'New Reader',
           email: 'new@example.com',
           password: 'seven77',
         ),
         failsWith(AuthFailureKind.passwordTooShort),
       );
-      expect(
-        () => auth.signUp(
+      await expectLater(
+        auth.signUp(
           name: 'New Reader',
           email: 'new@example.com',
           password: tooLong,
@@ -1196,21 +1211,24 @@ void main() {
     expect(server.requestedEmailChanges, ['moved@example.com']);
   });
 
-  test('requestEmailChange maps an address already taken to invalidInput', () {
-    expect(
-      () => auth.requestEmailChange(
-        stored,
-        currentEmail: ConnectFixtureServer.memberEmail,
-        newEmail: ConnectFixtureServer.takenEmail,
-        currentPassword: ConnectFixtureServer.memberPassword,
-      ),
-      failsWith(AuthFailureKind.invalidInput),
-    );
-  });
+  test(
+    'requestEmailChange maps an address already taken to invalidInput',
+    () async {
+      await expectLater(
+        auth.requestEmailChange(
+          stored,
+          currentEmail: ConnectFixtureServer.memberEmail,
+          newEmail: ConnectFixtureServer.takenEmail,
+          currentPassword: ConnectFixtureServer.memberPassword,
+        ),
+        failsWith(AuthFailureKind.invalidInput),
+      );
+    },
+  );
 
-  test('requestEmailChange maps a wrong password to wrongPassword', () {
-    expect(
-      () => auth.requestEmailChange(
+  test('requestEmailChange maps a wrong password to wrongPassword', () async {
+    await expectLater(
+      auth.requestEmailChange(
         stored,
         currentEmail: ConnectFixtureServer.memberEmail,
         newEmail: 'moved@example.com',
@@ -1241,29 +1259,31 @@ void main() {
     expect(request.headers['authorization'], isNull);
   });
 
-  test('confirmEmailChange maps an unknown token to linkInvalid', () {
-    expect(
-      () => auth.confirmEmailChange('never-issued'),
+  test('confirmEmailChange maps an unknown token to linkInvalid', () async {
+    await expectLater(
+      auth.confirmEmailChange('never-issued'),
       failsWith(AuthFailureKind.linkInvalid),
     );
   });
 
-  test('confirmEmailChange maps a spent link to linkExpired', () {
-    expect(
-      () =>
-          auth.confirmEmailChange(ConnectFixtureServer.expiredEmailChangeToken),
+  test('confirmEmailChange maps a spent link to linkExpired', () async {
+    await expectLater(
+      auth.confirmEmailChange(ConnectFixtureServer.expiredEmailChangeToken),
       failsWith(AuthFailureKind.linkExpired),
     );
   });
 
-  test('confirmEmailChange maps an address taken meanwhile to linkExpired', () {
-    expect(
-      () => auth.confirmEmailChange(
-        ConnectFixtureServer.conflictingEmailChangeToken,
-      ),
-      failsWith(AuthFailureKind.linkExpired),
-    );
-  });
+  test(
+    'confirmEmailChange maps an address taken meanwhile to linkExpired',
+    () async {
+      await expectLater(
+        auth.confirmEmailChange(
+          ConnectFixtureServer.conflictingEmailChangeToken,
+        ),
+        failsWith(AuthFailureKind.linkExpired),
+      );
+    },
+  );
 
   test('deleteAccount leaves nothing to sign in to', () async {
     await auth.deleteAccount(

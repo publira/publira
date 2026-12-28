@@ -243,8 +243,11 @@ void main() {
       });
     });
 
-    test('reads options it cannot use as a failure', () {
-      expect(authenticator.register('[]'), throwsA(isA<PasskeyFailure>()));
+    test('reads options it cannot use as a failure', () async {
+      await expectLater(
+        authenticator.register('[]'),
+        throwsA(isA<PasskeyFailure>()),
+      );
       expect(platform.registered, isNull);
     });
   });
