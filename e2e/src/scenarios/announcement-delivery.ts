@@ -3,7 +3,7 @@
  *
  * Posting an announcement raises the unread notification count of every reader
  * it addresses, so the delivery spec posts into a tenant of its own instead of
- * into the one `060_notification_inbox.sql` keeps empty for the bell specs.
+ * into the one `060_notification_inbox.sql` keeps for the bell specs.
  */
 
 export const ANNOUNCEMENT_DELIVERY_SCENARIO = "180_announcement_delivery";

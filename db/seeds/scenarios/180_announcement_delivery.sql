@@ -2,7 +2,7 @@
 --
 -- Posting an announcement now raises the unread notification count of every
 -- reader it addresses, so the tenant a delivery spec posts into cannot be the
--- one whose empty bell `060_notification_inbox.sql` exists to keep empty.
+-- one `060_notification_inbox.sql` keeps for the bell specs.
 -- This tenant owns that side of the same divide: everything delivered here is
 -- delivered on purpose.
 --

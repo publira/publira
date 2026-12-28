@@ -3,9 +3,9 @@
  *
  * The bell's accessible name carries the unread count, and publishing an
  * episode notifies every admin of that episode's tenant along with the readers
- * who follow it. The empty-inbox specs therefore run on a tenant of their own,
- * which owns no series, instead of on the dev seed accounts
- * `admin.publish-flow` delivers to.
+ * who follow it. The bell specs therefore run on a tenant of their own, which
+ * owns no series, instead of on the dev seed accounts `admin.publish-flow`
+ * delivers to, and file the notifications they count themselves.
  */
 
 export const NOTIFICATION_INBOX_SCENARIO = "060_notification_inbox";

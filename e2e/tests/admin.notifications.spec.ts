@@ -2,25 +2,31 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsNotificationInboxAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
-import { NOTIFICATION_INBOX_SCENARIO } from "../src/scenarios/notification-inbox";
+import { clearNotifications, deliverNotification } from "../src/notifications";
+import {
+  NOTIFICATION_INBOX_ADMIN,
+  NOTIFICATION_INBOX_SCENARIO,
+} from "../src/scenarios/notification-inbox";
 import { WEB_ADMIN_NOTIFICATION_INBOX_BASE_URL } from "../src/urls";
 
 const inboxUrl = (pathname: string): string =>
   `${WEB_ADMIN_NOTIFICATION_INBOX_BASE_URL}${pathname}`;
 
 /**
- * The admin inbox is a different screen from announcement delivery. There are
- * no inbox rows to assert against yet, so the empty bell menu and empty list
- * are the path this suite can take without waiting on a delivery path that
- * fills the inbox.
+ * The admin inbox, empty and with a notification in it. It is a different
+ * screen from announcement delivery.
  *
  * The admin is the inbox tenant's own: publishing an episode notifies
- * every admin of that episode's tenant, so the dev seed admin's bell stops
- * being empty the moment `admin.publish-flow` runs beside this file.
+ * every admin of that episode's tenant, so what the dev seed admin's bell
+ * counts changes the moment `admin.publish-flow` runs beside this file.
  */
 test.describe("web-admin notification bell", () => {
   test.beforeAll(() => {
     applyScenarioSql(NOTIFICATION_INBOX_SCENARIO);
+  });
+
+  test.beforeEach(() => {
+    clearNotifications(NOTIFICATION_INBOX_ADMIN.publicId);
   });
 
   test("shows the empty bell menu and notification list, leaving the announcements screen intact", async ({
@@ -101,5 +107,61 @@ test.describe("web-admin notification bell", () => {
     await expect(page.getByText("You have no notifications yet.")).toHaveCount(
       0
     );
+  });
+
+  test("counts a delivered notification as unread until it is marked as read", async ({
+    page,
+  }) => {
+    const title = "Comments are waiting for approval";
+
+    const description =
+      "New comments on “Inbox Episode” (Inbox Series) are waiting for approval.";
+
+    deliverNotification(NOTIFICATION_INBOX_ADMIN.publicId, {
+      category: "staff",
+      payload: {
+        episode_id: "NtfyEPSDAAA1",
+        episode_title: "Inbox Episode",
+        series_id: "NtfySERSAAA1",
+        series_title: "Inbox Series",
+      },
+      subjectKey: "episode:NtfyEPSDAAA1",
+      type: "comment_awaiting_approval",
+    });
+
+    await signInAsNotificationInboxAdmin(page, "/");
+
+    const unreadBell = page.getByRole("button", {
+      name: "Notifications, 1 unread",
+    });
+
+    await expect(unreadBell).toBeVisible();
+    await unreadBell.click();
+    const menu = page.getByRole("dialog", { name: "Notifications" });
+    const item = menu.getByRole("link").filter({ hasText: title });
+    await expect(item).toContainText("Unread");
+    await expect(item).toContainText(description);
+
+    await menu.getByRole("link", { name: "View all" }).click();
+    await expect(page).toHaveURL(/\/notifications\/?$/u);
+    await expect(menu).toBeHidden();
+
+    const row = page.getByRole("row").filter({ hasText: title });
+    await expect(row).toContainText(description);
+    await expect(row.getByText("Unread", { exact: true })).toBeVisible();
+
+    await row.getByRole("button", { name: `Mark ${title} as read` }).click();
+
+    const readBell = page.getByRole("button", {
+      name: "Notifications, none unread",
+    });
+
+    await expect(row.getByText("Read", { exact: true })).toBeVisible();
+    await expect(readBell).toBeVisible();
+
+    // Read again from the server, which is what says the mark was saved.
+    await page.reload();
+    await expect(row.getByText("Read", { exact: true })).toBeVisible();
+    await expect(readBell).toBeVisible();
   });
 });

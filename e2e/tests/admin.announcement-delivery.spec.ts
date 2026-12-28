@@ -165,10 +165,10 @@ const expectUnreadNotification = async (
  * member list it feeds on the same tenant's web-storefront, and the
  * notification it raises for every reader it addresses.
  *
- * Its tenant is its own, because a delivery here is a delivery: the bell of
- * everyone the announcement addresses stops being empty, which is exactly what
- * the tenant of `storefront.notifications.spec.ts` /
- * `admin.notifications.spec.ts` exists to keep. The scenario file empties this
+ * Its tenant is its own, because a delivery here is a delivery: it changes
+ * what the bell of everyone the announcement addresses counts, which the tenant
+ * of `storefront.notifications.spec.ts` / `admin.notifications.spec.ts` exists
+ * to leave to those two. The scenario file empties this
  * tenant and `afterEach` empties it again, so a long-lived stack does not
  * accumulate what the runs delivered.
  */
