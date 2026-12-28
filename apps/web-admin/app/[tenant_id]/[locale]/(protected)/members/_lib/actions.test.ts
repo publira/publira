@@ -238,6 +238,13 @@ describe("removeTenantMemberAction", () => {
     );
 
     expect(result).toEqual({ message: "Member removed.", ok: true });
+    expect(mockRemoveMember).toHaveBeenCalledWith(
+      {
+        tenantId: TENANT_ID,
+        userId: "018f0e6a-3000-7000-8000-000000000001",
+      },
+      "en"
+    );
     expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:members`);
   });
 
