@@ -7,9 +7,6 @@ import {
   AUTH_E2E_SCENARIO,
   SCENARIO_AUTH_ADMIN,
   SCENARIO_AUTH_EDITOR,
-  SEED_ADMIN,
-  SEED_ADMIN_PUBLIC_ID,
-  SEED_MEMBER,
   SEED_TENANT_ID,
 } from "../src/scenarios/auth";
 import {
@@ -18,6 +15,7 @@ import {
   OTHER_TENANT,
   SEED_TENANT,
 } from "../src/scenarios/multi-tenant";
+import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   ADMIN_SESSION_COOKIE_NAME,
   bumpUserCredentialsVersion,
@@ -179,7 +177,7 @@ test.describe("web-admin auth", () => {
       {
         audience: "admin",
         role: "tenant_admin",
-        subject: SEED_ADMIN_PUBLIC_ID,
+        subject: SEED_ADMIN.publicId,
         tenantId: SEED_TENANT_ID,
       }
     );

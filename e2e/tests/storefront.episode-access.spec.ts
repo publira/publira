@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import { signInAsSeedMember } from "../src/storefront";
 import { storefrontPath } from "../src/urls";
 import { episodeBody, episodePageCanvas, lockedMessage } from "../src/viewer";

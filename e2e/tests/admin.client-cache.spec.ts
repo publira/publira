@@ -2,7 +2,7 @@ import { instant } from "@next/playwright";
 import { expect, test } from "@playwright/test";
 
 import { signInAsSeedAdmin } from "../src/admin";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
+import { SEED_ADMIN } from "../src/scenarios/seed-users";
 
 /**
  * Moving between console screens keeps the operator's chrome. The session read

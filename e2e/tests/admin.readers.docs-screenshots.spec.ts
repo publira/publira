@@ -11,12 +11,12 @@ import {
   expectDocsScreenshot,
   setDocsLocale,
 } from "../src/docs-screenshots";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import { COMMENT_MODERATION_ADMIN } from "../src/scenarios/comment-moderation";
 import {
   CONTACT_WORKFLOW_ADMIN,
   CONTACT_WORKFLOW_IN_PROGRESS,
 } from "../src/scenarios/contact-workflow";
+import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
 import { READER_MFA_CONSOLE_DOCS_READER } from "../src/scenarios/storefront-reader-mfa";
 import {
   WEB_ADMIN_BASE_URL,
@@ -41,9 +41,6 @@ import {
  * comment, or a message.
  */
 test.use({ baseURL: WEB_ADMIN_BASE_URL });
-
-/** The seed tenant's reader, who holds no role on its staff. */
-const READER = "SeedMMBRAAA1";
 
 interface Tenant {
   baseUrl: string;
@@ -100,7 +97,12 @@ for (const locale of DOCS_LOCALES) {
     });
 
     test("a reader's page", async ({ consoleSessions, page }) => {
-      await openScreen(page, consoleSessions, locale, `/readers/${READER}`);
+      await openScreen(
+        page,
+        consoleSessions,
+        locale,
+        `/readers/${SEED_MEMBER.publicId}`
+      );
 
       await expectDocsScreenshot(page, {
         locale,

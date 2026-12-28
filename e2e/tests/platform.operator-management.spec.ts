@@ -23,9 +23,6 @@ import {
   platformOperatorsTag,
   revalidatePlatformTags,
 } from "../src/revalidate";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
-import { SEED_MEMBER_PUBLIC_ID } from "../src/scenarios/auth";
-import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
   NOTIFICATION_INBOX_MEMBER,
@@ -37,6 +34,7 @@ import {
   SCENARIO_DEACTIVATED_OPERATOR,
   SCENARIO_ROLE_CHANGE_OPERATOR,
 } from "../src/scenarios/platform-tenants";
+import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   expectSessionRevokedFlash,
   fillLoginForm,
@@ -553,7 +551,7 @@ test.describe("platform operator management", () => {
     ).toBeVisible();
     await expect(onlyVisible(page.getByText(SEED_MEMBER.email))).toBeVisible();
     await expect(
-      onlyVisible(page.getByText(SEED_MEMBER_PUBLIC_ID))
+      onlyVisible(page.getByText(SEED_MEMBER.publicId))
     ).toBeVisible();
     await expect(
       onlyVisible(

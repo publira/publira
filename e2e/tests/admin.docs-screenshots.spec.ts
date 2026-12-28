@@ -21,11 +21,11 @@ import {
   ADMIN_MFA_SETTINGS_ADMIN,
   ADMIN_MFA_SETTINGS_SCENARIO,
 } from "../src/scenarios/admin-mfa-settings";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import { ANNOUNCEMENT_BANNER_ADMIN } from "../src/scenarios/announcement-banner";
 import { COMMENT_MODERATION_ADMIN } from "../src/scenarios/comment-moderation";
 import { CONTACT_WORKFLOW_EDITOR } from "../src/scenarios/contact-workflow";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import { SEED_ADMIN } from "../src/scenarios/seed-users";
 import { totpCode } from "../src/totp";
 import {
   WEB_ADMIN_ANNOUNCEMENT_BANNER_BASE_URL,

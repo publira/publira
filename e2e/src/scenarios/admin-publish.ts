@@ -1,16 +1,8 @@
 /**
  * Constants for the admin publish-flow E2E.
  *
- * Credentials match `db/seeds/README.md` / `db/seeds/dev/001_tenant_users.sql`.
  * Label / creator public_ids match `db/seeds/dev/010_catalog.sql`.
  */
-
-/** Dev seed tenant admin (Host `admin.localhost`). */
-export const SEED_ADMIN = {
-  email: "admin@example.com",
-  name: "Tenant Admin",
-  password: "adminpass",
-} as const;
 
 /** Existing catalog rows the series form can attach without creating them. */
 export const SEED_CATALOG = {

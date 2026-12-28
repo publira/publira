@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { createGenreViaUi, signInAsAdmin } from "../src/admin";
 import { deleteGenresByNames, querySql, quoteSqlLiteral } from "../src/db";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
+import { SEED_ADMIN } from "../src/scenarios/seed-users";
 import { uniqueSuffix } from "../src/unique-suffix";
 
 /**

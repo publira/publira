@@ -11,13 +11,13 @@ import { recordIssuedSessionCookies } from "./known-secrets";
 import { noisePng } from "./page-archive";
 import { answerReauthentication } from "./reauthentication";
 import {
-  SEED_ADMIN,
   SEED_CATALOG,
   toSeedTenantDateTimeLocal,
 } from "./scenarios/admin-publish";
 import { ANNOUNCEMENT_BANNER_ADMIN } from "./scenarios/announcement-banner";
 import { ANNOUNCEMENT_DELIVERY_ADMIN } from "./scenarios/announcement-delivery";
 import { NOTIFICATION_INBOX_ADMIN } from "./scenarios/notification-inbox";
+import { SEED_ADMIN } from "./scenarios/seed-users";
 import { fillLoginForm, openAccountMenu } from "./session";
 import {
   WEB_ADMIN_ANNOUNCEMENT_BANNER_BASE_URL,

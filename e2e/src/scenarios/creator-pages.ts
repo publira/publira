@@ -8,6 +8,8 @@
  * `Seed Series 001` and `Seed Series 003`.
  */
 
+import { SEED_MEMBER } from "./seed-users";
+
 export const CREATOR_PAGES_SCENARIO = "730_creator_pages";
 
 /** The Authors the creator reader is linked to, oldest link first. */
@@ -69,7 +71,7 @@ export const CREATOR_PAGES_COMMENTS = [
     episodeTitle: "Seed Episode 001-10",
   },
   {
-    author: "Sample Member",
+    author: SEED_MEMBER.name,
     body: "The first page already had me hooked.",
     episodePath: "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1",
     episodeTitle: "Seed Episode 001-01",

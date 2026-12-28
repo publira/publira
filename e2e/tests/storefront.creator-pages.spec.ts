@@ -16,7 +16,7 @@ import {
   CREATOR_PAGES_UNLINKED_CREATOR,
 } from "../src/scenarios/creator-pages";
 import { CREATOR_READER } from "../src/scenarios/creator-reader";
-import { SEED_MEMBER } from "../src/scenarios/member-announcements";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";
 
