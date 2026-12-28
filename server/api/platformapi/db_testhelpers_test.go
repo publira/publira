@@ -79,9 +79,9 @@ func newDBIntegrationEnvWith(t *testing.T, mail *mailguard.Guard, serviceToken *
 	return server, pg
 }
 
-// newDBIntegrationTestServer starts an httptest server backed by a real PostgreSQL
-// (Testcontainers). Resets the shared DB, seeds a platform operator, and returns
-// the server URL plus operator metadata for auth tokens.
+// newDBIntegrationTestServer starts an httptest server on a PostgreSQL database
+// (Testcontainers) of the test's own, seeds one platform operator, and returns
+// the server with that operator, whose metadata the auth tokens are issued from.
 func newDBIntegrationTestServer(t *testing.T) (*httptest.Server, testutil.PlatformOperator) {
 	t.Helper()
 
