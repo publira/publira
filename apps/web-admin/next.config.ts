@@ -15,10 +15,6 @@ const nextConfig: NextConfig = {
     authInterrupts: true,
     // Keep prerendered shells usable under the script policy without a nonce.
     externalBrowserRuntime: true,
-    // `cacheComponents` turns this on implicitly, and its spawned prerender
-    // reaches the uncached RPCs the auth screens make behind `searchParams`,
-    // where the transport's `Date.now()` is refused. Lifted by #3887.
-    cachedNavigations: false,
     // The `instant()` checks of the E2E suite pause request-time content
     // through this API; only the E2E build sets the variable.
     exposeTestingApiInProductionBuild:
