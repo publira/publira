@@ -1989,6 +1989,89 @@ describe("deleteSeriesAction", () => {
   });
 });
 
+describe("uploadSeriesEyeCatchAspectImageAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("replaces one ratio and clears the list and the series' own page", async () => {
+    mockUploadSeriesEyeCatchAspectImage.mockResolvedValueOnce({
+      ok: true,
+      series: { publicId: "SeedSERSAAA1" },
+    });
+
+    const { uploadSeriesEyeCatchAspectImageAction } = await import("./actions");
+
+    const result = await uploadSeriesEyeCatchAspectImageAction(
+      null,
+      eyeCatchFormData({ aspect_image: imageFile(), variant_type: "square" })
+    );
+
+    expect(result).toEqual({
+      message: "The image for this ratio was replaced.",
+      ok: true,
+    });
+    expect(mockUploadSeriesEyeCatchAspectImage).toHaveBeenCalledWith(
+      {
+        id: "018f0e6a-2000-7000-8000-000000000001",
+        imageContentType: "image/png",
+        imageData: new Uint8Array([1, 2, 3]),
+        tenantId: TENANT_ID,
+        variantType: "square",
+      },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-series`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-series:SeedSERSAAA1`
+    );
+  });
+
+  it("refuses a form that does not say which series before calling the API", async () => {
+    const { uploadSeriesEyeCatchAspectImageAction } = await import("./actions");
+
+    const result = await uploadSeriesEyeCatchAspectImageAction(
+      null,
+      eyeCatchFormData({
+        aspect_image: imageFile(),
+        series_id: "",
+        variant_type: "square",
+      })
+    );
+
+    expect(result).toEqual({
+      message: "The series ID to update is missing.",
+      ok: false,
+    });
+    expect(mockUploadSeriesEyeCatchAspectImage).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes on the API's refusal and clears nothing", async () => {
+    mockUploadSeriesEyeCatchAspectImage.mockResolvedValueOnce({
+      message: "Register a cover image first.",
+      ok: false,
+    });
+
+    const { uploadSeriesEyeCatchAspectImageAction } = await import("./actions");
+
+    const result = await uploadSeriesEyeCatchAspectImageAction(
+      null,
+      eyeCatchFormData({ aspect_image: imageFile(), variant_type: "square" })
+    );
+
+    expect(result).toEqual({
+      message: "Register a cover image first.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
 /** `formData` with `file` posted as the field `name`. */
 const withFile = (formData: FormData, name: string, file: File) => {
   formData.set(name, file);

@@ -52,6 +52,9 @@ vi.mock("#lib/contact-message", () => ({
 
 const contactMessageId = "018f0f80-0003-7000-8000-000000000001";
 
+const TARGET_MISSING =
+  "Could not tell which message this applies to. Reload the page and try again.";
+
 const staffNoteFormData = (staffNote: string) => {
   const formData = new FormData();
   formData.set("tenant_id", TENANT_ID);
@@ -274,6 +277,135 @@ const messageFormData = () => {
   return formData;
 };
 
+describe.each([
+  {
+    flash: "handled",
+    handled: true,
+    name: "markContactMessageHandledAction",
+  },
+  {
+    flash: "reopened",
+    handled: false,
+    name: "reopenContactMessageAction",
+  },
+] as const)("$name", ({ flash, handled, name }) => {
+  it("states the new state and returns to the message with its toast", async () => {
+    mockMarkContactMessageHandled.mockResolvedValueOnce({ ok: true });
+
+    const actions = await import("./actions");
+    await actions[name](null, messageFormData());
+
+    expect(mockMarkContactMessageHandled).toHaveBeenCalledWith(
+      { contactMessageId, handled, tenantId: TENANT_ID },
+      "en"
+    );
+    expect(mockRedirect).toHaveBeenCalledWith(
+      `/contact-messages/SeedCNTCAAA1?${flash}=1`
+    );
+  });
+
+  it("refuses a form that does not say which message it is for", async () => {
+    const formData = messageFormData();
+    formData.set("contact_message_id", "");
+
+    const actions = await import("./actions");
+    const result = await actions[name](null, formData);
+
+    expect(result).toEqual({ message: TARGET_MISSING, ok: false });
+    expect(mockMarkContactMessageHandled).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("stays on the message with the API's refusal", async () => {
+    mockMarkContactMessageHandled.mockResolvedValueOnce({
+      message: "Could not update the message.",
+      ok: false,
+    });
+
+    const actions = await import("./actions");
+    const result = await actions[name](null, messageFormData());
+
+    expect(result).toEqual({
+      message: "Could not update the message.",
+      ok: false,
+    });
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+const assigneeUserId = "018f0f80-0004-7000-8000-000000000001";
+
+const assignFormData = (assignee: string) => {
+  const formData = messageFormData();
+  formData.set("assignee_user_id", assignee);
+
+  return formData;
+};
+
+describe("assignContactMessageAction", () => {
+  it.each([
+    {
+      assignee: assigneeUserId,
+      flash: "assigned",
+      title: "assigns the message to the chosen member of staff",
+    },
+    {
+      assignee: "",
+      flash: "unassigned",
+      title: "clears the assignee when nobody is chosen",
+    },
+  ])("$title", async ({ assignee, flash }) => {
+    mockAssignContactMessage.mockResolvedValueOnce({ ok: true });
+
+    const { assignContactMessageAction } = await import("./actions");
+    await assignContactMessageAction(null, assignFormData(assignee));
+
+    expect(mockAssignContactMessage).toHaveBeenCalledWith(
+      { contactMessageId, assigneeUserId: assignee, tenantId: TENANT_ID },
+      "en"
+    );
+    expect(mockRedirect).toHaveBeenCalledWith(
+      `/contact-messages/SeedCNTCAAA1?${flash}=1`
+    );
+  });
+
+  it("refuses an assignee that is not an account id", async () => {
+    const { assignContactMessageAction } = await import("./actions");
+
+    const result = await assignContactMessageAction(
+      null,
+      assignFormData("not-an-id")
+    );
+
+    expect(result).toEqual({
+      message: "Choose a member of staff from the list, or Unassigned.",
+      ok: false,
+    });
+    expect(mockAssignContactMessage).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("stays on the message with the API's refusal", async () => {
+    mockAssignContactMessage.mockResolvedValueOnce({
+      message: "Could not assign the message.",
+      ok: false,
+    });
+
+    const { assignContactMessageAction } = await import("./actions");
+
+    const result = await assignContactMessageAction(
+      null,
+      assignFormData(assigneeUserId)
+    );
+
+    expect(result).toEqual({
+      message: "Could not assign the message.",
+      ok: false,
+    });
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
 const expectNothingSent = () => {
   expect(mockMarkContactMessageHandled).not.toHaveBeenCalled();
   expect(mockAssignContactMessage).not.toHaveBeenCalled();
@@ -295,16 +427,11 @@ describe("a write the request may not make", () => {
     ],
     [
       "assignContactMessageAction",
-      async (actions: typeof import("./actions")) => {
-        const formData = messageFormData();
-
-        formData.set(
-          "assignee_user_id",
-          "018f0f80-0004-7000-8000-000000000001"
-        );
-
-        return await actions.assignContactMessageAction(null, formData);
-      },
+      async (actions: typeof import("./actions")) =>
+        await actions.assignContactMessageAction(
+          null,
+          assignFormData(assigneeUserId)
+        ),
     ],
     [
       "updateContactMessageStaffNoteAction",

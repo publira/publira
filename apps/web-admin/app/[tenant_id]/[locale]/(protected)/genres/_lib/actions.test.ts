@@ -320,6 +320,131 @@ describe("renameGenreAction", () => {
   });
 });
 
+const GENRE_ID = "018f0e6a-6000-7000-8000-000000000001";
+const OTHER_GENRE_ID = "018f0e6a-6000-7000-8000-000000000002";
+
+const deleteFormData = (genreId: string) => {
+  const formData = new FormData();
+  formData.set("tenant_id", TENANT_ID);
+  formData.set("genre_id", genreId);
+
+  return formData;
+};
+
+const orderFormData = (ids: string[], expectedIds: string[]) => {
+  const formData = new FormData();
+  formData.set("tenant_id", TENANT_ID);
+  formData.set("ids", JSON.stringify(ids));
+  formData.set("expected_ids", JSON.stringify(expectedIds));
+
+  return formData;
+};
+
+describe("deleteGenreAction", () => {
+  it("deletes the genre and clears the genre list", async () => {
+    mockDeleteGenre.mockResolvedValueOnce({ ok: true });
+
+    const { deleteGenreAction } = await import("./actions");
+    const result = await deleteGenreAction(null, deleteFormData(GENRE_ID));
+
+    expect(result).toEqual({ message: "Genre deleted.", ok: true });
+    expect(mockDeleteGenre).toHaveBeenCalledWith(
+      { id: GENRE_ID, tenantId: TENANT_ID },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-genres`
+    );
+  });
+
+  it("refuses a form that does not say which genre before calling the API", async () => {
+    const { deleteGenreAction } = await import("./actions");
+    const result = await deleteGenreAction(null, deleteFormData(""));
+
+    expect(result).toEqual({
+      message: "The genre ID to update is missing.",
+      ok: false,
+    });
+    expect(mockDeleteGenre).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes on the API's refusal and clears nothing", async () => {
+    mockDeleteGenre.mockResolvedValueOnce({
+      message: "Could not delete the genre.",
+      ok: false,
+    });
+
+    const { deleteGenreAction } = await import("./actions");
+    const result = await deleteGenreAction(null, deleteFormData(GENRE_ID));
+
+    expect(result).toEqual({
+      message: "Could not delete the genre.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("reorderGenresAction", () => {
+  it("writes the new order beside the one it replaces and clears the genre list", async () => {
+    mockReorderGenres.mockResolvedValueOnce({ ok: true });
+
+    const { reorderGenresAction } = await import("./actions");
+
+    const result = await reorderGenresAction(
+      orderFormData([OTHER_GENRE_ID, GENRE_ID], [GENRE_ID, OTHER_GENRE_ID])
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(mockReorderGenres).toHaveBeenCalledWith(
+      {
+        expectedIds: [GENRE_ID, OTHER_GENRE_ID],
+        ids: [OTHER_GENRE_ID, GENRE_ID],
+        tenantId: TENANT_ID,
+      },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-genres`
+    );
+  });
+
+  it("refuses an order that lost a genre before calling the API", async () => {
+    const { reorderGenresAction } = await import("./actions");
+
+    const result = await reorderGenresAction(
+      orderFormData([GENRE_ID], [GENRE_ID, OTHER_GENRE_ID])
+    );
+
+    expect(result).toEqual({
+      message: "Could not change the genre order. Please try again later.",
+      ok: false,
+    });
+    expect(mockReorderGenres).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes on the API's refusal and clears nothing", async () => {
+    mockReorderGenres.mockResolvedValueOnce({
+      message: "The genres changed since the page was opened.",
+      ok: false,
+    });
+
+    const { reorderGenresAction } = await import("./actions");
+
+    const result = await reorderGenresAction(
+      orderFormData([OTHER_GENRE_ID, GENRE_ID], [GENRE_ID, OTHER_GENRE_ID])
+    );
+
+    expect(result).toEqual({
+      message: "The genres changed since the page was opened.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
 describe("updateGenreEyeCatchAction", () => {
   it("sends the picked image without a name, so every name stays as it is", async () => {
     mockUpdateGenre.mockResolvedValueOnce({ genre: savedGenre(), ok: true });
@@ -624,8 +749,6 @@ const expectNothingSent = () => {
 };
 
 describe("a write the request may not make", () => {
-  const genreId = "018f0e6a-6000-7000-8000-000000000001";
-
   const writes = [
     [
       "createGenreAction",
@@ -642,26 +765,15 @@ describe("a write the request may not make", () => {
     ],
     [
       "deleteGenreAction",
-      async (actions: typeof import("./actions")) => {
-        const formData = new FormData();
-
-        formData.set("tenant_id", TENANT_ID);
-        formData.set("genre_id", genreId);
-
-        return await actions.deleteGenreAction(null, formData);
-      },
+      async (actions: typeof import("./actions")) =>
+        await actions.deleteGenreAction(null, deleteFormData(GENRE_ID)),
     ],
     [
       "reorderGenresAction",
-      async (actions: typeof import("./actions")) => {
-        const formData = new FormData();
-
-        formData.set("tenant_id", TENANT_ID);
-        formData.set("ids", JSON.stringify([genreId]));
-        formData.set("expected_ids", JSON.stringify([genreId]));
-
-        return await actions.reorderGenresAction(formData);
-      },
+      async (actions: typeof import("./actions")) =>
+        await actions.reorderGenresAction(
+          orderFormData([GENRE_ID], [GENRE_ID])
+        ),
     ],
     [
       "updateGenreEyeCatchAction",

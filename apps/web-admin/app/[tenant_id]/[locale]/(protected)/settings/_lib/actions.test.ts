@@ -1871,7 +1871,11 @@ describe("requestEmailChangeAction", () => {
       })
     );
 
-    expect(result?.ok).toBe(true);
+    expect(result).toEqual({
+      message:
+        "A confirmation email was sent to both the current and the new address. Open both links to complete the change.",
+      ok: true,
+    });
     expect(mockRequestAdminEmailChange).toHaveBeenCalledWith(
       TENANT_ID,
       "owner@example.com",
@@ -1899,6 +1903,212 @@ describe("requestEmailChangeAction", () => {
       ok: false,
     });
     expect(mockRequestAdminEmailChange).not.toHaveBeenCalled();
+  });
+
+  it("passes on the API's refusal", async () => {
+    mockRequestAdminEmailChange.mockResolvedValueOnce({
+      message: "The current email address or password is wrong.",
+      ok: false,
+    });
+
+    const { requestEmailChangeAction } = await import("./email-change-actions");
+    const result = await requestEmailChangeAction(null, emailChangeFormData());
+
+    expect(result).toEqual({
+      message: "The current email address or password is wrong.",
+      ok: false,
+    });
+  });
+});
+
+const commentSettingsFormData = (
+  values: Record<string, string> = {}
+): FormData =>
+  textFormData({
+    auto_hide_report_threshold: "3",
+    comment_mode: "approval_required",
+    tenant_id: TENANT_ID,
+    ...values,
+  });
+
+describe("updateTenantCommentSettingsAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  // 0 turns the automatic removal off, and 1000 is the most the card offers.
+  it.each([0, 3, 1000])(
+    "saves the mode with a report threshold of %i and clears the settings tag",
+    async (threshold) => {
+      mockUpdateTenantCommentSettings.mockResolvedValueOnce({ ok: true });
+
+      const { updateTenantCommentSettingsAction } =
+        await import("./comment-settings-actions");
+
+      const result = await updateTenantCommentSettingsAction(
+        null,
+        commentSettingsFormData({
+          auto_hide_report_threshold: String(threshold),
+        })
+      );
+
+      expect(result).toEqual({
+        message: "The comment settings were saved.",
+        ok: true,
+      });
+      expect(mockUpdateTenantCommentSettings).toHaveBeenCalledWith(
+        {
+          autoHideReportThreshold: threshold,
+          commentMode: "approval_required",
+          tenantId: TENANT_ID,
+        },
+        "en"
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:comment-settings`
+      );
+    }
+  );
+
+  it.each(["", "3.5", "many", "-1", "1001"])(
+    'refuses "%s" as a report threshold rather than reading a number into it',
+    async (threshold) => {
+      const { updateTenantCommentSettingsAction } =
+        await import("./comment-settings-actions");
+
+      const result = await updateTenantCommentSettingsAction(
+        null,
+        commentSettingsFormData({ auto_hide_report_threshold: threshold })
+      );
+
+      expect(result).toEqual({
+        fieldErrors: {
+          auto_hide_report_threshold:
+            "Enter a whole number between 0 and 1,000.",
+        },
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+      expect(mockUpdateTenantCommentSettings).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
+
+  it("refuses a mode the card does not offer", async () => {
+    const { updateTenantCommentSettingsAction } =
+      await import("./comment-settings-actions");
+
+    const result = await updateTenantCommentSettingsAction(
+      null,
+      commentSettingsFormData({ comment_mode: "open" })
+    );
+
+    expect(result).toEqual({
+      fieldErrors: { comment_mode: "Select how comments are published." },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockUpdateTenantCommentSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes on the API's refusal and leaves the cache tag alone", async () => {
+    mockUpdateTenantCommentSettings.mockResolvedValueOnce({
+      message: "Could not save the comment settings.",
+      ok: false,
+    });
+
+    const { updateTenantCommentSettingsAction } =
+      await import("./comment-settings-actions");
+
+    const result = await updateTenantCommentSettingsAction(
+      null,
+      commentSettingsFormData()
+    );
+
+    expect(result).toEqual({
+      message: "Could not save the comment settings.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+const ageVerificationFormData = (ageVerification: string): FormData =>
+  textFormData({ age_verification: ageVerification, tenant_id: TENANT_ID });
+
+describe("updateTenantAgeVerificationAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(["none", "r18", "r15_and_r18"])(
+    "saves %s and clears the age verification tag",
+    async (ageVerification) => {
+      mockUpdateTenantAgeVerification.mockResolvedValueOnce({ ok: true });
+
+      const { updateTenantAgeVerificationAction } =
+        await import("./age-verification-actions");
+
+      const result = await updateTenantAgeVerificationAction(
+        null,
+        ageVerificationFormData(ageVerification)
+      );
+
+      expect(result).toEqual({
+        message: "The age verification was saved.",
+        ok: true,
+      });
+      expect(mockUpdateTenantAgeVerification).toHaveBeenCalledWith(
+        { ageVerification, tenantId: TENANT_ID },
+        "en"
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:age-verification`
+      );
+    }
+  );
+
+  it("refuses a rule the card does not offer before calling the API", async () => {
+    const { updateTenantAgeVerificationAction } =
+      await import("./age-verification-actions");
+
+    const result = await updateTenantAgeVerificationAction(
+      null,
+      ageVerificationFormData("r15")
+    );
+
+    expect(result).toEqual({
+      message: "Select which ratings need a proven age.",
+      ok: false,
+    });
+    expect(mockUpdateTenantAgeVerification).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes on the API's refusal and leaves the cache tag alone", async () => {
+    mockUpdateTenantAgeVerification.mockResolvedValueOnce({
+      message: "Could not save the age verification.",
+      ok: false,
+    });
+
+    const { updateTenantAgeVerificationAction } =
+      await import("./age-verification-actions");
+
+    const result = await updateTenantAgeVerificationAction(
+      null,
+      ageVerificationFormData("r18")
+    );
+
+    expect(result).toEqual({
+      message: "Could not save the age verification.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
 
