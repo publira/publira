@@ -218,8 +218,24 @@ type paymentIntent struct {
 	// taken in.
 	created  int64
 	livemode bool
+	// transactionType is the type of that balance transaction, and empty for a
+	// charge.
+	transactionType stripego.BalanceTransactionType
 	// failNext makes the next refund created on the intent a failed one.
 	failNext bool
+}
+
+func (i *paymentIntent) balanceTransactionType() stripego.BalanceTransactionType {
+	return cmp.Or(i.transactionType, stripego.BalanceTransactionTypeCharge)
+}
+
+// chargeID is the id of the charge of the intent id, which Stripe prefixes
+// with py_ rather than ch_ when its balance transaction is a payment.
+func (i *paymentIntent) chargeID(id string) string {
+	if i.balanceTransactionType() == stripego.BalanceTransactionTypePayment {
+		return "py_" + id
+	}
+	return "ch_" + id
 }
 
 // Refund is one refund the fake made.
@@ -233,6 +249,8 @@ type Refund struct {
 	Status string
 	// Metadata is the metadata the refund was created with.
 	Metadata map[string]string
+	// Form is the form the refund was created from.
+	Form url.Values
 }
 
 // NewAPI answers a fake that serves until t ends.
@@ -307,13 +325,22 @@ func (a *API) setCurrency(secretKey, id, currency string) {
 
 // SetCreated makes the payment intent id under secretKey one whose charge was
 // taken at at in the mode livemode names, which the balance transactions list
-// as a charge.
+// as a charge unless [API.SetTransactionType] says otherwise.
 func (a *API) SetCreated(secretKey, id string, at time.Time, livemode bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	intent := a.intent(secretKey, id)
 	intent.created = at.Unix()
 	intent.livemode = livemode
+}
+
+// SetTransactionType makes the balance transaction of the payment intent id
+// under secretKey one of transactionType, such as the payment Stripe records
+// for a method other than a card.
+func (a *API) SetTransactionType(secretKey, id string, transactionType stripego.BalanceTransactionType) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.intent(secretKey, id).transactionType = transactionType
 }
 
 // FailNextRefund makes the next refund created on the payment intent id under
@@ -365,8 +392,45 @@ func (a *API) Coupons() []Coupon {
 	return append([]Coupon(nil), a.coupons...)
 }
 
+// expands reports whether params, the query or the form of a request, ask for
+// the expandable field to be answered as its object. Asking for a field of
+// that object asks for the object too.
+func expands(params url.Values, field string) bool {
+	for name, values := range params {
+		if !strings.HasPrefix(name, "expand[") {
+			continue
+		}
+		for _, value := range values {
+			if value == field || strings.HasPrefix(value, field+".") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// expandable answers a field of a response holding object: object itself when
+// it was asked to be expanded, and its id otherwise.
+func expandable(expanded bool, object map[string]any) any {
+	if expanded {
+		return object
+	}
+	return object["id"]
+}
+
+// sameForm reports whether a request repeating an idempotency key was sent the
+// parameters first used with it.
+func sameForm(first, repeated url.Values) bool {
+	return maps.EqualFunc(first, repeated, slices.Equal)
+}
+
+func writeIdempotencyError(w http.ResponseWriter) {
+	writeErrorOfType(w, http.StatusBadRequest, "idempotency_error", "", "Keys for idempotent requests can only be used with the same parameters they were first used with.")
+}
+
 // createCoupon makes a coupon, and answers a request repeating an idempotency
-// key with the coupon the key first made.
+// key with the coupon the key first made, or refuses it when its parameters
+// are not the ones the key was first used with.
 func (a *API) createCoupon(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		writeError(w, http.StatusBadRequest, "", err.Error())
@@ -382,6 +446,11 @@ func (a *API) createCoupon(w http.ResponseWriter, r *http.Request) {
 		if idempotencyKey != "" && made.SecretKey == secretKey && made.IdempotencyKey == idempotencyKey {
 			coupon, found = made, true
 		}
+	}
+	if found && !sameForm(coupon.Form, r.PostForm) {
+		a.mu.Unlock()
+		writeIdempotencyError(w)
+		return
 	}
 	if !found {
 		coupon = Coupon{
@@ -428,7 +497,7 @@ func (a *API) createCheckoutSession(w http.ResponseWriter, r *http.Request) {
 	a.mu.Unlock()
 
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(sessionObject(id, sessionState{status: "open"}))
+	_ = json.NewEncoder(w).Encode(sessionObject(id, sessionState{status: "open"}, r.PostForm))
 }
 
 // CompleteCheckoutSession makes the Checkout Session id one the reader paid,
@@ -457,7 +526,7 @@ func (a *API) CheckoutSessionStatus(id string) string {
 	return a.sessionStates[id].status
 }
 
-func sessionObject(id string, state sessionState) map[string]any {
+func sessionObject(id string, state sessionState, params url.Values) map[string]any {
 	object := map[string]any{
 		"id":     id,
 		"object": "checkout.session",
@@ -471,7 +540,11 @@ func sessionObject(id string, state sessionState) map[string]any {
 	}
 	if state.paymentIntentStatus != "" {
 		object["payment_status"] = "unpaid"
-		object["payment_intent"] = map[string]any{"id": "pi_" + id, "status": state.paymentIntentStatus}
+		object["payment_intent"] = expandable(expands(params, "payment_intent"), map[string]any{
+			"id":     "pi_" + id,
+			"object": "payment_intent",
+			"status": state.paymentIntentStatus,
+		})
 	}
 	return object
 }
@@ -488,12 +561,16 @@ func (a *API) getCheckoutSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(sessionObject(id, state))
+	_ = json.NewEncoder(w).Encode(sessionObject(id, state, r.URL.Query()))
 }
 
 // expireCheckoutSession expires an open session, and refuses one that is not
 // open any more, as Stripe does.
 func (a *API) expireCheckoutSession(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		writeError(w, http.StatusBadRequest, "", err.Error())
+		return
+	}
 	id := r.PathValue("id")
 	a.mu.Lock()
 	state, ok := a.sessionStates[id]
@@ -511,7 +588,7 @@ func (a *API) expireCheckoutSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "", "Only Checkout Sessions with a status of `open` can be expired.")
 	default:
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(sessionObject(id, state))
+		_ = json.NewEncoder(w).Encode(sessionObject(id, state, r.PostForm))
 	}
 }
 
@@ -533,7 +610,8 @@ func (a *API) intent(secretKey, id string) *paymentIntent {
 
 // createRefund refunds part or all of what a payment intent has left. A
 // request repeating an idempotency key answers the refund the key first
-// created and refunds nothing more, and one on an intent refunded in full is
+// created and refunds nothing more, or is refused when its parameters are not
+// the ones the key was first used with. One on an intent refunded in full is
 // refused as Stripe refuses it.
 func (a *API) createRefund(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
@@ -549,9 +627,9 @@ func (a *API) createRefund(w http.ResponseWriter, r *http.Request) {
 
 	a.mu.Lock()
 	refund, replayed := a.idempotent[secretKey][idempotencyKey]
-	if replayed && refund.PaymentIntentID != intentID {
+	if replayed && !sameForm(refund.Form, r.PostForm) {
 		a.mu.Unlock()
-		writeErrorOfType(w, http.StatusBadRequest, "idempotency_error", "", "Keys for idempotent requests can only be used with the same parameters they were first used with.")
+		writeIdempotencyError(w)
 		return
 	}
 	if !replayed {
@@ -590,6 +668,7 @@ func (a *API) createRefund(w http.ResponseWriter, r *http.Request) {
 			IdempotencyKey:  idempotencyKey,
 			Status:          status,
 			Metadata:        formMetadata(r.PostForm),
+			Form:            r.PostForm,
 		}
 		a.refunds = append(a.refunds, refund)
 		if idempotencyKey != "" {
@@ -659,11 +738,11 @@ func (a *API) listRefunds(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// listBalanceTransactions answers a charge's balance transaction for every
-// intent under the request's secret key that SetCreated dated within the
-// query's created[gte] and created[lt], newest first, with its charge
-// expanded as the source, in one page. Any type but charge lists nothing, and
-// a revoked key is refused.
+// listBalanceTransactions answers the balance transaction of every intent
+// under the request's secret key that SetCreated dated within the query's
+// created[gte] and created[lt] and whose type is the query's, or of any type
+// when it names none, newest first, in one page. The source of each is its
+// charge. A revoked key is refused.
 func (a *API) listBalanceTransactions(w http.ResponseWriter, r *http.Request) {
 	secretKey := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if a.refuseRevoked(w, secretKey) {
@@ -680,15 +759,17 @@ func (a *API) listBalanceTransactions(w http.ResponseWriter, r *http.Request) {
 		intent paymentIntent
 	}
 	var intents []listed
-	if query.Get("type") == "" || query.Get("type") == "charge" {
-		a.mu.Lock()
-		for id, intent := range a.intents[secretKey] {
-			if intent.created != 0 && intent.created >= gte && intent.created < lt {
-				intents = append(intents, listed{id: id, intent: *intent})
-			}
+	wanted := query.Get("type")
+	a.mu.Lock()
+	for id, intent := range a.intents[secretKey] {
+		if intent.created == 0 || intent.created < gte || intent.created >= lt {
+			continue
 		}
-		a.mu.Unlock()
+		if wanted == "" || wanted == string(intent.balanceTransactionType()) {
+			intents = append(intents, listed{id: id, intent: *intent})
+		}
 	}
+	a.mu.Unlock()
 	slices.SortFunc(intents, func(x, y listed) int {
 		if x.intent.created != y.intent.created {
 			return cmp.Compare(y.intent.created, x.intent.created)
@@ -700,12 +781,12 @@ func (a *API) listBalanceTransactions(w http.ResponseWriter, r *http.Request) {
 		data = append(data, map[string]any{
 			"id":       "txn_" + l.id,
 			"object":   "balance_transaction",
-			"type":     "charge",
+			"type":     l.intent.balanceTransactionType(),
 			"amount":   l.intent.amount,
 			"currency": l.intent.currency,
 			"created":  l.intent.created,
-			"source": map[string]any{
-				"id":              "ch_" + l.id,
+			"source": expandable(expands(query, "data.source"), map[string]any{
+				"id":              l.intent.chargeID(l.id),
 				"object":          "charge",
 				"amount":          l.intent.amount,
 				"amount_refunded": l.intent.refunded,
@@ -716,7 +797,7 @@ func (a *API) listBalanceTransactions(w http.ResponseWriter, r *http.Request) {
 				"payment_intent":  l.id,
 				"refunded":        l.intent.refunded >= l.intent.amount,
 				"status":          "succeeded",
-			},
+			}),
 		})
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -728,17 +809,16 @@ func (a *API) listBalanceTransactions(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// getPaymentIntent answers a payment intent with its charge expanded, which
-// carries what has been refunded on it.
+// getPaymentIntent answers a payment intent, whose charge carries what has
+// been refunded on it.
 func (a *API) getPaymentIntent(w http.ResponseWriter, r *http.Request) {
 	secretKey := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	id := r.PathValue("id")
 	a.mu.Lock()
-	intent, ok := a.intents[secretKey][id]
-	var amount, refunded int64
-	var currency string
+	held, ok := a.intents[secretKey][id]
+	var intent paymentIntent
 	if ok {
-		amount, refunded, currency = intent.amount, intent.refunded, intent.currency
+		intent = *held
 	}
 	a.mu.Unlock()
 	if !ok {
@@ -749,18 +829,18 @@ func (a *API) getPaymentIntent(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"id":       id,
 		"object":   "payment_intent",
-		"amount":   amount,
-		"currency": currency,
+		"amount":   intent.amount,
+		"currency": intent.currency,
 		"status":   "succeeded",
-		"latest_charge": map[string]any{
-			"id":              "ch_" + id,
+		"latest_charge": expandable(expands(r.URL.Query(), "latest_charge"), map[string]any{
+			"id":              intent.chargeID(id),
 			"object":          "charge",
-			"amount":          amount,
-			"amount_refunded": refunded,
-			"currency":        currency,
+			"amount":          intent.amount,
+			"amount_refunded": intent.refunded,
+			"currency":        intent.currency,
 			"payment_intent":  id,
-			"refunded":        refunded >= amount,
-		},
+			"refunded":        intent.refunded >= intent.amount,
+		}),
 	})
 }
 
