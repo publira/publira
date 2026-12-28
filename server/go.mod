@@ -23,7 +23,7 @@ require (
 	github.com/kaptinlin/messageformat-go v0.8.7
 	github.com/lib/pq v1.12.3
 	github.com/moby/moby/api v1.57.1
-	github.com/moby/moby/client v0.6.2
+	github.com/moby/moby/client v0.6.4
 	github.com/opensearch-project/opensearch-go/v5 v5.2.3
 	github.com/payjp/payjpv2-go v0.0.0-20261030083240-4b295d8f3306
 	github.com/pquerna/otp v1.5.0
