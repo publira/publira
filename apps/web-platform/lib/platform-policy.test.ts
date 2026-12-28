@@ -20,6 +20,7 @@ import type {
   PlatformCommunityLimits,
   PlatformRateLimits,
   PlatformRetentionDefaults,
+  PlatformSecurityPolicy,
   PlatformSecuritySettings,
 } from "./platform-policy";
 
@@ -185,8 +186,6 @@ describe("getPlatformPolicy", () => {
     });
   });
 
-  // A server older than the allowance answers without the field, and a fresh
-  // install has never saved it: both read as off.
   it("reads the reader limits as part of the security policy", async () => {
     mockGetPlatformPolicy.mockResolvedValueOnce({
       policy: {
@@ -214,6 +213,8 @@ describe("getPlatformPolicy", () => {
     });
   });
 
+  // A server older than the allowance answers without the field, and a fresh
+  // install has never saved it: both read as off.
   it("reads the tenant coin allowance, off when the answer leaves it out", async () => {
     mockGetPlatformPolicy.mockResolvedValueOnce({
       policy: { tenantCoinsAllowed: true },
@@ -273,14 +274,24 @@ const rateLimits: PlatformRateLimits = {
   waitFreeTicketUse: { perDay: 100, perMinute: 10 },
 };
 
-/** A stored policy that names a list, as `GetPlatformPolicy` answers it. */
+/**
+ * A stored policy that names a list, as `GetPlatformPolicy` answers it. No limit
+ * is the one a screen submits above or below, so a save that sends anything but
+ * the stored value back shows.
+ */
 const storedPolicy = {
   anonymousReadLimits: { images: 3000, publicApi: 700, search: 90 },
   apiKeyRequest: { perDay: 90_000, perMinute: 500 },
   coinPayment: { perDay: 600, perMinute: 30 },
   communityLimitDefaults: {
     commentPost: { perDay: 100, perMinute: 10 },
-    duplicateCommentWindowMinutes: 10,
+    commentReport: { perDay: 51, perMinute: 9 },
+    contactMessagePerAccount: { perDay: 11, perHour: 4 },
+    contactMessagePerClient: { perDay: 31, perHour: 11 },
+    duplicateCommentWindowMinutes: 15,
+    episodeRating: { perDay: 301, perMinute: 32 },
+    notificationSettings: { perDay: 302, perMinute: 33 },
+    viewerPreferences: { perDay: 303, perMinute: 34 },
   },
   contentViewPerClient: { perDay: 2000, perMinute: 40 },
   dataExport: { perDay: 3, perHour: 2 },
@@ -292,10 +303,12 @@ const storedPolicy = {
   legalPageAgreement: { perDay: 60, perMinute: 11 },
   loginAttemptsPerAccount: { perDay: 60, perMinute: 6 },
   loginAttemptsPerSource: { perDay: 400, perHour: 40 },
+  mailRequestsPerAddress: { perDay: 21, perHour: 6 },
+  mailRequestsPerSource: { perDay: 160, perHour: 35 },
   mfaRequiredForPlatformOperator: true,
   mfaRequiredForTenantAdmin: true,
   passkey: { perDay: 61, perMinute: 12 },
-  passwordVerification: { perDay: 50, perMinute: 5 },
+  passwordVerification: { perDay: 52, perMinute: 7 },
   paymentWebhookPerClient: { perDay: 9000, perMinute: 90 },
   promotionCodeAttempt: { perDay: 31, perMinute: 8 },
   purchaseCheckout: { perDay: 101, perMinute: 13 },
@@ -306,8 +319,12 @@ const storedPolicy = {
   readingProgress: { perDay: 3001, perMinute: 62 },
   commentWithdrawal: { perDay: 101, perMinute: 12 },
   seriesRemainderCheckout: { perDay: 62, perMinute: 14 },
+  storePurchaseConfirmation: { perDay: 102, perMinute: 17 },
   subscriptionCheckout: { perDay: 63, perMinute: 15 },
   tenantCoinsAllowed: true,
+  waitFreeTicketUse: { perDay: 103, perMinute: 18 },
+} satisfies PlatformSecurityPolicy & {
+  communityLimitDefaults: PlatformCommunityLimits;
 };
 
 const community: PlatformCommunityLimits = {
@@ -333,65 +350,39 @@ describe("savePlatformPolicy", () => {
 
   // `UpdatePlatformPolicy` writes the whole row, so a value this screen does
   // not edit has to be sent back as read, or the save would clear it.
-  it("keeps the stored list URL, sign-in attempt limits, read limits, MFA requirements, and coin allowance when the community limits are saved", async () => {
-    await expect(
-      updatePlatformCommunityLimits(community, 4n, "en")
-    ).resolves.toEqual({ ok: true });
+  // A switch has only two values, so one stored policy cannot tell a switch sent
+  // back as read from one that is always sent the same.
+  it.each([
+    { stored: "on", switched: true },
+    { stored: "off", switched: false },
+  ])(
+    "sends every other stored value back when the community limits are saved with the stored switches $stored",
+    async ({ switched }) => {
+      const stored = {
+        ...storedPolicy,
+        mfaRequiredForPlatformOperator: switched,
+        mfaRequiredForTenantAdmin: switched,
+        tenantCoinsAllowed: switched,
+      };
 
-    expect(mockUpdatePlatformPolicy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        expectedRevision: 4n,
-        policy: expect.objectContaining({
-          anonymousReadLimits: { images: 3000, publicApi: 700, search: 90 },
-          disposableEmailDomainsUrl: listUrl,
-          loginAttemptsPerAccount: { perDay: 60, perMinute: 6 },
-          loginAttemptsPerSource: { perDay: 400, perHour: 40 },
-          mfaRequiredForPlatformOperator: true,
-          mfaRequiredForTenantAdmin: true,
-          tenantCoinsAllowed: true,
-        }),
-      }),
-      { headers: { Authorization: "Bearer session-1" } }
-    );
-  });
+      mockGetPlatformPolicy.mockResolvedValue({ policy: stored, revision: 4n });
+
+      await expect(
+        updatePlatformCommunityLimits(community, 4n, "en")
+      ).resolves.toEqual({ ok: true });
+
+      expect(mockUpdatePlatformPolicy).toHaveBeenCalledExactlyOnceWith(
+        {
+          expectedRevision: 4n,
+          policy: { ...stored, communityLimitDefaults: community },
+        },
+        { headers: { Authorization: "Bearer session-1" } }
+      );
+    }
+  );
 
   // A stale revision and an install that cannot seal an authenticator share
   // failed_precondition; only the field names which one it was.
-  it("keeps the stored reader limits when the community limits are saved", async () => {
-    await updatePlatformCommunityLimits(community, 4n, "en");
-
-    expect(mockUpdatePlatformPolicy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        policy: expect.objectContaining({
-          apiKeyRequest: storedPolicy.apiKeyRequest,
-          coinPayment: storedPolicy.coinPayment,
-          contentViewPerClient: storedPolicy.contentViewPerClient,
-          dataExport: storedPolicy.dataExport,
-          iconChange: storedPolicy.iconChange,
-          identityLink: storedPolicy.identityLink,
-          inboundEmailRepliesPerMessage:
-            storedPolicy.inboundEmailRepliesPerMessage,
-          inboundEmailRepliesPerTenant:
-            storedPolicy.inboundEmailRepliesPerTenant,
-          legalPageAgreement: storedPolicy.legalPageAgreement,
-          passkey: storedPolicy.passkey,
-          paymentWebhookPerClient: storedPolicy.paymentWebhookPerClient,
-          promotionCodeAttempt: storedPolicy.promotionCodeAttempt,
-          purchaseCheckout: storedPolicy.purchaseCheckout,
-          pushDevice: storedPolicy.pushDevice,
-          follow: storedPolicy.follow,
-          profileUpdate: storedPolicy.profileUpdate,
-          markAsRead: storedPolicy.markAsRead,
-          readingProgress: storedPolicy.readingProgress,
-          commentWithdrawal: storedPolicy.commentWithdrawal,
-          seriesRemainderCheckout: storedPolicy.seriesRemainderCheckout,
-          subscriptionCheckout: storedPolicy.subscriptionCheckout,
-        }),
-      }),
-      expect.anything()
-    );
-  });
-
   it("says why the operator requirement cannot be switched on rather than reporting a conflict", async () => {
     mockUpdatePlatformPolicy.mockRejectedValueOnce(
       new ConnectError(
