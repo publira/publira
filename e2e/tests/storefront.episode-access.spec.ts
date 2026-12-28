@@ -5,7 +5,7 @@ import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import { signInAsSeedMember } from "../src/storefront";
 import { storefrontPath } from "../src/urls";
-import { episodePageCanvas } from "../src/viewer";
+import { episodeBody, episodePageCanvas, lockedMessage } from "../src/viewer";
 
 const paidEpisodePath = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.paidEpisodeId}`;
 
@@ -35,7 +35,9 @@ test.describe("web-storefront episode access", () => {
         name: SEED_TENANT.series.paidEpisodeTitle,
       })
     ).toBeVisible();
-    await expect(page.getByText("This episode is paid")).toBeVisible();
+    await expect(
+      episodeBody(page).getByText("This episode is paid")
+    ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Sign in to read" })
     ).toHaveAttribute(
@@ -58,8 +60,10 @@ test.describe("web-storefront episode access", () => {
       })
     ).toBeVisible();
     await expect(firstPage(page)).toBeVisible();
-    await expect(page.getByText("This episode is paid")).toHaveCount(0);
-    await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
+    await expect(
+      episodeBody(page).getByText("This episode is paid")
+    ).toHaveCount(0);
+    await expect(lockedMessage(page)).toHaveCount(0);
     await expect(
       page.getByRole("link", { name: "Sign in to read" })
     ).toHaveCount(0);
@@ -83,6 +87,8 @@ test.describe("web-storefront episode access", () => {
 
     await expect(page).toHaveURL(new RegExp(`${paidEpisodePath}$`, "u"));
     await expect(firstPage(page)).toBeVisible();
-    await expect(page.getByText("This episode is paid")).toHaveCount(0);
+    await expect(
+      episodeBody(page).getByText("This episode is paid")
+    ).toHaveCount(0);
   });
 });

@@ -38,6 +38,7 @@ import {
 import { signInAsMember } from "../src/storefront";
 import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
 import {
+  episodeBody,
   episodePageCanvas,
   revealViewerControls,
   turnToEndPage,
@@ -949,7 +950,7 @@ test.describe("web-storefront episode reading", () => {
 
     await expect(page).toHaveURL(new RegExp(`${LAST_EPISODE_PATH}$`, "u"));
     await expect(
-      page.getByText("This episode is paid"),
+      episodeBody(page).getByText("This episode is paid"),
       "the gate still decides who reads a paid body"
     ).toBeVisible();
   });

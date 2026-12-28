@@ -22,7 +22,7 @@ import {
   WEB_ADMIN_PAYJP_BASE_URL,
   WEB_STOREFRONT_PAYJP_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas } from "../src/viewer";
+import { episodePageCanvas, lockedMessage } from "../src/viewer";
 
 /**
  * A reader buying an episode through PAY.JP, against the stack's stand-in for
@@ -111,7 +111,7 @@ test.describe("web-storefront PAY.JP checkout", () => {
       WEB_STOREFRONT_PAYJP_BASE_URL
     );
 
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
     await page.getByRole("button", { name: "Buy this episode" }).click();
 
     await page.waitForURL(`${PAYJP_BASE_URL}/checkout/**`);
@@ -130,7 +130,7 @@ test.describe("web-storefront PAY.JP checkout", () => {
     await expect(
       episodePageCanvas(page, PAYJP_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
-    await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
+    await expect(lockedMessage(page)).toHaveCount(0);
     expect(purchasesOf(PAYJP_CHECKOUT_READER.email)).toBe(1);
   });
 });

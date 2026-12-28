@@ -25,7 +25,7 @@ import {
   WEB_ADMIN_PAIDY_BASE_URL,
   WEB_STOREFRONT_PAIDY_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas } from "../src/viewer";
+import { episodePageCanvas, lockedMessage } from "../src/viewer";
 
 /**
  * Readers buying an episode through Paidy, against the stack's stand-in for
@@ -83,7 +83,7 @@ const takePaymentsThroughPaidy = async (page: Page): Promise<PaidyAccount> => {
  * Checkout, which names what the checkout charges.
  */
 const openPaidyCheckout = async (page: Page) => {
-  await expect(page.getByText("You cannot read this episode")).toBeVisible();
+  await expect(lockedMessage(page)).toBeVisible();
   await page.getByRole("button", { name: "Buy this episode" }).click();
 
   await page.waitForURL(
@@ -175,7 +175,7 @@ test.describe("web-storefront Paidy checkout", () => {
     await expect(
       episodePageCanvas(page, PAIDY_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
-    await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
+    await expect(lockedMessage(page)).toHaveCount(0);
     expect(purchasesOf(PAIDY_CHECKOUT_READERS.payer.email)).toBe(1);
   });
 
@@ -194,7 +194,7 @@ test.describe("web-storefront Paidy checkout", () => {
     await checkout.getByRole("button", { name: "Close" }).click();
 
     await page.waitForURL(backOnEpisode("cancelled"));
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
     expect(purchasesOf(PAIDY_CHECKOUT_READERS.leaver.email)).toBe(0);
   });
 
@@ -215,7 +215,10 @@ test.describe("web-storefront Paidy checkout", () => {
     const checkout = await openPaidyCheckout(page);
     await checkout.getByRole("button", { name: "Authorize" }).click();
     await page.waitForURL(backOnEpisode("success"));
-    await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
+    await expect(
+      episodePageCanvas(page, PAIDY_CHECKOUT_EPISODE.title, 1)
+    ).toBeVisible();
+    await expect(lockedMessage(page)).toHaveCount(0);
 
     const paymentId = paymentOf(reader.email);
     expect(paymentId).toMatch(/^pay_/u);
@@ -313,6 +316,6 @@ test.describe("web-storefront Paidy checkout", () => {
         WEB_STOREFRONT_PAIDY_BASE_URL
       ).toString()
     );
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
   });
 });

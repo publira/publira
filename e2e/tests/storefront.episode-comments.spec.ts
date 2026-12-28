@@ -28,6 +28,7 @@ import {
   storefrontPath,
   WEB_STOREFRONT_EPISODE_COMMENTS_BASE_URL,
 } from "../src/urls";
+import { lockedMessage } from "../src/viewer";
 
 /**
  * Commenting on a published episode, from both sides of the one rule that
@@ -333,7 +334,7 @@ test.describe("web-storefront episode comments", () => {
 
     // The gate stands where the episode's pages would be, and the comments
     // are what follows the last of those pages.
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
     await expect(commentsTrigger(page)).toHaveCount(0);
     await expect(commentBox(page)).toHaveCount(0);
   });

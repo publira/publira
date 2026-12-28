@@ -12,7 +12,7 @@ import {
 } from "../src/scenarios/wait-free";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_WAIT_FREE_BASE_URL } from "../src/urls";
-import { episodePageCanvas } from "../src/viewer";
+import { episodeBody, episodePageCanvas, lockedMessage } from "../src/viewer";
 
 const waitFreeUrl = (pathname: string): string =>
   `${WEB_STOREFRONT_WAIT_FREE_BASE_URL}${pathname}`;
@@ -74,7 +74,7 @@ test.describe("web-storefront wait-for-free", () => {
     );
 
     await expect(
-      page.getByText(
+      episodeBody(page).getByText(
         "This series is free if you wait: sign in to read this episode with a free ticket."
       )
     ).toBeVisible();
@@ -95,11 +95,11 @@ test.describe("web-storefront wait-for-free", () => {
     // The ready ticket heads the gate: the episode is not closed to a reader
     // who holds one.
     await expect(
-      page.getByText("Your free ticket opens this episode")
+      episodeBody(page).getByText("Your free ticket opens this episode")
     ).toBeVisible();
-    await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
+    await expect(lockedMessage(page)).toHaveCount(0);
     await expect(
-      page.getByText(
+      episodeBody(page).getByText(
         "Your free ticket for this series is ready. It opens this episode for 72 hours."
       )
     ).toBeVisible();
@@ -119,7 +119,7 @@ test.describe("web-storefront wait-for-free", () => {
       waitFreeUrl(waitFreeEpisodePath(WAIT_FREE_EPISODES.second.publicId))
     );
     await expect(
-      page.getByText(
+      episodeBody(page).getByText(
         /^Your next free ticket is ready in (?:22 hr \d+ min|23 hr)\.$/u
       )
     ).toBeVisible();
@@ -137,7 +137,7 @@ test.describe("web-storefront wait-for-free", () => {
     );
 
     await expect(
-      page.getByText(
+      episodeBody(page).getByText(
         "This is one of the newest episodes, which a free ticket cannot open."
       )
     ).toBeVisible();
