@@ -611,6 +611,25 @@ describe.each(brandingImages)(
       expect(mockUploadTenantBrandingImage).not.toHaveBeenCalled();
     });
 
+    it("does not read the image for a request without a session", async () => {
+      await endSessionOnce(mockGetAccessToken);
+
+      const file = pngFile();
+      const arrayBuffer = vi.spyOn(file, "arrayBuffer");
+
+      const { updateTenantBrandingImageAction } = await import("./actions");
+
+      await expectSignInRedirect(
+        updateTenantBrandingImageAction(
+          null,
+          brandingImageFormData({ intent: "upload", kind }, file)
+        )
+      );
+
+      expect(arrayBuffer).not.toHaveBeenCalled();
+      expect(mockUploadTenantBrandingImage).not.toHaveBeenCalled();
+    });
+
     it("rejects a file whose MIME type is not accepted", async () => {
       const file = new File([new Uint8Array([1])], "image.svg", {
         type: "image/svg+xml",
@@ -765,6 +784,33 @@ describe("updateTenantBrandMarkAction", () => {
       message: "Accept the owner's guidelines before you upload the mark.",
       ok: false,
     });
+    expect(arrayBuffer).not.toHaveBeenCalled();
+    expect(mockUploadTenantBrandMark).not.toHaveBeenCalled();
+  });
+
+  it("does not read the image for a request without a session", async () => {
+    await endSessionOnce(mockGetAccessToken);
+
+    const file = pngFile();
+    const arrayBuffer = vi.spyOn(file, "arrayBuffer");
+
+    const { updateTenantBrandMarkAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      updateTenantBrandMarkAction(
+        null,
+        brandMarkFormData(
+          {
+            intent: "upload",
+            kind: "x_share",
+            tenant_id: TENANT_ID,
+            terms_accepted: "true",
+          },
+          file
+        )
+      )
+    );
+
     expect(arrayBuffer).not.toHaveBeenCalled();
     expect(mockUploadTenantBrandMark).not.toHaveBeenCalled();
   });
