@@ -1,6 +1,7 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import {
   EpisodeAccess,
+  EpisodeAccessSchema,
   EpisodeEntitlementSource,
   RankingPeriod,
   SeriesOrder,
@@ -3079,10 +3080,26 @@ describe("catalog.renewEpisodeImageUrls", () => {
     expect(mockCacheTag).not.toHaveBeenCalled();
   });
 
-  it("answers no URL once the reader's entitlement has ended", async () => {
+  it("reads a free body's URLs again", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce(
-      renewedBodyResponse(EpisodeAccess.LOCKED)
+      renewedBodyResponse(EpisodeAccess.FREE)
     );
+
+    await expect(renewEpisodeImageUrls(input)).resolves.toEqual({
+      img_1: "/images/episodes/img_1?t=fresh",
+      img_2: "/images/episodes/img_2?t=fresh",
+    });
+  });
+
+  // Listed from the enum, so a state added to it is covered without a case of
+  // its own.
+  it.each(
+    EpisodeAccessSchema.values.filter(
+      ({ number }) =>
+        number !== EpisodeAccess.FREE && number !== EpisodeAccess.ENTITLED
+    )
+  )("answers no URL for a paid body read as $localName", async ({ number }) => {
+    mockGetEpisodeDetail.mockResolvedValueOnce(renewedBodyResponse(number));
 
     await expect(renewEpisodeImageUrls(input)).resolves.toEqual({});
   });
@@ -3103,9 +3120,13 @@ describe("catalog.renewEpisodeImageUrls", () => {
     await expect(renewEpisodeImageUrls(input)).resolves.toEqual({});
   });
 
-  it("answers no URL when the read is refused", async () => {
+  it.each([
+    { code: Code.Unauthenticated, name: "Unauthenticated" },
+    { code: Code.PermissionDenied, name: "PermissionDenied" },
+    { code: Code.NotFound, name: "NotFound" },
+  ])("answers no URL when the read is refused as $name", async ({ code }) => {
     mockGetEpisodeDetail.mockRejectedValueOnce(
-      new ConnectError("session expired", Code.Unauthenticated)
+      new ConnectError("refused", code)
     );
 
     await expect(renewEpisodeImageUrls(input)).resolves.toEqual({});
