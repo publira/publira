@@ -44,6 +44,7 @@ describe("confirmPasswordAction", () => {
     await expect(
       confirmPasswordAction(null, confirmFormData("  correct horse  "))
     ).rejects.toThrow("NEXT_REDIRECT:/login?reset=done");
+    expect(mockRedirect).toHaveBeenCalledWith("/login?reset=done");
     expect(mockConfirmPasswordReset).toHaveBeenCalledWith(
       TOKEN,
       "  correct horse  ",
@@ -113,18 +114,39 @@ describe("confirmPasswordAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it("sends an expired link to the screen that says so", async () => {
-    mockConfirmPasswordReset.mockResolvedValueOnce({
-      message: "The link has expired.",
-      ok: false,
-      reason: "expired",
-    });
+  it.each(["expired", "invalid"])(
+    "drops the token from the URL when the API answers that the link is %s",
+    async (reason) => {
+      mockConfirmPasswordReset.mockResolvedValueOnce({
+        message: "The link cannot be used.",
+        ok: false,
+        reason,
+      });
+
+      const { confirmPasswordAction } = await import("./actions");
+
+      await expect(
+        confirmPasswordAction(null, confirmFormData("correct horse"))
+      ).rejects.toThrow("NEXT_REDIRECT:");
+      expect(mockRedirect).toHaveBeenCalledWith(
+        `/confirm-password?status=${reason}`
+      );
+    }
+  );
+
+  it("drops a token it cannot read from the URL before the reset is sent", async () => {
+    const formData = confirmFormData("correct horse");
+    formData.set("token", "not-a-token");
 
     const { confirmPasswordAction } = await import("./actions");
 
-    await expect(
-      confirmPasswordAction(null, confirmFormData("correct horse"))
-    ).rejects.toThrow("NEXT_REDIRECT:/confirm-password?status=expired");
+    await expect(confirmPasswordAction(null, formData)).rejects.toThrow(
+      "NEXT_REDIRECT:"
+    );
+    expect(mockRedirect).toHaveBeenCalledWith(
+      "/confirm-password?status=invalid"
+    );
+    expect(mockConfirmPasswordReset).not.toHaveBeenCalled();
   });
 
   it("refuses a cross-origin submission before setting the password", async () => {

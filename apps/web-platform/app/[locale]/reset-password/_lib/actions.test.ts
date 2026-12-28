@@ -84,6 +84,8 @@ describe("requestPasswordResetAction", () => {
       requestPasswordResetAction(null, resetFormData("not-an-address"))
     ).resolves.toMatchObject({ ok: false });
     expect(mockRequestPasswordReset).not.toHaveBeenCalled();
+    expect(mockWriteRequestedEmail).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 
   it("refuses a cross-origin submission before requesting a reset", async () => {
