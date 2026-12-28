@@ -29,8 +29,8 @@ WHERE ti.created_at < $1
 // at and leaves a brand mark's, before `db roles` has granted the maintenance
 // role the new table as well as after.
 func TestPreviousReleaseSweepLeavesBrandMarkImages(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -78,8 +78,8 @@ func TestPreviousReleaseSweepLeavesBrandMarkImages(t *testing.T) {
 // The console deletes a mark's row before its image, and a tenant's deletion
 // reaches both through foreign keys, so the policy stops neither.
 func TestBrandMarkImagePolicyLetsTheConsoleAndTenantDeletionThrough(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

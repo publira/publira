@@ -49,8 +49,8 @@ LIMIT 1`
 // billing portal and the cancellations an account deletion queues name only
 // what Stripe bills, even when a store subscription is the reader's latest.
 func TestPreviousReleaseReadsAStoreSubscriptionAsHeldAndNotStripes(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -119,8 +119,8 @@ func TestPreviousReleaseReadsAStoreSubscriptionAsHeldAndNotStripes(t *testing.T)
 // A subscription names the ids of whoever bills it and nothing of anyone
 // else's, and only a store's can be a test one.
 func TestSubscriptionNamesOnlyTheIDsOfItsProvider(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -156,8 +156,8 @@ func TestSubscriptionNamesOnlyTheIDsOfItsProvider(t *testing.T) {
 // An insert that forgets who bills the subscription is refused rather than
 // recorded as a Stripe one.
 func TestSubscriptionNamingNoProviderIsRefused(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

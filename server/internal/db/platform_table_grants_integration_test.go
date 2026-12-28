@@ -223,8 +223,8 @@ func TestPublicRoleReadsOnlyThePublishedWebPushColumns(t *testing.T) {
 // operators' password hashes and addresses, and what else an entry records,
 // stay out of its reach.
 func TestMaintenanceRoleReadsNoOperatorSecretWhileItRecordsAnErasure(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
