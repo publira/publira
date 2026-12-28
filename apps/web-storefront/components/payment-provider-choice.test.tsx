@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
 import {
   cleanup,
   fireEvent,
@@ -14,7 +16,7 @@ import type { PaymentProviderOption } from "#lib/payment-providers";
 import * as PaymentProviderChoice from "./payment-provider-choice";
 
 vi.mock("#components/client-message", () => ({
-  useClientMessages: () => (message: string) => message,
+  useClientMessages: () => bindMessages(sharedCatalog("en"), "en"),
 }));
 
 afterEach(() => {
@@ -71,18 +73,22 @@ const postedProviders = () =>
 
 describe("PaymentProviderChoice", () => {
   it("offers each provider by name, with what the known ones take", () => {
-    const providers = [STRIPE, PAYJP, PAYPAY, PAIDY];
-    renderChoice(providers);
+    renderChoice([STRIPE, PAYJP, PAYPAY, PAIDY]);
 
-    expect(screen.getByText("storefront.payment_provider.label")).toBeTruthy();
+    expect(screen.getByText("Pay with")).toBeTruthy();
 
-    for (const { displayName, id } of providers) {
+    for (const [displayName, methods] of [
+      ["Stripe", "Cards and more"],
+      ["PAY.JP", "Cards"],
+      ["PayPay", "PayPay app or website"],
+      ["Paidy", "Pay later, no card needed"],
+    ]) {
       const describedBy = screen
         .getByRole("radio", { name: displayName })
         .getAttribute("aria-describedby");
 
       expect(document.querySelector(`[id="${describedBy}"]`)?.textContent).toBe(
-        `storefront.payment_provider.methods.${id}`
+        methods
       );
     }
   });
@@ -161,9 +167,7 @@ describe("PaymentProviderChoice", () => {
       renderChoice(providers);
 
       expect(screen.queryByRole("radio")).toBeNull();
-      expect(
-        screen.queryByText("storefront.payment_provider.label")
-      ).toBeNull();
+      expect(screen.queryByText("Pay with")).toBeNull();
       expect(postedProviders()).toEqual([undefined, undefined]);
     }
   );

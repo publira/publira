@@ -1,20 +1,30 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { RankingAgeGate } from "./ranking-age-gate";
 
-// `<Message>` resolves the locale through `next/root-params`, which only the
-// Next.js compiler can provide. The key it was handed is what this file is
-// about, so rendering the key itself keeps the assertions readable.
 vi.mock("#components/locale-context", () => ({
   useLocale: () => "en",
   useTenantDefaultLocale: () => "en",
 }));
 
+// `<Message>` resolves the locale through `next/root-params`, which only the
+// Next.js compiler can provide. The catalog is the real one, so the assertions
+// stay on the copy a reader actually sees.
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: string }) => message,
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 afterEach(cleanup);
@@ -26,12 +36,12 @@ describe("RankingAgeGate", () => {
     render(<RankingAgeGate {...props} hasBirthDate={false} signedIn={false} />);
 
     expect(
-      screen.getByText("storefront.ranking.age_gate.guest_description")
+      screen.getByText(
+        "This site checks your age before showing this ranking. Sign in with an account that has your date of birth."
+      )
     ).toBeDefined();
     expect(
-      screen
-        .getByRole("link", { name: "storefront.ranking.age_gate.login" })
-        .getAttribute("href")
+      screen.getByRole("link", { name: "Sign in" }).getAttribute("href")
     ).toContain(
       `returnTo=${encodeURIComponent("/ranking?period=weekly&rating=r18")}`
     );
@@ -41,11 +51,13 @@ describe("RankingAgeGate", () => {
     render(<RankingAgeGate {...props} hasBirthDate={false} signedIn />);
 
     expect(
-      screen.getByText("storefront.ranking.age_gate.no_birth_date_description")
+      screen.getByText(
+        "This site checks your age before showing this ranking. Add your date of birth in your settings."
+      )
     ).toBeDefined();
     expect(
       screen.getByRole("link", {
-        name: "storefront.ranking.age_gate.add_birth_date",
+        name: "Add your date of birth",
       })
     ).toBeDefined();
   });
@@ -54,16 +66,16 @@ describe("RankingAgeGate", () => {
     render(<RankingAgeGate {...props} hasBirthDate signedIn />);
 
     expect(
-      screen.getByText("storefront.ranking.age_gate.too_young_description")
+      screen.getByText("This ranking is not available for your age.")
     ).toBeDefined();
     expect(
       screen.queryByRole("link", {
-        name: "storefront.ranking.age_gate.add_birth_date",
+        name: "Add your date of birth",
       })
     ).toBeNull();
     expect(
       screen
-        .getByRole("link", { name: "storefront.ranking.back_to_all_ages" })
+        .getByRole("link", { name: "Show the all-ages ranking" })
         .getAttribute("href")
     ).toMatch(/\/ranking\?period=weekly$/u);
   });

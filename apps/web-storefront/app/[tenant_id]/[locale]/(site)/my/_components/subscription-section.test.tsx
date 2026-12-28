@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
-import type { MessageValues } from "@publira/i18n";
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,14 +50,17 @@ vi.mock("../_lib/actions", () => ({
   openBillingPortalAction: vi.fn(),
 }));
 
+// `<Message>` resolves the locale through `next/root-params`, which only the
+// Next.js compiler can provide. The catalog is the real one, so the assertions
+// stay on the copy a reader actually sees.
 vi.mock("#components/message", () => ({
   Message: ({
     message,
     values,
   }: {
-    message: string;
+    message: MessageKey<SharedMessages>;
     values?: MessageValues;
-  }) => <span data-values={JSON.stringify(values ?? {})}>{message}</span>,
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("#components/locale-field", () => ({
@@ -97,10 +103,9 @@ const renderSection = async () => {
 };
 
 const manageBilling = () =>
-  screen.queryByRole("button", { name: "storefront.my.manage_billing" });
+  screen.queryByRole("button", { name: "Manage billing" });
 
-const seePlans = () =>
-  screen.queryByRole("link", { name: "storefront.my.to_plans" });
+const seePlans = () => screen.queryByRole("link", { name: "See plans" });
 
 describe("SubscriptionSection", () => {
   it("offers Stripe's billing portal for a subscription Stripe bills", async () => {
@@ -112,14 +117,12 @@ describe("SubscriptionSection", () => {
     await renderSection();
 
     expect(screen.getByText("Night pass")).toBeTruthy();
-    expect(screen.getByText("storefront.my.plan_renews_on")).toBeTruthy();
+    expect(screen.getByText("Renews on Dec 1, 2026.")).toBeTruthy();
     expect(manageBilling()).toBeTruthy();
-    expect(
-      screen.queryByText("storefront.my.billed_through_app_store")
-    ).toBeNull();
+    expect(screen.queryByText("Billed through the App Store.")).toBeNull();
     expect(
       screen.queryByRole("link", {
-        name: "storefront.my.manage_in_app_store",
+        name: "Manage in the App Store",
       })
     ).toBeNull();
     expect(seePlans()).toBeNull();
@@ -133,12 +136,10 @@ describe("SubscriptionSection", () => {
 
     await renderSection();
 
-    expect(
-      screen.getByText("storefront.my.billed_through_app_store")
-    ).toBeTruthy();
+    expect(screen.getByText("Billed through the App Store.")).toBeTruthy();
     expect(
       screen
-        .getByRole("link", { name: "storefront.my.manage_in_app_store" })
+        .getByRole("link", { name: "Manage in the App Store" })
         .getAttribute("href")
     ).toBe("https://apps.apple.com/account/subscriptions");
     expect(manageBilling()).toBeNull();
@@ -154,17 +155,21 @@ describe("SubscriptionSection", () => {
     await renderSection();
 
     expect(
-      screen.getByText("storefront.my.plan_past_due_google_play")
+      screen.getByText(
+        "Your last payment did not go through. Update your payment method in Google Play to keep reading."
+      )
     ).toBeTruthy();
-    expect(
-      screen.getByText("storefront.my.billed_through_google_play")
-    ).toBeTruthy();
+    expect(screen.getByText("Billed through Google Play.")).toBeTruthy();
     expect(
       screen
-        .getByRole("link", { name: "storefront.my.manage_in_google_play" })
+        .getByRole("link", { name: "Manage in Google Play" })
         .getAttribute("href")
     ).toBe("https://play.google.com/store/account/subscriptions");
-    expect(screen.queryByText("storefront.my.plan_past_due")).toBeNull();
+    expect(
+      screen.queryByText(
+        "Your last payment did not go through. Update your payment method under Manage billing to keep reading."
+      )
+    ).toBeNull();
     expect(manageBilling()).toBeNull();
   });
 
@@ -177,9 +182,15 @@ describe("SubscriptionSection", () => {
     await renderSection();
 
     expect(
-      screen.getByText("storefront.my.plan_on_hold_app_store")
+      screen.getByText(
+        "Your plan is on hold until a payment goes through. Update your payment method in the App Store."
+      )
     ).toBeTruthy();
-    expect(screen.queryByText("storefront.my.plan_on_hold")).toBeNull();
+    expect(
+      screen.queryByText(
+        "Your plan is on hold until a payment goes through. Update your payment method under Manage billing."
+      )
+    ).toBeNull();
   });
 
   it("offers the plans again when a store subscription has ended", async () => {
@@ -190,9 +201,9 @@ describe("SubscriptionSection", () => {
 
     await renderSection();
 
-    expect(screen.getByText("storefront.my.plan_ended")).toBeTruthy();
+    expect(screen.getByText("This plan has ended.")).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "storefront.my.manage_in_app_store" })
+      screen.getByRole("link", { name: "Manage in the App Store" })
     ).toBeTruthy();
     expect(seePlans()).toBeTruthy();
     expect(manageBilling()).toBeNull();

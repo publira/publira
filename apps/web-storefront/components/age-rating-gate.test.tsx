@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import {
   cleanup,
   fireEvent,
@@ -28,7 +32,13 @@ vi.mock("#components/locale-context", () => ({
 }));
 
 vi.mock("#components/client-message", () => ({
-  ClientMessage: ({ message }: { message: string }) => message,
+  ClientMessage: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("next/link", () => ({
@@ -71,11 +81,11 @@ describe("AgeRatingGate", () => {
     expect(screen.getByText(title)).not.toBeNull();
     expect(
       screen.getByRole("button", {
-        name: "storefront.series.age_gate.confirm_r18",
+        name: "I am 18 or older",
       })
     ).not.toBeNull();
     expect(
-      screen.getByText("storefront.series.age_gate.r18_description")
+      screen.getByText("Confirm that you are 18 or older to open this series.")
     ).not.toBeNull();
     expect(
       screen.getByRole("link", { name: "Back to home" }).getAttribute("href")
@@ -86,26 +96,28 @@ describe("AgeRatingGate", () => {
     renderGate("unknown");
 
     expect(
-      screen.getByText("storefront.series.age_gate.unknown_description")
+      screen.getByText(
+        "This site does not recognize the age rating. Confirm that you are allowed to open this series."
+      )
     ).not.toBeNull();
     expect(
       screen.getByRole("button", {
-        name: "storefront.series.age_gate.confirm_unknown",
+        name: "I am allowed to open this series",
       })
     ).not.toBeNull();
   });
 
-  it.each<RestrictedAgeRating>(["r15", "r18", "unknown"])(
+  it.each<[RestrictedAgeRating, string]>([
+    ["r15", "I am 15 or older"],
+    ["r18", "I am 18 or older"],
+    ["unknown", "I am allowed to open this series"],
+  ])(
     "Sends the confirmation of %s to the server, which re-renders the page",
-    async (rating) => {
+    async (rating, name) => {
       mockConfirmAgeRatingAction.mockResolvedValueOnce();
       renderGate(rating);
 
-      fireEvent.click(
-        screen.getByRole("button", {
-          name: `storefront.series.age_gate.confirm_${rating}`,
-        })
-      );
+      fireEvent.click(screen.getByRole("button", { name }));
 
       await waitFor(() => {
         expect(mockConfirmAgeRatingAction).toHaveBeenCalledOnce();
@@ -123,7 +135,7 @@ describe("AgeRatingGate", () => {
     renderGate("r15");
 
     const button = screen.getByRole("button", {
-      name: "storefront.series.age_gate.confirm_r15",
+      name: "I am 15 or older",
     });
 
     fireEvent.click(button);

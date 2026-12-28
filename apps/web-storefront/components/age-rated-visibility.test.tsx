@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import {
   cleanup,
   render as renderWithoutProvider,
@@ -34,7 +38,13 @@ const render = (ui: ReactNode) =>
   });
 
 vi.mock("#components/client-message", () => ({
-  ClientMessage: ({ message }: { message: string }) => message,
+  ClientMessage: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("#components/locale-context", () => ({
@@ -141,7 +151,7 @@ describe("AgeRatedHiddenNotice", () => {
     render(<AgeRatedHiddenNotice ratings={[undefined, "r15"]} />);
 
     expect(
-      screen.getByText("storefront.search.age_rated_hidden")
+      screen.getByText("Some results stay hidden until you confirm your age.")
     ).not.toBeNull();
   });
 
@@ -150,6 +160,8 @@ describe("AgeRatedHiddenNotice", () => {
 
     render(<AgeRatedHiddenNotice ratings={["r15", "r18"]} />);
 
-    expect(screen.queryByText("storefront.search.age_rated_hidden")).toBeNull();
+    expect(
+      screen.queryByText("Some results stay hidden until you confirm your age.")
+    ).toBeNull();
   });
 });

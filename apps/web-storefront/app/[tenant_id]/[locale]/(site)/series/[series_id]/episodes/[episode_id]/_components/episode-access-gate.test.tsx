@@ -1,47 +1,41 @@
 // @vitest-environment jsdom
 
-import type { MessageValues } from "@publira/i18n";
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EpisodeAccessGate } from "./episode-access-gate";
 
-// `<Message>` resolves the locale through `next/root-params`, which only the
-// Next.js compiler can provide. The key it was handed is what this file is
-// about, so rendering the key itself keeps the assertions readable; the values
-// ride beside it as text, out of the accessible name, for the tests that read
-// them.
 vi.mock("#components/locale-context", () => ({
-  useLocale: () => "ja",
-  useTenantDefaultLocale: () => "ja",
+  useLocale: () => "en",
+  useTenantDefaultLocale: () => "en",
 }));
 
+// `<Message>` resolves the locale through `next/root-params`, which only the
+// Next.js compiler can provide. The catalog is the real one, so the assertions
+// stay on the copy a reader actually sees.
 vi.mock("#components/message", () => ({
   Message: ({
     message,
     values,
   }: {
-    message: string;
+    message: MessageKey<SharedMessages>;
     values?: MessageValues;
-  }) => (
-    <span
-      data-values={JSON.stringify(
-        Object.fromEntries(
-          Object.entries(values ?? {}).map(([name, value]) => [
-            name,
-            String(value),
-          ])
-        )
-      )}
-    >
-      {message}
-    </span>
-  ),
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("#components/client-message", () => ({
-  ClientMessage: ({ message }: { message: string }) => message,
-  useClientMessages: () => (message: string) => message,
+  ClientMessage: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
+  useClientMessages: () => bindMessages(sharedCatalog("en"), "en"),
 }));
 
 vi.mock("#components/locale-field", () => ({
@@ -52,48 +46,35 @@ afterEach(cleanup);
 
 const ticketButton = () =>
   screen.queryByRole("button", {
-    name: "storefront.episode.gate.wait_free_use",
+    name: "Read free with a ticket",
   });
 
-const buyButton = () =>
-  screen.getByRole("button", { name: "storefront.episode.gate.purchase_for" });
+const buyButton = (price: string) =>
+  screen.getByRole("button", { name: `Buy for ${price}` });
 
 const rentButton = () =>
-  screen.getByRole("button", { name: "storefront.episode.gate.rent_for" });
+  screen.getByRole("button", { name: "Rent for 48 hours ($1.99)" });
 
-const coinPayButton = () =>
-  screen.queryByRole("button", { name: "storefront.episode.gate.coin_pay" });
+const coinPayButton = () => screen.queryByRole("button", { name: /^Pay \d/u });
 
 const coinRentButton = () =>
-  screen.queryByRole("button", { name: "storefront.episode.gate.coin_rent" });
+  screen.queryByRole("button", { name: /^Rent for .* Points\)$/u });
 
 const coinPackButton = () =>
   screen.queryByRole("button", {
-    name: "storefront.episode.gate.coin_pack_buy",
+    name: /^Buy \d+ Points/u,
   });
 
 const purchaseButton = () =>
-  screen.getByRole("button", { name: "storefront.episode.gate.purchase" });
+  screen.getByRole("button", { name: "Buy this episode" });
 
 /** The badge that says until when a campaign runs. */
-const campaignEnd = () =>
-  screen.queryByText("storefront.common.campaign_until");
+const campaignEnd = () => screen.queryByText(/^Sale until/u);
 
 /** The sale a checkout button's form sends. */
 const kindOf = (button: HTMLElement) =>
   button.closest("form")?.querySelector<HTMLInputElement>('input[name="kind"]')
     ?.value;
-
-/** The values the mocked `<Message>` was handed inside `button`. */
-const valuesOf = (button: HTMLElement | null) => {
-  if (!button) {
-    throw new Error("the button is not on the gate");
-  }
-
-  return JSON.parse(
-    button.querySelector<HTMLElement>("[data-values]")?.dataset.values ?? "{}"
-  );
-};
 
 /** The payment provider a checkout button's form sends, if any. */
 const providerOf = (button: HTMLElement) =>
@@ -103,7 +84,7 @@ const providerOf = (button: HTMLElement) =>
 
 const promotionCodeField = () =>
   screen.queryByRole("textbox", {
-    name: "storefront.promotion_code.label",
+    name: "Promotion code",
   });
 
 /** The promotion code a checkout button's form carries, if any. */
@@ -131,8 +112,7 @@ const props = {
   timeZone: "UTC",
 };
 
-const subscribeLink = () =>
-  screen.queryByRole("link", { name: "storefront.episode.gate.subscribe" });
+const subscribeLink = () => screen.queryByRole("link", { name: "Subscribe" });
 
 describe("EpisodeAccessGate", () => {
   it("Do not display purchase CTA if payment settings are disabled", () => {
@@ -140,34 +120,28 @@ describe("EpisodeAccessGate", () => {
 
     expect(
       screen.queryByRole("button", {
-        name: "storefront.episode.gate.purchase",
+        name: "Buy this episode",
       })
     ).toBeNull();
     expect(
       screen.getByText(
-        "storefront.episode.gate.signed_in_unpayable_description"
+        "This site cannot take purchases at the moment. Check whether your ticket has expired or has not been granted yet."
       )
     ).toBeDefined();
-    expect(
-      screen.getByRole("link", { name: "storefront.episode.to_series_detail" })
-    ).toBeDefined();
+    expect(screen.getByRole("link", { name: "Open the series" })).toBeDefined();
   });
 
   describe("the heading", () => {
     it("Say the episode is closed to a reader signed in", () => {
       render(<EpisodeAccessGate {...props} acceptsPayments />);
 
-      expect(
-        screen.getByText("storefront.episode.gate.signed_in_title")
-      ).toBeDefined();
+      expect(screen.getByText("You cannot read this episode")).toBeDefined();
     });
 
     it("Say the episode is paid to a guest", () => {
       render(<EpisodeAccessGate {...props} acceptsPayments signedIn={false} />);
 
-      expect(
-        screen.getByText("storefront.episode.gate.guest_title")
-      ).toBeDefined();
+      expect(screen.getByText("This episode is paid")).toBeDefined();
     });
 
     it("Say the preview has ended after its pages, signed in or not, and keep the offers", () => {
@@ -175,12 +149,8 @@ describe("EpisodeAccessGate", () => {
         <EpisodeAccessGate {...props} acceptsPayments previewEnded />
       );
 
-      expect(
-        screen.getByText("storefront.episode.gate.preview_ended_title")
-      ).toBeDefined();
-      expect(
-        screen.queryByText("storefront.episode.gate.signed_in_title")
-      ).toBeNull();
+      expect(screen.getByText("The preview ends here")).toBeDefined();
+      expect(screen.queryByText("You cannot read this episode")).toBeNull();
       expect(purchaseButton()).toBeDefined();
 
       unmount();
@@ -193,14 +163,10 @@ describe("EpisodeAccessGate", () => {
         />
       );
 
+      expect(screen.getByText("The preview ends here")).toBeDefined();
+      expect(screen.queryByText("This episode is paid")).toBeNull();
       expect(
-        screen.getByText("storefront.episode.gate.preview_ended_title")
-      ).toBeDefined();
-      expect(
-        screen.queryByText("storefront.episode.gate.guest_title")
-      ).toBeNull();
-      expect(
-        screen.getByRole("link", { name: "storefront.episode.gate.login" })
+        screen.getByRole("link", { name: "Sign in to read" })
       ).toBeDefined();
     });
   });
@@ -209,7 +175,7 @@ describe("EpisodeAccessGate", () => {
     render(<EpisodeAccessGate {...props} acceptsPayments />);
 
     expect(
-      screen.getByRole("button", { name: "storefront.episode.gate.purchase" })
+      screen.getByRole("button", { name: "Buy this episode" })
     ).toBeDefined();
   });
 
@@ -219,7 +185,7 @@ describe("EpisodeAccessGate", () => {
 
       expect(subscribeLink()?.getAttribute("href")).toBe("/plans");
       expect(
-        screen.getByRole("button", { name: "storefront.episode.gate.purchase" })
+        screen.getByRole("button", { name: "Buy this episode" })
       ).toBeDefined();
     });
 
@@ -235,7 +201,7 @@ describe("EpisodeAccessGate", () => {
 
       expect(subscribeLink()?.getAttribute("href")).toBe("/plans");
       expect(
-        screen.getByRole("link", { name: "storefront.episode.gate.login" })
+        screen.getByRole("link", { name: "Sign in to read" })
       ).toBeDefined();
     });
 
@@ -261,23 +227,19 @@ describe("EpisodeAccessGate", () => {
 
       expect(
         screen.queryByRole("button", {
-          name: "storefront.episode.gate.purchase",
+          name: "Buy this episode",
         })
       ).toBeNull();
       expect(
         screen.getByText(
-          "storefront.episode.gate.signed_in_app_only_description"
+          "This episode is sold in the app. Buy it there with this account, and it opens here as well."
         )
       ).toBeDefined();
       expect(
-        screen
-          .getByRole("link", { name: "storefront.episode.gate.app_store" })
-          .getAttribute("href")
+        screen.getByRole("link", { name: "App Store" }).getAttribute("href")
       ).toBe("https://apps.apple.com/app/id123");
       expect(
-        screen
-          .getByRole("link", { name: "storefront.episode.gate.google_play" })
-          .getAttribute("href")
+        screen.getByRole("link", { name: "Google Play" }).getAttribute("href")
       ).toBe("https://play.google.com/store/apps/details?id=test");
     });
 
@@ -310,7 +272,7 @@ describe("EpisodeAccessGate", () => {
       );
 
       const appStore = screen.getByRole("link", {
-        name: "storefront.episode.gate.app_store",
+        name: "App Store",
       });
 
       const badge = appStore.querySelector("img");
@@ -325,22 +287,17 @@ describe("EpisodeAccessGate", () => {
       );
 
       const googlePlay = screen.getByRole("link", {
-        name: "storefront.episode.gate.google_play",
+        name: "Google Play",
       });
 
       expect(googlePlay.querySelector("img")).toBeNull();
-      expect(googlePlay.textContent).toBe(
-        "storefront.episode.gate.google_play"
-      );
+      expect(googlePlay.textContent).toBe("Google Play");
     });
 
     it("Read each store's name as a text link while no badge is uploaded", () => {
       render(<EpisodeAccessGate {...appOnly} />);
 
-      for (const name of [
-        "storefront.episode.gate.app_store",
-        "storefront.episode.gate.google_play",
-      ]) {
+      for (const name of ["App Store", "Google Play"]) {
         const link = screen.getByRole("link", { name });
         expect(link.querySelector("img")).toBeNull();
         expect(link.textContent).toBe(name);
@@ -350,12 +307,10 @@ describe("EpisodeAccessGate", () => {
     it("Leave out a store the app is not listed in", () => {
       render(<EpisodeAccessGate {...appOnly} googlePlayUrl={undefined} />);
 
-      expect(
-        screen.getByRole("link", { name: "storefront.episode.gate.app_store" })
-      ).toBeDefined();
+      expect(screen.getByRole("link", { name: "App Store" })).toBeDefined();
       expect(
         screen.queryByRole("link", {
-          name: "storefront.episode.gate.google_play",
+          name: "Google Play",
         })
       ).toBeNull();
     });
@@ -371,22 +326,22 @@ describe("EpisodeAccessGate", () => {
 
       expect(
         screen.queryByRole("button", {
-          name: "storefront.episode.gate.purchase",
+          name: "Buy this episode",
         })
       ).toBeNull();
       expect(
         screen.getByText(
-          "storefront.episode.gate.signed_in_app_only_description"
+          "This episode is sold in the app. Buy it there with this account, and it opens here as well."
         )
       ).toBeDefined();
       expect(
         screen.queryByRole("link", {
-          name: "storefront.episode.gate.app_store",
+          name: "App Store",
         })
       ).toBeNull();
       expect(
         screen.queryByRole("link", {
-          name: "storefront.episode.gate.google_play",
+          name: "Google Play",
         })
       ).toBeNull();
     });
@@ -395,14 +350,14 @@ describe("EpisodeAccessGate", () => {
       render(<EpisodeAccessGate {...appOnly} signedIn={false} />);
 
       expect(
-        screen.getByText("storefront.episode.gate.guest_app_only_description")
+        screen.getByText(
+          "This episode is sold in the app. If you have already bought it there, sign in with the same account."
+        )
       ).toBeDefined();
       expect(
-        screen.getByRole("link", { name: "storefront.episode.gate.login" })
+        screen.getByRole("link", { name: "Sign in to read" })
       ).toBeDefined();
-      expect(
-        screen.getByRole("link", { name: "storefront.episode.gate.app_store" })
-      ).toBeDefined();
+      expect(screen.getByRole("link", { name: "App Store" })).toBeDefined();
     });
 
     it("Point to the app that sells through the stores without a web payment provider", () => {
@@ -410,15 +365,13 @@ describe("EpisodeAccessGate", () => {
 
       expect(
         screen.getByText(
-          "storefront.episode.gate.signed_in_app_only_description"
+          "This episode is sold in the app. Buy it there with this account, and it opens here as well."
         )
       ).toBeDefined();
-      expect(
-        screen.getByRole("link", { name: "storefront.episode.gate.app_store" })
-      ).toBeDefined();
+      expect(screen.getByRole("link", { name: "App Store" })).toBeDefined();
       expect(
         screen.getByRole("link", {
-          name: "storefront.episode.gate.google_play",
+          name: "Google Play",
         })
       ).toBeDefined();
     });
@@ -434,15 +387,13 @@ describe("EpisodeAccessGate", () => {
 
       expect(
         screen.getByText(
-          "storefront.episode.gate.signed_in_app_only_description"
+          "This episode is sold in the app. Buy it there with this account, and it opens here as well."
         )
       ).toBeDefined();
-      expect(
-        screen.getByRole("link", { name: "storefront.episode.gate.app_store" })
-      ).toBeDefined();
+      expect(screen.getByRole("link", { name: "App Store" })).toBeDefined();
       expect(
         screen.queryByRole("link", {
-          name: "storefront.episode.gate.google_play",
+          name: "Google Play",
         })
       ).toBeNull();
     });
@@ -458,12 +409,12 @@ describe("EpisodeAccessGate", () => {
 
       expect(
         screen.getByText(
-          "storefront.episode.gate.signed_in_unpayable_description"
+          "This site cannot take purchases at the moment. Check whether your ticket has expired or has not been granted yet."
         )
       ).toBeDefined();
       expect(
         screen.queryByRole("link", {
-          name: "storefront.episode.gate.app_store",
+          name: "App Store",
         })
       ).toBeNull();
     });
@@ -478,17 +429,17 @@ describe("EpisodeAccessGate", () => {
 
       expect(
         screen.queryByRole("button", {
-          name: "storefront.episode.gate.purchase",
+          name: "Buy this episode",
         })
       ).toBeNull();
       expect(
         screen.getByText(
-          "storefront.episode.gate.signed_in_unpayable_description"
+          "This site cannot take purchases at the moment. Check whether your ticket has expired or has not been granted yet."
         )
       ).toBeDefined();
       expect(
         screen.queryByRole("link", {
-          name: "storefront.episode.gate.app_store",
+          name: "App Store",
         })
       ).toBeNull();
     });
@@ -508,20 +459,18 @@ describe("EpisodeAccessGate", () => {
 
       expect(
         screen.getByText(
-          "storefront.episode.gate.signed_in_app_only_description"
+          "This episode is sold in the app. Buy it there with this account, and it opens here as well."
         )
       ).toBeDefined();
-      expect(
-        screen.getByRole("link", { name: "storefront.episode.gate.app_store" })
-      ).toBeDefined();
+      expect(screen.getByRole("link", { name: "App Store" })).toBeDefined();
       expect(
         screen.queryByRole("link", {
-          name: "storefront.episode.gate.google_play",
+          name: "Google Play",
         })
       ).toBeNull();
       expect(
         screen.queryByRole("button", {
-          name: "storefront.episode.gate.purchase",
+          name: "Buy this episode",
         })
       ).toBeNull();
     });
@@ -530,11 +479,11 @@ describe("EpisodeAccessGate", () => {
       render(<EpisodeAccessGate {...appSells} acceptsPayments />);
 
       expect(
-        screen.getByRole("button", { name: "storefront.episode.gate.purchase" })
+        screen.getByRole("button", { name: "Buy this episode" })
       ).toBeDefined();
       expect(
         screen.queryByRole("link", {
-          name: "storefront.episode.gate.app_store",
+          name: "App Store",
         })
       ).toBeNull();
     });
@@ -551,11 +500,11 @@ describe("EpisodeAccessGate", () => {
     it("Offer the rental and the permanent copy, each sending its own kind", () => {
       render(<EpisodeAccessGate {...rented} />);
 
-      expect(kindOf(buyButton())).toBe("purchase");
+      expect(kindOf(buyButton("$4.99"))).toBe("purchase");
       expect(kindOf(rentButton())).toBe("rental");
       expect(
         screen.queryByRole("button", {
-          name: "storefront.episode.gate.purchase",
+          name: "Buy this episode",
         })
       ).toBeNull();
     });
@@ -563,34 +512,33 @@ describe("EpisodeAccessGate", () => {
     it("Name each sale's price and the rental's period", () => {
       render(<EpisodeAccessGate {...rented} />);
 
-      expect(valuesOf(buyButton())).toEqual({ price: "$4.99" });
-      expect(valuesOf(rentButton())).toEqual({
-        period: "48 hours",
-        price: "$1.99",
-      });
+      expect(
+        screen.getByRole("button", { name: "Buy for $4.99" })
+      ).toBeDefined();
+      expect(
+        screen.getByRole("button", { name: "Rent for 48 hours ($1.99)" })
+      ).toBeDefined();
     });
 
     it("Say each sale's price includes tax while the tenant states a rate", () => {
       render(<EpisodeAccessGate {...rented} taxIncluded />);
 
       const buy = screen.getByRole("button", {
-        name: "storefront.episode.gate.purchase_for_tax_included",
+        name: "Buy for $4.99 incl. tax",
       });
 
       const rent = screen.getByRole("button", {
-        name: "storefront.episode.gate.rent_for_tax_included",
+        name: "Rent for 48 hours ($1.99 incl. tax)",
       });
 
       expect(kindOf(buy)).toBe("purchase");
-      expect(valuesOf(buy)).toEqual({ price: "$4.99" });
       expect(kindOf(rent)).toBe("rental");
-      expect(valuesOf(rent)).toEqual({ period: "48 hours", price: "$1.99" });
     });
 
     it("Keep the Shu on the permanent copy, and give it to a ready ticket", () => {
       const { rerender } = render(<EpisodeAccessGate {...rented} />);
 
-      expect(buyButton().classList.contains("bg-secondary")).toBe(true);
+      expect(buyButton("$4.99").classList.contains("bg-secondary")).toBe(true);
       expect(rentButton().classList.contains("bg-secondary")).toBe(false);
 
       rerender(
@@ -601,7 +549,7 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(ticketButton()?.classList.contains("bg-secondary")).toBe(true);
-      expect(buyButton().classList.contains("bg-secondary")).toBe(false);
+      expect(buyButton("$4.99").classList.contains("bg-secondary")).toBe(false);
       expect(rentButton().classList.contains("bg-secondary")).toBe(false);
     });
 
@@ -609,13 +557,13 @@ describe("EpisodeAccessGate", () => {
       render(<EpisodeAccessGate {...rented} currency={null} />);
 
       const button = screen.getByRole("button", {
-        name: "storefront.episode.gate.purchase",
+        name: "Buy this episode",
       });
 
       expect(kindOf(button)).toBe("purchase");
       expect(
         screen.queryByRole("button", {
-          name: "storefront.episode.gate.rent_for",
+          name: /^Rent for/u,
         })
       ).toBeNull();
     });
@@ -631,36 +579,30 @@ describe("EpisodeAccessGate", () => {
 
       expect(screen.getByText("$2.99")).toBeDefined();
       expect(container.querySelector("s")?.textContent).toContain("$4.99");
-      const end = campaignEnd();
-      expect(end?.closest("time")?.getAttribute("datetime")).toBe(
-        campaign.endsAt
-      );
-      expect(JSON.parse(end?.dataset.values ?? "{}")).toEqual({
-        date: "Sun, Oct 11, 11:59 PM",
-      });
+      expect(
+        screen
+          .getByText("Sale until Sun, Oct 11, 11:59 PM")
+          .closest("time")
+          ?.getAttribute("datetime")
+      ).toBe(campaign.endsAt);
     });
 
     it("Say the campaign price includes tax while the tenant states a rate", () => {
       render(<EpisodeAccessGate {...onCampaign} taxIncluded />);
 
-      expect(screen.getByText("storefront.common.tax_included")).toBeDefined();
+      expect(screen.getByText("incl. tax")).toBeDefined();
       expect(
-        valuesOf(
-          screen.getByRole("button", {
-            name: "storefront.episode.gate.purchase_for_tax_included",
-          })
-        )
-      ).toEqual({ price: "$2.99" });
+        screen.getByRole("button", { name: "Buy for $2.99 incl. tax" })
+      ).toBeDefined();
     });
 
     it("Name the campaign price on the button that buys the permanent copy", () => {
       render(<EpisodeAccessGate {...onCampaign} />);
 
-      expect(kindOf(buyButton())).toBe("purchase");
-      expect(valuesOf(buyButton())).toEqual({ price: "$2.99" });
+      expect(kindOf(buyButton("$2.99"))).toBe("purchase");
       expect(
         screen.queryByRole("button", {
-          name: "storefront.episode.gate.purchase",
+          name: "Buy this episode",
         })
       ).toBeNull();
     });
@@ -674,11 +616,8 @@ describe("EpisodeAccessGate", () => {
         />
       );
 
-      expect(valuesOf(buyButton())).toEqual({ price: "$2.99" });
-      expect(valuesOf(rentButton())).toEqual({
-        period: "48 hours",
-        price: "$1.99",
-      });
+      expect(buyButton("$2.99")).toBeDefined();
+      expect(rentButton()).toBeDefined();
     });
 
     it("Quote it to a guest as well", () => {
@@ -686,7 +625,7 @@ describe("EpisodeAccessGate", () => {
 
       expect(campaignEnd()).not.toBeNull();
       expect(
-        screen.getByRole("link", { name: "storefront.episode.gate.login" })
+        screen.getByRole("link", { name: "Sign in to read" })
       ).toBeDefined();
     });
 
@@ -709,7 +648,7 @@ describe("EpisodeAccessGate", () => {
 
       expect(campaignEnd()).toBeNull();
       expect(
-        screen.getByRole("button", { name: "storefront.episode.gate.purchase" })
+        screen.getByRole("button", { name: "Buy this episode" })
       ).toBeDefined();
     });
   });
@@ -718,9 +657,7 @@ describe("EpisodeAccessGate", () => {
     render(<EpisodeAccessGate {...props} acceptsPayments />);
 
     expect(
-      kindOf(
-        screen.getByRole("button", { name: "storefront.episode.gate.purchase" })
-      )
+      kindOf(screen.getByRole("button", { name: "Buy this episode" }))
     ).toBe("purchase");
   });
 
@@ -730,7 +667,7 @@ describe("EpisodeAccessGate", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "storefront.episode.gate.purchase" })
+      screen.getByRole("button", { name: "Buy this episode" })
     ).toBeDefined();
   });
 
@@ -754,7 +691,7 @@ describe("EpisodeAccessGate", () => {
       );
 
       const link = screen.getByRole("link", {
-        name: "storefront.episode.gate.next_free_episode",
+        name: "Read episode 4 for free",
       });
 
       expect(link.getAttribute("href")).toBe(
@@ -763,7 +700,7 @@ describe("EpisodeAccessGate", () => {
       expect(link.classList.contains("bg-secondary")).toBe(false);
       expect(
         screen
-          .getByRole("button", { name: "storefront.episode.gate.purchase" })
+          .getByRole("button", { name: "Buy this episode" })
           .classList.contains("bg-secondary")
       ).toBe(true);
     });
@@ -780,7 +717,7 @@ describe("EpisodeAccessGate", () => {
 
       expect(
         screen.getByRole("link", {
-          name: "storefront.episode.gate.next_free_episode",
+          name: "Read episode 4 for free",
         })
       ).toBeDefined();
     });
@@ -790,7 +727,7 @@ describe("EpisodeAccessGate", () => {
 
       expect(
         screen.queryByRole("link", {
-          name: "storefront.episode.gate.next_free_episode",
+          name: "Read episode 4 for free",
         })
       ).toBeNull();
     });
@@ -807,12 +744,14 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(
-        screen.getByText("storefront.episode.gate.wait_free_ready")
+        screen.getByText(
+          "Your free ticket for this series is ready. It opens this episode for 72 hours."
+        )
       ).toBeDefined();
       expect(ticketButton()?.classList.contains("bg-secondary")).toBe(true);
       expect(
         screen
-          .getByRole("button", { name: "storefront.episode.gate.purchase" })
+          .getByRole("button", { name: "Buy this episode" })
           .classList.contains("bg-secondary")
       ).toBe(false);
       const form = ticketButton()?.closest("form");
@@ -831,14 +770,12 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(
-        screen.getByText("storefront.episode.gate.wait_free_ready_title")
+        screen.getByText("Your free ticket opens this episode")
       ).toBeDefined();
-      expect(
-        screen.queryByText("storefront.episode.gate.signed_in_title")
-      ).toBeNull();
+      expect(screen.queryByText("You cannot read this episode")).toBeNull();
       expect(
         screen.queryByText(
-          "storefront.episode.gate.signed_in_payable_description"
+          "You do not have access. Your ticket has expired or has not been granted yet. If you have already bought this episode, check whether you are signed in with a different account."
         )
       ).toBeNull();
     });
@@ -858,16 +795,10 @@ describe("EpisodeAccessGate", () => {
         />
       );
 
-      const text = document.body.textContent;
-
-      expect(
-        text.indexOf("storefront.episode.gate.wait_free_recharging_in")
-      ).toBeLessThan(
-        text.indexOf("storefront.episode.gate.signed_in_payable_description")
+      expect(document.body.textContent).toMatch(
+        /Your next free ticket is ready in .+You do not have access\./u
       );
-      expect(
-        screen.getByText("storefront.episode.gate.signed_in_title")
-      ).toBeDefined();
+      expect(screen.getByText("You cannot read this episode")).toBeDefined();
     });
 
     it("Count down to a ticket that is still recharging", () => {
@@ -886,12 +817,12 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(
-        screen.getByText("storefront.episode.gate.wait_free_recharging_in")
+        screen.getByText("Your next free ticket is ready in 5 hr.")
       ).toBeDefined();
       expect(ticketButton()).toBeNull();
       expect(
         screen
-          .getByRole("button", { name: "storefront.episode.gate.purchase" })
+          .getByRole("button", { name: "Buy this episode" })
           .classList.contains("bg-secondary")
       ).toBe(true);
     });
@@ -914,7 +845,7 @@ describe("EpisodeAccessGate", () => {
       expect(ticketButton()?.classList.contains("bg-secondary")).toBe(false);
       expect(
         screen
-          .getByRole("button", { name: "storefront.episode.gate.purchase" })
+          .getByRole("button", { name: "Buy this episode" })
           .classList.contains("bg-secondary")
       ).toBe(true);
     });
@@ -929,7 +860,9 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(
-        screen.getByText("storefront.episode.gate.wait_free_excluded")
+        screen.getByText(
+          "This is one of the newest episodes, which a free ticket cannot open."
+        )
       ).toBeDefined();
       expect(ticketButton()).toBeNull();
     });
@@ -945,12 +878,14 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(
-        screen.getByText("storefront.episode.gate.wait_free_guest")
+        screen.getByText(
+          "This series is free if you wait: sign in to read this episode with a free ticket."
+        )
       ).toBeDefined();
       expect(ticketButton()).toBeNull();
       expect(
         screen
-          .getByRole("link", { name: "storefront.episode.gate.login" })
+          .getByRole("link", { name: "Sign in to read" })
           .classList.contains("bg-secondary")
       ).toBe(true);
     });
@@ -996,10 +931,7 @@ describe("EpisodeAccessGate", () => {
 
       const button = coinPayButton();
       expect(button?.classList.contains("bg-secondary")).toBe(true);
-      expect(valuesOf(button)).toEqual({
-        coin_name: "Points",
-        count: "300",
-      });
+      expect(button?.textContent).toBe("Pay 300 Points");
       const form = button?.closest("form");
       expect(
         form?.querySelector<HTMLInputElement>('input[name="coins"]')?.value
@@ -1010,9 +942,7 @@ describe("EpisodeAccessGate", () => {
       ).toBe("payment-key");
       expect(purchaseButton().classList.contains("bg-secondary")).toBe(false);
       expect(coinPackButton()).toBeNull();
-      expect(
-        screen.getByText("storefront.episode.gate.coin_balance")
-      ).toBeDefined();
+      expect(screen.getByText("You have 300 Points.")).toBeDefined();
     });
 
     it("Offer the pack that covers the shortfall, with its expiry and the tenant's disclosures", () => {
@@ -1038,21 +968,23 @@ describe("EpisodeAccessGate", () => {
 
       expect(coinPayButton()).toBeNull();
       const button = coinPackButton();
-      expect(valuesOf(button)).toMatchObject({
-        bonus: "100",
-        coin_name: "Points",
-        count: "600",
-      });
+      expect(button?.textContent).toBe(
+        "Buy 600 Points (including 100 bonus) for ¥500"
+      );
       const form = button?.closest("form");
       expect(
         form?.querySelector<HTMLInputElement>('input[name="episodeId"]')?.value
       ).toBe(props.episodeId);
       expect(purchaseButton().classList.contains("bg-secondary")).toBe(true);
-      expect(screen.getByText("storefront.coins.pack_expiry")).toBeDefined();
+      expect(
+        screen.getByText(
+          "These Points can be spent for 180 days after purchase."
+        )
+      ).toBeDefined();
       expect(screen.getByText("Example Inc.")).toBeDefined();
       expect(
         screen
-          .getByRole("link", { name: "storefront.coins.terms_link" })
+          .getByRole("link", { name: "Read the terms" })
           .getAttribute("href")
       ).toBe("https://example.com/terms");
     });
@@ -1075,11 +1007,7 @@ describe("EpisodeAccessGate", () => {
 
       const button = coinRentButton();
       expect(button?.classList.contains("bg-secondary")).toBe(true);
-      expect(valuesOf(button)).toEqual({
-        coin_name: "Points",
-        count: "100",
-        period: "48 hours",
-      });
+      expect(button?.textContent).toBe("Rent for 48 hours (100 Points)");
       expect(coinPayButton()).toBeNull();
       expect(purchaseButton().classList.contains("bg-secondary")).toBe(false);
     });
@@ -1113,9 +1041,7 @@ describe("EpisodeAccessGate", () => {
 
       expect(coinPackButton()).toBeNull();
       expect(
-        screen
-          .getByRole("link", { name: "storefront.episode.gate.coin_packs" })
-          .getAttribute("href")
+        screen.getByRole("link", { name: "Buy Points" }).getAttribute("href")
       ).toBe("/my/coins");
     });
 
@@ -1124,9 +1050,7 @@ describe("EpisodeAccessGate", () => {
 
       expect(coinPayButton()).toBeNull();
       expect(coinPackButton()).toBeNull();
-      expect(
-        screen.queryByText("storefront.episode.gate.coin_balance")
-      ).toBeNull();
+      expect(screen.queryByText(/^You have/u)).toBeNull();
       expect(purchaseButton().classList.contains("bg-secondary")).toBe(true);
     });
 
@@ -1178,7 +1102,7 @@ describe("EpisodeAccessGate", () => {
 
       expect(promotionCodeField()).not.toBeNull();
       expect(promotionCodeField()?.closest("details")?.open).toBe(false);
-      expect(codeOf(buyButton())).toBeUndefined();
+      expect(codeOf(buyButton("$4.99"))).toBeUndefined();
     });
 
     it("Rewrite the price of each sale it applies to and carry it into that checkout", () => {
@@ -1194,19 +1118,15 @@ describe("EpisodeAccessGate", () => {
       );
 
       const discounted = screen.getByRole("button", {
-        name: /storefront\.episode\.gate\.purchase_for.*\$4\.99/u,
+        name: /^Buy for \$3\.99/u,
       });
 
-      expect(discounted.querySelector("s")?.textContent).toContain("$4.99");
+      expect(discounted.querySelector("s")?.textContent).toBe(
+        "Price before the code $4.99"
+      );
       expect(codeOf(discounted)).toBe("SPRING10");
       expect(codeOf(rentButton())).toBeUndefined();
-      expect(valuesOf(rentButton())).toEqual({
-        period: "48 hours",
-        price: "$1.99",
-      });
-      expect(
-        screen.getByText("storefront.promotion_code.applied")
-      ).toBeDefined();
+      expect(screen.getByText("Code SPRING10 applied.")).toBeDefined();
       expect(promotionCodeField()?.closest("details")?.open).toBe(true);
     });
 
@@ -1228,12 +1148,12 @@ describe("EpisodeAccessGate", () => {
 
       expect(
         screen.getByRole("button", {
-          name: /^storefront\.episode\.gate\.purchase_for_tax_included/u,
+          name: /^Buy for \$3\.99 incl\. tax/u,
         })
       ).toBeDefined();
       expect(
         screen.getByRole("button", {
-          name: /^storefront\.episode\.gate\.rent_for_tax_included/u,
+          name: /^Rent for 48 hours \(\$1\.59 incl\. tax\)/u,
         })
       ).toBeDefined();
     });
@@ -1246,11 +1166,8 @@ describe("EpisodeAccessGate", () => {
         />
       );
 
-      expect(
-        screen.getByText("storefront.promotion_code.errors.expired")
-      ).toBeDefined();
-      expect(valuesOf(buyButton())).toEqual({ price: "$4.99" });
-      expect(codeOf(buyButton())).toBeUndefined();
+      expect(screen.getByText("This code has expired.")).toBeDefined();
+      expect(codeOf(buyButton("$4.99"))).toBeUndefined();
       expect(promotionCodeField()?.closest("details")?.open).toBe(true);
     });
   });
