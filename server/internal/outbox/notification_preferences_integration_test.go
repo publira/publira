@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -334,7 +335,8 @@ func TestNotificationPreferencesSeparateTheInboxFromEachPush(t *testing.T) {
 
 	noInbox := f.pg.SeedEndUser(t, f.tenant.ID, "NPCHANNLRD01", "no-inbox@npchannl.example.com", "No Inbox")
 	noPhone := f.pg.SeedEndUser(t, f.tenant.ID, "NPCHANNLRD02", "no-phone@npchannl.example.com", "No Phone")
-	for _, reader := range []testutil.TenantUser{noInbox, noPhone} {
+	noBrowser := f.pg.SeedEndUser(t, f.tenant.ID, "NPCHANNLRD03", "no-browser@npchannl.example.com", "No Browser")
+	for _, reader := range []testutil.TenantUser{noInbox, noPhone, noBrowser} {
 		f.followSeries(t, ctx, reader.ID)
 	}
 	f.savePreferences(t, ctx, noInbox.ID, dbmodels.UpsertUserNotificationSettingsParams{
@@ -345,10 +347,17 @@ func TestNotificationPreferencesSeparateTheInboxFromEachPush(t *testing.T) {
 		FollowedEpisodesMobilePushEnabled: sql.NullBool{Bool: false, Valid: true},
 		FollowedEpisodesWebPushEnabled:    sql.NullBool{Bool: true, Valid: true},
 	})
+	f.savePreferences(t, ctx, noBrowser.ID, dbmodels.UpsertUserNotificationSettingsParams{
+		FollowedEpisodesWebPushEnabled:    sql.NullBool{Bool: false, Valid: true},
+		FollowedEpisodesMobilePushEnabled: sql.NullBool{Bool: true, Valid: true},
+	})
 	noInboxBrowser := f.registerDevice(t, ctx, noInbox.ID, "no-inbox-browser", "web")
 	noPhoneBrowser := f.registerDevice(t, ctx, noPhone.ID, "no-phone-browser", "web")
 	f.registerDevice(t, ctx, noPhone.ID, "no-phone-android", "android")
 	f.registerDevice(t, ctx, noPhone.ID, "no-phone-ios", "ios")
+	f.registerDevice(t, ctx, noBrowser.ID, "no-browser-browser", "web")
+	noBrowserAndroid := f.registerDevice(t, ctx, noBrowser.ID, "no-browser-android", "android")
+	noBrowserIOS := f.registerDevice(t, ctx, noBrowser.ID, "no-browser-ios", "ios")
 
 	f.publish(t, ctx, f.seriesEpisode.ID)
 
@@ -372,14 +381,48 @@ func TestNotificationPreferencesSeparateTheInboxFromEachPush(t *testing.T) {
 	}
 
 	pushed := f.pushedTokens(t, ctx, f.seriesEpisodeKey)
-	want := map[string]bool{noInboxBrowser: true, noPhoneBrowser: true}
-	if len(pushed) != len(want) {
+	want := map[string]bool{noInboxBrowser: true, noPhoneBrowser: true, noBrowserAndroid: true, noBrowserIOS: true}
+	if !maps.Equal(pushed, want) {
 		t.Fatalf("pushed devices = %v, want %v", pushed, want)
 	}
-	for token := range want {
-		if !pushed[token] {
-			t.Fatalf("pushed devices = %v, want %s among them", pushed, token)
-		}
+}
+
+// The push of an episode a reader is told about through its author alone
+// follows the followed authors' push cells, each for its own kind of device,
+// and not the followed episodes' cells, which stay on here.
+func TestNotificationPreferencesSeparateEachPushOfAFollowedAuthor(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	f := newNotificationPreferencesFixture(t, "NPAU")
+
+	noPhone := f.pg.SeedEndUser(t, f.tenant.ID, "NPAUTHORRD01", "no-phone@npauthor.example.com", "No Phone")
+	noBrowser := f.pg.SeedEndUser(t, f.tenant.ID, "NPAUTHORRD02", "no-browser@npauthor.example.com", "No Browser")
+	for _, reader := range []testutil.TenantUser{noPhone, noBrowser} {
+		f.followCreator(t, ctx, reader.ID)
+	}
+	f.savePreferences(t, ctx, noPhone.ID, dbmodels.UpsertUserNotificationSettingsParams{
+		FollowedCreatorsMobilePushEnabled: sql.NullBool{Bool: false, Valid: true},
+		FollowedCreatorsWebPushEnabled:    sql.NullBool{Bool: true, Valid: true},
+	})
+	f.savePreferences(t, ctx, noBrowser.ID, dbmodels.UpsertUserNotificationSettingsParams{
+		FollowedCreatorsWebPushEnabled:    sql.NullBool{Bool: false, Valid: true},
+		FollowedCreatorsMobilePushEnabled: sql.NullBool{Bool: true, Valid: true},
+	})
+	noPhoneBrowser := f.registerDevice(t, ctx, noPhone.ID, "no-phone-browser", "web")
+	f.registerDevice(t, ctx, noPhone.ID, "no-phone-android", "android")
+	f.registerDevice(t, ctx, noPhone.ID, "no-phone-ios", "ios")
+	f.registerDevice(t, ctx, noBrowser.ID, "no-browser-browser", "web")
+	noBrowserAndroid := f.registerDevice(t, ctx, noBrowser.ID, "no-browser-android", "android")
+	noBrowserIOS := f.registerDevice(t, ctx, noBrowser.ID, "no-browser-ios", "ios")
+
+	f.publish(t, ctx, f.creatorEpisode.ID)
+
+	pushed := f.pushedTokens(t, ctx, f.creatorEpisodeKey)
+	want := map[string]bool{noPhoneBrowser: true, noBrowserAndroid: true, noBrowserIOS: true}
+	if !maps.Equal(pushed, want) {
+		t.Fatalf("pushed devices = %v, want %v", pushed, want)
 	}
 }
 
