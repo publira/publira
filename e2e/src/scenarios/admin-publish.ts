@@ -51,7 +51,3 @@ export const publishedAtOneHourAgo = (): Temporal.Instant =>
  */
 export const scheduleAtFiveMinutesFromNow = (): Temporal.Instant =>
   Temporal.Now.instant().add({ minutes: 5 });
-
-/** Unique run suffix so re-runs do not collide with leftover titles. */
-export const uniqueSuffix = (): string =>
-  crypto.randomUUID().replaceAll("-", "").slice(0, 12);

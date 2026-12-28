@@ -8,8 +8,8 @@ import {
 } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
 import { attachFiles } from "../src/forms";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
 const adminUrl = (pathname: string): string =>

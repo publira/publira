@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin, signInAsSeedAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import {
   FORBIDDEN_MESSAGE,
   fillField,
@@ -114,7 +114,7 @@ const storedSeriesTitles = (): string =>
     SELECT string_agg(st.locale || '=' || st.title, '|' ORDER BY st.locale)
     FROM series_translations st
     JOIN series s ON s.id = st.series_id
-    WHERE s.public_id = '${SEED_TENANT.series.publicId}';
+    WHERE s.public_id = ${quoteSqlLiteral(SEED_TENANT.series.publicId)};
   `);
 
 /** The taglines the seed tenant's site is stored under, one per language. */
@@ -123,7 +123,7 @@ const storedSiteTaglines = (): string =>
     SELECT string_agg(tct.locale || '=' || tct.site_tagline, '|' ORDER BY tct.locale)
     FROM tenant_config_translations tct
     JOIN tenants t ON t.id = tct.tenant_id
-    WHERE t.public_id = '${SEED_TENANT.publicId}';
+    WHERE t.public_id = ${quoteSqlLiteral(SEED_TENANT.publicId)};
   `);
 
 /**

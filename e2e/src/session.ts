@@ -5,7 +5,7 @@ import type { SessionAudience } from "@publira/web-session";
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { SignJWT } from "jose";
 
-import { runSql } from "./db";
+import { quoteSqlLiteral, runSql } from "./db";
 import { fillField, statusMessage } from "./forms";
 
 /**
@@ -303,9 +303,6 @@ export const plantExpiredAccessTokenCookie = async (
     tenantId: claims.tenantId,
   });
 };
-
-const quoteSqlLiteral = (value: string): string =>
-  `'${value.replaceAll("'", "''")}'`;
 
 export const bumpUserCredentialsVersion = (publicId: string): void => {
   runSql(`

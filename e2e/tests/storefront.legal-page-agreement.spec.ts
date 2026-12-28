@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import {
   LEGAL_PAGE_AGREEMENT_ADMIN,
   LEGAL_PAGE_AGREEMENT_PRIVACY_PAGE,
@@ -53,9 +53,9 @@ const readerAgreedToRevision = (): string =>
     FROM user_page_consents c
     JOIN users u ON u.id = c.user_id
     JOIN tenants t ON t.id = u.tenant_id
-    WHERE t.public_id = '${LEGAL_PAGE_AGREEMENT_TENANT}'
-      AND u.email = '${LEGAL_PAGE_AGREEMENT_READER.email}'
-      AND c.page_version_id = '${LEGAL_PAGE_AGREEMENT_TERMS_PAGE.revisedVersionId}';
+    WHERE t.public_id = ${quoteSqlLiteral(LEGAL_PAGE_AGREEMENT_TENANT)}
+      AND u.email = ${quoteSqlLiteral(LEGAL_PAGE_AGREEMENT_READER.email)}
+      AND c.page_version_id = ${quoteSqlLiteral(LEGAL_PAGE_AGREEMENT_TERMS_PAGE.revisedVersionId)};
   `);
 
 // The reader's agreement is one record the later tests read, so the suite runs

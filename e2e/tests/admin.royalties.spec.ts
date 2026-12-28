@@ -352,7 +352,7 @@ test.describe("royalties", () => {
       INSERT INTO tenant_royalty_config (tenant_id, close_mode, auto_close_day, automatic_since)
       SELECT id, 'automatic', 5, '2025-12-01T00:00:00Z'
       FROM tenants
-      WHERE public_id = '${ROYALTIES_TENANT.publicId}'
+      WHERE public_id = ${quoteSqlLiteral(ROYALTIES_TENANT.publicId)}
       ON CONFLICT (tenant_id) DO UPDATE
       SET close_mode = EXCLUDED.close_mode,
           auto_close_day = EXCLUDED.auto_close_day,

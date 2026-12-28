@@ -10,7 +10,7 @@ import {
 } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
 import { noisePng, storedZip } from "../src/page-archive";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
 const PAGE_COUNT = 100;

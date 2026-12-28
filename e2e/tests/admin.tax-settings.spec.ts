@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   TAX_SETTINGS_ADMIN,
@@ -55,7 +55,7 @@ const storedSettings = (): string =>
       coalesce(c.invoice_legal_name, '') || '|' ||
       coalesce(c.invoice_registration_number, '')
     FROM tenant_config c
-    WHERE c.tenant_id = '${TAX_SETTINGS_TENANT.id}';
+    WHERE c.tenant_id = ${quoteSqlLiteral(TAX_SETTINGS_TENANT.id)};
   `);
 
 /** The figure a `<dt>` labels, on a screen of figures. */

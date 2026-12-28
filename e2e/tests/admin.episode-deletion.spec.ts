@@ -13,11 +13,11 @@ import {
   runSql,
 } from "../src/db";
 import { fillField } from "../src/forms";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   TENANT_ROLES_EDITOR,
   TENANT_ROLES_SCENARIO,
 } from "../src/scenarios/tenant-roles";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
 /** An episode of the seed series nobody bought, which no test here deletes. */

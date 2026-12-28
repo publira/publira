@@ -1,7 +1,7 @@
 import type { Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { statusMessage } from "../src/forms";
 import {
   carriesLink,
@@ -89,7 +89,7 @@ const RESET_PASSWORD_LINK = "Back to password reset";
 
 /** Matches the seed tenant's account at `email`: another tenant may have one there too. */
 const accountAt = (email: string): string =>
-  `tenant_id = '${SEED_TENANT_ID}' AND email = '${email}'`;
+  `tenant_id = ${quoteSqlLiteral(SEED_TENANT_ID)} AND email = ${quoteSqlLiteral(email)}`;
 
 const accountStatus = (email: string): string =>
   querySql(`SELECT status FROM users WHERE ${accountAt(email)};`);
@@ -129,7 +129,7 @@ const isResetTokenCompleted = (): boolean =>
     SELECT completed_at IS NOT NULL
     FROM user_password_reset_tokens
     WHERE user_id = (
-      SELECT id FROM users WHERE public_id = '${ACCOUNT_LIFECYCLE_MEMBER.publicId}'
+      SELECT id FROM users WHERE public_id = ${quoteSqlLiteral(ACCOUNT_LIFECYCLE_MEMBER.publicId)}
     );
   `) === "t";
 
@@ -153,7 +153,7 @@ const expireResetToken = (): void => {
     UPDATE user_password_reset_tokens
     SET expires_at = NOW() - INTERVAL '1 hour'
     WHERE user_id = (
-      SELECT id FROM users WHERE public_id = '${ACCOUNT_LIFECYCLE_MEMBER.publicId}'
+      SELECT id FROM users WHERE public_id = ${quoteSqlLiteral(ACCOUNT_LIFECYCLE_MEMBER.publicId)}
     );
   `);
 };

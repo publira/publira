@@ -6,8 +6,8 @@ import { strToU8, zipSync } from "fflate";
 
 import { signInAsSeedAdmin } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
 /**

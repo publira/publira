@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { openAdminUserMenu, signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { fillField, statusMessage } from "../src/forms";
 import {
   clearMessagesTo,
@@ -13,7 +13,6 @@ import {
   waitForMessageTo,
 } from "../src/mail";
 import { outboxCheckpoint, waitForWorker } from "../src/outbox";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   ADMIN_OPERATOR_SETTINGS_ADMIN,
   ADMIN_OPERATOR_SETTINGS_EXPIRED_EMAIL,
@@ -31,6 +30,7 @@ import {
   fillLoginForm,
   LOGIN_FAILED_MESSAGE,
 } from "../src/session";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL } from "../src/urls";
 
 const adminUrl = (pathname: string): string =>
@@ -152,7 +152,7 @@ const adminEmail = (): string =>
   querySql(`
     SELECT email
     FROM users
-    WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_ADMIN.publicId}';
+    WHERE public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_ADMIN.publicId)};
   `);
 
 const smtpFromName = (): string =>
@@ -161,7 +161,7 @@ const smtpFromName = (): string =>
     FROM tenant_smtp_config
     WHERE tenant_id = (
       SELECT id FROM tenants
-      WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+      WHERE public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_TENANT.publicId)}
     );
   `);
 
@@ -171,7 +171,7 @@ const smtpOverrideEnabled = (): boolean =>
     FROM tenant_smtp_config
     WHERE tenant_id = (
       SELECT id FROM tenants
-      WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+      WHERE public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_TENANT.publicId)}
     );
   `) === "t";
 
@@ -182,7 +182,7 @@ const smtpCredentials = (): string =>
     FROM tenant_smtp_config
     WHERE tenant_id = (
       SELECT id FROM tenants
-      WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+      WHERE public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_TENANT.publicId)}
     );
   `);
 
@@ -193,7 +193,7 @@ const inboundEmailSettings = (): string =>
       FROM tenant_inbound_email_config
       WHERE tenant_id = (
         SELECT id FROM tenants
-        WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+        WHERE public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_TENANT.publicId)}
       )
     ), 'none');
   `);
@@ -207,7 +207,7 @@ const clearInboundEmailSettings = (): void => {
     DELETE FROM tenant_inbound_email_config
     WHERE tenant_id = (
       SELECT id FROM tenants
-      WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+      WHERE public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_TENANT.publicId)}
     );
   `);
 };
@@ -219,7 +219,7 @@ const mailEventSettings = (): string =>
       FROM tenant_mail_event_config
       WHERE tenant_id = (
         SELECT id FROM tenants
-        WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+        WHERE public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_TENANT.publicId)}
       )
     ), 'none');
   `);
@@ -230,7 +230,7 @@ const clearMailEventSettings = (): void => {
     DELETE FROM tenant_mail_event_config
     WHERE tenant_id = (
       SELECT id FROM tenants
-      WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+      WHERE public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_TENANT.publicId)}
     );
   `);
 };
@@ -266,7 +266,7 @@ const lastNotificationMessageId = (): string =>
     SELECT d.message_id
     FROM notification_email_deliveries d
     JOIN users u ON u.id = d.user_id
-    WHERE u.public_id = '${ADMIN_OPERATOR_SETTINGS_MEMBER.publicId}'
+    WHERE u.public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_MEMBER.publicId)}
     ORDER BY d.sent_at DESC
     LIMIT 1;
   `);
@@ -329,7 +329,7 @@ const emailChangeTokenCount = (): string =>
     SELECT COUNT(*)
     FROM user_email_change_tokens t
     JOIN users u ON u.id = t.user_id
-    WHERE u.public_id = '${ADMIN_OPERATOR_SETTINGS_ADMIN.publicId}';
+    WHERE u.public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_ADMIN.publicId)};
   `);
 
 /**
@@ -355,7 +355,7 @@ const pointTenantSmtpAtMailpit = (): void => {
         updated_at = NOW()
     WHERE tenant_id = (
       SELECT id FROM tenants
-      WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+      WHERE public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_TENANT.publicId)}
     );
   `);
 };
@@ -505,7 +505,7 @@ test.describe("web-admin operator settings", () => {
     runSql(`
       UPDATE user_email_change_tokens
       SET expires_at = NOW() - INTERVAL '1 hour'
-      WHERE new_email = '${ADMIN_OPERATOR_SETTINGS_EXPIRED_EMAIL}';
+      WHERE new_email = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_EXPIRED_EMAIL)};
     `);
 
     await confirmFromLink(page, link);
@@ -741,7 +741,7 @@ test.describe("web-admin operator settings", () => {
       SET revision = revision + 1
       WHERE tenant_id = (
         SELECT id FROM tenants
-        WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+        WHERE public_id = ${quoteSqlLiteral(ADMIN_OPERATOR_SETTINGS_TENANT.publicId)}
       );
     `);
 

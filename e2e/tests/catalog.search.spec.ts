@@ -6,12 +6,10 @@ import {
   seriesFormFields,
   signInAsSeedAdmin,
 } from "../src/admin";
-import { deleteSeriesByPublicIds, querySql, quoteSqlLiteral } from "../src/db";
-import {
-  publishedAtOneHourAgo,
-  uniqueSuffix,
-} from "../src/scenarios/admin-publish";
+import { deleteSeriesByPublicIds, querySql, quoteSqlList } from "../src/db";
+import { publishedAtOneHourAgo } from "../src/scenarios/admin-publish";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { storefrontPath, WEB_ADMIN_BASE_URL } from "../src/urls";
 
 /**
@@ -44,7 +42,7 @@ const deleteSeriesDocuments = async (
 
   const ids = querySql(`
     SELECT id FROM series
-    WHERE public_id IN (${publicIds.map(quoteSqlLiteral).join(", ")})
+    WHERE public_id IN (${quoteSqlList(publicIds)})
   `)
     .split("\n")
     .filter(Boolean);

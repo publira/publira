@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { signInAsAdmin } from "./admin";
-import { runSql } from "./db";
+import { quoteSqlLiteral, runSql } from "./db";
 import { fillField } from "./forms";
 import { revalidateStorefrontTags, tenantSiteTag } from "./revalidate";
 import { registerStripeWebhook } from "./stripe";
@@ -56,10 +56,10 @@ export const takePaymentsThroughPayjpFirst = async (
     FROM (
       SELECT MIN(created_at) AS created_at
       FROM tenant_payment_providers
-      WHERE tenant_id = (SELECT id FROM tenants WHERE public_id = '${tenant.publicId}')
+      WHERE tenant_id = (SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(tenant.publicId)})
     ) AS first
     WHERE p.provider = 'payjp'
-      AND p.tenant_id = (SELECT id FROM tenants WHERE public_id = '${tenant.publicId}');
+      AND p.tenant_id = (SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(tenant.publicId)});
   `);
   await revalidateStorefrontTags([tenantSiteTag(tenant.id)]);
 };

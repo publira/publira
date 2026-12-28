@@ -23,9 +23,9 @@ import {
   consoleGoogleAccount,
   consoleMicrosoftAccount,
 } from "../src/scenarios/console-sign-in";
-import { uniqueSuffix } from "../src/scenarios/platform-tenants";
 import { fillLoginForm } from "../src/session";
 import { stubGoogleSignIn, stubMicrosoftSignIn } from "../src/sign-in-provider";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL } from "../src/urls";
 
 /**

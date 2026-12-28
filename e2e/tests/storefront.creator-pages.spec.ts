@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { applyScenarioSql, runSql } from "../src/db";
+import { applyScenarioSql, quoteSqlLiteral, runSql } from "../src/db";
 import { revalidateStorefrontTags, tenantSiteTag } from "../src/revalidate";
 import { SEED_TENANT_ID } from "../src/scenarios/auth";
 import {
@@ -60,7 +60,7 @@ const commentsPath = `${creatorPath(FIRST_CREATOR.id)}/comments`;
 /** Whether the tenant shows its Authors their sales, written straight to Postgres. */
 const showSales = (shown: boolean) => {
   runSql(
-    `UPDATE tenant_config SET creator_pages_show_sales = ${shown} WHERE tenant_id = '${SEED_TENANT_ID}'`
+    `UPDATE tenant_config SET creator_pages_show_sales = ${shown} WHERE tenant_id = ${quoteSqlLiteral(SEED_TENANT_ID)}`
   );
 };
 

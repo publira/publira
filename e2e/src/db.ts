@@ -109,6 +109,20 @@ export const quoteSqlLiteral = (value: string): string =>
   `'${value.replaceAll("'", "''")}'`;
 
 /**
+ * The values as the inside of a SQL `IN (…)`, each trimmed and quoted. Blank
+ * ones are dropped, so the result is empty when there is nothing to match, and
+ * `IN ()` is not valid SQL: a caller checks for that before it runs a query.
+ */
+export const quoteSqlList = (values: readonly string[]): string =>
+  values
+    .flatMap((value) => {
+      const trimmed = value.trim();
+
+      return trimmed ? [quoteSqlLiteral(trimmed)] : [];
+    })
+    .join(", ");
+
+/**
  * The installation-wide settings rows a serial suite empties and puts back.
  * Every server rebuilds what it reads from one of them when its revision moves.
  */
@@ -161,21 +175,12 @@ export const restorePlatformSettingsRow = (
  * also names an episode, so one delete by `series_id` covers them all.
  */
 export const deleteSeriesByPublicIds = (publicIds: readonly string[]): void => {
-  const quoted: string[] = [];
+  const list = quoteSqlList(publicIds);
 
-  for (const publicId of publicIds) {
-    const trimmed = publicId.trim();
-
-    if (trimmed.length > 0) {
-      quoted.push(quoteSqlLiteral(trimmed));
-    }
-  }
-
-  if (quoted.length === 0) {
+  if (!list) {
     return;
   }
 
-  const list = quoted.join(", ");
   runSql(`
     BEGIN;
     -- An insert into content_events takes a KEY SHARE lock for its series FK.
@@ -213,21 +218,13 @@ export const deleteSeriesByPublicIds = (publicIds: readonly string[]): void => {
  * creates one per test and never gives it a series.
  */
 export const deleteLabelsByPublicIds = (publicIds: readonly string[]): void => {
-  const quoted: string[] = [];
+  const list = quoteSqlList(publicIds);
 
-  for (const publicId of publicIds) {
-    const trimmed = publicId.trim();
-
-    if (trimmed.length > 0) {
-      quoted.push(quoteSqlLiteral(trimmed));
-    }
-  }
-
-  if (quoted.length === 0) {
+  if (!list) {
     return;
   }
 
-  runSql(`DELETE FROM labels WHERE public_id IN (${quoted.join(", ")});`);
+  runSql(`DELETE FROM labels WHERE public_id IN (${list});`);
 };
 
 /**
@@ -240,21 +237,13 @@ export const deleteLabelsByPublicIds = (publicIds: readonly string[]): void => {
 export const deleteCreatorsByPublicIds = (
   publicIds: readonly string[]
 ): void => {
-  const quoted: string[] = [];
+  const list = quoteSqlList(publicIds);
 
-  for (const publicId of publicIds) {
-    const trimmed = publicId.trim();
-
-    if (trimmed.length > 0) {
-      quoted.push(quoteSqlLiteral(trimmed));
-    }
-  }
-
-  if (quoted.length === 0) {
+  if (!list) {
     return;
   }
 
-  runSql(`DELETE FROM creators WHERE public_id IN (${quoted.join(", ")});`);
+  runSql(`DELETE FROM creators WHERE public_id IN (${list});`);
 };
 
 /**
@@ -270,21 +259,12 @@ export const deleteCreatorsByPublicIds = (
  * {@link deleteSeriesByPublicIds}.
  */
 export const deleteGenresByNames = (names: readonly string[]): void => {
-  const quoted: string[] = [];
+  const list = quoteSqlList(names);
 
-  for (const name of names) {
-    const trimmed = name.trim();
-
-    if (trimmed.length > 0) {
-      quoted.push(quoteSqlLiteral(trimmed));
-    }
-  }
-
-  if (quoted.length === 0) {
+  if (!list) {
     return;
   }
 
-  const list = quoted.join(", ");
   runSql(
     `DELETE FROM series_genres WHERE genre_id IN (SELECT genre_id FROM genre_translations WHERE name IN (${list}));
      DELETE FROM genres WHERE id IN (SELECT genre_id FROM genre_translations WHERE name IN (${list}));`
@@ -299,21 +279,13 @@ export const deleteGenresByNames = (names: readonly string[]): void => {
  * credit would hold one down the way `series_genres` holds a genre.
  */
 export const deleteCreatorRolesByNames = (names: readonly string[]): void => {
-  const quoted: string[] = [];
+  const list = quoteSqlList(names);
 
-  for (const name of names) {
-    const trimmed = name.trim();
-
-    if (trimmed.length > 0) {
-      quoted.push(quoteSqlLiteral(trimmed));
-    }
-  }
-
-  if (quoted.length === 0) {
+  if (!list) {
     return;
   }
 
-  runSql(`DELETE FROM creator_roles WHERE name IN (${quoted.join(", ")});`);
+  runSql(`DELETE FROM creator_roles WHERE name IN (${list});`);
 };
 
 /**
@@ -324,28 +296,20 @@ export const deleteCreatorRolesByNames = (names: readonly string[]): void => {
  * row that is going away with it, so one delete clears the whole page.
  */
 export const deletePagesByIds = (ids: readonly string[]): void => {
-  const quoted: string[] = [];
+  const list = quoteSqlList(ids);
 
-  for (const id of ids) {
-    const trimmed = id.trim();
-
-    if (trimmed.length > 0) {
-      quoted.push(quoteSqlLiteral(trimmed));
-    }
-  }
-
-  if (quoted.length === 0) {
+  if (!list) {
     return;
   }
 
-  runSql(`DELETE FROM pages WHERE id IN (${quoted.join(", ")});`);
+  runSql(`DELETE FROM pages WHERE id IN (${list});`);
 };
 
 /**
  * Remove tenants created by platform tenant-ops tests.
- * Most tenant-scoped tables cascade; series does not, so wipe empty
- * series/episodes first for safety. Platform audit log rows keep their
- * target_id text (no FK to tenants).
+ * Most tenant-scoped tables cascade; series does not, so its volumes and
+ * episodes go first, in the order {@link deleteSeriesByPublicIds} needs.
+ * Platform audit log rows keep their target_id text (no FK to tenants).
  *
  * `content_events` would cascade from the tenant, but the series and episode
  * deletes run before that and both restrict, so the log has to go first here
@@ -355,21 +319,12 @@ export const deletePagesByIds = (ids: readonly string[]): void => {
 export const deleteTenantsByPublicIds = (
   publicIds: readonly string[]
 ): void => {
-  const quoted: string[] = [];
+  const list = quoteSqlList(publicIds);
 
-  for (const publicId of publicIds) {
-    const trimmed = publicId.trim();
-
-    if (trimmed.length > 0) {
-      quoted.push(quoteSqlLiteral(trimmed));
-    }
-  }
-
-  if (quoted.length === 0) {
+  if (!list) {
     return;
   }
 
-  const list = quoted.join(", ");
   runSql(`
     BEGIN;
     -- Lock the tenant before its series. This blocks new series and
@@ -386,6 +341,10 @@ export const deleteTenantsByPublicIds = (
     DELETE FROM content_events ce
     USING tenants t
     WHERE ce.tenant_id = t.id
+      AND t.public_id IN (${list});
+    DELETE FROM volumes v
+    USING tenants t
+    WHERE v.tenant_id = t.id
       AND t.public_id IN (${list});
     DELETE FROM episodes e
     USING series s, tenants t
@@ -417,21 +376,12 @@ export const deleteTenantsByPublicIds = (
 export const deletePlatformOperatorsByEmails = (
   emails: readonly string[]
 ): void => {
-  const quoted: string[] = [];
+  const list = quoteSqlList(emails);
 
-  for (const email of emails) {
-    const trimmed = email.trim();
-
-    if (trimmed.length > 0) {
-      quoted.push(quoteSqlLiteral(trimmed));
-    }
-  }
-
-  if (quoted.length === 0) {
+  if (!list) {
     return;
   }
 
-  const list = quoted.join(", ");
   runSql(`
     BEGIN;
     DELETE FROM platform_audit_logs pal

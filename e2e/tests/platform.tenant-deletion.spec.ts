@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { FORBIDDEN_MESSAGE, fillField } from "../src/forms";
 import {
   signInAsPlatformOperator,
@@ -37,14 +37,14 @@ const EMPTY_FILTERED = "No tenants match these filters.";
 const countTenantRows = (): number =>
   Number(
     querySql(
-      `SELECT count(*) FROM users WHERE tenant_id = '${DELETION_TENANT.id}'`
+      `SELECT count(*) FROM users WHERE tenant_id = ${quoteSqlLiteral(DELETION_TENANT.id)}`
     )
   );
 
 /** Whether the tenant is marked for the worker to erase, as psql prints it. */
 const deletionRequested = (): string =>
   querySql(
-    `SELECT deletion_requested_at IS NOT NULL FROM tenants WHERE public_id = '${DELETION_TENANT.publicId}'`
+    `SELECT deletion_requested_at IS NOT NULL FROM tenants WHERE public_id = ${quoteSqlLiteral(DELETION_TENANT.publicId)}`
   );
 
 /**
@@ -95,9 +95,9 @@ test.describe("deleting a tenant", () => {
   test.afterAll(() => {
     runSql(`
       DELETE FROM platform_notifications
-      WHERE subject_key = 'tenant:${DELETION_TENANT.publicId}';
-      DELETE FROM audit_logs WHERE tenant_id = '${DELETION_TENANT.id}';
-      DELETE FROM tenants WHERE public_id = '${DELETION_TENANT.publicId}';
+      WHERE subject_key = 'tenant:' || ${quoteSqlLiteral(DELETION_TENANT.publicId)};
+      DELETE FROM audit_logs WHERE tenant_id = ${quoteSqlLiteral(DELETION_TENANT.id)};
+      DELETE FROM tenants WHERE public_id = ${quoteSqlLiteral(DELETION_TENANT.publicId)};
     `);
   });
 

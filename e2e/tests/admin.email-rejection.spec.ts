@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   EMAIL_REJECTION_ADMIN,
@@ -95,8 +95,8 @@ const accountCount = (email: string): string =>
     SELECT count(*)
     FROM users u
     JOIN tenants t ON t.id = u.tenant_id
-    WHERE t.public_id = '${EMAIL_REJECTION_TENANT}'
-      AND u.email = '${email}';
+    WHERE t.public_id = ${quoteSqlLiteral(EMAIL_REJECTION_TENANT)}
+      AND u.email = ${quoteSqlLiteral(email)};
   `);
 
 const openSettings = (

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
 import { clearMessagesTo, linkFrom, waitForMessageTo } from "../src/mail";
 import type { Message } from "../src/mail";
@@ -65,7 +65,7 @@ const subscriptionIdOf = (reader: Reader): string =>
     SELECT s.stripe_subscription_id
     FROM subscriptions s
     JOIN users u ON u.tenant_id = s.tenant_id AND u.id = s.user_id
-    WHERE u.public_id = '${reader.publicId}';
+    WHERE u.public_id = ${quoteSqlLiteral(reader.publicId)};
   `);
 
 /** Where the reader's subscription is recorded to stop opening the plan, in Unix seconds. */
@@ -75,7 +75,7 @@ const recordedPeriodEndOf = (reader: Reader): number =>
       SELECT extract(epoch FROM s.current_period_end)::bigint
       FROM subscriptions s
       JOIN users u ON u.tenant_id = s.tenant_id AND u.id = s.user_id
-      WHERE u.public_id = '${reader.publicId}';
+      WHERE u.public_id = ${quoteSqlLiteral(reader.publicId)};
     `)
   );
 
@@ -189,7 +189,7 @@ test.describe("web-storefront subscription lifecycle", () => {
       // The plan bills the Price this run's account holds, which the
       // scenario cannot name ahead of the run.
       runSql(
-        `UPDATE subscription_plans SET stripe_price_id = '${priceId}' WHERE public_id = '${SUBSCRIPTION_LIFECYCLE_PLAN.publicId}'`
+        `UPDATE subscription_plans SET stripe_price_id = ${quoteSqlLiteral(priceId)} WHERE public_id = ${quoteSqlLiteral(SUBSCRIPTION_LIFECYCLE_PLAN.publicId)}`
       );
     } finally {
       await page.close();

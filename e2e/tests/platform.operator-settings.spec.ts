@@ -1,7 +1,7 @@
 import type { Locator, Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { docsSection } from "../src/docs-screenshots";
 import { fillField, statusMessage } from "../src/forms";
 import { recordIssuedSessionCookies } from "../src/known-secrets";
@@ -71,7 +71,7 @@ const operatorEmail = (): string =>
   querySql(`
     SELECT email
     FROM platform_users
-    WHERE public_id = '${PLATFORM_OPERATOR_SETTINGS_OPERATOR.publicId}';
+    WHERE public_id = ${quoteSqlLiteral(PLATFORM_OPERATOR_SETTINGS_OPERATOR.publicId)};
   `);
 
 const smtpReplyTo = (): string =>
@@ -142,13 +142,15 @@ const accountSection = (page: Page, heading: string): Locator =>
 
 const emailChangeTokenCount = (newEmail?: string): string => {
   const emailFilter =
-    newEmail === undefined ? "" : ` AND t.new_email = '${newEmail}'`;
+    newEmail === undefined
+      ? ""
+      : ` AND t.new_email = ${quoteSqlLiteral(newEmail)}`;
 
   return querySql(`
     SELECT COUNT(*)
     FROM platform_user_email_change_tokens t
     JOIN platform_users pu ON pu.id = t.platform_user_id
-    WHERE pu.public_id = '${PLATFORM_OPERATOR_SETTINGS_OPERATOR.publicId}'${emailFilter};
+    WHERE pu.public_id = ${quoteSqlLiteral(PLATFORM_OPERATOR_SETTINGS_OPERATOR.publicId)}${emailFilter};
   `);
 };
 
@@ -341,7 +343,7 @@ test.describe("web-platform operator settings", () => {
     runSql(`
       UPDATE platform_user_email_change_tokens
       SET expires_at = NOW() - INTERVAL '1 hour'
-      WHERE new_email = '${PLATFORM_OPERATOR_SETTINGS_EXPIRED_EMAIL}';
+      WHERE new_email = ${quoteSqlLiteral(PLATFORM_OPERATOR_SETTINGS_EXPIRED_EMAIL)};
     `);
 
     await confirmFromLink(page, token);

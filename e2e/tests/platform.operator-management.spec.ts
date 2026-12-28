@@ -5,6 +5,7 @@ import {
   applyScenarioSql,
   deletePlatformOperatorsByEmails,
   querySql,
+  quoteSqlLiteral,
 } from "../src/db";
 import { fillField, statusMessage } from "../src/forms";
 import { tokenFromLink, waitForMessageTo } from "../src/mail";
@@ -35,7 +36,6 @@ import {
   PLATFORM_OPERATORS_SCENARIO,
   SCENARIO_DEACTIVATED_OPERATOR,
   SCENARIO_ROLE_CHANGE_OPERATOR,
-  uniqueSuffix,
 } from "../src/scenarios/platform-tenants";
 import {
   expectSessionRevokedFlash,
@@ -44,6 +44,7 @@ import {
   PLATFORM_SESSION_COOKIE_NAME,
   sessionCookieValue,
 } from "../src/session";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 const platformUrl = (pathname: string): string =>
@@ -157,7 +158,7 @@ const currentRoleValue = (page: Page): Locator =>
 /** The internal UUID an operator's audit rows carry as `target_id`. */
 const operatorRowId = (email: string): string =>
   querySql(
-    `SELECT id::text FROM platform_users WHERE email = '${email}' LIMIT 1`
+    `SELECT id::text FROM platform_users WHERE email = ${quoteSqlLiteral(email)} LIMIT 1`
   );
 
 /**
@@ -173,8 +174,8 @@ const auditActionCount = (operatorId: string, action: string): string =>
     SELECT COUNT(*)::text
     FROM platform_audit_logs
     WHERE target_type = 'operator'
-      AND target_id = '${operatorId}'
-      AND action = '${action}'
+      AND target_id = ${quoteSqlLiteral(operatorId)}
+      AND action = ${quoteSqlLiteral(action)}
       AND outcome = 'success'
   `);
 

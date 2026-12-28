@@ -7,12 +7,13 @@ import {
 } from "../src/admin";
 import { applyScenarioSql, deleteCreatorsByPublicIds } from "../src/db";
 import { fillField } from "../src/forms";
-import { SEED_CATALOG, uniqueSuffix } from "../src/scenarios/admin-publish";
+import { SEED_CATALOG } from "../src/scenarios/admin-publish";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
   TENANT_ROLES_EDITOR,
   TENANT_ROLES_SCENARIO,
 } from "../src/scenarios/tenant-roles";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
 /** The seed Author, whom the seed series credits and no test here deletes. */

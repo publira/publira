@@ -2,9 +2,9 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { selectComboboxOption, signInAsSeedAdmin } from "../src/admin";
-import { runSql } from "../src/db";
+import { quoteSqlList, runSql } from "../src/db";
 import { fillField } from "../src/forms";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
+import { uniqueSuffix } from "../src/unique-suffix";
 
 const SEED_TICKET = {
   episodePublicId: "SeedEPSDAAA1",
@@ -63,10 +63,9 @@ test.describe("web-admin access tickets", () => {
       return;
     }
 
-    const literals = notes.map((note) => `'${note.replaceAll("'", "''")}'`);
     runSql(`
       DELETE FROM access_tickets
-      WHERE note IN (${literals.join(", ")})
+      WHERE note IN (${quoteSqlList(notes)})
         AND public_id <> 'SeedTCKTAAA1';
     `);
     notes.length = 0;

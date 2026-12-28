@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { outboxCheckpoint, waitForWorker } from "../src/outbox";
 import {
   SIGNUP_CONSENT_JA_TERMS_PAGE,
@@ -63,8 +63,8 @@ const accountCount = (tenantPublicId: string = SIGNUP_CONSENT_TENANT): string =>
     SELECT count(*)
     FROM users u
     JOIN tenants t ON t.id = u.tenant_id
-    WHERE t.public_id = '${tenantPublicId}'
-      AND u.email = '${SIGNUP_CONSENT_READER.email}';
+    WHERE t.public_id = ${quoteSqlLiteral(tenantPublicId)}
+      AND u.email = ${quoteSqlLiteral(SIGNUP_CONSENT_READER.email)};
   `);
 
 const agreedVersionIds = (
@@ -75,8 +75,8 @@ const agreedVersionIds = (
     FROM user_page_consents c
     JOIN users u ON u.id = c.user_id
     JOIN tenants t ON t.id = u.tenant_id
-    WHERE t.public_id = '${tenantPublicId}'
-      AND u.email = '${SIGNUP_CONSENT_READER.email}'
+    WHERE t.public_id = ${quoteSqlLiteral(tenantPublicId)}
+      AND u.email = ${quoteSqlLiteral(SIGNUP_CONSENT_READER.email)}
     ORDER BY c.page_version_id;
   `)
     .split("\n")
@@ -96,23 +96,23 @@ const republishTermsPage = (): void => {
         content_markdown, status, published_at
     )
     SELECT
-        '${REPUBLISHED_TERMS_VERSION_ID}', p.id, pt.id, p.tenant_id, 3,
+        ${quoteSqlLiteral(REPUBLISHED_TERMS_VERSION_ID)}, p.id, pt.id, p.tenant_id, 3,
         'The terms of service, revised again.', 'published', NOW()
     FROM pages p
     JOIN tenants t ON t.id = p.tenant_id
     JOIN page_translations pt ON pt.page_id = p.id
       AND pt.locale = t.default_locale
-    WHERE t.public_id = '${SIGNUP_CONSENT_TENANT}'
-      AND p.slug = '${SIGNUP_CONSENT_TERMS_PAGE.path}';
+    WHERE t.public_id = ${quoteSqlLiteral(SIGNUP_CONSENT_TENANT)}
+      AND p.slug = ${quoteSqlLiteral(SIGNUP_CONSENT_TERMS_PAGE.path)};
 
     UPDATE page_translations pt
-    SET published_version_id = '${REPUBLISHED_TERMS_VERSION_ID}'
+    SET published_version_id = ${quoteSqlLiteral(REPUBLISHED_TERMS_VERSION_ID)}
     FROM pages p
     JOIN tenants t ON t.id = p.tenant_id
     WHERE pt.page_id = p.id
       AND pt.locale = t.default_locale
-      AND t.public_id = '${SIGNUP_CONSENT_TENANT}'
-      AND p.slug = '${SIGNUP_CONSENT_TERMS_PAGE.path}';
+      AND t.public_id = ${quoteSqlLiteral(SIGNUP_CONSENT_TENANT)}
+      AND p.slug = ${quoteSqlLiteral(SIGNUP_CONSENT_TERMS_PAGE.path)};
   `);
 };
 
