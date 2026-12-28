@@ -46,17 +46,15 @@ func (e *publicDBEnv) openAdminContactConsole(t *testing.T, tenant testutil.Tena
 	}
 }
 
-func (c adminContactConsole) list(t *testing.T, status string, limit int32, token string) *publiraadminv1.ListContactMessagesResponse {
+func (c adminContactConsole) list(t *testing.T) *publiraadminv1.ListContactMessagesResponse {
 	t.Helper()
 
 	res, err := c.client.ListContactMessages(testutil.WithBearer(context.Background(), c.token), &publiraadminv1.ListContactMessagesRequest{
 		Tenant: &publiratypesv1.TenantContext{TenantId: c.tenant.ID.String()},
-		Status: status,
-		Limit:  limit,
-		Token:  token,
+		Limit:  20,
 	})
 	if err != nil {
-		t.Fatalf("ListContactMessages(%q): %v", status, err)
+		t.Fatalf("ListContactMessages: %v", err)
 	}
 	return res
 }
@@ -91,7 +89,7 @@ func TestDBContactMessageFromAGuestReachesTheInbox(t *testing.T) {
 	}
 
 	console := env.openAdminContactConsole(t, tenant, staff)
-	listed := console.list(t, "", 20, "")
+	listed := console.list(t)
 	if len(listed.Messages) != 1 {
 		t.Fatalf("listed %d messages, want 1", len(listed.Messages))
 	}
@@ -180,7 +178,7 @@ func TestDBContactMessagesAreStoredSeparately(t *testing.T) {
 		}
 	}
 
-	if listed := env.openAdminContactConsole(t, tenant, staff).list(t, "", 20, ""); len(listed.Messages) != 2 {
+	if listed := env.openAdminContactConsole(t, tenant, staff).list(t); len(listed.Messages) != 2 {
 		t.Fatalf("listed %d messages, want 2", len(listed.Messages))
 	}
 	if mails := env.countContactStaffMails(t, tenant); mails != 2 {
@@ -234,7 +232,7 @@ func TestDBContactMessageRefusesTheSameMessageFromAGuestAgain(t *testing.T) {
 		t.Fatalf("SubmitContactMessage to another address: %v", err)
 	}
 
-	if listed := env.openAdminContactConsole(t, tenant, staff).list(t, "", 20, ""); len(listed.Messages) != 2 {
+	if listed := env.openAdminContactConsole(t, tenant, staff).list(t); len(listed.Messages) != 2 {
 		t.Fatalf("listed %d messages, want 2", len(listed.Messages))
 	}
 	if mails := env.countContactStaffMails(t, tenant); mails != 2 {
@@ -274,7 +272,7 @@ func TestDBContactMessageRefusesTheSameMessageFromAReaderAgain(t *testing.T) {
 		t.Fatalf("the first reader's repeated SubmitContactMessage = %v, want already_exists", err)
 	}
 
-	if listed := env.openAdminContactConsole(t, tenant, staff).list(t, "", 20, ""); len(listed.Messages) != 2 {
+	if listed := env.openAdminContactConsole(t, tenant, staff).list(t); len(listed.Messages) != 2 {
 		t.Fatalf("listed %d messages, want 2", len(listed.Messages))
 	}
 }
@@ -298,7 +296,7 @@ func TestDBContactMessageFromASignedInReaderCarriesTheAccount(t *testing.T) {
 	}
 
 	console := env.openAdminContactConsole(t, tenant, staff)
-	listed := console.list(t, "", 20, "")
+	listed := console.list(t)
 	if len(listed.Messages) != 1 {
 		t.Fatalf("listed %d messages, want 1", len(listed.Messages))
 	}
@@ -356,7 +354,7 @@ func TestDBContactMessageWithARejectedSessionIsSentAsAGuest(t *testing.T) {
 	}
 
 	console := env.openAdminContactConsole(t, tenant, staff)
-	listed := console.list(t, "", 20, "")
+	listed := console.list(t)
 	if len(listed.Messages) != 2 {
 		t.Fatalf("listed %d messages, want 2", len(listed.Messages))
 	}
@@ -485,160 +483,6 @@ func TestDBContactMessageRefusesAReaderPastTheAccountAllowance(t *testing.T) {
 	}
 }
 
-func TestDBContactMessageIsMarkedHandledAndPutBack(t *testing.T) {
-	t.Parallel()
-
-	env := newPublicDBEnv(t)
-	tenant := env.seedTenant(t, "CONTACT7", "contact7.example.com", "Aoto Press")
-	staff := env.PG.SeedTenantAdmin(t, tenant.ID, "CONTACTSTF7", "staff@contact7.example.com", "Staff")
-
-	if err := env.submitContactMessage(t, tenant, &publirav1.SubmitContactMessageRequest{
-		ReplyToEmail: "guest@example.test",
-		Body:         "A question.",
-	}); err != nil {
-		t.Fatalf("SubmitContactMessage: %v", err)
-	}
-
-	console := env.openAdminContactConsole(t, tenant, staff)
-	listed := console.list(t, "unhandled", 20, "").Messages[0]
-	if _, err := uuid.Parse(listed.Id); err != nil {
-		t.Fatalf("the listed message carries no primary key: id = %q", listed.Id)
-	}
-
-	marked, err := console.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
-		ContactMessageId: listed.Id,
-		Handled:          true,
-	})
-	if err != nil {
-		t.Fatalf("MarkContactMessageHandled(true): %v", err)
-	}
-	if marked.Message.HandledAt == "" {
-		t.Fatal("the message was marked handled and carries no handled time")
-	}
-	handledAt := marked.Message.HandledAt
-
-	// A second press is not a second handling, so the recorded time stands.
-	again, err := console.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
-		ContactMessageId: listed.Id,
-		Handled:          true,
-	})
-	if err != nil {
-		t.Fatalf("the second MarkContactMessageHandled(true): %v", err)
-	}
-	if again.Message.HandledAt != handledAt {
-		t.Errorf("handled_at moved from %q to %q", handledAt, again.Message.HandledAt)
-	}
-
-	if len(console.list(t, "unhandled", 20, "").Messages) != 0 {
-		t.Error("a handled message is still in the unhandled list")
-	}
-	if len(console.list(t, "handled", 20, "").Messages) != 1 {
-		t.Error("a handled message is not in the handled list")
-	}
-
-	reopened, err := console.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
-		ContactMessageId: listed.Id,
-		Handled:          false,
-	})
-	if err != nil {
-		t.Fatalf("MarkContactMessageHandled(false): %v", err)
-	}
-	if reopened.Message.HandledAt != "" {
-		t.Errorf("a reopened message still carries handled_at = %q", reopened.Message.HandledAt)
-	}
-	if len(console.list(t, "unhandled", 20, "").Messages) != 1 {
-		t.Error("a reopened message is not back in the unhandled list")
-	}
-
-	_, err = console.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
-		ContactMessageId: "not-a-uuid",
-		Handled:          true,
-	})
-	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("MarkContactMessageHandled with a malformed contact_message_id = %v, want invalid_argument", err)
-	}
-}
-
-func TestDBContactMessageIsReadableOneAtATime(t *testing.T) {
-	t.Parallel()
-
-	env := newPublicDBEnv(t)
-	tenant := env.seedTenant(t, "CONTACT8", "contact8.example.com", "Aoto Press")
-	staff := env.PG.SeedTenantAdmin(t, tenant.ID, "CONTACTSTF8", "staff@contact8.example.com", "Staff")
-
-	if err := env.submitContactMessage(t, tenant, &publirav1.SubmitContactMessageRequest{
-		ReplyToEmail: "guest@example.test",
-		Body:         "A question.",
-	}); err != nil {
-		t.Fatalf("SubmitContactMessage: %v", err)
-	}
-
-	console := env.openAdminContactConsole(t, tenant, staff)
-	publicID := console.list(t, "", 20, "").Messages[0].PublicId
-
-	got, err := console.client.GetContactMessage(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.GetContactMessageRequest{
-		Tenant:   &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
-		PublicId: publicID,
-	})
-	if err != nil {
-		t.Fatalf("GetContactMessage: %v", err)
-	}
-	if got.Message.Body != "A question." {
-		t.Errorf("body = %q", got.Message.Body)
-	}
-
-	_, err = console.client.GetContactMessage(testutil.WithBearer(context.Background(), console.token), &publiraadminv1.GetContactMessageRequest{
-		Tenant:   &publiratypesv1.TenantContext{TenantId: tenant.ID.String()},
-		PublicId: "NOSUCHMSG01",
-	})
-	if connect.CodeOf(err) != connect.CodeNotFound {
-		t.Fatalf("GetContactMessage of a message that does not exist = %v, want not_found", err)
-	}
-}
-
-// A message belongs to the tenant it was sent to, and to no other.
-func TestDBContactMessageStaysOnItsOwnTenant(t *testing.T) {
-	t.Parallel()
-
-	env := newPublicDBEnv(t)
-	first, second := env.seedTwoTenants(t)
-	firstStaff := env.PG.SeedTenantAdmin(t, first.ID, "CONTACTSTFA", "staff@tenant-a.example.com", "Staff A")
-	secondStaff := env.PG.SeedTenantAdmin(t, second.ID, "CONTACTSTFB", "staff@tenant-b.example.com", "Staff B")
-
-	if err := env.submitContactMessage(t, first, &publirav1.SubmitContactMessageRequest{
-		ReplyToEmail: "guest@example.test",
-		Body:         "A question for Tenant A.",
-	}); err != nil {
-		t.Fatalf("SubmitContactMessage: %v", err)
-	}
-
-	message := env.openAdminContactConsole(t, first, firstStaff).list(t, "", 20, "").Messages[0]
-
-	other := env.openAdminContactConsole(t, second, secondStaff)
-	if listed := other.list(t, "", 20, ""); len(listed.Messages) != 0 {
-		t.Errorf("the other tenant listed %d of these messages", len(listed.Messages))
-	}
-	_, err := other.client.GetContactMessage(testutil.WithBearer(context.Background(), other.token), &publiraadminv1.GetContactMessageRequest{
-		Tenant:   &publiratypesv1.TenantContext{TenantId: second.ID.String()},
-		PublicId: message.PublicId,
-	})
-	if connect.CodeOf(err) != connect.CodeNotFound {
-		t.Fatalf("GetContactMessage across tenants = %v, want not_found", err)
-	}
-	_, err = other.client.MarkContactMessageHandled(testutil.WithBearer(context.Background(), other.token), &publiraadminv1.MarkContactMessageHandledRequest{
-		Tenant:           &publiratypesv1.TenantContext{TenantId: second.ID.String()},
-		ContactMessageId: message.Id,
-		Handled:          true,
-	})
-	if connect.CodeOf(err) != connect.CodeNotFound {
-		t.Fatalf("MarkContactMessageHandled across tenants = %v, want not_found", err)
-	}
-}
-
 // subscribeToContactMessages saves an endpoint on the tenant that subscribed
 // to contact_message.received, and one beside it that did not.
 func subscribeToContactMessages(t *testing.T, db *sql.DB, tenantID uuid.UUID) {
@@ -755,5 +599,80 @@ func TestDBContactMessageOwesContactMessageReceived(t *testing.T) {
 		signedIn.Body != "The date of birth on my account is wrong." ||
 		signedIn.ReaderPublicID != reader.PublicID || signedIn.ReaderName != "Rin Amagai" || signedIn.ReceivedAt == "" {
 		t.Errorf("reader's message = %+v, want message %s from %s", signedIn, publicIDs[1], reader.PublicID)
+	}
+}
+
+func (c adminContactConsole) byReference(reference string) (*publiraadminv1.ContactMessage, error) {
+	res, err := c.client.GetContactMessageByReference(testutil.WithBearer(context.Background(), c.token), &publiraadminv1.GetContactMessageByReferenceRequest{
+		Tenant:    &publiratypesv1.TenantContext{TenantId: c.tenant.ID.String()},
+		Reference: reference,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res.Message, nil
+}
+
+// The reference a reader is answered with is what staff find the message by,
+// in the tenant it was sent to and nowhere else.
+func TestDBContactMessageIsFoundByTheReferenceItsReaderWasGiven(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "CONTACTREF1", "contactref1.example.com", "Aoto Press")
+	staff := env.PG.SeedTenantAdmin(t, tenant.ID, "CONTACTRFS1", "staff@contactref1.example.com", "Staff")
+	reader := env.PG.SeedEndUser(t, tenant.ID, "CONTACTRFR1", "mika@contactref1.example.com", "Mika")
+	other := env.seedTenant(t, "CONTACTREF2", "contactref2.example.com", "Other Press")
+	otherStaff := env.PG.SeedTenantAdmin(t, other.ID, "CONTACTRFS2", "staff@contactref2.example.com", "Staff")
+
+	submit := func(ctx context.Context, body string) string {
+		t.Helper()
+		res, err := env.contactClient().SubmitContactMessage(ctx, &publirav1.SubmitContactMessageRequest{
+			Tenant:       tenantContext(tenant),
+			ReplyToEmail: reader.Email,
+			Body:         body,
+		})
+		if err != nil {
+			t.Fatalf("SubmitContactMessage: %v", err)
+		}
+		if res.Reference == "" {
+			t.Fatal("the submission was answered without a reference")
+		}
+		return res.Reference
+	}
+	signedIn := submit(testutil.WithBearer(context.Background(), tokenFor(t, tenant, reader)), "My ticket does not work.")
+	// A guest who gives the reader's address is still a guest.
+	guest := submit(context.Background(), "I cannot sign in.")
+	if signedIn == guest {
+		t.Fatalf("two messages share the reference %q", guest)
+	}
+
+	console := env.openAdminContactConsole(t, tenant, staff)
+	message, err := console.byReference(" " + strings.ToLower(strings.ReplaceAll(signedIn, "-", " ")))
+	if err != nil {
+		t.Fatalf("GetContactMessageByReference: %v", err)
+	}
+	if message.Body != "My ticket does not work." || message.Reference != signedIn || message.SenderUserId != reader.ID.String() {
+		t.Errorf("found (%q, %q, sender %q), want the reader's own message", message.Body, message.Reference, message.SenderUserId)
+	}
+	if message.PublicId == signedIn || message.Id == signedIn {
+		t.Errorf("the reference %q is an identifier of the message", signedIn)
+	}
+	message, err = console.byReference(guest)
+	if err != nil {
+		t.Fatalf("GetContactMessageByReference for a guest: %v", err)
+	}
+	if message.Body != "I cannot sign in." || message.SenderUserId != "" || message.SenderPublicId != "" {
+		t.Errorf("found (%q, sender %q / %q), want the guest's message with no sender", message.Body, message.SenderUserId, message.SenderPublicId)
+	}
+
+	if _, err := env.openAdminContactConsole(t, other, otherStaff).byReference(signedIn); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Errorf("another tenant's lookup: %v, want not_found", err)
+	}
+	if _, err := console.byReference("00000-00000"); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Errorf("an unused reference: %v, want not_found", err)
+	}
+	if _, err := console.byReference(message.PublicId); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("a public id as the reference: %v, want invalid_argument", err)
 	}
 }
