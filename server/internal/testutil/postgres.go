@@ -150,10 +150,7 @@ func StartPostgres(t *testing.T) *PostgresEnv {
 		return sharedEnv
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-
-	env, err := startPostgres(ctx)
+	env, err := startPostgres(context.Background())
 	if err != nil {
 		sharedErr = err
 		if isDockerUnavailable(err) {
@@ -184,48 +181,59 @@ func StartBarePostgres(t *testing.T) string {
 	if testing.Short() {
 		t.Skip("skipping PostgreSQL integration test in short mode")
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
-	defer cancel()
-	container, err := postgres.Run(
-		ctx,
-		postgresImage(),
-		postgres.WithDatabase(defaultDatabase),
-		postgres.WithUsername(defaultUser),
-		postgres.WithPassword(defaultPassword),
-		postgres.BasicWaitStrategies(),
-	)
+	container, err := runPostgres(t.Context())
 	if err != nil {
 		if isDockerUnavailable(err) {
 			t.Skipf("skipping PostgreSQL integration test: Docker unavailable: %v", err)
 		}
-		t.Fatalf("start postgres container: %v", err)
+		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		if err := testcontainers.TerminateContainer(container); err != nil {
 			t.Errorf("terminate postgres container: %v", err)
 		}
 	})
-	connURL, err := container.ConnectionString(ctx, "sslmode=disable")
+	connURL, err := container.ConnectionString(t.Context(), "sslmode=disable")
 	if err != nil {
 		t.Fatalf("connection string: %v", err)
 	}
 	return connURL
 }
 
-func startPostgres(ctx context.Context) (*PostgresEnv, error) {
-	container, err := postgres.Run(
-		ctx,
-		postgresImage(),
+// runPostgres starts a container of postgresImage with the superuser and the
+// database this package connects to, adding opts to it.
+func runPostgres(ctx context.Context, opts ...testcontainers.ContainerCustomizer) (*postgres.PostgresContainer, error) {
+	image := postgresImage()
+	opts = append([]testcontainers.ContainerCustomizer{
 		postgres.WithDatabase(defaultDatabase),
 		postgres.WithUsername(defaultUser),
 		postgres.WithPassword(defaultPassword),
 		postgres.BasicWaitStrategies(),
+	}, opts...)
+	return startContainer(ctx, containerStartTimeout, func(ctx context.Context) (*postgres.PostgresContainer, error) {
+		container, err := postgres.Run(ctx, image, opts...)
+		if err != nil {
+			_ = testcontainers.TerminateContainer(container)
+			return nil, fmt.Errorf("start postgres container: %w", withPullError(ctx, image, err))
+		}
+		return container, nil
+	})
+}
+
+// startPostgres prepares the shared container. Only starting it is attempted
+// twice: a migration or a role that fails once fails the same way again.
+func startPostgres(ctx context.Context) (*PostgresEnv, error) {
+	container, err := runPostgres(
+		ctx,
 		postgres.WithSQLDriver("pgx"),
 		testcontainers.WithCmdArgs("-c", "max_connections="+maxConnections),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("start postgres container: %w", err)
+		return nil, err
 	}
+
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	defer cancel()
 
 	connURL, err := container.ConnectionString(ctx, "sslmode=disable")
 	if err != nil {
@@ -791,6 +799,11 @@ func isDockerUnavailable(err error) bool {
 		return false
 	}
 	msg := strings.ToLower(err.Error())
+	// A daemon that answered is running, whatever its answer says: a registry
+	// it cannot resolve reads "no such host", as a missing daemon does.
+	if strings.Contains(msg, "error response from daemon") {
+		return false
+	}
 	for _, needle := range []string{
 		"cannot connect to the docker daemon",
 		"permission denied while trying to connect to the docker daemon",

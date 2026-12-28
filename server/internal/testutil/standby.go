@@ -92,19 +92,18 @@ func StartReplicatedPostgres(t *testing.T) *ReplicatedPostgres {
 		}
 	})
 
-	primary, err := postgres.Run(
+	primary, err := runPostgres(
 		ctx,
-		postgresImage(),
-		postgres.WithDatabase(defaultDatabase),
-		postgres.WithUsername(defaultUser),
-		postgres.WithPassword(defaultPassword),
-		postgres.BasicWaitStrategies(),
 		postgres.WithSQLDriver("pgx"),
 		network.WithNetwork([]string{primaryAlias}, nw),
-		testcontainers.WithFiles(testcontainers.ContainerFile{
-			Reader:            strings.NewReader(allowReplicationScript),
-			ContainerFilePath: "/docker-entrypoint-initdb.d/allow-replication.sh",
-			FileMode:          0o755,
+		// The option is applied once per attempt, and each one needs a reader
+		// the attempt before it has not read to the end.
+		testcontainers.CustomizeRequestOption(func(req *testcontainers.GenericContainerRequest) error {
+			return testcontainers.WithFiles(testcontainers.ContainerFile{
+				Reader:            strings.NewReader(allowReplicationScript),
+				ContainerFilePath: "/docker-entrypoint-initdb.d/allow-replication.sh",
+				FileMode:          0o755,
+			}).Customize(req)
 		}),
 	)
 	if err != nil {

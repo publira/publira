@@ -73,10 +73,7 @@ func StartRustFS(t *testing.T) *RustFSEnv {
 		return sharedRustFSEnv
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-
-	env, err := startRustFS(ctx)
+	env, err := startContainer(context.Background(), containerStartTimeout, startRustFS)
 	if err != nil {
 		sharedRustFSErr = err
 		if isDockerUnavailable(err) {
@@ -104,7 +101,8 @@ func startRustFS(ctx context.Context) (*RustFSEnv, error) {
 		Started:          true,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("start rustfs container: %w", err)
+		_ = testcontainers.TerminateContainer(container)
+		return nil, fmt.Errorf("start rustfs container: %w", withPullError(ctx, defaultRustFSImage, err))
 	}
 
 	host, err := container.Host(ctx)
