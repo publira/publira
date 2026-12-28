@@ -120,6 +120,18 @@ func TestRetentionSetNamesTheFlagOfARefusedPeriod(t *testing.T) {
 	}
 }
 
+func TestRetentionSetWithNoFlagWritesNothing(t *testing.T) {
+	pg := startPlatformDB(t)
+
+	code, _, stderr := retentionCommand(t, "set")
+	if code != 1 || !strings.Contains(stderr, errNoRetentionFlag.Error()) {
+		t.Fatalf("set with no flag = exit %d, %q; want exit 1 naming the missing flag", code, stderr)
+	}
+	if got := countPlatformRows(t, pg, `SELECT COUNT(*) FROM platform_retention_config`); got != 0 {
+		t.Fatalf("platform_retention_config rows = %d, want 0", got)
+	}
+}
+
 // A period added to the defaults is one publiractl retention set has to be
 // able to change as well.
 func TestRetentionFlagsCoverEveryPeriod(t *testing.T) {
