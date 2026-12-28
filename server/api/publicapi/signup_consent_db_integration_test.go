@@ -73,6 +73,9 @@ func agreedVersions(t *testing.T, env *publicDBEnv, email string) map[uuid.UUID]
 	return got
 }
 
+// assertConsentRefused expects the sign-up refused for its consents, with
+// nothing recorded for the worker, which is what would open the account. It
+// counts every outbox event, so call it before a sign-up that is accepted.
 func assertConsentRefused(t *testing.T, env *publicDBEnv, err error, email string) {
 	t.Helper()
 
@@ -80,8 +83,8 @@ func assertConsentRefused(t *testing.T, env *publicDBEnv, err error, email strin
 		t.Fatalf("CreateUser error = %v, want invalid_argument", err)
 	}
 	assertPublicBadRequestField(t, err, "agreed_page_version_ids")
-	if count := countRows(t, env, `SELECT count(*) FROM users WHERE email = $1`, email); count != 0 {
-		t.Fatalf("accounts for %s after a refused sign-up = %d, want none", email, count)
+	if count := countRows(t, env, `SELECT count(*) FROM outbox_events`); count != 0 {
+		t.Fatalf("outbox events after the refused sign-up of %s = %d, want none", email, count)
 	}
 }
 
