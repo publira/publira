@@ -45,15 +45,26 @@ const pickZip = async (page: Page, manifest: Manifest): Promise<void> => {
   await page.getByLabel("ZIP file").setInputFiles(importZip(manifest));
 };
 
-/** Reads the audit log until an entry for `action` appears. */
-const expectAuditEntry = async (page: Page, action: string): Promise<void> => {
-  // The entry is written by the audit log's asynchronous recorder.
-  await expect(async () => {
-    await page.goto(adminUrl("/audit-logs"));
-    await expect(
-      page.getByRole("row").filter({ hasText: action }).first()
-    ).toBeVisible({ timeout: 5000 });
-  }).toPass({ timeout: 30_000 });
+/**
+ * Checks that the audit log holds one entry of `action` on each target of
+ * `publicIds`. Other specs and the seed record the same actions on this
+ * tenant, so the action alone does not say whose entry a row is.
+ */
+const expectAuditEntries = async (
+  page: Page,
+  action: string,
+  label: string,
+  publicIds: readonly string[]
+): Promise<void> => {
+  await page.goto(adminUrl(`/audit-logs?action=${action}`));
+
+  const entries = page.getByRole("row").filter({ hasText: label });
+
+  await Promise.all(
+    publicIds.map((publicId) =>
+      expect(entries.filter({ hasText: publicId })).toHaveCount(1)
+    )
+  );
 };
 
 test.describe("web-admin series import from a ZIP", () => {
@@ -108,7 +119,24 @@ test.describe("web-admin series import from a ZIP", () => {
 
     await expect(page.getByText("2. Imported two")).toBeVisible();
     await expect(page.getByText("1. Imported one")).toBeVisible();
-    await page.getByRole("link", { exact: true, name: "Edit" }).first().click();
+
+    const editLinks = page.getByRole("link", { exact: true, name: "Edit" });
+
+    await expect(editLinks).toHaveCount(2);
+
+    const links = await editLinks.all();
+
+    const editHrefs = await Promise.all(
+      links.map((link) => link.getAttribute("href"))
+    );
+
+    const episodeIds = editHrefs.map(
+      (href) => /\/episodes\/(?<id>[^/]+)$/u.exec(href ?? "")?.groups?.id ?? ""
+    );
+
+    expect(episodeIds).not.toContain("");
+
+    await editLinks.first().click();
 
     await expect(
       page
@@ -116,9 +144,21 @@ test.describe("web-admin series import from a ZIP", () => {
         .getByRole("listitem")
     ).toHaveCount(2);
 
-    await expectAuditEntry(page, "Series created");
-    await expectAuditEntry(page, "Episode created");
-    await expectAuditEntry(page, "Episode body image uploaded");
+    await expectAuditEntries(page, "series_created", "Series created", [
+      seriesId ?? "",
+    ]);
+    await expectAuditEntries(
+      page,
+      "episode_created",
+      "Episode created",
+      episodeIds
+    );
+    await expectAuditEntries(
+      page,
+      "episode_image_uploaded",
+      "Episode body image uploaded",
+      episodeIds
+    );
   });
 
   test("schedules an episode a manifest gives a time", async ({ page }) => {
