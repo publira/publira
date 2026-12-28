@@ -679,20 +679,20 @@ importers:
         specifier: 'catalog:'
         version: 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource/noto-sans':
-        specifier: 5.3.1
-        version: 5.3.1
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/noto-sans-jp':
-        specifier: 5.3.2
-        version: 5.3.2
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/noto-sans-kr':
-        specifier: 5.3.2
-        version: 5.3.2
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/noto-sans-sc':
-        specifier: 5.3.2
-        version: 5.3.2
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/noto-sans-tc':
-        specifier: 5.3.2
-        version: 5.3.2
+        specifier: 6.0.0
+        version: 6.0.0
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -2092,20 +2092,20 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource/noto-sans-jp@5.3.2':
-    resolution: {integrity: sha512-u0L7ctzYPVNcNXSgnclPMaf/VTTmT5bE4FucRZFpQKnezCx9Q2HNFBgMGy6U6FfYkxdymu5WWstp3dxicyRsnA==}
+  '@fontsource/noto-sans-jp@6.0.0':
+    resolution: {integrity: sha512-lBzmqE1RtFobYYG/YBDA7EdVw77bY704uz20iy0jDpwG75/dllVHIyAcVgd/Tafgcvnz9nRlfAnhSj0AtQBnkA==}
 
-  '@fontsource/noto-sans-kr@5.3.2':
-    resolution: {integrity: sha512-gCoLi2nOiym9pniPK9UQXMHZmRu8ZNJgn72DU7hfOXPtTmiz81cBUWZkxCJtbpU5zPiHXzoLmjRRsrgUXPUtCg==}
+  '@fontsource/noto-sans-kr@6.0.0':
+    resolution: {integrity: sha512-yAHTZ9tGMK3Gp2tUN5b3uNjFByOvhEOyci1HvDfYdVIxsErdAWoJ6nNZqvJ/lD8Clsh84cuaLh4yWK5LPAFVVA==}
 
-  '@fontsource/noto-sans-sc@5.3.2':
-    resolution: {integrity: sha512-xtDKISO6CeW/gY7TlhAl6DGonszf4cxSqUyqeEOev+JjnKyJBVvnGq9ldXCyypcO3np86qI48Y8EYSwQ++sj2w==}
+  '@fontsource/noto-sans-sc@6.0.0':
+    resolution: {integrity: sha512-HyJVloZ6Yl7DPAsL88VKOq8xvoX2Kanx75T0TPty203Eoa8ECWZdmD3taBs8SIhHMJKITpjqMfYoMHu+t4u7Ww==}
 
-  '@fontsource/noto-sans-tc@5.3.2':
-    resolution: {integrity: sha512-72g+qYPu8cJwpz8jCm1Gv8OxKFh0HVLm+SMtGCW6IZwRbxLwqClCFhtQ9Fdm32m8ffNcq3bawvJqFXUrw/fEYQ==}
+  '@fontsource/noto-sans-tc@6.0.0':
+    resolution: {integrity: sha512-JMAq6FU8bLxOLgHOTf39vFYVu/hopW5GE5sF5zsUuJV1UttQAqopJZfugvnUc43nemx8O58lVZnlmdKkn0MMVg==}
 
-  '@fontsource/noto-sans@5.3.1':
-    resolution: {integrity: sha512-jCGTbYXOPiAZJXQdxQU9DXhjBxLyfd4htSC8rcy0S7KQg0jsHQ7XfCasA4Uoth4ehDe4r+dhSpFb+Jy7ZRoohA==}
+  '@fontsource/noto-sans@6.0.0':
+    resolution: {integrity: sha512-GQIUNMLKGxMXnGtRVtYgpuaE7rkDj4YhrEQUqUgmZT4k5lMZ/r3O6IxaXJ4YXkFDtTbbEiOoGw4ajhDAYlA0CQ==}
 
   '@github/browserslist-config@1.0.0':
     resolution: {integrity: sha512-gIhjdJp/c2beaIWWIlsXdqXVRUz3r2BxBCpfz/F3JXHvSAQ1paMYjLH+maEATtENg+k5eLV7gA+9yPp762ieuw==}
@@ -7863,15 +7863,15 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource/noto-sans-jp@5.3.2': {}
+  '@fontsource/noto-sans-jp@6.0.0': {}
 
-  '@fontsource/noto-sans-kr@5.3.2': {}
+  '@fontsource/noto-sans-kr@6.0.0': {}
 
-  '@fontsource/noto-sans-sc@5.3.2': {}
+  '@fontsource/noto-sans-sc@6.0.0': {}
 
-  '@fontsource/noto-sans-tc@5.3.2': {}
+  '@fontsource/noto-sans-tc@6.0.0': {}
 
-  '@fontsource/noto-sans@5.3.1': {}
+  '@fontsource/noto-sans@6.0.0': {}
 
   '@github/browserslist-config@1.0.0': {}
 
