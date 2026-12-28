@@ -66,6 +66,14 @@ if [[ "${allowances}" -eq 0 || "${raised}" -ne "${allowances}" ]]; then
   exit 1
 fi
 
+# The hosts the edge routes, written once in src/tenant-hosts.ts. Read only when
+# this run starts the edge: the mobile suite's CI job sets up no Node.js.
+if (($# == 0)) || [[ " $* " == *" traefik "* ]]; then
+  PUBLIRA_E2E_EDGE_SITE_HOSTS="$(node "${PUBLIRA_E2E_SCRIPTS_DIR}/edge-hosts.ts" site)"
+  PUBLIRA_E2E_EDGE_ADMIN_HOSTS="$(node "${PUBLIRA_E2E_SCRIPTS_DIR}/edge-hosts.ts" admin)"
+  export PUBLIRA_E2E_EDGE_SITE_HOSTS PUBLIRA_E2E_EDGE_ADMIN_HOSTS
+fi
+
 readonly attempts=3
 
 # Runs the command after $1 until it succeeds, at most `attempts` times, backing

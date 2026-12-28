@@ -8,8 +8,6 @@ export const PURCHASES_SCENARIO = "520_purchases";
 
 /** Tenant whose console the purchases suite signs in on. */
 export const PURCHASES_TENANT = {
-  adminDomain: "admin.purchases.localhost",
-  domain: "purchases.localhost",
   name: "Purchases Tenant",
   publicId: "PrchTNNTAAA1",
 } as const;

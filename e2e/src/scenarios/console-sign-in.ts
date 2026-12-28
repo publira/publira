@@ -10,7 +10,6 @@ import type { GoogleAccount, MicrosoftAccount } from "../sign-in-provider";
 export const CONSOLE_SIGN_IN_SCENARIO = "940_console_sign_in";
 
 export const CONSOLE_SIGN_IN_TENANT = {
-  adminDomain: "admin.console-sign-in.localhost",
   id: "018f1940-0001-7000-8000-000000000001",
   publicId: "CsgnTNNTAAA1",
 } as const;

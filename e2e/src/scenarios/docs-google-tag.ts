@@ -8,8 +8,6 @@ export const DOCS_GOOGLE_TAG_SCENARIO = "600_docs_google_tag";
 
 /** Tenant whose Google tag the documentation photographs. */
 export const DOCS_GOOGLE_TAG_TENANT = {
-  adminDomain: "admin.tag-docs.localhost",
-  domain: "tag-docs.localhost",
   name: "Tag Docs Tenant",
   publicId: "DtagTNNTAAA1",
 } as const;

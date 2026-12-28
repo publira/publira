@@ -8,8 +8,6 @@ export const TENANT_MEMBERS_SCENARIO = "290_tenant_members";
 
 /** Tenant whose console the members suite signs in on. */
 export const TENANT_MEMBERS_TENANT = {
-  adminDomain: "admin.team.localhost",
-  domain: "team.localhost",
   name: "Team Tenant",
   publicId: "TmbrTNNTAAA1",
 } as const;

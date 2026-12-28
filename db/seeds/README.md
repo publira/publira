@@ -59,7 +59,7 @@ A production database is set up with `publiractl db roles`, which applies `basel
 
 A seeded tenant's host carries the port of the edge browsers reach it on: `PUBLIRA_EDGE_PORT`, or `3080`, the Dev Container's, when it is unset. `PUBLIRA_DB_SEED=dev pnpm seed:db` passes it to `psql` as `tenant_port`, and a scenario applied by hand takes the same `-v tenant_port=<port>`. A seed that needs a tenant finds it by `public_id`, never by its host.
 
-The edge routes only the hosts it is given, so a seeded tenant's two hosts are listed on the edge that serves it: the development seed's in the root `compose.yaml` and `scripts/dev-env/compose.yaml`, and every scenario tenant's in `e2e/compose.yaml`.
+The edge routes only the hosts it is given, so a seeded tenant's two hosts are listed on the edge that serves it: the development seed's in the root `compose.yaml` and `scripts/dev-env/compose.yaml`, and every scenario tenant's in `e2e/src/tenant-hosts.ts`, which a unit test holds to the hosts the scenarios store.
 
 ## Principles
 

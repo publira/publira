@@ -1,3 +1,5 @@
+import { siteHostname } from "../tenant-hosts";
+
 /**
  * Records created by `db/seeds/scenarios/080_locale_switching.sql`.
  *
@@ -19,7 +21,7 @@ export const LOCALE_SWITCHING_SCENARIO = "080_locale_switching";
  * back to it.
  */
 export const JAPANESE_DEFAULT_TENANT = {
-  domain: "locale.localhost",
+  domain: siteHostname("locale"),
   japaneseCopy: {
     copyrightText: "© Locale Tenant (Japanese edition)",
     siteDescription: "The Japanese description of Locale Tenant.",
@@ -58,7 +60,7 @@ export const BILINGUAL_TENANT = {
     },
   },
   crawlerExclusions: { path: "/drafts", userAgent: "GPTBot" },
-  domain: "bilingual.localhost",
+  domain: siteHostname("bilingual"),
   englishCopy: {
     copyrightText: "© Bilingual Tenant",
     siteDescription: "The English description of Bilingual Tenant.",

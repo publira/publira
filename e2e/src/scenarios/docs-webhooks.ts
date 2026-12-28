@@ -8,8 +8,6 @@ export const DOCS_WEBHOOKS_SCENARIO = "801_docs_webhooks";
 
 /** Tenant whose keys and endpoint the documentation photographs. */
 export const DOCS_WEBHOOKS_TENANT = {
-  adminDomain: "admin.hook-docs.localhost",
-  domain: "hook-docs.localhost",
   name: "Hook Docs Tenant",
   publicId: "DwhkTNNTAAA1",
 } as const;
