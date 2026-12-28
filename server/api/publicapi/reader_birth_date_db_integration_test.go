@@ -266,9 +266,8 @@ func TestDBCreateUserRejectsADateItWillNotStore(t *testing.T) {
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
 	}
-	if count := env.countRows(t,
-		"SELECT count(*) FROM users WHERE email = $1", "newcomer@tenant-a.example.com",
-	); count != 0 {
-		t.Fatalf("accounts created = %d, want none", count)
+	// The worker opens the account from what the sign-up records.
+	if count := env.countRows(t, "SELECT count(*) FROM outbox_events"); count != 0 {
+		t.Fatalf("outbox events = %d, want none for a refused sign-up", count)
 	}
 }
