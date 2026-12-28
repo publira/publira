@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/hdr/hdr_image_overlay.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/typography/autospaced_text.dart';
@@ -66,24 +67,28 @@ class _EpisodePageState extends State<EpisodePage> {
     return Center(
       child: SizedBox.fromSize(
         size: box,
-        child: Image(
+        child: HdrImageOverlay(
           key: ValueKey('episode-page-${widget.image.id}-$_attempt'),
           image: _provider,
           fit: BoxFit.contain,
-          gaplessPlayback: true,
-          loadingBuilder: (context, child, progress) {
-            if (progress == null) {
-              return child;
-            }
-            return const Center(
-              key: ValueKey('episode-page-loading'),
-              child: CircularProgressIndicator(color: Colors.white),
-            );
-          },
-          errorBuilder: (context, error, stackTrace) => _PageError(
-            key: const ValueKey('episode-page-error'),
-            error: error,
-            onRetry: _retry,
+          child: Image(
+            image: _provider,
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            loadingBuilder: (context, child, progress) {
+              if (progress == null) {
+                return child;
+              }
+              return const Center(
+                key: ValueKey('episode-page-loading'),
+                child: CircularProgressIndicator(color: Colors.white),
+              );
+            },
+            errorBuilder: (context, error, stackTrace) => _PageError(
+              key: const ValueKey('episode-page-error'),
+              error: error,
+              onRetry: _retry,
+            ),
           ),
         ),
       ),

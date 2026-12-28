@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/catalog/eye_catch.dart';
+import 'package:publira/hdr/hdr_image_overlay.dart';
+import 'package:publira/hdr/hdr_image_stream.dart';
+import 'package:publira/hdr/hdr_images.dart';
 import 'package:publira/models/series_item.dart';
 
 /// The eye-catch of one series, episode, label, or genre, or the image of a
@@ -77,16 +80,28 @@ class EyeCatchCover extends StatelessWidget {
             if (variant == null) {
               return placeholder;
             }
-            return Image(
+            // A box measured at nothing yet would ask for a zero-pixel decode;
+            // the full rendition is the honest answer until the layout has a
+            // width.
+            final width = targetWidth >= 1 ? targetWidth.round() : null;
+            final hdr = HdrScope.of(context);
+            final image = ResizeImage.resizeIfNeeded(
+              width,
+              null,
+              hdr
+                  ? HdrNetworkImage(
+                      variant.url,
+                      headers: requestHeaders,
+                      maxWidth: width,
+                    )
+                  : NetworkImage(
+                      variant.url.toString(),
+                      headers: requestHeaders,
+                    ),
+            );
+            final cover = Image(
               key: ValueKey('$kind-cover-$id'),
-              image: ResizeImage.resizeIfNeeded(
-                // A box measured at nothing yet would ask for a zero-pixel
-                // decode; the full rendition is the honest answer until the
-                // layout has a width.
-                targetWidth >= 1 ? targetWidth.round() : null,
-                null,
-                NetworkImage(variant.url.toString(), headers: requestHeaders),
-              ),
+              image: image,
               fit: BoxFit.cover,
               // The artwork repeats the name it sits beside, so announcing it
               // would read the name out twice.
@@ -98,6 +113,9 @@ class EyeCatchCover extends StatelessWidget {
                   progress == null ? child : placeholder,
               errorBuilder: (context, error, stackTrace) => placeholder,
             );
+            return hdr
+                ? HdrImageOverlay(image: image, fit: BoxFit.cover, child: cover)
+                : cover;
           },
         ),
       ),

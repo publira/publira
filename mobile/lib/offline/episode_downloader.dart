@@ -5,6 +5,7 @@ import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
+import 'package:publira/hdr/hdr_images.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/offline/offline_catalog_repository.dart';
 import 'package:publira/offline/offline_library.dart';
@@ -48,6 +49,7 @@ class EpisodeDownloader extends ChangeNotifier {
     required this._catalog,
     required this._library,
     required this._readerId,
+    this._hdrDisplay,
     this._openImages,
   });
 
@@ -57,6 +59,9 @@ class EpisodeDownloader extends ChangeNotifier {
   /// The reader a save is for, which is the one the catalog files the body
   /// under.
   final ReaderIdReader _readerId;
+
+  /// Whether the pages are saved in HDR, as the reader would be shown them.
+  final HdrDisplay? _hdrDisplay;
 
   /// Opens the client one save fetches its pages with, held to the origin the
   /// episode's image headers were issued for, which a test replaces to answer
@@ -147,7 +152,11 @@ class EpisodeDownloader extends ChangeNotifier {
       final origin = detail.imageRequestOrigin;
       final client =
           _openImages?.call(origin) ??
-          EpisodeImageClient(pages: _library, credentialOrigin: origin);
+          EpisodeImageClient(
+            pages: _library,
+            credentialOrigin: origin,
+            hdr: _hdrDisplay?.value ?? false,
+          );
       images = client;
       final pages = detail.images;
       for (var index = 0; index < pages.length; index++) {

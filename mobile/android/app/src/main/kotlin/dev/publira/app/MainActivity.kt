@@ -5,6 +5,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
+    private val hdrImages = HdrImages(this)
     private val screenCaptures = ScreenCaptures(this)
     private val sensitiveClipboard = SensitiveClipboard(this)
 
@@ -17,11 +18,13 @@ class MainActivity : FlutterActivity() {
         if (current === this) {
             current = null
         }
+        hdrImages.onDestroy()
         super.onDestroy()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        hdrImages.attach(flutterEngine)
         screenCaptures.attach(flutterEngine.dartExecutor.binaryMessenger)
         sensitiveClipboard.attach(flutterEngine.dartExecutor.binaryMessenger)
     }

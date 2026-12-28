@@ -1361,6 +1361,10 @@ class ConnectFixtureServer {
   /// the reader sends to image-server.
   HttpHeaders? lastImageRequestHeaders;
 
+  /// What an image is answered with to a client that shows HDR, or `null` for
+  /// images that have no HDR rendition.
+  Uint8List? hdrRendition;
+
   /// The path of every `GET /images/...` request, in order, so a test can
   /// assert which artwork the app asked image-server for.
   final imageRequestPaths = <String>[];
@@ -5622,9 +5626,17 @@ class ConnectFixtureServer {
   /// the flag being off looks like, and nothing else produces it.
   Future<void> _writeImage(HttpRequest request) async {
     request.response.statusCode = HttpStatus.ok;
+    final accept = request.headers.value(HttpHeaders.acceptHeader) ?? '';
+    final hdr =
+        request.uri.queryParameters['hdr'] == '1' &&
+            accept.contains('image/avif')
+        ? hdrRendition
+        : null;
+    final image = hdr ?? pageBytes;
+    final contentType = ContentType('image', hdr == null ? 'png' : 'avif');
     if (!encryptImages) {
-      request.response.headers.contentType = ContentType('image', 'png');
-      request.response.add(pageBytes);
+      request.response.headers.contentType = contentType;
+      request.response.add(image);
       await request.response.close();
       return;
     }
@@ -5633,13 +5645,13 @@ class ConnectFixtureServer {
     request.response.headers
       ..contentType = ContentType('application', 'octet-stream')
       ..set(imageEncryptionHeader, imageEncryptionAlgorithm)
-      ..set(imageContentTypeHeader, 'image/png')
+      ..set(imageContentTypeHeader, contentType.mimeType)
       ..set(imageKeyIdHeader, imageKeyId);
     // The stream is its own inverse, so encrypting is the same call the
     // reader makes to decrypt.
     request.response.add(
       decryptImageBytes(
-        ciphertext: pageBytes,
+        ciphertext: image,
         keyId: imageKeyId,
         subject: subject,
         token: token,
