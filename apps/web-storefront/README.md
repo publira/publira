@@ -124,6 +124,8 @@ In `GATEWAY` mode, `proxy.ts` answers `/<gateway path>/…` itself (`lib/google-
 
 `images.loader: "custom"` / `loaderFile: "./lib/image-loader.ts"` in `next.config.ts` point `next/image` at the Manael conversion of the server's image routes. `lib/image-loader.ts` re-exports the shared loader; its specification is in [`packages/utils/README.md`](../../packages/utils/README.md). An `<Image>` whose source does not go through `/images` — a temporary `blob:` preview, for instance — is `unoptimized`.
 
+The images of series, labels, genres, episodes, and volumes and the campaign banners are drawn by `components/eye-catch-picture.tsx` instead, from the sizes they are stored in. On a screen that matches `(dynamic-range: high)` the browser asks for them with `hdr=1`, for which [HDR renditions](../../server/README.md#hdr-renditions) says what the server answers. The pages of an episode are asked for in SDR on every screen.
+
 ### Episode viewer (Canvas)
 
 `@publira/comic-viewer` draws the episode body on a Canvas and owns fetching, decoding, and prefetching the pages. It emits no `<img>`. [`@publira/comic-viewer-shell`](../../packages/comic-viewer-shell/README.md) is the layout around it that this app shares with `web-admin`: it also turns the episode's body images into the viewer's page list, and holds the fetch plugin, which sets the `Accept` the pages are requested with and decrypts an `X-Publira-Image-Encryption` response in the browser. What this app supplies sits under `app/[tenant_id]/[locale]/(site)/series/[series_id]/episodes/[episode_id]/`:

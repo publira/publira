@@ -50,32 +50,53 @@ const parseImageServerUrl = (
   return url.pathname.startsWith(IMAGE_SERVER_PATH_PREFIX) ? url : undefined;
 };
 
-export const imageServerLoader = ({
-  quality,
-  src,
-  width,
-}: ImageServerLoaderParams): string => {
+/**
+ * `src` with its query changed by `setParams`. Object URLs for a
+ * not-yet-uploaded file, and anything served by something other than the image
+ * routes, have no transform to ask for and come back untouched.
+ */
+const withImageServerParams = (
+  src: string,
+  setParams: (params: URLSearchParams) => void
+): string => {
   const hostRelative = src.startsWith("/") && !src.startsWith("//");
   const url = parseImageServerUrl(src, hostRelative);
 
-  // Object URLs for a not-yet-uploaded file, and anything served by something
-  // other than the image routes, have no transform to ask for.
   if (!url) {
     return src;
   }
 
-  url.searchParams.set("w", String(width));
-  url.searchParams.set("fit", RESIZE_FIT);
-
-  // Manael tunes quality per format (WebP 90, AVIF 60), and `next/image` hands
-  // the loader `undefined` when there is no `quality` prop, so leaving `q` out
-  // is what lets those defaults apply. A call site that does ask for a quality
-  // has to list that value in the app's `images.qualities` as well: the default
-  // is `[75]`, and a value outside it warns in development (the value still
-  // reaches the loader, this being a custom one).
-  if (quality !== undefined) {
-    url.searchParams.set("q", String(quality));
-  }
+  setParams(url.searchParams);
 
   return hostRelative ? `${url.pathname}${url.search}` : url.href;
 };
+
+export const imageServerLoader = ({
+  quality,
+  src,
+  width,
+}: ImageServerLoaderParams): string =>
+  withImageServerParams(src, (params) => {
+    params.set("w", String(width));
+    params.set("fit", RESIZE_FIT);
+
+    // Manael tunes quality per format (WebP 90, AVIF 60), and `next/image` hands
+    // the loader `undefined` when there is no `quality` prop, so leaving `q` out
+    // is what lets those defaults apply. A call site that does ask for a quality
+    // has to list that value in the app's `images.qualities` as well: the default
+    // is `[75]`, and a value outside it warns in development (the value still
+    // reaches the loader, this being a custom one).
+    if (quality !== undefined) {
+      params.set("q", String(quality));
+    }
+  });
+
+/**
+ * `src` as a client whose screen shows HDR asks the image routes for it. An
+ * image without an HDR rendition is answered in SDR for the same URL, so a
+ * caller needs to know nothing about the image.
+ */
+export const hdrImageUrl = (src: string): string =>
+  withImageServerParams(src, (params) => {
+    params.set("hdr", "1");
+  });
