@@ -293,12 +293,15 @@ func TestDBStartTipCheckoutRefusals(t *testing.T) {
 
 // A tip in an app that sells through the stores is the product of its amount,
 // confirmed as a purchase is, and recorded as a tip that opens nothing. One
-// from the App Store sandbox is a test, and so no sale.
+// from the App Store sandbox is a test, and so no sale: the credited Author
+// has no royalty line for it, and has one for the same tip outside the sandbox.
 func TestDBStoreTipIsRecordedAsATip(t *testing.T) {
 	t.Parallel()
 
 	env := newStorePurchaseEnv(t)
 	takeTips(t, env.pg, env.tenant.ID, 300)
+	creator := env.pg.SeedCreator(t, env.tenant.ID, testutil.CreatorSeed{Name: "Author"})
+	env.pg.SeedEpisodeCreator(t, env.tenant.ID, env.episode.ID, creator.ID, "")
 	ctx := testutil.WithBearer(context.Background(), env.token)
 	start := func(amount int32) (*publirav1.StartStoreTipResponse, error) {
 		return env.client.StartStoreTip(ctx, &publirav1.StartStoreTipRequest{
@@ -357,17 +360,41 @@ func TestDBStoreTipIsRecordedAsATip(t *testing.T) {
 	if got := env.count(t, "SELECT count(*) FROM episode_grants WHERE tenant_id = $1 AND user_id = $2 AND episode_id = $3", env.tenant.ID, env.reader.ID, env.episode.ID); got != 0 {
 		t.Fatalf("grants after a tip = %d, want none", got)
 	}
-	month := time.Date(time.Now().UTC().Year(), time.Now().UTC().Month(), 1, 0, 0, 0, 0, time.UTC)
-	lines, err := dbmodels.New(env.pg.DB).ListRoyaltyLinesForPeriod(context.Background(), dbmodels.ListRoyaltyLinesForPeriodParams{
-		TenantID: env.tenant.ID,
-		Currency: storeTestCurrency(t, env.pg, env.tenant.ID),
-		StartsAt: month,
-		EndsAt:   month.AddDate(0, 1, 0),
-	})
-	if err != nil {
-		t.Fatalf("ListRoyaltyLinesForPeriod: %v", err)
+	// The period surrounds the test rather than being a calendar month, which
+	// could end between a tip and the read of its lines.
+	now := time.Now()
+	royaltyLines := func() []dbmodels.ListRoyaltyLinesForPeriodRow {
+		t.Helper()
+		lines, err := dbmodels.New(env.pg.DB).ListRoyaltyLinesForPeriod(context.Background(), dbmodels.ListRoyaltyLinesForPeriodParams{
+			TenantID:  env.tenant.ID,
+			Currency:  storeTestCurrency(t, env.pg, env.tenant.ID),
+			PartsFrom: now.Add(-time.Hour),
+			StartsAt:  now.Add(-time.Hour),
+			EndsAt:    now.Add(time.Hour),
+		})
+		if err != nil {
+			t.Fatalf("ListRoyaltyLinesForPeriod: %v", err)
+		}
+		return lines
 	}
-	if len(lines) != 0 {
-		t.Fatalf("royalty lines = %v, want none for a sandbox tip", lines)
+	if lines := royaltyLines(); len(lines) != 0 {
+		t.Fatalf("royalty lines = %+v, want none for a sandbox tip", lines)
+	}
+
+	intent, err = start(300)
+	if err != nil {
+		t.Fatalf("StartStoreTip outside the sandbox: %v", err)
+	}
+	transaction = env.appStoreTransaction("2000000000000301", &publirav1.StartStorePurchaseResponse{IntentId: intent.IntentId, ProductId: intent.ProductId})
+	env.appStore.transactions[transaction.TransactionID] = transaction
+	if _, err := env.confirmAppStore(t, env.token, transaction); err != nil {
+		t.Fatalf("ConfirmStorePurchase outside the sandbox: %v", err)
+	}
+	lines := royaltyLines()
+	if len(lines) != 1 {
+		t.Fatalf("royalty lines = %+v, want one for the tip outside the sandbox", lines)
+	}
+	if got := lines[0]; got.Source != "tip" || got.CreatorID != creator.ID || got.EpisodeID != env.episode.ID || got.SaleCount != 1 || got.GrossAmount != 300 {
+		t.Fatalf("royalty line = %+v, want the Author's one tip of 300", got)
 	}
 }
