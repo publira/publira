@@ -9,6 +9,201 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
+func TestDBSearchPublishedSeriesMatchesTitleAndSynopsis(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+
+	_ = env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
+		PublicID:  "SERIESTITLE1",
+		Title:     "Moonlight Chronicle",
+		Synopsis:  "A quiet town",
+		Published: true,
+	})
+	_ = env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
+		PublicID:  "SERIESSYN01",
+		Title:     "Daybreak",
+		Synopsis:  "The moonlight returns",
+		Published: true,
+	})
+	_ = env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
+		PublicID:  "SERIESMISS01",
+		Title:     "Unrelated",
+		Synopsis:  "Nothing to see",
+		Published: true,
+	})
+	_ = env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
+		PublicID: "SERIESDRAFT1",
+		Title:    "Moonlight Draft",
+		Synopsis: "Moonlight but unpublished",
+	})
+
+	resp, err := env.catalogClient().SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
+		Tenant: tenantContext(tenant),
+		Query:  "moonlight",
+	})
+	if err != nil {
+		t.Fatalf("SearchPublishedSeries: %v", err)
+	}
+	got := seriesPublicIDs(resp.Series)
+	if len(got) != 2 || got[0] != "SERIESSYN01" || got[1] != "SERIESTITLE1" {
+		t.Fatalf("series = %v, want Daybreak then Moonlight Chronicle (title asc)", got)
+	}
+}
+
+func TestDBSearchPublishedSeriesEscapesIlikeMetacharacters(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+
+	// Each other title is the one an unescaped query would match.
+	tests := []struct {
+		name    string
+		query   string
+		literal testutil.SeriesSeed
+		other   testutil.SeriesSeed
+	}{
+		{
+			name:    "percent sign",
+			query:   "100%",
+			literal: testutil.SeriesSeed{PublicID: "SERIESPCT001", Title: "100% Magical", Published: true},
+			other:   testutil.SeriesSeed{PublicID: "SERIESPCT002", Title: "100 Magical", Published: true},
+		},
+		{
+			name:    "underscore",
+			query:   "snow_fall",
+			literal: testutil.SeriesSeed{PublicID: "SERIESUND001", Title: "Snow_fall Diary", Published: true},
+			other:   testutil.SeriesSeed{PublicID: "SERIESUND002", Title: "Snow-fall Diary", Published: true},
+		},
+		{
+			name:    "escape character",
+			query:   "run! now",
+			literal: testutil.SeriesSeed{PublicID: "SERIESESC001", Title: "Run! Now", Published: true},
+			other:   testutil.SeriesSeed{PublicID: "SERIESESC002", Title: "Run Now", Published: true},
+		},
+	}
+	for _, tt := range tests {
+		_ = env.PG.SeedSeries(t, tenant.ID, tt.literal)
+		_ = env.PG.SeedSeries(t, tenant.ID, tt.other)
+	}
+
+	client := env.catalogClient()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
+				Tenant: tenantContext(tenant),
+				Query:  tt.query,
+			})
+			if err != nil {
+				t.Fatalf("SearchPublishedSeries: %v", err)
+			}
+			got := seriesPublicIDs(resp.Series)
+			if len(got) != 1 || got[0] != tt.literal.PublicID {
+				t.Fatalf("series = %v, want only the literal %q title", got, tt.query)
+			}
+		})
+	}
+}
+
+func TestDBSearchPublishedSeriesExcludesAnotherTenant(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	first, second := env.seedTwoTenants(t)
+
+	_ = env.PG.SeedSeries(t, first.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Shared Keyword Story", Published: true})
+	_ = env.PG.SeedSeries(t, second.ID, testutil.SeriesSeed{PublicID: "SERIESB00001", Title: "Shared Keyword Tale", Published: true})
+
+	resp, err := env.catalogClient().SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
+		Tenant: tenantContext(first),
+		Query:  "Shared Keyword",
+	})
+	if err != nil {
+		t.Fatalf("SearchPublishedSeries: %v", err)
+	}
+	got := seriesPublicIDs(resp.Series)
+	if len(got) != 1 || got[0] != "SERIESA00001" {
+		t.Fatalf("series = %v, want only tenant A's hit", got)
+	}
+}
+
+func TestDBSearchPublishedSeriesPagesForwardAndBack(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+
+	_ = env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESALPHA1", Title: "Alpha Seed", Published: true})
+	_ = env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESBETA01", Title: "Beta Seed", Published: true})
+	_ = env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESZETA01", Title: "Zeta Seed", Published: true})
+
+	client := env.catalogClient()
+	firstPage, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
+		Tenant: tenantContext(tenant),
+		Query:  "Seed",
+		Limit:  2,
+	})
+	if err != nil {
+		t.Fatalf("SearchPublishedSeries page 1: %v", err)
+	}
+	if got := seriesPublicIDs(firstPage.Series); len(got) != 2 || got[0] != "SERIESALPHA1" || got[1] != "SERIESBETA01" {
+		t.Fatalf("page 1 = %v, want Alpha then Beta", got)
+	}
+
+	secondPage, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
+		Tenant: tenantContext(tenant),
+		Query:  "Seed",
+		Limit:  2,
+		Token:  firstPage.NextToken,
+	})
+	if err != nil {
+		t.Fatalf("SearchPublishedSeries page 2: %v", err)
+	}
+	if got := seriesPublicIDs(secondPage.Series); len(got) != 1 || got[0] != "SERIESZETA01" {
+		t.Fatalf("page 2 = %v, want Zeta alone", got)
+	}
+
+	backAgain, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
+		Tenant: tenantContext(tenant),
+		Query:  "Seed",
+		Limit:  2,
+		Token:  secondPage.PreviousToken,
+	})
+	if err != nil {
+		t.Fatalf("SearchPublishedSeries back to page 1: %v", err)
+	}
+	if got := seriesPublicIDs(backAgain.Series); len(got) != 2 || got[0] != "SERIESALPHA1" || got[1] != "SERIESBETA01" {
+		t.Fatalf("page 1 revisited = %v, want Alpha then Beta again", got)
+	}
+}
+
+func TestDBSearchPublishedSeriesHidesFuturePublication(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+
+	_ = env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
+		PublicID:    "SERIESFUTUR1",
+		Title:       "Moonlight Tomorrow",
+		Published:   true,
+		PublishedAt: time.Now().Add(24 * time.Hour),
+	})
+
+	resp, err := env.catalogClient().SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
+		Tenant: tenantContext(tenant),
+		Query:  "Moonlight",
+	})
+	if err != nil {
+		t.Fatalf("SearchPublishedSeries: %v", err)
+	}
+	if got := seriesPublicIDs(resp.Series); len(got) != 0 {
+		t.Fatalf("series = %v, want none (future publication)", got)
+	}
+}
+
 func TestDBSearchPublishedCreatorsMatchesPartOfTheName(t *testing.T) {
 	t.Parallel()
 
