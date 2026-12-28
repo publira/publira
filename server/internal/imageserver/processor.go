@@ -44,7 +44,7 @@ func (h *Handler) renditions() string {
 }
 
 // serveProcessed answers a cache miss through the image processing service. r
-// is the request conversionRequest made.
+// is the request conversionRequest made, and ctx bounds how long it may take.
 //
 // A reader gets the original as it is stored when the service makes no
 // rendition of it, since a page in a heavier format is still a page. What the
@@ -57,10 +57,7 @@ func (h *Handler) renditions() string {
 //     where a service that has learned to convert it would not replace it.
 //   - A service that is unreachable, overloaded, or too slow may convert the
 //     next request, so nothing keeps this answer.
-func (h *Handler) serveProcessed(w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl string, cipher *imageCipher, key, entryKey string) {
-	ctx, cancel := context.WithTimeout(r.Context(), h.processorTimeout)
-	defer cancel()
-
+func (h *Handler) serveProcessed(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl string, cipher *imageCipher, key, entryKey string) {
 	if !h.takeConversionSlot(ctx) {
 		// The original is not read without a slot, which is what bounds the
 		// originals in memory, so there is none to answer with.

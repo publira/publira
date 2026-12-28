@@ -185,7 +185,15 @@ func (q *Queries) GetEpisodeEyeCatchImageIDForTenant(ctx context.Context, arg Ge
 
 const GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenant = `-- name: GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenant :one
 SELECT v.object_key,
-    v.content_type
+    v.content_type,
+    v.width,
+    v.height,
+    v.master_object_key,
+    v.master_content_type,
+    v.master_x,
+    v.master_y,
+    v.master_width,
+    v.master_height
 FROM episode_eye_catch_image_variants v
 JOIN episode_eye_catch_images i ON i.id = v.episode_eye_catch_image_id
 WHERE v.episode_eye_catch_image_id = $1
@@ -203,8 +211,16 @@ type GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenantParams struct {
 }
 
 type GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenantRow struct {
-	ObjectKey   string `json:"object_key"`
-	ContentType string `json:"content_type"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 func (q *Queries) GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenant(ctx context.Context, arg GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenantParams) (GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenantRow, error) {
@@ -215,7 +231,18 @@ func (q *Queries) GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenant(ctx cont
 		arg.Width,
 	)
 	var i GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenantRow
-	err := row.Scan(&i.ObjectKey, &i.ContentType)
+	err := row.Scan(
+		&i.ObjectKey,
+		&i.ContentType,
+		&i.Width,
+		&i.Height,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
+	)
 	return i, err
 }
 

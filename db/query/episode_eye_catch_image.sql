@@ -33,7 +33,15 @@ RETURNING *;
 
 -- name: GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenant :one
 SELECT v.object_key,
-    v.content_type
+    v.content_type,
+    v.width,
+    v.height,
+    v.master_object_key,
+    v.master_content_type,
+    v.master_x,
+    v.master_y,
+    v.master_width,
+    v.master_height
 FROM episode_eye_catch_image_variants v
 JOIN episode_eye_catch_images i ON i.id = v.episode_eye_catch_image_id
 WHERE v.episode_eye_catch_image_id = $1

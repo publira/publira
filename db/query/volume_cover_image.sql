@@ -33,7 +33,15 @@ RETURNING *;
 
 -- name: GetVolumeCoverImageVariantByTypeAndWidthForTenant :one
 SELECT v.object_key,
-    v.content_type
+    v.content_type,
+    v.width,
+    v.height,
+    v.master_object_key,
+    v.master_content_type,
+    v.master_x,
+    v.master_y,
+    v.master_width,
+    v.master_height
 FROM volume_cover_image_variants v
     JOIN volume_cover_images vi ON vi.id = v.volume_cover_image_id
 WHERE v.volume_cover_image_id = $1

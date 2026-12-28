@@ -14,15 +14,19 @@ use std::time::{Duration, Instant};
 
 use buffa::Message;
 use client::proto::{
-    CropImageRequest, CropImageResponse, CropRect, GeneratePageVariantsRequest,
-    GeneratePageVariantsResponse, ImageVariant, InspectImageRequest, InspectImageResponse,
-    RenderEpisodePreviewRequest, RenderEpisodePreviewResponse, VariantFormat, VariantShape,
+    ConvertMasterRequest, ConvertMasterResponse, CropImageRequest, CropImageResponse, CropRect,
+    GeneratePageVariantsRequest, GeneratePageVariantsResponse, ImageVariant, InspectImageRequest,
+    InspectImageResponse, RenderEpisodePreviewRequest, RenderEpisodePreviewResponse, VariantFormat,
+    VariantShape,
 };
 use client::{
     ConvertImageRequest, OutputFormat as Format, Reply, convert, get, reply, send_head_to,
     send_held, webp,
 };
-use publira_image_codec::{Cancellation, Limits, OutputFormat, Quality, Transform};
+use publira_image_codec::{
+    Cancellation, Cut, Limits, OutputFormat, Quality, RENDITION_POLICY_VERSION, Rect, Transform,
+    render_part,
+};
 use serde_json::Value;
 
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -248,9 +252,13 @@ fn an_image_that_cannot_be_converted_is_refused_by_its_class() {
     }
 }
 
-/// A request of `ImageVariantService`.
+/// A request `make` sends to its procedure.
 trait VariantRequest: Message {
     const PROCEDURE: &'static str;
+}
+
+impl VariantRequest for ConvertMasterRequest {
+    const PROCEDURE: &'static str = "/publira.image.v1.ImageConverterService/ConvertMaster";
 }
 
 impl VariantRequest for InspectImageRequest {
@@ -502,6 +510,119 @@ fn a_master_comes_with_the_variants_when_it_is_asked_for() {
         };
         assert_eq!(page.variants[0].part.as_option(), Some(&whole));
         assert_eq!(cropped.variants[0].part.as_option(), Some(&crop));
+    }
+}
+
+#[test]
+fn a_part_of_a_master_is_converted_by_the_policy_asked_for() {
+    let service = Process::start(&[]);
+    let master = fixture("hdr/hlg-10bit.png");
+    let request = ConvertMasterRequest {
+        master: master.clone(),
+        content_type: "image/png".into(),
+        part: CropRect {
+            x: 8,
+            y: 4,
+            width: 40,
+            height: 30,
+            ..Default::default()
+        }
+        .into(),
+        width: 20,
+        height: 15,
+        quality: 80,
+        policy_version: RENDITION_POLICY_VERSION,
+        ..Default::default()
+    };
+    let made: ConvertMasterResponse = make(service.address, &request).message();
+    let cut = Cut {
+        part: Rect {
+            x: 8,
+            y: 4,
+            width: 40,
+            height: 30,
+        },
+        width: NonZeroU32::new(20).expect("not zero"),
+        height: NonZeroU32::new(15).expect("not zero"),
+        quality: Quality::new(80),
+    };
+    let expected = render_part(
+        &master,
+        "image/png",
+        &cut,
+        &Limits::default(),
+        &Cancellation::default(),
+    );
+    assert_eq!(made.content_type, "image/avif");
+    assert!(made.image == expected.expect("a rendition").bytes);
+
+    let invalid = "invalid_argument";
+    let outside = CropRect {
+        x: 25,
+        width: 40,
+        height: 30,
+        ..Default::default()
+    };
+    for (request, code, reason) in [
+        (
+            ConvertMasterRequest {
+                policy_version: RENDITION_POLICY_VERSION + 1,
+                ..request.clone()
+            },
+            "failed_precondition",
+            "POLICY_VERSION_MISMATCH",
+        ),
+        (
+            ConvertMasterRequest {
+                master: fixture("hdr/srgb.png"),
+                ..request.clone()
+            },
+            invalid,
+            "UNSUPPORTED_CONVERSION",
+        ),
+        (
+            ConvertMasterRequest {
+                part: outside.into(),
+                ..request.clone()
+            },
+            invalid,
+            "INVALID_CROP",
+        ),
+        (
+            ConvertMasterRequest {
+                part: None.into(),
+                ..request.clone()
+            },
+            invalid,
+            "",
+        ),
+        (
+            ConvertMasterRequest {
+                width: 41,
+                ..request.clone()
+            },
+            invalid,
+            "",
+        ),
+        (
+            ConvertMasterRequest {
+                height: 0,
+                ..request.clone()
+            },
+            invalid,
+            "",
+        ),
+        (
+            ConvertMasterRequest {
+                quality: 101,
+                ..request
+            },
+            invalid,
+            "",
+        ),
+    ] {
+        let error = make(service.address, &request).error();
+        assert_eq!(error, (code.into(), reason.into()));
     }
 }
 

@@ -33,7 +33,15 @@ RETURNING *;
 
 -- name: GetSeriesImageVariantByTypeAndWidthForTenant :one
 SELECT siv.object_key,
-    siv.content_type
+    siv.content_type,
+    siv.width,
+    siv.height,
+    siv.master_object_key,
+    siv.master_content_type,
+    siv.master_x,
+    siv.master_y,
+    siv.master_width,
+    siv.master_height
 FROM series_image_variants siv
 JOIN series_images si ON si.id = siv.series_image_id
 WHERE siv.series_image_id = $1

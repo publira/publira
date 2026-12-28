@@ -209,24 +209,52 @@ func (h *Handler) resolveStoreVersion(w http.ResponseWriter, r *http.Request, ob
 	return version, true
 }
 
-func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHost bool, objectKey, fallbackContentType, cacheControl string, cipher *imageCipher) {
-	r, err := conversionRequest(r, fallbackContentType)
+// serveConverted answers r with the rendition it asks for of image: that of its
+// master for a client that shows HDR, and an SDR one for every other.
+func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHost bool, image storedImage, cacheControl string, cipher *imageCipher) {
+	asked := r
+	r, err := conversionRequest(r, image.ContentType)
 	if err != nil {
 		writeImage(w, "text/plain; charset=utf-8", "", "miss", http.StatusBadRequest, []byte(err.Error()+"\n"))
 		return
 	}
-	storeVersion, ok := h.resolveStoreVersion(w, r, h.site(adminHost).Objects, objectKey)
+	objects := h.site(adminHost).Objects
+	storeVersion, ok := h.resolveStoreVersion(w, r, objects, image.ObjectKey)
 	if !ok {
 		return
 	}
-	key := cacheKey(h.renditions(), storeVersion, objectKey, r)
-	entryKey := imagecachekey.Entry(objectKey, key)
+
+	ctx := r.Context()
+	if h.processor != nil {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, h.processorTimeout)
+		defer cancel()
+	}
+	if master, ok := h.masterRenditionFor(asked, image); ok {
+		key := master.cacheKey(storeVersion)
+		// Behind the tenant of the rendition, whose erasure finds it there: the key
+		// of a master is under another prefix.
+		entryKey := imagecachekey.Entry(image.ObjectKey, key)
+		if entry, ok := h.cache.Get(r.Context(), entryKey); ok {
+			h.writeConvertedImage(w, entry.ContentType, cacheControl, "hit", http.StatusOK, entry.Data, cipher, key)
+			return
+		}
+		entry, err := h.convertMaster(ctx, r, objects, master, entryKey)
+		if err == nil {
+			h.writeConvertedImage(w, entry.ContentType, cacheControl, "miss", http.StatusOK, entry.Data, cipher, key)
+			return
+		}
+		cacheControl = h.sdrCacheControl(r, err, master.objectKey, cacheControl)
+	}
+
+	key := cacheKey(h.renditions(), storeVersion, image.ObjectKey, r)
+	entryKey := imagecachekey.Entry(image.ObjectKey, key)
 	if entry, ok := h.cache.Get(r.Context(), entryKey); ok {
 		h.writeConvertedImage(w, entry.ContentType, cacheControl, "hit", http.StatusOK, entry.Data, cipher, key)
 		return
 	}
 	if h.processor != nil {
-		h.serveProcessed(w, r, h.site(adminHost).Objects, objectKey, fallbackContentType, cacheControl, cipher, key, entryKey)
+		h.serveProcessed(ctx, w, r, objects, image.ObjectKey, image.ContentType, cacheControl, cipher, key, entryKey)
 		return
 	}
 
@@ -235,12 +263,12 @@ func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHo
 		limit = defaultMaxConvertedBytes
 	}
 	rec := newLimitedRecorder(limit)
-	if !h.convert(rec, rewriteOriginRequest(r, adminHost, objectKey, fallbackContentType)) {
+	if !h.convert(rec, rewriteOriginRequest(r, adminHost, image.ObjectKey, image.ContentType)) {
 		writeImage(w, "text/plain; charset=utf-8", "", "miss", http.StatusServiceUnavailable, []byte("request canceled\n"))
 		return
 	}
 	if rec.overflow {
-		h.logger.Error("converted image exceeds size limit", "object_key", objectKey, "limit", limit)
+		h.logger.Error("converted image exceeds size limit", "object_key", image.ObjectKey, "limit", limit)
 		writeImage(w, "text/plain; charset=utf-8", "", "miss", http.StatusInternalServerError, []byte("internal server error\n"))
 		return
 	}
@@ -249,7 +277,7 @@ func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHo
 	if rec.code == http.StatusOK && len(body) > 0 {
 		contentType := strings.TrimSpace(rec.header.Get("Content-Type"))
 		if contentType == "" {
-			contentType = fallbackContentType
+			contentType = image.ContentType
 		}
 		if contentType == "" {
 			contentType = "application/octet-stream"
@@ -267,7 +295,7 @@ func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHo
 	}
 	contentType := strings.TrimSpace(rec.header.Get("Content-Type"))
 	if contentType == "" {
-		contentType = fallbackContentType
+		contentType = image.ContentType
 	}
 	h.writeConvertedImage(w, contentType, cacheControl, "miss", rec.code, body, cipher, key)
 }

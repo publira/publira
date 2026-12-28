@@ -21,7 +21,8 @@ use connectrpc::{
 };
 use http_body_util::BodyExt;
 use publira_image_codec::{
-    Cancellation, Converted, Error, Limits, OutputFormat, Quality, Transform,
+    Cancellation, Converted, Cut, Error, Limits, OutputFormat, Quality, RENDITION_POLICY_VERSION,
+    Rect, TranscodeFormat, Transcoded, Transform, render_part,
 };
 use tokio::runtime::Handle;
 use tokio::sync::watch;
@@ -29,13 +30,16 @@ use tokio::time::timeout;
 
 use crate::config::Config;
 use crate::connect::publira::image::v1::{
-    IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC, IMAGE_VARIANT_SERVICE_CROP_IMAGE_SPEC,
-    IMAGE_VARIANT_SERVICE_GENERATE_PAGE_VARIANTS_SPEC, IMAGE_VARIANT_SERVICE_INSPECT_IMAGE_SPEC,
-    IMAGE_VARIANT_SERVICE_RENDER_EPISODE_PREVIEW_SPEC, ImageConverterService,
-    ImageConverterServiceExt, ImageVariantServiceExt,
+    IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC, IMAGE_CONVERTER_SERVICE_CONVERT_MASTER_SPEC,
+    IMAGE_VARIANT_SERVICE_CROP_IMAGE_SPEC, IMAGE_VARIANT_SERVICE_GENERATE_PAGE_VARIANTS_SPEC,
+    IMAGE_VARIANT_SERVICE_INSPECT_IMAGE_SPEC, IMAGE_VARIANT_SERVICE_RENDER_EPISODE_PREVIEW_SPEC,
+    ImageConverterService, ImageConverterServiceExt, ImageVariantServiceExt,
 };
 use crate::error::Refusal;
-use crate::proto::publira::image::v1::{self as proto, ConvertImageRequest, ConvertImageResponse};
+use crate::proto::publira::image::v1::{
+    self as proto, ConvertImageRequest, ConvertImageResponse, ConvertMasterRequest,
+    ConvertMasterResponse,
+};
 use crate::slots::{JobError, Place, Slots};
 use crate::telemetry::RequestSpan;
 
@@ -140,13 +144,37 @@ impl Service {
         })
         .await
     }
+
+    async fn rendered(
+        &self,
+        request: ServiceRequest<'_, ConvertMasterRequest>,
+        admitted: &Admitted,
+    ) -> Result<Transcoded, Refusal> {
+        if request.policy_version != RENDITION_POLICY_VERSION {
+            return Err(Refusal::policy_version_mismatch());
+        }
+        let cut = cut(request)?;
+        let limits = self.limits;
+        let request = request.to_owned_view();
+        self.run(admitted, move |cancellation| {
+            let request = request.reborrow();
+            render_part(
+                request.master,
+                request.content_type,
+                &cut,
+                &limits,
+                cancellation,
+            )
+        })
+        .await
+    }
 }
 
+#[expect(
+    refining_impl_trait,
+    reason = "nothing names the response types but the generated dispatcher"
+)]
 impl ImageConverterService for Service {
-    #[expect(
-        refining_impl_trait,
-        reason = "nothing names the response type but the generated dispatcher"
-    )]
     async fn convert_image(
         &self,
         ctx: RequestContext,
@@ -161,6 +189,21 @@ impl ImageConverterService for Service {
             }
         })
     }
+
+    async fn convert_master(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, ConvertMasterRequest>,
+    ) -> ServiceResult<ConvertMasterResponse> {
+        let admitted = Admitted::of(&ctx);
+        admitted.answer(self.rendered(request, admitted).await, |rendered| {
+            ConvertMasterResponse {
+                image: rendered.bytes,
+                content_type: TranscodeFormat::Avif.content_type().into(),
+                ..Default::default()
+            }
+        })
+    }
 }
 
 fn transform(request: ServiceRequest<'_, ConvertImageRequest>) -> Result<Transform, Refusal> {
@@ -171,21 +214,47 @@ fn transform(request: ServiceRequest<'_, ConvertImageRequest>) -> Result<Transfo
             return Err(Refusal::invalid_argument("format names no output format"));
         }
     };
-    let quality = match request.quality {
-        0 => None,
-        quality => Some(
-            u8::try_from(quality)
-                .ok()
-                .and_then(Quality::new)
-                .ok_or_else(|| Refusal::invalid_argument("quality must be from 1 to 100"))?,
-        ),
-    };
     Ok(Transform {
         format,
         width: NonZeroU32::new(request.width),
         height: NonZeroU32::new(request.height),
-        quality,
+        quality: quality(request.quality)?,
     })
+}
+
+fn cut(request: ServiceRequest<'_, ConvertMasterRequest>) -> Result<Cut, Refusal> {
+    let part = request.part.as_option();
+    let part = part.ok_or_else(|| Refusal::invalid_argument("part names no part"))?;
+    let (Some(width), Some(height)) = (
+        NonZeroU32::new(request.width).filter(|width| width.get() <= part.width),
+        NonZeroU32::new(request.height).filter(|height| height.get() <= part.height),
+    ) else {
+        return Err(Refusal::invalid_argument(
+            "width and height must be from 1 to those of the part",
+        ));
+    };
+    Ok(Cut {
+        part: Rect {
+            x: part.x,
+            y: part.y,
+            width: part.width,
+            height: part.height,
+        },
+        width,
+        height,
+        quality: quality(request.quality)?,
+    })
+}
+
+/// The quality a request names, where zero names none.
+fn quality(quality: u32) -> Result<Option<Quality>, Refusal> {
+    if quality == 0 {
+        return Ok(None);
+    }
+    let named = u8::try_from(quality).ok().and_then(Quality::new);
+    named
+        .map(Some)
+        .ok_or_else(|| Refusal::invalid_argument("quality must be from 1 to 100"))
 }
 
 /// Stops the conversion of a request that is over, however it ended.
@@ -366,6 +435,7 @@ pub(crate) fn router(service: Arc<Service>) -> Router {
 
     [
         IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC,
+        IMAGE_CONVERTER_SERVICE_CONVERT_MASTER_SPEC,
         IMAGE_VARIANT_SERVICE_INSPECT_IMAGE_SPEC,
         IMAGE_VARIANT_SERVICE_GENERATE_PAGE_VARIANTS_SPEC,
         IMAGE_VARIANT_SERVICE_CROP_IMAGE_SPEC,

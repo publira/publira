@@ -180,6 +180,14 @@ SELECT ei.id,
     ei.episode_id,
     eiv.object_key,
     eiv.content_type,
+    eiv.width,
+    eiv.height,
+    eiv.master_object_key,
+    eiv.master_content_type,
+    eiv.master_x,
+    eiv.master_y,
+    eiv.master_width,
+    eiv.master_height,
     -- Whether a reader can open the episode on any surface. image-server
     -- serves both and is told neither, so a page is withheld only from an
     -- episode that published_episode_surfaces opens nowhere.
@@ -204,7 +212,8 @@ SELECT ei.id,
     tc.age_verification
 FROM episode_images ei
 JOIN LATERAL (
-    SELECT object_key, content_type
+    SELECT object_key, content_type, width, height, master_object_key,
+        master_content_type, master_x, master_y, master_width, master_height
     FROM episode_image_variants
     WHERE episode_image_id = ei.id
     ORDER BY width DESC
@@ -226,14 +235,22 @@ type GetEpisodeImageAccessByIDForUserParams struct {
 }
 
 type GetEpisodeImageAccessByIDForUserRow struct {
-	ID              uuid.UUID      `json:"id"`
-	EpisodeID       uuid.UUID      `json:"episode_id"`
-	ObjectKey       string         `json:"object_key"`
-	ContentType     string         `json:"content_type"`
-	IsPublished     bool           `json:"is_published"`
-	HasAccess       bool           `json:"has_access"`
-	AgeRating       sql.NullString `json:"age_rating"`
-	AgeVerification sql.NullString `json:"age_verification"`
+	ID                uuid.UUID      `json:"id"`
+	EpisodeID         uuid.UUID      `json:"episode_id"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
+	IsPublished       bool           `json:"is_published"`
+	HasAccess         bool           `json:"has_access"`
+	AgeRating         sql.NullString `json:"age_rating"`
+	AgeVerification   sql.NullString `json:"age_verification"`
 }
 
 func (q *Queries) GetEpisodeImageAccessByIDForUser(ctx context.Context, arg GetEpisodeImageAccessByIDForUserParams) (GetEpisodeImageAccessByIDForUserRow, error) {
@@ -244,6 +261,14 @@ func (q *Queries) GetEpisodeImageAccessByIDForUser(ctx context.Context, arg GetE
 		&i.EpisodeID,
 		&i.ObjectKey,
 		&i.ContentType,
+		&i.Width,
+		&i.Height,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
 		&i.IsPublished,
 		&i.HasAccess,
 		&i.AgeRating,
@@ -256,10 +281,19 @@ const GetEpisodeImageByIDForTenant = `-- name: GetEpisodeImageByIDForTenant :one
 SELECT ei.id,
     ei.episode_id,
     eiv.object_key,
-    eiv.content_type
+    eiv.content_type,
+    eiv.width,
+    eiv.height,
+    eiv.master_object_key,
+    eiv.master_content_type,
+    eiv.master_x,
+    eiv.master_y,
+    eiv.master_width,
+    eiv.master_height
 FROM episode_images ei
 JOIN LATERAL (
-    SELECT object_key, content_type
+    SELECT object_key, content_type, width, height, master_object_key,
+        master_content_type, master_x, master_y, master_width, master_height
     FROM episode_image_variants
     WHERE episode_image_id = ei.id
     ORDER BY width DESC
@@ -278,10 +312,18 @@ type GetEpisodeImageByIDForTenantParams struct {
 }
 
 type GetEpisodeImageByIDForTenantRow struct {
-	ID          uuid.UUID `json:"id"`
-	EpisodeID   uuid.UUID `json:"episode_id"`
-	ObjectKey   string    `json:"object_key"`
-	ContentType string    `json:"content_type"`
+	ID                uuid.UUID      `json:"id"`
+	EpisodeID         uuid.UUID      `json:"episode_id"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 // Tenant-staff preview: membership and role are evaluated in the handler.
@@ -295,6 +337,14 @@ func (q *Queries) GetEpisodeImageByIDForTenant(ctx context.Context, arg GetEpiso
 		&i.EpisodeID,
 		&i.ObjectKey,
 		&i.ContentType,
+		&i.Width,
+		&i.Height,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
 	)
 	return i, err
 }
@@ -304,6 +354,14 @@ SELECT ei.id,
     ei.episode_id,
     eiv.object_key,
     eiv.content_type,
+    eiv.width,
+    eiv.height,
+    eiv.master_object_key,
+    eiv.master_content_type,
+    eiv.master_x,
+    eiv.master_y,
+    eiv.master_width,
+    eiv.master_height,
     -- On any surface, for the reason GetEpisodeImageAccessByIDForUser gives.
     EXISTS (
         SELECT 1
@@ -327,7 +385,8 @@ SELECT ei.id,
     tc.age_verification
 FROM episode_images ei
 JOIN LATERAL (
-    SELECT object_key, content_type
+    SELECT object_key, content_type, width, height, master_object_key,
+        master_content_type, master_x, master_y, master_width, master_height
     FROM episode_image_variants
     WHERE episode_image_id = ei.id
     ORDER BY width DESC
@@ -349,15 +408,23 @@ type GetEpisodeImagePublicAccessByIDForTenantParams struct {
 }
 
 type GetEpisodeImagePublicAccessByIDForTenantRow struct {
-	ID              uuid.UUID      `json:"id"`
-	EpisodeID       uuid.UUID      `json:"episode_id"`
-	ObjectKey       string         `json:"object_key"`
-	ContentType     string         `json:"content_type"`
-	IsPublished     bool           `json:"is_published"`
-	HasPublicAccess bool           `json:"has_public_access"`
-	FreeUntil       sql.NullTime   `json:"free_until"`
-	AgeRating       sql.NullString `json:"age_rating"`
-	AgeVerification sql.NullString `json:"age_verification"`
+	ID                uuid.UUID      `json:"id"`
+	EpisodeID         uuid.UUID      `json:"episode_id"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
+	IsPublished       bool           `json:"is_published"`
+	HasPublicAccess   bool           `json:"has_public_access"`
+	FreeUntil         sql.NullTime   `json:"free_until"`
+	AgeRating         sql.NullString `json:"age_rating"`
+	AgeVerification   sql.NullString `json:"age_verification"`
 }
 
 func (q *Queries) GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, arg GetEpisodeImagePublicAccessByIDForTenantParams) (GetEpisodeImagePublicAccessByIDForTenantRow, error) {
@@ -368,6 +435,14 @@ func (q *Queries) GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, 
 		&i.EpisodeID,
 		&i.ObjectKey,
 		&i.ContentType,
+		&i.Width,
+		&i.Height,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
 		&i.IsPublished,
 		&i.HasPublicAccess,
 		&i.FreeUntil,

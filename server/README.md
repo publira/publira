@@ -445,6 +445,16 @@ An animated GIF or PNG is not a failure: it is delivered as it is stored, and ca
 
 An episode preview is never answered with the page as it is stored, which its reader may not be allowed to open. Where the table names the original, a preview is answered `503` when the service is unreachable, overloaded, stopping, or too slow, or fails, and `500` when it refuses the page, both `no-store`.
 
+#### HDR renditions
+
+A request with `hdr=1` in its query and `image/avif` in its `Accept` is answered with an AVIF made of the [master](#the-renditions-of-an-upload) of the image, which keeps the range and the colors of the upload. It is scaled down to `w` and `h` as an SDR rendition is, also where the SDR answer would be the image as it is stored, and an episode page is encrypted in the same way. A client sends the parameter only when its screen shows HDR, as the CSS media feature `(dynamic-range: high)` tells: `Accept` says no more than that it decodes AVIF.
+
+Every other request gets the SDR rendition: one without the parameter or with another value, one for an image without a master, and every request to a server without `PUBLIRA_IMAGE_PROCESSOR_URL`. The preview of a withheld body has no HDR rendition either.
+
+- The parameter is in the URL, so a shared cache that has the whole query in its key keeps the two apart even when it ignores `Vary`, which stays `Accept`.
+- The conversion cache keeps the HDR rendition under a key of its own, which has the version of the color policy (`imageprocessor.RenditionPolicyVersion`) in it. The request to the service carries the version too, and a service that follows another one refuses it.
+- When the HDR rendition cannot be made, the answer is the SDR one. It has the route's own `Cache-Control` when the service refused the master, and `no-store` after any other failure, since the next request may get the HDR one. The attempt takes at most half of the 30 seconds a request has.
+
 #### The renditions of an upload
 
 An image is stored in the same sizes and formats whichever process makes them, and the images can differ as [Differences from what an upload is stored as today](../crates/image-processor/README.md#differences-from-what-an-upload-is-stored-as-today) lists. Every upload is stored under object keys of its own, so what is stored or cached of an image made one way is never answered for an image made the other way. `publira server` keeps deciding who may upload, which aspects and sizes are made and what an upload has to measure (`imageproc.Plan`), and stores the renditions.
@@ -453,7 +463,7 @@ The service reads HEIC, AVIF, and JPEG XL as well, so an upload may be in one of
 
 - The object is a JPEG XL, an AVIF, or a PNG of up to 20 MiB, under the key of the renditions with `image-masters/` in the place of `tenants/` and `master` in the place of their label.
 - Every rendition cut from it names it in the `master_*` columns of its row, with the part of the master it shows. A rendition without a master, which is one in sRGB, one of an icon, a logo, a brand mark, or a sign-in image, one `imageproc` made, and one stored by a release that kept none, has `NULL` in them.
-- Nothing delivers it. The orphan image sweep keeps it for as long as a rendition names it.
+- A client that shows HDR is [served from it](#hdr-renditions). The orphan image sweep keeps it for as long as a rendition names it.
 
 An episode page takes one request to the service. Every other image, meaning an eye catch, a campaign banner, an icon, a logo, a brand mark, or a sign-in image, takes two: one that reads its format and size, which `publira server` checks and plans the renditions from, and one that makes them. A request may take 30 seconds. An upload of episode pages sends them one after another, and one process has at most 4 pages with the service at once, whatever number of uploads they are from. The admin API and the public API each have at most 4 requests about other images with it beside those. The others wait.
 

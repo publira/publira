@@ -1,13 +1,15 @@
 //! What the policy makes of HDR and wide-gamut images, against renditions that
 //! other implementations made of the same images.
 
+use std::num::NonZeroU32;
+
 use crate::support::{decode, fixture};
 use crate::transcode::{
     AVIF, HEIC, JPEG, JXL, PNG, Picture, cancelled_midway, gain_map_metadata, transcoded,
 };
 use publira_image_codec::{
-    Cancellation, Error, Limits, Quality, RENDITION_POLICY_VERSION, Rendition, TranscodeFormat,
-    Transcoded, render,
+    Cancellation, Cut, Error, Limit, Limits, Quality, RENDITION_POLICY_VERSION, Rect, Rendition,
+    TranscodeFormat, Transcoded, render, render_part,
 };
 
 pub fn rendered(
@@ -160,6 +162,104 @@ fn a_full_rendition_is_the_image_as_it_is() {
     let made = rendered(&original, PNG, Rendition::Full, Jxl).expect("a JPEG XL");
     let read = transcoded(&made.bytes, JXL, Png, 100).expect("a PNG");
     assert_eq!(Picture::read(&read.bytes).samples, source.samples);
+}
+
+fn part_of(
+    master: &[u8],
+    content_type: &str,
+    part: Rect,
+    (width, height): (u32, u32),
+) -> Result<Transcoded, Error> {
+    let side = |length| NonZeroU32::new(length).expect("not zero");
+    let cut = Cut {
+        part,
+        width: side(width),
+        height: side(height),
+        quality: Quality::new(100),
+    };
+    let limits = Limits::default();
+    render_part(
+        master,
+        content_type,
+        &cut,
+        &limits,
+        &Cancellation::default(),
+    )
+}
+
+/// The pixels are those of the full rendition of the whole, and scaled down they
+/// keep its depth and its color.
+#[test]
+fn a_part_of_a_master_keeps_the_range_of_the_whole() {
+    let part = Rect {
+        x: 8,
+        y: 4,
+        width: 40,
+        height: 30,
+    };
+    for (name, content_type) in [
+        ("hdr/pq-10bit.jxl", JXL),
+        ("hdr/hlg-10bit.avif", AVIF),
+        ("hdr/p3-12bit.png", PNG),
+        ("hdr/gain-map.jpg", JPEG),
+    ] {
+        let master = fixture(name);
+        let whole = rendered(
+            &master,
+            content_type,
+            Rendition::Full,
+            TranscodeFormat::Avif,
+        );
+        let whole = Picture::of(&whole.expect("a rendition").bytes, AVIF);
+
+        let made = part_of(&master, content_type, part, (40, 30)).expect("a rendition");
+        let made = Picture::of(&made.bytes, AVIF);
+        let (width, channels) = (whole.width as usize, whole.channels);
+        let rows = whole.samples.chunks_exact(width * channels);
+        let rows = rows.skip(4).take(30);
+        let expected: Vec<u16> = rows
+            .flat_map(|row| &row[8 * channels..48 * channels])
+            .copied()
+            .collect();
+        assert_eq!((made.width, made.height), (40, 30), "{name}");
+        assert!(made.samples == expected, "{name}: other pixels");
+
+        let small = part_of(&master, content_type, part, (20, 15)).expect("a rendition");
+        let small = Picture::of(&small.bytes, AVIF);
+        assert_eq!((small.width, small.height), (20, 15), "{name}");
+        for picture in [&made, &small] {
+            assert_eq!(picture.depth, whole.depth, "{name}");
+            assert_eq!(picture.code_points, whole.code_points, "{name}");
+            assert_eq!(picture.profile, whole.profile, "{name}");
+        }
+        assert!(whole.depth > 8, "{name}");
+    }
+}
+
+#[test]
+fn a_part_there_is_no_full_rendition_of_is_refused() {
+    let part = Rect {
+        x: 0,
+        y: 0,
+        width: 64,
+        height: 48,
+    };
+    let refused = part_of(&fixture("hdr/srgb.png"), PNG, part, (64, 48));
+    assert!(matches!(refused, Err(Error::NoFullRendition { .. })));
+    let hdr = fixture("hdr/pq-10bit.png");
+    for outside in [Rect { x: 1, ..part }, Rect { height: 0, ..part }] {
+        let refused = part_of(&hdr, PNG, outside, (32, 24));
+        assert!(matches!(refused, Err(Error::InvalidCrop { .. })));
+    }
+    let refused = part_of(&hdr, PNG, part, (6000, 5000));
+    let maximum = 24_000_000;
+    assert_eq!(
+        refused,
+        Err(Error::LimitExceeded {
+            limit: Limit::Pixels,
+            maximum
+        })
+    );
 }
 
 #[test]

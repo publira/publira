@@ -18,9 +18,9 @@ const LOSSLESS: Quality = Quality(100);
 /// default limit on memory either.
 const LOSSLESS_PIXELS: u64 = 24_000_000;
 
-/// The most pixels of an AVIF. Encoding these takes 1.3 GiB, and 40 million more
-/// than 2 GiB.
-const AVIF_PIXELS: u64 = 24_000_000;
+/// The most pixels of an AVIF of more than 8 bits a channel. Encoding these takes
+/// 1.3 GiB, and 40 million more than 2 GiB.
+pub(crate) const AVIF_PIXELS: u64 = 24_000_000;
 
 /// An upload with its bit depth, its color space and transfer function, its
 /// transparency, and its gain map, and nothing else it carried.

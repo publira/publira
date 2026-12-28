@@ -4,13 +4,15 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { CropRect } from "./variant_pb";
+import { file_publira_image_v1_variant } from "./variant_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file publira/image/v1/converter.proto.
  */
 export const file_publira_image_v1_converter: GenFile = /*@__PURE__*/
-  fileDesc("CiBwdWJsaXJhL2ltYWdlL3YxL2NvbnZlcnRlci5wcm90bxIQcHVibGlyYS5pbWFnZS52MSKdAQoTQ29udmVydEltYWdlUmVxdWVzdBIQCghvcmlnaW5hbBgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkSLgoGZm9ybWF0GAMgASgOMh4ucHVibGlyYS5pbWFnZS52MS5PdXRwdXRGb3JtYXQSDQoFd2lkdGgYBCABKA0SDgoGaGVpZ2h0GAUgASgNEg8KB3F1YWxpdHkYBiABKA0iOwoUQ29udmVydEltYWdlUmVzcG9uc2USDQoFaW1hZ2UYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJKl0KDE91dHB1dEZvcm1hdBIdChlPVVRQVVRfRk9STUFUX1VOU1BFQ0lGSUVEEAASFgoST1VUUFVUX0ZPUk1BVF9XRUJQEAESFgoST1VUUFVUX0ZPUk1BVF9BVklGEAIyeAoVSW1hZ2VDb252ZXJ0ZXJTZXJ2aWNlEl8KDENvbnZlcnRJbWFnZRIlLnB1YmxpcmEuaW1hZ2UudjEuQ29udmVydEltYWdlUmVxdWVzdBomLnB1YmxpcmEuaW1hZ2UudjEuQ29udmVydEltYWdlUmVzcG9uc2UiAEJWWlRnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvaW1hZ2UvdjE7cHVibGlyYWltYWdldjFiBnByb3RvMw");
+  fileDesc("CiBwdWJsaXJhL2ltYWdlL3YxL2NvbnZlcnRlci5wcm90bxIQcHVibGlyYS5pbWFnZS52MSKdAQoTQ29udmVydEltYWdlUmVxdWVzdBIQCghvcmlnaW5hbBgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkSLgoGZm9ybWF0GAMgASgOMh4ucHVibGlyYS5pbWFnZS52MS5PdXRwdXRGb3JtYXQSDQoFd2lkdGgYBCABKA0SDgoGaGVpZ2h0GAUgASgNEg8KB3F1YWxpdHkYBiABKA0iOwoUQ29udmVydEltYWdlUmVzcG9uc2USDQoFaW1hZ2UYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJIq4BChRDb252ZXJ0TWFzdGVyUmVxdWVzdBIOCgZtYXN0ZXIYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEigKBHBhcnQYAyABKAsyGi5wdWJsaXJhLmltYWdlLnYxLkNyb3BSZWN0Eg0KBXdpZHRoGAQgASgNEg4KBmhlaWdodBgFIAEoDRIPCgdxdWFsaXR5GAYgASgNEhYKDnBvbGljeV92ZXJzaW9uGAcgASgNIjwKFUNvbnZlcnRNYXN0ZXJSZXNwb25zZRINCgVpbWFnZRgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkqXQoMT3V0cHV0Rm9ybWF0Eh0KGU9VVFBVVF9GT1JNQVRfVU5TUEVDSUZJRUQQABIWChJPVVRQVVRfRk9STUFUX1dFQlAQARIWChJPVVRQVVRfRk9STUFUX0FWSUYQAjLcAQoVSW1hZ2VDb252ZXJ0ZXJTZXJ2aWNlEl8KDENvbnZlcnRJbWFnZRIlLnB1YmxpcmEuaW1hZ2UudjEuQ29udmVydEltYWdlUmVxdWVzdBomLnB1YmxpcmEuaW1hZ2UudjEuQ29udmVydEltYWdlUmVzcG9uc2UiABJiCg1Db252ZXJ0TWFzdGVyEiYucHVibGlyYS5pbWFnZS52MS5Db252ZXJ0TWFzdGVyUmVxdWVzdBonLnB1YmxpcmEuaW1hZ2UudjEuQ29udmVydE1hc3RlclJlc3BvbnNlIgBCVlpUZ2l0aHViLmNvbS9wdWJsaXJhL3B1YmxpcmEvc2VydmVyL2ludGVybmFsL3Byb3RvL2dlbi9wdWJsaXJhL2ltYWdlL3YxO3B1YmxpcmFpbWFnZXYxYgZwcm90bzM", [file_publira_image_v1_variant]);
 
 /**
  * @generated from message publira.image.v1.ConvertImageRequest
@@ -90,6 +92,89 @@ export const ConvertImageResponseSchema: GenMessage<ConvertImageResponse> = /*@_
   messageDesc(file_publira_image_v1_converter, 1);
 
 /**
+ * @generated from message publira.image.v1.ConvertMasterRequest
+ */
+export type ConvertMasterRequest = Message<"publira.image.v1.ConvertMasterRequest"> & {
+  /**
+   * An `ImageMaster` as it is stored, and its media type.
+   *
+   * @generated from field: bytes master = 1;
+   */
+  master: Uint8Array;
+
+  /**
+   * @generated from field: string content_type = 2;
+   */
+  contentType: string;
+
+  /**
+   * The part to show, which a variant cut from the master has as its `part`.
+   *
+   * @generated from field: publira.image.v1.CropRect part = 3;
+   */
+  part?: CropRect | undefined;
+
+  /**
+   * The size to scale the part to, in pixels, and no side of it larger than that
+   * of the part.
+   *
+   * @generated from field: uint32 width = 4;
+   */
+  width: number;
+
+  /**
+   * @generated from field: uint32 height = 5;
+   */
+  height: number;
+
+  /**
+   * From 1 to 100. Zero is the default of the format.
+   *
+   * @generated from field: uint32 quality = 6;
+   */
+  quality: number;
+
+  /**
+   * The version of the policy the rendition has to be made by, which the caller
+   * has in the key it caches it under.
+   *
+   * @generated from field: uint32 policy_version = 7;
+   */
+  policyVersion: number;
+};
+
+/**
+ * Describes the message publira.image.v1.ConvertMasterRequest.
+ * Use `create(ConvertMasterRequestSchema)` to create a new message.
+ */
+export const ConvertMasterRequestSchema: GenMessage<ConvertMasterRequest> = /*@__PURE__*/
+  messageDesc(file_publira_image_v1_converter, 2);
+
+/**
+ * @generated from message publira.image.v1.ConvertMasterResponse
+ */
+export type ConvertMasterResponse = Message<"publira.image.v1.ConvertMasterResponse"> & {
+  /**
+   * @generated from field: bytes image = 1;
+   */
+  image: Uint8Array;
+
+  /**
+   * The media type of `image`, "image/avif".
+   *
+   * @generated from field: string content_type = 2;
+   */
+  contentType: string;
+};
+
+/**
+ * Describes the message publira.image.v1.ConvertMasterResponse.
+ * Use `create(ConvertMasterResponseSchema)` to create a new message.
+ */
+export const ConvertMasterResponseSchema: GenMessage<ConvertMasterResponse> = /*@__PURE__*/
+  messageDesc(file_publira_image_v1_converter, 3);
+
+/**
  * A format an image is converted into.
  *
  * @generated from enum publira.image.v1.OutputFormat
@@ -155,6 +240,24 @@ export const ImageConverterService: GenService<{
     methodKind: "unary";
     input: typeof ConvertImageRequestSchema;
     output: typeof ConvertImageResponseSchema;
+  },
+  /**
+   * Makes a rendition that keeps the range and the colors of a master, for a
+   * client that shows HDR. A gain map is applied, in PQ with the primaries of
+   * BT.2020.
+   *
+   * The errors are those of ConvertImage, with UNSUPPORTED_CONVERSION for an image
+   * that has no more than its variants do, and INVALID_CROP, an invalid_argument
+   * for a part that is empty or reaches outside the master. failed_precondition
+   * with the reason POLICY_VERSION_MISMATCH is a policy version other than the
+   * one the service follows, and nothing was converted.
+   *
+   * @generated from rpc publira.image.v1.ImageConverterService.ConvertMaster
+   */
+  convertMaster: {
+    methodKind: "unary";
+    input: typeof ConvertMasterRequestSchema;
+    output: typeof ConvertMasterResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_publira_image_v1_converter, 0);

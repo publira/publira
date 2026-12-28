@@ -157,7 +157,15 @@ func (q *Queries) DeleteSeriesImageVariantsByType(ctx context.Context, arg Delet
 
 const GetSeriesImageVariantByTypeAndWidthForTenant = `-- name: GetSeriesImageVariantByTypeAndWidthForTenant :one
 SELECT siv.object_key,
-    siv.content_type
+    siv.content_type,
+    siv.width,
+    siv.height,
+    siv.master_object_key,
+    siv.master_content_type,
+    siv.master_x,
+    siv.master_y,
+    siv.master_width,
+    siv.master_height
 FROM series_image_variants siv
 JOIN series_images si ON si.id = siv.series_image_id
 WHERE siv.series_image_id = $1
@@ -175,8 +183,16 @@ type GetSeriesImageVariantByTypeAndWidthForTenantParams struct {
 }
 
 type GetSeriesImageVariantByTypeAndWidthForTenantRow struct {
-	ObjectKey   string `json:"object_key"`
-	ContentType string `json:"content_type"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 func (q *Queries) GetSeriesImageVariantByTypeAndWidthForTenant(ctx context.Context, arg GetSeriesImageVariantByTypeAndWidthForTenantParams) (GetSeriesImageVariantByTypeAndWidthForTenantRow, error) {
@@ -187,7 +203,18 @@ func (q *Queries) GetSeriesImageVariantByTypeAndWidthForTenant(ctx context.Conte
 		arg.Width,
 	)
 	var i GetSeriesImageVariantByTypeAndWidthForTenantRow
-	err := row.Scan(&i.ObjectKey, &i.ContentType)
+	err := row.Scan(
+		&i.ObjectKey,
+		&i.ContentType,
+		&i.Width,
+		&i.Height,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
+	)
 	return i, err
 }
 

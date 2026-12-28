@@ -155,7 +155,15 @@ func (q *Queries) DeleteGenreImageVariantsByType(ctx context.Context, arg Delete
 
 const GetGenreImageVariantByTypeAndWidthForTenant = `-- name: GetGenreImageVariantByTypeAndWidthForTenant :one
 SELECT giv.object_key,
-    giv.content_type
+    giv.content_type,
+    giv.width,
+    giv.height,
+    giv.master_object_key,
+    giv.master_content_type,
+    giv.master_x,
+    giv.master_y,
+    giv.master_width,
+    giv.master_height
 FROM genre_image_variants giv
 JOIN genre_images gi ON gi.id = giv.genre_image_id
 WHERE giv.genre_image_id = $1
@@ -173,8 +181,16 @@ type GetGenreImageVariantByTypeAndWidthForTenantParams struct {
 }
 
 type GetGenreImageVariantByTypeAndWidthForTenantRow struct {
-	ObjectKey   string `json:"object_key"`
-	ContentType string `json:"content_type"`
+	ObjectKey         string         `json:"object_key"`
+	ContentType       string         `json:"content_type"`
+	Width             int32          `json:"width"`
+	Height            int32          `json:"height"`
+	MasterObjectKey   sql.NullString `json:"master_object_key"`
+	MasterContentType sql.NullString `json:"master_content_type"`
+	MasterX           sql.NullInt32  `json:"master_x"`
+	MasterY           sql.NullInt32  `json:"master_y"`
+	MasterWidth       sql.NullInt32  `json:"master_width"`
+	MasterHeight      sql.NullInt32  `json:"master_height"`
 }
 
 func (q *Queries) GetGenreImageVariantByTypeAndWidthForTenant(ctx context.Context, arg GetGenreImageVariantByTypeAndWidthForTenantParams) (GetGenreImageVariantByTypeAndWidthForTenantRow, error) {
@@ -185,7 +201,18 @@ func (q *Queries) GetGenreImageVariantByTypeAndWidthForTenant(ctx context.Contex
 		arg.Width,
 	)
 	var i GetGenreImageVariantByTypeAndWidthForTenantRow
-	err := row.Scan(&i.ObjectKey, &i.ContentType)
+	err := row.Scan(
+		&i.ObjectKey,
+		&i.ContentType,
+		&i.Width,
+		&i.Height,
+		&i.MasterObjectKey,
+		&i.MasterContentType,
+		&i.MasterX,
+		&i.MasterY,
+		&i.MasterWidth,
+		&i.MasterHeight,
+	)
 	return i, err
 }
 

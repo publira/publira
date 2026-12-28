@@ -5,10 +5,11 @@
 //! make what is stored of an upload, the [`Master`] of one in HDR included,
 //! [`inspect`] checks one, and
 //! [`episode_preview`] renders the preview of a page. [`transcode`] brings an
-//! image of any format with HDR in it from one to another as it is, and
-//! [`render`] makes the renditions of one, that for SDR included. Each runs on
-//! the calling thread and starts none, so a caller bounds the CPU and the memory
-//! they take by bounding how many it runs at once.
+//! image of any format with HDR in it from one to another as it is, [`render`]
+//! makes the renditions of one, that for SDR included, and [`render_part`] makes
+//! what image delivery serves of a master. Each runs on the calling thread and
+//! starts none, so a caller bounds the CPU and the memory they take by bounding how
+//! many it runs at once.
 
 mod avif;
 mod blur;
@@ -44,7 +45,7 @@ pub use codecs::verify_codecs;
 pub use error::{Error, Limit};
 pub use limits::Limits;
 pub use master::Master;
-pub use render::{RENDITION_POLICY_VERSION, Rendition, render};
+pub use render::{Cut, RENDITION_POLICY_VERSION, Rendition, render, render_part};
 pub use transcode::{TranscodeFormat, Transcoded, transcode};
 pub use variant::{
     Inspected, Made, Rect, Shape, Variant, VariantFormat, crop, episode_preview, inspect,

@@ -64,7 +64,7 @@ func TestServeImageDelivery(t *testing.T) {
 	mux.HandleFunc("GET /readyz", func(http.ResponseWriter, *http.Request) {})
 	mux.HandleFunc("GET /images/{original}", func(w http.ResponseWriter, r *http.Request) {
 		original := r.PathValue("original")
-		h.serveConverted(w, r, false, original, mime.TypeByExtension(path.Ext(original)), publicImageCacheControl, nil)
+		h.serveConverted(w, r, false, storedImage{ObjectKey: original, ContentType: mime.TypeByExtension(path.Ext(original))}, publicImageCacheControl, nil)
 	})
 	t.Fatal(http.ListenAndServe(addr, mux)) // The benchmark is the only caller, so the server needs no timeouts.
 }
