@@ -29,7 +29,7 @@ import {
   WEB_ADMIN_SUBSCRIPTION_LIFECYCLE_BASE_URL,
   WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas } from "../src/viewer";
+import { episodePageCanvas, lockedMessage } from "../src/viewer";
 
 /**
  * What becomes of a reader's subscription after its first payment, against
@@ -155,12 +155,12 @@ const expectEpisodeOpen = async (page: Page) => {
   await expect(
     episodePageCanvas(page, SUBSCRIPTION_LIFECYCLE_EPISODE.title, 1)
   ).toBeVisible();
-  await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
+  await expect(lockedMessage(page)).toHaveCount(0);
 };
 
 const expectEpisodeClosed = async (page: Page) => {
   await page.goto(storefrontUrl(episodePath));
-  await expect(page.getByText("You cannot read this episode")).toBeVisible();
+  await expect(lockedMessage(page)).toBeVisible();
   // The plan that ended is offered again, beside the purchase.
   await expect(
     page.getByRole("link", { exact: true, name: "Subscribe" })

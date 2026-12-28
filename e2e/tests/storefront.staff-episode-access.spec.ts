@@ -11,7 +11,7 @@ import {
 } from "../src/scenarios/staff-reader";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";
-import { episodePageCanvas } from "../src/viewer";
+import { episodePageCanvas, lockedMessage } from "../src/viewer";
 
 const paidEpisodePath = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.paidEpisodeId}`;
 
@@ -44,7 +44,7 @@ test.describe("web-storefront staff episode access", () => {
 
     await expect(paidFirstPage(page)).toBeVisible();
     await expect(page.getByText(STAFF_ACCESS)).toBeVisible();
-    await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
+    await expect(lockedMessage(page)).toHaveCount(0);
   });
 
   test("a reader who bought the episode reads it without the staff notice", async ({
@@ -69,7 +69,7 @@ test.describe("web-storefront staff episode access", () => {
       WEB_STOREFRONT_BASE_URL
     );
 
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
     await expect(paidFirstPage(page)).toHaveCount(0);
     await expect(page.getByText(STAFF_ACCESS)).toHaveCount(0);
   });

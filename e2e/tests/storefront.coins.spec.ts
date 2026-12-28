@@ -30,7 +30,7 @@ import {
   WEB_STOREFRONT_COINS_BASE_URL,
   WEB_STOREFRONT_COINS_OFF_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas } from "../src/viewer";
+import { episodeBody, episodePageCanvas, lockedMessage } from "../src/viewer";
 import {
   subscribeWebhookReceiver,
   webhookReceiverDeliveries,
@@ -81,9 +81,6 @@ const shownText = (page: Page): Promise<string> =>
 
     return body.textContent ?? "";
   });
-
-const gateTitle = (page: Page) =>
-  page.getByText("You cannot read this episode");
 
 const firstPage = (page: Page, episodeTitle: string) =>
   episodePageCanvas(page, episodeTitle, 1);
@@ -173,7 +170,9 @@ test.describe("web-storefront coins", () => {
     );
     await openOnceCoinsShow(page, episodePath, payButton);
 
-    await expect(page.getByText("You have 100 Points.")).toBeVisible();
+    await expect(
+      episodeBody(page).getByText("You have 100 Points.")
+    ).toBeVisible();
     // Paying with Points takes the Shu from the purchase, which stays beside it.
     await expect(
       page.getByRole("button", { name: "Buy this episode" })
@@ -181,9 +180,9 @@ test.describe("web-storefront coins", () => {
     expect(await shownText(page)).not.toMatch(COINS_WORD);
 
     await payButton(page).click();
-    await expect(gateTitle(page)).toHaveCount(0);
-    expect(new URL(page.url()).pathname).toBe(episodePath);
     await expect(firstPage(page, STOREFRONT_COINS_EPISODE.title)).toBeVisible();
+    await expect(lockedMessage(page)).toHaveCount(0);
+    expect(new URL(page.url()).pathname).toBe(episodePath);
 
     await page.goto(storefrontUrl("/my"));
     await expect(
@@ -239,14 +238,18 @@ test.describe("web-storefront coins", () => {
     await openOnceCoinsShow(page, otherEpisodePath, coveringPackButton);
 
     await expect(
-      page.getByText(
+      episodeBody(page).getByText(
         "This episode costs 30 Points, and you have 0. Buy at least 30 more to pay with them."
       )
     ).toBeVisible();
     await expect(
-      page.getByText("These Points can be spent for 180 days after purchase.")
+      episodeBody(page).getByText(
+        "These Points can be spent for 180 days after purchase."
+      )
     ).toBeVisible();
-    await expect(page.getByText(STOREFRONT_COINS_ISSUER)).toBeVisible();
+    await expect(
+      episodeBody(page).getByText(STOREFRONT_COINS_ISSUER)
+    ).toBeVisible();
     await expect(payButton(page)).toHaveCount(0);
 
     await coveringPackButton(page).click();
@@ -273,13 +276,15 @@ test.describe("web-storefront coins", () => {
         "Thank you. Your Points are added once the payment is confirmed, and you can then pay for this episode with them."
       )
     ).toBeVisible();
-    await expect(page.getByText("You have 50 Points.")).toBeVisible();
+    await expect(
+      episodeBody(page).getByText("You have 50 Points.")
+    ).toBeVisible();
 
     await payButton(page).click();
-    await expect(gateTitle(page)).toHaveCount(0);
     await expect(
       firstPage(page, STOREFRONT_COINS_OTHER_EPISODE.title)
     ).toBeVisible();
+    await expect(lockedMessage(page)).toHaveCount(0);
 
     await page.goto(storefrontUrl("/my/coins"));
     await expect(
@@ -358,11 +363,11 @@ test.describe("web-storefront coins", () => {
       storefrontUrl(offEpisodePath, WEB_STOREFRONT_COINS_OFF_BASE_URL)
     );
 
-    await expect(gateTitle(page)).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
     // The tenant takes no payments, so the gate says what it says for any
     // episode the site cannot sell, and offers nothing for coins.
     await expect(
-      page.getByText(
+      episodeBody(page).getByText(
         "This site cannot take purchases at the moment. Check whether your ticket has expired or has not been granted yet."
       )
     ).toBeVisible();

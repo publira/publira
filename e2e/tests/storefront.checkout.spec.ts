@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { seriesFormFields, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
@@ -36,7 +36,12 @@ import {
   WEB_ADMIN_RENTALS_BASE_URL,
   WEB_STOREFRONT_RENTALS_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas, turnToEndPage } from "../src/viewer";
+import {
+  episodeBody,
+  episodePageCanvas,
+  lockedMessage,
+  turnToEndPage,
+} from "../src/viewer";
 import {
   subscribeWebhookReceiver,
   webhookReceiverDeliveries,
@@ -151,19 +156,9 @@ const pay = async (
 };
 
 /**
- * What the gate says to a reader the episode is not open to. React streams the
- * episode body into a hidden `<div>` before it moves it into place, and a
- * search of the whole page finds that copy as well.
- */
-const lockedMessage = (page: Page) =>
-  page
-    .getByRole("region", { name: "Episode body" })
-    .getByText("You cannot read this episode");
-
-/**
  * What the episode says to a reader back from paying, once it names the amount.
  * That part streams in after the rest, so it is looked for inside the notice
- * for the reason {@link lockedMessage} gives.
+ * for the reason {@link episodeBody} gives.
  */
 const paidNotice = (page: Page) =>
   page.getByRole("status").filter({ hasText: "Amount paid" });
@@ -241,11 +236,11 @@ const libraryCard = async (page: Page) => {
   return card;
 };
 
-/** The gate's code field, opened from its disclosure. */
-const applyCode = async (page: Page, typed: string) => {
-  await page.locator("summary").filter({ hasText: "Promotion code" }).click();
-  await page.getByRole("textbox", { name: "Promotion code" }).fill(typed);
-  await page.getByRole("button", { exact: true, name: "Apply" }).click();
+/** The code field of the gate or the series page, opened from its disclosure. */
+const applyCode = async (scope: Locator | Page, typed: string) => {
+  await scope.locator("summary").filter({ hasText: "Promotion code" }).click();
+  await scope.getByRole("textbox", { name: "Promotion code" }).fill(typed);
+  await scope.getByRole("button", { exact: true, name: "Apply" }).click();
 };
 
 /**
@@ -558,7 +553,7 @@ test.describe("web-storefront checkout", () => {
     const path = `${episodeRentalsSeriesPath}/episodes/${episode.publicId}`;
     await page.goto(`${WEB_STOREFRONT_RENTALS_BASE_URL}${path}`);
     await expect(lockedMessage(page)).toBeVisible();
-    await expect(page.getByText(CAMPAIGN_UNTIL).first()).toBeVisible();
+    await expect(episodeBody(page).getByText(CAMPAIGN_UNTIL)).toBeVisible();
     await page.getByRole("button", { name: "Buy for ¥150" }).click();
 
     await pay(page, episode.title, "¥150", path);
@@ -757,9 +752,9 @@ test.describe("web-storefront checkout", () => {
         ).toBeVisible();
 
         // Typed in lower case, which the code is matched without regard to.
-        await applyCode(page, code.toLowerCase());
+        await applyCode(episodeBody(page), code.toLowerCase());
         await expect(
-          page.getByText(`Code ${code.toLowerCase()} applied.`)
+          episodeBody(page).getByText(`Code ${code.toLowerCase()} applied.`)
         ).toBeVisible();
         const buy = page.getByRole("button", { name: /^Buy for ¥150/u });
         await expect(buy).toBeVisible();
@@ -869,8 +864,10 @@ test.describe("web-storefront checkout", () => {
         WEB_STOREFRONT_RENTALS_BASE_URL
       );
 
-      await applyCode(page, "NOSUCHCODE");
-      await expect(page.getByText("This code isn't valid.")).toBeVisible();
+      await applyCode(episodeBody(page), "NOSUCHCODE");
+      await expect(
+        episodeBody(page).getByText("This code isn't valid.")
+      ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Buy for ¥300" })
       ).toBeVisible();
@@ -890,8 +887,10 @@ test.describe("web-storefront checkout", () => {
         WEB_STOREFRONT_RENTALS_BASE_URL
       );
 
-      await applyCode(page, EPISODE_RENTALS_NEIGHBOUR_CODE);
-      await expect(page.getByText("This code isn't valid.")).toBeVisible();
+      await applyCode(episodeBody(page), EPISODE_RENTALS_NEIGHBOUR_CODE);
+      await expect(
+        episodeBody(page).getByText("This code isn't valid.")
+      ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Buy for ¥300" })
       ).toBeVisible();
@@ -927,7 +926,7 @@ test.describe("web-storefront checkout", () => {
         WEB_STOREFRONT_RENTALS_BASE_URL
       );
 
-      await expect(page.getByText("Pay with")).toBeVisible();
+      await expect(episodeBody(page).getByText("Pay with")).toBeVisible();
       await expect(page.getByRole("radio", { name: "PAY.JP" })).toBeChecked();
       await page.getByRole("radio", { name: "Stripe" }).click();
       await expect(page.getByRole("radio", { name: "Stripe" })).toBeChecked();

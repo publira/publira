@@ -22,6 +22,22 @@ const TURN_SETTLE_MS = 1000;
 const viewerPages = (page: Page): Locator =>
   page.getByRole("region").and(page.locator(".pcv-viewport"));
 
+/**
+ * The section of an episode's page that holds its viewer or, for a reader it is
+ * not open to, the gate. What the gate says is looked for in here and not in
+ * the whole page, for the reason {@link viewerPages} gives.
+ */
+export const episodeBody = (page: Page): Locator =>
+  page.getByRole("region", { exact: true, name: "Episode body" });
+
+/**
+ * What the gate says to a signed-in reader the episode is not open to. It is
+ * missing while the body still streams in as well, so a test that the gate is
+ * gone first waits for what stands in its place.
+ */
+export const lockedMessage = (page: Page): Locator =>
+  episodeBody(page).getByText("You cannot read this episode");
+
 /** The canvas the viewer lays out for one page of an episode. */
 export const episodePageCanvas = (
   page: Page,

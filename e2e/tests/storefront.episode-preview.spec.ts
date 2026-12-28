@@ -19,7 +19,7 @@ import {
   showsLastPage,
 } from "../src/scenarios/viewer-pages";
 import { storefrontPath } from "../src/urls";
-import { episodePageCanvas, turnToEndPage } from "../src/viewer";
+import { episodeBody, episodePageCanvas, turnToEndPage } from "../src/viewer";
 
 const { previewPageCount, title } = EPISODE_PREVIEW_EPISODE;
 
@@ -87,7 +87,9 @@ test.describe("web-storefront episode preview", () => {
       "End of the preview"
     );
     await expect(pageCanvas(page, previewPageCount + 1)).toHaveCount(0);
-    await expect(page.getByText("This episode is paid")).toHaveCount(0);
+    await expect(
+      episodeBody(page).getByText("This episode is paid")
+    ).toHaveCount(0);
 
     // One page back is the last of the preview, still counted out of the
     // preview alone rather than the episode's eight pages.

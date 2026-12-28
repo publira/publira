@@ -25,7 +25,7 @@ import {
   WEB_ADMIN_SUBSCRIPTIONS_BASE_URL,
   WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas } from "../src/viewer";
+import { episodePageCanvas, lockedMessage } from "../src/viewer";
 
 /**
  * A reader subscribing to a plan of a label through Stripe Checkout, against
@@ -146,14 +146,14 @@ test.describe("web-storefront subscriptions", () => {
       WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL
     );
     // The plan opens the label, and this series is filed under none.
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Buy this episode" })
     ).toBeVisible();
     await expect(subscribeLink(page)).toHaveCount(0);
 
     await page.goto(storefrontUrl(episodePath));
-    await expect(page.getByText("You cannot read this episode")).toBeVisible();
+    await expect(lockedMessage(page)).toBeVisible();
     await subscribeLink(page).click();
 
     await page.waitForURL((url) => onSite(url, "/plans"));
@@ -207,7 +207,7 @@ test.describe("web-storefront subscriptions", () => {
     await expect(
       episodePageCanvas(page, STOREFRONT_SUBSCRIPTIONS_EPISODE.title, 1)
     ).toBeVisible();
-    await expect(page.getByText("You cannot read this episode")).toHaveCount(0);
+    await expect(lockedMessage(page)).toHaveCount(0);
 
     // One reader holds one plan, so the plan page offers no second one.
     await page.goto(storefrontUrl("/plans"));
