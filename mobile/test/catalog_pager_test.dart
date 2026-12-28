@@ -51,6 +51,45 @@ void main() {
     });
   });
 
+  group('notFound', () {
+    test('is what a first page of nothing the API knows answers', () async {
+      final pager = CatalogPager<int, Null, CatalogFailure>(
+        (token) async => null,
+      );
+      addTearDown(pager.dispose);
+
+      await pager.refresh();
+
+      expect(pager.notFound, isTrue);
+      expect(pager.items, isNull);
+      expect(pager.failure, isNull);
+    });
+
+    test('is what a later page answers once the list is gone', () async {
+      var gone = true;
+      final pager = CatalogPager<int, Null, CatalogFailure>(
+        (token) async => token.isEmpty
+            ? const CatalogPageRead(items: [1], nextToken: 'b')
+            : gone
+            ? null
+            : const CatalogPageRead(items: [2]),
+      );
+      addTearDown(pager.dispose);
+      await pager.refresh();
+      expect(pager.notFound, isFalse);
+
+      pager.readMore();
+      await pumpEventQueue();
+      expect(pager.notFound, isTrue);
+      expect(pager.moreFailure, isNull);
+
+      gone = false;
+      await pager.refresh();
+      expect(pager.notFound, isFalse);
+      expect(pager.items, [1]);
+    });
+  });
+
   group('askAgain', () {
     test('takes the second answer for the page in flight', () async {
       final answers = <Completer<CatalogPageRead<int, Null>?>>[];

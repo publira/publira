@@ -59,6 +59,22 @@ void main() {
   Finder tileOf(String seriesId) =>
       find.byKey(ValueKey('series-tile-$seriesId'));
 
+  /// Drags [list] up until [finder] matches, which is what asks for the pages
+  /// between where the list started and what it names.
+  Future<void> scrollTo(WidgetTester tester, Finder list, Finder finder) async {
+    for (var drags = 0; drags < 40; drags++) {
+      if (finder.evaluate().isNotEmpty) {
+        await tester.ensureVisible(finder);
+        await tester.pump();
+        return;
+      }
+      await tester.drag(list, const Offset(0, -400));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    fail('Timed out scrolling to $finder');
+  }
+
   group('the author screen', () {
     testWidgets('shows the author and the series credited to them', (
       tester,
@@ -139,6 +155,21 @@ void main() {
       await pumpUntilFound(tester, find.byKey(const ValueKey('creator-body')));
     });
 
+    testWidgets('names the author in a failure the API did not explain', (
+      tester,
+    ) async {
+      catalog.creatorDetailError = const CatalogFailure(
+        CatalogFailureKind.unexpected,
+      );
+      await pumpApp(tester, location: AppRoutes.creatorDetailPath(creator.id));
+      await pumpUntilFound(tester, find.byKey(const ValueKey('creator-error')));
+
+      expect(
+        find.text('Could not show the author. Try again.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('pages the series as the reader reaches the end of them', (
       tester,
     ) async {
@@ -151,23 +182,71 @@ void main() {
       );
       await pumpUntilFound(tester, tileOf('catalog-series-1'));
 
-      for (var drags = 0; drags < 40; drags++) {
-        if (tileOf('catalog-series-12').evaluate().isNotEmpty) {
-          break;
-        }
-        await tester.drag(
-          find.byKey(const ValueKey('creator-body')),
-          const Offset(0, -400),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-      }
+      await scrollTo(
+        tester,
+        find.byKey(const ValueKey('creator-body')),
+        tileOf('catalog-series-12'),
+      );
 
-      expect(tileOf('catalog-series-12'), findsOneWidget);
       expect(
         catalog.detailRequests.map((request) => request.token),
         containsAllInOrder(['', '10']),
       );
+    });
+
+    testWidgets('offers a later page the API could not answer again', (
+      tester,
+    ) async {
+      catalog
+        ..detailSeries = {creator.id: fixtureCatalog(40)}
+        ..detailSeriesMoreError = const CatalogFailure(
+          CatalogFailureKind.network,
+        );
+      await pumpApp(
+        tester,
+        location: AppRoutes.creatorDetailPath(creator.id),
+        size: phoneSize,
+      );
+      await pumpUntilFound(tester, tileOf('catalog-series-1'));
+
+      final retry = find.byKey(const ValueKey('creator-series-more-retry'));
+      final body = find.byKey(const ValueKey('creator-body'));
+      await scrollTo(tester, body, retry);
+      // The rows that did arrive stay where the reader is.
+      expect(tileOf('catalog-series-20'), findsOneWidget);
+
+      catalog.detailSeriesMoreError = null;
+      await tester.tap(retry);
+      await scrollTo(tester, body, tileOf('catalog-series-21'));
+
+      expect(retry, findsNothing);
+    });
+
+    testWidgets('says so when the author is gone by a later page', (
+      tester,
+    ) async {
+      catalog
+        ..detailSeries = {creator.id: fixtureCatalog(40)}
+        ..detailGoneAfterFirstPage = true;
+      await pumpApp(
+        tester,
+        location: AppRoutes.creatorDetailPath(creator.id),
+        size: phoneSize,
+      );
+      await pumpUntilFound(tester, tileOf('catalog-series-1'));
+
+      final body = find.byKey(const ValueKey('creator-body'));
+      await scrollTo(
+        tester,
+        body,
+        find.byKey(const ValueKey('creator-not-found')),
+      );
+
+      expect(body, findsNothing);
+      expect(catalog.detailRequests.map((request) => request.token), [
+        '',
+        '20',
+      ]);
     });
 
     testWidgets('is reached from a name in the credit line of a series', (
@@ -232,6 +311,97 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('label-retry')));
 
       await pumpUntilFound(tester, find.byKey(const ValueKey('label-body')));
+    });
+
+    testWidgets('names the label in a failure the API did not explain', (
+      tester,
+    ) async {
+      catalog.labelDetailError = const CatalogFailure(
+        CatalogFailureKind.unexpected,
+      );
+      await pumpApp(tester, location: AppRoutes.labelDetailPath(label.id));
+      await pumpUntilFound(tester, find.byKey(const ValueKey('label-error')));
+
+      expect(find.text('Could not show the label. Try again.'), findsOneWidget);
+    });
+
+    testWidgets('pages the series as the reader reaches the end of them', (
+      tester,
+    ) async {
+      catalog.detailSeries = {label.id: fixtureCatalog(40)};
+      catalog.detailSeriesPageSize = 10;
+      await pumpApp(
+        tester,
+        location: AppRoutes.labelDetailPath(label.id),
+        size: phoneSize,
+      );
+      await pumpUntilFound(tester, tileOf('catalog-series-1'));
+
+      await scrollTo(
+        tester,
+        find.byKey(const ValueKey('label-body')),
+        tileOf('catalog-series-12'),
+      );
+
+      expect(
+        catalog.detailRequests.map((request) => request.token),
+        containsAllInOrder(['', '10']),
+      );
+    });
+
+    testWidgets('offers a later page the API could not answer again', (
+      tester,
+    ) async {
+      catalog
+        ..detailSeries = {label.id: fixtureCatalog(40)}
+        ..detailSeriesMoreError = const CatalogFailure(
+          CatalogFailureKind.network,
+        );
+      await pumpApp(
+        tester,
+        location: AppRoutes.labelDetailPath(label.id),
+        size: phoneSize,
+      );
+      await pumpUntilFound(tester, tileOf('catalog-series-1'));
+
+      final retry = find.byKey(const ValueKey('label-series-more-retry'));
+      final body = find.byKey(const ValueKey('label-body'));
+      await scrollTo(tester, body, retry);
+      // The rows that did arrive stay where the reader is.
+      expect(tileOf('catalog-series-20'), findsOneWidget);
+
+      catalog.detailSeriesMoreError = null;
+      await tester.tap(retry);
+      await scrollTo(tester, body, tileOf('catalog-series-21'));
+
+      expect(retry, findsNothing);
+    });
+
+    testWidgets('says so when the label is gone by a later page', (
+      tester,
+    ) async {
+      catalog
+        ..detailSeries = {label.id: fixtureCatalog(40)}
+        ..detailGoneAfterFirstPage = true;
+      await pumpApp(
+        tester,
+        location: AppRoutes.labelDetailPath(label.id),
+        size: phoneSize,
+      );
+      await pumpUntilFound(tester, tileOf('catalog-series-1'));
+
+      final body = find.byKey(const ValueKey('label-body'));
+      await scrollTo(
+        tester,
+        body,
+        find.byKey(const ValueKey('label-not-found')),
+      );
+
+      expect(body, findsNothing);
+      expect(catalog.detailRequests.map((request) => request.token), [
+        '',
+        '20',
+      ]);
     });
 
     testWidgets('is reached from the label on the series screen', (

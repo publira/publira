@@ -57,6 +57,7 @@ class FakeCatalogRepository implements CatalogRepository {
     this.creatorDetailError,
     this.labelDetailError,
     this.detailSeriesMoreError,
+    this.detailGoneAfterFirstPage = false,
     this.newestSeriesError,
     this.rankedSeriesError,
     this.rankedSeriesMoreError,
@@ -256,6 +257,11 @@ class FakeCatalogRepository implements CatalogRepository {
   /// What a read of a page of an author's or a label's series under the first
   /// one fails with.
   CatalogFailure? detailSeriesMoreError;
+
+  /// Whether an author or a label is gone by the time a page of its series
+  /// under the first one is read, which answers that read with `null`.
+  bool detailGoneAfterFirstPage;
+
   CatalogFailure? newestSeriesError;
   CatalogFailure? rankedSeriesError;
   CatalogFailure? detailError;
@@ -516,7 +522,7 @@ class FakeCatalogRepository implements CatalogRepository {
     detailRequests.add((id: publicId, token: token));
     final creator = publishedCreators[publicId];
     final series = await _detailSeries(publicId, token, creatorDetailError);
-    return creator == null
+    return creator == null || _isDetailGone(token)
         ? null
         : CreatorDetail(creator: creator, series: series);
   }
@@ -531,8 +537,13 @@ class FakeCatalogRepository implements CatalogRepository {
     detailRequests.add((id: publicId, token: token));
     final label = publishedLabels[publicId];
     final series = await _detailSeries(publicId, token, labelDetailError);
-    return label == null ? null : LabelDetail(label: label, series: series);
+    return label == null || _isDetailGone(token)
+        ? null
+        : LabelDetail(label: label, series: series);
   }
+
+  bool _isDetailGone(String token) =>
+      detailGoneAfterFirstPage && token.isNotEmpty;
 
   @override
   Future<List<PublishedGenre>> listGenres({required String locale}) async {
