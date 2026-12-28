@@ -37,8 +37,8 @@ const keptTenant = "WhokTNNTAAA1"
 // objects, the index and the cache were asked to drop them, and the one tenant
 // left alone still has every row it had.
 func TestDBRunPendingErasesEveryTenantMarkedForDeletion(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
@@ -157,8 +157,8 @@ func TestDBRunPendingErasesEveryTenantMarkedForDeletion(t *testing.T) {
 // operators once however many passes fail, and the next pass finishes the
 // erasure from what is left.
 func TestDBRunPendingFinishesAnErasureAFailedPassLeftHalfDone(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
@@ -215,8 +215,8 @@ func TestDBRunPendingFinishesAnErasureAFailedPassLeftHalfDone(t *testing.T) {
 // seed tenant's lines must never take an adjusted line while an adjustment of
 // it is left.
 func TestDBRunPendingErasesAdjustedRoyaltyLinesAtAnyBatchSize(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
@@ -254,8 +254,8 @@ func TestDBRunPendingErasesAdjustedRoyaltyLinesAtAnyBatchSize(t *testing.T) {
 // marked without calling it a failure: no operator is told, and the pass
 // after the build erases it.
 func TestDBRunPendingWaitsOutACatalogIndexBuild(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
@@ -295,8 +295,8 @@ func TestDBRunPendingWaitsOutACatalogIndexBuild(t *testing.T) {
 // Only a tenant an operator asked to delete is erased: a suspended tenant
 // stays as it is, and a statement of a kept tenant still refuses a delete.
 func TestDBRunPendingLeavesATenantNoOneAskedToDelete(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
@@ -330,8 +330,8 @@ func TestDBRunPendingLeavesATenantNoOneAskedToDelete(t *testing.T) {
 // tenant's row and another tenant's row in a second partition can sit at the
 // same position. Erasing the one leaves the other where it was.
 func TestDBRunPendingLeavesOtherTenantsRowsInAPartitionedTable(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 

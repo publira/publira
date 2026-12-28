@@ -448,8 +448,8 @@ func TestATenantEventRewritesWhatTheDefaultLocaleFallsBackTo(t *testing.T) {
 // it deletes next include that write's. A write that starts once the tenant is
 // marked for deletion writes nothing.
 func TestTheTenantWriteLockWaitsOutAWriteInFlight(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	tenant := pg.SeedTenant(t, "INDEXLOCK001", "index-lock.example.com", "Index Lock Tenant")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "INDEXLOCK002", Title: "Seed Garden", Published: true})

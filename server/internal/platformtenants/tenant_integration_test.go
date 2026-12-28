@@ -720,8 +720,8 @@ func TestCreateAccountFilesAnEntryWithoutThePassword(t *testing.T) {
 // resumed, by this release or by a write that skips the check, and asking again
 // changes nothing.
 func TestDeleteMarksASuspendedTenantConfirmedByItsName(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	seeded := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
 	deleteTenant := func(name string) (dbmodels.Tenant, error) {

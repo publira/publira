@@ -931,8 +931,8 @@ func startHeldSave(ctx context.Context, t *testing.T, db *sql.DB, engine heldEng
 // the worker records meanwhile does not move the revision, so the save goes
 // through once the engine answers.
 func TestASaveWaitingOnTheEngineBlocksNoOtherWrite(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	engine := newHeldEngine(t)
@@ -980,8 +980,8 @@ func TestASaveIsRefusedWhenTheRowMovesWhileTheEngineIsAsked(t *testing.T) {
 		"first, at no stated version": {expected: func(int64) *int64 { return nil }},
 	} {
 		t.Run(name, func(t *testing.T) {
-			pg := testutil.StartIsolatedPostgres(t)
 			t.Parallel()
+			pg := testutil.StartIsolatedPostgres(t)
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()
 			engine := newHeldEngine(t)
@@ -1184,8 +1184,8 @@ func TestALanguagesAnalysisTheEngineRefusesIsNotSaved(t *testing.T) {
 // search: the eraser answers ErrBuildRunning and waits for the next pass. It
 // works on one connection, the one a pass leaves it on the smallest pool.
 func TestTheTenantEraserWaitsForABuildToComplete(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	db := pg.OpenContentStatsDB(t)

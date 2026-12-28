@@ -15,8 +15,8 @@ import (
 // sealed value reads it, and none can take the refusal back: a connection that
 // can write a value into a row could otherwise clear the record first.
 func TestAppRolesReadButCannotWriteTheSecretSealState(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -53,8 +53,8 @@ func TestAppRolesReadButCannotWriteTheSecretSealState(t *testing.T) {
 // record is read through the schema, so an empty table of that name in the
 // connection's session does not answer that v1 envelopes still open.
 func TestTheSecretSealStateIsNotShadowedByATemporaryTable(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

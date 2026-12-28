@@ -14,8 +14,8 @@ import (
 // writes the locking transaction into the row's xmax and leaves it there after
 // the commit, so an xmax that has not moved is a row no pass locked.
 func TestRunOnceLocksOnlyTheSeriesOutOfLine(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

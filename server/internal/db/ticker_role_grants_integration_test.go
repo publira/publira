@@ -666,8 +666,8 @@ var tickerColumnGrants = map[string]map[string][]string{
 // asks as the ticker login, so a privilege reached through a role it is a
 // member of, or granted to PUBLIC, counts too.
 func TestTickerRoleHoldsOnlyTheGrantsTheSeedNames(t *testing.T) {
-	pg := testutil.StartIsolatedPostgres(t)
 	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
