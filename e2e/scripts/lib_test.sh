@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fast checks for PUBLIRA_E2E_RUN_DIR isolation, the compose-project lock, and
-# the retry of the image pulls.
+# Fast checks for PUBLIRA_E2E_RUN_DIR isolation, the stand-ins, the
+# compose-project lock, and the retry of the image pulls.
 # No Docker, no compiled binaries. Invoked from run.sh so a regression cannot
 # ship as "two stacks share server.pid" again.
 set -euo pipefail
@@ -18,6 +18,15 @@ fail() {
 pass() {
   printf '[e2e] lib_test ok: %s\n' "$*"
 }
+
+# The rows of E2E_STAND_INS, `<name> <tag> <port variable>=<default port>...`.
+stand_in_rows="$(bash -c 'source "$1"; printf "%s\n" "${E2E_STAND_INS[@]}"' bash "${LIB}")"
+unset_stand_in_ports=()
+while read -r _ _ ports; do
+  for port in ${ports}; do
+    unset_stand_in_ports+=(-u "${port%%=*}")
+  done
+done <<< "${stand_in_rows}"
 
 # Drop inherited stack knobs so each child sees a clean default, then apply
 # only the overrides passed as NAME=value arguments.
@@ -39,15 +48,7 @@ stack_env() {
     -u PUBLIRA_E2E_WORKER_PORT \
     -u PUBLIRA_E2E_IMAGE_PROCESSOR_PORT \
     -u PUBLIRA_E2E_EMAIL_RENDERER_PORT \
-    -u PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT \
-    -u PUBLIRA_E2E_STRIPE_PORT \
-    -u PUBLIRA_E2E_PAIDY_PORT \
-    -u PUBLIRA_E2E_PAYJP_PORT \
-    -u PUBLIRA_E2E_PAYPAY_PORT \
-    -u PUBLIRA_E2E_STORES_PORT \
-    -u PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT \
-    -u PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT \
-    -u PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT \
+    "${unset_stand_in_ports[@]}" \
     -u PUBLIRA_E2E_EDGE_PORT \
     -u PUBLIRA_E2E_BROWSER_PORT \
     -u PUBLIRA_E2E_BROWSER_WS_ENDPOINT \
@@ -144,86 +145,20 @@ else
   pass "PUBLIRA_E2E_IMAGE_PROCESSOR_PORT override isolates RUN_DIR"
 fi
 
-sign_in_provider_override_dir="$(compute_run_dir PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT=8410)"
-if [[ "${sign_in_provider_override_dir}" == "${default_run_dir}" ]]; then
-  fail "PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT override still uses ${sign_in_provider_override_dir}"
-elif [[ "${sign_in_provider_override_dir}" != *"-sp8410-"* ]]; then
-  fail "PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT override dir ${sign_in_provider_override_dir} does not encode sp8410"
-else
-  pass "PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT override isolates RUN_DIR"
-fi
-
-stripe_override_dir="$(compute_run_dir PUBLIRA_E2E_STRIPE_PORT=8510)"
-if [[ "${stripe_override_dir}" == "${default_run_dir}" ]]; then
-  fail "PUBLIRA_E2E_STRIPE_PORT override still uses ${stripe_override_dir}"
-elif [[ "${stripe_override_dir}" != *"-st8510-"* ]]; then
-  fail "PUBLIRA_E2E_STRIPE_PORT override dir ${stripe_override_dir} does not encode st8510"
-else
-  pass "PUBLIRA_E2E_STRIPE_PORT override isolates RUN_DIR"
-fi
-
-paidy_override_dir="$(compute_run_dir PUBLIRA_E2E_PAIDY_PORT=8810)"
-if [[ "${paidy_override_dir}" == "${default_run_dir}" ]]; then
-  fail "PUBLIRA_E2E_PAIDY_PORT override still uses ${paidy_override_dir}"
-elif [[ "${paidy_override_dir}" != *"-pd8810-"* ]]; then
-  fail "PUBLIRA_E2E_PAIDY_PORT override dir ${paidy_override_dir} does not encode pd8810"
-else
-  pass "PUBLIRA_E2E_PAIDY_PORT override isolates RUN_DIR"
-fi
-
-payjp_override_dir="$(compute_run_dir PUBLIRA_E2E_PAYJP_PORT=8901)"
-if [[ "${payjp_override_dir}" == "${default_run_dir}" ]]; then
-  fail "PUBLIRA_E2E_PAYJP_PORT override still uses ${payjp_override_dir}"
-elif [[ "${payjp_override_dir}" != *"-pj8901-"* ]]; then
-  fail "PUBLIRA_E2E_PAYJP_PORT override dir ${payjp_override_dir} does not encode pj8901"
-else
-  pass "PUBLIRA_E2E_PAYJP_PORT override isolates RUN_DIR"
-fi
-
-paypay_override_dir="$(compute_run_dir PUBLIRA_E2E_PAYPAY_PORT=8911)"
-if [[ "${paypay_override_dir}" == "${default_run_dir}" ]]; then
-  fail "PUBLIRA_E2E_PAYPAY_PORT override still uses ${paypay_override_dir}"
-elif [[ "${paypay_override_dir}" != *"-pp8911-"* ]]; then
-  fail "PUBLIRA_E2E_PAYPAY_PORT override dir ${paypay_override_dir} does not encode pp8911"
-else
-  pass "PUBLIRA_E2E_PAYPAY_PORT override isolates RUN_DIR"
-fi
-
-stores_override_dir="$(compute_run_dir PUBLIRA_E2E_STORES_PORT=8921)"
-if [[ "${stores_override_dir}" == "${default_run_dir}" ]]; then
-  fail "PUBLIRA_E2E_STORES_PORT override still uses ${stores_override_dir}"
-elif [[ "${stores_override_dir}" != *"-sr8921-"* ]]; then
-  fail "PUBLIRA_E2E_STORES_PORT override dir ${stores_override_dir} does not encode sr8921"
-else
-  pass "PUBLIRA_E2E_STORES_PORT override isolates RUN_DIR"
-fi
-
-google_tag_gateway_override_dir="$(compute_run_dir PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT=8610)"
-if [[ "${google_tag_gateway_override_dir}" == "${default_run_dir}" ]]; then
-  fail "PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT override still uses ${google_tag_gateway_override_dir}"
-elif [[ "${google_tag_gateway_override_dir}" != *"-gt8610-"* ]]; then
-  fail "PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT override dir ${google_tag_gateway_override_dir} does not encode gt8610"
-else
-  pass "PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT override isolates RUN_DIR"
-fi
-
-webhook_receiver_override_dir="$(compute_run_dir PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT=8710)"
-if [[ "${webhook_receiver_override_dir}" == "${default_run_dir}" ]]; then
-  fail "PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT override still uses ${webhook_receiver_override_dir}"
-elif [[ "${webhook_receiver_override_dir}" != *"-wr8710-"* ]]; then
-  fail "PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT override dir ${webhook_receiver_override_dir} does not encode wr8710"
-else
-  pass "PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT override isolates RUN_DIR"
-fi
-
-webhook_receiver_https_override_dir="$(compute_run_dir PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT=8711)"
-if [[ "${webhook_receiver_https_override_dir}" == "${default_run_dir}" ]]; then
-  fail "PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT override still uses ${webhook_receiver_https_override_dir}"
-elif [[ "${webhook_receiver_https_override_dir}" != *"-8711-"* ]]; then
-  fail "PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT override dir ${webhook_receiver_https_override_dir} does not encode 8711"
-else
-  pass "PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT override isolates RUN_DIR"
-fi
+while read -r name tag ports; do
+  for port in ${ports}; do
+    variable="${port%%=*}"
+    override=$((${port#*=} + 1000))
+    override_dir="$(compute_run_dir "${variable}=${override}")"
+    if [[ "${override_dir}" == "${default_run_dir}" ]]; then
+      fail "${variable} override still uses ${override_dir}"
+    elif [[ "${override_dir}" != *"-${tag}${override}-"* && "${override_dir}" != *"-${tag}"*"-${override}-"* ]]; then
+      fail "${variable} override dir ${override_dir} does not encode ${override} under ${tag}"
+    else
+      pass "${variable} override isolates RUN_DIR"
+    fi
+  done
+done <<< "${stand_in_rows}"
 
 opensearch_override_dir="$(compute_run_dir PUBLIRA_E2E_OPENSEARCH_PORT=9211)"
 if [[ "${opensearch_override_dir}" == "${default_run_dir}" ]]; then
@@ -964,6 +899,85 @@ if teardown_with_stub down.sh "${lease_b}" PUBLIRA_STUB_STACK_PRESENT=1 \
 else
   fail "down refused containers these scripts did not create: $(cat "${lock_err}") $(cat "${teardown_log}")"
 fi
+
+# Every row of the table as start-apps.sh and stop-apps.sh take it, on ports
+# nothing else uses.
+stand_in_names=()
+stand_in_ports=()
+while read -r name _ ports; do
+  stand_in_names+=("${name}")
+  for port in ${ports}; do
+    stand_in_ports+=("${port%%=*}")
+  done
+done <<< "${stand_in_rows}"
+free_ports="$(python3 -c '
+import socket, sys
+sockets = [socket.socket() for _ in range(int(sys.argv[1]))]
+for s in sockets:
+    s.bind(("127.0.0.1", 0))
+print(*(s.getsockname()[1] for s in sockets))' "${#stand_in_ports[@]}")"
+stand_in_env=()
+index=0
+for port in ${free_ports}; do
+  stand_in_env+=("${stand_in_ports[index]}=${port}")
+  index=$((index + 1))
+done
+cleanup_stand_ins() {
+  teardown_with_stub stop-apps.sh "${lease_a}" > /dev/null 2>&1 || true
+  cleanup_stack_checks
+}
+trap cleanup_stand_ins EXIT
+
+run_stand_in() {
+  stack_env \
+    PUBLIRA_E2E_RUN_DIR="${lease_a}" \
+    "${stand_in_env[@]}" \
+    bash "${PUBLIRA_E2E_SCRIPTS_DIR}/stand-in.sh" "$@"
+}
+
+for action in start start-wait; do
+  for name in "${stand_in_names[@]}"; do
+    run_stand_in "${name}" "${action}" > "${lock_err}" 2>&1 ||
+      fail "stand-in.sh ${name} ${action} failed: $(cat "${lock_err}" "${lease_a}/logs/${name}.log")"
+  done
+done
+for port in ${free_ports}; do
+  port_listening "${port}" || fail "no stand-in listens on ${port} (${stand_in_env[*]})"
+done
+pass "stand-in.sh starts every stand-in on the ports its row names"
+
+name="${stand_in_names[0]}"
+run_stand_in "${name}" stop > /dev/null 2>&1 || true
+if [[ -e "${lease_a}/pids/${name}.pid" ]]; then
+  fail "stand-in.sh ${name} stop left its pid file"
+elif [[ ! -e "${lease_a}/pids/${stand_in_names[1]}.pid" ]]; then
+  fail "stand-in.sh ${name} stop also stopped ${stand_in_names[1]}"
+else
+  pass "stand-in.sh stops the stand-in it is given and no other"
+fi
+
+teardown_with_stub stop-apps.sh "${lease_a}" > "${lock_err}" 2>&1 ||
+  fail "stop-apps failed: $(cat "${lock_err}")"
+still_listening=()
+for port in ${free_ports}; do
+  if port_listening "${port}"; then
+    still_listening+=("${port}")
+  fi
+done
+if ((${#still_listening[@]} == 0)); then
+  pass "stop-apps stops every stand-in"
+else
+  fail "stop-apps left ports ${still_listening[*]} of ${stand_in_env[*]} listening"
+fi
+
+if run_stand_in no-such-stand-in start > "${lock_err}" 2>&1; then
+  fail "stand-in.sh accepted a name no row has"
+elif grep -q "usage: stand-in.sh <.*${stand_in_names[0]}" "${lock_err}"; then
+  pass "stand-in.sh refuses a name no row has and lists the ones it takes"
+else
+  fail "stand-in.sh does not list the names it takes: $(cat "${lock_err}")"
+fi
+trap cleanup_stack_checks EXIT
 rm -f "${teardown_log}"
 
 # The edge and the browser listen on the host's network, where docker reports no

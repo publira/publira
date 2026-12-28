@@ -28,15 +28,52 @@ export PUBLIRA_E2E_PUBLIC_API_PORT="${PUBLIRA_E2E_PUBLIC_API_PORT:-8000}"
 export PUBLIRA_E2E_WORKER_PORT="${PUBLIRA_E2E_WORKER_PORT:-8003}"
 export PUBLIRA_E2E_IMAGE_PROCESSOR_PORT="${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT:-8090}"
 export PUBLIRA_E2E_EMAIL_RENDERER_PORT="${PUBLIRA_E2E_EMAIL_RENDERER_PORT:-8300}"
-export PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT="${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT:-8400}"
-export PUBLIRA_E2E_STRIPE_PORT="${PUBLIRA_E2E_STRIPE_PORT:-8500}"
-export PUBLIRA_E2E_PAIDY_PORT="${PUBLIRA_E2E_PAIDY_PORT:-8800}"
-export PUBLIRA_E2E_PAYJP_PORT="${PUBLIRA_E2E_PAYJP_PORT:-8900}"
-export PUBLIRA_E2E_PAYPAY_PORT="${PUBLIRA_E2E_PAYPAY_PORT:-8910}"
-export PUBLIRA_E2E_STORES_PORT="${PUBLIRA_E2E_STORES_PORT:-8920}"
-export PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT="${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT:-8600}"
-export PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT="${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT:-8700}"
-export PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT="${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT:-8701}"
+# The processes that stand in for the services outside the stack, one row each:
+#
+#   <name> <tag> <port variable>=<default port>...
+#
+# `scripts/<name>.ts` is the process, `<name>` its pid file and its log, and its
+# first port answers `/readyz`. The tag comes before the ports in the run
+# directory's name (below), which has to stay within the 255 bytes a file name
+# may have. start-apps.sh, wait-ready.sh, and stop-apps.sh take every row, and
+# stand-in.sh one by its name.
+E2E_STAND_INS=(
+  "sign-in-provider sp PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT=8400"
+  "stripe st PUBLIRA_E2E_STRIPE_PORT=8500"
+  "paidy pd PUBLIRA_E2E_PAIDY_PORT=8800"
+  "payjp pj PUBLIRA_E2E_PAYJP_PORT=8900"
+  "paypay pp PUBLIRA_E2E_PAYPAY_PORT=8910"
+  "stores sr PUBLIRA_E2E_STORES_PORT=8920"
+  "google-tag-gateway gt PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT=8600"
+  "webhook-receiver wr PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT=8700 PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT=8701"
+)
+
+# Exports the port variables of E2E_STAND_INS, and sets what the scripts read
+# off the table: the names, every port, whether all of them are the defaults,
+# and their part of the run directory's name.
+_e2e_read_stand_ins() {
+  local row name tag ports port variable
+  E2E_STAND_IN_NAMES=()
+  E2E_STAND_IN_PORTS=()
+  _e2e_stand_in_ports_are_default=1
+  _e2e_stand_in_run_dir_part=""
+  for row in "${E2E_STAND_INS[@]}"; do
+    read -r name tag ports <<< "${row}"
+    E2E_STAND_IN_NAMES+=("${name}")
+    _e2e_stand_in_run_dir_part+="-${tag}"
+    for port in ${ports}; do
+      variable="${port%%=*}"
+      export "${variable}=${!variable:-${port#*=}}"
+      E2E_STAND_IN_PORTS+=("${!variable}")
+      if [[ "${!variable}" != "${port#*=}" ]]; then
+        _e2e_stand_in_ports_are_default=0
+      fi
+      _e2e_stand_in_run_dir_part+="${!variable}-"
+    done
+    _e2e_stand_in_run_dir_part="${_e2e_stand_in_run_dir_part%-}"
+  done
+}
+_e2e_read_stand_ins
 # Traefik entrypoint. `/images` belongs to the server and everything else to
 # web-storefront, so the browser can reach both from one origin the way the Dev
 # Container edge serves them.
@@ -327,15 +364,7 @@ else
     [[ "${PUBLIRA_E2E_WORKER_PORT}" != "8003" ]] ||
     [[ "${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}" != "8090" ]] ||
     [[ "${PUBLIRA_E2E_EMAIL_RENDERER_PORT}" != "8300" ]] ||
-    [[ "${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}" != "8400" ]] ||
-    [[ "${PUBLIRA_E2E_STRIPE_PORT}" != "8500" ]] ||
-    [[ "${PUBLIRA_E2E_PAIDY_PORT}" != "8800" ]] ||
-    [[ "${PUBLIRA_E2E_PAYJP_PORT}" != "8900" ]] ||
-    [[ "${PUBLIRA_E2E_PAYPAY_PORT}" != "8910" ]] ||
-    [[ "${PUBLIRA_E2E_STORES_PORT}" != "8920" ]] ||
-    [[ "${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}" != "8600" ]] ||
-    [[ "${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}" != "8700" ]] ||
-    [[ "${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}" != "8701" ]] ||
+    [[ "${_e2e_stand_in_ports_are_default}" -eq 0 ]] ||
     [[ "${PUBLIRA_E2E_OPENSEARCH_PORT}" != "9201" ]] ||
     [[ "${PUBLIRA_E2E_JAEGER_OTLP_PORT}" != "4319" ]] ||
     [[ "${PUBLIRA_E2E_JAEGER_QUERY_PORT}" != "16687" ]] ||
@@ -348,20 +377,25 @@ else
   else
     # Directory name encodes the override set so start/stop/wait in one session
     # share state, while a different port set gets its own directory.
-    export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run/${COMPOSE_PROJECT_NAME}-pg${PUBLIRA_E2E_POSTGRES_PORT}-rd${PUBLIRA_E2E_REDIS_PORT}-s3${PUBLIRA_E2E_RUSTFS_PORT}-mp${PUBLIRA_E2E_MAILPIT_SMTP_PORT}-${PUBLIRA_E2E_MAILPIT_HTTP_PORT}-h${PUBLIRA_E2E_WEB_STOREFRONT_PORT}-a${PUBLIRA_E2E_WEB_ADMIN_PORT}-p${PUBLIRA_E2E_WEB_PLATFORM_PORT}-api${PUBLIRA_E2E_PUBLIC_API_PORT}-w${PUBLIRA_E2E_WORKER_PORT}-ip${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}-er${PUBLIRA_E2E_EMAIL_RENDERER_PORT}-sp${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}-st${PUBLIRA_E2E_STRIPE_PORT}-pd${PUBLIRA_E2E_PAIDY_PORT}-pj${PUBLIRA_E2E_PAYJP_PORT}-pp${PUBLIRA_E2E_PAYPAY_PORT}-sr${PUBLIRA_E2E_STORES_PORT}-gt${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}-wr${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}-${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}-os${PUBLIRA_E2E_OPENSEARCH_PORT}-jg${PUBLIRA_E2E_JAEGER_OTLP_PORT}-${PUBLIRA_E2E_JAEGER_QUERY_PORT}-br${PUBLIRA_E2E_BROWSER_PORT}-edge${PUBLIRA_E2E_EDGE_PORT}"
+    export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run/${COMPOSE_PROJECT_NAME}-pg${PUBLIRA_E2E_POSTGRES_PORT}-rd${PUBLIRA_E2E_REDIS_PORT}-s3${PUBLIRA_E2E_RUSTFS_PORT}-mp${PUBLIRA_E2E_MAILPIT_SMTP_PORT}-${PUBLIRA_E2E_MAILPIT_HTTP_PORT}-h${PUBLIRA_E2E_WEB_STOREFRONT_PORT}-a${PUBLIRA_E2E_WEB_ADMIN_PORT}-p${PUBLIRA_E2E_WEB_PLATFORM_PORT}-api${PUBLIRA_E2E_PUBLIC_API_PORT}-w${PUBLIRA_E2E_WORKER_PORT}-ip${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}-er${PUBLIRA_E2E_EMAIL_RENDERER_PORT}${_e2e_stand_in_run_dir_part}-os${PUBLIRA_E2E_OPENSEARCH_PORT}-jg${PUBLIRA_E2E_JAEGER_OTLP_PORT}-${PUBLIRA_E2E_JAEGER_QUERY_PORT}-br${PUBLIRA_E2E_BROWSER_PORT}-edge${PUBLIRA_E2E_EDGE_PORT}"
   fi
   unset _e2e_uses_default_stack
 fi
-unset _E2E_RUN_DIR_FROM_ENV
+unset _E2E_RUN_DIR_FROM_ENV _e2e_stand_in_ports_are_default _e2e_stand_in_run_dir_part
 
 RUN_DIR="${PUBLIRA_E2E_RUN_DIR}"
 LOG_DIR="${RUN_DIR}/logs"
 
-# Where scripts/stores.sh keeps the certificate chain the stores stand-in signs
+# Where ensure_store_keys keeps the certificate chain the stores stand-in signs
 # App Store payloads with, whose root publira server and publira worker trust
 # in place of Apple's. Kept with the run, since the server reads the root once.
 export PUBLIRA_E2E_STORES_DIR="${RUN_DIR}/stores"
 export PUBLIRA_APP_STORE_ROOT_CERT_FILE="${PUBLIRA_E2E_STORES_DIR}/root.pem"
+# The key pair the sign-in-provider stand-in makes, and the certificate
+# ensure_webhook_receiver_cert makes.
+export PUBLIRA_E2E_SIGN_IN_PROVIDER_KEY_FILE="${RUN_DIR}/sign-in-provider-key.pem"
+export PUBLIRA_E2E_WEBHOOK_RECEIVER_CERT_FILE="${RUN_DIR}/webhook-receiver-cert.pem"
+export PUBLIRA_E2E_WEBHOOK_RECEIVER_KEY_FILE="${RUN_DIR}/webhook-receiver-key.pem"
 PID_DIR="${RUN_DIR}/pids"
 # Traefik reads its routers from a watched directory. The backend ports are
 # overridable and the request-rate allowances raised, so the two files are
@@ -933,4 +967,34 @@ ensure_store_keys() {
     -out "${dir}/push-key.pem" 2> /dev/null
 
   rm -rf "${work}"
+}
+
+# The self-signed certificate the webhook-receiver stand-in serves https with.
+# publira worker reads it as its trust store when it first dials, so it is
+# kept for as long as it is valid: a restarted stand-in serves the certificate
+# the running worker trusts.
+ensure_webhook_receiver_cert() {
+  local cert="${PUBLIRA_E2E_WEBHOOK_RECEIVER_CERT_FILE}"
+  local key="${PUBLIRA_E2E_WEBHOOK_RECEIVER_KEY_FILE}"
+  if [[ -s "${key}" ]] && openssl x509 -checkend 86400 -noout -in "${cert}" > /dev/null 2>&1; then
+    return 0
+  fi
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+    -keyout "${key}" -out "${cert}" -days 3650 \
+    -subj "/CN=publira-e2e-webhook-receiver" \
+    -addext "subjectAltName=IP:127.0.0.1" 2> /dev/null
+}
+
+# The `/readyz` of the stand-in with the name. Fails when no row has it.
+stand_in_readyz_url() {
+  local row name ports variable
+  for row in "${E2E_STAND_INS[@]}"; do
+    read -r name _ ports <<< "${row}"
+    if [[ "${name}" == "$1" ]]; then
+      variable="${ports%%=*}"
+      printf 'http://127.0.0.1:%s/readyz' "${!variable}"
+      return 0
+    fi
+  done
+  return 1
 }
