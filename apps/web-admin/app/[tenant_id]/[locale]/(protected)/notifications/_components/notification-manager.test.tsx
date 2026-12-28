@@ -12,7 +12,10 @@ import type { NotificationItem } from "#lib/notification-shared";
 
 import { NotificationManager } from "./notification-manager";
 
-/** The language the mocked catalog answers in, which a test switches. */
+/**
+ * The language of the `[locale]` segment, which `Message` and `ClientMessage`
+ * read for themselves and a test switches.
+ */
 interface MessageLocale {
   current: Locale;
 }
@@ -20,11 +23,9 @@ interface MessageLocale {
 const mockLocale = vi.hoisted((): MessageLocale => ({ current: "en" }));
 
 vi.mock("#lib/messages", () => ({
-  getMessagesFor: () =>
-    Promise.resolve(
-      bindMessages(sharedCatalog(mockLocale.current), mockLocale.current)
-    ),
-  loadAdminMessages: () => Promise.resolve(sharedCatalog(mockLocale.current)),
+  getMessagesFor: (locale: Locale) =>
+    Promise.resolve(bindMessages(sharedCatalog(locale), locale)),
+  loadAdminMessages: (locale: Locale) => Promise.resolve(sharedCatalog(locale)),
 }));
 
 vi.mock("#components/client-message", () => ({
@@ -200,9 +201,10 @@ describe("NotificationManager", () => {
     expect(screen.queryByText("Mark all as read TENANT001")).toBeNull();
   });
 
-  // The `ja` mirror of the assertions above. The component resolves every
-  // string from the `locale` it is handed, so without this case one that
-  // ignored the prop and always read the `en` catalog would still pass.
+  // The `ja` mirror of the assertions above. The mocked `Message` answers in the
+  // language of the test, so only the pagination copy and the date, which the
+  // component resolves from the `locale` it is handed, catch one that ignored
+  // the prop and always read the `en` catalog.
   it("renders its copy in the locale the protected layout resolved, so locale=ja is Japanese", async () => {
     mockLocale.current = "ja";
 
@@ -220,6 +222,13 @@ describe("NotificationManager", () => {
     expect(screen.getByText("状態")).toBeDefined();
     expect(screen.getByText("未読")).toBeDefined();
     expect(screen.queryByText("Status")).toBeNull();
+    expect(
+      screen.getByText("新しい順に、1ページあたり20件まで表示します。")
+    ).toBeDefined();
+    expect(
+      screen.getByRole("navigation", { name: "通知一覧のページ送り" })
+    ).toBeDefined();
+    expect(screen.getByText("2026/06/01 0:00")).toBeDefined();
   });
 
   it("shows the creation time as a wall clock in the tenant time zone", async () => {
