@@ -11,6 +11,10 @@ final class HdrImages: NSObject, FlutterPlugin {
   fileprivate var images: [Int: UIImage] = [:]
   private var nextId = 0
 
+  /// The most pixels an image is decoded to, as on Android. A page may have twice
+  /// as many, which would take 192 MB, and the reader holds the pages beside it.
+  private static let maxPixels: CGFloat = 12_000_000
+
   // One at a time: a decoded page takes tens of megabytes.
   private let decoding = DispatchQueue(
     label: "dev.publira.app.hdr_images", qos: .userInitiated)
@@ -94,9 +98,13 @@ final class HdrImages: NSObject, FlutterPlugin {
     var configuration = UIImageReader.Configuration()
     configuration.prefersHighDynamicRange = true
     configuration.preparesImagesForDisplay = true
-    if let maxWidth, let size = size(of: image), size.width > CGFloat(maxWidth) {
-      configuration.preferredThumbnailSize = CGSize(
-        width: CGFloat(maxWidth), height: size.height * CGFloat(maxWidth) / size.width)
+    if let size = size(of: image) {
+      let scale = min(
+        CGFloat(maxWidth ?? .max) / size.width, sqrt(maxPixels / (size.width * size.height)))
+      if scale < 1 {
+        configuration.preferredThumbnailSize = CGSize(
+          width: size.width * scale, height: size.height * scale)
+      }
     }
     return UIImageReader(configuration: configuration).image(data: image)
   }
