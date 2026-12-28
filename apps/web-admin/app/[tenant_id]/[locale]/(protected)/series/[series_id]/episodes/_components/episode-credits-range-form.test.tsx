@@ -432,6 +432,67 @@ describe("EpisodeCreditsRangeForm", () => {
     expect(applyButton().hasAttribute("disabled")).toBe(true);
   });
 
+  describe("telling an empty list from one that could not be read", () => {
+    const lists: {
+      emptyCopy: string;
+      emptyProps: Partial<FormProps>;
+      errorProps: Partial<FormProps>;
+      list: string;
+    }[] = [
+      {
+        emptyCopy: "No authors are available. Create an author first.",
+        emptyProps: { creators: [] },
+        errorProps: { creatorsErrorMessage: "Not read." },
+        list: "authors",
+      },
+      {
+        emptyCopy:
+          "This tenant has no author roles. Create one on the author roles page first.",
+        emptyProps: { creatorRoles: [] },
+        errorProps: { creatorRolesErrorMessage: "Not read." },
+        list: "author roles",
+      },
+      {
+        emptyCopy: "This series has no episodes.",
+        emptyProps: { episodes: [] },
+        errorProps: { episodesErrorMessage: "Not read." },
+        list: "episodes",
+      },
+    ];
+
+    it.each(lists)(
+      "says there are no $list when the list was read and is empty",
+      ({ emptyCopy, emptyProps }) => {
+        render(emptyProps);
+
+        expect(screen.getByText(emptyCopy)).toBeDefined();
+        expect(screen.queryByText("No matching episodes found.")).toBeNull();
+      }
+    );
+
+    it.each(lists)(
+      "shows only the error when the $list could not be read",
+      ({ emptyCopy, emptyProps, errorProps }) => {
+        render({ ...emptyProps, ...errorProps });
+
+        expect(screen.getByText("Not read.")).toBeDefined();
+        expect(screen.queryByText(emptyCopy)).toBeNull();
+        expect(screen.queryByText("No matching episodes found.")).toBeNull();
+      }
+    );
+
+    it("says no episode matches when the search leaves none of those read", () => {
+      render();
+
+      fireEvent.change(
+        screen.getByRole("searchbox", { name: "Filter episodes" }),
+        { target: { value: "no such episode" } }
+      );
+
+      expect(screen.getByText("No matching episodes found.")).toBeDefined();
+    });
+  });
+
   // The Action carries the operation, the credit, and the selection the form
   // held when it was submitted, so a change made while it is in flight would
   // not be the edit that gets applied.
