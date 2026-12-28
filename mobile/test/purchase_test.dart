@@ -19,6 +19,7 @@ import 'support/fake_links.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
 import 'support/rate_limit.dart';
+import 'support/session_refusal.dart';
 
 void main() {
   final seriesId = fixtureSeries.first.id;
@@ -190,6 +191,89 @@ void main() {
         find.text('Could not start the purchase. Try again later.'),
       );
       expect(launcher.opened, isEmpty);
+    });
+
+    testWidgets(
+      'leaves a session that ended to the app, which offers sign-in',
+      (tester) async {
+        purchases.checkoutFailure = const PurchaseFailure(
+          PurchaseFailureKind.sessionExpired,
+        );
+        await pumpApp(tester, session: fakeSession);
+        await pumpUntilFound(tester, buy);
+
+        await tester.tap(buy);
+        await tester.pump();
+        expect(purchases.checkouts, hasLength(1));
+        expect(find.byType(SnackBar), findsNothing);
+
+        await refuseHeldToken(tester, locked);
+        await openSignInFromEndedSessionNotice(tester);
+        expect(launcher.opened, isEmpty);
+      },
+    );
+
+    testWidgets('says so when the API cannot be reached', (tester) async {
+      purchases.checkoutFailure = const PurchaseFailure(
+        PurchaseFailureKind.network,
+      );
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(tester, buy);
+
+      await tester.tap(buy);
+      await pumpUntilFound(
+        tester,
+        find.text('Could not connect to the server. Please try again later.'),
+      );
+      expect(launcher.opened, isEmpty);
+    });
+
+    testWidgets('says so when the browser could not be opened', (tester) async {
+      launcher.opens = false;
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(tester, buy);
+
+      await tester.tap(buy);
+      await pumpUntilFound(
+        tester,
+        find.text('Could not start the purchase. Try again later.'),
+      );
+      expect(launcher.opened, hasLength(1));
+      expect(tester.widget<FilledButton>(buy).onPressed, isNotNull);
+    });
+
+    testWidgets('says so where the app has no store to buy through', (
+      tester,
+    ) async {
+      // A code that takes the whole price off is what offers the purchase
+      // without a price from the store.
+      final sale = PromotionCodeSale.episode(fixtureInternalId(paidEpisodeId));
+      purchases
+        ..route = AppPurchaseRoute.store
+        ..promotionCodes = true
+        ..promotionQuotes = {
+          sale: const PromotionCodeQuote(listPrice: 500, price: 0),
+        };
+      await pumpApp(tester, session: fakeSession);
+      final code = find.byKey(const ValueKey('promotion-code-input'));
+      await pumpUntilFound(tester, code);
+      await tester.enterText(code, 'FREE');
+      await tester.tap(find.byKey(const ValueKey('promotion-code-apply')));
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: buy, matching: find.text('Free')),
+      );
+
+      await tester.tap(buy);
+      await pumpUntilFound(
+        tester,
+        find.text(
+          'Purchases are not available on this device. Check that you are '
+          'signed in to the store and that purchases are allowed.',
+        ),
+      );
+      expect(purchases.storeIntents, isEmpty);
+      expect(purchases.checkouts, isEmpty);
     });
   });
 
@@ -744,6 +828,25 @@ void main() {
 
       expect(purchases.checkouts, [fixtureInternalId(paidEpisodeId)]);
       expect(purchases.checkoutKinds, [PurchaseKind.rental]);
+    });
+
+    testWidgets('refuses the rental once the tenant sells through the store', (
+      tester,
+    ) async {
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(tester, rent);
+
+      purchases.route = AppPurchaseRoute.store;
+      await tester.tap(rent);
+      await pumpUntilFound(
+        tester,
+        find.text(
+          'This episode cannot be bought in the app right now. '
+          'Try again later.',
+        ),
+      );
+      expect(purchases.checkouts, isEmpty);
+      expect(launcher.opened, isEmpty);
     });
 
     testWidgets('hands the permanent copy to the browser as a purchase', (
