@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"testing"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -74,7 +76,7 @@ func TestDBEachSurfaceReadsItsSettingsOnItsOwnPool(t *testing.T) {
 			t.Fatalf("sqlmock.New: %v", err)
 		}
 		t.Cleanup(func() { _ = public.Close() })
-		mock.ExpectQuery("GetTenantByDomains").WillReturnRows(sqlmock.NewRows([]string{"id"}))
+		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByDomains)).WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
 		base := serveOnPools(t, serverPools{
 			public:   public,

@@ -21,6 +21,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/tenantconn"
 )
 
 // recordingQuerier keeps the outbox rows a requester writes.
@@ -302,7 +303,7 @@ func TestSendMarksTheInvalidationDoneOnceEveryAppAnswered(t *testing.T) {
 
 			tenantID := uuid.Must(uuid.NewV7())
 			eventID := uuid.Must(uuid.NewV7())
-			mock.ExpectExec("app.current_tenant_id").WithArgs(tenantID.String()).
+			mock.ExpectExec(regexp.QuoteMeta(tenantconn.SetTenantSQL)).WithArgs(tenantID.String()).
 				WillReturnResult(sqlmock.NewResult(0, 1))
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.MarkPendingOutboxEventDone)).WithArgs(eventID).
 				WillReturnRows(sqlmock.NewRows([]string{
@@ -313,8 +314,8 @@ func TestSendMarksTheInvalidationDoneOnceEveryAppAnswered(t *testing.T) {
 					json.RawMessage("{}"), "key", "done", int32(0), time.Now().UTC(), nil, time.Now().UTC(), time.Now().UTC(), nil,
 				))
 			// The connection is reset before it goes back to the pool.
-			mock.ExpectExec("app.current_user_id").WillReturnResult(sqlmock.NewResult(0, 1))
-			mock.ExpectExec("app.current_tenant_id").WillReturnResult(sqlmock.NewResult(0, 1))
+			mock.ExpectExec(regexp.QuoteMeta(tenantconn.ClearUserSQL)).WillReturnResult(sqlmock.NewResult(0, 1))
+			mock.ExpectExec(regexp.QuoteMeta(tenantconn.ClearTenantSQL)).WillReturnResult(sqlmock.NewResult(0, 1))
 
 			requester := NewRequester(RequesterConfig{Client: newTestClient(t, targets), DB: db, Logger: quietLogger()})
 			requester.Send(context.Background(), Owed{eventID: eventID, tenantID: tenantID, tags: []string{"tenant:t:site"}})
@@ -363,7 +364,7 @@ func TestSendReturnsWhileAnAppHangs(t *testing.T) {
 			t.Fatalf("sqlmock.New: %v", err)
 		}
 		defer db.Close() //nolint:errcheck
-		mock.ExpectExec("app.current_tenant_id")
+		mock.ExpectExec(regexp.QuoteMeta(tenantconn.SetTenantSQL))
 
 		requester := NewRequester(RequesterConfig{Client: client, DB: db, Logger: quietLogger()})
 		started := time.Now()

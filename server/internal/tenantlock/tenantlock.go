@@ -18,6 +18,13 @@ import (
 // would block forever with a transaction open instead of exiting.
 const Timeout = 30 * time.Second
 
+// The statements [Take] sends, exported so that a test of a caller expects them
+// by name instead of copying their SQL.
+const (
+	SetTimeoutSQL = "SELECT set_config('lock_timeout', $1, true)"
+	LockSQL       = "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))"
+)
+
 // Take takes the advisory lock named by key for the rest of tx, waiting
 // at most Timeout for whoever holds it. The lock is transaction scoped, so the
 // commit or rollback that ends tx releases it.
@@ -28,12 +35,10 @@ const Timeout = 30 * time.Second
 func Take(ctx context.Context, tx *sql.Tx, key string) error {
 	// Local to this transaction, so the setting leaves with it instead of
 	// riding a pooled connection into whatever runs next on it.
-	if _, err := tx.ExecContext(ctx, "SELECT set_config('lock_timeout', $1, true)", Timeout.String()); err != nil {
+	if _, err := tx.ExecContext(ctx, SetTimeoutSQL, Timeout.String()); err != nil {
 		return fmt.Errorf("set lock timeout: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx, `
-		SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))
-	`, key); err != nil {
+	if _, err := tx.ExecContext(ctx, LockSQL, key); err != nil {
 		return fmt.Errorf("lock tenant (waited up to %s): %w", Timeout, err)
 	}
 	return nil

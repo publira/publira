@@ -3,6 +3,7 @@ package tickerjobs
 import (
 	"database/sql"
 	"maps"
+	"regexp"
 	"slices"
 	"testing"
 	"time"
@@ -10,6 +11,8 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
+
+	"github.com/publira/publira/server/internal/dbroles"
 )
 
 func TestNewRejectsAMissingPool(t *testing.T) {
@@ -25,7 +28,7 @@ func newTestDB(t *testing.T) *sql.DB {
 	if err != nil {
 		t.Fatalf("create mock database: %v", err)
 	}
-	mock.ExpectQuery("SELECT r\\.rolsuper OR").WithArgs("publira_rls_bypass").WillReturnRows(
+	mock.ExpectQuery(regexp.QuoteMeta(dbroles.ReachesEveryTenantSQL)).WithArgs(dbroles.RLSBypassRole).WillReturnRows(
 		sqlmock.NewRows([]string{"reaches"}).AddRow(true),
 	)
 	mock.ExpectClose()

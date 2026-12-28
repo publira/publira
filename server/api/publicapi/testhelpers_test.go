@@ -24,6 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/storeclients"
+	"github.com/publira/publira/server/internal/tenantconn"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -235,7 +236,7 @@ func expectTenantScope(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time) 
 // to userID as well as to its tenant, which the policies on what a reader keeps
 // for themselves read.
 func expectMemberScope(mock sqlmock.Sqlmock, userID uuid.UUID) {
-	mock.ExpectExec(regexp.QuoteMeta("SELECT set_config('app.current_user_id', $1, false)")).
+	mock.ExpectExec(regexp.QuoteMeta(tenantconn.SetUserSQL)).
 		WithArgs(userID.String()).
 		WillReturnResult(sqlmock.NewResult(0, 0))
 }

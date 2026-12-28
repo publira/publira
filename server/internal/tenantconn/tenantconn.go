@@ -29,18 +29,20 @@ import (
 	"github.com/google/uuid"
 )
 
-const (
-	// ClearTimeout is how long cleanup waits for set_config to reset
-	// app.current_tenant_id. The request context may already be
-	// canceled, so cleanup uses a fresh one; without a deadline a hung
-	// reset would never reach Close and the connection would never
-	// return to the pool.
-	ClearTimeout = 3 * time.Second
+// ClearTimeout is how long cleanup waits for set_config to reset
+// app.current_tenant_id. The request context may already be
+// canceled, so cleanup uses a fresh one; without a deadline a hung
+// reset would never reach Close and the connection would never
+// return to the pool.
+const ClearTimeout = 3 * time.Second
 
-	setTenantSQL   = "SELECT set_config('app.current_tenant_id', $1, false)"
-	clearTenantSQL = "SELECT set_config('app.current_tenant_id', '', false)"
-	setUserSQL     = "SELECT set_config('app.current_user_id', $1, false)"
-	clearUserSQL   = "SELECT set_config('app.current_user_id', '', false)"
+// The statements that bind a connection and clear it again, exported so that a
+// test of a caller expects them by name instead of copying their SQL.
+const (
+	SetTenantSQL   = "SELECT set_config('app.current_tenant_id', $1, false)"
+	ClearTenantSQL = "SELECT set_config('app.current_tenant_id', '', false)"
+	SetUserSQL     = "SELECT set_config('app.current_user_id', $1, false)"
+	ClearUserSQL   = "SELECT set_config('app.current_user_id', '', false)"
 )
 
 // Acquire takes a connection from db, sets app.current_tenant_id, and
@@ -86,7 +88,7 @@ func Acquire(ctx context.Context, db *sql.DB, tenantID uuid.UUID, logger *slog.L
 		return nil, func() {}, err
 	}
 
-	if _, err := conn.ExecContext(ctx, setTenantSQL, tenantID.String()); err != nil {
+	if _, err := conn.ExecContext(ctx, SetTenantSQL, tenantID.String()); err != nil {
 		if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
 			logger.ErrorContext(ctx, "failed to set app.current_tenant_id; discarding connection", "error", err)
 		}
@@ -136,7 +138,7 @@ func SetUser(ctx context.Context, conn *sql.Conn, userID uuid.UUID) error {
 	if conn == nil {
 		return errors.New("tenant connection is nil")
 	}
-	_, err := conn.ExecContext(ctx, setUserSQL, userID.String())
+	_, err := conn.ExecContext(ctx, SetUserSQL, userID.String())
 	return err
 }
 
@@ -155,13 +157,13 @@ func release(conn *sql.Conn, logger *slog.Logger, timeout time.Duration) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	if _, err := conn.ExecContext(ctx, clearUserSQL); err != nil {
+	if _, err := conn.ExecContext(ctx, ClearUserSQL); err != nil {
 		logClearFailure(logger, "failed to clear app.current_user_id; discarding connection", err)
 		discard(conn, logger)
 		return
 	}
 
-	if _, err := conn.ExecContext(ctx, clearTenantSQL); err != nil {
+	if _, err := conn.ExecContext(ctx, ClearTenantSQL); err != nil {
 		logClearFailure(logger, "failed to clear app.current_tenant_id; discarding connection", err)
 		discard(conn, logger)
 		return

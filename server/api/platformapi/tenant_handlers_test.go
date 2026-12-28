@@ -433,10 +433,10 @@ func expectTenantMemberAuditLogInsert(mock sqlmock.Sqlmock, operatorID, tenantID
 // expectAdminLock expects the tenant's administrator lock, which every change
 // to a member's roles takes before reading them.
 func expectAdminLock(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
-	mock.ExpectExec(regexp.QuoteMeta("SELECT set_config('lock_timeout', $1, true)")).
+	mock.ExpectExec(regexp.QuoteMeta(tenantlock.SetTimeoutSQL)).
 		WithArgs(tenantlock.Timeout.String()).
 		WillReturnResult(sqlmock.NewResult(0, 0))
-	mock.ExpectExec(regexp.QuoteMeta("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")).
+	mock.ExpectExec(regexp.QuoteMeta(tenantlock.LockSQL)).
 		WithArgs("tenant-admins:" + tenantID.String()).
 		WillReturnResult(sqlmock.NewResult(0, 0))
 }
@@ -778,10 +778,10 @@ func TestAddTenantMemberRefusesAnAccountItWouldNotGrantTo(t *testing.T) {
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
 				WithArgs(tenantID, targetUserID).
 				WillReturnRows(tenantUserRows(targetUserID, "USER000001", "Alice", "alice@example.com", tt.status, tenantID, now))
-			mock.ExpectExec(regexp.QuoteMeta("SELECT set_config('lock_timeout', $1, true)")).
+			mock.ExpectExec(regexp.QuoteMeta(tenantlock.SetTimeoutSQL)).
 				WithArgs(tenantlock.Timeout.String()).
 				WillReturnResult(sqlmock.NewResult(0, 0))
-			mock.ExpectExec(regexp.QuoteMeta("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")).
+			mock.ExpectExec(regexp.QuoteMeta(tenantlock.LockSQL)).
 				WithArgs("tenant-admins:" + tenantID.String()).
 				WillReturnResult(sqlmock.NewResult(0, 0))
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForUpdate)).

@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"testing"
 
 	"connectrpc.com/connect/v2"
@@ -180,7 +181,7 @@ func TestReadLimitsAdmitTheLargestDocumentedUpload(t *testing.T) {
 		for encoding, send := range encodings {
 			t.Run(procedure+"/"+encoding, func(t *testing.T) {
 				handler, mock := newReadLimitHandler(t)
-				mock.ExpectQuery("FROM tenants").WillReturnRows(sqlmock.NewRows(nil))
+				mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByID)).WillReturnRows(sqlmock.NewRows(nil))
 				if got := send(t, handler, procedure, req); got != connect.CodeNotFound {
 					t.Errorf("an upload of a %d-byte message: %v, want not_found", proto.Size(req), got)
 				}

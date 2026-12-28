@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/tenantconn"
 )
 
 func TestBeginTenantTxUsesContextConn(t *testing.T) {
@@ -75,7 +77,7 @@ func TestScopeReaderUserLogsWhatItWasScopingFor(t *testing.T) {
 	t.Cleanup(func() { _ = conn.Close() })
 
 	userID := uuid.New()
-	mock.ExpectExec("set_config").WithArgs(userID.String()).WillReturnError(errors.New("connection lost"))
+	mock.ExpectExec(regexp.QuoteMeta(tenantconn.SetUserSQL)).WithArgs(userID.String()).WillReturnError(errors.New("connection lost"))
 
 	var logs bytes.Buffer
 	server := &apiServer{logger: slog.New(slog.NewTextHandler(&logs, nil))}
