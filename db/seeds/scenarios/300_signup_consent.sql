@@ -52,6 +52,9 @@ SELECT
     ARRAY['ja', 'en', 'ko', 'zh-Hans', 'zh-Hant']
 FROM tenant_seed ts;
 
+\set seed_tenant CnstTNNTAAA1
+\ir ../creator_roles.sql
+
 INSERT INTO pages (id, tenant_id, slug)
 SELECT seed.id, t.id, seed.slug
 FROM (
@@ -206,6 +209,9 @@ VALUES (
     'en',
     ARRAY['ja', 'en', 'ko', 'zh-Hans', 'zh-Hant']
 );
+
+\set seed_tenant CnstTNNTAAA2
+\ir ../creator_roles.sql
 
 INSERT INTO pages (id, tenant_id, slug)
 VALUES (

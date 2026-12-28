@@ -570,6 +570,9 @@ VALUES (
     ARRAY['en']
 );
 
+\set seed_tenant RentTNNTAAA2
+\ir ../creator_roles.sql
+
 INSERT INTO promotion_codes (
     id,
     tenant_id,

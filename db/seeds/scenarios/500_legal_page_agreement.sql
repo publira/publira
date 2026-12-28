@@ -46,6 +46,9 @@ VALUES (
     ARRAY['ja', 'en', 'ko', 'zh-Hans', 'zh-Hant']
 );
 
+\set seed_tenant AgreTNNTAAA1
+\ir ../creator_roles.sql
+
 INSERT INTO pages (id, tenant_id, slug)
 VALUES
     (
