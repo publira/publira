@@ -108,12 +108,10 @@ describe("tenant detail actions", () => {
     mockGetPlatformLocale.mockResolvedValue("en");
   });
 
-  it("suspending or resuming a tenant clears the tenants, the dashboard, and the audit log", async () => {
+  it("suspending a tenant calls only its own RPC with the tenant ID and clears the tenants, the dashboard, and the audit log", async () => {
     mockSuspendPlatformTenant.mockResolvedValueOnce({ ok: true });
-    mockResumePlatformTenant.mockResolvedValueOnce({ ok: true });
 
-    const { resumeTenantAction, suspendTenantAction } =
-      await import("./actions");
+    const { suspendTenantAction } = await import("./actions");
 
     await expect(
       suspendTenantAction(
@@ -121,6 +119,24 @@ describe("tenant detail actions", () => {
         formData({ tenant_id: "01a0deb5-0000-7000-8000-000000000002" })
       )
     ).resolves.toEqual({ message: "", ok: true });
+
+    expect(mockSuspendPlatformTenant).toHaveBeenCalledExactlyOnceWith(
+      "01a0deb5-0000-7000-8000-000000000002",
+      "en"
+    );
+    expect(mockResumePlatformTenant).not.toHaveBeenCalled();
+    expect(clearedTags()).toEqual([
+      "platform:tenants",
+      "platform:dashboard",
+      "platform:audit-logs",
+    ]);
+  });
+
+  it("resuming a tenant calls only its own RPC with the tenant ID and clears the tenants, the dashboard, and the audit log", async () => {
+    mockResumePlatformTenant.mockResolvedValueOnce({ ok: true });
+
+    const { resumeTenantAction } = await import("./actions");
+
     await expect(
       resumeTenantAction(
         null,
@@ -128,18 +144,16 @@ describe("tenant detail actions", () => {
       )
     ).resolves.toEqual({ message: "", ok: true });
 
-    expect(mockSuspendPlatformTenant).toHaveBeenCalledWith(
+    expect(mockResumePlatformTenant).toHaveBeenCalledExactlyOnceWith(
       "01a0deb5-0000-7000-8000-000000000002",
       "en"
     );
-
-    const expected = [
+    expect(mockSuspendPlatformTenant).not.toHaveBeenCalled();
+    expect(clearedTags()).toEqual([
       "platform:tenants",
       "platform:dashboard",
       "platform:audit-logs",
-    ];
-
-    expect(clearedTags()).toEqual([...expected, ...expected]);
+    ]);
   });
 
   it.each([

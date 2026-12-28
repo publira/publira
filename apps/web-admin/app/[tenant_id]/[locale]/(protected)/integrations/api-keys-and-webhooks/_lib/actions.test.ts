@@ -462,7 +462,7 @@ describe("rotateWebhookSecretAction", () => {
 });
 
 describe("deleteWebhookEndpointAction", () => {
-  it("clears the endpoints and the deliveries deleted with them", async () => {
+  it("deletes the endpoint and clears the endpoints and the deliveries deleted with them", async () => {
     mockDeleteWebhookEndpoint.mockResolvedValueOnce({ ok: true });
     const { deleteWebhookEndpointAction } = await import("./actions");
 
@@ -472,6 +472,11 @@ describe("deleteWebhookEndpointAction", () => {
     );
 
     expect(result).toEqual({ message: "The endpoint was deleted.", ok: true });
+    expect(mockDeleteWebhookEndpoint).toHaveBeenCalledWith(
+      TENANT_ID,
+      ENDPOINT_ID,
+      "en"
+    );
     expect(mockUpdateTag).toHaveBeenCalledWith(
       `tenant:${TENANT_ID}:webhook-endpoints`
     );
