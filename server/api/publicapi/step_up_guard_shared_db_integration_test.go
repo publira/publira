@@ -80,7 +80,7 @@ func TestDBTheStorefrontAndTheTenantConsoleShareTheStepUpAllowance(t *testing.T)
 	if err := e.consoleRequestEmailChange(t, testutil.SeededPassword); connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("the right password on the tenant console after the storefront's guesses code = %v, want resource_exhausted (err=%v)", connect.CodeOf(err), err)
 	}
-	if count := countRows(t, e.env, `SELECT count(*) FROM user_email_change_tokens WHERE user_id = $1`, e.staff.ID); count != 0 {
+	if count := e.env.countRows(t, `SELECT count(*) FROM user_email_change_tokens WHERE user_id = $1`, e.staff.ID); count != 0 {
 		t.Fatalf("email change requests = %d, want none", count)
 	}
 }

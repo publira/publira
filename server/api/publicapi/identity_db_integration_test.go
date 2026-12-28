@@ -416,10 +416,10 @@ func TestDBLoginWithIdTokenRefusesAnInboxAnAccountHoldsUnderAnotherTag(t *testin
 			if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 				t.Fatalf("LoginWithIdToken code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
 			}
-			if accounts := countRows(t, env.publicDBEnv, `SELECT count(*) FROM users WHERE tenant_id = $1`, env.tenant.ID); accounts != 1 {
+			if accounts := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1`, env.tenant.ID); accounts != 1 {
 				t.Fatalf("accounts = %d, want only the one already there", accounts)
 			}
-			if links := countRows(t, env.publicDBEnv, `SELECT count(*) FROM user_identities WHERE user_id = $1`, member.ID); links != 0 {
+			if links := env.countRows(t, `SELECT count(*) FROM user_identities WHERE user_id = $1`, member.ID); links != 0 {
 				t.Fatalf("identities linked to the account = %d, want none", links)
 			}
 		})
@@ -760,7 +760,7 @@ func TestDBRequestEmailChangeIsConfirmedByAFreshSignIn(t *testing.T) {
 		return err
 	}
 	liveRequests := func() int {
-		return countRows(t, env.publicDBEnv, `
+		return env.countRows(t, `
 			SELECT count(*) FROM user_email_change_tokens
 			WHERE user_id = $1 AND completed_at IS NULL
 		`, reader.ID)

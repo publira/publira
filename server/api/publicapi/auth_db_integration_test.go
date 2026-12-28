@@ -469,16 +469,6 @@ func readStoredAccount(t *testing.T, env *publicDBEnv, email string) storedAccou
 	return account
 }
 
-func countRows(t *testing.T, env *publicDBEnv, query string, args ...any) int {
-	t.Helper()
-
-	var count int
-	if err := env.PG.DB.QueryRow(query, args...).Scan(&count); err != nil {
-		t.Fatalf("count rows: %v", err)
-	}
-	return count
-}
-
 // A sign-up must not answer whether the address it names already has an
 // account. Both cases end in the same response, and what separates them is the
 // mail the outbox carries.
@@ -516,17 +506,17 @@ func TestDBCreateUserAnswersARegisteredAddressLikeAFreeOne(t *testing.T) {
 	}
 	env.processReaderAuthRequests(t)
 
-	if count := countRows(t, env, `SELECT count(*) FROM users WHERE email = $1`, "newcomer@tenant-a.example.com"); count != 1 {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE email = $1`, "newcomer@tenant-a.example.com"); count != 1 {
 		t.Fatalf("accounts for the free address = %d, want 1", count)
 	}
 
-	if count := countRows(t, env, `SELECT count(*) FROM users WHERE email = $1`, member.Email); count != 1 {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE email = $1`, member.Email); count != 1 {
 		t.Fatalf("accounts for %s = %d, want 1", member.Email, count)
 	}
 	if after := readStoredAccount(t, env, member.Email); after != before {
 		t.Fatalf("account after the sign-up = %+v, want %+v", after, before)
 	}
-	if count := countRows(t, env,
+	if count := env.countRows(t,
 		`SELECT count(*) FROM user_email_verification_tokens WHERE user_id = $1`, member.ID); count != 0 {
 		t.Fatalf("verification tokens for the registered account = %d, want none", count)
 	}
@@ -555,7 +545,7 @@ func TestDBCreateUserMailsTheOwnerOfARegisteredAddress(t *testing.T) {
 
 	// One notice per attempt: a reader targeted again has to hear about it,
 	// which is why the events are keyed by the attempt and not by the account.
-	notices := countRows(t, env, `
+	notices := env.countRows(t, `
 		SELECT count(*) FROM outbox_events
 		WHERE event_type = 'reader_signup_attempt_notice_email'
 		AND payload ->> 'user_id' = $1
@@ -563,7 +553,7 @@ func TestDBCreateUserMailsTheOwnerOfARegisteredAddress(t *testing.T) {
 	if notices != 2 {
 		t.Fatalf("queued notices = %d, want 2", notices)
 	}
-	verifications := countRows(t, env, `
+	verifications := env.countRows(t, `
 		SELECT count(*) FROM outbox_events WHERE event_type = 'reader_email_verification_email'
 	`)
 	if verifications != 0 {
@@ -623,18 +613,18 @@ func TestDBRequestEmailVerificationReplacesAnExpiredLink(t *testing.T) {
 	}
 	env.processReaderAuthRequests(t)
 
-	if count := countRows(t, env,
+	if count := env.countRows(t,
 		`SELECT count(*) FROM user_email_verification_tokens WHERE id = $1`, expired); count != 0 {
 		t.Fatalf("the expired token still exists (%d rows), want it replaced", count)
 	}
-	live := countRows(t, env, `
+	live := env.countRows(t, `
 		SELECT count(*) FROM user_email_verification_tokens
 		WHERE user_id = $1 AND used_at IS NULL AND expires_at > NOW()
 	`, pending.ID)
 	if live != 1 {
 		t.Fatalf("live verification tokens = %d, want 1", live)
 	}
-	mails := countRows(t, env, `
+	mails := env.countRows(t, `
 		SELECT count(*) FROM outbox_events WHERE event_type = 'reader_email_verification_email'
 	`)
 	if mails != 1 {
@@ -671,11 +661,11 @@ func TestDBRequestEmailVerificationAnswersEveryAddressAlike(t *testing.T) {
 	}
 	env.processReaderAuthRequests(t)
 
-	if count := countRows(t, env,
+	if count := env.countRows(t,
 		`SELECT count(*) FROM user_email_verification_tokens WHERE user_id = $1`, member.ID); count != 0 {
 		t.Fatalf("verification tokens for the confirmed account = %d, want none", count)
 	}
-	mails := countRows(t, env, `
+	mails := env.countRows(t, `
 		SELECT count(*) FROM outbox_events WHERE event_type = 'reader_email_verification_email'
 	`)
 	if mails != 1 {
@@ -760,7 +750,7 @@ func TestDBRequestEmailChangeKeepsOneRequestUnderConcurrentRequests(t *testing.T
 		// Every burst is checked on its own: the next burst would replace the
 		// tokens a race left behind, and the account would look untouched at the
 		// end.
-		live := countRows(t, env, `
+		live := env.countRows(t, `
 			SELECT count(*) FROM user_email_change_tokens
 			WHERE user_id = $1 AND completed_at IS NULL
 		`, member.ID)
@@ -772,7 +762,7 @@ func TestDBRequestEmailChangeKeepsOneRequestUnderConcurrentRequests(t *testing.T
 	// The events a superseded request left behind name a token that is gone and
 	// are dropped unsent, and the one live request invites both of its addresses
 	// to confirm.
-	if mails := countRows(t, env, `
+	if mails := env.countRows(t, `
 		SELECT count(*) FROM outbox_events event
 		JOIN user_email_change_tokens token ON token.id = (event.payload ->> 'token_id')::uuid
 		WHERE event.event_type = 'reader_email_change_confirmation_email'
@@ -833,12 +823,12 @@ func TestDBRequestEmailChangeEndsWhenThePasswordChangesWhileItWaits(t *testing.T
 	if err := <-errs; connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("RequestEmailChange code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
-	if count := countRows(t, env, `
+	if count := env.countRows(t, `
 		SELECT count(*) FROM user_email_change_tokens WHERE user_id = $1
 	`, member.ID); count != 0 {
 		t.Fatalf("email change requests = %d, want none", count)
 	}
-	if count := countRows(t, env, `SELECT count(*) FROM outbox_events`); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM outbox_events`); count != 0 {
 		t.Fatalf("queued mails = %d, want none", count)
 	}
 }
@@ -874,7 +864,7 @@ func TestDBChangePasswordRejectsAWrongCurrentPassword(t *testing.T) {
 	if after.credentialsVersion != before.credentialsVersion {
 		t.Fatalf("credentials_version = %d, want %d — a refused request must end no session", after.credentialsVersion, before.credentialsVersion)
 	}
-	if notices := countRows(t, env, `
+	if notices := env.countRows(t, `
 		SELECT count(*) FROM outbox_events WHERE event_type = 'reader_password_changed_notice_email'
 	`); notices != 0 {
 		t.Fatalf("queued notices after a refused request = %d, want none", notices)
@@ -1065,7 +1055,7 @@ func TestDBChangePasswordLetsOnlyOneOfTwoConcurrentChangesThrough(t *testing.T) 
 	}
 
 	// One change took effect, so the account was told about it once.
-	notices := countRows(t, env, `
+	notices := env.countRows(t, `
 		SELECT count(*) FROM outbox_events
 		WHERE event_type = 'reader_password_changed_notice_email'
 		AND payload ->> 'user_id' = $1
@@ -1105,7 +1095,7 @@ func TestDBChangePasswordQueuesOneNoticePerChange(t *testing.T) {
 		user.CredentialsVersion++
 	}
 
-	notices := countRows(t, env, `
+	notices := env.countRows(t, `
 		SELECT count(*) FROM outbox_events
 		WHERE event_type = 'reader_password_changed_notice_email'
 		AND payload ->> 'user_id' = $1

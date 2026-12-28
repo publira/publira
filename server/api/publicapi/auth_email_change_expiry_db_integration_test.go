@@ -83,10 +83,10 @@ func TestDBConfirmEmailChangeRefusesARequestThatExpiredWhileItWaited(t *testing.
 	if err := <-confirmed; connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("ConfirmEmailChange code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
 	}
-	if kept := countRows(t, env, `SELECT count(*) FROM users WHERE id = $1 AND email = $2`, member.ID, member.Email); kept != 1 {
+	if kept := env.countRows(t, `SELECT count(*) FROM users WHERE id = $1 AND email = $2`, member.ID, member.Email); kept != 1 {
 		t.Fatal("the refused change moved the address")
 	}
-	if notices := countRows(t, env, `SELECT count(*) FROM outbox_events WHERE event_type = $1`, outbox.EventTypeReaderEmailChangedNoticeEmail); notices != 0 {
+	if notices := env.countRows(t, `SELECT count(*) FROM outbox_events WHERE event_type = $1`, outbox.EventTypeReaderEmailChangedNoticeEmail); notices != 0 {
 		t.Fatalf("queued %d notices of a change that did not go through", notices)
 	}
 }

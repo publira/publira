@@ -66,7 +66,7 @@ func TestDBCreateUserOpensOneAccountForAnAddressInAnyLetterCase(t *testing.T) {
 	}
 	env.processReaderAuthRequests(t)
 
-	if accounts := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); accounts != 1 {
+	if accounts := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); accounts != 1 {
 		t.Fatalf("accounts = %d, want one for both spellings", accounts)
 	}
 }
@@ -88,7 +88,7 @@ func TestDBRequestPasswordResetMatchesTheAddressInAnyLetterCase(t *testing.T) {
 	}
 	env.processReaderAuthRequests(t)
 
-	if tokens := countRows(t, env, `
+	if tokens := env.countRows(t, `
 		SELECT count(*) FROM user_password_reset_tokens WHERE user_id = $1
 	`, member.ID.String()); tokens != 1 {
 		t.Fatalf("password reset tokens = %d, want 1", tokens)
@@ -116,7 +116,7 @@ func TestDBCreateUserStoresTheAddressLowercased(t *testing.T) {
 	}
 	env.processReaderAuthRequests(t)
 
-	if stored := countRows(t, env, `
+	if stored := env.countRows(t, `
 		SELECT count(*) FROM users WHERE tenant_id = $1 AND email = $2
 	`, tenant.ID, emailaddress.Normalize(typedInCapitals)); stored != 1 {
 		t.Fatalf("accounts holding %q = %d, want 1", emailaddress.Normalize(typedInCapitals), stored)
@@ -147,7 +147,7 @@ func TestDBReaderSignupRequestStoresAnAddressRecordedAsTypedLowercased(t *testin
 	}
 	env.processReaderAuthRequests(t)
 
-	if stored := countRows(t, env, `
+	if stored := env.countRows(t, `
 		SELECT count(*) FROM users WHERE tenant_id = $1 AND email = $2
 	`, tenant.ID, emailaddress.Normalize(typedInCapitals)); stored != 1 {
 		t.Fatalf("accounts holding %q = %d, want 1", emailaddress.Normalize(typedInCapitals), stored)
@@ -197,7 +197,7 @@ func TestDBConfirmEmailChangeStoresTheAddressLowercased(t *testing.T) {
 			}); err != nil {
 				t.Fatalf("RequestEmailChange: %v", err)
 			}
-			if requested := countRows(t, env, `
+			if requested := env.countRows(t, `
 				SELECT count(*) FROM user_email_change_tokens WHERE user_id = $1 AND new_email = $2
 			`, member.ID, emailaddress.Normalize(typedInCapitals)); requested != 1 {
 				t.Fatalf("requests for %q = %d, want 1", emailaddress.Normalize(typedInCapitals), requested)
@@ -211,7 +211,7 @@ func TestDBConfirmEmailChangeStoresTheAddressLowercased(t *testing.T) {
 			}
 			confirmEveryEmailChangeLink(t, env, tenant)
 
-			if moved := countRows(t, env, `
+			if moved := env.countRows(t, `
 				SELECT count(*) FROM users WHERE id = $1 AND email = $2
 			`, member.ID, emailaddress.Normalize(typedInCapitals)); moved != 1 {
 				t.Fatalf("the address did not move to %q", emailaddress.Normalize(typedInCapitals))
