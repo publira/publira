@@ -51,14 +51,14 @@ func TestDBCreateUserIsRefusedWhileSignUpIsClosed(t *testing.T) {
 		t.Fatalf("CreateUser at another tenant: %v", err)
 	}
 
-	if count := countRows(t, env, `SELECT count(*) FROM outbox_events WHERE tenant_id = $1`, closed.ID); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM outbox_events WHERE tenant_id = $1`, closed.ID); count != 0 {
 		t.Fatalf("outbox events at the closed tenant = %d, want nothing recorded to mail", count)
 	}
 	env.processReaderAuthRequests(t)
-	if count := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1`, closed.ID); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1`, closed.ID); count != 0 {
 		t.Fatalf("accounts at the closed tenant = %d, want 0", count)
 	}
-	if count := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1`, other.ID); count != 1 {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1`, other.ID); count != 1 {
 		t.Fatalf("accounts at the other tenant = %d, want 1", count)
 	}
 }
@@ -99,7 +99,7 @@ func TestDBCreateUserOpensAnAccountWhileSignUpIsOpen(t *testing.T) {
 	}
 	env.processReaderAuthRequests(t)
 	for _, tenant := range []testutil.Tenant{unsaved, open} {
-		if count := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); count != 1 {
+		if count := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); count != 1 {
 			t.Fatalf("accounts at %s = %d, want 1", tenant.PublicID, count)
 		}
 	}
@@ -169,7 +169,7 @@ func TestDBLoginWithIdTokenOpensNoAccountWhileSignUpIsClosed(t *testing.T) {
 	_, err = env.signIn(publirav1.IdentityProvider_IDENTITY_PROVIDER_APPLE,
 		env.appleToken(t, "apple-newcomer", "apple-newcomer@example.com", "nonce-apple"), "nonce-apple")
 	assertSignUpClosed(t, err)
-	if count := countRows(t, env.publicDBEnv, `SELECT count(*) FROM users WHERE tenant_id = $1 AND email IN ('newcomer@example.com', 'apple-newcomer@example.com')`, env.tenant.ID); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1 AND email IN ('newcomer@example.com', 'apple-newcomer@example.com')`, env.tenant.ID); count != 0 {
 		t.Fatalf("accounts opened while closed = %d, want 0", count)
 	}
 

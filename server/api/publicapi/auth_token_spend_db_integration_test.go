@@ -70,7 +70,7 @@ func restoreUserUpdates(t *testing.T, env *publicDBEnv) {
 func credentialsVersion(t *testing.T, env *publicDBEnv, userID uuid.UUID) int {
 	t.Helper()
 
-	return countRows(t, env, `SELECT credentials_version FROM users WHERE id = $1`, userID)
+	return env.countRows(t, `SELECT credentials_version FROM users WHERE id = $1`, userID)
 }
 
 // Two requests carrying the same link both find it unspent, because the read
@@ -155,7 +155,7 @@ func TestDBConfirmPasswordResetLetsOnlyOneOfTwoConcurrentResetsThrough(t *testin
 func passwordChangedNotices(t *testing.T, env *publicDBEnv, userID uuid.UUID) int {
 	t.Helper()
 
-	return countRows(t, env, `
+	return env.countRows(t, `
 		SELECT count(*) FROM outbox_events
 		WHERE event_type = 'reader_password_changed_notice_email'
 		AND payload ->> 'user_id' = $1
@@ -315,7 +315,7 @@ func TestDBConfirmPasswordResetRollsBackTheClaimWhenTheResetFails(t *testing.T) 
 	}
 	restoreUserUpdates(t, env)
 
-	if spent := countRows(t, env, `
+	if spent := env.countRows(t, `
 		SELECT count(*) FROM user_password_reset_tokens
 		WHERE user_id = $1 AND completed_at IS NOT NULL
 	`, user.ID); spent != 0 {
@@ -373,7 +373,7 @@ func TestDBVerifyUserEmailRollsBackTheClaimWhenActivationFails(t *testing.T) {
 	}
 	restoreUserUpdates(t, env)
 
-	if spent := countRows(t, env, `
+	if spent := env.countRows(t, `
 		SELECT count(*) FROM user_email_verification_tokens
 		WHERE user_id = $1 AND used_at IS NOT NULL
 	`, user.ID); spent != 0 {

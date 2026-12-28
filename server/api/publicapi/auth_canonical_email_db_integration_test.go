@@ -42,10 +42,10 @@ func TestDBCreateUserForATaggedVariantAnswersLikeTheRegisteredAddress(t *testing
 	}
 	env.processReaderAuthRequests(t)
 
-	if accounts := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); accounts != 1 {
+	if accounts := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); accounts != 1 {
 		t.Fatalf("accounts = %d, want only the one already there", accounts)
 	}
-	if notices := countRows(t, env, `
+	if notices := env.countRows(t, `
 		SELECT count(*) FROM outbox_events
 		WHERE event_type = 'reader_signup_attempt_notice_email'
 			AND payload ->> 'user_id' = $1
@@ -77,13 +77,13 @@ func TestDBCreateUserStoresTheAddressWithoutItsDisplayName(t *testing.T) {
 	}
 	env.processReaderAuthRequests(t)
 
-	if accounts := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); accounts != 2 {
+	if accounts := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); accounts != 2 {
 		t.Fatalf("accounts = %d, want the one already there and jane's", accounts)
 	}
-	if jane := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1 AND email = 'jane@tenant-a.example.com'`, tenant.ID); jane != 1 {
+	if jane := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1 AND email = 'jane@tenant-a.example.com'`, tenant.ID); jane != 1 {
 		t.Fatal("jane's account was not stored under the address alone")
 	}
-	if notices := countRows(t, env, `
+	if notices := env.countRows(t, `
 		SELECT count(*) FROM outbox_events
 		WHERE event_type = 'reader_signup_attempt_notice_email'
 			AND payload ->> 'user_id' = $1
@@ -133,7 +133,7 @@ func TestDBRequestEmailChangeMovesBetweenTagsOfTheReadersOwnInbox(t *testing.T) 
 	}
 	confirmEveryEmailChangeLink(t, env, tenant)
 
-	if moved := countRows(t, env, `
+	if moved := env.countRows(t, `
 		SELECT count(*) FROM users WHERE id = $1 AND email = 'member+news@tenant-a.example.com'
 	`, member.ID); moved != 1 {
 		t.Fatal("the address did not move to the tagged variant")
@@ -177,7 +177,7 @@ func TestDBConfirmEmailChangeRefusesAnInboxAnotherAccountTookMeanwhile(t *testin
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("ConfirmEmailChange with the second link code = %v, want already_exists (err=%v)", connect.CodeOf(err), err)
 	}
-	if kept := countRows(t, env, `SELECT count(*) FROM users WHERE id = $1 AND email = $2`, member.ID, member.Email); kept != 1 {
+	if kept := env.countRows(t, `SELECT count(*) FROM users WHERE id = $1 AND email = $2`, member.ID, member.Email); kept != 1 {
 		t.Fatal("the address changed to an inbox another account holds")
 	}
 }

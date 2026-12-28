@@ -108,7 +108,7 @@ func TestDBTheMailAllowanceOfASourceIsOneAcrossTheThreeNamespaces(t *testing.T) 
 	if connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("RequestPasswordReset on the platform console after the other two code = %v, want resource_exhausted (err=%v)", connect.CodeOf(err), err)
 	}
-	if count := countRows(t, env, `SELECT count(*) FROM outbox_events WHERE event_type = $1`, outbox.EventTypePlatformPasswordResetRequest); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM outbox_events WHERE event_type = $1`, outbox.EventTypePlatformPasswordResetRequest); count != 0 {
 		t.Fatalf("recorded platform reset requests = %d, want none", count)
 	}
 }
@@ -139,7 +139,7 @@ func TestDBTheStorefrontAndTheTenantConsoleShareTheMailAllowanceOfAnAddress(t *t
 	if connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("RequestPasswordReset on the tenant console after the storefront code = %v, want resource_exhausted (err=%v)", connect.CodeOf(err), err)
 	}
-	if count := countRows(t, env, `SELECT count(*) FROM outbox_events WHERE event_type = $1`, outbox.EventTypeAdminPasswordResetRequest); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM outbox_events WHERE event_type = $1`, outbox.EventTypeAdminPasswordResetRequest); count != 0 {
 		t.Fatalf("recorded tenant console reset requests = %d, want none", count)
 	}
 }

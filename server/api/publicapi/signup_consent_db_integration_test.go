@@ -83,7 +83,7 @@ func assertConsentRefused(t *testing.T, env *publicDBEnv, err error, email strin
 		t.Fatalf("CreateUser error = %v, want invalid_argument", err)
 	}
 	assertPublicBadRequestField(t, err, "agreed_page_version_ids")
-	if count := countRows(t, env, `SELECT count(*) FROM outbox_events`); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM outbox_events`); count != 0 {
 		t.Fatalf("outbox events after the refused sign-up of %s = %d, want none", email, count)
 	}
 }

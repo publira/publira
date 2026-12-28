@@ -58,7 +58,7 @@ func TestDBCreateUserStopsQueueingNoticesAtTheLimit(t *testing.T) {
 	}
 
 	env.processReaderAuthRequests(t)
-	notices := countRows(t, env, `
+	notices := env.countRows(t, `
 		SELECT count(*) FROM outbox_events
 		WHERE event_type = 'reader_signup_attempt_notice_email'
 	`)
@@ -115,19 +115,19 @@ func TestDBCreateUserRefusesARegisteredAddressLikeAFreeOne(t *testing.T) {
 
 	// Both refusals wrote nothing at all: the two requests on record are the
 	// ones the allowances paid for.
-	if count := countRows(t, env, `SELECT count(*) FROM outbox_events`); count != 2 {
+	if count := env.countRows(t, `SELECT count(*) FROM outbox_events`); count != 2 {
 		t.Fatalf("recorded requests = %d, want the two the allowances paid for", count)
 	}
 	env.processReaderAuthRequests(t)
 
 	// The free address is still free: the sign-up that would have registered it
 	// was the refused one.
-	if count := countRows(t, env, `SELECT count(*) FROM users WHERE email = $1`, freeEmail); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE email = $1`, freeEmail); count != 0 {
 		t.Fatalf("accounts for %s = %d, want none", freeEmail, count)
 	}
 	// Only the notice the registered address paid for is queued. The password
 	// reset for an address with no account mails nothing.
-	if count := countRows(t, env, `
+	if count := env.countRows(t, `
 		SELECT count(*) FROM outbox_events
 		WHERE event_type NOT IN ('reader_signup_request', 'reader_password_reset_request')
 	`); count != 1 {
@@ -159,14 +159,14 @@ func TestDBTheMailFormsShareOneAllowancePerAddress(t *testing.T) {
 		t.Fatalf("RequestPasswordReset code = %v, want resource_exhausted (err=%v)", connect.CodeOf(err), err)
 	}
 
-	if count := countRows(t, env, `
+	if count := env.countRows(t, `
 		SELECT count(*) FROM outbox_events WHERE event_type = 'reader_password_reset_email'
 	`); count != 0 {
 		t.Fatalf("queued password reset mails = %d, want none", count)
 	}
 	// A refused request writes nothing at all, not even the token the mail it
 	// did not queue would have carried.
-	if count := countRows(t, env, `
+	if count := env.countRows(t, `
 		SELECT count(*) FROM user_password_reset_tokens WHERE user_id = $1
 	`, pending.ID.String()); count != 0 {
 		t.Fatalf("password reset tokens = %d, want none", count)
@@ -240,7 +240,7 @@ func TestDBRequestEmailChangeDoesNotSpendTheAllowanceOfAnAddressItRefuses(t *tes
 		t.Fatalf("RequestPasswordReset for the address that was named: %v", err)
 	}
 	env.processReaderAuthRequests(t)
-	if count := countRows(t, env, `
+	if count := env.countRows(t, `
 		SELECT count(*) FROM outbox_events WHERE event_type = 'reader_password_reset_email'
 	`); count != 1 {
 		t.Fatalf("queued password reset mails = %d, want the one its owner asked for", count)
@@ -285,7 +285,7 @@ func TestDBRequestEmailChangeStopsAtTheLimit(t *testing.T) {
 
 	// One request queues both halves of the confirmation, so the pair that is
 	// there is the one the allowance paid for.
-	if count := countRows(t, env, `
+	if count := env.countRows(t, `
 		SELECT count(*) FROM outbox_events WHERE event_type = 'reader_email_change_confirmation_email'
 	`); count != 2 {
 		t.Fatalf("queued confirmation mails = %d, want the two the allowance paid for", count)
