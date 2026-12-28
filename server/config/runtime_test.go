@@ -3,55 +3,67 @@ package config
 import (
 	"bytes"
 	"encoding/hex"
-	"os"
+	"errors"
+	"io/fs"
+	"maps"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 const testEncryptionKey = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"
 
-func setenv(t *testing.T, key, value string) {
+// setEncryptionEnv sets every variable New reads, so that a test does not depend
+// on the ones the shell running it exports.
+func setEncryptionEnv(t *testing.T, keys, primaryKeyID string) {
 	t.Helper()
-	oldValue, existed := os.LookupEnv(key)
-	if err := os.Setenv(key, value); err != nil {
-		t.Fatalf("Setenv(%s): %v", key, err)
+	t.Setenv("PUBLIRA_SECRET_ENCRYPTION_KEYS", keys)
+	t.Setenv("PUBLIRA_SECRET_ENCRYPTION_KEYS_FILE", "")
+	t.Setenv("PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID", primaryKeyID)
+}
+
+func TestNew_NoEncryptionVariables(t *testing.T) {
+	setEncryptionEnv(t, "", "")
+
+	cfg, err := New()
+	if err != nil {
+		t.Fatalf("New: %v", err)
 	}
-	t.Cleanup(func() {
-		var err error
-		if existed {
-			err = os.Setenv(key, oldValue)
-		} else {
-			err = os.Unsetenv(key)
-		}
-		if err != nil {
-			t.Fatalf("restore env %s: %v", key, err)
-		}
-	})
+	if cfg.Encryption.PrimaryKeyID != "" || len(cfg.Encryption.Keys) != 0 {
+		t.Fatalf("Encryption = %+v, want no keys", cfg.Encryption)
+	}
+}
+
+func TestNew_UnreadableEncryptionKeysFile(t *testing.T) {
+	setEncryptionEnv(t, "", "k1")
+	t.Setenv("PUBLIRA_SECRET_ENCRYPTION_KEYS_FILE", filepath.Join(t.TempDir(), "missing"))
+
+	_, err := New()
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("err = %v, want %v", err, fs.ErrNotExist)
+	}
 }
 
 func TestNew_MissingEncryptionKeys(t *testing.T) {
-	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_KEYS", "")
-	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID", "k1")
+	setEncryptionEnv(t, "", "k1")
 
 	_, err := New()
-	if err == nil || !strings.Contains(err.Error(), "PUBLIRA_SECRET_ENCRYPTION_KEYS") {
-		t.Fatalf("err = %v, want PUBLIRA_SECRET_ENCRYPTION_KEYS error", err)
+	if want := "PUBLIRA_SECRET_ENCRYPTION_KEYS is required when PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID is set"; err == nil || err.Error() != want {
+		t.Fatalf("err = %v, want %q", err, want)
 	}
 }
 
 func TestNew_MissingPrimaryEncryptionKeyID(t *testing.T) {
-	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_KEYS", "k1:"+testEncryptionKey)
-	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID", "")
+	setEncryptionEnv(t, "k1:"+testEncryptionKey, "")
 
 	_, err := New()
-	if err == nil || !strings.Contains(err.Error(), "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID") {
-		t.Fatalf("err = %v, want PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID error", err)
+	if want := "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID is required when PUBLIRA_SECRET_ENCRYPTION_KEYS is set"; err == nil || err.Error() != want {
+		t.Fatalf("err = %v, want %q", err, want)
 	}
 }
 
 func TestNew_InvalidPrimaryEncryptionKeyID(t *testing.T) {
-	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_KEYS", "k1:"+testEncryptionKey)
-	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID", "k2")
+	setEncryptionEnv(t, "k1:"+testEncryptionKey, "k2")
 
 	_, err := New()
 	if err == nil || !strings.Contains(err.Error(), "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID") {
@@ -60,8 +72,7 @@ func TestNew_InvalidPrimaryEncryptionKeyID(t *testing.T) {
 }
 
 func TestNew_InvalidEncryptionKeyLength(t *testing.T) {
-	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_KEYS", "k1:Zm9v")
-	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID", "k1")
+	setEncryptionEnv(t, "k1:Zm9v", "k1")
 
 	_, err := New()
 	if err == nil || !strings.Contains(err.Error(), "invalid key length") {
@@ -132,8 +143,7 @@ func TestNew_MalformedEncryptionKeysNeverQuoteAKey(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			setenv(t, "PUBLIRA_SECRET_ENCRYPTION_KEYS", tt.keys)
-			setenv(t, "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID", "k1")
+			setEncryptionEnv(t, tt.keys, "k1")
 
 			_, err := New()
 			if err == nil {
@@ -156,18 +166,30 @@ func TestNew_MalformedEncryptionKeysNeverQuoteAKey(t *testing.T) {
 }
 
 func TestNew_EncryptionKeysSkipEmptyEntries(t *testing.T) {
-	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_KEYS", " ,k1:"+testEncryptionKey+",,k2:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI, ")
-	setenv(t, "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID", "k2")
+	setEncryptionEnv(t, " ,k1:"+testEncryptionKey+",,k2:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI, ", "k2")
 
 	cfg, err := New()
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
-	if got := len(cfg.Encryption.Keys); got != 2 {
-		t.Fatalf("len(Keys) = %d, want 2", got)
+	want := map[string][]byte{
+		"k1": bytes.Repeat([]byte{1}, 32),
+		"k2": bytes.Repeat([]byte{2}, 32),
+	}
+	if !maps.EqualFunc(cfg.Encryption.Keys, want, bytes.Equal) {
+		t.Fatalf("Keys = %x, want %x", cfg.Encryption.Keys, want)
 	}
 	if cfg.Encryption.PrimaryKeyID != "k2" {
 		t.Fatalf("PrimaryKeyID = %q, want %q", cfg.Encryption.PrimaryKeyID, "k2")
+	}
+}
+
+func TestNew_EncryptionKeysOfOnlyEmptyEntries(t *testing.T) {
+	setEncryptionEnv(t, " , ,", "k1")
+
+	_, err := New()
+	if want := "PUBLIRA_SECRET_ENCRYPTION_KEYS is required"; err == nil || err.Error() != want {
+		t.Fatalf("err = %v, want %q", err, want)
 	}
 }
 
@@ -189,8 +211,7 @@ func TestNew_EncryptionKeyInEveryBase64Form(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			setenv(t, "PUBLIRA_SECRET_ENCRYPTION_KEYS", "k1:"+tt.key)
-			setenv(t, "PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID", "k1")
+			setEncryptionEnv(t, "k1:"+tt.key, "k1")
 
 			cfg, err := New()
 			if err != nil {
