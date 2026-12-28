@@ -65,22 +65,28 @@ func (f commentModerationFixture) seedReport(
 	return report.ID
 }
 
-// hideCommentAutomatically puts a comment in the state the report threshold
-// leaves it in. The threshold itself is not implemented yet, and the queue has
-// to tell that removal from a moderator's either way.
+// hideCommentAutomatically has the reports already filed on a comment remove it
+// the way ReportEpisodeComment does: the tenant's threshold is set to the
+// number still open, and the public API's own query applies it. A comment
+// nobody has reported is therefore not hidden, and fails the test.
 func (f commentModerationFixture) hideCommentAutomatically(t *testing.T, commentID uuid.UUID) {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	if _, err := dbmodels.New(f.env.PG.DB).HideEpisodeCommentByIDForTenant(ctx, dbmodels.HideEpisodeCommentByIDForTenantParams{
-		TenantID:     f.admin.Tenant.ID,
-		ID:           commentID,
-		HiddenBy:     uuid.NullUUID{},
-		HiddenReason: "auto_reports",
+	if _, err := f.env.PG.DB.ExecContext(ctx, `
+		INSERT INTO tenant_config (tenant_id, comment_auto_hide_report_threshold)
+		SELECT tenant_id, open_report_count FROM episode_comments WHERE tenant_id = $1 AND id = $2
+		ON CONFLICT (tenant_id) DO UPDATE SET comment_auto_hide_report_threshold = EXCLUDED.comment_auto_hide_report_threshold
+	`, f.admin.Tenant.ID, commentID); err != nil {
+		t.Fatalf("set the report threshold to the open reports on %s: %v", commentID, err)
+	}
+	if _, err := dbmodels.New(f.env.PG.DB).AutoHideEpisodeCommentAtReportThreshold(ctx, dbmodels.AutoHideEpisodeCommentAtReportThresholdParams{
+		TenantID:  f.admin.Tenant.ID,
+		CommentID: commentID,
 	}); err != nil {
-		t.Fatalf("hide %s automatically: %v", commentID, err)
+		t.Fatalf("hide %s at the report threshold: %v", commentID, err)
 	}
 }
 
