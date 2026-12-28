@@ -27,9 +27,8 @@ vi.mock("@publira/api-client/admin/client", () => ({
   createAdminApiClient: () => ({ royalties: mockApi }),
 }));
 
-// Amounts are int64, so the wire value is a `bigint` and the mapper narrows it.
-// A line that states no source, as a server before the field answers it, is a
-// sale.
+// Amounts are int64, so they arrive as a `bigint`. A line that states no source,
+// as a server before the field answers it, is a sale.
 const wireLine = {
   creatorName: "Aki",
   creatorPublicId: "CR001",

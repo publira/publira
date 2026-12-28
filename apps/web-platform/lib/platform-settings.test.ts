@@ -65,13 +65,11 @@ vi.mock("./session", () => ({
 }));
 
 /**
- * `revision` is an int64, so the generated client hands it over as a `bigint`.
- * A save states the revision its read answered, and the write moves the row on
- * to the next one. (`BigInt(...)` rather than `3n`: the app's TypeScript target
- * is ES2017, which has no bigint literal.)
+ * `revision` is an int64, so it arrives as a `bigint`. A save states the
+ * revision its read answered, and the write moves the row on to the next one.
  */
-const storedRevision = 3;
-const savedRevision = 4;
+const storedRevision = 3n;
+const savedRevision = 4n;
 
 /** A stored settings row in USD, locked or not. */
 const stored = (defaultCurrencyLocked: boolean) => ({
@@ -80,7 +78,7 @@ const stored = (defaultCurrencyLocked: boolean) => ({
     defaultCurrency: "USD",
     defaultLocale: "ja",
     defaultTimezone: "Asia/Tokyo",
-    revision: BigInt(storedRevision),
+    revision: storedRevision,
   },
 });
 
@@ -300,7 +298,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "en",
         defaultTimezone: "UTC",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockResolvedValueOnce({
@@ -308,7 +306,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "en",
         defaultTimezone: "Europe/Paris",
-        revision: BigInt(savedRevision),
+        revision: savedRevision,
       },
     });
 
@@ -327,7 +325,7 @@ describe("platform-settings", () => {
       {
         defaultLocale: "en",
         defaultTimezone: "Europe/Paris",
-        expectedRevision: BigInt(storedRevision),
+        expectedRevision: storedRevision,
       },
       { headers: { Authorization: "Bearer session-token" } }
     );
@@ -339,7 +337,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "en",
         defaultTimezone: "UTC",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
@@ -381,7 +379,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "ja",
         defaultTimezone: "UTC",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
@@ -415,7 +413,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "ja",
         defaultTimezone: "UTC",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
@@ -435,7 +433,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "ja",
         defaultTimezone: "Europe/Paris",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockResolvedValueOnce({
@@ -443,7 +441,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "en",
         defaultTimezone: "Europe/Paris",
-        revision: BigInt(savedRevision),
+        revision: savedRevision,
       },
     });
 
@@ -460,7 +458,7 @@ describe("platform-settings", () => {
       {
         defaultLocale: "en",
         defaultTimezone: "Europe/Paris",
-        expectedRevision: BigInt(storedRevision),
+        expectedRevision: storedRevision,
       },
       { headers: { Authorization: "Bearer session-token" } }
     );
@@ -472,7 +470,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "ja",
         defaultTimezone: "Europe/Paris",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
@@ -512,7 +510,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "ja",
         defaultTimezone: "UTC",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
@@ -561,7 +559,7 @@ describe("platform-settings", () => {
           defaultCurrency: "JPY",
           defaultLocale: "ja",
           defaultTimezone: "Asia/Tokyo",
-          revision: BigInt(savedRevision),
+          revision: savedRevision,
         },
       });
 
@@ -576,7 +574,7 @@ describe("platform-settings", () => {
           defaultCurrency: "JPY",
           defaultLocale: "ja",
           defaultTimezone: "Asia/Tokyo",
-          expectedRevision: BigInt(storedRevision),
+          expectedRevision: storedRevision,
         },
         { headers: { Authorization: "Bearer session-token" } }
       );
@@ -780,7 +778,7 @@ describe("platform-settings", () => {
           defaultLocale: "ja",
           defaultTimezone: "Asia/Tokyo",
           helpLinkPolicy: { customBaseUrl: "/help", mode: HelpLinkMode.CUSTOM },
-          revision: BigInt(savedRevision),
+          revision: savedRevision,
         },
       });
 
@@ -801,7 +799,7 @@ describe("platform-settings", () => {
         {
           defaultLocale: "ja",
           defaultTimezone: "Asia/Tokyo",
-          expectedRevision: BigInt(storedRevision),
+          expectedRevision: storedRevision,
           helpLinkPolicy: {
             customBaseUrl: "/help",
             mode: HelpLinkMode.CUSTOM,
@@ -846,7 +844,7 @@ describe("platform-settings", () => {
           defaultCurrency: "USD",
           defaultLocale: "ja",
           defaultTimezone: "Asia/Tokyo",
-          revision: BigInt(savedRevision),
+          revision: savedRevision,
         },
       });
 
