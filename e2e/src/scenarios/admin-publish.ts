@@ -15,7 +15,7 @@ export const SEED_ADMIN = {
 /** Existing catalog rows the series form can attach without creating them. */
 export const SEED_CATALOG = {
   creatorName: "Seed Author 001",
-  creatorPublicId: "SeedAUTHAAA1",
+  creatorPublicId: "SeedCRTRAAA1",
   labelName: "Seed Label 01",
   labelPublicId: "SeedLABLAAA1",
 } as const;

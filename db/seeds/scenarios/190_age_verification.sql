@@ -23,7 +23,7 @@
 -- public_id values are hard-coded in e2e/src/scenarios/age-verification.ts.
 --   tenant   AverTNNTAAA1 (age.localhost / admin.age.localhost)
 --   label    AverLABLAAA1
---   creator  AverAUTHAAA1
+--   creator  AverCRTRAAA1
 --   series   AverSERSAAA1 (rated r18)
 --   episode  AverEPSDAAA1 (free, published)
 --   members  AverMMBRAAA1 (adult) / AverMMBRAAA2 (minor) / AverMMBRAAA3 (no date)
@@ -94,7 +94,7 @@ INSERT INTO creators (id, tenant_id, public_id, name, profile_text)
 SELECT
     cs.id AS creator_id,
     ts.id AS tenant_id,
-    'AverAUTHAAA1',
+    'AverCRTRAAA1',
     'Age Verification Author 001',
     'Profile text for Age Verification Author 001'
 FROM creator_seed cs

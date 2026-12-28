@@ -535,8 +535,8 @@ void main() {
           for (var index = 0; index < 20; index++)
             MyFollow(
               kind: FollowTargetKind.creator,
-              targetId: 'SeedAUTHPAGE$index',
-              targetInternalId: 'internal-SeedAUTHPAGE$index',
+              targetId: 'SeedCRTRPAGE$index',
+              targetInternalId: 'internal-SeedCRTRPAGE$index',
             ),
         ],
         [

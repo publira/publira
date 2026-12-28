@@ -1060,7 +1060,7 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
       previousToken: "",
     });
     mockListAllCreators.mockResolvedValue({
-      creators: [{ id: "SeedAUTHAAA1", name: "Example Author" }],
+      creators: [{ id: "SeedCRTRAAA1", name: "Example Author" }],
       nextToken: "",
       ok: true,
       previousToken: "",
@@ -1077,7 +1077,7 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
     );
 
     expect(result.creators).toEqual([
-      { id: "SeedAUTHAAA1", name: "Example Author" },
+      { id: "SeedCRTRAAA1", name: "Example Author" },
     ]);
     expect(result.episodes).toEqual([
       {
@@ -1144,7 +1144,7 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
   });
 
   describe("when one of the lists cannot be read", () => {
-    const creators = [{ id: "SeedAUTHAAA1", name: "Example Author" }];
+    const creators = [{ id: "SeedCRTRAAA1", name: "Example Author" }];
     const creatorRoles = [{ id: "SeedROLEAAA1", name: "Artist" }];
 
     const episodes = [

@@ -33,10 +33,10 @@ void main() {
       searchResults: fixtureSeries,
       creatorSearchResults: const [fixturePublishedCreator],
       labelSearchResults: const [fixturePublishedLabel],
-      publishedCreators: const {'SeedAUTHAAA1': fixturePublishedCreator},
+      publishedCreators: const {'SeedCRTRAAA1': fixturePublishedCreator},
       publishedLabels: const {'SeedLABLAAA1': fixturePublishedLabel},
       detailSeries: {
-        'SeedAUTHAAA1': [fixtureSeries.first],
+        'SeedCRTRAAA1': [fixtureSeries.first],
         'SeedLABLAAA1': [fixtureSeries.first],
       },
     );
@@ -242,7 +242,7 @@ void main() {
     await pumpApp(tester);
 
     await type(tester, 'Seed Author');
-    final author = find.byKey(const ValueKey('creator-tile-SeedAUTHAAA1'));
+    final author = find.byKey(const ValueKey('creator-tile-SeedCRTRAAA1'));
     await pumpUntilFound(tester, author);
 
     // A name matches no title, and the author still arrives: the groups
@@ -319,7 +319,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('search-creators-retry')));
     await pumpUntilFound(
       tester,
-      find.byKey(const ValueKey('creator-tile-SeedAUTHAAA1')),
+      find.byKey(const ValueKey('creator-tile-SeedCRTRAAA1')),
     );
 
     expect(catalog.creatorSearchRequests, hasLength(2));

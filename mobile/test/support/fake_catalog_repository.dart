@@ -1034,20 +1034,20 @@ final fixtureEyeCatchVariants = <EyeCatchVariant>[
 /// credit line off the screen.
 const fixtureCreators = <SeriesCreator>[
   SeriesCreator(
-    id: 'SeedAUTHAAA1',
-    internalId: 'internal-SeedAUTHAAA1',
+    id: 'SeedCRTRAAA1',
+    internalId: 'internal-SeedCRTRAAA1',
     name: 'Seed Author 001',
     roleName: 'Story',
   ),
   SeriesCreator(
-    id: 'SeedAUTHAAA2',
-    internalId: 'internal-SeedAUTHAAA2',
+    id: 'SeedCRTRAAA2',
+    internalId: 'internal-SeedCRTRAAA2',
     name: 'Seed Author 002',
     roleName: 'Art',
   ),
   SeriesCreator(
-    id: 'SeedAUTHAAA3',
-    internalId: 'internal-SeedAUTHAAA3',
+    id: 'SeedCRTRAAA3',
+    internalId: 'internal-SeedCRTRAAA3',
     name: 'Seed Author 003',
     roleName: 'Art',
   ),
@@ -1056,8 +1056,8 @@ const fixtureCreators = <SeriesCreator>[
 /// The first author credited on [fixtureSeries]' first series, as the
 /// author's own page describes them.
 const fixturePublishedCreator = PublishedCreator(
-  id: 'SeedAUTHAAA1',
-  internalId: 'internal-SeedAUTHAAA1',
+  id: 'SeedCRTRAAA1',
+  internalId: 'internal-SeedCRTRAAA1',
   name: 'Seed Author 001',
   profileText: 'Profile text for Seed Author 001',
   seriesCount: 1,

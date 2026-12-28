@@ -16,7 +16,7 @@
 -- hard-coded in tests (e2e/src/scenarios/multi-tenant.ts).
 --   tenant   BndrTNNTAAA1
 --   label    BndrLABLAAA1
---   creator  BndrAUTHAAA1
+--   creator  BndrCRTRAAA1
 --   series   BndrSERSAAA1 (published) / BndrSERSAAA2 (unpublished)
 --   episodes BndrEPSDAAA1 / BndrEPSDAAA2 (published), BndrEPSDAAA3 (scheduled)
 --   admin    BndrADMNAAA1, boundary-admin@example.com / adminpass
@@ -108,7 +108,7 @@ INSERT INTO creators (id, tenant_id, public_id, name, profile_text)
 SELECT
     cs.id AS creator_id,
     ts.id AS tenant_id,
-    'BndrAUTHAAA1',
+    'BndrCRTRAAA1',
     'Boundary Author 001',
     'Profile text for Boundary Author 001'
 FROM creator_seed cs

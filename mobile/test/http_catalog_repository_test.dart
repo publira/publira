@@ -623,7 +623,7 @@ void main() {
         'Seed Author 002',
         'Seed Author 003',
       ]);
-      expect(creators.first.id, 'SeedAUTHAAA1');
+      expect(creators.first.id, 'SeedCRTRAAA1');
       expect(creators.map((creator) => creator.roleName), [
         'Story',
         'Art',
@@ -638,7 +638,7 @@ void main() {
         publicId: ConnectFixtureServer.seedSeriesId,
         title: ConnectFixtureServer.seedSeriesTitle,
         creators: [
-          pb.Creator(publicId: 'SeedAUTHAAA1', name: 'Seed Author 001'),
+          pb.Creator(publicId: 'SeedCRTRAAA1', name: 'Seed Author 001'),
         ],
       ),
     ];
@@ -663,8 +663,8 @@ void main() {
         publicId: ConnectFixtureServer.seedSeriesId,
         title: ConnectFixtureServer.seedSeriesTitle,
         creators: [
-          pb.Creator(publicId: 'SeedAUTHAAA1', name: ''),
-          pb.Creator(publicId: 'SeedAUTHAAA2', name: 'Seed Author 002'),
+          pb.Creator(publicId: 'SeedCRTRAAA1', name: ''),
+          pb.Creator(publicId: 'SeedCRTRAAA2', name: 'Seed Author 002'),
         ],
       ),
     ];
@@ -1172,10 +1172,10 @@ void main() {
   });
 
   test('getCreator names the author a follow row stands for', () async {
-    final creator = await catalog.getCreator('SeedAUTHAAA1');
+    final creator = await catalog.getCreator('SeedCRTRAAA1');
 
     expect(creator, isNotNull);
-    expect(creator!.id, 'SeedAUTHAAA1');
+    expect(creator!.id, 'SeedCRTRAAA1');
     expect(creator.name, 'Seed Author 001');
   });
 
@@ -1189,7 +1189,7 @@ void main() {
       final page = await catalog.searchCreators(query: 'author 002');
 
       final creator = page.creators.single;
-      expect(creator.id, 'SeedAUTHAAA2');
+      expect(creator.id, 'SeedCRTRAAA2');
       expect(creator.name, 'Seed Author 002');
       expect(creator.profileText, 'Profile text for Seed Author 002');
       expect(creator.seriesCount, 1);
@@ -1210,8 +1210,8 @@ void main() {
     final first = await catalog.searchCreators(query: 'Seed Author');
 
     expect(first.creators.map((creator) => creator.id), [
-      'SeedAUTHAAA1',
-      'SeedAUTHAAA2',
+      'SeedCRTRAAA1',
+      'SeedCRTRAAA2',
     ]);
 
     final second = await catalog.searchCreators(
@@ -1219,7 +1219,7 @@ void main() {
       token: first.nextToken,
     );
 
-    expect(second.creators.single.id, 'SeedAUTHAAA3');
+    expect(second.creators.single.id, 'SeedCRTRAAA3');
     expect(second.nextToken, isEmpty);
     final request = server
         .requestsOf(pb.SearchPublishedCreatorsRequest.new)
@@ -1295,9 +1295,9 @@ void main() {
       final page = await catalog.listCreators();
 
       expect(page.creators.map((creator) => creator.id), [
-        'SeedAUTHAAA1',
-        'SeedAUTHAAA2',
-        'SeedAUTHAAA3',
+        'SeedCRTRAAA1',
+        'SeedCRTRAAA2',
+        'SeedCRTRAAA3',
       ]);
       expect(page.creators.first.name, 'Seed Author 001');
       expect(page.creators.first.seriesCount, 1);
@@ -1318,7 +1318,7 @@ void main() {
     final first = await catalog.listCreators(limit: 2);
     final second = await catalog.listCreators(limit: 2, token: first.nextToken);
 
-    expect(second.creators.single.id, 'SeedAUTHAAA3');
+    expect(second.creators.single.id, 'SeedCRTRAAA3');
     expect(second.nextToken, isEmpty);
     final request = server.requestsOf(pb.ListPublishedCreatorsRequest.new).last;
     expect(request.limit, 2);
@@ -1364,7 +1364,7 @@ void main() {
   });
 
   test('getCreatorDetail carries the author and their series', () async {
-    final detail = await catalog.getCreatorDetail('SeedAUTHAAA1', locale: 'en');
+    final detail = await catalog.getCreatorDetail('SeedCRTRAAA1', locale: 'en');
 
     expect(detail, isNotNull);
     expect(detail!.creator.name, 'Seed Author 001');
@@ -1375,7 +1375,7 @@ void main() {
     final request = server
         .requestsOf(pb.GetPublishedCreatorDetailRequest.new)
         .single;
-    expect(request.publicId, 'SeedAUTHAAA1');
+    expect(request.publicId, 'SeedCRTRAAA1');
     expect(request.limit, 20);
     expect(request.hasToken(), isFalse);
   });
@@ -1391,9 +1391,9 @@ void main() {
       ),
     ];
 
-    final first = await catalog.getCreatorDetail('SeedAUTHAAA1', locale: 'en');
+    final first = await catalog.getCreatorDetail('SeedCRTRAAA1', locale: 'en');
     final second = await catalog.getCreatorDetail(
-      'SeedAUTHAAA1',
+      'SeedCRTRAAA1',
       token: first!.series.nextToken,
       locale: 'en',
     );
@@ -2792,8 +2792,8 @@ void main() {
       await catalog.listCreators();
       await catalog.listLabels();
       await catalog.getSeries(webOnly, locale: 'en');
-      await catalog.getCreator('SeedAUTHAAA1');
-      await catalog.getCreatorDetail('SeedAUTHAAA1', locale: 'en');
+      await catalog.getCreator('SeedCRTRAAA1');
+      await catalog.getCreatorDetail('SeedCRTRAAA1', locale: 'en');
       await catalog.getLabelDetail('SeedLABLAAA1', locale: 'en');
       await catalog.getEpisode(
         webOnly,
@@ -4133,7 +4133,7 @@ void main() {
       await member.listRecommendedSeries(limit: 3, locale: locale);
       await member.listMyRecommendedSeries(limit: 3, locale: locale);
       await member.getSeries(ConnectFixtureServer.seedSeriesId, locale: locale);
-      await member.getCreatorDetail('SeedAUTHAAA1', locale: locale);
+      await member.getCreatorDetail('SeedCRTRAAA1', locale: locale);
       await member.getLabelDetail('SeedLABLAAA1', locale: locale);
       await member.listGenreSeries('SeedGENRAAA1', locale: locale);
       await member.listTagSeries('time-travel', locale: locale);

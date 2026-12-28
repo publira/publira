@@ -14,7 +14,7 @@
 -- public_id values are hard-coded in e2e/src/scenarios/episode-comments.ts.
 --   tenant   CmntTNNTAAA1 (comment.localhost / admin.comment.localhost)
 --   label    CmntLABLAAA1
---   creator  CmntAUTHAAA1
+--   creator  CmntCRTRAAA1
 --   series   CmntSERSAAA1 (free) / CmntSERSAAA2 (paid)
 --   episode  CmntEPSDAAA1 (free) / CmntEPSDAAA2 (paid, bought by nobody)
 --   members  CmntMMBRAAA1 (the author) / CmntMMBRAAA2 (the other reader)
@@ -84,7 +84,7 @@ INSERT INTO creators (id, tenant_id, public_id, name, profile_text)
 SELECT
     cs.id AS creator_id,
     ts.id AS tenant_id,
-    'CmntAUTHAAA1',
+    'CmntCRTRAAA1',
     'Comment Author 001',
     'Profile text for Comment Author 001'
 FROM creator_seed cs

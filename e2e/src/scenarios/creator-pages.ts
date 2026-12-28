@@ -47,7 +47,7 @@ export const CREATOR_PAGES_DECEMBER = {
     "2025-12,Original Author,SeedSERSAAA1,Seed Series 001,SeedEPSDAA1A,Seed Episode 001-10,2,300,0,50.00,150,JPY,,tip",
     "2025-12,Original Author,SeedSERSAAA1,Seed Series 001,SeedEPSDAA1A,Seed Episode 001-10,-1,-500,0,50.00,-250,JPY,2025-11,sale",
   ],
-  fileName: "royalties-SeedAUTHAAA1-2025-12.csv",
+  fileName: "royalties-SeedCRTRAAA1-2025-12.csv",
   gross: "¥2,800",
   label: "December 2025",
   payout: "¥1,400",

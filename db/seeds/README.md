@@ -136,7 +136,7 @@ Seed `public_id` values are fixed rather than derived from primary-key UUIDs. Th
 | platform_users         | `SeedPFUSAAA1`                                  |
 | users (admin / member) | `SeedADMNAAA1` / `SeedMMBRAAA1`                 |
 | labels                 | `SeedLABLAAA1` … `SeedLABLAA1A` (10 entries)    |
-| creators               | `SeedAUTHAAA1` … `SeedAUTHA1AA` (100 entries)   |
+| creators               | `SeedCRTRAAA1` … `SeedCRTRA1AA` (100 entries)   |
 | series                 | `SeedSERSAAA1` … `SeedSERSA1AA` (100 entries)   |
 | episodes               | `SeedEPSDAAA1` … `SeedEPSD1AAA` (1,000 entries) |
 | access_tickets         | `SeedTCKTAAA1`                                  |

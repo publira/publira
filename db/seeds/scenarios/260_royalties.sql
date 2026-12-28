@@ -14,7 +14,7 @@
 --   tenant  RoyaTNNTAAA1 (royalty.localhost / admin.royalty.localhost)
 --   admin   RoyaADMNAAA1 (royalty-admin@example.com)
 --   series  RoyaSERSAAA1, episode RoyaEPSDAAA1 (500 yen)
---   authors RoyaAUTHAAA1 (Artist, 30%), RoyaAUTHAAA2 (Original Author, 20%)
+--   authors RoyaCRTRAAA1 (Artist, 30%), RoyaCRTRAAA2 (Original Author, 20%)
 --   reader  RoyaMMBRAAA1, subscribed to RoyaPLANAAA1 (the whole catalog,
 --           980 yen a month)
 
@@ -146,8 +146,8 @@ SELECT
     ''
 FROM tenants t
 CROSS JOIN (
-    VALUES ('018f0f80-0005-7000-8000-000000000001'::uuid, 'RoyaAUTHAAA1', 'Royalty Artist'),
-        ('018f0f80-0005-7000-8000-000000000002'::uuid, 'RoyaAUTHAAA2', 'Royalty Writer')
+    VALUES ('018f0f80-0005-7000-8000-000000000001'::uuid, 'RoyaCRTRAAA1', 'Royalty Artist'),
+        ('018f0f80-0005-7000-8000-000000000002'::uuid, 'RoyaCRTRAAA2', 'Royalty Writer')
 ) AS c(id, public_id, name)
 WHERE t.public_id = 'RoyaTNNTAAA1'
 ON CONFLICT (public_id) DO UPDATE
@@ -259,8 +259,8 @@ SELECT
     credit.share_bps
 FROM episodes e
 CROSS JOIN (
-    VALUES ('RoyaAUTHAAA1', 'Artist', 1, 3000),
-        ('RoyaAUTHAAA2', 'Original Author', 2, 2000)
+    VALUES ('RoyaCRTRAAA1', 'Artist', 1, 3000),
+        ('RoyaCRTRAAA2', 'Original Author', 2, 2000)
 ) AS credit(creator_public_id, role_name, display_order, share_bps)
 JOIN creators c ON c.public_id = credit.creator_public_id
 JOIN creator_roles r ON r.tenant_id = e.tenant_id AND r.name = credit.role_name

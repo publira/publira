@@ -8,7 +8,7 @@ export const MULTI_TENANT_SCENARIO = "010_multi_tenant";
 
 /** Second tenant, served on Host `other.localhost`. */
 export const OTHER_TENANT = {
-  creatorId: "BndrAUTHAAA1",
+  creatorId: "BndrCRTRAAA1",
   creatorName: "Boundary Author 001",
   /** Primary key: the `tid` claim of a token issued for this tenant. */
   id: "018f0f00-0001-7000-8000-000000000001",
@@ -66,7 +66,7 @@ export const BOUNDARY_READER = {
 
 /** Dev seed tenant, served on Host `localhost` (db/seeds/dev/*.sql). */
 export const SEED_TENANT = {
-  creatorId: "SeedAUTHAAA1",
+  creatorId: "SeedCRTRAAA1",
   creatorName: "Seed Author 001",
   labelId: "SeedLABLAAA1",
   labelName: "Seed Label 01",

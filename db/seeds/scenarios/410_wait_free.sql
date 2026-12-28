@@ -16,7 +16,7 @@
 -- public_id values are hard-coded in e2e/src/scenarios/wait-free.ts.
 --   tenant   WtfrTNNTAAA1 (waitfree.localhost / admin.waitfree.localhost)
 --   label    WtfrLABLAAA1
---   creator  WtfrAUTHAAA1
+--   creator  WtfrCRTRAAA1
 --   series   WtfrSERSAAA1
 --   episodes WtfrEPSDAAA1 / WtfrEPSDAAA2 / WtfrEPSDAAA3 (the latest, excluded)
 --   member   WtfrMMBRAAA1
@@ -68,7 +68,7 @@ INSERT INTO creators (id, tenant_id, public_id, name, profile_text)
 SELECT
     '018f1082-0001-7000-8000-000000000001'::uuid,
     ts.id,
-    'WtfrAUTHAAA1',
+    'WtfrCRTRAAA1',
     'Wait Free Author 001',
     'Profile text for Wait Free Author 001'
 FROM tenant_scope ts
