@@ -73,7 +73,6 @@ type ActionsModule = Awaited<ReturnType<typeof importActions>>;
 
 describe("notification actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -179,7 +178,6 @@ describe("notification actions", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockMarkNotificationAsRead.mockResolvedValue({ ok: true });
     mockMarkAllNotificationsAsRead.mockResolvedValue({

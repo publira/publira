@@ -20,7 +20,6 @@ const signedInAs = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetAdminCurrentUser.mockResolvedValue(signedInAs);
 });
 

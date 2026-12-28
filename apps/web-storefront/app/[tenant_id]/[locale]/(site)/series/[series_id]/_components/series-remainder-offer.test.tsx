@@ -5,7 +5,7 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { TenantSales } from "#lib/app-payments";
 
@@ -65,10 +65,6 @@ const renderOffer = async (sales = SELLING) =>
   );
 
 describe("SeriesRemainderOffer", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("offers the remaining episodes at the discounted price, and says what the discount takes off", async () => {
     mockGetMySeriesPurchaseState.mockResolvedValueOnce({
       ok: true,

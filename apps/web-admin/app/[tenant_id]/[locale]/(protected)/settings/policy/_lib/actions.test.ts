@@ -73,7 +73,6 @@ beforeAll(async () => {
 
 describe("updateTenantCommunityLimitsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -196,7 +195,6 @@ describe("updateTenantCommunityLimitsAction", () => {
 
 describe("updateTenantRetentionSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -336,7 +334,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

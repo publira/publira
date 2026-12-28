@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockAssertSameOrigin, mockRedirect, mockVerifyPublicEmail } =
   vi.hoisted(() => ({
@@ -33,10 +33,6 @@ const verifyForm = (submittedToken = token): FormData => {
 };
 
 describe("verifyEmailAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("reports a confirmed address in place of the token", async () => {
     mockVerifyPublicEmail.mockResolvedValueOnce(true);
 

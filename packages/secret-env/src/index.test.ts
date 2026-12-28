@@ -57,7 +57,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   rmSync(directory, { force: true, recursive: true });
 });
 

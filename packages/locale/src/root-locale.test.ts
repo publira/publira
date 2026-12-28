@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockNotFound, mockRootLocale } = vi.hoisted(() => ({
   mockNotFound: vi.fn(() => {
@@ -14,10 +14,6 @@ vi.mock("next/root-params", () => ({ locale: mockRootLocale }));
 const importLocale = () => import("./root-locale");
 
 describe("getLocale", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("returns the locale the root segment names", async () => {
     mockRootLocale.mockResolvedValue("en");
     const { getLocale } = await importLocale();

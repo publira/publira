@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { expectSignInRedirect } from "#lib/auth-session.testing";
 
@@ -25,10 +25,6 @@ const { searchAuditActorsAction } = await import("./actor-candidates-action");
 const TENANT_ID = "11111111-1111-4111-8111-111111111111";
 
 describe("searchAuditActorsAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("offers the members the trimmed query found", async () => {
     const actors = [{ id: "USER001", name: "Mina Sato" }];
     mockListAuditActorCandidates.mockResolvedValueOnce({ actors, ok: true });

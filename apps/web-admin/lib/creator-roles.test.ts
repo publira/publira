@@ -115,7 +115,6 @@ const deleteInUseByLocale: Record<Locale, { one: string; three: string }> = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockGetAccessToken.mockResolvedValue("session-token");
 });
@@ -256,7 +255,6 @@ describe("deleteCreatorRole", () => {
 
 describe("the operator check before a shared read", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

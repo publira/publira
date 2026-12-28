@@ -24,7 +24,6 @@ vi.mock("./public-api", () => ({
 
 describe("listTagSuggestions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

@@ -32,7 +32,6 @@ const SERIES_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 describe("getMySeriesPurchaseState", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 

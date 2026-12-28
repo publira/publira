@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockGetCookie, mockSetCookie } = vi.hoisted(() => ({
   mockGetCookie: vi.fn(),
@@ -13,10 +13,6 @@ vi.mock("next/headers", () => ({
 }));
 
 const importEmailFlashCookie = () => import("./email-flash-cookie");
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe("parseEmailFlashValue", () => {
   it("keeps a well-formed email", async () => {
@@ -80,10 +76,6 @@ describe("email flash cookie names", () => {
 });
 
 describe("setEmailFlashCookie", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("writes the email with the flash cookie options", async () => {
     const {
       emailFlashCookieOptions,
@@ -105,10 +97,6 @@ describe("setEmailFlashCookie", () => {
 });
 
 describe("readEmailFlashCookie", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("returns a well-formed cookie value", async () => {
     mockGetCookie.mockReturnValueOnce({ value: "user@example.com" });
 

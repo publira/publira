@@ -76,7 +76,6 @@ beforeAll(async () => {
 
 describe("updateGoogleTagAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockUpdateTenantAnalyticsSettings.mockResolvedValue({
       ok: true,
@@ -299,7 +298,6 @@ describe("updateGoogleTagAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
   });

@@ -114,7 +114,6 @@ const expectNothingSent = () => {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockRequirePublicSession.mockResolvedValue(accessToken);
   mockUpdateMe.mockResolvedValue({ name: "Reader" });
   mockDeleteMe.mockResolvedValue("deleted");

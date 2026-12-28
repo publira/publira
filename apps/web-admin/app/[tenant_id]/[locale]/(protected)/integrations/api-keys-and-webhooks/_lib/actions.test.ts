@@ -116,7 +116,6 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockGetAccessToken.mockResolvedValue("session-token");
 });

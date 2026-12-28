@@ -50,7 +50,6 @@ const pageError = (field: string) =>
 
 describe("tenant-legal-pages", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

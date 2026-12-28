@@ -64,7 +64,6 @@ const leakedKey = "-----BEGIN PRIVATE KEY-----leak-----END PRIVATE KEY-----";
 
 describe("fcm-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

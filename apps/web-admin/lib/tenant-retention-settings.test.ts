@@ -45,7 +45,6 @@ const platformDefaults = {
 
 describe("tenant-retention-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

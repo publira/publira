@@ -50,7 +50,6 @@ vi.mock("./api-client", () => ({
 vi.mock("./session", () => ({ resolveAccessToken: mockResolveAccessToken }));
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockResolveAccessToken.mockResolvedValue("session-token");
   mockList.mockResolvedValue({ providers: [] });
   mockGet.mockResolvedValue({});

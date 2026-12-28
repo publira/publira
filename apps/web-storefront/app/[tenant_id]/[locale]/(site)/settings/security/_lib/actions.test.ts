@@ -119,7 +119,6 @@ type ActionsModule = Awaited<ReturnType<typeof importActions>>;
 
 describe("changePasswordAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockRequirePublicSession.mockResolvedValue(accessToken);
   });
@@ -275,7 +274,6 @@ const providerForm = (provider = "google"): FormData => {
 
 describe("linkIdentityAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue(accessToken);
   });
 
@@ -325,7 +323,6 @@ const unlinkForm = (fields: Record<string, string>): FormData => {
 
 describe("unlinkIdentityAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue(accessToken);
   });
 
@@ -422,7 +419,6 @@ describe("unlinkIdentityAction", () => {
 
 describe("unlinkIdentityWithProviderAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue(accessToken);
   });
 
@@ -475,7 +471,6 @@ const emailChangeForm = (overrides: Record<string, string> = {}): FormData => {
 
 describe("requestEmailChangeAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue(accessToken);
   });
 
@@ -539,7 +534,6 @@ describe("requestEmailChangeAction", () => {
 
 describe("confirmEmailChangeWithProviderAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue(accessToken);
   });
 
@@ -598,7 +592,6 @@ describe("requestEmailChangeWithPasskeyAction", () => {
   const passkeyCredential = '{"id":"credential","type":"public-key"}';
 
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue(accessToken);
   });
 
@@ -654,7 +647,6 @@ describe("a request from another origin", () => {
   const passkeyCredential = '{"id":"credential","type":"public-key"}';
 
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue(accessToken);
     mockChangePublicPassword.mockResolvedValue(REPLACEMENT_SESSION);
     mockRequestPublicEmailChange.mockResolvedValue({ ok: true });

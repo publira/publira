@@ -54,7 +54,6 @@ const target = { episodeId: "EPISODE001-ID", tenantId: "TENANT001" };
 
 describe("episode-review", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

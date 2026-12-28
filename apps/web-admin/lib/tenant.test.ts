@@ -50,9 +50,7 @@ const resolveHost = async (host: string) => {
 
 describe("tenant", () => {
   beforeEach(async () => {
-    vi.clearAllMocks();
     vi.resetModules();
-    vi.unstubAllEnvs();
 
     const { clearTenantRoutingCache } = await import("./tenant");
 

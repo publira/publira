@@ -17,7 +17,6 @@ vi.mock("./auth-session", () => ({
 }));
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetTenantId.mockResolvedValue("TENANT001");
   mockGetLocale.mockResolvedValue("en");
   mockVerifyAdminSession.mockResolvedValue({

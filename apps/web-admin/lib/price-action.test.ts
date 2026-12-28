@@ -20,7 +20,6 @@ const CURRENCY_CHANGED = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetTenantCurrency.mockResolvedValue("USD");
 });
 

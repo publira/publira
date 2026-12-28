@@ -108,7 +108,6 @@ const finding = {
 
 describe("payment reconciliation lib", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 

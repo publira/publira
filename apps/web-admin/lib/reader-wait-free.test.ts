@@ -41,7 +41,6 @@ const state = {
 
 describe("listReaderWaitFreeStates", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 

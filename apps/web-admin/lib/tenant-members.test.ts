@@ -93,7 +93,6 @@ const lastAdminRemoveByLocale: Record<Locale, string> = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetAccessToken.mockResolvedValue("session-token");
 });
 

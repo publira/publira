@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { readerAccessCacheTag } from "#lib/catalog";
 import { purchasesCacheTag } from "#lib/purchases";
@@ -44,10 +44,6 @@ const formData = (values: Record<string, string> = {}): FormData => {
 };
 
 describe("completeBrowserCheckoutAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("hands the server the payment and clears what the purchase changes", async () => {
     mockCompleteBrowserCheckout.mockResolvedValueOnce({});
 

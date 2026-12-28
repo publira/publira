@@ -102,7 +102,6 @@ const mappedVolume = {
 const series = { seriesId: SERIES_ID, tenantId: "TENANT001" };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockGetAccessToken.mockResolvedValue("session-token");
 });

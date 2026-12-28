@@ -73,10 +73,6 @@ const pack = (
 });
 
 describe("getCoinSettings", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("reads the tenant's coins in the reader's locale under the catalog's detail tag", async () => {
     mockGetCoinSettings.mockResolvedValueOnce({
       settings: {
@@ -156,10 +152,6 @@ describe("getCoinSettings", () => {
 });
 
 describe("the settings a reader is shown", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("lists no pack while the tenant is not selling them", async () => {
     mockGetCoinSettings.mockResolvedValueOnce({
       settings: {
@@ -199,7 +191,6 @@ describe("the settings a reader is shown", () => {
 
 describe("getMyCoinBalance", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
@@ -271,7 +262,6 @@ describe("getMyCoinBalance", () => {
 
 describe("listMyCoinTransactions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
@@ -335,7 +325,6 @@ describe("listMyCoinTransactions", () => {
 
 describe("a spend in the history", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 

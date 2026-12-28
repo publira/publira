@@ -45,7 +45,6 @@ const setLocaleCookie = (value?: string) => {
 
 describe("listReaderOptionsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     setLocaleCookie("en");
     mockGetTenantDisplayLocale.mockResolvedValue("en");
     mockListReaders.mockResolvedValue({ ok: true, readers: [] });

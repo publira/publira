@@ -102,7 +102,6 @@ const upload = async (
 
 describe("POST /api/v1/episode-pages", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveTenantRouting.mockResolvedValue({
       defaultLocale: "en",
       tenantId: TENANT_ID,

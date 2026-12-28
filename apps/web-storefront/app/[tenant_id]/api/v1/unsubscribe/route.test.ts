@@ -68,7 +68,6 @@ describe("GET /api/v1/unsubscribe", () => {
 
 describe("POST /api/v1/unsubscribe", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockUnsubscribe.mockResolvedValue({ category: "comments", ok: true });
   });
 

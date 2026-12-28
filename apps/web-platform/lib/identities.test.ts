@@ -43,7 +43,6 @@ const withViolation = (field: string) =>
   ]);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockResolveAccessToken.mockResolvedValue("session-token");
 });
 

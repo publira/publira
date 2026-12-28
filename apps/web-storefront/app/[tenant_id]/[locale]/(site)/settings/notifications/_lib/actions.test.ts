@@ -96,7 +96,6 @@ const notificationsPath = (notice: string): string =>
 const importActions = () => import("./actions");
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockRequirePublicSession.mockResolvedValue(accessToken);
   mockUpdateNotificationSettings.mockResolvedValue(preferences);
 });

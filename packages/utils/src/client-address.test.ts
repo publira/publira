@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   getClientAddress,
@@ -7,10 +7,6 @@ import {
   TRUSTED_PROXIES_ENV,
 } from "./client-address";
 import { FORWARDED_HEADER_ENABLED_ENV } from "./forwarded-header";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe("getClientAddress", () => {
   it("takes the address the edge set, past the edge the app appended", () => {

@@ -105,7 +105,6 @@ const squareVariant = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockGetAccessToken.mockResolvedValue("session-token");
 });
@@ -789,7 +788,6 @@ describe("deleteGenre", () => {
 
 describe("the operator check before a shared read", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

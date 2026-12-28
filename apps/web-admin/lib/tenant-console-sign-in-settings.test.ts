@@ -43,7 +43,6 @@ vi.mock("./step-up", () => ({
 const GOOGLE_CLIENT_ID = "123456789012-abc.apps.googleusercontent.com";
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetAccessToken.mockResolvedValue("operator-token");
 });
 

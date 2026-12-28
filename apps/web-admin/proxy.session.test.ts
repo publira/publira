@@ -3,7 +3,7 @@ import {
   proveSessionRejection,
 } from "@publira/web-session";
 import { NextRequest } from "next/server";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockResolveTenantRouting } = vi.hoisted(() => ({
   mockResolveTenantRouting: vi.fn(),
@@ -49,12 +49,8 @@ const deletedCookieNames = (response: { headers: Headers }): string[] =>
     .map((value) => value.split("=")[0]);
 
 describe("web-admin proxy session handling", () => {
-  beforeAll(() => {
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
-  });
-
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
     mockResolveTenantRouting.mockResolvedValue({
       defaultLocale: "en",
       tenantId: TENANT_ID,

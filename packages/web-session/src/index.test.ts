@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   decryptPayload,
@@ -37,13 +37,7 @@ const FUTURE = "2027-01-15T08:01:00.000Z";
 
 // No argument means "not set at all", which has no fallback to land on.
 const setSecret = (value?: string) => {
-  if (value === undefined) {
-    delete process.env.PUBLIRA_AUTH_SECRET;
-
-    return;
-  }
-
-  process.env.PUBLIRA_AUTH_SECRET = value;
+  vi.stubEnv("PUBLIRA_AUTH_SECRET", value);
 };
 
 describe("web-session", () => {
@@ -278,12 +272,6 @@ describe("web-session", () => {
   });
 
   describe("resolveAuthSecret", () => {
-    const original = process.env.PUBLIRA_AUTH_SECRET;
-
-    afterEach(() => {
-      setSecret(original);
-    });
-
     it("returns the configured secret, trimmed", () => {
       setSecret(`  ${SECRET}  `);
 
@@ -319,7 +307,6 @@ describe("web-session", () => {
       try {
         expect(resolveAuthSecret()).toBe(SECRET);
       } finally {
-        vi.unstubAllEnvs();
         rmSync(directory, { force: true, recursive: true });
       }
     });
@@ -328,13 +315,9 @@ describe("web-session", () => {
       setSecret(SECRET);
       vi.stubEnv("PUBLIRA_AUTH_SECRET_FILE", "/run/secrets/auth-secret");
 
-      try {
-        expect(() => resolveAuthSecret()).toThrow(
-          /PUBLIRA_AUTH_SECRET and PUBLIRA_AUTH_SECRET_FILE are both set/u
-        );
-      } finally {
-        vi.unstubAllEnvs();
-      }
+      expect(() => resolveAuthSecret()).toThrow(
+        /PUBLIRA_AUTH_SECRET and PUBLIRA_AUTH_SECRET_FILE are both set/u
+      );
     });
 
     it("measures a non-ASCII secret in bytes, not code units", () => {
@@ -346,10 +329,6 @@ describe("web-session", () => {
   });
 
   describe("sessionCookieOptions", () => {
-    afterEach(() => {
-      vi.unstubAllEnvs();
-    });
-
     it("uses the required production cookie policy and preserves the expiry", () => {
       const expiresAt = new Date("2027-01-15T08:01:00.000Z");
       vi.stubEnv("NODE_ENV", "production");
@@ -407,10 +386,6 @@ describe("web-session", () => {
   });
 
   describe("loginDeviceCookie", () => {
-    afterEach(() => {
-      vi.unstubAllEnvs();
-    });
-
     it("writes the token under the session cookie's attributes, expiring with the device", () => {
       vi.stubEnv("NODE_ENV", "production");
       vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "https");
@@ -508,10 +483,6 @@ const sealedForAdmin = (expiresAt: Temporal.Instant): Promise<string> =>
 describe("hasActiveSessionCookie", () => {
   beforeEach(() => {
     vi.stubEnv("PUBLIRA_AUTH_SECRET", SECRET);
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("accepts a cookie sealed for the audience that has not expired", async () => {

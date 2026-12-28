@@ -106,7 +106,6 @@ beforeAll(async () => {
 
 describe("verifyMfaAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadMfaChallenge.mockResolvedValue(challenge("verify"));
     mockRedirect.mockImplementation((path: string) => {
@@ -287,7 +286,6 @@ describe("verifyMfaAction", () => {
 
 describe("enrollment actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadMfaChallenge.mockResolvedValue(challenge("enroll"));
     mockToQrCodePath.mockReturnValue({ path: "M4 4h1v1h-1z", size: 49 });
@@ -568,7 +566,6 @@ const CREDENTIAL = JSON.stringify({ id: "credential-id", type: "public-key" });
 
 describe("passkey verification actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadMfaChallenge.mockResolvedValue(challenge("verify"));
     mockRedirect.mockImplementation((path: string) => {
@@ -696,7 +693,6 @@ describe("passkey verification actions", () => {
 
 describe("passkey enrollment actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadMfaChallenge.mockResolvedValue(challenge("enroll"));
     mockRedirect.mockImplementation((path: string) => {
@@ -805,7 +801,6 @@ describe("passkey enrollment actions", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
   });

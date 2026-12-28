@@ -1,6 +1,6 @@
 import { EpisodeReviewState } from "@publira/api-client/admin/types";
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
   mockVerifyAdminPageSession: vi.fn(() =>
@@ -36,13 +36,8 @@ const PERIOD = { endDate: "2026-10-31", startDate: "2026-10-01" };
 
 describe("listEpisodePublications", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     vi.stubEnv("PUBLIRA_WEB_SERVICE_TOKEN", "service-token");
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("reads every page of the period with the service credential", async () => {

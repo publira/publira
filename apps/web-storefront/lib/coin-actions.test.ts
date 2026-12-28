@@ -84,7 +84,6 @@ const gatePackForm = (): FormData => {
 
 describe("startCoinPackCheckoutAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenantSiteInfo.mockResolvedValue({ acceptsPayments: true });
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
@@ -266,7 +265,6 @@ describe("startCoinPackCheckoutAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenantSiteInfo.mockResolvedValue({ acceptsPayments: true });
     mockRequirePublicSession.mockResolvedValue("session-token");
   });

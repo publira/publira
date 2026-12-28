@@ -49,7 +49,6 @@ const storedSettings = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockResolveSessionId.mockResolvedValue("sess_abc");
 });
 

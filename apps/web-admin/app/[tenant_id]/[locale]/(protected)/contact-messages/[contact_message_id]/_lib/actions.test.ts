@@ -82,7 +82,6 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
 });
 

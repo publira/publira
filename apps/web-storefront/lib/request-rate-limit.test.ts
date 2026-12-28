@@ -196,7 +196,6 @@ const never = Promise.withResolvers<never>().promise;
 
 describe("createRedisCounter", () => {
   afterEach(() => {
-    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -282,10 +281,6 @@ describe("parseRedisUrl", () => {
 });
 
 describe("configuredRedisUrl", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it("Read the URL from the file PUBLIRA_REDIS_URL_FILE names", () => {
     const directory = mkdtempSync(path.join(tmpdir(), "redis-url-"));
     const file = path.join(directory, "redis-url");

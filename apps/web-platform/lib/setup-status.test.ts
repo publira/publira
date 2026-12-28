@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   platformSetupStatusCacheTag,
@@ -32,10 +32,6 @@ vi.mock("@publira/utils/cached-read", () => ({
 }));
 
 describe("readSetupDefaultLocale", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("reads the saved default locale under the setup status tag", async () => {
     mockCheckSetupStatus.mockResolvedValueOnce({
       defaultLocale: "ja",

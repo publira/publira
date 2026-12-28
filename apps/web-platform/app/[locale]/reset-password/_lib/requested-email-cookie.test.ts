@@ -1,5 +1,5 @@
 import { secureCookies } from "@publira/cookie-name";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockGetCookie, mockSetCookie } = vi.hoisted(() => ({
   mockGetCookie: vi.fn(),
@@ -11,10 +11,6 @@ vi.mock("next/headers", () => ({
 }));
 
 const importCookie = () => import("./requested-email-cookie");
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("writeResetPasswordRequestedEmail", () => {
   it("keeps the address in a short-lived cookie scripts cannot read", async () => {

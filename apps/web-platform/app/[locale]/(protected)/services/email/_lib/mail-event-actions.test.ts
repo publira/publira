@@ -104,7 +104,6 @@ const fieldsRefusal = (reason: string) =>
   ]);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockUpdate.mockResolvedValue({});
   mockList.mockResolvedValue({
     providers: [

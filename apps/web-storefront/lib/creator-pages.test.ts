@@ -109,7 +109,6 @@ const line = (lineNumber: number, overrides = {}) => ({
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockResolveAccessToken.mockResolvedValue("session-token");
 });
 

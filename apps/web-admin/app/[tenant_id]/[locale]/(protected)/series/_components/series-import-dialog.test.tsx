@@ -98,7 +98,6 @@ const postedForm = () => {
 
 describe("SeriesImportDialog", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.stubGlobal("fetch", mockFetch);
   });
 

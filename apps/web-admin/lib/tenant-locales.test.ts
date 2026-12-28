@@ -35,7 +35,6 @@ vi.mock("./api-client", () => ({
 
 describe("tenant-locales", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

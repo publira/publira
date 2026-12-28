@@ -74,7 +74,6 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetAccessToken.mockResolvedValue("session-token");
 });
 

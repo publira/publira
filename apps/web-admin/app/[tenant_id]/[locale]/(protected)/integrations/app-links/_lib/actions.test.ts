@@ -90,7 +90,6 @@ beforeAll(async () => {
 
 describe("updateAppLinksAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockUpdateAssociation.mockResolvedValue({ association: {}, ok: true });
   });
@@ -232,7 +231,6 @@ describe("updateAppLinksAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
   });

@@ -48,7 +48,6 @@ const notificationId = "11111111-1111-4111-8111-111111111111";
 
 describe("notification actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     // `withPlatformSessionReauth` resolves the session before the mutation
     // runs; without a token every Action under test would redirect to /login.

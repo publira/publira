@@ -109,7 +109,6 @@ const signInRedirect = () => {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockRequirePublicSession.mockResolvedValue("session-token");
   mockMarkAnnouncementAsRead.mockResolvedValue({ ok: true });

@@ -127,7 +127,6 @@ vi.mock("./session", () => ({
 const serviceHeaders = { headers: { Authorization: "Bearer service-token" } };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetLocale.mockResolvedValue("en");
   mockResolveAccessToken.mockResolvedValue("sess_abc");
   mockVerifyPlatformSession.mockResolvedValue({

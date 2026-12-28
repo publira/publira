@@ -89,7 +89,6 @@ const session = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockRedirect.mockImplementation((path: string) => {
     throw new Error(redirectsTo(path));

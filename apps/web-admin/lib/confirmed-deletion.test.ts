@@ -29,7 +29,6 @@ const confirmDeletion = (nameConfirmation: string) =>
 
 describe("deleteConfirmedRecord", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     read.mockResolvedValue({
       ok: true,
       target: { id: "record-1", name: "Harbor Press" },

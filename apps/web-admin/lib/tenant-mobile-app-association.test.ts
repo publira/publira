@@ -51,7 +51,6 @@ const fieldViolation = (field: string) =>
 
 describe("tenant-mobile-app-association", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

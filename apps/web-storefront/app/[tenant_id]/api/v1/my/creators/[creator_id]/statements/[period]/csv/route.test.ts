@@ -120,7 +120,6 @@ const closedMonth = {
 
 describe("GET /api/v1/my/creators/[creator_id]/statements/[period]/csv", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenantDefaultLocale.mockResolvedValue("en");
     mockGetTenantSupportedLocales.mockResolvedValue(["en", "ja"]);
     mockResolveAccessToken.mockResolvedValue("session-token");

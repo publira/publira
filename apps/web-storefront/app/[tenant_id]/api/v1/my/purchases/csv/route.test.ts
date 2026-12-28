@@ -74,7 +74,6 @@ const page = (ids: string[], nextToken = "") => ({
 
 describe("GET /api/v1/my/purchases/csv", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenantDefaultLocale.mockResolvedValue("en");
     mockGetTenantSupportedLocales.mockResolvedValue(["en", "ja"]);
     mockResolveAccessToken.mockResolvedValue("session-token");

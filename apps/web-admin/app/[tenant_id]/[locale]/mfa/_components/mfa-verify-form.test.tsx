@@ -134,7 +134,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 describe("MfaVerifyForm", () => {

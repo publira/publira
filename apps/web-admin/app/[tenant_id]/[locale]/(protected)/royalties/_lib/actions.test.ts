@@ -99,7 +99,6 @@ beforeAll(async () => {
 
 describe("closeRoyaltyStatementAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -290,7 +289,6 @@ describe("closeRoyaltyStatementAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
   });

@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   endSessionOnce,
@@ -81,10 +81,6 @@ const expectNothingSent = () => {
 };
 
 describe("reader icon settings actions", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("updateReaderIconPolicyAction", () => {
     it("saves the picked policy and drops the tab's cached policy", async () => {
       mockUpdateTenantReaderIconPolicy.mockResolvedValueOnce({

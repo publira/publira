@@ -69,7 +69,6 @@ const validSignupFields = {
 
 describe("signupAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadConsentPageVersionIds.mockResolvedValue([]);
   });

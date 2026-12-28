@@ -67,7 +67,6 @@ const loginFormData = (): FormData => {
 
 describe("loginAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetPlatformLocale.mockResolvedValue("en");
     mockReadLoginDeviceToken.mockResolvedValue("device-old");

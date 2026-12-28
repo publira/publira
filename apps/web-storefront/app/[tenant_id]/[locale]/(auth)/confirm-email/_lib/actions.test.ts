@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const {
   mockAssertSameOrigin,
@@ -43,10 +43,6 @@ const confirmForm = (submittedToken = token): FormData => {
 };
 
 describe("confirmEmailAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("reports a completed change in place of the token", async () => {
     mockConfirmPublicEmailChange.mockResolvedValueOnce({
       changed: true,

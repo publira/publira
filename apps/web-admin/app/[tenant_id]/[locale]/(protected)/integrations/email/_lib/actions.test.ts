@@ -120,7 +120,6 @@ describe("updateTenantEmailSettingsAction", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -325,7 +324,6 @@ describe("updateTenantEmailSettingsAction", () => {
 
 describe("sendTenantSmtpTestEmailAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -439,7 +437,6 @@ const inboundFormData = (values: Record<string, string> = {}): FormData =>
 
 describe("updateTenantInboundEmailSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetInboundEmailProvider.mockImplementation(
@@ -627,7 +624,6 @@ const mailEventFormData = (values: Record<string, string> = {}): FormData =>
 
 describe("updateTenantMailEventSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetMailEventProvider.mockResolvedValue({
@@ -744,7 +740,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetInboundEmailProvider.mockResolvedValue({

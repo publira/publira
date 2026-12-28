@@ -9,7 +9,6 @@ export default defineConfig({
       {
         extends: "../../vitest.shared.ts",
         test: {
-          clearMocks: true,
           name,
         },
       },

@@ -49,7 +49,6 @@ vi.mock("@simplewebauthn/browser", () => ({
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 const renderModal = (

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockGetCookie, mockSetCookie } = vi.hoisted(() => ({
   mockGetCookie: vi.fn(),
@@ -13,10 +13,6 @@ vi.mock("next/headers", () => ({
 }));
 
 const importCookie = () => import("./age-rating-confirmation-cookie");
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("readAgeRatingConfirmation", () => {
   it("reads what the browser sent", async () => {

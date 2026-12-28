@@ -225,10 +225,6 @@ describe("publicApiClient", () => {
     vi.resetModules();
   });
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it("calls the server PUBLIRA_PUBLIC_GRPC_URL names", async () => {
     vi.stubEnv("PUBLIRA_GRPC_URL", "https://publira-admin.example/rpc");
     vi.stubEnv(
@@ -247,9 +243,7 @@ describe("publicApiClient", () => {
 
   it("falls back to PUBLIRA_GRPC_URL without a URL of its own", async () => {
     vi.stubEnv("PUBLIRA_GRPC_URL", "https://publira-server.example/rpc");
-    // Stubbed first so that `vi.unstubAllEnvs` puts back whatever was there.
-    vi.stubEnv("PUBLIRA_PUBLIC_GRPC_URL", "");
-    delete process.env.PUBLIRA_PUBLIC_GRPC_URL;
+    vi.stubEnv("PUBLIRA_PUBLIC_GRPC_URL", undefined);
 
     await import("./public-api");
 

@@ -34,7 +34,6 @@ vi.mock("@publira/ui-components/toast", () => ({
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
 

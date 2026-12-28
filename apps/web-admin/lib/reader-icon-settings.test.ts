@@ -63,7 +63,6 @@ const STORAGE_NOT_CONFIGURED =
 
 describe("reader-icon-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

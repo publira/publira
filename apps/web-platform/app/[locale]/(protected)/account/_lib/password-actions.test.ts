@@ -1,5 +1,5 @@
 import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { platformAuditLogsCacheTag } from "#lib/audit-logs";
 import type * as LocaleModule from "#lib/locale";
@@ -67,10 +67,6 @@ const passwordForm = (overrides: Record<string, string> = {}): FormData => {
 };
 
 describe("changePlatformPasswordAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("keeps the operator signed in on the session the change answered", async () => {
     mockChangePlatformPassword.mockResolvedValueOnce({ ok: true, session });
     const t = await getMessagesFor("en");

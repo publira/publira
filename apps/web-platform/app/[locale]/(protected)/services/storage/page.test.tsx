@@ -99,7 +99,6 @@ const isDisabled = (control: HTMLElement) =>
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 describe("PlatformStorageSettingsPage", () => {

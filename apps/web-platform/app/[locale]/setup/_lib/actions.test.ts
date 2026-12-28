@@ -73,7 +73,6 @@ const setupFormData = (overrides: Record<string, string> = {}): FormData => {
 
 describe("setupAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     // Deliberately not the locale the fixture submits: what gets saved is the
     // operator's pick, and the header only decided which option opened

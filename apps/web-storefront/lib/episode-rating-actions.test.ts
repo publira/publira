@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   endedSessionError,
@@ -71,10 +71,6 @@ const form = (values: Record<string, string> = {}): FormData => {
 
   return data;
 };
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("rateEpisodeAction", () => {
   it("records the presses and clears the reader's reaction and the rated series' reads, not every series of the tenant", async () => {

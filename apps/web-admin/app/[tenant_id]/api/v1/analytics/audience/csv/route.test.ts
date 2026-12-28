@@ -36,7 +36,6 @@ const download = (query: string) =>
 
 describe("GET /api/v1/analytics/audience/csv", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockApi.auth.getTenant.mockResolvedValue({
       tenant: { name: "Analytics Press", publicId: "AnysTNNTAAA1" },

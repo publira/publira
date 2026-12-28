@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockAssertSameOrigin, mockRefresh, mockSetDismissedAnnouncementId } =
   vi.hoisted(() => ({
@@ -26,10 +26,6 @@ const form = (value?: string): FormData => {
 
   return data;
 };
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("dismissAnnouncementBannerAction", () => {
   it("remembers the closed announcement for this browser and re-renders the route", async () => {

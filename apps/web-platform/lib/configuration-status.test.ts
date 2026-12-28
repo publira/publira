@@ -31,7 +31,6 @@ const savedEmail = {
 const savedStorage = { ok: true, settings: { revision: 3n } };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetPlatformEmailSettings.mockResolvedValue(savedEmail);
   mockGetPlatformStorageSettings.mockResolvedValue(savedStorage);
 });

@@ -1,6 +1,6 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { IdentityProvider } from "@publira/api-client/platform/auth";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { getSignInOptions } from "./sign-in-providers";
 
@@ -21,10 +21,6 @@ vi.mock("./api-client", () => ({
   SHARED_READ_CACHE_LIFE: {},
   apiClient: { auth: { listSignInProviders: mockListSignInProviders } },
 }));
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("getSignInOptions", () => {
   it("lists the providers the platform has a client for, and says whether a password is taken", async () => {

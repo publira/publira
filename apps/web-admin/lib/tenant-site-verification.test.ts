@@ -45,7 +45,6 @@ const INVALID_CODE =
 
 describe("tenant-site-verification", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

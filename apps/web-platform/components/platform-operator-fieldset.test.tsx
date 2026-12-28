@@ -36,7 +36,6 @@ const form = <button type="submit">Save</button>;
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 describe("PlatformOperatorFieldset", () => {

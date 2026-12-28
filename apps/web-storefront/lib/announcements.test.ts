@@ -67,7 +67,6 @@ const rawItem = {
 
 describe("web-storefront announcements", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("sid_001");
   });
 
@@ -524,10 +523,6 @@ describe("web-storefront announcements", () => {
 });
 
 describe("web-storefront announcement page", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("reads one announcement without a session, in the reader's locale", async () => {
     const { getAnnouncement } = await importAnnouncements();
     mockGetAnnouncement.mockResolvedValueOnce({
@@ -610,7 +605,6 @@ const notFoundError = () =>
 
 describe("web-storefront announcement page for a reader", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("sid_001");
   });
 
@@ -749,10 +743,6 @@ describe("web-storefront announcement page for a reader", () => {
 });
 
 describe("web-storefront pinned announcement", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("carries no session, so one entry answers every visitor of a tenant", async () => {
     const { getPinnedAnnouncement } = await importAnnouncements();
     mockGetPinnedAnnouncement.mockResolvedValueOnce({

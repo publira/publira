@@ -56,7 +56,6 @@ const postedTimezone = (container: HTMLElement) =>
   container.querySelector<HTMLInputElement>('input[name="default_timezone"]');
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetPlatformCurrencyForSetup.mockResolvedValue({ state: "none" });
   mockGetPlatformHelpLinkPolicyForSetup.mockResolvedValue({ state: "none" });
 });

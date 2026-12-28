@@ -51,7 +51,6 @@ const SAVED = {
 
 describe("tenant-tax-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

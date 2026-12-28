@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { assertSameOrigin, isSameOriginRequest } from "./same-origin-request";
 
@@ -23,14 +23,6 @@ const requestHeaders = (values: Record<string, string>): Headers =>
   new Headers(values);
 
 describe("assertSameOrigin", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it("accepts an Origin that matches Host", async () => {
     mockHeaders.mockResolvedValue(
       requestHeaders({

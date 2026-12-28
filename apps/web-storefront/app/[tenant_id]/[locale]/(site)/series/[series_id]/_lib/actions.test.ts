@@ -136,7 +136,6 @@ const remainderForm = (): FormData => {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetTenantSiteInfo.mockResolvedValue({ acceptsPayments: true });
   mockRequirePublicSession.mockResolvedValue("session-token");
 });

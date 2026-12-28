@@ -95,7 +95,6 @@ vi.mock("./api-client", () => ({
 
 describe("listSeries", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -251,7 +250,6 @@ describe("listSeries", () => {
 
 describe("listAllSeries", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -389,7 +387,6 @@ describe("listAllSeries", () => {
 
 describe("the classification a series carries", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -541,7 +538,6 @@ describe("the classification a series carries", () => {
 
 describe("the bundle discount a series takes off the rest of it", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -606,7 +602,6 @@ describe("the bundle discount a series takes off the rest of it", () => {
  */
 describe("the comment mode a series states", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -736,7 +731,6 @@ describe("the comment mode a series states", () => {
  */
 describe("the layout a series states", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -831,7 +825,6 @@ describe("the layout a series states", () => {
 
 describe("the surfaces a series is shown on", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -962,7 +955,6 @@ describe("the surfaces a series is shown on", () => {
  */
 describe("where a series' episodes may be bought", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1079,7 +1071,6 @@ describe("where a series' episodes may be bought", () => {
 
 describe("the shares a series' credits carry", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1136,7 +1127,6 @@ describe("the shares a series' credits carry", () => {
 
 describe("getSeries", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1233,7 +1223,6 @@ describe("getSeries", () => {
 
 describe("a series' translations", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1404,7 +1393,6 @@ describe("a series' translations", () => {
 
 describe("the operator check before a shared read", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -1455,7 +1443,6 @@ const seriesReferencedError = (reason: string) =>
 
 describe("deleteSeries", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1561,7 +1548,6 @@ describe("deleteSeries", () => {
 
 describe("a save from a screen another save has moved past", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1689,7 +1675,6 @@ describe("a series' cover image saved on its own", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1955,7 +1940,6 @@ describe("the session a write needs", () => {
   ];
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

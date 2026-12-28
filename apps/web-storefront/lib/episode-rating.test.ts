@@ -123,7 +123,6 @@ describe("reactionFillRatio", () => {
 
 describe("getMyEpisodeRating", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
@@ -254,7 +253,6 @@ describe("getMyEpisodeRating", () => {
 
 describe("rateEpisode", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 

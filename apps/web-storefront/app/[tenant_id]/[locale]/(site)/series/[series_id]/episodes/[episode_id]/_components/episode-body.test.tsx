@@ -176,7 +176,6 @@ const renderBody = async (overrides: Partial<typeof props> = {}) =>
 
 describe("EpisodeBody", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("");
   });
 

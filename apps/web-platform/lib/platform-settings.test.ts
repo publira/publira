@@ -86,7 +86,6 @@ const stored = (defaultCurrencyLocked: boolean) => ({
 
 describe("platform-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockResolveAccessToken.mockResolvedValue("session-token");
     mockGetLocale.mockResolvedValue("en");

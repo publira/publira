@@ -207,7 +207,6 @@ const passwordLengthError = (field: string, reason: string): ConnectError =>
 
 describe("web-storefront auth", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("sid_001");
   });
 

@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockCacheTag, mockListCampaignBanners } = vi.hoisted(() => ({
   mockCacheTag: vi.fn(),
@@ -45,10 +45,6 @@ const banner = (overrides: Partial<typeof BANNER> = {}) => ({
 });
 
 describe("listCampaignBanners", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("answers the banners showing now in the order the API sent them", async () => {
     const { listCampaignBanners } = await importCampaignBanners();
     mockListCampaignBanners.mockResolvedValueOnce({

@@ -204,7 +204,6 @@ const securityForm = (extra: Record<string, string> = {}): FormData => {
 
 describe("updatePlatformSecurityPolicyAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -279,7 +278,6 @@ describe("updatePlatformSecurityPolicyAction", () => {
 
 describe("updatePlatformRateLimitsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -392,7 +390,6 @@ describe("updatePlatformRateLimitsAction", () => {
 
 describe("updatePlatformCommunityLimitsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -467,7 +464,6 @@ describe("updatePlatformCommunityLimitsAction", () => {
 
 describe("updatePlatformRetentionDefaultsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -540,7 +536,6 @@ describe("updatePlatformRetentionDefaultsAction", () => {
 
 describe("the same-origin check", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

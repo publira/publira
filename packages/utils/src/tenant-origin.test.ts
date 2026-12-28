@@ -1,12 +1,8 @@
 import { TENANT_URL_SCHEME_ENV } from "@publira/cookie-name/tenant-url-scheme";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { getTenantHost } from "./request-host";
 import { tenantOrigin } from "./tenant-origin";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe("tenantOrigin", () => {
   it.each([
@@ -76,18 +72,9 @@ describe("tenantOrigin", () => {
   });
 
   it("treats an unset scheme the same as an empty one", () => {
-    const previous = process.env.PUBLIRA_TENANT_URL_SCHEME;
-    delete process.env.PUBLIRA_TENANT_URL_SCHEME;
+    vi.stubEnv(TENANT_URL_SCHEME_ENV, undefined);
 
-    try {
-      expect(tenantOrigin("store.example")).toBe("https://store.example");
-    } finally {
-      if (previous === undefined) {
-        delete process.env.PUBLIRA_TENANT_URL_SCHEME;
-      } else {
-        process.env.PUBLIRA_TENANT_URL_SCHEME = previous;
-      }
-    }
+    expect(tenantOrigin("store.example")).toBe("https://store.example");
   });
 
   it("returns null for a blank domain without reading the environment", () => {

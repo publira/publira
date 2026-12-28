@@ -145,7 +145,6 @@ const post = async (
 
 describe("POST /api/v1/series-import", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveTenantRouting.mockResolvedValue({
       defaultLocale: "en",
       tenantId: TENANT_ID,

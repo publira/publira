@@ -100,7 +100,6 @@ const clearedTags = (): string[] =>
 
 describe("tenant detail actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     // `withPlatformSessionReauth` resolves the session before the mutation
     // runs; without a token every Action under test would redirect to /login.

@@ -61,7 +61,6 @@ const announcementId = "018f0f90-0001-7000-8000-000000000101";
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 describe("EditAnnouncementFormData", () => {
