@@ -353,7 +353,7 @@ class ConnectFixtureServer {
     return [
       for (final (index, role) in [(1, 'Story'), (2, 'Art'), (3, 'Art')])
         pb.Creator(
-          publicId: 'SeedAUTHAAA$index',
+          publicId: 'SeedCRTRAAA$index',
           name: 'Seed Author 00$index',
           role: pb.CreatorRole(publicId: 'SeedROLEAAA$index', name: role),
           profileText: 'Profile text for Seed Author 00$index',

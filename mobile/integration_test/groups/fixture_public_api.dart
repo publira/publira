@@ -440,7 +440,7 @@ void fixturePublicApi() {
           find.byKey(const ValueKey('search-field')),
           'Seed Author 001',
         );
-        final author = find.byKey(const ValueKey('creator-tile-SeedAUTHAAA1'));
+        final author = find.byKey(const ValueKey('creator-tile-SeedCRTRAAA1'));
         await pumpUntilRouteSettled(tester, author);
         await tapVisible(tester, author);
         await pumpUntilRouteSettled(
@@ -618,7 +618,7 @@ void fixturePublicApi() {
         server.seriesPageSize = 2;
         await pumpApp(tester);
         await openShelfList(tester, const ValueKey('catalog-creators-all'));
-        final third = find.byKey(const ValueKey('creator-tile-SeedAUTHAAA3'));
+        final third = find.byKey(const ValueKey('creator-tile-SeedCRTRAAA3'));
         await pumpUntilRouteSettled(tester, third);
 
         expect(

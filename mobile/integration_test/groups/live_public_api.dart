@@ -698,7 +698,7 @@ void livePublicApi() {
           find.byKey(const ValueKey('search-field')),
           'Seed Author 001',
         );
-        final author = find.byKey(const ValueKey('creator-tile-SeedAUTHAAA1'));
+        final author = find.byKey(const ValueKey('creator-tile-SeedCRTRAAA1'));
         await pumpUntilRouteSettled(
           tester,
           author,
@@ -791,7 +791,7 @@ void livePublicApi() {
         );
         // The seed credits more authors than a page of twenty holds, and the
         // last of them by name is reached only by paging.
-        final author = find.byKey(const ValueKey('creator-tile-SeedAUTHA1AA'));
+        final author = find.byKey(const ValueKey('creator-tile-SeedCRTRA1AA'));
         await tester.scrollUntilVisible(
           author,
           300,

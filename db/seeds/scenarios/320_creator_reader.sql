@@ -49,5 +49,5 @@ INSERT INTO creator_accounts (tenant_id, creator_id, user_id)
 SELECT c.tenant_id, c.id, u.id
 FROM creators c
 JOIN users u ON u.tenant_id = c.tenant_id AND u.public_id = 'CrdrMMBRAAA1'
-WHERE c.public_id = 'SeedAUTHAAA1'
+WHERE c.public_id = 'SeedCRTRAAA1'
 ON CONFLICT (creator_id, user_id) DO NOTHING;

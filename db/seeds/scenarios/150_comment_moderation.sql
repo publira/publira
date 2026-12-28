@@ -18,7 +18,7 @@
 -- public_id values are hard-coded in e2e/src/scenarios/comment-moderation.ts.
 --   tenant   ModrTNNTAAA1 (moderate.localhost / admin.moderate.localhost)
 --   label    ModrLABLAAA1
---   creator  ModrAUTHAAA1
+--   creator  ModrCRTRAAA1
 --   series   ModrSERSAAA1
 --   episode  ModrEPSDAAA1
 --   admin    ModrADMNAAA1 (moderate-admin@example.com)
@@ -89,7 +89,7 @@ INSERT INTO creators (id, tenant_id, public_id, name, profile_text)
 SELECT
     cs.id AS creator_id,
     ts.id AS tenant_id,
-    'ModrAUTHAAA1',
+    'ModrCRTRAAA1',
     'Moderation Author 001',
     'Profile text for Moderation Author 001'
 FROM creator_seed cs
