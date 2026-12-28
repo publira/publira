@@ -1,13 +1,18 @@
 package pinnedannouncements
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/outbox"
@@ -178,6 +183,90 @@ func TestRunOnceClearsThePinAndRecordsTheDropTogether(t *testing.T) {
 				t.Error("the announcement is still pinned once the writes succeed")
 			}
 		})
+	}
+}
+
+// A banner that cannot be taken down says nothing about the banners after it,
+// of its own tenant or of another, which come down on the same pass.
+func TestRunOnceTakesDownTheOtherBannersWhenOneFails(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		// trigger is formatted with the first announcement listed and its tenant.
+		trigger string
+		// siblingPinned says whether the failure reaches the other announcement
+		// of the failing one's tenant.
+		siblingPinned bool
+	}{
+		{"clear fails for one announcement", "BEFORE UPDATE ON announcements FOR EACH ROW WHEN (OLD.id = '%[1]s')", false},
+		{"drop fails for one tenant", "BEFORE INSERT ON outbox_events FOR EACH ROW WHEN (NEW.tenant_id = '%[2]s')", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			pg := testutil.StartIsolatedPostgres(t)
+			tenants := []uuid.UUID{
+				pg.SeedTenant(t, "PINRUN000006", "pins-one.example.com", "Pinned Tenant One").ID,
+				pg.SeedTenant(t, "PINRUN000007", "pins-two.example.com", "Pinned Tenant Two").ID,
+			}
+			// The pass lists by tenant and then by announcement, so the failure
+			// belongs to the first of each.
+			byID := func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) }
+			slices.SortFunc(tenants, byID)
+			ids := []uuid.UUID{
+				insertPinnedAnnouncement(t, pg, tenants[0], time.Now().Add(-time.Minute)),
+				insertPinnedAnnouncement(t, pg, tenants[0], time.Now().Add(-time.Minute)),
+			}
+			slices.SortFunc(ids, byID)
+			failing, sibling := ids[0], ids[1]
+			other := insertPinnedAnnouncement(t, pg, tenants[1], time.Now().Add(-time.Minute))
+			if _, err := pg.DB.ExecContext(t.Context(), `
+				CREATE FUNCTION refuse_write() RETURNS trigger LANGUAGE plpgsql AS $$
+				BEGIN RAISE EXCEPTION 'the write failed'; END $$;
+				CREATE TRIGGER refuse_write `+fmt.Sprintf(tc.trigger, failing, tenants[0])+` EXECUTE FUNCTION refuse_write();
+			`); err != nil {
+				t.Fatalf("create the failing trigger: %v", err)
+			}
+
+			New(pg.OpenTickerDB(t), outboxRecorder{}, quietLogger()).RunOnce(t.Context())
+
+			for _, banner := range []struct {
+				name string
+				id   uuid.UUID
+				want bool
+			}{
+				{"the failing announcement", failing, true},
+				{"the other announcement of its tenant", sibling, tc.siblingPinned},
+				{"the announcement of the other tenant", other, false},
+			} {
+				if got := isPinned(t, pg, banner.id); got != banner.want {
+					t.Errorf("%s: pinned = %t, want %t", banner.name, got, banner.want)
+				}
+			}
+		})
+	}
+}
+
+// A pass that cannot list the banners says so and attempts nothing else.
+func TestRunOnceReportsAFailedListing(t *testing.T) {
+	t.Parallel()
+
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("sqlmock.New: %v", err)
+	}
+	defer db.Close() //nolint:errcheck
+	mock.ExpectQuery("ListPinnedAnnouncementsDueAcrossTenants").WillReturnError(errors.New("connection refused"))
+	var logs bytes.Buffer
+
+	New(db, outboxRecorder{}, slog.New(slog.NewTextHandler(&logs, nil))).RunOnce(t.Context())
+
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Error(err)
+	}
+	if got := logs.String(); strings.Count(got, "level=") != 1 || !strings.Contains(got, "level=ERROR msg=\"failed to list pinned announcements due\"") {
+		t.Errorf("log = %q, want the failed listing alone", got)
 	}
 }
 

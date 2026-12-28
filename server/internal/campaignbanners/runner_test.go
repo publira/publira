@@ -22,7 +22,6 @@ type stubQueries struct {
 	dueErr    error
 	startMark []uuid.UUID
 	endMark   []uuid.UUID
-	markErr   error
 }
 
 func (s *stubQueries) ListCampaignBannerBoundariesDueAcrossTenants(context.Context) ([]dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow, error) {
@@ -30,20 +29,12 @@ func (s *stubQueries) ListCampaignBannerBoundariesDueAcrossTenants(context.Conte
 }
 
 func (s *stubQueries) MarkCampaignBannerStartRevalidated(_ context.Context, arg dbmodels.MarkCampaignBannerStartRevalidatedParams) error {
-	id := arg.ID
-	if s.markErr != nil {
-		return s.markErr
-	}
-	s.startMark = append(s.startMark, id)
+	s.startMark = append(s.startMark, arg.ID)
 	return nil
 }
 
 func (s *stubQueries) MarkCampaignBannerEndRevalidated(_ context.Context, arg dbmodels.MarkCampaignBannerEndRevalidatedParams) error {
-	id := arg.ID
-	if s.markErr != nil {
-		return s.markErr
-	}
-	s.endMark = append(s.endMark, id)
+	s.endMark = append(s.endMark, arg.ID)
 	return nil
 }
 

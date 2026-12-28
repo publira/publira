@@ -5,12 +5,15 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -465,6 +468,86 @@ func TestRunOnceLeavesNothingOfAPublicationItFailsToApply(t *testing.T) {
 				t.Error("the publication is not marked applied once the writes succeed")
 			}
 		})
+	}
+}
+
+// A publication that cannot be applied says nothing about the publications
+// after it, of its own tenant or of another, which are applied on the same
+// pass.
+func TestRunOnceAppliesTheOtherPublicationsWhenOneFails(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		// trigger is formatted with the first series listed and its tenant.
+		trigger string
+		// siblingApplied says whether the other series of the failing one's
+		// tenant is out of the failure's reach.
+		siblingApplied bool
+	}{
+		{"mark fails for one series", "BEFORE UPDATE ON series FOR EACH ROW WHEN (OLD.id = '%[1]s')", true},
+		{"drop fails for one tenant", "BEFORE INSERT ON outbox_events FOR EACH ROW WHEN (NEW.tenant_id = '%[2]s' AND NEW.event_type = '" + outbox.EventTypeNextCacheRevalidation + "')", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			pg := testutil.StartIsolatedPostgres(t)
+
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+
+			now := time.Now().UTC().Truncate(time.Microsecond)
+			tenant := pg.SeedTenant(t, "TENANTPART01", "part-a.example.com", "Failing Tenant")
+			otherTenant := pg.SeedTenant(t, "TENANTPART02", "part-b.example.com", "Other Tenant")
+			// The pass lists the earliest publication first.
+			failing := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESPART01", Title: "Failing", Published: true, PublishedAt: now.Add(-3 * time.Minute)})
+			sibling := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESPART02", Title: "Sibling", Published: true, PublishedAt: now.Add(-2 * time.Minute)})
+			other := pg.SeedSeries(t, otherTenant.ID, testutil.SeriesSeed{PublicID: "SERIESPART03", Title: "Other", Published: true, PublishedAt: now.Add(-time.Minute)})
+			if _, err := pg.DB.ExecContext(ctx, `
+				CREATE FUNCTION refuse_write() RETURNS trigger LANGUAGE plpgsql AS $$
+				BEGIN RAISE EXCEPTION 'the write failed'; END $$;
+				CREATE TRIGGER refuse_write `+fmt.Sprintf(tc.trigger, failing.ID, tenant.ID)+` EXECUTE FUNCTION refuse_write();
+			`); err != nil {
+				t.Fatalf("create the failing trigger: %v", err)
+			}
+
+			New(pg.OpenTickerDB(t), outboxRecorder{}, slog.New(slog.DiscardHandler)).RunOnce(ctx)
+
+			for _, publication := range []struct {
+				name string
+				id   uuid.UUID
+				want bool
+			}{
+				{"the failing series", failing.ID, false},
+				{"the other series of its tenant", sibling.ID, tc.siblingApplied},
+				{"the series of the other tenant", other.ID, true},
+			} {
+				if got := publicationApplied(t, ctx, pg, publication.id); got != publication.want {
+					t.Errorf("%s: applied = %t, want %t", publication.name, got, publication.want)
+				}
+			}
+		})
+	}
+}
+
+// A pass that cannot list the publications says so and attempts nothing else.
+func TestRunOnceReportsAFailedListing(t *testing.T) {
+	t.Parallel()
+
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("sqlmock.New: %v", err)
+	}
+	defer db.Close() //nolint:errcheck
+	mock.ExpectQuery("ListSeriesPublicationsDueAcrossTenants").WillReturnError(errors.New("connection refused"))
+	var logs bytes.Buffer
+
+	New(db, outboxRecorder{}, slog.New(slog.NewTextHandler(&logs, nil))).RunOnce(t.Context())
+
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Error(err)
+	}
+	if got := logs.String(); strings.Count(got, "level=") != 1 || !strings.Contains(got, "level=ERROR msg=\"failed to list due series publications\"") {
+		t.Errorf("log = %q, want the failed listing alone", got)
 	}
 }
 
