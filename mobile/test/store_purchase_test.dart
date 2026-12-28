@@ -123,6 +123,8 @@ void main() {
       final param = platform.bought.single;
       expect(param.productDetails.id, 'episode_500');
       expect(param.applicationUserName, intentId);
+      // StoreKit's plugin refuses an order that asks for anything else.
+      expect(platform.autoConsumed, [true]);
       expect(purchases.confirmed, ['jws-2000000000000001']);
       expect(platform.finished.single.purchaseID, '2000000000000001');
       expect(purchases.checkouts, isEmpty);
@@ -721,6 +723,107 @@ void main() {
     expect(await opening, StorePurchaseOutcome.purchased);
     expect(purchases.coinPackIntents, [first]);
     expect(platform.bought.single.productDetails.id, coinPackProductId(first));
+  });
+
+  group('a purchaser on Google Play', () {
+    const episode = '0190a0a0-0000-7000-8000-000000000003';
+    final playIntentId = FakePurchaseRepository.intentFor(episode);
+
+    late FakeInAppPurchaseAndroidAddition addition;
+    late StorePurchaser play;
+
+    PurchaseDetails paid(String id, {String? intentId}) =>
+        FakeInAppPurchasePlatform.playTransaction(
+          id: id,
+          productId: 'episode_500',
+          intentId: intentId ?? playIntentId,
+        );
+
+    /// A purchase an earlier run left unconsumed, as Google Play answers
+    /// `restorePurchases`.
+    PurchaseDetails held(String id) =>
+        paid(id, intentId: 'intent-of-an-earlier-run')
+          ..status = PurchaseStatus.restored;
+
+    setUp(() {
+      addition = FakeInAppPurchaseAndroidAddition();
+      final registered = InAppPurchasePlatformAddition.instance;
+      InAppPurchasePlatformAddition.instance = addition;
+      addTearDown(() => InAppPurchasePlatformAddition.instance = registered);
+      purchases.onConfirmed = null;
+      platform.sheet = (_) => [paid('GPA.1')];
+      play = StorePurchaser(
+        platform: platform,
+        store: InAppPurchaseStore.googlePlay,
+        repository: purchases,
+        readerId: () => fakeSession.userPublicId,
+        now: () => now,
+      );
+      addTearDown(play.dispose);
+    });
+
+    test(
+      'asks for unfinished purchases on start and on each reconcile',
+      () async {
+        platform.entitlements = [held('GPA.1')];
+        await play.start();
+        await pumpEventQueue();
+        expect(platform.restores, 1);
+        expect(purchases.confirmed, ['token-GPA.1']);
+
+        platform.entitlements = [held('GPA.2')];
+        await play.reconcile();
+        expect(platform.restores, 2);
+        expect(purchases.confirmed, ['token-GPA.1', 'token-GPA.2']);
+      },
+    );
+
+    test('consumes a purchase only once the server has recorded it', () async {
+      purchases.confirmGate = Completer<void>();
+      await play.start();
+      final buying = play.buy(episode);
+      await pumpEventQueue();
+      expect(platform.bought.single.applicationUserName, playIntentId);
+      // The plugin would consume it before the server is sent it.
+      expect(platform.autoConsumed, [false]);
+      expect(purchases.confirmAttempts, ['token-GPA.1']);
+      expect(addition.consumed, isEmpty);
+
+      purchases.confirmGate!.complete();
+      expect(await buying, StorePurchaseOutcome.purchased);
+      expect(addition.consumed.single.purchaseID, 'GPA.1');
+      // Completing it only acknowledges it, and Google Play sells the reader
+      // no second one of a product until the first is consumed.
+      expect(platform.finished, isEmpty);
+    });
+
+    test('leaves a purchase the server could not take unconsumed', () async {
+      purchases.confirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.network,
+      );
+      await play.start();
+
+      expect(await play.buy(episode), StorePurchaseOutcome.pending);
+      expect(purchases.confirmAttempts, ['token-GPA.1']);
+      expect(addition.consumed, isEmpty);
+    });
+
+    test('does not take a purchase of another intent for this order', () async {
+      platform.sheet = (_) => [
+        paid('GPA.1', intentId: 'intent-an-earlier-episode'),
+      ];
+      await play.start();
+      StorePurchaseOutcome? outcome;
+      final buying = play.buy(episode).then((value) => outcome = value);
+      await pumpEventQueue();
+      // The earlier order is recorded and consumed, and this one still waits.
+      expect(addition.consumed.single.purchaseID, 'GPA.1');
+      expect(outcome, isNull);
+
+      platform.report([paid('GPA.2')]);
+      expect(await buying, StorePurchaseOutcome.purchased);
+      expect(purchases.confirmed, ['token-GPA.1', 'token-GPA.2']);
+    });
   });
 
   group('an order the store says nothing it can confirm about', () {

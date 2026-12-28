@@ -1,14 +1,16 @@
 import 'dart:async';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 
-/// An [InAppPurchasePlatform] a widget test drives, standing in for StoreKit:
-/// the payment sheet answers with whatever [sheet] reports, and the store's
-/// own reports are written with [report].
+/// An [InAppPurchasePlatform] a widget test drives, standing in for StoreKit,
+/// or for Google Play where [sheet] and [entitlements] hold
+/// [playTransaction]s: the payment sheet answers with whatever [sheet]
+/// reports, and the store's own reports are written with [report].
 class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
   FakeInAppPurchasePlatform({
     this.available = true,
@@ -46,7 +48,7 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
   Map<String, List<SubscriptionOfferDetailsWrapper>> playSubscriptions = {};
 
   /// What the store reports when asked to restore: StoreKit's current
-  /// entitlements.
+  /// entitlements, or the purchases Google Play holds unconsumed.
   List<PurchaseDetails> entitlements = [];
 
   /// How many times the store was asked to restore.
@@ -64,6 +66,10 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
 
   /// Every purchase the payment sheet was opened for, in order.
   final bought = <PurchaseParam>[];
+
+  /// Whether each purchase [buyConsumable] opened the sheet for was left to
+  /// the plugin to consume, in order.
+  final autoConsumed = <bool>[];
 
   /// Every transaction the app finished, in order.
   final finished = <PurchaseDetails>[];
@@ -104,6 +110,29 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
     // StoreKit writes the UUID it was handed in capitals.
     appAccountToken: intentId.toUpperCase(),
   );
+
+  /// A one-time purchase as Google Play reports it, its obfuscated account ID
+  /// the intent it was bought for. The app sends the server its purchase
+  /// token, `token-` and [id].
+  static GooglePlayPurchaseDetails playTransaction({
+    required String id,
+    required String productId,
+    required String intentId,
+  }) => GooglePlayPurchaseDetails.fromPurchase(
+    PurchaseWrapper(
+      orderId: id,
+      packageName: 'com.example.reader',
+      purchaseTime: 0,
+      purchaseToken: 'token-$id',
+      signature: '',
+      products: [productId],
+      isAutoRenewing: false,
+      originalJson: '',
+      isAcknowledged: false,
+      purchaseState: PurchaseStateWrapper.purchased,
+      obfuscatedAccountId: intentId,
+    ),
+  ).single;
 
   /// A transaction of an auto-renewable subscription as StoreKit 2 reports
   /// it, which carries the date the subscription renews or expires.
@@ -254,6 +283,7 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
     bool autoConsume = true,
   }) async {
     bought.add(purchaseParam);
+    autoConsumed.add(autoConsume);
     final reported = sheet(purchaseParam);
     // The sheet answers after the call that opened it has returned.
     scheduleMicrotask(() => report(reported));
@@ -296,5 +326,19 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
     if (entitlements.isNotEmpty) {
       report(entitlements);
     }
+  }
+}
+
+/// What Google Play's plugin adds to [InAppPurchasePlatform], recording the
+/// purchases the app consumed.
+class FakeInAppPurchaseAndroidAddition extends Fake
+    implements InAppPurchaseAndroidPlatformAddition {
+  /// Every purchase the app consumed, in order.
+  final consumed = <PurchaseDetails>[];
+
+  @override
+  Future<BillingResultWrapper> consumePurchase(PurchaseDetails purchase) async {
+    consumed.add(purchase);
+    return const BillingResultWrapper(responseCode: BillingResponse.ok);
   }
 }
