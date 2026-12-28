@@ -146,7 +146,7 @@ func tenantRelations(t *testing.T, ctx context.Context, db *sql.DB) []tenantRela
 var tenantRelationsWithoutRowLevelSecurity = map[string]bool{
 	// The platform audit log names the tenant an operator acted on, so it spans
 	// tenants by design. Its grant is what keeps it from the tenant roles, which
-	// TestPlatformTablesAreOutOfReachOfTheTenantRoles holds.
+	// TestDBPlatformTablesAreOutOfReachOfTheTenantRoles holds.
 	"platform_audit_logs": true,
 }
 

@@ -608,7 +608,7 @@ GRANT CREATE ON SCHEMA public TO publira_outbox;
 -- connection to its own tenant, and that is no protection for the tenant's own
 -- settings, staff, keys, and credentials: they are that tenant's rows. So a
 -- table reaches this role for writing only from this list, which
--- TestPublicRoleWritesOnlyTheTablesNamedForIt holds to what is granted, and a
+-- TestDBPublicRoleWritesOnlyTheTablesNamedForIt holds to what is granted, and a
 -- write the storefront starts making without it fails in that write's
 -- integration test rather than handing the role a table nobody looked at.
 --

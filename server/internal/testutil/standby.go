@@ -68,6 +68,7 @@ type ReplicatedPostgres struct {
 // Docker is unavailable.
 func StartReplicatedPostgres(t *testing.T) *ReplicatedPostgres {
 	t.Helper()
+	requireDatabaseTestName(t)
 	if testing.Short() {
 		t.Skip("skipping PostgreSQL integration test in short mode")
 	}
