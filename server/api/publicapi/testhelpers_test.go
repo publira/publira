@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -290,33 +291,75 @@ func assertPublicExpectations(t *testing.T, mock sqlmock.Sqlmock) {
 	}
 }
 
-// tenantConfigColumns is the tenant_config row a `SELECT *` reads back.
-func tenantConfigColumns() []string {
-	return []string{
-		"tenant_id", "created_at", "updated_at", "comment_mode", "comment_auto_hide_report_threshold",
-		"episode_rating_mode", "age_verification", "purchase_availability",
-		"app_store_url", "google_play_url", "terms_page_id", "privacy_page_id",
-		"android_application_id", "android_sha256_cert_fingerprints", "ios_team_id", "ios_bundle_identifier",
-		"app_purchase_route", "reader_icon_policy", "creator_pages_enabled", "creator_pages_show_sales",
-		"episode_review_required", "invoice_legal_name", "invoice_registration_number", "withholding_rate_bps", "tips_enabled", "tip_amounts",
+// savedColumns holds the values of the columns a test is about, by column name.
+type savedColumns map[string]driver.Value
+
+// tenantConfigRow is the tenant_config row a `SELECT *` reads back for a tenant
+// that has saved the columns given and left the others at their defaults.
+func tenantConfigRow(tenantID uuid.UUID, now time.Time, saved savedColumns) *sqlmock.Rows {
+	defaults := []struct {
+		column string
+		value  driver.Value
+	}{
+		{"tenant_id", tenantID},
+		{"created_at", now},
+		{"updated_at", now},
+		{"comment_mode", "disabled"},
+		{"comment_auto_hide_report_threshold", int32(3)},
+		{"episode_rating_mode", "single"},
+		{"age_verification", ageverification.None},
+		{"purchase_availability", "all"},
+		{"app_store_url", nil},
+		{"google_play_url", nil},
+		{"terms_page_id", nil},
+		{"privacy_page_id", nil},
+		{"android_application_id", nil},
+		{"android_sha256_cert_fingerprints", "{}"},
+		{"ios_team_id", nil},
+		{"ios_bundle_identifier", nil},
+		{"app_purchase_route", "external_checkout"},
+		{"reader_icon_policy", "upload"},
+		{"creator_pages_enabled", false},
+		{"creator_pages_show_sales", false},
+		{"episode_review_required", false},
+		{"invoice_legal_name", nil},
+		{"invoice_registration_number", nil},
+		{"withholding_rate_bps", nil},
+		{"tips_enabled", false},
+		{"tip_amounts", "{}"},
 	}
+
+	columns := make([]string, 0, len(defaults))
+	values := make([]driver.Value, 0, len(defaults))
+	named := 0
+	for _, field := range defaults {
+		value := field.value
+		if savedValue, ok := saved[field.column]; ok {
+			value = savedValue
+			named++
+		}
+		columns = append(columns, field.column)
+		values = append(values, value)
+	}
+	if named != len(saved) {
+		panic(fmt.Sprintf("tenant_config has no column for one of %v", saved))
+	}
+	return sqlmock.NewRows(columns).AddRow(values...)
 }
 
-// expectTenantConfigRead stands in for one read of the tenant's settings row.
-// Two answers come out of it and each is read on its own, so a handler that
-// needs both makes two of these.
-func expectTenantConfigRead(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time, commentMode, ageRule string) {
+// expectTenantConfig stands in for one read of the tenant's settings row, by a
+// tenant that has saved the columns given.
+func expectTenantConfig(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time, saved savedColumns) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantConfigByTenantID)).
 		WithArgs(tenantID).
-		WillReturnRows(sqlmock.NewRows(tenantConfigColumns()).
-			AddRow(tenantID, now, now, commentMode, int32(3), "single", ageRule, "all", nil, nil, nil, nil, nil, "{}", nil, nil, "external_checkout", "upload", false, false, false, nil, nil, nil, false, "{}"))
+		WillReturnRows(tenantConfigRow(tenantID, now, saved))
 }
 
 // expectTenantAgeVerification stands in for the tenant config read a rated
 // series makes. Only a series that carries a rating causes it, so a test that
 // sets none up is asserting the read never happened.
 func expectTenantAgeVerification(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time, rule string) {
-	expectTenantConfigRead(mock, tenantID, now, "disabled", rule)
+	expectTenantConfig(mock, tenantID, now, savedColumns{"age_verification": rule})
 }
 
 // expectTenantCommentMode stands in for the tenant config read a series that
@@ -324,7 +367,7 @@ func expectTenantAgeVerification(mock sqlmock.Sqlmock, tenantID uuid.UUID, now t
 // answers without it, so a test that sets none up is asserting the read never
 // happened.
 func expectTenantCommentMode(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time, mode string) {
-	expectTenantConfigRead(mock, tenantID, now, mode, ageverification.None)
+	expectTenantConfig(mock, tenantID, now, savedColumns{"comment_mode": mode})
 }
 
 // expectSeriesRating stands in for the derived figure every series detail read
