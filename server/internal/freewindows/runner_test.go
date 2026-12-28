@@ -23,7 +23,6 @@ type stubQueries struct {
 	dueErr    error
 	startMark []uuid.UUID
 	endMark   []uuid.UUID
-	markErr   error
 	// synced are the series a catalog_index_sync event was queued for, in
 	// order, and syncErr fails every one of them.
 	synced  []uuid.UUID
@@ -54,20 +53,12 @@ func (s *stubQueries) ListEpisodeFreeWindowBoundariesDueAcrossTenants(context.Co
 }
 
 func (s *stubQueries) MarkEpisodeFreeWindowStartRevalidated(_ context.Context, arg dbmodels.MarkEpisodeFreeWindowStartRevalidatedParams) error {
-	id := arg.ID
-	if s.markErr != nil {
-		return s.markErr
-	}
-	s.startMark = append(s.startMark, id)
+	s.startMark = append(s.startMark, arg.ID)
 	return nil
 }
 
 func (s *stubQueries) MarkEpisodeFreeWindowEndRevalidated(_ context.Context, arg dbmodels.MarkEpisodeFreeWindowEndRevalidatedParams) error {
-	id := arg.ID
-	if s.markErr != nil {
-		return s.markErr
-	}
-	s.endMark = append(s.endMark, id)
+	s.endMark = append(s.endMark, arg.ID)
 	return nil
 }
 
@@ -144,13 +135,13 @@ func TestRunOnceRevalidatesOncePerTenantAndMarksEveryBoundary(t *testing.T) {
 // A boundary marked while its caches are still standing would never be retried,
 // so a failed revalidation leaves the tenant's rows exactly as it found them.
 func TestRunOnceLeavesBoundariesUnmarkedWhenRevalidationFails(t *testing.T) {
-	failing := uuid.Must(uuid.NewV7())
-	healthy := uuid.Must(uuid.NewV7())
-	tenantA := uuid.Must(uuid.NewV7())
+	tenantID := uuid.Must(uuid.NewV7())
+	opened := uuid.Must(uuid.NewV7())
+	closed := uuid.Must(uuid.NewV7())
 
 	queries := &stubQueries{due: []dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow{
-		{ID: failing, TenantID: tenantA, StartDue: yes(), EndDue: no()},
-		{ID: healthy, TenantID: tenantA, StartDue: yes(), EndDue: no()},
+		{ID: opened, TenantID: tenantID, StartDue: yes(), EndDue: no()},
+		{ID: closed, TenantID: tenantID, StartDue: no(), EndDue: yes()},
 	}}
 	reval := &stubRevalidator{err: errors.New("web-storefront is unreachable")}
 
