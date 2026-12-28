@@ -232,6 +232,8 @@ func TestWorkerDeliversAnAnnouncementWhoseTimePassedWhileItWasDown(t *testing.T)
 	assertJobRan(t, ctx, pg, "ticker.deliver_announcements")
 }
 
+// The kinds come from ServiceNames rather than from the schedule, so a job
+// dropped from the schedule is still waited for here.
 func TestWorkerEnqueuesEveryTickerJob(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
@@ -239,22 +241,29 @@ func TestWorkerEnqueuesEveryTickerJob(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	startWorkerWithTickerJobs(t, pg)
+	failures := startWorkerWithTickerJobs(t, pg)
 
-	for _, kind := range []string{"ticker.publish_episodes", "ticker.apply_free_windows", "ticker.roll_tenant_day", "ticker.apply_series_publications", "ticker.apply_campaign_banners", "ticker.apply_campaign_prices", "ticker.deliver_announcements"} {
+	for _, name := range tickerjobs.ServiceNames() {
+		kind := "ticker." + strings.ReplaceAll(strings.TrimPrefix(name, "publira-"), "-", "_")
 		assertJobRan(t, ctx, pg, kind)
+	}
+	if logged := failures.String(); logged != "" {
+		t.Fatalf("ticker jobs reported failures:\n%s", logged)
 	}
 }
 
 // startWorkerWithTickerJobs boots the worker the way `publira worker` does: River
 // on the superuser pool that owns its schema, and the jobs on the ticker role's
-// own connection.
-func startWorkerWithTickerJobs(t *testing.T, pg *testutil.PostgresEnv) {
+// own connection. It returns what the jobs log at warning level and above, the
+// only place a failed pass shows: none of them returns its error to River, so
+// its river_job row reads completed all the same.
+func startWorkerWithTickerJobs(t *testing.T, pg *testutil.PostgresEnv) *testutil.SyncBuffer {
 	t.Helper()
 
+	failures := &testutil.SyncBuffer{}
 	jobs, err := tickerjobs.New(tickerjobs.Config{
 		DB:                 pg.OpenTickerDB(t),
-		Logger:             slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Logger:             slog.New(slog.NewTextHandler(failures, &slog.HandlerOptions{Level: slog.LevelWarn})),
 		PublishInterval:    100 * time.Millisecond,
 		FreeWindowInterval: 100 * time.Millisecond,
 		TenantDayInterval:  100 * time.Millisecond,
@@ -282,16 +291,17 @@ func startWorkerWithTickerJobs(t *testing.T, pg *testutil.PostgresEnv) {
 			t.Errorf("stop worker: %v", err)
 		}
 	})
+	return failures
 }
 
-// assertJobRan is the half an operator cares about: the run is a
+// assertJobRan is the half an operator cares about: the finished run is a
 // river_job row they can query, not a line in one process's log.
 func assertJobRan(t *testing.T, ctx context.Context, pg *testutil.PostgresEnv, kind string) {
 	t.Helper()
-	waitFor(t, ctx, "a "+kind+" row in river_job", func() bool {
+	waitFor(t, ctx, "a completed "+kind+" row in river_job", func() bool {
 		var rows int
 		if err := pg.DB.QueryRowContext(ctx,
-			"SELECT count(*) FROM river_job WHERE kind = $1", kind,
+			"SELECT count(*) FROM river_job WHERE kind = $1 AND state = 'completed'", kind,
 		).Scan(&rows); err != nil {
 			t.Fatalf("count %s jobs: %v", kind, err)
 		}
