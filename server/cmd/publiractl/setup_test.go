@@ -475,6 +475,91 @@ func TestSetupRefusesMismatchedAdministratorPasswords(t *testing.T) {
 	}
 }
 
+// An administrator password given through a flag is read once and taken as it
+// is, with no terminal to type it again on, and is never printed.
+func TestSetupTakesTheAdministratorPasswordFromAFlag(t *testing.T) {
+	env := startSetupEnv(t)
+	t.Setenv("SETUP_ADMIN_PASSWORD", "password-from-env")
+	// The runs share an install, so each creates an administrator of its own.
+	everyFlag := append(withoutFlags(env.everyFlag(t), "--admin-email"), "--non-interactive")
+
+	for _, tc := range []struct {
+		name     string
+		args     []string
+		stdin    string
+		email    string
+		password string
+	}{
+		{name: "file", args: []string{"--admin-password-file", writeSecretFile(t, "password-from-file\n")}, email: "file@comics.example.com", password: "password-from-file"},
+		{name: "stdin", args: []string{"--admin-password-stdin"}, stdin: "password-from-stdin\n", email: "stdin@comics.example.com", password: "password-from-stdin"},
+		{name: "env", args: []string{"--admin-password-env", "SETUP_ADMIN_PASSWORD"}, email: "env@comics.example.com", password: "password-from-env"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var stderr bytes.Buffer
+			args := slices.Concat(everyFlag, []string{"--admin-email", tc.email}, tc.args)
+			code, stdout := runSetup(t, pipedConsole(tc.stdin, &stderr), args...)
+			if code != 0 {
+				t.Fatalf("exit code = %d\n%s", code, stderr.String())
+			}
+			if want := "First administrator  created  " + tc.email + "\n"; !summaryHas(stdout, want) {
+				t.Fatalf("summary = \n%s\nwant a line %q", stdout, want)
+			}
+			if strings.Contains(stdout+stderr.String(), tc.password) || strings.Contains(stdout, "Administrator password") {
+				t.Fatalf("the run prints the password it was given:\n%s%s", stdout, stderr.String())
+			}
+			var passwordHash string
+			if err := env.pg.DB.QueryRowContext(t.Context(), `SELECT password_hash FROM users WHERE email = $1`, tc.email).Scan(&passwordHash); err != nil {
+				t.Fatalf("read the administrator: %v", err)
+			}
+			if !auth.VerifyPassword(tc.password, passwordHash) {
+				t.Fatal("the administrator does not sign in with the password given")
+			}
+		})
+	}
+}
+
+// Each refusal names the flag to correct and creates no administrator.
+func TestSetupRefusesTheAdministratorPassword(t *testing.T) {
+	env := startSetupEnv(t)
+	everyFlag := append(env.everyFlag(t), "--non-interactive")
+
+	for _, tc := range []struct {
+		name string
+		args []string
+		code int
+		want string
+	}{
+		{
+			name: "generated and given",
+			args: []string{"--generate-admin-password", "--admin-password-file", writeSecretFile(t, "owner-password\n")},
+			code: 1,
+			want: "--generate-admin-password and --admin-password-file cannot both be given",
+		},
+		{
+			name: "neither generated nor given",
+			code: 2,
+			want: "--admin-password-file, --admin-password-stdin, --generate-admin-password, or --admin-password-env is required; give it as a flag, or run on a terminal without --non-interactive to be asked for it",
+		},
+		{
+			name: "too short",
+			args: []string{"--admin-password-file", writeSecretFile(t, "short\n")},
+			code: 1,
+			want: "--admin-password-file: password must be at least 8 characters",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var stderr bytes.Buffer
+			code, _ := runSetup(t, pipedConsole("", &stderr), slices.Concat(everyFlag, tc.args)...)
+			if want := "publiractl: " + tc.want + "\n"; code != tc.code || !strings.HasSuffix(stderr.String(), want) {
+				t.Fatalf("exit code = %d, stderr = \n%s\nwant %d and %q", code, stderr.String(), tc.code, want)
+			}
+			if got := countPlatformRows(t, env.pg, `SELECT count(*) FROM users`); got != 0 {
+				t.Fatalf("users = %d, want none", got)
+			}
+		})
+	}
+}
+
 // An address that belongs to a user of the tenant without the admin role is
 // refused rather than reported as the administrator kept.
 func TestSetupRefusesAnExistingUserWithoutTheAdminRole(t *testing.T) {
