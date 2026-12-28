@@ -44,18 +44,6 @@ vi.mock("@publira/api-client/admin/client", () => ({
   }),
 }));
 
-/**
- * Both counts are int64, so the wire value is a `bigint` and the mapper is what
- * narrows it. A fixture that already held a `number` on both sides never ran
- * that conversion. (`BigInt(...)` rather than `7n`: the app's TypeScript target
- * is ES2017, which has no bigint literal.)
- */
-const episodeCompleteCount = 7;
-const episodeMemberViewCount = 20;
-const totalCompleteCount = 9;
-const totalMemberViewCount = 30;
-const noCount = 0;
-
 describe("engagement", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -66,10 +54,10 @@ describe("engagement", () => {
     mockListEpisodeReadThroughApi.mockResolvedValueOnce({
       episodes: [
         {
-          completeCount: BigInt(episodeCompleteCount),
+          completeCount: 7n,
           episodePublicId: "EP001",
           episodeTitle: "Episode 1",
-          memberViewCount: BigInt(episodeMemberViewCount),
+          memberViewCount: 20n,
           seriesPublicId: "SR001",
           seriesTitle: "Test Series",
         },
@@ -79,8 +67,8 @@ describe("engagement", () => {
       periodStart: "2026-02-15",
       previousToken: "",
       timeZone: "UTC",
-      totalCompleteCount: BigInt(totalCompleteCount),
-      totalMemberViewCount: BigInt(totalMemberViewCount),
+      totalCompleteCount: 9n,
+      totalMemberViewCount: 30n,
     });
 
     const { listEpisodeReadThrough } = await import("./engagement");
@@ -122,8 +110,8 @@ describe("engagement", () => {
       periodEnd: "2026-03-14",
       periodStart: "2026-02-15",
       previousToken: "back",
-      totalCompleteCount: BigInt(noCount),
-      totalMemberViewCount: BigInt(noCount),
+      totalCompleteCount: 0n,
+      totalMemberViewCount: 0n,
     });
 
     const { listEpisodeReadThrough } = await import("./engagement");

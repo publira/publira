@@ -74,12 +74,7 @@ vi.mock("@publira/api-client/admin/client", () => ({
 
 const brandingImageUpdatedAt = "2026-08-19T00:00:00.000Z";
 
-/**
- * `file_size_bytes` is an int64, so the wire value is a `bigint` and the mapper
- * is what narrows it. A fixture that already held a `number` on both sides
- * never ran that conversion. (`BigInt(...)` rather than `1024n`: the app's
- * TypeScript target is ES2017, which has no bigint literal.)
- */
+/** `file_size_bytes` is an int64, so it arrives as a `bigint`. */
 const brandingImageFileSizeBytes = 1024n;
 
 const brandingVariant = (variantType: string) => ({
