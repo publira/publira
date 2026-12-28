@@ -15,6 +15,11 @@ import (
 	"github.com/publira/publira/server/internal/storage"
 )
 
+var (
+	errDatabase = errors.New("database refused")
+	errStorage  = errors.New("bucket is read-only")
+)
+
 // recorder stands in for an owner's generated queries, keeping every write
 // in the order it was made alongside the uploads.
 type recorder struct {
@@ -29,7 +34,7 @@ type recorder struct {
 func (r *recorder) record(call string) error {
 	r.calls = append(r.calls, call)
 	if call == r.failOn {
-		return errors.New("database refused " + call)
+		return fmt.Errorf("%w %s", errDatabase, call)
 	}
 	return nil
 }
@@ -75,6 +80,7 @@ func (s *recordingStore) Upload(_ context.Context, req storage.UploadRequest) (s
 // handed out, the way the store behind the platform's storage settings does.
 type pinningStore struct {
 	pinned *recordingStore
+	err    error
 }
 
 func (s *pinningStore) Upload(context.Context, storage.UploadRequest) (storage.UploadResult, error) {
@@ -82,6 +88,9 @@ func (s *pinningStore) Upload(context.Context, storage.UploadRequest) (storage.U
 }
 
 func (s *pinningStore) Pin(context.Context) (storage.Provider, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
 	return s.pinned, nil
 }
 
@@ -233,9 +242,26 @@ func TestStoreReportsAMissingStoreAsAnUploadError(t *testing.T) {
 	}
 }
 
+func TestStoreReportsAFailedPinAsAnUploadError(t *testing.T) {
+	q := &recorder{}
+	store := &pinningStore{pinned: &recordingStore{q: q}, err: errStorage}
+
+	_, err := Store(t.Context(), q, store, testOwner, testRef, testVariants("square", "w480"))
+
+	if _, ok := errors.AsType[*UploadError](err); !ok {
+		t.Fatalf("err = %v, want an UploadError", err)
+	}
+	if !errors.Is(err, errStorage) {
+		t.Fatalf("err = %v, want the storage's own", err)
+	}
+	if want := []string{"image"}; !slices.Equal(q.calls, want) {
+		t.Fatalf("calls = %v, want %v", q.calls, want)
+	}
+}
+
 func TestStoreReportsAFailedUploadInTheStoragesOwnWords(t *testing.T) {
 	q := &recorder{}
-	store := &recordingStore{q: q, err: errors.New("bucket is read-only")}
+	store := &recordingStore{q: q, err: errStorage}
 
 	_, err := Store(context.Background(), q, store, testOwner, testRef, testVariants("square", "w480"))
 
@@ -248,6 +274,23 @@ func TestStoreReportsAFailedUploadInTheStoragesOwnWords(t *testing.T) {
 	}
 	if len(q.variants) != 0 {
 		t.Fatalf("variants = %+v, want none for an object that was not written", q.variants)
+	}
+}
+
+func TestStoreUploadsNothingForAnImageRowThatWasRefused(t *testing.T) {
+	q := &recorder{failOn: "image"}
+	store := &recordingStore{q: q}
+
+	_, err := Store(t.Context(), q, store, testOwner, testRef, testVariants("square", "w480"))
+
+	if !errors.Is(err, errDatabase) {
+		t.Fatalf("err = %v, want the database's refusal", err)
+	}
+	if _, ok := errors.AsType[*UploadError](err); ok {
+		t.Fatalf("err = %v, want a database error rather than an UploadError", err)
+	}
+	if want := []string{"image"}; !slices.Equal(q.calls, want) {
+		t.Fatalf("calls = %v, want %v", q.calls, want)
 	}
 }
 
@@ -304,6 +347,64 @@ func TestReplaceTypeClearsTheRatioThenWritesItUnderNewKeys(t *testing.T) {
 	}
 }
 
+func TestReplaceTypeStopsAtTheStepThatFails(t *testing.T) {
+	imageID := uuid.MustParse("01900000-0000-7000-8000-000000000003")
+	variants := testVariants("portrait", "w480", "w960")
+	for name, tc := range map[string]struct {
+		failOn     string
+		storageErr error
+		variants   []imageproc.Variant
+		wantCalls  []string
+	}{
+		"delete": {
+			failOn:    "delete portrait",
+			variants:  variants,
+			wantCalls: []string{"delete portrait"},
+		},
+		"master upload": {
+			storageErr: errStorage,
+			variants:   withMaster(testVariants("portrait", "w480", "w960")),
+			wantCalls:  []string{"delete portrait", "upload"},
+		},
+		"variant upload": {
+			storageErr: errStorage,
+			variants:   variants,
+			wantCalls:  []string{"delete portrait", "upload"},
+		},
+		"variant row": {
+			failOn:    "variant",
+			variants:  variants,
+			wantCalls: []string{"delete portrait", "upload", "variant"},
+		},
+		"touch": {
+			failOn:    "touch",
+			variants:  variants,
+			wantCalls: []string{"delete portrait", "upload", "variant", "upload", "variant", "touch"},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			q := &recorder{failOn: tc.failOn}
+			store := &recordingStore{q: q, err: tc.storageErr}
+
+			err := ReplaceType(t.Context(), q, store, testOwner, testRef, imageID, "portrait", tc.variants)
+
+			wantErr := errDatabase
+			if tc.storageErr != nil {
+				wantErr = tc.storageErr
+			}
+			if !errors.Is(err, wantErr) {
+				t.Fatalf("err = %v, want %v", err, wantErr)
+			}
+			if _, ok := errors.AsType[*UploadError](err); ok != (tc.storageErr != nil) {
+				t.Fatalf("err = %v, is an UploadError = %t, want %t", err, ok, tc.storageErr != nil)
+			}
+			if !slices.Equal(q.calls, tc.wantCalls) {
+				t.Fatalf("calls = %v, want %v", q.calls, tc.wantCalls)
+			}
+		})
+	}
+}
+
 func TestLoadGroupsVariantsByImage(t *testing.T) {
 	first := uuid.MustParse("01900000-0000-7000-8000-000000000004")
 	second := uuid.MustParse("01900000-0000-7000-8000-000000000005")
@@ -342,5 +443,19 @@ func TestLoadReadsNothingForNoImages(t *testing.T) {
 	}
 	if len(grouped) != 0 || len(q.listed) != 0 {
 		t.Fatalf("grouped = %v after %d reads, want nothing read", grouped, len(q.listed))
+	}
+}
+
+func TestLoadReportsAFailedListing(t *testing.T) {
+	imageID := uuid.MustParse("01900000-0000-7000-8000-000000000004")
+	q := &recorder{failOn: "list", stored: []Variant{{ID: uuid.New(), ImageID: imageID, Label: "w480"}}}
+
+	grouped, err := Load(t.Context(), q, testOwner, testRef.TenantID, []uuid.UUID{imageID})
+
+	if !errors.Is(err, errDatabase) {
+		t.Fatalf("err = %v, want the database's refusal", err)
+	}
+	if grouped != nil {
+		t.Fatalf("grouped = %v, want nothing beside the error", grouped)
 	}
 }
