@@ -95,3 +95,7 @@ flutter:
   default-flavor: dev
 
   uses-material-design: true
+
+  # What an AAR links into the app, which no package's LICENSE covers.
+  licenses:
+    - licenses/libavif.txt

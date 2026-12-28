@@ -3,6 +3,7 @@ import 'package:integration_test/integration_test.dart';
 
 import '../test/support/window_focus_precondition.dart';
 import 'groups/fixture_public_api.dart';
+import 'groups/hdr_reading.dart';
 import 'groups/live_public_api.dart';
 import 'groups/offline_reading.dart';
 import 'groups/secure_session_store.dart';
@@ -25,4 +26,5 @@ void main() {
   livePublicApi();
   secureSessionStore();
   offlineReading();
+  hdrReading();
 }

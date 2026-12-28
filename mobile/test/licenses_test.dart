@@ -70,6 +70,11 @@ void main() {
     ]);
   });
 
+  test('the build collects the licenses of the native libraries', () {
+    final packages = licenses.expand((license) => license.packages);
+    expect(packages, containsAll(['libavif', 'dav1d', 'libyuv']));
+  });
+
   for (final (reader, session) in [
     ('a guest', null),
     ('a signed-in reader', fakeSession),

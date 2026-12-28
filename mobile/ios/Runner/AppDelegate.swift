@@ -27,5 +27,10 @@ import UIKit
     if let sensitiveClipboard {
       SensitiveClipboard.register(with: sensitiveClipboard)
     }
+    let hdrImages: FlutterPluginRegistrar? = engineBridge.pluginRegistry.registrar(
+      forPlugin: "HdrImages")
+    if let hdrImages {
+      HdrImages.register(with: hdrImages)
+    }
   }
 }

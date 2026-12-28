@@ -7,6 +7,8 @@ import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/api/image_cipher.dart';
 import 'package:publira/api/origin.dart';
 import 'package:publira/api/retry_after.dart';
+import 'package:publira/hdr/hdr_image_stream.dart';
+import 'package:publira/hdr/hdr_images.dart';
 
 /// Why a body page could not be turned into image bytes.
 enum EpisodeImageFailureKind {
@@ -62,6 +64,7 @@ class EpisodeImageClient {
     http.Client? httpClient,
     this.pages,
     this.credentialOrigin,
+    this.hdr = false,
     this.timeout = const Duration(seconds: 20),
   }) : _http = httpClient ?? http.Client();
 
@@ -69,7 +72,8 @@ class EpisodeImageClient {
   ///
   /// image-server's converter negotiates the rendition from this header, and
   /// Flutter's codecs do not read AVIF, so the app asks for WebP and leaves
-  /// AVIF out rather than taking whatever a browser would.
+  /// AVIF out rather than taking whatever a browser would. A page asked for in
+  /// HDR takes [hdrRenditionAccept] instead.
   static const imageAccept = 'image/webp,image/*;q=0.8,*/*;q=0.5';
 
   /// Where a page is kept once it has been turned into displayable bytes, and
@@ -83,6 +87,10 @@ class EpisodeImageClient {
   /// passed: the headers travel apart from the URLs they are sent to, so
   /// this is the last place that sees both.
   final Uri? credentialOrigin;
+
+  /// Whether pages are asked for in HDR, which the platform draws and Flutter
+  /// does not. A page that has no HDR rendition is answered in SDR.
+  final bool hdr;
 
   final Duration timeout;
   final http.Client _http;
@@ -98,11 +106,16 @@ class EpisodeImageClient {
   /// episode already on the device turns without a network. A page
   /// image-server did answer for is not: the server has spoken, and a refusal
   /// is not something the device may talk its way out of.
+  ///
+  /// [hdr] is that of the client unless it says otherwise. The page is saved
+  /// under one name in either rendition, and what is on the device is told
+  /// apart by its bytes.
   Future<Uint8List> fetch(
     Uri url, {
     Map<String, String> headers = const {},
+    bool? hdr,
   }) async {
-    final (bytes, saving) = await _load(url, headers);
+    final (bytes, saving) = await _load(url, headers, hdr: hdr ?? this.hdr);
     // Saving is not what the reader is waiting for, and a device that cannot
     // save still has the page in hand.
     unawaited(saving);
@@ -117,9 +130,17 @@ class EpisodeImageClient {
   /// A store is best effort and swallows what it could not write, so the page
   /// is read back rather than taken on the store's word; a device that has
   /// nowhere to keep it reports the failure the reader is waiting on.
+  ///
+  /// A page the device does not decode in HDR is kept in SDR: the reader may open
+  /// it without the network, when it is too late to ask for another rendition.
   Future<void> keep(Uri url, {Map<String, String> headers = const {}}) async {
     final store = pages;
-    final (_, saving) = await _load(url, headers);
+    final (_, saving) = await _load(
+      url,
+      headers,
+      hdr: hdr,
+      onlyDecodable: true,
+    );
     await saving;
     if (await _read(store, episodePageKey(url)) == null) {
       throw EpisodeImageException(
@@ -130,16 +151,25 @@ class EpisodeImageClient {
   }
 
   /// The page's bytes, and the save of them to [pages] when they came off the
-  /// network.
+  /// network. With [onlyDecodable], a page the device does not decode in HDR is
+  /// loaded in SDR instead.
   Future<(Uint8List, Future<void>)> _load(
     Uri url,
-    Map<String, String> requested,
-  ) async {
+    Map<String, String> requested, {
+    required bool hdr,
+    bool onlyDecodable = false,
+  }) async {
     final headers = _forOrigin(url, requested);
     late final http.Response response;
     try {
       response = await _http
-          .get(url, headers: {...headers, 'accept': imageAccept})
+          .get(
+            hdr ? hdrRenditionUrl(url) : url,
+            headers: {
+              ...headers,
+              'accept': hdr ? hdrRenditionAccept : imageAccept,
+            },
+          )
           .timeout(timeout);
     } on TimeoutException {
       return (await _saved(url, 'image request timed out'), _nothing);
@@ -167,6 +197,12 @@ class EpisodeImageClient {
       );
     }
     final bytes = await _decrypt(url, headers, response);
+    if (onlyDecodable &&
+        hdr &&
+        isHdrRendition(bytes) &&
+        !await HdrPicture.decodes(bytes)) {
+      return _load(url, requested, hdr: false);
+    }
     final store = pages;
     return (
       bytes,
