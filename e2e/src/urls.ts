@@ -436,7 +436,7 @@ export const WEB_STOREFRONT_RENTALS_BASE_URL = envUrl(
 
 /**
  * Admin console of the Paidy tenant from
- * `db/seeds/scenarios/800_paidy_checkout.sql`. Its suite takes the tenant's
+ * `db/seeds/scenarios/950_paidy_checkout.sql`. Its suite takes the tenant's
  * payments through Paidy, which is what lets the storefront sell the episode,
  * so it needs a console of its own.
  */

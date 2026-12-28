@@ -396,7 +396,7 @@ The job then runs [`scripts/check-cargo-licenses.sh`](../../scripts/check-cargo-
    | Job | Local command |
    | --- | --- |
    | `Lint and Format` | `pnpm check` and `pnpm reader-parity:check` |
-   | `Check` | `pnpm locales:check`, `pnpm sqlc diff`, `pnpm proto:lint`, `pnpm buf generate` / generated diff, `pnpm proto:check`, `pnpm docs:check` (the pages under `docs/<locale>/`, the translations against `docs/en/`, and the links from them and between the repository's Markdown to a file and a heading), and `pnpm typecheck` |
+   | `Check` | `pnpm locales:check`, `pnpm sqlc diff`, `pnpm proto:lint`, `pnpm buf generate` / generated diff, `pnpm proto:check`, `pnpm docs:check` (the pages under `docs/<locale>/`, the translations against `docs/en/`, the links from them and between the repository's Markdown to a file and a heading, and the list of scenario seeds), and `pnpm typecheck` |
    | `Scan / Go` | `scripts/check-go-vulns.sh origin/main`, or `scripts/check-go-vulns.sh` for every finding regardless of the base |
    | `Lint / Rust` | `pnpm lint:image-processor` |
    | `Scan / Dependencies` | `pnpm scan:dependencies origin/main`, or omit the base to report every finding, and `pnpm scan:cargo-licenses` |
