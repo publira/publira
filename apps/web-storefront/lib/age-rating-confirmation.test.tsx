@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   AgeRatingConfirmationProvider,
@@ -25,8 +25,17 @@ const setCookie = (name: string, value: string) => {
   document.cookie = `${name}=${value}; Path=/`;
 };
 
+/** Gives the browser the `cookieStore` that jsdom does not have. */
+const stubCookieStore = () => {
+  const cookieStore = new EventTarget();
+  vi.stubGlobal("cookieStore", cookieStore);
+
+  return cookieStore;
+};
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   setCookie(COOKIE_NAME, "; Max-Age=0");
   setCookie(OTHER_COOKIE_NAME, "; Max-Age=0");
 });
@@ -52,6 +61,41 @@ describe("useConfirmedAgeRating", () => {
     const { result } = renderHook(useConfirmedAgeRating, { wrapper });
 
     expect(result.current).toStrictEqual({ unknown: false });
+  });
+
+  it("Follows a confirmation made in another tab", () => {
+    const cookieStore = stubCookieStore();
+    const { result } = renderHook(useConfirmedAgeRating, { wrapper });
+    expect(result.current).toStrictEqual({ unknown: false });
+
+    setCookie(COOKIE_NAME, "r18");
+    act(() => {
+      cookieStore.dispatchEvent(new Event("change"));
+    });
+
+    expect(result.current).toStrictEqual({ named: "r18", unknown: false });
+  });
+
+  it("Stops following the cookie once the reading component is gone", () => {
+    const cookieStore = stubCookieStore();
+    const add = vi.spyOn(cookieStore, "addEventListener");
+    const remove = vi.spyOn(cookieStore, "removeEventListener");
+    const { unmount } = renderHook(useConfirmedAgeRating, { wrapper });
+    expect(add).toHaveBeenCalledOnce();
+
+    unmount();
+
+    expect(remove.mock.calls).toStrictEqual(add.mock.calls);
+  });
+
+  it("Reads the cookie again on a render in a browser that announces no change", () => {
+    const { rerender, result } = renderHook(useConfirmedAgeRating, { wrapper });
+    expect(result.current).toStrictEqual({ unknown: false });
+
+    setCookie(COOKIE_NAME, "r15");
+    rerender();
+
+    expect(result.current).toStrictEqual({ named: "r15", unknown: false });
   });
 
   it("Refuses to read without the provider that names the cookie", () => {

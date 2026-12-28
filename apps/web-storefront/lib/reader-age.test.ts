@@ -36,6 +36,7 @@ const prerenderEnd = () =>
   });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -56,6 +57,29 @@ describe("getReaderProvenAgeRating", () => {
 
     await expect(getReaderProvenAgeRating("TENANT_001")).resolves.toBe("r18");
   });
+
+  it.each([
+    { proven: "r15", timeZone: "UTC" },
+    { proven: "r18", timeZone: "Asia/Tokyo" },
+  ])(
+    "Counts the age on the tenant's calendar day, which proves $proven in $timeZone",
+    async ({ proven, timeZone }) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(
+        // The eve of the reader's 18th birthday in UTC, the birthday in Tokyo.
+        Temporal.Instant.from("2026-04-01T15:30:00Z").epochMilliseconds
+      );
+      mockGetTenantDisplayTimeZone.mockResolvedValue(timeZone);
+      mockGetMe.mockResolvedValueOnce({ birthDate: "2008-04-02" });
+
+      await expect(getReaderProvenAgeRating("TENANT_001")).resolves.toBe(
+        proven
+      );
+      expect(mockGetTenantDisplayTimeZone).toHaveBeenCalledExactlyOnceWith(
+        "TENANT_001"
+      );
+    }
+  );
 
   it("Proves nothing for a guest or a reader who has given no date", async () => {
     mockGetMe.mockResolvedValueOnce(null);
