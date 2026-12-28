@@ -1,11 +1,11 @@
 -- Orphan image reclamation (publiractl job purge-orphan-images).
 --
 -- Every image this repository stores lives in two places: an `*_images` row
--- with its `*_image_variants` children, and one object per variant in the S3
--- compatible bucket. The database is the authority — an object nothing in
--- these tables names is garbage — so reclamation runs in that order: drop the
--- image rows no entity points at any more, then delete the objects no variant
--- row is left naming.
+-- with its `*_image_variants` children, and one object per variant, beside the
+-- master some of them name, in the S3 compatible bucket. The database is the
+-- authority — an object nothing in these tables names is garbage — so
+-- reclamation runs in that order: drop the image rows no entity points at any
+-- more, then delete the objects no variant row is left naming.
 --
 -- episode_images has no unreferenced state and so no delete here: an episode
 -- owns every image filed under it, and there is no column that elects one of
@@ -18,8 +18,10 @@
 -- Expected plans (empty table may still seq-scan; SET enable_seqscan = off
 -- in the integration test to confirm the index is eligible):
 --   ListReferencedObjectKeysAcrossTenants
---     -> idx_<entity>_image_variants_object_key, once per variant table, and
---        idx_user_data_exports_object_key for the readers' archives
+--     -> idx_<entity>_image_variants_object_key, once per variant table,
+--        idx_<entity>_image_variants_master_object_key, once per variant table
+--        that names masters, and idx_user_data_exports_object_key for the
+--        readers' archives
 --   DeleteUnreferencedCampaignBannerImagesAcrossTenants / ...CreatorImages /
 --   ...EpisodeEyeCatchImages / ...GenreImages / ...LabelImages /
 --   ...SeriesImages / ...TenantImages / ...VolumeCoverImages
@@ -30,10 +32,11 @@
 --        holds every reader, so the anti-join is a lookup rather than a scan
 
 -- name: ListReferencedObjectKeysAcrossTenants :many
--- Returns the subset of object_keys that some image variant, or a reader's
--- archive, still names. The caller deletes what it listed from storage and did
--- not get back, so a key this misses is a deleted live object: every table
--- that holds an object_key has to be listed here.
+-- Returns the subset of object_keys that some image variant, as its own object
+-- or as its master, or a reader's archive still names. The caller deletes what
+-- it listed from storage and did not get back, so a key this misses is a
+-- deleted live object: every column that holds an object key has to be listed
+-- here.
 WITH candidates AS (
     SELECT unnest(sqlc.arg('object_keys')::text[]) AS object_key
 )
@@ -41,14 +44,21 @@ SELECT c.object_key::text
 FROM candidates c
 WHERE EXISTS (SELECT 1 FROM tenant_image_variants v WHERE v.object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM series_image_variants v WHERE v.object_key = c.object_key)
+    OR EXISTS (SELECT 1 FROM series_image_variants v WHERE v.master_object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM label_image_variants v WHERE v.object_key = c.object_key)
+    OR EXISTS (SELECT 1 FROM label_image_variants v WHERE v.master_object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM genre_image_variants v WHERE v.object_key = c.object_key)
+    OR EXISTS (SELECT 1 FROM genre_image_variants v WHERE v.master_object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM campaign_banner_image_variants v WHERE v.object_key = c.object_key)
+    OR EXISTS (SELECT 1 FROM campaign_banner_image_variants v WHERE v.master_object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM creator_image_variants v WHERE v.object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM episode_image_variants v WHERE v.object_key = c.object_key)
+    OR EXISTS (SELECT 1 FROM episode_image_variants v WHERE v.master_object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM episode_eye_catch_image_variants v WHERE v.object_key = c.object_key)
+    OR EXISTS (SELECT 1 FROM episode_eye_catch_image_variants v WHERE v.master_object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM user_image_variants v WHERE v.object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM volume_cover_image_variants v WHERE v.object_key = c.object_key)
+    OR EXISTS (SELECT 1 FROM volume_cover_image_variants v WHERE v.master_object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM reader_icon_preset_variants v WHERE v.object_key = c.object_key)
     OR EXISTS (SELECT 1 FROM user_data_exports d WHERE d.object_key = c.object_key);
 

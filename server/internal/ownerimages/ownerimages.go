@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/imagemasters"
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/storage"
 )
@@ -77,6 +78,9 @@ type Variant struct {
 	FileSizeBytes   int64
 	Width           int32
 	Height          int32
+	// Master is what the variant was cut from, which Load leaves out. An owner
+	// whose images are stored without one ignores it.
+	Master imagemasters.Columns
 }
 
 // UploadError is a failure to write an object, as opposed to a row, so the
@@ -91,8 +95,9 @@ func (e *UploadError) Error() string { return e.err.Error() }
 func (e *UploadError) Unwrap() error { return e.err }
 
 // Store stores variants as a new image of the owner ref names, returning the
-// image's id: the image row first, then each variant's object and the row
-// that names it. The caller points the owner at the image.
+// image's id: the image row first, then the object of the master they were cut
+// from, when they have one, and each variant's object and the row that names
+// it. The caller points the owner at the image.
 //
 // A replacement is a new image rather than new objects under the old keys, so
 // a URL a page holds changes with it and no cache keeps answering the
@@ -107,8 +112,8 @@ func Store[Q any](ctx context.Context, q Q, store storage.Provider, owner Owner[
 	if err := owner.CreateImage(ctx, q, Image{ID: imageID, TenantID: ref.TenantID, OwnerID: ref.OwnerID}); err != nil {
 		return uuid.Nil, fmt.Errorf("create %s image: %w", owner.Collection, err)
 	}
-	if err := storeVariants(ctx, q, store, owner, ref.TenantID, imageID, variants, func(variant imageproc.Variant) string {
-		return fmt.Sprintf("%s/%s-%s%s", directory(owner, ref), imageID, variant.Label, variant.Extension)
+	if err := storeVariants(ctx, q, store, owner, ref.TenantID, imageID, variants, func(label, extension string) string {
+		return fmt.Sprintf("%s/%s-%s%s", directory(owner, ref), imageID, label, extension)
 	}); err != nil {
 		return uuid.Nil, err
 	}
@@ -134,8 +139,8 @@ func ReplaceType[Q any](ctx context.Context, q Q, store storage.Provider, owner 
 	if err != nil {
 		return err
 	}
-	if err := storeVariants(ctx, q, store, owner, ref.TenantID, imageID, variants, func(variant imageproc.Variant) string {
-		return fmt.Sprintf("%s/%s-%s-%s%s", directory(owner, ref), imageID, uploadID, variant.Label, variant.Extension)
+	if err := storeVariants(ctx, q, store, owner, ref.TenantID, imageID, variants, func(label, extension string) string {
+		return fmt.Sprintf("%s/%s-%s-%s%s", directory(owner, ref), imageID, uploadID, label, extension)
 	}); err != nil {
 		return err
 	}
@@ -162,11 +167,11 @@ func Load[Q any](ctx context.Context, q Q, owner Owner[Q], tenantID uuid.UUID, i
 	return grouped, nil
 }
 
-// storeVariants uploads each variant under the key objectKey gives it and
-// records it in a row. Every object of the call goes to the one store Pin
+// storeVariants uploads the master of variants and each variant under the key
+// objectKey gives its label, and records the variant in a row. Every object of the call goes to the one store Pin
 // answers, so an image's variants cannot be split across a change of the
 // storage settings.
-func storeVariants[Q any](ctx context.Context, q Q, store storage.Provider, owner Owner[Q], tenantID, imageID uuid.UUID, variants []imageproc.Variant, objectKey func(imageproc.Variant) string) error {
+func storeVariants[Q any](ctx context.Context, q Q, store storage.Provider, owner Owner[Q], tenantID, imageID uuid.UUID, variants []imageproc.Variant, objectKey func(label, extension string) string) error {
 	if store == nil {
 		return &UploadError{err: storage.ErrNotConfigured}
 	}
@@ -174,9 +179,13 @@ func storeVariants[Q any](ctx context.Context, q Q, store storage.Provider, owne
 	if err != nil {
 		return &UploadError{err: err}
 	}
-	for _, variant := range variants {
+	masters, err := imagemasters.Upload(ctx, variants, objectKey, pinned.Upload)
+	if err != nil {
+		return &UploadError{err: err}
+	}
+	for i, variant := range variants {
 		uploaded, err := pinned.Upload(ctx, storage.UploadRequest{
-			ObjectKey:   objectKey(variant),
+			ObjectKey:   objectKey(variant.Label, variant.Extension),
 			ContentType: variant.ContentType,
 			Data:        variant.Data,
 		})
@@ -199,6 +208,7 @@ func storeVariants[Q any](ctx context.Context, q Q, store storage.Provider, owne
 			FileSizeBytes:   uploaded.SizeBytes,
 			Width:           int32(variant.Width),
 			Height:          int32(variant.Height),
+			Master:          masters[i],
 		}); err != nil {
 			return fmt.Errorf("create %s image variant: %w", owner.Collection, err)
 		}

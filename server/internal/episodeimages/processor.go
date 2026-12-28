@@ -58,8 +58,9 @@ func (s Service) buildVariants(ctx context.Context, field, contentType string, d
 	return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
 }
 
-// buildVariants is imageproc.BuildVariants through the service, with the errors
-// of [imageprocessor.Uploader].
+// buildVariants is imageproc.BuildVariants through the service, with the master
+// of a page whose colours the renditions do not hold, and with the errors of
+// [imageprocessor.Uploader].
 func (p *Processor) buildVariants(ctx context.Context, data []byte, contentType string) ([]imageproc.Variant, error) {
 	if err := imageproc.CheckUpload(data, contentType, imageproc.MaxUploadBytes); err != nil {
 		return nil, err
@@ -70,7 +71,9 @@ func (p *Processor) buildVariants(ctx context.Context, data []byte, contentType 
 	}
 	variants := make([]imageproc.Variant, 0, len(made))
 	for _, variant := range made {
-		variants = append(variants, imageproc.NewPageVariant(variant.ContentType, variant.Width, variant.Height, variant.Data))
+		named := imageproc.NewPageVariant(variant.ContentType, variant.Width, variant.Height, variant.Data)
+		named.Master, named.MasterPart = variant.Master, variant.Part
+		variants = append(variants, named)
 	}
 	return variants, nil
 }

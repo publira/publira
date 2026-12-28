@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/cenkalti/backoff/v7"
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/imagemasters"
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/storage"
 )
@@ -34,6 +34,7 @@ type Staged struct {
 type stagedVariant struct {
 	variant  imageproc.Variant
 	uploaded storage.UploadResult
+	master   imagemasters.Columns
 }
 
 // Stage builds the renditions of one image and stores them as a page of the
@@ -54,28 +55,26 @@ func (s Service) Stage(ctx context.Context, tenant dbmodels.Tenant, episodePubli
 	return s.stageVariants(ctx, newObjectKeys(tenant.PublicID, episodePublicID), variants)
 }
 
-// stageVariants stores the renditions of one page under keys, retrying each
-// upload, and answers them for insert to name.
+// stageVariants stores the renditions of one page, and the master they were made
+// of when they have one, under keys, retrying each upload, and answers them for insert to name.
 func (s Service) stageVariants(ctx context.Context, keys objectKeys, variants []imageproc.Variant) (Staged, error) {
+	masters, err := imagemasters.Upload(ctx, variants, keys.of, s.uploadObject)
+	if err != nil {
+		return Staged{}, storageUploadError(fmt.Errorf("master upload failed: %w", err))
+	}
 	staged := Staged{variants: make([]stagedVariant, 0, len(variants))}
-	for _, variant := range variants {
-		objectKey := keys.of(variant)
-		variantCtx, cancel := context.WithTimeout(ctx, imageProcessingTimeout)
-		uploaded, uploadErr := backoff.Retry(
-			variantCtx,
-			func() (storage.UploadResult, error) {
-				return s.uploadVariant(variantCtx, objectKey, variant)
-			},
-			backoff.WithBackOff(newVariantPersistenceBackOff()),
-			backoff.WithMaxTries(imagePersistenceRetryMax),
-		)
-		cancel()
-		if uploadErr != nil {
-			return Staged{}, storageUploadError(fmt.Errorf("variant upload failed: %w", uploadErr))
+	for i, variant := range variants {
+		uploaded, err := s.uploadObject(ctx, storage.UploadRequest{
+			ObjectKey:   keys.of(variant.Label, variant.Extension),
+			ContentType: variant.ContentType,
+			Data:        variant.Data,
+		})
+		if err != nil {
+			return Staged{}, storageUploadError(fmt.Errorf("variant upload failed: %w", err))
 		}
 		// The bytes are in the bucket now, and nothing below reads them.
-		variant.Data = nil
-		staged.variants = append(staged.variants, stagedVariant{variant: variant, uploaded: uploaded})
+		variant.Data, variant.Master = nil, nil
+		staged.variants = append(staged.variants, stagedVariant{variant: variant, uploaded: uploaded, master: masters[i]})
 	}
 	return staged, nil
 }
@@ -120,6 +119,9 @@ func (st Staged) insert(ctx context.Context, q PageWriter, tenantID, episodeID u
 			FileSizeBytes:   staged.uploaded.SizeBytes,
 			Width:           int32(staged.variant.Width),
 			Height:          int32(staged.variant.Height),
+			MasterObjectKey: staged.master.ObjectKey, MasterContentType: staged.master.ContentType,
+			MasterX: staged.master.X, MasterY: staged.master.Y,
+			MasterWidth: staged.master.Width, MasterHeight: staged.master.Height,
 		})
 		if err != nil {
 			return image, last, fmt.Errorf("create episode image variant %s: %w", staged.variant.Label, err)

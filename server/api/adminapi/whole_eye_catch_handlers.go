@@ -176,7 +176,7 @@ func (s *adminServer) writeSeriesUpdated(txCtx context.Context, tenantID uuid.UU
 // upload, before any transaction, so a refused image costs no database work
 // and the cut does not run while the owner's row is held.
 func (s *adminServer) wholeEyeCatchVariants(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string) ([]imageproc.Variant, error) {
-	image, err := normalizeUploadedImage(data, contentType, "image_data", "image_content_type")
+	image, err := s.normalizeUploadedImage(data, contentType, "image_data", "image_content_type")
 	if err != nil {
 		return nil, err
 	}

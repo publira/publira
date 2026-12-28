@@ -15,6 +15,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dbroles"
+	"github.com/publira/publira/server/internal/imagemasters"
 	"github.com/publira/publira/server/internal/storage"
 )
 
@@ -23,8 +24,8 @@ const (
 	// one reference lookup and one batch delete carry. It is S3's own page
 	// ceiling: a smaller value only adds round trips.
 	DefaultPageSize = 1000
-	// DefaultPrefix is the part of the bucket every image is written under.
-	// Sweeping from the root would put anything an operator stored beside it
+	// DefaultPrefix is the part of the bucket every image but a master is
+	// written under, and [imagemasters.ObjectPrefix] the masters. Sweeping from the root would put anything an operator stored beside it
 	// in range of a delete, and the readers' archives too, which are kept
 	// under a prefix of their own and swept by their own purge.
 	DefaultPrefix = "tenants/"
@@ -60,9 +61,6 @@ type Reclaimer struct {
 
 // Options describes one reclamation run.
 type Options struct {
-	// Prefix limits the sweep to the part of the bucket this repository owns.
-	// Empty means DefaultPrefix.
-	Prefix string
 	// Cutoff is exclusive and applies to both halves of a run: an image row
 	// created at or after it, and an object last modified at or after it, are
 	// left for the next run. It is what separates an upload still in flight
@@ -89,7 +87,7 @@ type Result struct {
 	// number that would have been.
 	DeletedCount int64
 	// PageCount is how many listing pages were read. It is at least one,
-	// because a run always probes the bucket.
+	// for each of the two prefixes, because a run always probes the bucket.
 	PageCount int
 	// DryRun repeats Options.DryRun so callers can log a single struct.
 	DryRun bool
@@ -126,10 +124,6 @@ func (r *Reclaimer) Run(ctx context.Context, opts Options) (Result, error) {
 	if opts.Cutoff.IsZero() {
 		return Result{}, errors.New("orphan image reclamation requires a cutoff")
 	}
-	prefix := opts.Prefix
-	if prefix == "" {
-		prefix = DefaultPrefix
-	}
 	pageSize := opts.PageSize
 	if pageSize <= 0 {
 		pageSize = DefaultPageSize
@@ -147,11 +141,22 @@ func (r *Reclaimer) Run(ctx context.Context, opts Options) (Result, error) {
 		}
 	}
 
+	for _, prefix := range []string{DefaultPrefix, imagemasters.ObjectPrefix} {
+		if err := r.sweep(ctx, prefix, pageSize, opts, &result); err != nil {
+			return result, err
+		}
+	}
+	return result, nil
+}
+
+// sweep deletes the objects under prefix that nothing names, a page at a time,
+// adding what it did to result.
+func (r *Reclaimer) sweep(ctx context.Context, prefix string, pageSize int32, opts Options, result *Result) error {
 	cursor := ""
 	for {
 		page, err := r.storage.List(ctx, storage.ListRequest{Prefix: prefix, Cursor: cursor, Limit: pageSize})
 		if err != nil {
-			return result, fmt.Errorf("list stored objects: %w", err)
+			return fmt.Errorf("list stored objects: %w", err)
 		}
 		result.ScannedCount += int64(len(page.Objects))
 		result.PageCount++
@@ -159,15 +164,15 @@ func (r *Reclaimer) Run(ctx context.Context, opts Options) (Result, error) {
 		deleted, err := r.reclaimPage(ctx, page.Objects, opts)
 		result.DeletedCount += deleted
 		if err != nil {
-			return result, err
+			return err
 		}
 
 		if page.NextCursor == "" {
-			return result, nil
+			return nil
 		}
 		cursor = page.NextCursor
 		if err := ctx.Err(); err != nil {
-			return result, err
+			return err
 		}
 	}
 }

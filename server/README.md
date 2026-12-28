@@ -449,6 +449,12 @@ An episode preview is never answered with the page as it is stored, which its re
 
 An image is stored in the same sizes and formats whichever process makes them, and the images can differ as [Differences from what an upload is stored as today](../crates/image-processor/README.md#differences-from-what-an-upload-is-stored-as-today) lists. Every upload is stored under object keys of its own, so what is stored or cached of an image made one way is never answered for an image made the other way. `publira server` keeps deciding who may upload, which aspects and sizes are made and what an upload has to measure (`imageproc.Plan`), and stores the renditions.
 
+The service reads HEIC, AVIF, and JPEG XL as well, so an upload may be in one of them where the service is configured, and is refused for its format where it is not. The renditions of an upload in HDR or in a wide gamut are in sRGB, like every other, and an episode page, an eye catch, or a campaign banner is stored once more, as a master that keeps the bit depth, the color space, the transfer function, and the gain map of the upload and none of its metadata:
+
+- The object is a JPEG XL, an AVIF, or a PNG of up to 20 MiB, under the key of the renditions with `image-masters/` in the place of `tenants/` and `master` in the place of their label.
+- Every rendition cut from it names it in the `master_*` columns of its row, with the part of the master it shows. A rendition without a master, which is one in sRGB, one of an icon, a logo, a brand mark, or a sign-in image, one `imageproc` made, and one stored by a release that kept none, has `NULL` in them.
+- Nothing delivers it. The orphan image sweep keeps it for as long as a rendition names it.
+
 An episode page takes one request to the service. Every other image, meaning an eye catch, a campaign banner, an icon, a logo, a brand mark, or a sign-in image, takes two: one that reads its format and size, which `publira server` checks and plans the renditions from, and one that makes them. A request may take 30 seconds. An upload of episode pages sends them one after another, and one process has at most 4 pages with the service at once, whatever number of uploads they are from. The admin API and the public API each have at most 4 requests about other images with it beside those. The others wait.
 
 | Failure | Answer |

@@ -86,14 +86,14 @@ func TestCollectInputsBoundsWhatOneUploadCarries(t *testing.T) {
 		{name: "images", images: []*publiraadminv1.EpisodeImageUpload{{Data: half}, {Data: half}, {Data: []byte{0}}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := collectInputs(tc.images, tc.archive, "pages.zip", "application/zip", true)
+			_, err := collectInputs(tc.images, tc.archive, "pages.zip", "application/zip", true, false)
 			if connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "at most") {
 				t.Errorf("an upload of %d bytes: %v, want invalid_argument for its size", MaxUploadBytes+1, err)
 			}
 		})
 	}
 
-	inputs, err := collectInputs([]*publiraadminv1.EpisodeImageUpload{{Data: half}, {Data: half}}, nil, "", "", true)
+	inputs, err := collectInputs([]*publiraadminv1.EpisodeImageUpload{{Data: half}, {Data: half}}, nil, "", "", true, false)
 	if err != nil || len(inputs) != 2 {
 		t.Errorf("an upload of exactly %d bytes: %d inputs, %v, want both images", MaxUploadBytes, len(inputs), err)
 	}
@@ -168,7 +168,7 @@ func TestCollectInputsRefusesAnArchiveThatUnpacksPastTheBound(t *testing.T) {
 			if len(tc.archive) >= imageproc.MaxUploadBytes {
 				t.Fatalf("the archive is %d bytes, want it smaller than one of its pages", len(tc.archive))
 			}
-			_, err := collectInputs(nil, tc.archive, tc.filename, "", true)
+			_, err := collectInputs(nil, tc.archive, tc.filename, "", true, false)
 			if connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "unpacks to more than") {
 				t.Errorf("collectInputs: %v, want invalid_argument for what it unpacks to", err)
 			}
@@ -198,7 +198,7 @@ func TestCollectInputsTakesIncompressiblePagesAtTheUploadLimit(t *testing.T) {
 			if len(tc.archive) > MaxUploadBytes {
 				t.Fatalf("the archive is %d bytes, want it within MaxUploadBytes", len(tc.archive))
 			}
-			inputs, err := collectInputs(nil, tc.archive, tc.filename, "", true)
+			inputs, err := collectInputs(nil, tc.archive, tc.filename, "", true, false)
 			if err != nil || len(inputs) != pageCount {
 				t.Errorf("collectInputs: %d inputs, %v, want all %d pages", len(inputs), err, pageCount)
 			}

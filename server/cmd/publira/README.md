@@ -292,7 +292,7 @@ The rebuild, purge, royalty close, and search index work runs here as well, on t
 | `maintenance.build_search_index` | Every 30 seconds | Builds the catalog index on the saved search engine, when the search does not answer from it yet, and moves the search onto it |
 | `maintenance.reconcile_payments` | Every 10 seconds | Deletes the payment reconciliations that finished more than 90 days ago, then runs those Tenant admins started, each against the provider or the store it names |
 | `maintenance.build_data_exports` | Every 10 seconds | Builds the archives readers asked for of what the install keeps about them, stores each in the bucket, and queues the notice that tells the reader |
-| `maintenance.erase_tenants` | Every minute | Erases each tenant an operator deleted — every row it holds, its objects under `tenants/<public ID>/` and `data-exports/<public ID>/`, its documents in the search engine's index, and its entries in the Redis `PUBLIRA_REDIS_URL` names — and deletes the tenant row last |
+| `maintenance.erase_tenants` | Every minute | Erases each tenant an operator deleted — every row it holds, its objects under `tenants/<public ID>/`, `image-masters/<public ID>/`, and `data-exports/<public ID>/`, its documents in the search engine's index, and its entries in the Redis `PUBLIRA_REDIS_URL` names — and deletes the tenant row last |
 
 Each kind runs the job in `internal/maintenance` that [`publiractl job`](../publiractl/README.md) runs for an operator, whose doc comment says what a pass covers and how a missed or failed one is made up for.
 

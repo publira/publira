@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/imagemasters"
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/storage"
 )
@@ -134,9 +135,62 @@ func TestStoreWritesTheImageThenEachVariantAfterItsObject(t *testing.T) {
 		if variant.ObjectKey != wantKey || variant.StorageProvider != "s3" || variant.FileSizeBytes != int64(i+1) {
 			t.Fatalf("variant %d = %+v, want the object it was uploaded as", i, variant)
 		}
+		if variant.Master != (imagemasters.Columns{}) {
+			t.Fatalf("variant %d names a master, %+v, of an upload without one", i, variant.Master)
+		}
 		if variant.VariantType != "landscape" || variant.Label != label || variant.Width != int32(480*(i+1)) || variant.Height != int32(270*(i+1)) {
 			t.Fatalf("variant %d = %+v, want the cut it was made from", i, variant)
 		}
+	}
+}
+
+// withMaster has variants cut from one master, each from a part of its own.
+func withMaster(variants []imageproc.Variant) []imageproc.Variant {
+	master := &imageproc.Master{ContentType: "image/jxl", Extension: ".jxl", Data: []byte("master")}
+	for i := range variants {
+		variants[i].Master = master
+		variants[i].MasterPart = imageproc.CropRect{X: i, Y: 2, Width: 30, Height: 40}
+	}
+	return variants
+}
+
+// The master is stored once, in the directory of the variants under a prefix of
+// its own, and each row
+// names it with the part of it the variant shows.
+func TestStoreWritesTheMasterOfTheVariantsBeforeThem(t *testing.T) {
+	imageID := uuid.MustParse("01900000-0000-7000-8000-000000000003")
+	for name, store := range map[string]func(*recorder, *recordingStore) (uuid.UUID, error){
+		"new image": func(q *recorder, store *recordingStore) (uuid.UUID, error) {
+			return Store(t.Context(), q, store, testOwner, testRef, withMaster(testVariants("landscape", "w480", "w960")))
+		},
+		"replaced ratio": func(q *recorder, store *recordingStore) (uuid.UUID, error) {
+			return imageID, ReplaceType(t.Context(), q, store, testOwner, testRef, imageID, "landscape", withMaster(testVariants("landscape", "w480", "w960")))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			q := &recorder{}
+			bucket := &recordingStore{q: q}
+			imageID, err := store(q, bucket)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(bucket.uploads) != 3 || len(q.variants) != 2 {
+				t.Fatalf("stored %d objects and %d rows, want a master and two variants", len(bucket.uploads), len(q.variants))
+			}
+			master := bucket.uploads[0]
+			if string(master.Data) != "master" || master.ContentType != "image/jxl" ||
+				!strings.HasPrefix(master.ObjectKey, fmt.Sprintf("image-masters/TENANT001/things/THING001/%s-", imageID)) ||
+				strings.TrimSuffix(strings.TrimPrefix(master.ObjectKey, "image-masters/"), "master.jxl") != strings.TrimSuffix(strings.TrimPrefix(bucket.uploads[1].ObjectKey, "tenants/"), "w480.webp") {
+				t.Fatalf("master = %+v beside %q", master, bucket.uploads[1].ObjectKey)
+			}
+			for i, variant := range q.variants {
+				got := variant.Master
+				if got.ObjectKey.String != master.ObjectKey || got.ContentType.String != "image/jxl" ||
+					!got.X.Valid || got.X.Int32 != int32(i) || got.Y.Int32 != 2 || got.Width.Int32 != 30 || got.Height.Int32 != 40 {
+					t.Errorf("master of variant %d = %+v", i, got)
+				}
+			}
+		})
 	}
 }
 

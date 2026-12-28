@@ -7,6 +7,7 @@ import (
 	"log/slog"
 
 	"github.com/publira/publira/server/internal/dataexport"
+	"github.com/publira/publira/server/internal/imagemasters"
 	"github.com/publira/publira/server/internal/orphanimages"
 	"github.com/publira/publira/server/internal/storage"
 )
@@ -62,10 +63,15 @@ func eraseObjects(ctx context.Context, source storage.ReclaimerSource, logger *s
 	return nil
 }
 
-// imagePrefix and archivePrefix are where the tenant's images and its readers'
-// archives are stored, each behind its public ID.
+// imagePrefix, masterPrefix, and archivePrefix are where the tenant's images,
+// their masters, and its readers' archives are stored, each behind its public
+// ID.
 func imagePrefix(publicID string) string {
 	return orphanimages.DefaultPrefix + publicID + "/"
+}
+
+func masterPrefix(publicID string) string {
+	return imagemasters.ObjectPrefix + publicID + "/"
 }
 
 func archivePrefix(publicID string) string {

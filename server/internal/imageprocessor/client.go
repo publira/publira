@@ -37,6 +37,8 @@ const (
 	// and a reader waits for the image while an address that answers nothing is
 	// tried.
 	dialTimeout = 3 * time.Second
+	// MaxMasterBytes is the most a master of an upload takes.
+	MaxMasterBytes = 20 << 20
 	// messageOverheadBytes is what an answer may hold beside its renditions.
 	messageOverheadBytes = 1 << 10
 )
@@ -91,6 +93,11 @@ type Rendition struct {
 type Variant struct {
 	Rendition
 	Width, Height int
+	// Master is what it was made of, which the variants of one upload share, and
+	// nil for an upload none was asked for or made of. Part is the part of it the
+	// variant shows.
+	Master *imageproc.Master
+	Part   imageproc.CropRect
 }
 
 type Client struct {
@@ -115,15 +122,15 @@ func URLFromEnv() (string, error) {
 
 // NewClient answers a client of the service at baseURL that keeps a connection
 // open for each of connections requests at once and reads no answer whose
-// renditions take more than maxRenditions bytes together.
-func NewClient(baseURL string, connections, maxRenditions int) *Client {
+// images take more than maxImages bytes together.
+func NewClient(baseURL string, connections, maxImages int) *Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.DialContext = (&net.Dialer{Timeout: dialTimeout, KeepAlive: 30 * time.Second}).DialContext
 	transport.MaxIdleConnsPerHost = connections
 	client := connect.NewClient(connecthttp.NewTransport(
 		&http.Client{Transport: tracing.Transport(transport)},
 		strings.TrimRight(baseURL, "/"),
-		connecthttp.WithReadMaxBytes(maxRenditions+messageOverheadBytes),
+		connecthttp.WithReadMaxBytes(maxImages+messageOverheadBytes),
 	))
 	return &Client{
 		converter: publiraimagev1connect.NewImageConverterServiceClient(client),
@@ -162,10 +169,11 @@ func (c *Client) RenderEpisodePreview(ctx context.Context, page []byte) (Renditi
 
 // GeneratePageVariants asks the service for the variants of page, an uploaded
 // page of an episode: one at each of widths the page is wider than, and last one
-// at its own size. contentType is the type page was uploaded with, or empty. The
-// errors are those of [Client.Convert].
+// at its own size. They come with the master of a page whose colours they do not
+// hold. contentType is the type page was uploaded with, or empty. The errors are
+// those of [Client.Convert].
 func (c *Client) GeneratePageVariants(ctx context.Context, page []byte, contentType string, widths []int) ([]Variant, error) {
-	request := &publiraimagev1.GeneratePageVariantsRequest{Image: page, ContentType: contentType}
+	request := &publiraimagev1.GeneratePageVariantsRequest{Image: page, ContentType: contentType, WithMaster: true}
 	for _, width := range widths {
 		request.Widths = append(request.Widths, uint32(width))
 	}
@@ -173,7 +181,7 @@ func (c *Client) GeneratePageVariants(ctx context.Context, page []byte, contentT
 	if err != nil {
 		return nil, classify(err)
 	}
-	return variantsOf(response.GetVariants())
+	return variantsOf(response.GetVariants(), response.GetMaster())
 }
 
 // Inspect asks the service for what the header of image, an upload, says of it.
@@ -194,10 +202,11 @@ func (c *Client) Inspect(ctx context.Context, image []byte, contentType string) 
 }
 
 // Crop asks the service for the images plan makes of image, an upload, one for
-// each of its shapes and in their order. Its errors are those of
+// each of its shapes and in their order. withMaster has them come with the
+// master of an upload whose colours they do not hold. Its errors are those of
 // [Client.Convert].
-func (c *Client) Crop(ctx context.Context, image []byte, contentType string, plan imageproc.Plan) ([]Variant, error) {
-	request := &publiraimagev1.CropImageRequest{Image: image, ContentType: contentType}
+func (c *Client) Crop(ctx context.Context, image []byte, contentType string, plan imageproc.Plan, withMaster bool) ([]Variant, error) {
+	request := &publiraimagev1.CropImageRequest{Image: image, ContentType: contentType, WithMaster: withMaster}
 	if crop := plan.Crop; crop != nil {
 		request.Crop = &publiraimagev1.CropRect{
 			X:      uint32(crop.X),
@@ -219,7 +228,7 @@ func (c *Client) Crop(ctx context.Context, image []byte, contentType string, pla
 	if err != nil {
 		return nil, classify(err)
 	}
-	variants, err := variantsOf(response.GetVariants())
+	variants, err := variantsOf(response.GetVariants(), response.GetMaster())
 	if err != nil {
 		return nil, err
 	}
@@ -245,9 +254,13 @@ func variantFormat(contentType string) publiraimagev1.VariantFormat {
 	}
 }
 
-func variantsOf(answers []*publiraimagev1.ImageVariant) ([]Variant, error) {
+func variantsOf(answers []*publiraimagev1.ImageVariant, answeredMaster *publiraimagev1.ImageMaster) ([]Variant, error) {
 	if len(answers) == 0 {
 		return nil, errNoImage
+	}
+	master, err := masterOf(answeredMaster)
+	if err != nil {
+		return nil, err
 	}
 	variants := make([]Variant, 0, len(answers))
 	for _, answer := range answers {
@@ -255,9 +268,43 @@ func variantsOf(answers []*publiraimagev1.ImageVariant) ([]Variant, error) {
 		if err != nil {
 			return nil, err
 		}
+		if master != nil {
+			part, ok := partOf(answer.GetPart(), answeredMaster)
+			if !ok {
+				return nil, errors.New("the image processing service answered with a variant of no part of its master")
+			}
+			variant.Master, variant.Part = master, part
+		}
 		variants = append(variants, variant)
 	}
 	return variants, nil
+}
+
+// masterOf reads the master of an answer, which is nil without one.
+func masterOf(answer *publiraimagev1.ImageMaster) (*imageproc.Master, error) {
+	if answer == nil {
+		return nil, nil
+	}
+	rendition, err := renditionOf(answer)
+	if err != nil {
+		return nil, err
+	}
+	master, ok := imageproc.NewMaster(rendition.ContentType, rendition.Data)
+	if !ok {
+		return nil, fmt.Errorf("the image processing service answered with a master in %q", rendition.ContentType)
+	}
+	return master, nil
+}
+
+// partOf reads part, and answers false when it is empty or reaches outside
+// master.
+func partOf(part *publiraimagev1.CropRect, master *publiraimagev1.ImageMaster) (imageproc.CropRect, bool) {
+	x, y := uint64(part.GetX()), uint64(part.GetY())
+	width, height := uint64(part.GetWidth()), uint64(part.GetHeight())
+	if width == 0 || height == 0 || x+width > uint64(master.GetWidth()) || y+height > uint64(master.GetHeight()) {
+		return imageproc.CropRect{}, false
+	}
+	return imageproc.CropRect{X: int(x), Y: int(y), Width: int(width), Height: int(height)}, true
 }
 
 func variantOf(answer *publiraimagev1.ImageVariant) (Variant, error) {

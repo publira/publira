@@ -11,7 +11,6 @@ import (
 	"image/png"
 	_ "image/png"
 	"math"
-	"net/http"
 	"slices"
 	"strings"
 
@@ -71,7 +70,7 @@ func CheckUpload(raw []byte, contentType string, maxBytes int) error {
 
 	ct := strings.TrimSpace(contentType)
 	if ct == "" {
-		ct = http.DetectContentType(raw)
+		ct = DetectContentType(raw)
 	}
 	if !strings.HasPrefix(ct, "image/") {
 		return ErrNotImage
@@ -163,6 +162,11 @@ type Variant struct {
 	Height int
 	// Data is the encoded image.
 	Data []byte
+	// Master is what is kept of the upload the image was made of, shared by the
+	// variants made of it, and nil when nothing is. MasterPart is the part of it
+	// the image shows.
+	Master     *Master
+	MasterPart CropRect
 }
 
 // NewPageVariant names data, a page encoded at width x height in contentType.

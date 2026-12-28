@@ -48,7 +48,10 @@ func RejectionOf(err error) (Rejection, bool) {
 // adding up to at most maxBytes, and refuses an archive past either bound before
 // reading the entry that crosses it. The sizes added up are the ones the entries
 // state, which is enough: archive/zip fails a read past the size its entry states.
-func ExtractImageInputs(archiveData []byte, maxEntries int, maxBytes uint64) ([]Input, error) {
+//
+// An entry in a format only the image processing service reads is passed over
+// like a file that is no image, unless hasService.
+func ExtractImageInputs(archiveData []byte, maxEntries int, maxBytes uint64, hasService bool) ([]Input, error) {
 	reader, err := zip.NewReader(bytes.NewReader(archiveData), int64(len(archiveData)))
 	if err != nil {
 		return nil, errors.New("archive_data must be a valid zip file")
@@ -65,7 +68,7 @@ func ExtractImageInputs(archiveData []byte, maxEntries int, maxBytes uint64) ([]
 			continue
 		}
 		contentType := EntryContentType(normalizedName)
-		if contentType == "" {
+		if contentType == "" || (!hasService && imageproc.NeedsService(contentType)) {
 			continue
 		}
 		if len(inputs) >= maxEntries {
@@ -144,6 +147,12 @@ func EntryContentType(name string) string {
 		return "image/jpeg"
 	case ".gif":
 		return "image/gif"
+	case ".heic", ".heif":
+		return "image/heic"
+	case ".avif":
+		return "image/avif"
+	case ".jxl":
+		return "image/jxl"
 	default:
 		return ""
 	}

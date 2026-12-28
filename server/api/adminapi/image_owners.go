@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 
 	"connectrpc.com/connect/v2"
@@ -34,6 +33,8 @@ var genreImages = ownerimages.Owner[Querier]{
 			ID: v.ID, TenantID: v.TenantID, GenreImageID: v.ImageID, VariantType: v.VariantType, Label: v.Label,
 			StorageProvider: v.StorageProvider, ObjectKey: v.ObjectKey, ContentType: v.ContentType,
 			FileSizeBytes: v.FileSizeBytes, Width: v.Width, Height: v.Height,
+			MasterObjectKey: v.Master.ObjectKey, MasterContentType: v.Master.ContentType,
+			MasterX: v.Master.X, MasterY: v.Master.Y, MasterWidth: v.Master.Width, MasterHeight: v.Master.Height,
 		})
 		return err
 	},
@@ -63,6 +64,8 @@ var seriesImages = ownerimages.Owner[Querier]{
 			ID: v.ID, TenantID: v.TenantID, SeriesImageID: v.ImageID, VariantType: v.VariantType, Label: v.Label,
 			StorageProvider: v.StorageProvider, ObjectKey: v.ObjectKey, ContentType: v.ContentType,
 			FileSizeBytes: v.FileSizeBytes, Width: v.Width, Height: v.Height,
+			MasterObjectKey: v.Master.ObjectKey, MasterContentType: v.Master.ContentType,
+			MasterX: v.Master.X, MasterY: v.Master.Y, MasterWidth: v.Master.Width, MasterHeight: v.Master.Height,
 		})
 		return err
 	},
@@ -92,6 +95,8 @@ var labelImages = ownerimages.Owner[Querier]{
 			ID: v.ID, TenantID: v.TenantID, LabelImageID: v.ImageID, VariantType: v.VariantType, Label: v.Label,
 			StorageProvider: v.StorageProvider, ObjectKey: v.ObjectKey, ContentType: v.ContentType,
 			FileSizeBytes: v.FileSizeBytes, Width: v.Width, Height: v.Height,
+			MasterObjectKey: v.Master.ObjectKey, MasterContentType: v.Master.ContentType,
+			MasterX: v.Master.X, MasterY: v.Master.Y, MasterWidth: v.Master.Width, MasterHeight: v.Master.Height,
 		})
 		return err
 	},
@@ -141,6 +146,8 @@ var episodeEyeCatchImages = ownerimages.Owner[Querier]{
 			ID: v.ID, TenantID: v.TenantID, EpisodeEyeCatchImageID: v.ImageID, VariantType: v.VariantType, Label: v.Label,
 			StorageProvider: v.StorageProvider, ObjectKey: v.ObjectKey, ContentType: v.ContentType,
 			FileSizeBytes: v.FileSizeBytes, Width: v.Width, Height: v.Height,
+			MasterObjectKey: v.Master.ObjectKey, MasterContentType: v.Master.ContentType,
+			MasterX: v.Master.X, MasterY: v.Master.Y, MasterWidth: v.Master.Width, MasterHeight: v.Master.Height,
 		})
 		return err
 	},
@@ -164,6 +171,8 @@ var volumeCoverImages = ownerimages.Owner[Querier]{
 			ID: v.ID, TenantID: v.TenantID, VolumeCoverImageID: v.ImageID, VariantType: v.VariantType, Label: v.Label,
 			StorageProvider: v.StorageProvider, ObjectKey: v.ObjectKey, ContentType: v.ContentType,
 			FileSizeBytes: v.FileSizeBytes, Width: v.Width, Height: v.Height,
+			MasterObjectKey: v.Master.ObjectKey, MasterContentType: v.Master.ContentType,
+			MasterX: v.Master.X, MasterY: v.Master.Y, MasterWidth: v.Master.Width, MasterHeight: v.Master.Height,
 		})
 		return err
 	},
@@ -186,6 +195,8 @@ var campaignBannerImages = ownerimages.Owner[Querier]{
 			ID: v.ID, TenantID: v.TenantID, CampaignBannerImageID: v.ImageID, VariantType: v.VariantType, Label: v.Label,
 			StorageProvider: v.StorageProvider, ObjectKey: v.ObjectKey, ContentType: v.ContentType,
 			FileSizeBytes: v.FileSizeBytes, Width: v.Width, Height: v.Height,
+			MasterObjectKey: v.Master.ObjectKey, MasterContentType: v.Master.ContentType,
+			MasterX: v.Master.X, MasterY: v.Master.Y, MasterWidth: v.Master.Width, MasterHeight: v.Master.Height,
 		})
 		return err
 	},
@@ -303,8 +314,9 @@ type normalizedImage struct {
 // normalizeUploadedImage accepts an uploaded image and reports the content
 // type to store it under, or nil when the request carried no image. A refusal
 // names the field at fault, and the fields are arguments because each request
-// names its own.
-func normalizeUploadedImage(data []byte, contentType, dataField, contentTypeField string) (*normalizedImage, error) {
+// names its own. The formats beyond JPEG, PNG, and WebP are those the image
+// processing service reads, taken only where there is one.
+func (s *adminServer) normalizeUploadedImage(data []byte, contentType, dataField, contentTypeField string) (*normalizedImage, error) {
 	if len(data) == 0 {
 		return nil, nil
 	}
@@ -314,10 +326,14 @@ func normalizeUploadedImage(data []byte, contentType, dataField, contentTypeFiel
 
 	normalizedContentType := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
 	if normalizedContentType == "" {
-		normalizedContentType = strings.ToLower(strings.TrimSpace(http.DetectContentType(data)))
+		normalizedContentType = strings.ToLower(strings.TrimSpace(imageproc.DetectContentType(data)))
 	}
-	if normalizedContentType != "image/jpeg" && normalizedContentType != "image/png" && normalizedContentType != "image/webp" {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s must be image/jpeg, image/png, or image/webp", contentTypeField), contentTypeField)
+	if !s.imageProcessor.Takes(normalizedContentType) {
+		formats := "image/jpeg, image/png, or image/webp"
+		if s.imageProcessor != nil {
+			formats = "image/jpeg, image/png, image/webp, image/heic, image/avif, or image/jxl"
+		}
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s must be %s", contentTypeField, formats), contentTypeField)
 	}
 
 	return &normalizedImage{

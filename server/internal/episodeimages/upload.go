@@ -16,7 +16,6 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/episodetext"
 	"github.com/publira/publira/server/internal/epubimages"
-	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storage"
@@ -156,7 +155,7 @@ func storageUploadError(err error) error {
 // that owes something for every stored page — a cache answering with the
 // episode's pages — owes it on that error as well.
 func (s Service) Upload(ctx context.Context, req UploadRequest) ([]StoredPage, uuid.UUID, error) {
-	imageInputs, err := collectInputs(req.Images, req.ArchiveData, req.ArchiveFilename, req.ArchiveType, req.SeriesID != uuid.Nil)
+	imageInputs, err := collectInputs(req.Images, req.ArchiveData, req.ArchiveFilename, req.ArchiveType, req.SeriesID != uuid.Nil, s.Processor != nil)
 	if err != nil {
 		return nil, uuid.Nil, err
 	}
@@ -186,7 +185,10 @@ func (s Service) Upload(ctx context.Context, req UploadRequest) ([]StoredPage, u
 	return pages, episodeID, nil
 }
 
-func collectInputs(images []*publiraadminv1.EpisodeImageUpload, archiveData []byte, archiveFilename string, archiveType string, hasSeries bool) ([]archiveimages.Input, error) {
+// collectInputs reads the pages out of what a request carries. A ZIP's entries
+// in a format only the image processing service reads are pages when hasService,
+// and passed over like any other file without it.
+func collectInputs(images []*publiraadminv1.EpisodeImageUpload, archiveData []byte, archiveFilename string, archiveType string, hasSeries, hasService bool) ([]archiveimages.Input, error) {
 	hasArchive := len(archiveData) > 0
 	if hasArchive && len(images) > 0 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "images and archive_data cannot be used together")
@@ -213,7 +215,7 @@ func collectInputs(images []*publiraadminv1.EpisodeImageUpload, archiveData []by
 		if shouldExtractFromEPUB(archiveFilename, archiveType) {
 			archiveInputs, err = epubimages.ExtractImageInputs(archiveData, maxArchiveEntries, maxArchiveUnpackedBytes)
 		} else {
-			archiveInputs, err = archiveimages.ExtractImageInputs(archiveData, maxArchiveEntries, maxArchiveUnpackedBytes)
+			archiveInputs, err = archiveimages.ExtractImageInputs(archiveData, maxArchiveEntries, maxArchiveUnpackedBytes, hasService)
 		}
 		if err != nil {
 			return nil, archiveRejectionError(err)
@@ -334,8 +336,8 @@ func (s Service) storeImages(
 	return pages, wrote, nil
 }
 
-// objectKeys names the objects of one page's renditions from ids and the
-// rendition's label alone, as every other image's objects are named, so a page
+// objectKeys names the objects of one page, its renditions and their master, from
+// ids and a label alone, as every other image's objects are named, so a page
 // stores whatever its file was called: nothing bounds a file name, and a key
 // holding a long one would pass the 1,024 bytes S3 allows.
 type objectKeys struct {
@@ -352,29 +354,34 @@ func newObjectKeys(tenantPublicID, episodePublicID string) objectKeys {
 	}
 }
 
-func (k objectKeys) of(variant imageproc.Variant) string {
-	return fmt.Sprintf("tenants/%s/episodes/%s/%s-%s%s", k.tenantPublicID, k.episodePublicID, k.baseID, variant.Label, variant.Extension)
+func (k objectKeys) of(label, extension string) string {
+	return fmt.Sprintf("tenants/%s/episodes/%s/%s-%s%s", k.tenantPublicID, k.episodePublicID, k.baseID, label, extension)
 }
 
-// uploadVariant stores one rendition, marking a store that is not configured
-// as an error no retry can fix.
-func (s Service) uploadVariant(ctx context.Context, objectKey string, variant imageproc.Variant) (storage.UploadResult, error) {
-	uploaded, err := s.Storage.Upload(ctx, storage.UploadRequest{
-		ObjectKey:   objectKey,
-		ContentType: variant.ContentType,
-		Data:        variant.Data,
-	})
-	if errors.Is(err, storage.ErrNotConfigured) {
-		return storage.UploadResult{}, backoff.Permanent(err)
-	}
-	return uploaded, err
+// uploadObject stores one object of a page, retrying a failure but a store that
+// is not configured, which no retry can fix.
+func (s Service) uploadObject(ctx context.Context, req storage.UploadRequest) (storage.UploadResult, error) {
+	ctx, cancel := context.WithTimeout(ctx, imageProcessingTimeout)
+	defer cancel()
+	return backoff.Retry(
+		ctx,
+		func() (storage.UploadResult, error) {
+			uploaded, err := s.Storage.Upload(ctx, req)
+			if errors.Is(err, storage.ErrNotConfigured) {
+				return storage.UploadResult{}, backoff.Permanent(err)
+			}
+			return uploaded, err
+		},
+		backoff.WithBackOff(newObjectPersistenceBackOff()),
+		backoff.WithMaxTries(imagePersistenceRetryMax),
+	)
 }
 
-// newVariantPersistenceBackOff builds the retry schedule: imagePersistenceRetryBackoff
+// newObjectPersistenceBackOff builds the retry schedule: imagePersistenceRetryBackoff
 // doubling on every further attempt. The library's randomization, interval ceiling,
-// and total elapsed limit are left at their defaults; variantCtx owns the deadline
-// that matters here.
-func newVariantPersistenceBackOff() *backoff.ExponentialBackOff {
+// and total elapsed limit are left at their defaults; the context of uploadObject
+// owns the deadline that matters here.
+func newObjectPersistenceBackOff() *backoff.ExponentialBackOff {
 	bo := backoff.NewExponentialBackOff()
 	bo.InitialInterval = imagePersistenceRetryBackoff
 	bo.Multiplier = imagePersistenceRetryMultiplier

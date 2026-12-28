@@ -816,7 +816,7 @@ The structured log records the run's timestamp, the default period, how many ten
 
 Deletes the image rows nothing points at and the storage objects nothing names, across every tenant.
 
-The database is the authority over the bucket: an object no variant row — `*_image_variants` or `reader_icon_preset_variants` — names is garbage. A run has two halves, in this order. It deletes every `campaign_banner_images`, `creator_images`, `episode_eye_catch_images`, `genre_images`, `label_images`, `series_images`, `tenant_images`, `user_images`, and `volume_cover_images` row that its entity no longer points at, and then walks the bucket under `tenants/` a page at a time, asking the database which of the keys on that page any variant still names and deleting the rest. Nothing younger than `PUBLIRA_ORPHAN_IMAGES_MIN_AGE_HOURS` is a candidate in either half, which is what keeps an upload still in flight out of range.
+The database is the authority over the bucket: an object no variant row — `*_image_variants` or `reader_icon_preset_variants` — names is garbage. A run has two halves, in this order. It deletes every `campaign_banner_images`, `creator_images`, `episode_eye_catch_images`, `genre_images`, `label_images`, `series_images`, `tenant_images`, `user_images`, and `volume_cover_images` row that its entity no longer points at, and then walks the bucket under `tenants/` and `image-masters/` a page at a time, asking the database which of the keys on that page any variant still names, as its own object or as its master, and deleting the rest. Nothing younger than `PUBLIRA_ORPHAN_IMAGES_MIN_AGE_HOURS` is a candidate in either half, which is what keeps an upload still in flight out of range.
 
 Both a database and a bucket are needed. The bucket is the one saved in the platform's settings, read on the same connection; with none saved the run fails before deleting anything. For local development the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints works as-is.
 
@@ -1068,7 +1068,7 @@ Erases every tenant an operator asked to delete with [`tenant delete`](#tenant) 
 
 1. its entries in the Redis `PUBLIRA_REDIS_URL` names: the image conversions `publira server` cached of its images, and the rate limit counters charged on its behalf;
 2. its rows, from every table with a `tenant_id` column but `platform_audit_logs`, a table before every table its foreign keys point at, in batches that each commit on their own. Its own audit log goes with them, and so do its closed royalty statements, its purchases, and its subscriptions;
-3. its objects in the bucket saved in the platform's settings, under `tenants/<public ID>/` and `data-exports/<public ID>/`;
+3. its objects in the bucket saved in the platform's settings, under `tenants/<public ID>/`, `image-masters/<public ID>/`, and `data-exports/<public ID>/`;
 4. its documents in the search engine saved in the platform's settings, from the index the search answers from and from one a build is filling;
 
 and then deletes the tenant row, files `tenant_deleted` in the platform audit log, under the operator whose `tenant_deletion_requested` entry asked for it and with the tenant's public ID, name, domain, and console host, and files a `tenant_deleted` notification for every operator. From then on its hosts belong to no tenant.

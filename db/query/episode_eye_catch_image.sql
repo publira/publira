@@ -20,9 +20,15 @@ INSERT INTO episode_eye_catch_image_variants (
         content_type,
         file_size_bytes,
         width,
-        height
+        height,
+        master_object_key,
+        master_content_type,
+        master_x,
+        master_y,
+        master_width,
+        master_height
     )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 RETURNING *;
 
 -- name: GetEpisodeEyeCatchImageVariantByTypeAndWidthForTenant :one

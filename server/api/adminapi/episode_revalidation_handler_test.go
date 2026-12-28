@@ -134,9 +134,9 @@ func TestUploadEpisodeImagesRevalidatesTheSeriesDetail(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "episode_id", "display_order", "created_at"}).
 			AddRow(imageID, tenantID, episodeID, int32(1), now))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateEpisodeImageVariant)).
-		WithArgs(sqlmock.AnyArg(), tenantID, imageID, "w1", "s3", sqlmock.AnyArg(), "image/png", storedPageSize(t, oneByOnePNG), int32(1), int32(1)).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "episode_image_id", "label", "storage_provider", "object_key", "content_type", "file_size_bytes", "width", "height", "created_at", "tenant_id"}).
-			AddRow(uuid.Must(uuid.NewV7()), imageID, "w1", "s3", "obj-1", "image/png", storedPageSize(t, oneByOnePNG), int32(1), int32(1), now, tenantID))
+		WithArgs(sqlmock.AnyArg(), tenantID, imageID, "w1", "s3", sqlmock.AnyArg(), "image/png", storedPageSize(t, oneByOnePNG), int32(1), int32(1), nil, nil, nil, nil, nil, nil).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "episode_image_id", "label", "storage_provider", "object_key", "content_type", "file_size_bytes", "width", "height", "created_at", "tenant_id", "master_object_key", "master_content_type", "master_x", "master_y", "master_width", "master_height"}).
+			AddRow(uuid.Must(uuid.NewV7()), imageID, "w1", "s3", "obj-1", "image/png", storedPageSize(t, oneByOnePNG), int32(1), int32(1), now, tenantID, nil, nil, nil, nil, nil, nil))
 	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 	expectRevalidationRecord(mock, tenantID)
@@ -179,9 +179,9 @@ func TestUploadEpisodeImagesRevalidatesThePagesStoredBeforeAFailure(t *testing.T
 		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "episode_id", "display_order", "created_at"}).
 			AddRow(imageID, tenantID, episodeID, int32(1), now))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateEpisodeImageVariant)).
-		WithArgs(sqlmock.AnyArg(), tenantID, imageID, "w1", "s3", sqlmock.AnyArg(), "image/png", storedPageSize(t, oneByOnePNG), int32(1), int32(1)).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "episode_image_id", "label", "storage_provider", "object_key", "content_type", "file_size_bytes", "width", "height", "created_at", "tenant_id"}).
-			AddRow(uuid.Must(uuid.NewV7()), imageID, "w1", "s3", "obj-1", "image/png", storedPageSize(t, oneByOnePNG), int32(1), int32(1), now, tenantID))
+		WithArgs(sqlmock.AnyArg(), tenantID, imageID, "w1", "s3", sqlmock.AnyArg(), "image/png", storedPageSize(t, oneByOnePNG), int32(1), int32(1), nil, nil, nil, nil, nil, nil).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "episode_image_id", "label", "storage_provider", "object_key", "content_type", "file_size_bytes", "width", "height", "created_at", "tenant_id", "master_object_key", "master_content_type", "master_x", "master_y", "master_width", "master_height"}).
+			AddRow(uuid.Must(uuid.NewV7()), imageID, "w1", "s3", "obj-1", "image/png", storedPageSize(t, oneByOnePNG), int32(1), int32(1), now, tenantID, nil, nil, nil, nil, nil, nil))
 	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 	expectRevalidationRecord(mock, tenantID)

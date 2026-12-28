@@ -815,7 +815,7 @@ func (s *adminServer) UploadVolumeCoverImage(
 	if err != nil {
 		return nil, err
 	}
-	image, err := normalizeUploadedImage(req.ImageData, req.ImageContentType, "image_data", "image_content_type")
+	image, err := s.normalizeUploadedImage(req.ImageData, req.ImageContentType, "image_data", "image_content_type")
 	if err != nil {
 		return nil, err
 	}

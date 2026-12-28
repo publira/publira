@@ -123,7 +123,7 @@ func mapLabelAscRows(rows []dbmodels.ListLabelsByTenantAscRow) []labelPageRow {
 // from the named rectangle instead, and the square is then fitted inside that
 // rectangle so a selection a few pixels off square still delivers a square.
 func (s *adminServer) normalizeCreatorIconImage(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string, crop *imageproc.CropRect) ([]imageproc.Variant, error) {
-	image, err := normalizeUploadedImage(data, contentType, "icon_image_data", "icon_image_content_type")
+	image, err := s.normalizeUploadedImage(data, contentType, "icon_image_data", "icon_image_content_type")
 	if err != nil || image == nil {
 		return nil, err
 	}
