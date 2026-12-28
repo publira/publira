@@ -74,37 +74,11 @@ wait_http "email-renderer/readyz" \
   "http://127.0.0.1:${PUBLIRA_E2E_EMAIL_RENDERER_PORT}/readyz" \
   --expect-body-regex "${JSON_OK_REGEX}"
 
-wait_http "sign-in-provider/readyz" \
-  "http://127.0.0.1:${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}/readyz" \
-  --expect-body-regex "${JSON_OK_REGEX}"
-
-wait_http "stripe/readyz" \
-  "http://127.0.0.1:${PUBLIRA_E2E_STRIPE_PORT}/readyz" \
-  --expect-body-regex "${JSON_OK_REGEX}"
-
-wait_http "paidy/readyz" \
-  "http://127.0.0.1:${PUBLIRA_E2E_PAIDY_PORT}/readyz" \
-  --expect-body-regex "${JSON_OK_REGEX}"
-
-wait_http "payjp/readyz" \
-  "http://127.0.0.1:${PUBLIRA_E2E_PAYJP_PORT}/readyz" \
-  --expect-body-regex "${JSON_OK_REGEX}"
-
-wait_http "paypay/readyz" \
-  "http://127.0.0.1:${PUBLIRA_E2E_PAYPAY_PORT}/readyz" \
-  --expect-body-regex "${JSON_OK_REGEX}"
-
-wait_http "stores/readyz" \
-  "http://127.0.0.1:${PUBLIRA_E2E_STORES_PORT}/readyz" \
-  --expect-body-regex "${JSON_OK_REGEX}"
-
-wait_http "google-tag-gateway/readyz" \
-  "http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}/readyz" \
-  --expect-body-regex "${JSON_OK_REGEX}"
-
-wait_http "webhook-receiver/readyz" \
-  "http://127.0.0.1:${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}/readyz" \
-  --expect-body-regex "${JSON_OK_REGEX}"
+for stand_in in "${E2E_STAND_IN_NAMES[@]}"; do
+  wait_http "${stand_in}/readyz" \
+    "$(stand_in_readyz_url "${stand_in}")" \
+    --expect-body-regex "${JSON_OK_REGEX}"
+done
 
 wait_http "worker/readyz" \
   "http://127.0.0.1:${PUBLIRA_E2E_WORKER_PORT}/readyz" \

@@ -84,15 +84,7 @@ for port in \
   "${PUBLIRA_E2E_WORKER_PORT}" \
   "${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}" \
   "${PUBLIRA_E2E_EMAIL_RENDERER_PORT}" \
-  "${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}" \
-  "${PUBLIRA_E2E_STRIPE_PORT}" \
-  "${PUBLIRA_E2E_PAIDY_PORT}" \
-  "${PUBLIRA_E2E_PAYJP_PORT}" \
-  "${PUBLIRA_E2E_PAYPAY_PORT}" \
-  "${PUBLIRA_E2E_STORES_PORT}" \
-  "${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}" \
-  "${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}" \
-  "${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}" \
+  "${E2E_STAND_IN_PORTS[@]}" \
   "${PUBLIRA_E2E_WEB_STOREFRONT_PORT}" \
   "${PUBLIRA_E2E_WEB_ADMIN_PORT}" \
   "${PUBLIRA_E2E_WEB_PLATFORM_PORT}"; do
@@ -108,23 +100,15 @@ done
 : > "${LOG_DIR}/image-processor.log"
 : > "${LOG_DIR}/email-renderer.log"
 : > "${LOG_DIR}/worker.log"
-: > "${LOG_DIR}/sign-in-provider.log"
-: > "${LOG_DIR}/stripe.log"
-: > "${LOG_DIR}/paidy.log"
-: > "${LOG_DIR}/payjp.log"
-: > "${LOG_DIR}/paypay.log"
-: > "${LOG_DIR}/stores.log"
-: > "${LOG_DIR}/google-tag-gateway.log"
-: > "${LOG_DIR}/webhook-receiver.log"
+for stand_in in "${E2E_STAND_IN_NAMES[@]}"; do
+  : > "${LOG_DIR}/${stand_in}.log"
+done
 
-bash "${PUBLIRA_E2E_SCRIPTS_DIR}/sign-in-provider.sh" start
-bash "${PUBLIRA_E2E_SCRIPTS_DIR}/stripe.sh" start
-bash "${PUBLIRA_E2E_SCRIPTS_DIR}/paidy.sh" start
-bash "${PUBLIRA_E2E_SCRIPTS_DIR}/payjp.sh" start
-bash "${PUBLIRA_E2E_SCRIPTS_DIR}/paypay.sh" start
-bash "${PUBLIRA_E2E_SCRIPTS_DIR}/stores.sh" start
-bash "${PUBLIRA_E2E_SCRIPTS_DIR}/google-tag-gateway.sh" start
-bash "${PUBLIRA_E2E_SCRIPTS_DIR}/webhook-receiver.sh" start
+# Before the worker, which trusts the certificate the webhook receiver's start
+# writes.
+for stand_in in "${E2E_STAND_IN_NAMES[@]}"; do
+  bash "${PUBLIRA_E2E_SCRIPTS_DIR}/stand-in.sh" "${stand_in}" start
+done
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/image-processor.sh" start
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/server.sh" start
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/email-renderer.sh" start
