@@ -75,7 +75,8 @@ const platformWebPushSettingsSpecs = /platform\.webpush-settings\./u;
 /**
  * The spec that registers the platform's Google and Microsoft clients in
  * `platform_sign_in_config` and removes them again, which changes the sign-in
- * screen every other console suite starts from.
+ * screen every other console suite starts from, so it runs after the parallel
+ * projects rather than beside them.
  */
 const platformSignInSpecs = /platform\.sign-in\.spec/u;
 
@@ -146,7 +147,8 @@ const platformMfaSignInSpecs = /platform\.mfa-sign-in\./u;
 /**
  * The spec that drives initial setup. `/setup` renders only while the platform
  * has no operator at all, so it empties `platform_users` — the table every
- * console sign-in in the suite reads — and runs last of everything.
+ * console sign-in in the suite reads — and runs last of everything but
+ * `server-logs`.
  */
 const platformSetupSpecs = /platform\.setup\./u;
 
@@ -486,14 +488,19 @@ const adminProjects: PlaywrightTestProject[] = [
   },
 ];
 
+/**
+ * The suites that stop a process or rewrite state the other suites read. Each
+ * puts back on teardown what it stopped or rewrote, because the projects after
+ * it in the chain expect the state `pnpm setup:e2e:db` left.
+ */
 const exclusiveProjects: PlaywrightTestProject[] = [
-  // Backend outage. Every file below calls stopServer, which takes all three
-  // namespaces down with the one process, so they form a single chain
-  // through `dependencies` — one project per filename, because Playwright
-  // has no per-project workers and a shared project would still fan its
-  // files across the global worker pool. The chain waits for every parallel
-  // project, not only the three ordinary ones: one still running when the
-  // server stops fails on a refused connection.
+  // Backend outage. `catalog-outage` and the three error-boundary projects call
+  // stopServer, which takes all three namespaces down with the one process, so
+  // they form a single chain through `dependencies` — one project per filename,
+  // because Playwright has no per-project workers and a shared project would
+  // still fan its files across the global worker pool. The chain waits for
+  // every parallel project, not only the three ordinary ones: one still running
+  // when the server stops fails on a refused connection.
   {
     dependencies: [...mainProjects, ...adminProjects].flatMap(({ name }) =>
       name ? [name] : []
