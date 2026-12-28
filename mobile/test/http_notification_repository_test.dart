@@ -105,6 +105,16 @@ void main() {
     expect(page.notifications.single.id, 'n-2');
   });
 
+  test('a row with an unreadable time is listed without one', () async {
+    server.notifications = [row('n-1', createdAt: 'not-a-date'), row('n-2')];
+
+    final page = await repository().list();
+
+    expect(page.notifications.map((item) => item.id), ['n-1', 'n-2']);
+    expect(page.notifications.first.createdAt, isNull);
+    expect(page.notifications.last.createdAt, isNotNull);
+  });
+
   test('an empty inbox reads as an empty page and a zero count', () async {
     expect((await repository().list()).notifications, isEmpty);
     expect(await repository().countUnread(), 0);
@@ -190,6 +200,44 @@ void main() {
     );
     expect(server.requestsTo('MarkNotificationAsRead'), isEmpty);
   });
+
+  test(
+    'marking everything read without a session fails before the request',
+    () async {
+      accessToken = '';
+
+      await expectLater(
+        repository().markAllRead(),
+        throwsA(
+          isA<NotificationFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            NotificationFailureKind.sessionExpired,
+          ),
+        ),
+      );
+      expect(server.requestsTo('MarkAllNotificationsAsRead'), isEmpty);
+    },
+  );
+
+  test(
+    'a read mark the API answers not_found is an unexpected failure',
+    () async {
+      server.notifications = [row('n-1')];
+
+      await expectLater(
+        repository().markRead('n-2'),
+        throwsA(
+          isA<NotificationFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            NotificationFailureKind.unexpected,
+          ),
+        ),
+      );
+      expect(server.requestsTo('MarkNotificationAsRead'), hasLength(1));
+    },
+  );
 
   test('a session the API no longer takes asks for a sign-in', () async {
     accessToken = 'stale-token';
