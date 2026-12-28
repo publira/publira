@@ -114,7 +114,8 @@ func TestWorkerHandlesNoTestEvent(t *testing.T) {
 // The worker drops an event registered as a message while its tenant is
 // suspended, and runs every other one. Moving a type between the two lists is
 // a decision about what a suspended tenant's readers and staff receive, so it
-// is pinned here rather than left to the order of the registrations.
+// is pinned here rather than left to the order of the registrations, and a
+// type registered without being added to either list fails.
 func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
 	cfg := workerConfigWithoutDependencies()
 
@@ -124,6 +125,7 @@ func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
 		outbox.EventTypeReaderEmailChangedNoticeEmail,
 		outbox.EventTypeReaderPasswordResetEmail,
 		outbox.EventTypeReaderPasswordChangedNoticeEmail,
+		outbox.EventTypeReaderSignInMethodChangedNoticeEmail,
 		outbox.EventTypeReaderSignupAttemptNoticeEmail,
 		outbox.EventTypeAdminPasswordResetEmail,
 		outbox.EventTypeAdminEmailChangeConfirmationEmail,
@@ -132,12 +134,14 @@ func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
 		outbox.EventTypeAdminMfaChangedNoticeEmail,
 		outbox.EventTypeContactMessageStaffEmail,
 		outbox.EventTypeContactMessageReplyEmail,
+		outbox.EventTypeEpisodeReviewReturnedNotification,
 		outbox.EventTypePurchaseReceipt,
 		outbox.EventTypePurchaseRefundNotice,
 		outbox.EventTypeSubscriptionStarted,
 		outbox.EventTypeSubscriptionRenewed,
 		outbox.EventTypeSubscriptionPaymentFailed,
 		outbox.EventTypeSubscriptionEnded,
+		outbox.EventTypeNotificationEmail,
 		outbox.EventTypeCommentAwaitingApprovalNotification,
 		outbox.EventTypeCommentReportedNotification,
 		outbox.EventTypeCommentApprovedNotification,
@@ -173,11 +177,18 @@ func TestWorkerDropsOnlyMessagesForASuspendedTenant(t *testing.T) {
 		outbox.EventTypePaymentRefundFollow,
 		outbox.EventTypePaymentCheckoutFollow,
 		outbox.EventTypePromotionCodeCheckoutFollow,
+		outbox.EventTypeWebhookDelivery,
 	}
 
-	for _, eventType := range slices.Concat(messages, others) {
+	listed := slices.Concat(messages, others)
+	for _, eventType := range listed {
 		if _, ok := cfg.Handlers.Lookup(eventType); !ok {
 			t.Errorf("%s has no handler", eventType)
+		}
+	}
+	for _, eventType := range cfg.Handlers.EventTypes() {
+		if !slices.Contains(listed, eventType) {
+			t.Errorf("%s is registered and in neither list, want it pinned as dropped or run for a suspended tenant", eventType)
 		}
 	}
 	for _, eventType := range messages {
