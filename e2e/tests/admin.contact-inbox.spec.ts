@@ -260,7 +260,7 @@ test.describe("web-admin contact inbox", () => {
     await expect(
       page.getByText("The message has been marked handled.")
     ).toBeVisible();
-    await expect(message.getByText("Handled")).toBeVisible();
+    await expect(message.getByText("Handled", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("button", { exact: true, name: "Mark handled" })
     ).toHaveCount(0);
