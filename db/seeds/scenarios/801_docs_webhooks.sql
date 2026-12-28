@@ -5,9 +5,8 @@
 -- photographs a tenant's keys, an endpoint, and its deliveries. A key, a
 -- secret, and every date the screens print are made by the server at the
 -- moment they happen, so the rows are written here as literals instead of
--- created from the forms. A key's hash is of no key at all, and an endpoint's
--- sealed secret is no secret: the screens show only a key's prefix and a
--- secret's hint, and the screenshots never send to or rotate the endpoint.
+-- created from the forms. A key's hash is of no key at all, since the screens
+-- show only a key's prefix.
 --
 -- Applied by e2e/tests/admin.docs-screenshots.setup.ts. The rows are deleted
 -- and written again, so it can be applied any number of times.
@@ -160,6 +159,10 @@ FROM (
 )
 JOIN tenants t ON t.public_id = 'DwhkTNNTAAA1';
 
+-- The signing secret decrypts to
+-- whsec_docs-webhooks-signing-secret-of-no-endpoint-7f3a, whose last four
+-- characters the hint shows. It is sealed with the E2E stack's secret encryption
+-- key (PUBLIRA_SECRET_ENCRYPTION_KEYS in e2e/scripts/lib.sh) for this tenant.
 INSERT INTO tenant_webhook_endpoints (
     id,
     tenant_id,
@@ -175,7 +178,7 @@ SELECT
     '018f1ad0-0005-7000-8000-000000000001'::uuid,
     t.id,
     'https://crm.example.com/hooks/publira',
-    'not-a-sealed-secret',
+    'enc:v2:e2e:HT8GwQ2Rd2f6PQB-:anG734MwcPe8F3E5s81NsjwITyTTXGOkvdHKE6RB1AvGX486PVOJ2dItEmvSAwJ9jLCOGfu9rCRVeCrDxrLMLPj06G6nyA',
     'whsec_••••••••7f3a',
     ARRAY['purchase.completed', 'purchase.refunded', 'reader.signed_up'],
     TRUE,

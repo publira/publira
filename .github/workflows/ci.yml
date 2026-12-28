@@ -274,6 +274,9 @@ jobs:
               - 'crates/image-codec/fixtures/**'
               # The console's upload limit, held to the server's by a test.
               - 'apps/web-admin/lib/episode-pages-upload.ts'
+              # The key the seeds' secrets are sealed with, which a test opens
+              # them with.
+              - 'e2e/scripts/lib.sh'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
