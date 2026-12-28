@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs e2e-test.sh against stubbed `adb`, `flutter`, and `dart`, and checks
 # which address each kind of device is given, whether the E2E stack's port
-# is reversed onto it, whether its error dialogs are hidden, and which
-# artifacts a failing run collects from it.
+# is reversed onto it, whether its response limit is raised and its error
+# dialogs are hidden, and which artifacts a failing run collects from it.
 # CI's mobile E2E only ever runs on an emulator, so the physical-device and
 # Linux desktop paths are exercised here and nowhere else.
 set -euo pipefail
@@ -25,7 +25,8 @@ pass() {
 stub_bin="${test_dir}/bin"
 mkdir -p "${stub_bin}"
 # adb answers for `R5CT*` (a phone on a cable) and `emulator-*` serials only,
-# and every emulator reaches the API at once.
+# and every emulator reaches the API at once. An emulator keeps the response
+# limit a run gave it, as until its next boot, and `emulator-5556` has no root.
 cat > "${stub_bin}/adb" << 'EOF'
 #!/usr/bin/env bash
 printf 'adb %s\n' "$*" >> "${PUBLIRA_STUB_LOG}"
@@ -33,7 +34,16 @@ case "$2" in
   R5CT* | emulator-*) ;;
   *) exit 1 ;;
 esac
-[[ "$3" == shell ]] && printf 'HTTP/1.0 404 Not Found\n'
+[[ "$3" == shell ]] || exit 0
+case "$*" in
+  '-s emulator-5556 shell '*'su 0 '*) exit 1 ;;
+  *' getprop sys.boot_completed') echo 1 ;;
+  *' getprop ro.hw_timeout_multiplier') cat "${PUBLIRA_STUB_LOG}.multiplier" 2> /dev/null ;;
+  *' setprop ro.hw_timeout_multiplier '*)
+    sed -n 's/^.* setprop ro\.hw_timeout_multiplier \([0-9]*\).*$/\1/p' <<< "$*" > "${PUBLIRA_STUB_LOG}.multiplier"
+    ;;
+  *) printf 'HTTP/1.0 404 Not Found\n' ;;
+esac
 exit 0
 EOF
 # `flutter test` exits with PUBLIRA_STUB_TEST_STATUS, and a failure leaves a
@@ -112,7 +122,7 @@ if grep -q "PUBLIRA_BASE_URL=http://127.0.0.1:${port}" "${log}"; then
 else
   fail "a physical device was given another address: $(cat "${log}")"
 fi
-if grep -q ' settings put ' "${log}"; then
+if grep -qE ' settings put | su 0 ' "${log}"; then
   fail "a physical device had its settings changed: $(cat "${log}")"
 else
   pass "a physical device keeps its settings"
@@ -133,6 +143,25 @@ if [[ "$(grep -oE '(hide_error_dialogs 1|CLOSE_SYSTEM_DIALOGS|^flutter test)' "$
   pass "an emulator has its error dialogs hidden, then closed, before flutter test"
 else
   fail "an emulator did not have its error dialogs hidden before flutter test: $(cat "${log}")"
+fi
+if [[ "$(tr '\n' ' ' < "${log}")" =~ su\ 0\ stop\ .*setprop\ ro\.hw_timeout_multiplier\ 6\ .*su\ 0\ start\ .*hide_error_dialogs\ 1\ .*flutter\ test ]]; then
+  pass "an emulator is restarted with a longer response limit before its error dialogs are hidden"
+else
+  fail "an emulator was not given a longer response limit first: $(cat "${log}")"
+fi
+
+run_on emulator-5554
+if grep -q ' su 0 stop ' "${log}"; then
+  fail "an emulator that has the longer response limit was restarted again: $(cat "${log}")"
+else
+  pass "an emulator that has the longer response limit is not restarted again"
+fi
+
+run_on emulator-5556
+if ! grep -q ' su 0 stop ' "${log}" && grep -q '^flutter test ' "${log}"; then
+  pass "an emulator without root runs the tests with its own response limit"
+else
+  fail "an emulator without root did not go straight to the tests: $(cat "${log}")"
 fi
 
 run_on linux
@@ -171,6 +200,11 @@ if grep -q '^adb -s emulator-5554 logcat -d$' "${log}"; then
   pass "a failing run on an emulator collects its logcat"
 else
   fail "a failing run on an emulator did not collect its logcat: $(cat "${log}")"
+fi
+if grep -q '^adb -s emulator-5554 shell .*su 0 tar .*anr$' "${log}" && [[ -f "${artifacts}/anr.tar" ]]; then
+  pass "a failing run on an emulator collects the traces of what stopped responding"
+else
+  fail "a failing run on an emulator did not collect the traces: $(cat "${log}")"
 fi
 
 [[ "${failures}" -eq 0 ]]
