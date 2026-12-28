@@ -1,4 +1,12 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import {
   endSessionOnce,
@@ -7,12 +15,16 @@ import {
 
 const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
 
+/** The moment every test in this file runs at. */
+const NOW = "2026-03-01T00:00:00Z";
+
 const {
   mockAssertSameOrigin,
   mockCountAnnouncementAudience,
   mockCreateAnnouncement,
   mockDeleteAnnouncement,
   mockGetAccessToken,
+  mockReadTenantTimeZone,
   mockRedirect,
   mockUnpinAnnouncement,
   mockUpdateAnnouncement,
@@ -23,6 +35,7 @@ const {
   mockCreateAnnouncement: vi.fn(),
   mockDeleteAnnouncement: vi.fn(),
   mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
+  mockReadTenantTimeZone: vi.fn(),
   mockRedirect: vi.fn(),
   mockUnpinAnnouncement: vi.fn(),
   mockUpdateAnnouncement: vi.fn(),
@@ -64,7 +77,7 @@ vi.mock("#lib/session", () => ({
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/tenant-timezone", () => ({
-  readTenantTimeZone: () => Promise.resolve("UTC"),
+  readTenantTimeZone: mockReadTenantTimeZone,
 }));
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
@@ -96,6 +109,17 @@ const announcementFormData = (tabs: readonly Tab[]): FormData => {
 // any test's own work, so it is paid here rather than inside one test's timeout.
 beforeAll(async () => {
   await import("./actions");
+});
+
+// Only the clock is faked, so what waits on a real timer still runs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date", "Temporal"] });
+  vi.setSystemTime(Temporal.Instant.from(NOW).epochMilliseconds);
+  mockReadTenantTimeZone.mockResolvedValue("UTC");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("createAnnouncementAction", () => {
@@ -471,10 +495,7 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
   });
 
   it("sends the time the announcement goes out at, and says it was scheduled", async () => {
-    const deliverAt = Temporal.Now.instant()
-      .add({ hours: 24 })
-      .round("second")
-      .toString();
+    const deliverAt = "2026-03-02T00:00:00Z";
 
     const formData = announcementFormData([
       { body: "Down from 22:00.", locale: "", title: "Maintenance" },
@@ -492,15 +513,40 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
     expect(mockRedirect).toHaveBeenCalledWith("/announcements?scheduled=1");
   });
 
-  it("refuses a delivery time that has passed next to the field", async () => {
+  it("reads the delivery and banner end wall clocks in the tenant time zone", async () => {
+    mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
+
     const formData = announcementFormData([
       { body: "Down from 22:00.", locale: "", title: "Maintenance" },
     ]);
 
-    formData.set(
-      "deliver_at",
-      Temporal.Now.instant().subtract({ hours: 1 }).toString()
+    // Zone-less wall clocks, as posted by <input type="datetime-local">, on
+    // either side of the switch to daylight saving time.
+    formData.set("deliver_at", "2026-03-07T10:00");
+    formData.set("pinned", "on");
+    formData.set("pinned_until", "2026-03-08T10:00");
+
+    const { createAnnouncementAction } = await import("./actions");
+    await createAnnouncementAction(null, formData);
+
+    expect(mockCreateAnnouncement).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // PST (UTC-8)
+        deliverAt: "2026-03-07T18:00:00Z",
+        // PDT (UTC-7)
+        pinnedUntil: "2026-03-08T17:00:00Z",
+      }),
+      "en"
     );
+    expect(mockReadTenantTimeZone).toHaveBeenCalledWith(TENANT_ID);
+  });
+
+  it("refuses a delivery time that is not ahead next to the field", async () => {
+    const formData = announcementFormData([
+      { body: "Down from 22:00.", locale: "", title: "Maintenance" },
+    ]);
+
+    formData.set("deliver_at", NOW);
 
     const { createAnnouncementAction } = await import("./actions");
     const state = await createAnnouncementAction(null, formData);
@@ -520,10 +566,9 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
       { body: "Down from 22:00.", locale: "", title: "Maintenance" },
     ]);
 
-    const now = Temporal.Now.instant();
-    formData.set("deliver_at", now.add({ hours: 48 }).toString());
+    formData.set("deliver_at", "2026-03-03T00:00:00Z");
     formData.set("pinned", "on");
-    formData.set("pinned_until", now.add({ hours: 24 }).toString());
+    formData.set("pinned_until", "2026-03-02T00:00:00Z");
 
     const { createAnnouncementAction } = await import("./actions");
     const state = await createAnnouncementAction(null, formData);
@@ -576,15 +621,39 @@ describe("updateAnnouncementAction", () => {
     ]);
 
     formData.set("announcement_id", "018f0f90-0001-7000-8000-000000000101");
-    formData.set(
-      "deliver_at",
-      Temporal.Now.instant().add({ hours: 24 }).round("second").toString()
-    );
+    formData.set("deliver_at", "2026-03-02T00:00:00Z");
 
     const { updateAnnouncementAction } = await import("./actions");
     await updateAnnouncementAction(null, formData);
 
     expect(mockRedirect).toHaveBeenCalledWith("/announcements?updated=1");
+  });
+
+  it("reads the delivery and banner end wall clocks in the tenant time zone", async () => {
+    mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
+
+    const formData = announcementFormData([
+      { body: "Down from 22:00.", locale: "", title: "Maintenance" },
+    ]);
+
+    formData.set("announcement_id", "018f0f90-0001-7000-8000-000000000101");
+    formData.set("deliver_at", "2026-03-07T10:00");
+    formData.set("pinned", "on");
+    formData.set("pinned_until", "2026-03-08T10:00");
+
+    const { updateAnnouncementAction } = await import("./actions");
+    await updateAnnouncementAction(null, formData);
+
+    expect(mockUpdateAnnouncement).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // PST (UTC-8)
+        deliverAt: "2026-03-07T18:00:00Z",
+        // PDT (UTC-7)
+        pinnedUntil: "2026-03-08T17:00:00Z",
+      }),
+      "en"
+    );
+    expect(mockReadTenantTimeZone).toHaveBeenCalledWith(TENANT_ID);
   });
 
   it.each([

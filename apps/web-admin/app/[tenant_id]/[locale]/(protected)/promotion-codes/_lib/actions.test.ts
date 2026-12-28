@@ -348,6 +348,39 @@ describe("updatePromotionCodeAction", () => {
     );
   });
 
+  it("reads the window's wall clocks in the tenant time zone", async () => {
+    mockUpdatePromotionCode.mockResolvedValueOnce({
+      code: savedCode,
+      ok: true,
+    });
+
+    const formData = new FormData();
+    formData.set("tenant_id", TENANT_ID);
+    formData.set("promotion_code_id", CODE_ID);
+    formData.set("list_token", "");
+    // Zone-less wall clocks, as posted by <input type="datetime-local">.
+    formData.set("starts_at", "2026-12-01T00:00");
+    formData.set("ends_at", "2027-01-01T00:00");
+    formData.set("max_redemptions", "");
+    formData.set("max_redemptions_per_reader", "");
+
+    const { updatePromotionCodeAction } = await import("./actions");
+
+    await expect(updatePromotionCodeAction(null, formData)).rejects.toThrow(
+      "redirect:"
+    );
+    // JST (UTC+9) — midnight in Tokyo is 15:00Z the day before.
+    expect(mockUpdatePromotionCode).toHaveBeenCalledWith(
+      expect.objectContaining({
+        limits: expect.objectContaining({
+          endsAt: "2026-12-31T15:00:00Z",
+          startsAt: "2026-11-30T15:00:00Z",
+        }),
+      }),
+      "en"
+    );
+  });
+
   it("saves nothing while the tenant time zone cannot be read", async () => {
     mockReadTenantTimeZone.mockResolvedValue(null);
 
