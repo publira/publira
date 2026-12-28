@@ -96,6 +96,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// The buffers below are compared with `toStrictEqual`: `toEqual` finds any two
+// ArrayBuffers equal, whatever bytes they hold.
 describe("decryptImageBuffer", () => {
   it("Decrypt the same xor-hmac-sha256-v1 vector as image-server", async () => {
     await expect(
@@ -105,7 +107,7 @@ describe("decryptImageBuffer", () => {
         entitled.subject,
         entitled.token
       )
-    ).resolves.toEqual(entitled.plaintext.buffer);
+    ).resolves.toStrictEqual(entitled.plaintext.buffer);
   });
 
   it("Decrypt a free body keyed by its rotating per-episode media token", async () => {
@@ -116,7 +118,7 @@ describe("decryptImageBuffer", () => {
         free.subject,
         free.token
       )
-    ).resolves.toEqual(free.plaintext.buffer);
+    ).resolves.toStrictEqual(free.plaintext.buffer);
   });
 });
 
@@ -133,7 +135,7 @@ describe("acceptNegotiatedImages", () => {
 
     const buffer = await fetchPage(viewerPage);
 
-    expect(buffer).toEqual(entitled.plaintext.buffer);
+    expect(buffer).toStrictEqual(entitled.plaintext.buffer);
     expect(viewerPage.mimeType).toBe("image/avif");
     expect(fetchMock).toHaveBeenCalledWith(
       viewerPage.src,
@@ -150,7 +152,9 @@ describe("acceptNegotiatedImages", () => {
     );
     const viewerPage = page(`?t=${free.token}`);
 
-    await expect(fetchPage(viewerPage)).resolves.toEqual(free.plaintext.buffer);
+    await expect(fetchPage(viewerPage)).resolves.toStrictEqual(
+      free.plaintext.buffer
+    );
     expect(viewerPage.mimeType).toBe("image/avif");
   });
 
@@ -164,7 +168,7 @@ describe("acceptNegotiatedImages", () => {
 
     const buffer = await fetchPage(viewerPage);
 
-    expect(buffer).toEqual(imageBuffer);
+    expect(buffer).toStrictEqual(imageBuffer);
     expect(viewerPage.mimeType).toBe("image/jpeg");
   });
 
@@ -176,7 +180,7 @@ describe("acceptNegotiatedImages", () => {
     );
     const viewerPage = page(`?t=${free.token}`);
 
-    await expect(fetchPage(viewerPage)).resolves.toEqual(imageBuffer);
+    await expect(fetchPage(viewerPage)).resolves.toStrictEqual(imageBuffer);
     expect(viewerPage.mimeType).toBe("image/jpeg");
   });
 
@@ -213,23 +217,42 @@ describe("acceptNegotiatedImages", () => {
     );
   });
 
-  it("Fail the page alone when the response names no rendition key", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(free.ciphertext, {
-          headers: {
-            "X-Publira-Image-Content-Type": "image/avif",
-            "X-Publira-Image-Encryption": "xor-hmac-sha256-v1",
-          },
-        })
-      )
-    );
+  it.each<{ headers: Record<string, string>; name: string }>([
+    {
+      headers: { "X-Publira-Image-Content-Type": "image/avif" },
+      name: "no rendition key",
+    },
+    {
+      headers: { "X-Publira-Image-Key-Id": free.keyID },
+      name: "no content type",
+    },
+    {
+      headers: {
+        "X-Publira-Image-Content-Type": "text/html",
+        "X-Publira-Image-Key-Id": free.keyID,
+      },
+      name: "a content type that is not an image's",
+    },
+  ])(
+    "Fail the page alone when the response names $name",
+    async ({ headers }) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response(free.ciphertext, {
+            headers: {
+              ...headers,
+              "X-Publira-Image-Encryption": "xor-hmac-sha256-v1",
+            },
+          })
+        )
+      );
 
-    await expect(fetchPage(page(`?t=${free.token}`))).rejects.toThrow(
-      "encrypted image response is missing decryption metadata"
-    );
-  });
+      await expect(fetchPage(page(`?t=${free.token}`))).rejects.toThrow(
+        "encrypted image response is missing decryption metadata"
+      );
+    }
+  );
 });
 
 const fetchWith = (
@@ -272,7 +295,9 @@ describe("createImageFetchPlugin", () => {
 
     const plugin = createImageFetchPlugin(renewPageUrl);
 
-    await expect(fetchWith(plugin, viewerPage)).resolves.toEqual(imageBuffer);
+    await expect(fetchWith(plugin, viewerPage)).resolves.toStrictEqual(
+      imageBuffer
+    );
     expect(renewPageUrl).toHaveBeenCalledWith(viewerPage);
     expect(fetchMock).toHaveBeenLastCalledWith(
       "/images/episodes/page-1?t=fresh",
@@ -289,6 +314,29 @@ describe("createImageFetchPlugin", () => {
       expect.anything()
     );
     expect(renewPageUrl).toHaveBeenCalledTimes(1);
+  });
+
+  it("decrypts a page fetched at a renewed URL with that URL's token", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(null, { status: 403 }))
+        .mockResolvedValueOnce(encryptedResponse(free.ciphertext, free.keyID))
+    );
+
+    // The refused URL's token is well formed, so a key derived from it would
+    // corrupt the page without throwing.
+    const viewerPage = page(`?t=${entitled.token}`);
+
+    const plugin = createImageFetchPlugin(() =>
+      Promise.resolve(`/images/episodes/page-1?t=${free.token}`)
+    );
+
+    await expect(fetchWith(plugin, viewerPage)).resolves.toStrictEqual(
+      free.plaintext.buffer
+    );
+    expect(viewerPage.mimeType).toBe("image/avif");
   });
 
   it("asks for a refused candidate again at its own width", async () => {
@@ -312,7 +360,7 @@ describe("createImageFetchPlugin", () => {
         viewerPage,
         "/images/episodes/page-1?t=expired&w=720&fit=scale-down"
       )
-    ).resolves.toEqual(imageBuffer);
+    ).resolves.toStrictEqual(imageBuffer);
     expect(fetchMock).toHaveBeenLastCalledWith(
       "/images/episodes/page-1?t=fresh&w=720&fit=scale-down",
       expect.anything()
