@@ -45,9 +45,7 @@ func StartFakeGCS(t *testing.T) *FakeGCSEnv {
 	defer sharedFakeGCSMu.Unlock()
 
 	if sharedFakeGCSEnv == nil && sharedFakeGCSErr == nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-		defer cancel()
-		sharedFakeGCSEnv, sharedFakeGCSErr = startFakeGCS(ctx)
+		sharedFakeGCSEnv, sharedFakeGCSErr = startContainer(context.Background(), containerStartTimeout, startFakeGCS)
 	}
 	if sharedFakeGCSErr != nil {
 		if isDockerUnavailable(sharedFakeGCSErr) {
@@ -69,7 +67,8 @@ func startFakeGCS(ctx context.Context) (*FakeGCSEnv, error) {
 		Started: true,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("start fake-gcs-server container: %w", err)
+		_ = testcontainers.TerminateContainer(container)
+		return nil, fmt.Errorf("start fake-gcs-server container: %w", withPullError(ctx, defaultFakeGCSImage, err))
 	}
 	host, err := container.Host(ctx)
 	if err != nil {

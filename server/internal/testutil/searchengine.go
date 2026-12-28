@@ -2,7 +2,6 @@ package testutil
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,11 +13,6 @@ import (
 
 	"github.com/publira/publira/server/internal/dbmigrate"
 )
-
-// searchEngineStartAttempts is how many times a search engine's container is
-// started before the test that asked for it fails: one reset connection while
-// the image is pulled or built fails the first attempt and not the test.
-const searchEngineStartAttempts = 2
 
 // searchEngineStartTimeout bounds one attempt. The first start on a machine
 // that has never built the image includes that build, plugin downloads and
@@ -37,27 +31,18 @@ type searchEngine struct {
 	env      map[string]string
 }
 
-// start starts the engine's container and returns it with the node's address,
-// starting it a second time when the first attempt fails.
+// start starts the engine's container and returns it with the node's address.
 func (e searchEngine) start() (testcontainers.Container, string, error) {
-	var errs []error
-	for range searchEngineStartAttempts {
-		container, url, err := e.startOnce()
-		if err == nil {
-			return container, url, nil
-		}
-		if isDockerUnavailable(err) {
-			return nil, "", err
-		}
-		errs = append(errs, err)
-	}
-	return nil, "", errors.Join(errs...)
+	var url string
+	container, err := startContainer(context.Background(), searchEngineStartTimeout, func(ctx context.Context) (testcontainers.Container, error) {
+		container, nodeURL, err := e.startOnce(ctx)
+		url = nodeURL
+		return container, err
+	})
+	return container, url, err
 }
 
-func (e searchEngine) startOnce() (testcontainers.Container, string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), searchEngineStartTimeout)
-	defer cancel()
-
+func (e searchEngine) startOnce(ctx context.Context) (testcontainers.Container, string, error) {
 	req := testcontainers.ContainerRequest{
 		ExposedPorts: []string{"9200/tcp"},
 		Env:          e.env,

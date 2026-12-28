@@ -32,9 +32,7 @@ func StartValkey(t *testing.T) string {
 		t.Skip("skipping Valkey integration test in short mode")
 	}
 	sharedValkeyOnce.Do(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		defer cancel()
-		sharedValkeyURL, sharedValkeyErr = startValkey(ctx)
+		sharedValkeyURL, sharedValkeyErr = startContainer(context.Background(), containerStartTimeout, startValkey)
 	})
 	if sharedValkeyErr != nil {
 		if isDockerUnavailable(sharedValkeyErr) {
@@ -55,7 +53,8 @@ func startValkey(ctx context.Context) (string, error) {
 		Started: true,
 	})
 	if err != nil {
-		return "", fmt.Errorf("start valkey container: %w", err)
+		_ = testcontainers.TerminateContainer(container)
+		return "", fmt.Errorf("start valkey container: %w", withPullError(ctx, valkeyImage, err))
 	}
 	host, err := container.Host(ctx)
 	if err != nil {
