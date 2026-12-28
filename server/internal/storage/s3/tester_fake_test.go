@@ -2,9 +2,11 @@ package s3
 
 import (
 	"context"
+	"encoding/xml"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -17,14 +19,19 @@ import (
 const fakeBucket = "publira-objects"
 
 // fakeStore answers the four requests a connection test makes the way an
-// S3-compatible endpoint would, with two misbehaviours a real store cannot be
-// talked into: a read that answers other bytes, and a listing refused for the
-// sweep's prefix while allowed for the probe's own.
+// S3-compatible endpoint would, with four misbehaviours a real store cannot be
+// talked into: a read that answers other bytes, a listing refused for the
+// sweep's prefix while allowed for the probe's own, a listing that leaves out
+// the object just written, and a batch delete that refuses its key inside a
+// successful response.
 type fakeStore struct {
 	alteredBody        string
 	refuseSweepListing bool
+	omitFromListing    bool
+	refuseDelete       bool
 	mu                 sync.Mutex
 	written            string
+	deleteRequested    []string
 }
 
 func (f *fakeStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -37,8 +44,24 @@ func (f *fakeStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.mu.Unlock()
 		w.WriteHeader(http.StatusOK)
 	case r.Method == http.MethodPost && query.Has("delete"):
+		var request struct {
+			Keys []string `xml:"Object>Key"`
+		}
+		if err := xml.NewDecoder(r.Body).Decode(&request); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		f.mu.Lock()
+		f.deleteRequested = append(f.deleteRequested, request.Keys...)
+		f.mu.Unlock()
+		var refused strings.Builder
+		if f.refuseDelete {
+			for _, key := range request.Keys {
+				_, _ = fmt.Fprintf(&refused, `<Error><Key>%s</Key><Code>AccessDenied</Code><Message>Access Denied</Message></Error>`, key)
+			}
+		}
 		w.Header().Set("Content-Type", "application/xml")
-		_, _ = fmt.Fprint(w, `<?xml version="1.0" encoding="UTF-8"?><DeleteResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"></DeleteResult>`)
+		_, _ = fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?><DeleteResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">%s</DeleteResult>`, refused.String())
 	case r.Method == http.MethodGet && query.Get("list-type") == "2":
 		prefix := query.Get("prefix")
 		if f.refuseSweepListing && prefix == orphanimages.DefaultPrefix {
@@ -51,6 +74,11 @@ func (f *fakeStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		written := f.written
 		f.mu.Unlock()
 		w.Header().Set("Content-Type", "application/xml")
+		if f.omitFromListing {
+			_, _ = fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>%s</Name><Prefix>%s</Prefix><KeyCount>0</KeyCount><MaxKeys>1</MaxKeys><IsTruncated>false</IsTruncated></ListBucketResult>`,
+				fakeBucket, prefix)
+			return
+		}
 		_, _ = fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>%s</Name><Prefix>%s</Prefix><KeyCount>1</KeyCount><MaxKeys>1</MaxKeys><IsTruncated>false</IsTruncated><Contents><Key>%s</Key><Size>%d</Size></Contents></ListBucketResult>`,
 			fakeBucket, prefix, written, len(storagesettings.ProbeBody))
 	case r.Method == http.MethodGet:
@@ -65,6 +93,9 @@ func (f *fakeStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// testAgainst runs the connection test against store and returns the reason of
+// each operation. Whatever store answered, the test must have asked it to
+// delete the object it wrote and nothing else.
 func testAgainst(t *testing.T, store *fakeStore) map[storagesettings.Operation]string {
 	t.Helper()
 
@@ -86,6 +117,11 @@ func testAgainst(t *testing.T, store *fakeStore) map[storagesettings.Operation]s
 	}
 	if len(reasons) != 4 {
 		t.Fatalf("TestConnection() returned %d checks, want one per operation", len(reasons))
+	}
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	if want := []string{store.written}; !slices.Equal(store.deleteRequested, want) {
+		t.Fatalf("the test asked to delete %q, want %q", store.deleteRequested, want)
 	}
 	return reasons
 }
@@ -122,5 +158,33 @@ func TestConnectionTesterRefusesAListingTheSweepCannotMake(t *testing.T) {
 	}
 	if got := reasons[storagesettings.OperationDeleteObject]; got != "" {
 		t.Fatalf("the delete was reported as %q, want it to still run and succeed", got)
+	}
+}
+
+// The orphan sweep deletes from what the store lists, so a store whose listing
+// leaves out an object it holds must not pass.
+func TestConnectionTesterRefusesAListingWithoutTheObjectItWrote(t *testing.T) {
+	t.Parallel()
+
+	reasons := testAgainst(t, &fakeStore{omitFromListing: true})
+	if got := reasons[storagesettings.OperationListObjects]; got != rpcerrors.ReasonStorageTestObjectMissing {
+		t.Fatalf("the listing was reported as %q, want %q", got, rpcerrors.ReasonStorageTestObjectMissing)
+	}
+	if got := reasons[storagesettings.OperationDeleteObject]; got != "" {
+		t.Fatalf("the delete was reported as %q, want it to still run and succeed", got)
+	}
+}
+
+// A batch delete answers 200 even when it refuses the key, and names the
+// refusal only in the body.
+func TestConnectionTesterRefusesADeleteRefusedInsideASuccessfulResponse(t *testing.T) {
+	t.Parallel()
+
+	reasons := testAgainst(t, &fakeStore{refuseDelete: true})
+	if got := reasons[storagesettings.OperationDeleteObject]; got != rpcerrors.ReasonStorageTestPermission {
+		t.Fatalf("the delete was reported as %q, want %q", got, rpcerrors.ReasonStorageTestPermission)
+	}
+	if got := reasons[storagesettings.OperationListObjects]; got != "" {
+		t.Fatalf("the listing was reported as %q, want it to succeed", got)
 	}
 }
