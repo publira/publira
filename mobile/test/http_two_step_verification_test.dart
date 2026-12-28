@@ -1,5 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
+import 'package:protobuf/protobuf.dart';
+import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/gen/publira/v1/auth.pb.dart' as pb;
+import 'package:publira/api/gen/publira/v1/domain.pb.dart' as pb;
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/auth/http_auth_repository.dart';
@@ -10,6 +14,8 @@ import 'package:publira/config.dart';
 
 import 'support/connect_fixture_server.dart';
 import 'support/fake_auth.dart';
+import 'support/proto_response.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   late ConnectFixtureServer server;
@@ -25,13 +31,31 @@ void main() {
     isA<AuthFailure>().having((failure) => failure.kind, 'kind', kind),
   );
 
+  HttpAuthRepository repository({ConnectClient? client}) => HttpAuthRepository(
+    config: AppConfig(baseUrl: server.baseUrl, tenantHost: 'localhost'),
+    client: client,
+    loginDevices: InMemoryLoginDeviceStore(),
+  );
+
+  /// A repository of an API that finds the tenant and answers every other call
+  /// with [message].
+  HttpAuthRepository answeredWith(GeneratedMessage message) => repository(
+    client: ConnectClient(
+      baseUrl: server.baseUrl,
+      httpClient: MockClient(
+        (request) async => protoResponse(
+          request.url.path.endsWith('/GetTenantByDomain')
+              ? pb.GetTenantByDomainResponse(tenantId: 'TENANT000001')
+              : message,
+        ),
+      ),
+    ),
+  );
+
   setUp(() async {
     server = ConnectFixtureServer();
     await server.start();
-    auth = HttpAuthRepository(
-      config: AppConfig(baseUrl: server.baseUrl, tenantHost: 'localhost'),
-      loginDevices: InMemoryLoginDeviceStore(),
-    );
+    auth = repository();
   });
 
   tearDown(() async {
@@ -118,6 +142,27 @@ void main() {
         failsWith(AuthFailureKind.mfaLocked),
       );
     });
+
+    for (final (name, unusable) in [
+      ('without a token', pb.MfaChallenge(expiresAt: '2100-01-01T00:00:00Z')),
+      (
+        'with an expiry that is not a time',
+        pb.MfaChallenge(
+          token: ConnectFixtureServer.mfaChallengeToken,
+          expiresAt: 'soon',
+        ),
+      ),
+    ]) {
+      test('fails as unexpected for a challenge $name', () async {
+        await expectLater(
+          answeredWith(pb.LoginResponse(mfaChallenge: unusable)).signIn(
+            email: ConnectFixtureServer.memberEmail,
+            password: ConnectFixtureServer.memberPassword,
+          ),
+          failsWith(AuthFailureKind.unexpected),
+        );
+      });
+    }
   });
 
   group("the signed-in reader's two-step verification", () {
@@ -194,8 +239,8 @@ void main() {
       expect(request.code, codes.last);
     });
 
-    test('keeps a wrong password and a wrong code apart from an ended '
-        'session', () async {
+    test('stays on for a wrong password and for a wrong code, which it tells '
+        'apart', () async {
       await _enroll(auth, member);
 
       await expectLater(
@@ -216,6 +261,85 @@ void main() {
       );
       expect((await auth.readMfaStatus(member)).enabled, isTrue);
     });
+
+    test(
+      'fails as unexpected when an answer carries no recovery codes',
+      () async {
+        await expectLater(
+          answeredWith(
+            pb.ConfirmMfaEnrollmentResponse(),
+          ).confirmMfaEnrollment(member, ConnectFixtureServer.mfaCode),
+          failsWith(AuthFailureKind.unexpected),
+        );
+        await expectLater(
+          answeredWith(
+            pb.RegenerateMfaRecoveryCodesResponse(),
+          ).regenerateMfaRecoveryCodes(member, ConnectFixtureServer.mfaCode),
+          failsWith(AuthFailureKind.unexpected),
+        );
+      },
+    );
+  });
+
+  group('a call refused for something other than the code', () {
+    /// The calls the account settings make for a signed-in reader.
+    final settingsCalls =
+        <String, Future<void> Function(HttpAuthRepository auth)>{
+          'readMfaStatus': (auth) => auth.readMfaStatus(member),
+          'startMfaEnrollment': (auth) => auth.startMfaEnrollment(member),
+          'confirmMfaEnrollment': (auth) =>
+              auth.confirmMfaEnrollment(member, ConnectFixtureServer.mfaCode),
+          'regenerateMfaRecoveryCodes': (auth) => auth
+              .regenerateMfaRecoveryCodes(member, ConnectFixtureServer.mfaCode),
+          'disableMfa': (auth) => auth.disableMfa(
+            member,
+            password: ConnectFixtureServer.memberPassword,
+            code: ConnectFixtureServer.mfaCode,
+          ),
+        };
+    final calls = {
+      ...settingsCalls,
+      'verifyMfa': (HttpAuthRepository auth) => auth.verifyMfa(
+        MfaChallenge(
+          token: ConnectFixtureServer.mfaChallengeToken,
+          expiresAt: DateTime.utc(2100),
+        ),
+        ConnectFixtureServer.mfaCode,
+      ),
+    };
+
+    for (final MapEntry(key: name, value: call) in settingsCalls.entries) {
+      test('$name maps a session the API no longer accepts to '
+          'sessionExpired', () async {
+        server.activeAccessToken = 'another-session';
+
+        await expectLater(
+          call(auth),
+          failsWith(AuthFailureKind.sessionExpired),
+        );
+      });
+    }
+
+    for (final MapEntry(key: name, value: call) in calls.entries) {
+      test('$name maps a rate limit to rateLimited with the wait the API '
+          'named', () async {
+        await expectLater(
+          call(repository(client: rateLimitedClient())),
+          failsRateLimited<AuthFailure>(
+            AuthFailureKind.rateLimited,
+            (failure) => failure.kind,
+          ),
+        );
+      });
+
+      test('$name maps a lost connection to network', () async {
+        // The tenant is known by now, so the call itself is what fails.
+        await auth.readMfaStatus(member);
+        await server.close();
+
+        await expectLater(call(auth), failsWith(AuthFailureKind.network));
+      });
+    }
   });
 
   group('turning two-step verification off with a linked provider', () {
