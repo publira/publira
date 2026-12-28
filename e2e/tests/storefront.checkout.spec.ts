@@ -10,6 +10,7 @@ import { fillField } from "../src/forms";
 import {
   shownWebhookUrl,
   takePaymentsThroughPayjpFirst,
+  takePaymentsThroughStripe,
 } from "../src/payment-providers";
 import { revalidateAdminTags, tenantSeriesTag } from "../src/revalidate";
 import {
@@ -66,62 +67,6 @@ const READ_API_VERSION = "2025-03-31.basil";
  * install reads none of.
  */
 const UNREAD_API_VERSION = "2024-06-20";
-
-/** The Stripe account the tenant takes payments through. */
-interface StripeAccount {
-  secretKey: string;
-  webhookURL: string;
-}
-
-/**
- * Takes the tenant's payments through Stripe, which is what lets the gate
- * sell, and answers the account it takes them through. The webhook URL the
- * console shows is registered with the stand-in under the secret key entered,
- * on {@link READ_API_VERSION}, as an operator registers it in Stripe's
- * dashboard, and the signing secret that answers is stored beside the key.
- *
- * The key is a new one each run, an account of its own: the stand-in answers
- * a checkout the server starts again for the same reader with the session
- * paid under the same key, as Stripe answers a repeated idempotency key, and
- * a run that starts over has deleted the sale that session made. It is a
- * live-mode key, so the purchases are sales the royalties count rather than
- * test purchases.
- */
-const takePaymentsThroughStripe = async (
-  page: Page
-): Promise<StripeAccount> => {
-  await signInAsAdmin(
-    page,
-    EPISODE_RENTALS_ADMIN,
-    "/integrations/payment",
-    WEB_ADMIN_RENTALS_BASE_URL
-  );
-  const provider = page.getByRole("combobox", { name: "Payment provider" });
-  await provider.click();
-  await page.getByRole("option", { name: "Stripe" }).click();
-  await expect(provider).toContainText("Stripe");
-
-  await page.getByRole("checkbox", { name: "Enable payments" }).click();
-  const secretKey = page.getByLabel(/^Secret key/u);
-  await fillField(secretKey, `sk_live_${randomUUID().replaceAll("-", "")}`);
-
-  const account = {
-    secretKey: await secretKey.inputValue(),
-    webhookURL: await shownWebhookUrl(page, "stripe"),
-  };
-
-  const webhookSecret = await registerStripeWebhook(
-    account.secretKey,
-    account.webhookURL,
-    { apiVersion: READ_API_VERSION }
-  );
-
-  await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
-  await page.getByRole("button", { exact: true, name: "Add provider" }).click();
-  await expect(page.getByText("Stripe was added.")).toBeVisible();
-
-  return account;
-};
 
 /**
  * Pay on the stand-in's checkout page, which is headed by what was sold and
@@ -294,8 +239,8 @@ const RECEIVER_NAME = randomUUID();
 test.describe.configure({ mode: "serial" });
 
 test.describe("web-storefront checkout", () => {
-  /** What `beforeAll` took the tenant's payments through. */
-  let stripeAccount: StripeAccount | undefined;
+  /** The key of the account `beforeAll` took the tenant's payments through. */
+  let stripeSecretKey: string | undefined;
 
   test.beforeAll(async ({ browser }) => {
     applyScenarioSql(EPISODE_RENTALS_SCENARIO);
@@ -319,7 +264,16 @@ test.describe("web-storefront checkout", () => {
     const page = await browser.newPage();
 
     try {
-      stripeAccount = await takePaymentsThroughStripe(page);
+      // A live-mode key, because the royalties count no test purchase.
+      stripeSecretKey = await takePaymentsThroughStripe(
+        page,
+        WEB_ADMIN_RENTALS_BASE_URL,
+        {
+          admin: EPISODE_RENTALS_ADMIN,
+          liveMode: true,
+          webhookApiVersion: READ_API_VERSION,
+        }
+      );
       await subscribeWebhookReceiver(
         page,
         WEB_ADMIN_RENTALS_BASE_URL,
@@ -954,24 +908,24 @@ test.describe("web-storefront checkout", () => {
      * of its own, which the console is given in place of the old one.
      */
     test.beforeAll(async ({ browser }) => {
-      if (!stripeAccount) {
+      if (!stripeSecretKey) {
         throw new Error("the tenant takes no payments through Stripe yet");
       }
 
       const admin = await browser.newPage();
 
       try {
-        const webhookSecret = await registerStripeWebhook(
-          stripeAccount.secretKey,
-          stripeAccount.webhookURL,
-          { apiVersion: UNREAD_API_VERSION }
-        );
-
         await signInAsAdmin(
           admin,
           EPISODE_RENTALS_ADMIN,
           "/integrations/payment",
           WEB_ADMIN_RENTALS_BASE_URL
+        );
+
+        const webhookSecret = await registerStripeWebhook(
+          stripeSecretKey,
+          await shownWebhookUrl(admin, "stripe"),
+          { apiVersion: UNREAD_API_VERSION }
         );
 
         const card = admin.getByRole("region", { exact: true, name: "Stripe" });

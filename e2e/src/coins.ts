@@ -1,15 +1,9 @@
-import { randomUUID } from "node:crypto";
-
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { signInAsAdmin } from "./admin";
-import { fillField } from "./forms";
-import { shownWebhookUrl } from "./payment-providers";
 import { formMessage, signInAsPlatformOperator } from "./platform";
 import { revalidatePlatformTags } from "./revalidate";
 import { PLATFORM_TENANT_COINS_OPERATOR } from "./scenarios/platform-tenant-coins";
-import { registerStripeWebhook } from "./stripe";
 
 /**
  * Lets tenants issue coins, or stops them, from the Platform Console's
@@ -45,35 +39,4 @@ export const setTenantCoinsAllowed = async (
       timeout: 5000,
     });
   }).toPass({ timeout: 60_000 });
-};
-
-/**
- * Takes a tenant's payments through Stripe, which is what sells its packs,
- * signed in as `admin` on the console at `adminBaseUrl`. The secret key is a
- * new one each run, a test account of its own, for the reason
- * `storefront.checkout.spec.ts` gives.
- */
-export const takePaymentsThroughStripe = async (
-  page: Page,
-  admin: { email: string; password: string },
-  adminBaseUrl: string
-): Promise<void> => {
-  await signInAsAdmin(page, admin, "/integrations/payment", adminBaseUrl);
-  const provider = page.getByRole("combobox", { name: "Payment provider" });
-  await provider.click();
-  await page.getByRole("option", { name: "Stripe" }).click();
-  await expect(provider).toContainText("Stripe");
-
-  await page.getByRole("checkbox", { name: "Enable payments" }).click();
-  const secretKey = `sk_test_${randomUUID().replaceAll("-", "")}`;
-  await fillField(page.getByLabel(/^Secret key/u), secretKey);
-
-  const webhookSecret = await registerStripeWebhook(
-    secretKey,
-    await shownWebhookUrl(page, "stripe")
-  );
-
-  await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
-  await page.getByRole("button", { exact: true, name: "Add provider" }).click();
-  await expect(page.getByText("Stripe was added.")).toBeVisible();
 };
