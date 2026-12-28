@@ -19,6 +19,7 @@ import 'support/fake_coins.dart';
 import 'support/fake_in_app_purchase.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
+import 'support/session_refusal.dart';
 
 void main() {
   final seriesId = fixtureSeries.first.id;
@@ -322,6 +323,105 @@ void main() {
       expect(locked, findsOne);
       expect(coins.coins, 120);
     });
+
+    testWidgets('opens an episode the reader already holds', (tester) async {
+      coins
+        ..coins = 120
+        ..payFailure = const CoinFailure(CoinFailureKind.alreadyOpen);
+      await pumpApp(tester);
+      await pumpUntilFound(tester, pay);
+
+      // Bought on another device since the gate was drawn.
+      catalog.episodes = fixtureEpisodes(access: EpisodeAccess.entitled);
+      await tester.tap(pay);
+      await pumpUntilFound(tester, pages);
+
+      expect(coins.payments, isEmpty);
+      expect(coins.coins, 120);
+    });
+
+    for (final kind in [
+      CoinFailureKind.insufficient,
+      CoinFailureKind.unavailable,
+      CoinFailureKind.gone,
+      CoinFailureKind.notSold,
+    ]) {
+      testWidgets('reads the gate again when refused as ${kind.name}', (
+        tester,
+      ) async {
+        coins
+          ..coins = 120
+          ..payFailure = CoinFailure(kind);
+        await pumpApp(tester);
+        await pumpUntilFound(tester, pay);
+
+        // Spent on another device since the gate was drawn, which only a gate
+        // read again knows of.
+        coins.coins = 10;
+        await tester.tap(pay);
+        await pumpUntilFound(tester, packButton);
+
+        expect(
+          find.text(
+            'This episode costs 50 Points, and you have 10. '
+            'Buy at least 40 more to pay with them.',
+          ),
+          findsOne,
+        );
+        expect(pay, findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(coins.payments, isEmpty);
+      });
+    }
+
+    testWidgets(
+      'leaves a session that ended to the app, which offers sign-in',
+      (tester) async {
+        coins
+          ..coins = 120
+          ..payFailure = const CoinFailure(CoinFailureKind.sessionExpired);
+        await pumpApp(tester);
+        await pumpUntilFound(tester, pay);
+
+        await tester.tap(pay);
+        await tester.pump();
+        expect(find.byType(SnackBar), findsNothing);
+
+        await refuseHeldToken(tester, locked);
+        await openSignInFromEndedSessionNotice(tester);
+        expect(coins.payments, isEmpty);
+      },
+    );
+
+    for (final (kind, copy) in [
+      (
+        CoinFailureKind.network,
+        'Could not connect to the server. Please try again later.',
+      ),
+      (
+        CoinFailureKind.rateLimited,
+        'Could not pay with Points. Try again later.',
+      ),
+      (
+        CoinFailureKind.unexpected,
+        'Could not pay with Points. Try again later.',
+      ),
+    ]) {
+      testWidgets('says why a payment failed as ${kind.name}', (tester) async {
+        coins
+          ..coins = 120
+          ..payFailure = CoinFailure(kind);
+        await pumpApp(tester);
+        await pumpUntilFound(tester, pay);
+
+        await tester.tap(pay);
+        await pumpUntilFound(tester, find.text(copy));
+
+        expect(locked, findsOne);
+        expect(tester.widget<FilledButton>(pay).onPressed, isNotNull);
+        expect(coins.payments, isEmpty);
+      });
+    }
 
     testWidgets('names the coins in the reader\'s language', (tester) async {
       tester.platformDispatcher.localesTestValue = const [Locale('ja')];

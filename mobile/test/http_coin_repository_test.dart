@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:publira/api/client_surface.dart';
@@ -235,6 +237,43 @@ void main() {
       failsWith(CoinFailureKind.insufficient),
     );
   });
+
+  for (final (code, status, kind) in [
+    (
+      'unauthenticated',
+      HttpStatus.unauthorized,
+      CoinFailureKind.sessionExpired,
+    ),
+    ('already_exists', HttpStatus.conflict, CoinFailureKind.alreadyOpen),
+    ('not_found', HttpStatus.notFound, CoinFailureKind.gone),
+    (
+      'resource_exhausted',
+      HttpStatus.tooManyRequests,
+      CoinFailureKind.rateLimited,
+    ),
+    // Naming no reason.
+    ('failed_precondition', HttpStatus.badRequest, CoinFailureKind.notSold),
+    ('unavailable', HttpStatus.serviceUnavailable, CoinFailureKind.network),
+    ('internal', HttpStatus.internalServerError, CoinFailureKind.unexpected),
+  ]) {
+    test('a payment refused as $code fails as ${kind.name}', () async {
+      final client = refusingClient(code, status);
+      final refused = HttpCoinRepository(
+        client: client,
+        tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+      );
+
+      await expectLater(
+        refused.payEpisode(
+          episodeInternalId,
+          coins: 50,
+          idempotencyKey: 'key-1',
+          locale: 'en',
+        ),
+        failsWith(kind),
+      );
+    });
+  }
 
   test('a rate limit carries the wait the API named', () async {
     final client = rateLimitedClient();
