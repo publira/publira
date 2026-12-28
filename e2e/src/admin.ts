@@ -494,10 +494,11 @@ export const createEpisodeViaUi = async (
 export const addEpisodePageViaUi = async (
   page: Page,
   seriesPublicId: string,
-  episodePublicId: string
+  episodePublicId: string,
+  baseUrl = WEB_ADMIN_BASE_URL
 ): Promise<void> => {
   await page.goto(
-    `${WEB_ADMIN_BASE_URL}/series/${seriesPublicId}/episodes/${episodePublicId}`
+    adminUrl(`/series/${seriesPublicId}/episodes/${episodePublicId}`, baseUrl)
   );
   await attachFiles(
     page.locator('input[name="pages"]'),

@@ -5,9 +5,10 @@
 -- Settings, the editor schedule a draft, which submits it, the admin return
 -- it with a comment, the editor read the comment and submit it again, and the
 -- admin approve it, while the auditor reads every round and is offered no
--- control. It also has the editor find a published episode's changes left to
--- the admin, on its edit screen and in the series' bulk credit edit. Review
--- is one setting for a whole tenant, and it holds back every scheduled
+-- control. It has the publish job hold the draft while it is in review and
+-- publish it once approved, and the editor find a published episode's changes
+-- left to the admin, on its edit screen and in the series' bulk credit edit.
+-- Review is one setting for a whole tenant, and it holds back every scheduled
 -- episode, so no tenant another suite schedules on can absorb it.
 --
 -- Applying it is also how the suite starts over: the tenant is deleted and
