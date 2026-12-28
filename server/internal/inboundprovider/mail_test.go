@@ -1,6 +1,7 @@
 package inboundprovider
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -99,6 +100,56 @@ The reply
 	}
 	if text != "The reply" {
 		t.Fatalf("text = %q", text)
+	}
+}
+
+// nestedMail answers a mail whose one text part, "The reply", sits inside
+// levels multipart/mixed bodies.
+func nestedMail(levels int) []byte {
+	var b strings.Builder
+	b.WriteString("From: reader@example.net\r\n")
+	for level := 1; level <= levels; level++ {
+		fmt.Fprintf(&b, "Content-Type: multipart/mixed; boundary=\"level%d\"\r\n\r\n--level%d\r\n", level, level)
+	}
+	b.WriteString("Content-Type: text/plain\r\n\r\nThe reply")
+	for level := levels; level >= 1; level-- {
+		fmt.Fprintf(&b, "\r\n--level%d--", level)
+	}
+	b.WriteString("\r\n")
+	return []byte(b.String())
+}
+
+func TestReadMIMEReadsMultipartBodiesNestedEightDeep(t *testing.T) {
+	_, text, err := ReadMIME(nestedMail(8))
+	if err != nil {
+		t.Fatalf("ReadMIME: %v", err)
+	}
+	if text != "The reply" {
+		t.Fatalf("text = %q", text)
+	}
+}
+
+func TestReadMIMERefusesMultipartBodiesNestedNineDeep(t *testing.T) {
+	_, text, err := ReadMIME(nestedMail(9))
+	if err == nil {
+		t.Fatalf("ReadMIME read %q, want a refusal", text)
+	}
+	if !strings.Contains(err.Error(), "too deeply") {
+		t.Fatalf("ReadMIME: %v, want the refusal of the depth", err)
+	}
+}
+
+func TestReadMIMECutsATextPartAtOneMebibyte(t *testing.T) {
+	const limit = 1 << 20
+	kept := strings.Repeat("a", limit)
+	raw := "From: reader@example.net\r\nContent-Type: text/plain\r\n\r\n" + kept + "b"
+	_, text, err := ReadMIME([]byte(raw))
+	if err != nil {
+		t.Fatalf("ReadMIME: %v", err)
+	}
+	// The text itself is left out of the failure: it is a mebibyte long.
+	if text != kept {
+		t.Fatalf("ReadMIME answered %d bytes, want the first %d of the part", len(text), limit)
 	}
 }
 
