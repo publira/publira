@@ -250,19 +250,30 @@ func TestDeliveryChecksRefuseTheWrongKeys(t *testing.T) {
 	endpoint, received := startPushEndpoint(t)
 	reader := newBrowser(t)
 
-	t.Run("signed with a key other than the stored one", func(t *testing.T) {
-		otherPrivate, otherPublic, err := webpush.GenerateVAPIDKeys()
-		if err != nil {
-			t.Fatalf("generate a VAPID key pair: %v", err)
-		}
-		deliver(t, store, endpoint, func(cfg push.WebPushConfig) (*push.WebPushClient, error) {
-			cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey = otherPublic, otherPrivate
-			return push.NewWebPushClient(cfg)
-		}, reader.subscription(endpoint.URL), push.WebPushMessage{Title: "New episode"})
+	otherPrivate, otherPublic, err := webpush.GenerateVAPIDKeys()
+	if err != nil {
+		t.Fatalf("generate a VAPID key pair: %v", err)
+	}
+	deliver(t, store, endpoint, func(cfg push.WebPushConfig) (*push.WebPushClient, error) {
+		cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey = otherPublic, otherPrivate
+		return push.NewWebPushClient(cfg)
+	}, reader.subscription(endpoint.URL), push.WebPushMessage{Title: "New episode"})
+	otherHeader := (<-received).header.Get("Authorization")
 
-		got := <-received
-		if err := verifyVAPID(got.header.Get("Authorization"), store.row.VapidPublicKey, endpoint.URL, subject); err == nil {
-			t.Fatal("verifyVAPID accepted a token signed with another key")
+	t.Run("names a public key other than the stored one", func(t *testing.T) {
+		err := verifyVAPID(otherHeader, store.row.VapidPublicKey, endpoint.URL, subject)
+		if err == nil || !strings.Contains(err.Error(), "header names public key") {
+			t.Fatalf("verifyVAPID = %v, want the public key in the header refused", err)
+		}
+	})
+
+	t.Run("signed with a private key other than the stored one", func(t *testing.T) {
+		// NewWebPushClient refuses a key pair whose halves do not match, so the
+		// header is made to name the stored public key after the delivery.
+		header := strings.Replace(otherHeader, ", k="+otherPublic, ", k="+store.row.VapidPublicKey, 1)
+		err := verifyVAPID(header, store.row.VapidPublicKey, endpoint.URL, subject)
+		if !errors.Is(err, jwt.ErrTokenSignatureInvalid) {
+			t.Fatalf("verifyVAPID = %v, want the token's signature refused", err)
 		}
 	})
 
