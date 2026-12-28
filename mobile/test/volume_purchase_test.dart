@@ -15,6 +15,7 @@ import 'support/fake_catalog_repository.dart';
 import 'support/fake_links.dart';
 import 'support/fake_purchase.dart';
 import 'support/pump_until.dart';
+import 'support/session_refusal.dart';
 
 void main() {
   final series = fixtureSeries.first;
@@ -42,6 +43,10 @@ void main() {
 
   final card = find.byKey(ValueKey('series-volume-${volume.publicId}'));
   final buyVolume = find.byKey(ValueKey('volume-buy-${volume.publicId}'));
+  final buyVolumePress = find.descendant(
+    of: buyVolume,
+    matching: find.byType(OutlinedButton),
+  );
   final owned = find.byKey(ValueKey('volume-owned-${volume.publicId}'));
   final buyRemainder = find.byKey(const ValueKey('series-remainder-buy'));
   final confirming = find.byKey(const ValueKey('series-checkout-confirming'));
@@ -192,6 +197,58 @@ void main() {
         find.text('Could not start the purchase. Try again later.'),
       );
       expect(launcher.opened, isEmpty);
+    });
+
+    testWidgets(
+      'leaves a session that ended to the app, which offers sign-in',
+      (tester) async {
+        purchases.bundleCheckoutFailure = const PurchaseFailure(
+          PurchaseFailureKind.sessionExpired,
+        );
+        await pumpApp(tester);
+        await pumpUntilFound(tester, buyVolume);
+
+        await tester.tap(buyVolume);
+        await tester.pumpAndSettle();
+        expect(purchases.volumeCheckouts, [volume.id]);
+        expect(find.byType(SnackBar), findsNothing);
+
+        await refuseHeldToken(tester, card);
+        await openSignInFromEndedSessionNotice(tester);
+        expect(launcher.opened, isEmpty);
+      },
+    );
+
+    testWidgets('says so when the API cannot be reached', (tester) async {
+      purchases.bundleCheckoutFailure = const PurchaseFailure(
+        PurchaseFailureKind.network,
+      );
+      await pumpApp(tester);
+      await pumpUntilFound(tester, buyVolume);
+
+      await tester.tap(buyVolume);
+      await pumpUntilFound(
+        tester,
+        find.text('Could not connect to the server. Please try again later.'),
+      );
+      expect(launcher.opened, isEmpty);
+    });
+
+    testWidgets('says so when the browser could not be opened', (tester) async {
+      launcher.opens = false;
+      await pumpApp(tester);
+      await pumpUntilFound(tester, buyVolume);
+
+      await tester.tap(buyVolume);
+      await pumpUntilFound(
+        tester,
+        find.text('Could not start the purchase. Try again later.'),
+      );
+      expect(launcher.opened, hasLength(1));
+      expect(
+        tester.widget<OutlinedButton>(buyVolumePress).onPressed,
+        isNotNull,
+      );
     });
 
     // The store has no product for a volume, and the app must not steer the
@@ -423,6 +480,27 @@ void main() {
 
       expect(purchases.remainderCheckouts, [series.internalId]);
       expect(purchases.checkoutProviders, ['stripe']);
+    });
+
+    testWidgets('starts no checkout from a sheet the reader dismissed', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await pumpUntilFound(tester, buyVolume);
+      await tester.tap(buyVolume);
+      await pumpUntilFound(tester, payjp);
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(const Offset(200, 20));
+      await tester.pumpAndSettle();
+
+      expect(payjp, findsNothing);
+      expect(purchases.volumeCheckouts, isEmpty);
+      expect(launcher.opened, isEmpty);
+      expect(
+        tester.widget<OutlinedButton>(buyVolumePress).onPressed,
+        isNotNull,
+      );
     });
   });
 
