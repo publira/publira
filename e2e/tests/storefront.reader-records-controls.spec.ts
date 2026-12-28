@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { runSql } from "../src/db";
 import { openStorefrontLocaleMenu } from "../src/locale";
+import { SEED_MEMBER_PUBLIC_ID } from "../src/scenarios/auth";
 import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
@@ -30,7 +31,7 @@ const clearReadingPosition = (): void => {
     USING users u, episodes e
     WHERE u.id = p.user_id
         AND e.id = p.episode_id
-        AND u.email = '${SEED_MEMBER.email}'
+        AND u.public_id = '${SEED_MEMBER_PUBLIC_ID}'
         AND e.public_id = '${EPISODE_ID}';
   `);
 };

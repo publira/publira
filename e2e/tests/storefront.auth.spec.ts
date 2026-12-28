@@ -240,7 +240,7 @@ test.describe("web-storefront auth", () => {
         page.getByRole("heading", { name: "Reading history" })
       ).toBeVisible();
 
-      bumpUserCredentialsVersion(SCENARIO_AUTH_MEMBER.email);
+      bumpUserCredentialsVersion(SCENARIO_AUTH_MEMBER.publicId);
 
       await page.goto(storefrontUrl(pathname));
       await expectSessionRevokedFlash(page);

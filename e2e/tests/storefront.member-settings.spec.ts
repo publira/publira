@@ -328,7 +328,7 @@ test.describe("web-storefront member settings", () => {
       page.getByRole("button", { name: "Upload icon" })
     ).toBeVisible();
 
-    bumpUserCredentialsVersion(MEMBER_SETTINGS_MEMBER.email);
+    bumpUserCredentialsVersion(MEMBER_SETTINGS_MEMBER.publicId);
     await page.locator('input[type="file"]').setInputFiles(ICON_FIXTURE);
 
     await expectSessionRevokedFlash(page);

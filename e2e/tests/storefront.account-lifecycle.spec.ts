@@ -21,6 +21,7 @@ import {
   ACCOUNT_LIFECYCLE_UNCONFIRMED_SIGNUP,
   ACCOUNT_LIFECYCLE_UNKNOWN_EMAIL,
 } from "../src/scenarios/account-lifecycle";
+import { SEED_TENANT_ID } from "../src/scenarios/auth";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
   expectLoginPage,
@@ -86,20 +87,24 @@ const RESET_LINK_INVALID_MESSAGE =
 
 const RESET_PASSWORD_LINK = "Back to password reset";
 
+/** Matches the seed tenant's account at `email`: another tenant may have one there too. */
+const accountAt = (email: string): string =>
+  `tenant_id = '${SEED_TENANT_ID}' AND email = '${email}'`;
+
 const accountStatus = (email: string): string =>
-  querySql(`SELECT status FROM users WHERE email = '${email}';`);
+  querySql(`SELECT status FROM users WHERE ${accountAt(email)};`);
 
 const accountName = (email: string): string =>
-  querySql(`SELECT name FROM users WHERE email = '${email}';`);
+  querySql(`SELECT name FROM users WHERE ${accountAt(email)};`);
 
 const accountCount = (email: string): string =>
-  querySql(`SELECT count(*) FROM users WHERE email = '${email}';`);
+  querySql(`SELECT count(*) FROM users WHERE ${accountAt(email)};`);
 
 const isEmailConfirmed = (email: string): boolean =>
   querySql(`
     SELECT email_verified_at IS NOT NULL
     FROM users
-    WHERE email = '${email}';
+    WHERE ${accountAt(email)};
   `) === "t";
 
 /**
@@ -112,7 +117,7 @@ const isVerificationTokenUsed = (email: string): boolean =>
   querySql(`
     SELECT used_at IS NOT NULL
     FROM user_email_verification_tokens
-    WHERE user_id = (SELECT id FROM users WHERE email = '${email}');
+    WHERE user_id = (SELECT id FROM users WHERE ${accountAt(email)});
   `) === "t";
 
 /**
@@ -138,7 +143,7 @@ const expireVerificationToken = (email: string): void => {
   runSql(`
     UPDATE user_email_verification_tokens
     SET expires_at = NOW() - INTERVAL '1 hour'
-    WHERE user_id = (SELECT id FROM users WHERE email = '${email}');
+    WHERE user_id = (SELECT id FROM users WHERE ${accountAt(email)});
   `);
 };
 

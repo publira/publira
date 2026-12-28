@@ -307,11 +307,11 @@ export const plantExpiredAccessTokenCookie = async (
 const quoteSqlLiteral = (value: string): string =>
   `'${value.replaceAll("'", "''")}'`;
 
-export const bumpUserCredentialsVersion = (email: string): void => {
+export const bumpUserCredentialsVersion = (publicId: string): void => {
   runSql(`
     UPDATE users
     SET credentials_version = credentials_version + 1
-    WHERE email = ${quoteSqlLiteral(email)};
+    WHERE public_id = ${quoteSqlLiteral(publicId)};
   `);
 };
 

@@ -112,24 +112,24 @@ const backOnEpisode = (outcome: "cancelled" | "success") => (url: URL) =>
   url.pathname.endsWith(PAIDY_CHECKOUT_EPISODE_PATH) &&
   url.searchParams.get("checkout") === outcome;
 
-/** The ID at Paidy of the payment of the reader `email`'s one purchase. */
-const paymentOf = (email: string) =>
+/** The ID at Paidy of the payment of the reader `publicId`'s one purchase. */
+const paymentOf = (publicId: string) =>
   querySql(`
     SELECT p.provider_payment_id
     FROM purchases p
     JOIN users u ON u.id = p.user_id
-    WHERE u.email = ${quoteSqlLiteral(email)}
+    WHERE u.public_id = ${quoteSqlLiteral(publicId)}
       AND p.provider = 'paidy';
   `);
 
-/** The purchases the reader `email` holds of the tenant. */
-const purchasesOf = (email: string) =>
+/** The purchases the reader `publicId` holds of the tenant. */
+const purchasesOf = (publicId: string) =>
   Number(
     querySql(`
       SELECT COUNT(*)
       FROM purchases p
       JOIN users u ON u.id = p.user_id
-      WHERE u.email = ${quoteSqlLiteral(email)}
+      WHERE u.public_id = ${quoteSqlLiteral(publicId)}
         AND p.provider = 'paidy';
     `)
   );
@@ -176,7 +176,7 @@ test.describe("web-storefront Paidy checkout", () => {
       episodePageCanvas(page, PAIDY_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
-    expect(purchasesOf(PAIDY_CHECKOUT_READERS.payer.email)).toBe(1);
+    expect(purchasesOf(PAIDY_CHECKOUT_READERS.payer.publicId)).toBe(1);
   });
 
   test("a reader who closes Paidy Checkout comes back to the cancel page with nothing bought", async ({
@@ -195,7 +195,7 @@ test.describe("web-storefront Paidy checkout", () => {
 
     await page.waitForURL(backOnEpisode("cancelled"));
     await expect(lockedMessage(page)).toBeVisible();
-    expect(purchasesOf(PAIDY_CHECKOUT_READERS.leaver.email)).toBe(0);
+    expect(purchasesOf(PAIDY_CHECKOUT_READERS.leaver.publicId)).toBe(0);
   });
 
   test("the tenant administrator refunds a purchase made through Paidy from the Purchases screen, in part and then the rest", async ({
@@ -220,7 +220,7 @@ test.describe("web-storefront Paidy checkout", () => {
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
 
-    const paymentId = paymentOf(reader.email);
+    const paymentId = paymentOf(reader.publicId);
     expect(paymentId).toMatch(/^pay_/u);
 
     await signInAsAdmin(

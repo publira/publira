@@ -24,16 +24,26 @@ export const SUBSCRIPTION_LIFECYCLE_READERS = {
   canceled: {
     email: "lifecycle-canceled@example.com",
     password: "memberpass",
+    publicId: "SbcyMMBRAAA3",
   },
   /** Whose renewals fail until Stripe gives up and cancels. */
-  lapsed: { email: "lifecycle-lapsed@example.com", password: "memberpass" },
+  lapsed: {
+    email: "lifecycle-lapsed@example.com",
+    password: "memberpass",
+    publicId: "SbcyMMBRAAA4",
+  },
   /** Whose renewal fails once. */
   pastDue: {
     email: "lifecycle-past-due@example.com",
     password: "memberpass",
+    publicId: "SbcyMMBRAAA2",
   },
   /** Whose renewal goes through. */
-  renewed: { email: "lifecycle-renewed@example.com", password: "memberpass" },
+  renewed: {
+    email: "lifecycle-renewed@example.com",
+    password: "memberpass",
+    publicId: "SbcyMMBRAAA1",
+  },
 } as const;
 
 /** 300 yen, in the series under the label the plan opens. */
