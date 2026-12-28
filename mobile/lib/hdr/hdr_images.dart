@@ -35,6 +35,16 @@ class HdrPicture {
     return HdrPicture._(picture!['id']!, picture['byteCount']!);
   }
 
+  /// Whether the device decodes [image], which it is asked by decoding it.
+  static Future<bool> decodes(Uint8List image) async {
+    try {
+      (await decode(image)).release();
+      return true;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   /// Lets the platform free the image. A view already drawing it keeps it for as
   /// long as it does.
   void release() => unawaited(_channel.invokeMethod<void>('release', id));

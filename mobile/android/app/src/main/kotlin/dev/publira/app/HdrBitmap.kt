@@ -133,16 +133,12 @@ object HdrBitmap {
             samples.get(row)
             for (x in 0 until width) {
                 val at = x * 4
-                val alpha = if (row[at + 3] == HALF_ONE) 1f else Half.toFloat(row[at + 3]).coerceIn(0f, 1f)
+                val alpha = alpha(row[at + 3])
                 if (alpha < 1f) {
                     isOpaque = false
                 }
                 for (channel in 0..2) {
-                    val sample = row[at + channel]
-                    // The samples come multiplied by the transparency, as they are encoded.
-                    light[channel] =
-                        linear[if (alpha == 1f || alpha == 0f) codes[sample.toInt() and 0xffff].toInt()
-                        else code(Half.toFloat(sample) / alpha)]
+                    light[channel] = linear[code(row[at + channel], alpha)]
                 }
                 if (isHlg) {
                     // The light of the scene as the screen shows it, by BT.2100.
@@ -185,23 +181,44 @@ object HdrBitmap {
         return base
     }
 
-    /** The largest code of any channel, taking a pixel for as bright as its samples are. */
+    /**
+     * The largest code of any channel. A pixel that is all but transparent is left
+     * out: what its samples were is mostly lost to rounding, and the gains of the
+     * whole image are scaled to the brightest one.
+     */
     private fun brightestCode(samples: java.nio.ShortBuffer): Int {
         val chunk = ShortArray(4096)
         var brightest = 0
         while (samples.hasRemaining()) {
             val count = min(chunk.size, samples.remaining())
             samples.get(chunk, 0, count)
-            for (at in 0 until count) {
-                if (at % 4 != 3) {
-                    brightest = max(brightest, codes[chunk[at].toInt() and 0xffff].toInt())
+            for (at in 0 until count step 4) {
+                val alpha = alpha(chunk[at + 3])
+                if (alpha < MIN_ALPHA) {
+                    continue
+                }
+                for (channel in 0..2) {
+                    brightest = max(brightest, code(chunk[at + channel], alpha))
                 }
             }
         }
         return brightest
     }
 
+    private const val MIN_ALPHA = 1 / 16f
+
     private val HALF_ONE = Half.toHalf(1f)
+
+    private fun alpha(sample: Short): Float =
+        if (sample == HALF_ONE) 1f else Half.toFloat(sample).coerceIn(0f, 1f)
+
+    /** The code of a [sample], which libavif multiplies by the transparency as it is encoded. */
+    private fun code(sample: Short, alpha: Float): Int =
+        if (alpha == 1f || alpha == 0f) {
+            codes[sample.toInt() and 0xffff].toInt()
+        } else {
+            code(Half.toFloat(sample) / alpha)
+        }
 
     private fun code(sample: Float): Int = (sample.coerceIn(0f, 1f) * (CODES - 1) + 0.5f).toInt()
 

@@ -134,6 +134,19 @@ void main() {
       await client(hdr: true, pages: library).keep(_page.url);
 
       expect(await library.readPage(episodePageKey(_page.url)), pqRendition);
+      expect(methods(), ['decode', 'release']);
+    });
+
+    test('the device does not decode is saved in SDR', () async {
+      decodes = false;
+      final library = InMemoryOfflineLibrary();
+
+      await client(hdr: true, pages: library).keep(_page.url);
+
+      expect(
+        await library.readPage(episodePageKey(_page.url)),
+        ConnectFixtureServer.pageBytes,
+      );
     });
 
     testWidgets(

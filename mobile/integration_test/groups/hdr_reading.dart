@@ -79,6 +79,17 @@ void hdrReading() {
       matching: find.byType(PlatformViewLink),
     );
 
+    testWidgets('the highlights of a translucent image keep their range', (
+      tester,
+    ) async {
+      final picture = await HdrPicture.decode(translucentPqRendition);
+      addTearDown(picture.release);
+
+      // Four bytes a pixel for its color, and one for how far it is above SDR
+      // white, which only an image with highlights has.
+      expect(picture.byteCount, 16 * 16 * (4 + 1));
+    });
+
     testApp('an encrypted page is drawn, online and from the device', (
       tester,
     ) async {

@@ -8,6 +8,7 @@ import 'package:publira/api/image_cipher.dart';
 import 'package:publira/api/origin.dart';
 import 'package:publira/api/retry_after.dart';
 import 'package:publira/hdr/hdr_image_stream.dart';
+import 'package:publira/hdr/hdr_images.dart';
 
 /// Why a body page could not be turned into image bytes.
 enum EpisodeImageFailureKind {
@@ -129,9 +130,17 @@ class EpisodeImageClient {
   /// A store is best effort and swallows what it could not write, so the page
   /// is read back rather than taken on the store's word; a device that has
   /// nowhere to keep it reports the failure the reader is waiting on.
+  ///
+  /// A page the device does not decode in HDR is kept in SDR: the reader may open
+  /// it without the network, when it is too late to ask for another rendition.
   Future<void> keep(Uri url, {Map<String, String> headers = const {}}) async {
     final store = pages;
-    final (_, saving) = await _load(url, headers, hdr: hdr);
+    final (_, saving) = await _load(
+      url,
+      headers,
+      hdr: hdr,
+      onlyDecodable: true,
+    );
     await saving;
     if (await _read(store, episodePageKey(url)) == null) {
       throw EpisodeImageException(
@@ -142,11 +151,13 @@ class EpisodeImageClient {
   }
 
   /// The page's bytes, and the save of them to [pages] when they came off the
-  /// network.
+  /// network. With [onlyDecodable], a page the device does not decode in HDR is
+  /// loaded in SDR instead.
   Future<(Uint8List, Future<void>)> _load(
     Uri url,
     Map<String, String> requested, {
     required bool hdr,
+    bool onlyDecodable = false,
   }) async {
     final headers = _forOrigin(url, requested);
     late final http.Response response;
@@ -186,6 +197,12 @@ class EpisodeImageClient {
       );
     }
     final bytes = await _decrypt(url, headers, response);
+    if (onlyDecodable &&
+        hdr &&
+        isHdrRendition(bytes) &&
+        !await HdrPicture.decodes(bytes)) {
+      return _load(url, requested, hdr: false);
+    }
     final store = pages;
     return (
       bytes,
