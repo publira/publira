@@ -551,33 +551,20 @@ test.describe("platform tenant operations", () => {
     );
   });
 
-  test("a missing required field shows an error", async ({ page }) => {
+  test("a whitespace-only domain is refused with the Action's own message", async ({
+    page,
+  }) => {
     await page.goto(platformUrl("/tenants/new"));
     await fillField(
       page.getByRole("textbox", { name: /^Tenant name/u }),
       `E2E Invalid ${uniqueSuffix()}`
     );
-    // Leave domain empty — HTML required may block submit; clear via fill and
-    // also try submit. If native validation blocks, the test still documents
-    // the server-side path when domain is whitespace-only after bypass.
+    // The browser's `required` accepts spaces, so the form is submitted and the
+    // Action is what refuses it.
     await fillField(tenantDomainInput(page), "   ");
     await page.getByRole("button", { name: "Create" }).click();
 
-    // Either browser constraint validation keeps us on the form, or the server
-    // action answers with an error. Never a successful redirect.
-    await expect(page).toHaveURL(/\/tenants\/new/u);
-    const domainInput = tenantDomainInput(page);
-
-    const validationMessage = await domainInput.evaluate(
-      (el: HTMLInputElement) => el.validationMessage
-    );
-
-    if (validationMessage) {
-      expect(validationMessage.length).toBeGreaterThan(0);
-    } else {
-      await expect(formMessage(page)).toContainText(
-        /Tenant name and domain are required|required/u
-      );
-    }
+    await expect(formMessage(page)).toContainText("Domain is required.");
+    await expect(page).toHaveURL(platformUrl("/tenants/new"));
   });
 });
