@@ -9,10 +9,12 @@ import {
 } from "../src/db";
 import { fillField } from "../src/forms";
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
+import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 const WEBPUSH_PATH = "/services/webpush";
 
 const SUBJECT = "mailto:operator@publira.test";
+const AUDITED_SUBJECT = "mailto:audited@publira.test";
 const INVALID_SUBJECT = "operator@publira.test";
 
 const SAVED_MESSAGE = "Web Push settings saved.";
@@ -24,6 +26,21 @@ const INVALID_SUBJECT_MESSAGE =
 
 const storedSubject = (): string =>
   querySql(`SELECT COALESCE(subject, '') FROM platform_webpush_config;`);
+
+/**
+ * The subject saves the platform audit log holds. Counted around a save
+ * because an entry does not name the subject it saved, so one an earlier run
+ * left behind reads the same.
+ */
+const recordedSubjectSaves = (): number =>
+  Number(
+    querySql(`
+      SELECT COUNT(*)::text
+      FROM platform_audit_logs
+      WHERE action = 'platform_webpush_subject_updated'
+        AND outcome = 'success';
+    `)
+  );
 
 const subjectField = (page: Page) =>
   page.getByRole("textbox", { name: /^Contact \(VAPID subject\)/u });
@@ -95,11 +112,25 @@ test.describe("web-platform Web Push settings", () => {
     await expect(page.getByText(CONFIGURED_MESSAGE)).toBeVisible();
   });
 
-  test("the save is recorded in the audit log in words", async ({ page }) => {
-    await signInAsSeedPlatformSuperAdmin(page, "/audit-logs");
+  test("a save is recorded in the audit log in words", async ({ page }) => {
+    const savesBefore = recordedSubjectSaves();
 
+    await openWebPushSettings(page);
+    // The server records no entry for a save that changes nothing.
+    await fillField(subjectField(page), AUDITED_SUBJECT);
+    await save(page);
+
+    await expect(page.getByText(SAVED_MESSAGE)).toBeVisible();
+    expect(recordedSubjectSaves()).toBe(savesBefore + 1);
+
+    await page.goto(
+      `${WEB_PLATFORM_BASE_URL}/audit-logs?action=platform_webpush_subject_updated`
+    );
     await expect(
-      page.getByText("Updated the Web Push contact").first()
+      page
+        .getByRole("row")
+        .filter({ hasText: "Updated the Web Push contact" })
+        .first()
     ).toBeVisible();
   });
 });
