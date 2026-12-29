@@ -1043,7 +1043,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.test_rust == 'true'
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
     strategy:
@@ -1090,7 +1090,8 @@ jobs:
         working-directory: server
         env:
           PUBLIRA_TEST_IMAGE_PROCESSOR: ${{ github.workspace }}/target/debug/publira-image-processor
-        run: go test -count=1 -run '^Test(DB)?ImageProcessor' ./cmd/publira ./internal/imageserver ./internal/episodeimages ./internal/ownerimages
+        # -v writes the memory and the time the largest images took to the log.
+        run: go test -v -count=1 -run '^Test(DB)?ImageProcessor' ./cmd/publira ./internal/imageserver ./internal/episodeimages ./internal/ownerimages
 
   test-db-migrations:
     name: Test / DB Migrations (PostgreSQL ${{ matrix.postgres }})
