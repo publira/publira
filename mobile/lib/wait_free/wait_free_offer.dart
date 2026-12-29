@@ -60,6 +60,10 @@ final class WaitFreeUnavailable extends WaitFreeOffer {
 /// still says why the body is closed and how to buy it. A rule the API says is
 /// off, or a series it no longer shows, offers nothing either: the series read
 /// was older than that answer.
+///
+/// A session the API no longer accepts asks for no sign-in of its own: the
+/// refusal has already had the app sign the reader out and offer the way back
+/// in, and the gate is read again for the guest they now are.
 Future<WaitFreeOffer?> readWaitFreeOffer({
   required CatalogRepository catalog,
   required WaitFreeRepository waitFree,
