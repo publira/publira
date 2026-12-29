@@ -48,8 +48,10 @@ import {
 } from "./cursor-page";
 import type { EpisodeReviewStateValue } from "./episode-review-state";
 import { toEpisodeReviewStateValue } from "./episode-review-state-enum";
+import { imageContentType } from "./image-format";
 import {
   mentionsAspectImageRejection,
+  mentionsImageFormatRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
 import { toImageVariants } from "./image-variant";
@@ -666,16 +668,23 @@ const uploadPreconditionMessage = (
 
 const mapEpisodeUploadErrorMessage = async (
   cause: unknown,
+  pageCount: number,
   locale: Locale
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
+  // Every page's own content type is a field of its own.
+  const formatRefused = Array.from({ length: pageCount }).some((_, index) =>
+    rpcErrorHasFieldViolation(cause, `images[${index}].content_type`)
+  );
+
   return rpcErrorMessage(cause, t("admin.series.episodes.upload_failed"), {
     locale,
     overrides: {
-      "invalid-argument":
-        (await archiveRejectionMessage(cause, locale)) ??
-        t("errors.rpc.invalid_argument"),
+      "invalid-argument": formatRefused
+        ? t("admin.series.episodes.errors.page_format_refused")
+        : ((await archiveRejectionMessage(cause, locale)) ??
+          t("errors.rpc.invalid_argument")),
       precondition: uploadPreconditionMessage(cause, t),
     },
   });
@@ -714,7 +723,7 @@ const uploadPages = async (input: {
       episodeId: input.episodeId,
       images: await Promise.all(
         input.pages.map(async (page, index) => ({
-          contentType: page.type || "application/octet-stream",
+          contentType: imageContentType(page),
           data: new Uint8Array(await page.arrayBuffer()),
           displayOrder: index,
           filename: page.name,
@@ -1396,7 +1405,11 @@ export const uploadEpisodePages = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const message = await mapEpisodeUploadErrorMessage(error, locale);
+    const message = await mapEpisodeUploadErrorMessage(
+      error,
+      input.pages?.length ?? 0,
+      locale
+    );
 
     return rpcErrorDisposition(error) === "unavailable"
       ? { message, ok: false, outcomeUnknown: true }
@@ -2058,7 +2071,7 @@ export const replaceEpisodeImage = async (
   try {
     const response = await apiClient.series.replaceEpisodeImage(
       {
-        contentType: input.image.type || "application/octet-stream",
+        contentType: imageContentType(input.image),
         data: new Uint8Array(await input.image.arrayBuffer()),
         episodeId: input.episodeId,
         filename: input.image.name,
@@ -2085,9 +2098,9 @@ export const replaceEpisodeImage = async (
           overrides: {
             // The ids come from the screen, so what the server refuses is
             // the image: one it cannot decode, or one over its size.
-            "invalid-argument": t(
-              "admin.series.episodes.image_replace.errors.invalid"
-            ),
+            "invalid-argument": rpcErrorHasFieldViolation(error, "content_type")
+              ? t("admin.series.episodes.errors.page_format_refused")
+              : t("admin.series.episodes.image_replace.errors.invalid"),
             "not-found": t("admin.series.episodes.errors.page_not_found"),
             precondition: mentionsStorageNotConfigured(error)
               ? t("admin.errors.storage_not_configured")
@@ -2310,12 +2323,20 @@ const mapEyeCatchErrorToMessage = async (
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
+  const invalidArgument = (): string | undefined => {
+    if (mentionsImageFormatRejection(cause)) {
+      return t("admin.errors.image_format_refused");
+    }
+
+    return mentionsAspectImageRejection(cause)
+      ? t("admin.series.episodes.eye_catch.errors.image_invalid")
+      : undefined;
+  };
+
   return rpcErrorMessage(cause, t("admin.series.episodes.eye_catch.failed"), {
     locale,
     overrides: {
-      "invalid-argument": mentionsAspectImageRejection(cause)
-        ? t("admin.series.episodes.eye_catch.errors.image_invalid")
-        : undefined,
+      "invalid-argument": invalidArgument(),
       "not-found": t("admin.series.episodes.validation.episode_missing"),
       precondition: mentionsStorageNotConfigured(cause)
         ? t("admin.errors.storage_not_configured")

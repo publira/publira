@@ -42,6 +42,17 @@ export const EYE_CATCH_SOURCE_FIXTURE = path.join(
   "source-2400x3200.jpg"
 );
 
+/** {@link EYE_CATCH_SOURCE_FIXTURE} in each format the image processing service reads. */
+export const EYE_CATCH_SERVICE_FORMAT_FIXTURES = ["heic", "avif", "jxl"].map(
+  (extension) => path.join(FIXTURE_DIR, `source-2400x3200.${extension}`)
+);
+
+/** The HEIC of them, which the suite's Chromium does not decode. */
+export const EYE_CATCH_HEIC_FIXTURE = path.join(
+  FIXTURE_DIR,
+  "source-2400x3200.heic"
+);
+
 /**
  * One source per ratio, each at that ratio's minimum and each a different
  * picture, so a replacement can be told from what it replaced by its bytes.

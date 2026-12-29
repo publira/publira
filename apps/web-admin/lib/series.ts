@@ -51,6 +51,7 @@ import {
 import type { EyeCatchImageChange } from "./eye-catch-image";
 import {
   mentionsAspectImageRejection,
+  mentionsImageFormatRejection,
   mentionsImageRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
@@ -297,6 +298,10 @@ const invalidArgumentMessage = async (
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.creditLimit)) {
     return t("admin.series.form.errors.creators_limit");
+  }
+
+  if (mentionsImageFormatRejection(cause)) {
+    return t("admin.errors.image_format_refused");
   }
 
   return mentionsImageRejection(cause)

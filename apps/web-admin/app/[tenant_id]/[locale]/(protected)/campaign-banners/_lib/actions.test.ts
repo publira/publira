@@ -665,7 +665,7 @@ describe("uploadCampaignBannerAspectImageAction", () => {
 
     expect(result).toEqual({
       message:
-        "Check the image. For this ratio, choose a JPEG, PNG, or WebP image no larger than 10MB and at least 1600x900px, then try again.",
+        "Check the image. For this ratio, choose an image no larger than 10MB and at least 1600x900px, then try again.",
       ok: false,
     });
     expect(mockUpdateTag).not.toHaveBeenCalled();
@@ -749,7 +749,7 @@ describe("the banner image upload", () => {
   );
 
   it.each(uploads)(
-    "$name refuses a format other than JPEG, PNG, or WebP without calling the API",
+    "$name refuses a format publira server never reads without calling the API",
     async ({ api, refused, run }) => {
       const file = new File(["<svg></svg>"], "image.svg", {
         type: "image/svg+xml",
@@ -757,7 +757,9 @@ describe("the banner image upload", () => {
 
       const result = await run(await import("./actions"), file);
 
-      expect(result).toEqual(refused("Select a JPEG, PNG, or WebP image."));
+      expect(result).toEqual(
+        refused("Select a JPEG, PNG, WebP, HEIC, AVIF, or JPEG XL image.")
+      );
       expect(api).not.toHaveBeenCalled();
     }
   );

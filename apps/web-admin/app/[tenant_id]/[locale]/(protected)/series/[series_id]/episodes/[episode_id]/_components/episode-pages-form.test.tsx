@@ -135,7 +135,18 @@ describe("EpisodePagesForm", () => {
     expect(uploadMode?.value).toBe("pages");
     expect(input.name).toBe("pages");
     expect(input.multiple).toBe(true);
-    expect(input.accept).toBe("image/jpeg,image/png,image/gif,image/webp");
+    expect(input.accept.split(",")).toEqual(
+      expect.arrayContaining([
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+        "image/heic",
+        "image/avif",
+        "image/jxl",
+        ".jxl",
+      ])
+    );
     expect(
       screen.getByRole("button", { name: "Add page images" })
     ).toBeTruthy();

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
+import { ARTWORK_IMAGE_ACCEPT } from "#lib/image-format";
 
 import { LABEL_NAME_MAX_LENGTH } from "../label-types";
 import type { LabelListItem } from "../label-types";
@@ -67,7 +68,7 @@ export const LabelForm = async ({
             </Field.Label>
             <Field.Content>
               <Input
-                accept="image/jpeg,image/png,image/webp"
+                accept={ARTWORK_IMAGE_ACCEPT}
                 name="eye_catch_image"
                 type="file"
               />

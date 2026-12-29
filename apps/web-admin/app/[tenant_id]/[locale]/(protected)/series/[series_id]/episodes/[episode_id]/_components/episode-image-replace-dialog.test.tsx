@@ -79,7 +79,18 @@ describe("EpisodeImageReplaceDialog", () => {
 
     expect(screen.getByRole("dialog", { name: "Replace page 3" })).toBeTruthy();
     expect(input.multiple).toBe(false);
-    expect(input.accept).toBe("image/jpeg,image/png,image/gif,image/webp");
+    expect(input.accept.split(",")).toEqual(
+      expect.arrayContaining([
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+        "image/heic",
+        "image/avif",
+        "image/jxl",
+        ".jxl",
+      ])
+    );
   });
 
   it("posts the image to the replace route, then closes and reads the pages again", async () => {
@@ -115,7 +126,7 @@ describe("EpisodeImageReplaceDialog", () => {
     stubReplace(
       {
         message:
-          "The image could not be used. Choose a JPEG, PNG, GIF, or WebP image of up to 20MB.",
+          "The image could not be used. Choose another image of up to 20MB.",
         ok: false,
       },
       422

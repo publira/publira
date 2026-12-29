@@ -35,7 +35,7 @@ import {
   requiredRecordId,
   requiredSiteLinkFormSchema,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
+import { artworkUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import { refusedField, refusedForm } from "#lib/refused-form";
 import { parseReorderForm } from "#lib/reorder-form";
@@ -52,7 +52,7 @@ const idSchema = async (locale: Locale) => {
 const bannerFieldsSchema = async (locale: Locale) => {
   const [t, imageFile] = await Promise.all([
     getMessagesFor(locale),
-    imageUploadFileSchema(locale),
+    artworkUploadFileSchema(locale),
   ]);
 
   return z.object({
@@ -273,7 +273,7 @@ export const updateCampaignBannerImageAction = async (
   const [t, id, imageFile] = await Promise.all([
     getMessagesFor(locale),
     idSchema(locale),
-    imageUploadFileSchema(locale),
+    artworkUploadFileSchema(locale),
   ]);
 
   const parsed = z.object({ id, image: imageFile.optional() }).safeParse(

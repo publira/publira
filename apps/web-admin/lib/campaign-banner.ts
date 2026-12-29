@@ -23,6 +23,7 @@ import { tenantCacheTag } from "./cache-tag";
 import type { CropRect } from "./crop-rect";
 import {
   mentionsAspectImageRejection,
+  mentionsImageFormatRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
 import { toImageVariants } from "./image-variant";
@@ -113,10 +114,11 @@ const saveOverrides = async (
   const t = await getMessagesFor(locale);
 
   const invalidArgument = (): string => {
-    if (
-      rpcErrorHasFieldViolation(cause, "image_data") ||
-      rpcErrorHasFieldViolation(cause, "image_content_type")
-    ) {
+    if (mentionsImageFormatRejection(cause)) {
+      return t("admin.errors.image_format_refused");
+    }
+
+    if (rpcErrorHasFieldViolation(cause, "image_data")) {
       return t("admin.campaign_banners.errors.image_invalid");
     }
 
@@ -604,6 +606,9 @@ export const uploadCampaignBannerAspectImage = async (
       message: rpcErrorMessage(error, t("admin.campaign_banners.save_failed"), {
         locale,
         overrides: {
+          "invalid-argument": mentionsImageFormatRejection(error)
+            ? t("admin.errors.image_format_refused")
+            : undefined,
           precondition: mentionsStorageNotConfigured(error)
             ? t("admin.errors.storage_not_configured")
             : undefined,

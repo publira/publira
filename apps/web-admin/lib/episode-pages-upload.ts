@@ -49,13 +49,6 @@ export const EPISODE_PAGE_REPLACE_PATH = `${EPISODE_PAGES_UPLOAD_PATH}/replace`;
 export const EPISODE_PAGE_IMAGE_MAX_BYTES = 20 * 1024 * 1024;
 
 /**
- * The image formats a page may be in: what publira server decodes, and refuses
- * any other image for.
- */
-export const EPISODE_PAGE_IMAGE_ACCEPT =
-  "image/jpeg,image/png,image/gif,image/webp";
-
-/**
  * The largest request body the replacement takes: one image, and room for the
  * multipart framing and the two ids beside it.
  */

@@ -23,7 +23,7 @@ import {
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
+import { artworkUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import {
@@ -583,7 +583,7 @@ export const updateVolumeCoverAction = async (
   const [t, base, imageFile] = await Promise.all([
     getMessagesFor(locale),
     volumeFieldsSchema(locale),
-    imageUploadFileSchema(locale),
+    artworkUploadFileSchema(locale),
   ]);
 
   const parsed = base

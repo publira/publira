@@ -1,11 +1,12 @@
 "use client";
 
 import { Input } from "@publira/ui-components/input";
-import Image from "next/image";
 import { createContext, use, useCallback } from "react";
 import type { ChangeEventHandler, ReactNode } from "react";
 
 import { useClientMessages } from "#components/client-message";
+import { PickedImage } from "#components/picked-image";
+import { ARTWORK_IMAGE_ACCEPT } from "#lib/image-format";
 import { useObjectUrl } from "#lib/use-object-url";
 
 /** The object URL of the file picked, empty until one is. */
@@ -55,7 +56,7 @@ const SeriesEyeCatchUpload = ({ children }: { children: ReactNode }) => {
       </div>
 
       <Input
-        accept="image/jpeg,image/png,image/webp"
+        accept={ARTWORK_IMAGE_ACCEPT}
         name="eye_catch_image"
         onChange={handleFileChange}
         type="file"
@@ -79,13 +80,9 @@ const SeriesEyeCatchPreview = ({ children }: { children: ReactNode }) => {
   return (
     <div className="relative aspect-[3/4] max-w-52 overflow-hidden rounded-surface border border-border bg-muted/50">
       {previewUrl ? (
-        <Image
+        <PickedImage
           alt={t("admin.series.form.eye_catch_preview_alt")}
-          className="h-full w-full object-cover"
-          fill
-          sizes="(max-width: 768px) 100vw, 240px"
           src={previewUrl}
-          unoptimized
         />
       ) : null}
       {children}

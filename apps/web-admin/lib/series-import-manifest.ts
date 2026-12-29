@@ -4,6 +4,7 @@ import { unzipSync } from "fflate";
 import { z } from "zod";
 
 import { EPISODE_PAGE_IMAGE_MAX_BYTES } from "./episode-pages-upload";
+import { PAGE_CONTENT_TYPES, fileExtension } from "./image-format";
 import { MAX_INT32 } from "./int32";
 import type { AdminClientMessageAccessor } from "./messages";
 import { parsePriceInput } from "./price";
@@ -50,14 +51,6 @@ export const SERIES_IMPORT_MAX_EPISODES = 200;
  * on what a small ZIP can make the screen and the route inflate and parse.
  */
 const MANIFEST_MAX_BYTES = 1024 * 1024;
-
-const PAGE_CONTENT_TYPES = new Map([
-  ["gif", "image/gif"],
-  ["jpeg", "image/jpeg"],
-  ["jpg", "image/jpeg"],
-  ["png", "image/png"],
-  ["webp", "image/webp"],
-]);
 
 const COMPRESSION_STORED = 0;
 const COMPRESSION_DEFLATE = 8;
@@ -321,12 +314,9 @@ const readScheduledAt = (
     : { problem: "passed" };
 };
 
-const pageExtension = (path: string): string =>
-  path.slice(path.lastIndexOf(".") + 1).toLowerCase();
-
 /** The content type of a page, read from its path. */
 export const seriesImportPageContentType = (path: string): string =>
-  PAGE_CONTENT_TYPES.get(pageExtension(path)) ?? "application/octet-stream";
+  PAGE_CONTENT_TYPES.get(fileExtension(path)) ?? "application/octet-stream";
 
 const checkPage = (
   path: string,
@@ -342,7 +332,7 @@ const checkPage = (
     return { code: "page_missing", episode, path };
   }
 
-  if (!PAGE_CONTENT_TYPES.has(pageExtension(path))) {
+  if (!PAGE_CONTENT_TYPES.has(fileExtension(path))) {
     return { code: "page_not_image", episode, path };
   }
 

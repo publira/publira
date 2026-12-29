@@ -30,6 +30,7 @@ import { CATALOG_NAME_MAX_LENGTH } from "./catalog-name";
 import type { CropRect } from "./crop-rect";
 import {
   mentionsAspectImageRejection,
+  mentionsImageFormatRejection,
   mentionsImageRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
@@ -125,6 +126,10 @@ const saveOverrides = async (
   const t = await getMessagesFor(locale);
 
   const invalidArgument = (): string => {
+    if (mentionsImageFormatRejection(cause)) {
+      return t("admin.errors.image_format_refused");
+    }
+
     if (mentionsImageRejection(cause)) {
       return t("admin.genres.errors.image_invalid");
     }
@@ -670,6 +675,9 @@ export const uploadGenreEyeCatchAspectImage = async (
         t("admin.genres.save_failed"),
         locale,
         {
+          "invalid-argument": mentionsImageFormatRejection(error)
+            ? t("admin.errors.image_format_refused")
+            : undefined,
           precondition: mentionsStorageNotConfigured(error)
             ? t("admin.errors.storage_not_configured")
             : t("admin.eye_catch.aspect.errors.eye_catch_required"),

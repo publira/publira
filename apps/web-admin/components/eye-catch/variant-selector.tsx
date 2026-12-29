@@ -1,9 +1,9 @@
 "use client";
 
 import { cn } from "@publira/utils";
-import Image from "next/image";
 
 import { ClientMessage, useClientMessages } from "#components/client-message";
+import { PickedImage } from "#components/picked-image";
 
 import {
   eyeCatchAspectClassName,
@@ -95,14 +95,7 @@ export const EyeCatchVariantSelector = ({
               )}
             >
               {localPreviewUrl ? (
-                <Image
-                  alt={variantAlt}
-                  className="h-full w-full object-cover"
-                  fill
-                  sizes="(max-width: 768px) 50vw, 240px"
-                  src={localPreviewUrl}
-                  unoptimized
-                />
+                <PickedImage alt={variantAlt} src={localPreviewUrl} />
               ) : (
                 <picture>
                   {sourcesToRender.map((variant, index) => {

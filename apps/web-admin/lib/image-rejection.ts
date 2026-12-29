@@ -19,8 +19,15 @@ import {
  */
 export const mentionsImageRejection = (cause: unknown): boolean =>
   rpcErrorHasFieldViolation(cause, "eye_catch_image_data") ||
+  rpcErrorHasFieldViolation(cause, "image_data");
+
+/**
+ * Whether an upload was refused for its format alone. The console admits only
+ * formats publira server knows, so this is an install without the image
+ * processing service refusing a HEIC, an AVIF, or a JPEG XL.
+ */
+export const mentionsImageFormatRejection = (cause: unknown): boolean =>
   rpcErrorHasFieldViolation(cause, "eye_catch_image_content_type") ||
-  rpcErrorHasFieldViolation(cause, "image_data") ||
   rpcErrorHasFieldViolation(cause, "image_content_type");
 
 /** Whether an `invalid_argument` rejection is about the uploaded icon. */
@@ -40,7 +47,6 @@ export const mentionsIconRejection = (cause: unknown): boolean =>
  */
 export const mentionsAspectImageRejection = (cause: unknown): boolean =>
   rpcErrorHasFieldViolation(cause, "image_data") ||
-  rpcErrorHasFieldViolation(cause, "image_content_type") ||
   rpcErrorHasFieldViolation(cause, "crop");
 
 /**

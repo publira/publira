@@ -10,6 +10,7 @@ import {
   SERIES_IMPORT_MANIFEST_NAME,
   SERIES_IMPORT_MAX_EPISODE_PAGES,
   SERIES_IMPORT_MAX_EPISODES,
+  seriesImportPageContentType,
   seriesImportProblemText,
 } from "./series-import-manifest";
 import type { SeriesImportProblem } from "./series-import-manifest";
@@ -600,6 +601,21 @@ describe("checkSeriesImport", () => {
       expect(problemsOf(zipOf(manifest()), "SERIES001")).toEqual(problem);
     });
   });
+});
+
+it("takes a page in every format an episode may have", () => {
+  const pages = ["a.jpg", "b.gif", "c.webp", "d.heic", "e.heif", "f.avif"];
+
+  const zip = zipOf(
+    manifest({
+      episodes: [{ pages: [...pages, "g.jxl"], title: "Episode 1" }],
+    }),
+    Object.fromEntries([...pages, "g.jxl"].map((name) => [name, page]))
+  );
+
+  expect(problemsOf(zip)).toEqual([]);
+  expect(seriesImportPageContentType("e.heif")).toBe("image/heic");
+  expect(seriesImportPageContentType("g.jxl")).toBe("image/jxl");
 });
 
 describe("readSeriesImportPages", () => {

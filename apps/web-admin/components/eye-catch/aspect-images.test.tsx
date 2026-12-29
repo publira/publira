@@ -476,3 +476,38 @@ it("closes the slot's picker while its upload is in flight", async () => {
     expect(fileInput.matches(":disabled")).toBe(true);
   });
 });
+
+it("offers no frame for a file the browser cannot decode, and uploads it without one", async () => {
+  stubObjectUrls();
+
+  const uploadAction = vi.fn<
+    (
+      state: EyeCatchAspectActionState,
+      formData: FormData
+    ) => Promise<EyeCatchAspectActionState>
+  >(() => Promise.resolve(null));
+
+  const { container } = renderImages({
+    uploadAction,
+    variants: [variant("landscape", 1600, 900)],
+  });
+
+  const form = pickImage(container, "landscape");
+  fireEvent.error(screen.getByAltText("The image being framed"));
+
+  expect(
+    screen.getByText(
+      "This browser cannot show this image, so the frame cannot be set here. The image is cropped from its center when it is uploaded."
+    )
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Move the crop frame" })
+  ).toBeNull();
+
+  fireEvent.submit(form);
+
+  await vi.waitFor(() => {
+    expect(uploadAction).toHaveBeenCalledOnce();
+  });
+  expect(uploadAction.mock.calls[0]?.[1].get("crop")).toBeFalsy();
+});

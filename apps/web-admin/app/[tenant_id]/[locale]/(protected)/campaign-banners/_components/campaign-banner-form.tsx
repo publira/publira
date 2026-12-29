@@ -15,6 +15,7 @@ import {
   CAMPAIGN_BANNER_LINK_MAX_LENGTH,
 } from "#lib/campaign-banner-schedule";
 import { getMessages } from "#lib/get-messages";
+import { ARTWORK_IMAGE_ACCEPT } from "#lib/image-format";
 
 import type { CampaignBannerListItem } from "../campaign-banner-types";
 import { CampaignBannerNameIssueMessage } from "./campaign-banner-name-issue";
@@ -72,7 +73,7 @@ export const CampaignBannerForm = async ({
             </Field.Label>
             <Field.Content>
               <Input
-                accept="image/jpeg,image/png,image/webp"
+                accept={ARTWORK_IMAGE_ACCEPT}
                 name="eye_catch_image"
                 required
                 type="file"

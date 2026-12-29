@@ -39,6 +39,7 @@ import {
 import type { EyeCatchImageChange } from "./eye-catch-image";
 import {
   mentionsAspectImageRejection,
+  mentionsImageFormatRejection,
   mentionsImageRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
@@ -112,6 +113,10 @@ const invalidArgumentMessage = async (
   locale: Locale
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
+
+  if (mentionsImageFormatRejection(cause)) {
+    return t("admin.errors.image_format_refused");
+  }
 
   return mentionsImageRejection(cause)
     ? t("admin.labels.errors.image_invalid")

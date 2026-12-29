@@ -3,10 +3,11 @@
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { cn } from "@publira/utils";
-import Image from "next/image";
 import type { ChangeEventHandler, RefObject } from "react";
 
 import { ClientMessage, useClientMessages } from "#components/client-message";
+import { PickedImage } from "#components/picked-image";
+import { ARTWORK_IMAGE_ACCEPT } from "#lib/image-format";
 
 import type { EyeCatchVariantItem } from "./types";
 import { EyeCatchVariantSelector } from "./variant-selector";
@@ -69,14 +70,7 @@ export const EyeCatchImageField = ({
               {!clearEyeCatchImage && localPreviewUrl ? (
                 // The button's own label names it; the picture only shows
                 // what it will upload.
-                <Image
-                  alt=""
-                  className="h-full w-full object-cover"
-                  fill
-                  sizes="(max-width: 768px) 100vw, 480px"
-                  src={localPreviewUrl}
-                  unoptimized
-                />
+                <PickedImage alt="" src={localPreviewUrl} />
               ) : null}
               {clearEyeCatchImage || localPreviewUrl ? null : (
                 <span className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -121,7 +115,7 @@ export const EyeCatchImageField = ({
         </div>
 
         <Input
-          accept="image/jpeg,image/png,image/webp"
+          accept={ARTWORK_IMAGE_ACCEPT}
           disabled={disabled}
           name="eye_catch_image"
           onChange={onImageFileChange}

@@ -650,7 +650,7 @@ describe("uploadGenreEyeCatchAspectImageAction", () => {
 
     expect(result).toEqual({
       message:
-        "Check the image. For this ratio, choose a JPEG, PNG, or WebP image no larger than 10MB and at least 1200x1200px, then try again.",
+        "Check the image. For this ratio, choose an image no larger than 10MB and at least 1200x1200px, then try again.",
       ok: false,
     });
     expect(mockUpdateTag).not.toHaveBeenCalled();
@@ -705,7 +705,7 @@ describe("the genre eye-catch upload", () => {
   );
 
   it.each(uploads)(
-    "$name refuses a format other than JPEG, PNG, or WebP without calling the API",
+    "$name refuses a format publira server never reads without calling the API",
     async ({ api, run }) => {
       const file = new File(["<svg></svg>"], "image.svg", {
         type: "image/svg+xml",
@@ -714,7 +714,7 @@ describe("the genre eye-catch upload", () => {
       const result = await run(await import("./actions"), file);
 
       expect(result).toMatchObject({
-        message: "Select a JPEG, PNG, or WebP image.",
+        message: "Select a JPEG, PNG, WebP, HEIC, AVIF, or JPEG XL image.",
         ok: false,
       });
       expect(api).not.toHaveBeenCalled();

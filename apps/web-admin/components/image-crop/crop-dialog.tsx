@@ -3,8 +3,9 @@
 import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import type { ReactEventHandler, ReactNode } from "react";
+import { useState } from "react";
 
-import { useClientMessages } from "#components/client-message";
+import { ClientMessage, useClientMessages } from "#components/client-message";
 import type { CropRect } from "#lib/crop-rect";
 
 import type { CropAspect, CropSource } from "./crop";
@@ -45,6 +46,10 @@ const ImageCropDialog = ({
   source,
 }: ImageCropDialogProps) => {
   const t = useClientMessages();
+  // A picked file in a format the browser does not decode has no frame to set,
+  // and the server cuts it from its center.
+  const [undecodedUrl, setUndecodedUrl] = useState<string | null>(null);
+  const isUndecoded = undecodedUrl === imageUrl;
 
   return (
     <Dialog.Root onOpenChange={onOpenChange} open={open}>
@@ -55,19 +60,26 @@ const ImageCropDialog = ({
             <Dialog.Header>
               {children}
               <Dialog.Description className="text-sm text-muted-foreground">
-                {t("admin.image_crop.description")}
+                {isUndecoded ? (
+                  <ClientMessage message="admin.image_crop.unavailable" />
+                ) : (
+                  <ClientMessage message="admin.image_crop.description" />
+                )}
               </Dialog.Description>
             </Dialog.Header>
-            <div className="mt-4">
-              <ImageCropFrame
-                aspect={aspect}
-                crop={crop}
-                imageUrl={imageUrl}
-                onCropChange={onCropChange}
-                onImageLoad={onImageLoad}
-                source={source}
-              />
-            </div>
+            {isUndecoded ? null : (
+              <div className="mt-4">
+                <ImageCropFrame
+                  aspect={aspect}
+                  crop={crop}
+                  imageUrl={imageUrl}
+                  onCropChange={onCropChange}
+                  onImageError={() => setUndecodedUrl(imageUrl)}
+                  onImageLoad={onImageLoad}
+                  source={source}
+                />
+              </div>
+            )}
             <Dialog.Footer>
               <Dialog.Close
                 render={

@@ -472,7 +472,30 @@ describe("uploadVolumeCoverImage", () => {
       )
     ).resolves.toEqual({
       message:
-        "Check the image. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px, then try again.",
+        "Check the image. Choose an image no larger than 10MB and at least 2400x3200px, then try again.",
+      ok: false,
+    });
+  });
+
+  it("names the formats the install takes when it refuses the format", async () => {
+    mockUploadVolumeCoverImage.mockRejectedValue(
+      invalidField("image_content_type")
+    );
+
+    const { uploadVolumeCoverImage } = await import("./volume");
+
+    await expect(
+      uploadVolumeCoverImage(
+        {
+          id: rawVolume.id,
+          imageData: new Uint8Array([1]),
+          tenantId: "TENANT001",
+        },
+        "en"
+      )
+    ).resolves.toEqual({
+      message:
+        "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose a JPEG, PNG, or WebP image.",
       ok: false,
     });
   });

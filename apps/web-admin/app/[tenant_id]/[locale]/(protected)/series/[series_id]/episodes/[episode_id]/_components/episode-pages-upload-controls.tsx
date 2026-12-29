@@ -8,10 +8,10 @@ import type { DragEvent, ReactNode, RefObject } from "react";
 
 import { useClientMessages } from "#components/client-message";
 import {
-  EPISODE_PAGE_IMAGE_ACCEPT,
   EPISODE_PAGES_UPLOAD_MAX_BYTES,
   EPISODE_PAGES_UPLOAD_PATH,
 } from "#lib/episode-pages-upload";
+import { EPISODE_PAGE_IMAGE_ACCEPT } from "#lib/image-format";
 
 import { usePageUploadAction } from "./use-page-upload-action";
 

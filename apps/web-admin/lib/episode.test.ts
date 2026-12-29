@@ -1673,6 +1673,11 @@ describe("deleteEpisode", () => {
   });
 });
 
+const imageRejection = (field: string) =>
+  new ConnectError("image is too small", Code.InvalidArgument, undefined, [
+    { desc: BadRequestSchema, value: { fieldViolations: [{ field }] } },
+  ]);
+
 describe("replaceEpisodeImage", () => {
   it("sends the image's bytes, name, and type for the page it replaces", async () => {
     mockReplaceEpisodeImage.mockResolvedValue({ images: [] });
@@ -1722,7 +1727,29 @@ describe("replaceEpisodeImage", () => {
 
     expect(result).toEqual({
       message:
-        "The image could not be used. Choose a JPEG, PNG, GIF, or WebP image of up to 20MB.",
+        "The image could not be used. Choose another image of up to 20MB.",
+      ok: false,
+    });
+  });
+
+  it("names the formats the install takes when it refuses the format", async () => {
+    mockReplaceEpisodeImage.mockRejectedValue(imageRejection("content_type"));
+
+    const { replaceEpisodeImage } = await import("./episode");
+
+    const result = await replaceEpisodeImage(
+      {
+        episodeId: "EPISODE001-ID",
+        image: new File(["avif"], "page-3.avif", { type: "image/avif" }),
+        imageId: "IMAGE003",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(result).toEqual({
+      message:
+        "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose JPEG, PNG, GIF, or WebP images.",
       ok: false,
     });
   });
@@ -1776,6 +1803,56 @@ describe("uploadEpisodePages", () => {
     });
   });
 
+  it("names the formats the install takes when it refuses the format of any page", async () => {
+    mockUploadEpisodeImages.mockRejectedValue(
+      imageRejection("images[1].content_type")
+    );
+
+    const { uploadEpisodePages } = await import("./episode");
+
+    await expect(
+      uploadEpisodePages(
+        {
+          episodeId: "EPISODE001-ID",
+          pages: [
+            new File(["png"], "page-1.png", { type: "image/png" }),
+            new File(["heic"], "page-2.heic", { type: "image/heic" }),
+          ],
+          tenantId: "TENANT001",
+        },
+        "en"
+      )
+    ).resolves.toEqual({
+      message:
+        "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose JPEG, PNG, GIF, or WebP images.",
+      ok: false,
+    });
+  });
+
+  it("sends the type a page's extension names when the browser has none for it", async () => {
+    mockUploadEpisodeImages.mockResolvedValue({ images: [] });
+
+    const { uploadEpisodePages } = await import("./episode");
+
+    await uploadEpisodePages(
+      {
+        episodeId: "EPISODE001-ID",
+        pages: [
+          new File(["jxl"], "page-1.jxl", { type: "application/octet-stream" }),
+        ],
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(mockUploadEpisodeImages).toHaveBeenCalledWith(
+      expect.objectContaining({
+        images: [expect.objectContaining({ contentType: "image/jxl" })],
+      }),
+      expect.anything()
+    );
+  });
+
   it("says the episode has no room when the API refuses the pages for it", async () => {
     mockUploadEpisodeImages.mockRejectedValue(
       limitError("EPISODE_PAGE_LIMIT", Code.FailedPrecondition)
@@ -1788,11 +1865,6 @@ describe("uploadEpisodePages", () => {
     });
   });
 });
-
-const imageRejection = (field: string) =>
-  new ConnectError("image is too small", Code.InvalidArgument, undefined, [
-    { desc: BadRequestSchema, value: { fieldViolations: [{ field }] } },
-  ]);
 
 describe("the episode's eye-catch", () => {
   const storedVariant = {
@@ -1878,7 +1950,30 @@ describe("the episode's eye-catch", () => {
 
     expect(result).toEqual({
       message:
-        "Check the image settings. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px, then try again.",
+        "Check the image settings. Choose an image no larger than 10MB and at least 2400x3200px, then try again.",
+      ok: false,
+    });
+  });
+
+  it("names the formats the install takes when it refuses the format of an eye-catch", async () => {
+    mockUploadEpisodeEyeCatchImage.mockRejectedValue(
+      imageRejection("image_content_type")
+    );
+
+    const { uploadEpisodeEyeCatchImage } = await import("./episode");
+
+    const result = await uploadEpisodeEyeCatchImage(
+      {
+        episodeId: "EPISODE001-ID",
+        imageData: new Uint8Array([1]),
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(result).toEqual({
+      message:
+        "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose a JPEG, PNG, or WebP image.",
       ok: false,
     });
   });

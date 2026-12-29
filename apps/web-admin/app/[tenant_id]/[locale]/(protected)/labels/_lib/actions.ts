@@ -23,7 +23,7 @@ import {
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
+import { artworkUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import {
   createLabel,
   deleteLabel,
@@ -45,7 +45,7 @@ import type { LabelDeleteActionState } from "../label-types";
 const labelCommonSchema = async (locale: Locale) => {
   const [t, imageFile] = await Promise.all([
     getMessagesFor(locale),
-    imageUploadFileSchema(locale),
+    artworkUploadFileSchema(locale),
   ]);
 
   return z.object({
@@ -78,7 +78,7 @@ const labelUpdateSchema = async (locale: Locale) => {
 const labelEyeCatchSchema = async (locale: Locale) => {
   const [t, imageFile] = await Promise.all([
     getMessagesFor(locale),
-    imageUploadFileSchema(locale),
+    artworkUploadFileSchema(locale),
   ]);
 
   return z.object({
