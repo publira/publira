@@ -2,7 +2,7 @@
 title: Publishing works
 description: Take an empty catalog to a first episode a reader can open, through the console's labels, Authors, series, and episodes.
 published: 2026-10-07
-updated: 2026-12-09
+updated: 2026-12-29
 ---
 
 Everything a reader can open on the site is an episode of a series, and a series is filed under a label and credits its Authors. The sidebar's **Catalog** group holds the screens these are made on, and a calendar of when they go out:
@@ -43,3 +43,4 @@ The episodes that follow are added to a series that is already public, so they a
 - [Labels](./3-labels.md): the imprints series are published under, and the label pages readers see.
 - [Authors and Author roles](./4-authors.md): the people credited on a work, what they are credited as, how the credits read on the site, and linking an Author to their reader account.
 - [Genres](./5-genres.md): the categories readers browse by, and their order.
+- [Image formats](./6-image-formats.md): the formats an image may be uploaded in, and what is kept of one in HDR or in a wide range of colors.

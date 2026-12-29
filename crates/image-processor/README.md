@@ -214,9 +214,10 @@ pnpm test:image-processor   # cargo test
 pnpm lint:image-processor   # cargo fmt --check and Clippy
 pnpm scan:cargo-licenses    # the licenses of the crates in Cargo.lock
 
-# Image delivery and the uploads of publira server, through the service cargo test built
+# Image delivery and the uploads of publira server, through the service cargo test built.
+# The tests of ./cmd/publira run the whole server and need Docker.
 (cd server && PUBLIRA_TEST_IMAGE_PROCESSOR="$PWD/../target/debug/publira-image-processor" \
-  go test -run '^TestImageProcessor' ./internal/imageserver ./internal/episodeimages ./internal/ownerimages)
+  go test -run '^Test(DB)?ImageProcessor' ./cmd/publira ./internal/imageserver ./internal/episodeimages ./internal/ownerimages)
 ```
 
 `unsafe` is denied across the workspace and allowed only in the modules that wrap a native codec, where Clippy requires every block to state why it is sound.
