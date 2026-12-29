@@ -205,6 +205,7 @@ jobs:
             test_rust:
               - *docs_excluded
               - *rust_workspace
+              - 'server/cmd/publira/**'
               - 'server/internal/episodeimages/**'
               - 'server/internal/imageproc/**'
               - 'server/internal/imageprocessor/**'
@@ -1072,8 +1073,8 @@ jobs:
         run: cargo test --workspace --locked
 
       # Image delivery and the uploads of an image go through the service
-      # `cargo test` has just built. The two speak Protobuf, so one architecture
-      # is enough.
+      # `cargo test` has just built, from the upload of a page to its reader
+      # included. The two speak Protobuf, so one architecture is enough.
       - name: Setup / Go
         if: matrix.arch == 'amd64'
         uses: ./.github/actions/go-setup
@@ -1089,7 +1090,7 @@ jobs:
         working-directory: server
         env:
           PUBLIRA_TEST_IMAGE_PROCESSOR: ${{ github.workspace }}/target/debug/publira-image-processor
-        run: go test -count=1 -run '^TestImageProcessor' ./internal/imageserver ./internal/episodeimages ./internal/ownerimages
+        run: go test -count=1 -run '^Test(DB)?ImageProcessor' ./cmd/publira ./internal/imageserver ./internal/episodeimages ./internal/ownerimages
 
   test-db-migrations:
     name: Test / DB Migrations (PostgreSQL ${{ matrix.postgres }})

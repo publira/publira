@@ -139,6 +139,8 @@ A request takes a place before its body is read, and keeps it until its answer h
 - 1.5 GiB for each of `CONCURRENCY`, which is what the largest image accepted, 40 million pixels, takes as an AVIF of the highest qualities. A page of 6 million pixels takes about a tenth of that.
 - Twice `MAX_ORIGINAL_BYTES`, twice a rendition of up to 20 MiB, or twice the variants of an upload, of up to 64 MiB together, with its master, of up to 20 MiB, for each of `CONCURRENCY` + `QUEUE_DEPTH`.
 
+The largest HDR images stay within that for one conversion at a time, and a test holds them to it from the upload of a page to its delivery. With 16 bits a channel and transparency, one of 24 million pixels, the largest that is delivered in HDR at its full size, took 1.2 GiB and 12 seconds of a CPU, and one of 40 million pixels, delivered 2048 pixels wide, 0.9 GiB and 19 seconds, most of them for the variants and the master of the upload. An image that is malformed, that states more pixels than the limit, or that has a feature the service does not take is refused before its pixels are decoded or partway through them, within 15 MiB for those the test sends.
+
 The variants of an upload are made one after the other from an image decoded once, and a request asks for 16 at most.
 
 Set `CONCURRENCY` from the memory of the container as well as from its CPUs. It does not bound the CPUs in use, because an AVIF is encoded on up to four of them: limit those of the container instead.
@@ -214,9 +216,10 @@ pnpm test:image-processor   # cargo test
 pnpm lint:image-processor   # cargo fmt --check and Clippy
 pnpm scan:cargo-licenses    # the licenses of the crates in Cargo.lock
 
-# Image delivery and the uploads of publira server, through the service cargo test built
+# Image delivery and the uploads of publira server, through the service cargo test built.
+# The tests of ./cmd/publira run the whole server and need Docker.
 (cd server && PUBLIRA_TEST_IMAGE_PROCESSOR="$PWD/../target/debug/publira-image-processor" \
-  go test -run '^TestImageProcessor' ./internal/imageserver ./internal/episodeimages ./internal/ownerimages)
+  go test -run '^Test(DB)?ImageProcessor' ./cmd/publira ./internal/imageserver ./internal/episodeimages ./internal/ownerimages)
 ```
 
 `unsafe` is denied across the workspace and allowed only in the modules that wrap a native codec, where Clippy requires every block to state why it is sound.

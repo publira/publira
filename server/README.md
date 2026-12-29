@@ -465,6 +465,20 @@ The service reads HEIC, AVIF, and JPEG XL as well, so an upload may be in one of
 - Every rendition cut from it names it in the `master_*` columns of its row, with the part of the master it shows. A rendition without a master, which is one in sRGB, one of an icon, a logo, a brand mark, or a sign-in image, one `imageproc` made, and one stored by a release that kept none, has `NULL` in them.
 - A client that shows HDR is [served from it](#hdr-renditions). The orphan image sweep keeps it for as long as a rendition names it.
 
+What an upload keeps depends on its format, as the table under [HDR](../crates/image-processor/README.md#hdr) lists. An image that is not kept in full takes one of these fallbacks, or is refused:
+
+| Upload | What is stored and delivered |
+| --- | --- |
+| A JPEG with a gain map that cannot be read, or in Apple's format | The image without the map: in SDR, with a master when its colors are outside sRGB |
+| A JPEG or a PNG in a color space the service cannot map, and any WebP | The renditions, made as though it were in sRGB, and no master |
+| A HEIC, an AVIF, or a JPEG XL in such a color space, a HEIC or an AVIF with a gain map, and an AVIF with premultiplied transparency | Nothing: the upload is refused |
+| An animated GIF or PNG | Its first image |
+| An animation or an image sequence in another format | Nothing: the upload is refused |
+| An image no format holds within 20 MiB with its range and its colors | The renditions, and no master |
+| An image of more than 12 bits a channel | The master with all of them, and an HDR rendition with 12 |
+| An image of more than 24 million pixels | The master, and an HDR rendition where the request scales it down to within them. At a larger size the answer is the SDR one |
+| An image with transparency | The master with it. An episode page has it in SDR as well when the upload is a PNG or a GIF, and is black there when it is not |
+
 An episode page takes one request to the service. Every other image, meaning an eye catch, a campaign banner, an icon, a logo, a brand mark, or a sign-in image, takes two: one that reads its format and size, which `publira server` checks and plans the renditions from, and one that makes them. A request may take 30 seconds. An upload of episode pages sends them one after another, and one process has at most 4 pages with the service at once, whatever number of uploads they are from. The admin API and the public API each have at most 4 requests about other images with it beside those. The others wait.
 
 | Failure | Answer |
