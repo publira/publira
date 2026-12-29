@@ -7,6 +7,8 @@ type Column = "net" | "title";
 
 const columns: SortColumns<Column> = { net: "desc", title: "asc" };
 
+const figure = (row: bigint | number) => row;
+
 describe("parseSortSearchParams", () => {
   it("reads the column and the order", () => {
     expect(
@@ -27,6 +29,16 @@ describe("parseSortSearchParams", () => {
         { order: "sideways", sort: "rating" },
         columns,
         "net"
+      )
+    ).toEqual({ column: "net", order: "desc" });
+  });
+
+  it("sorts a column with an unknown order in its first order", () => {
+    expect(
+      parseSortSearchParams(
+        { order: "sideways", sort: "net" },
+        columns,
+        "title"
       )
     ).toEqual({ column: "net", order: "desc" });
   });
@@ -62,6 +74,28 @@ describe("sortRows", () => {
         (row) => row.title
       )
     ).toEqual(["Episode 10", "episode 1", "Episode 2"]);
+  });
+
+  // As `number`s the figures of each case are equal, so a comparison that
+  // converts them leaves the rows in the order given.
+  it.each([
+    {
+      figures: [2n ** 60n + 1n, 2n ** 60n, 2n ** 60n + 2n],
+      name: "two bigints",
+      sorted: [2n ** 60n, 2n ** 60n + 1n, 2n ** 60n + 2n],
+    },
+    {
+      figures: [2n ** 60n + 1n, 2 ** 60, 2n ** 60n - 1n],
+      name: "a bigint and a number",
+      sorted: [2n ** 60n - 1n, 2 ** 60, 2n ** 60n + 1n],
+    },
+  ])("compares $name past 2^53 exactly", ({ figures, sorted }) => {
+    expect(
+      sortRows(figures, { column: "net", order: "asc" }, figure, "en")
+    ).toEqual(sorted);
+    expect(
+      sortRows(figures, { column: "net", order: "desc" }, figure, "en")
+    ).toEqual(sorted.toReversed());
   });
 
   it("orders titles the way the locale orders words", () => {
