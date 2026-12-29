@@ -227,29 +227,24 @@ const storedSecuritySettings = (): string =>
 
 test.describe.configure({ mode: "serial" });
 
+let publicApiReadsBefore: string;
 let limitsBefore: string[];
 
 test.beforeAll(() => {
   applyScenarioSql(PLATFORM_TENANT_COINS_SCENARIO);
+  publicApiReadsBefore = storedPublicApiReads();
   limitsBefore = storedLimits();
 });
 
 test.afterAll(() => {
   applyScenarioSql(PLATFORM_TENANT_COINS_SCENARIO);
-  // Back to the built-in value, which every other suite reads behind.
+  // Back to the values found, which every other suite reads behind.
   querySql(`
     UPDATE platform_policy_config
-    SET anonymous_read_public_api_limit_per_10_seconds = 640,
-        revision = revision + 1,
-        updated_at = NOW()
-    WHERE singleton
-      AND anonymous_read_public_api_limit_per_10_seconds <> 640;
-  `);
-  querySql(`
-    UPDATE platform_policy_config
-    SET ${LIMIT_COLUMNS.map(
-      (column, index) => `${column} = ${limitsBefore[index]}`
-    ).join(", ")},
+    SET anonymous_read_public_api_limit_per_10_seconds = ${publicApiReadsBefore},
+        ${LIMIT_COLUMNS.map(
+          (column, index) => `${column} = ${limitsBefore[index]}`
+        ).join(", ")},
         revision = revision + 1,
         updated_at = NOW()
     WHERE singleton;
@@ -332,7 +327,7 @@ test.describe("anonymous read limits on Rate limits", () => {
   });
 
   // 320 is what the sample edge configurations admit from one client in 10
-  // seconds, the least the server accepts.
+  // seconds, and the least the field takes.
   test("a value below what the edge admits is not submitted", async ({
     page,
   }) => {
