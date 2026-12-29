@@ -357,6 +357,10 @@ class FakeAuthRepository implements AuthRepository {
   /// standing in for the consent the API asks for, or a refusal.
   final providerSignInFailures = <AuthFailure>[];
 
+  /// Held open by a test that needs to act while [signInWithProvider] is in
+  /// flight.
+  Completer<void>? providerSignInGate;
+
   /// What [readLinkedIdentities] answers, and [unlinkIdentity] removes from.
   /// [requestEmailChangeWithProvider] accepts a sign-in to any of them.
   List<LinkedIdentity> identities = const [];
@@ -666,6 +670,7 @@ class FakeAuthRepository implements AuthRepository {
         agreedPageVersionIds: agreedPageVersionIds,
       ),
     );
+    await providerSignInGate?.future;
     if (providerSignInFailures.isNotEmpty) {
       throw providerSignInFailures.removeAt(0);
     }
