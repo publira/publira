@@ -1,6 +1,8 @@
 import type { Locale } from "@publira/i18n";
 import type { ImageResponse } from "next/og";
 
+import { ttfCodePoints } from "./ttf-character-map";
+
 /** One face handed to `ImageResponse`, in the shape its `fonts` option takes. */
 export type OpenGraphCardFont = NonNullable<
   NonNullable<ConstructorParameters<typeof ImageResponse>[1]>["fonts"]
@@ -67,66 +69,167 @@ const FAMILIES_BY_LOCALE: Record<Locale, readonly FontFamily[]> = {
  */
 const FONT_WEIGHT = 700;
 
-// prepare-card-fonts.mjs indexes the glyphs in each TrueType subset.
-// Keep only the index eager: a card imports the bytes of the faces it uses.
-type FontIndex = Record<FontFamily, Record<string, number[]>>;
-
-const indexes = import.meta.glob<{ default: FontIndex }>(
-  "../card-fonts/*.json",
-  {
-    eager: true,
-  }
+// Fontsource v6 describes each subset in the weight's stylesheet.
+const STYLESHEETS = import.meta.glob<{ default: string }>(
+  [
+    "../node_modules/@fontsource/noto-sans/700.css",
+    "../node_modules/@fontsource/noto-sans-jp/700.css",
+    "../node_modules/@fontsource/noto-sans-kr/700.css",
+    "../node_modules/@fontsource/noto-sans-sc/700.css",
+    "../node_modules/@fontsource/noto-sans-tc/700.css",
+  ],
+  { eager: true, query: "?raw" }
 );
 
-const faces = import.meta.glob<{ default: Uint8Array }>("../card-fonts/*.ttf", {
-  query: "?bytes",
-});
+/** A decoded TrueType subset from the `?ttf` loader. */
+interface FaceModule {
+  default: Uint8Array;
+}
 
-const coverage = new Map<FontFamily, Map<number, string>>();
+/**
+ * Every subset file of {@link FONT_WEIGHT}, by file name, each imported as
+ * bytes the first time a card needs it. They are part of the build rather than
+ * files read from `node_modules`: the standalone output keeps the files a read
+ * of that directory traces but not the pnpm links the path runs through, so the
+ * path names nothing there. `?ttf` is the rule that makes a face a
+ * `Uint8Array`, in `next.config.ts` and again in `vitest.config.ts`.
+ *
+ * `import.meta.glob` takes literals only, so the weight is written out here.
+ */
+const FACE_IMPORTS: Record<
+  FontFamily,
+  Partial<Record<string, () => Promise<FaceModule>>>
+> = {
+  "noto-sans": import.meta.glob<FaceModule>("./*-700-normal*.woff2", {
+    base: "../node_modules/@fontsource/noto-sans/files",
+    query: "?ttf",
+  }),
+  "noto-sans-jp": import.meta.glob<FaceModule>("./*-700-normal*.woff2", {
+    base: "../node_modules/@fontsource/noto-sans-jp/files",
+    query: "?ttf",
+  }),
+  "noto-sans-kr": import.meta.glob<FaceModule>("./*-700-normal*.woff2", {
+    base: "../node_modules/@fontsource/noto-sans-kr/files",
+    query: "?ttf",
+  }),
+  "noto-sans-sc": import.meta.glob<FaceModule>("./*-700-normal*.woff2", {
+    base: "../node_modules/@fontsource/noto-sans-sc/files",
+    query: "?ttf",
+  }),
+  "noto-sans-tc": import.meta.glob<FaceModule>("./*-700-normal*.woff2", {
+    base: "../node_modules/@fontsource/noto-sans-tc/files",
+    query: "?ttf",
+  }),
+};
 
-const familyCoverage = (family: FontFamily) => {
-  const cached = coverage.get(family);
+/** A subset's code points as inclusive `[first, last]` ranges. */
+type CodePointRanges = readonly (readonly [number, number])[];
+
+interface FontSubset {
+  face: () => Promise<FaceModule>;
+  name: string;
+  ranges: CodePointRanges;
+}
+
+/**
+ * `U+0000-00FF,U+0131,U+4??` as ranges. A `?` stands for any hex digit, which
+ * the CSS `unicode-range` syntax Fontsource writes allows.
+ */
+const parseUnicodeRange = (value: string): CodePointRanges =>
+  value.split(",").flatMap((entry) => {
+    const [first, last] = entry.trim().replace(/^U\+/iu, "").split("-");
+
+    if (!first) {
+      return [];
+    }
+
+    const start = Number.parseInt(first.replaceAll("?", "0"), 16);
+    const end = Number.parseInt((last ?? first).replaceAll("?", "f"), 16);
+
+    return Number.isNaN(start) || Number.isNaN(end) ? [] : [[start, end]];
+  });
+
+const inRanges = (ranges: CodePointRanges, codePoint: number): boolean =>
+  ranges.some(([start, end]) => codePoint >= start && codePoint <= end);
+
+const subsetsByFamily = new Map<FontFamily, FontSubset[]>();
+
+/** Read the file and unicode-range from the same @font-face declaration. */
+const familySubsets = (family: FontFamily): FontSubset[] => {
+  const cached = subsetsByFamily.get(family);
 
   if (cached) {
     return cached;
   }
 
-  const index = indexes["../card-fonts/index.json"]?.default;
+  const css =
+    STYLESHEETS[`../node_modules/@fontsource/${family}/700.css`]?.default;
 
-  if (!index) {
-    throw new Error("Missing Open Graph font index");
+  if (!css) {
+    throw new Error(`Missing stylesheet for ${family}`);
   }
 
-  const points = new Map<number, string>();
+  const subsets: FontSubset[] = [];
 
-  for (const [name, codes] of Object.entries(index[family])) {
-    for (const code of codes) {
-      if (!points.has(code)) {
-        points.set(code, name);
-      }
+  for (const block of css.split("@font-face").slice(1)) {
+    const file = /url\(\.\/files\/(?<file>[\w-]+\.woff2)\)/u.exec(block)?.groups
+      ?.file;
+
+    const range = /unicode-range:\s*(?<range>[^;]+)/u.exec(block)?.groups
+      ?.range;
+
+    const face = file && FACE_IMPORTS[family][`./${file}`];
+
+    if (!(file && range && face)) {
+      throw new Error(`Missing font subset or range for ${family}: ${file}`);
+    }
+
+    const name = file.replace("-700-normal", "").replace(".woff2", "");
+
+    // Spaces and punctuation appear in several subsets. Prefer Latin so
+    // an English title needs only one face.
+    const subset = { face, name, ranges: parseUnicodeRange(range) };
+
+    if (name === `${family}-latin`) {
+      subsets.unshift(subset);
+    } else {
+      subsets.push(subset);
     }
   }
 
-  coverage.set(family, points);
-
-  return points;
-};
-
-const loadFace = async (name: string): Promise<OpenGraphCardFont> => {
-  const load = faces[`../card-fonts/${name}.ttf`];
-
-  if (!load) {
-    throw new Error(`Missing Open Graph font: ${name}`);
+  if (subsets.length === 0) {
+    throw new Error(`Missing @font-face declarations for ${family}`);
   }
 
-  const { default: bytes } = await load();
+  subsetsByFamily.set(family, subsets);
 
-  return {
-    name,
-    data: new Uint8Array(bytes).buffer,
-    style: "normal",
-    weight: FONT_WEIGHT,
-  };
+  return subsets;
+};
+
+interface LoadedFace {
+  codePoints: ReadonlySet<number>;
+  data: ArrayBuffer;
+}
+
+const loadedFaces = new Map<string, Promise<LoadedFace>>();
+
+/**
+ * A subset's bytes, as the `ArrayBuffer` `ImageResponse` takes, and the code
+ * points it really draws. Each is read once per process: the module system
+ * keeps the bytes anyway, and the map is the size of the subset.
+ */
+const loadFace = ({ face, name }: FontSubset): Promise<LoadedFace> => {
+  let loaded = loadedFaces.get(name);
+
+  if (!loaded) {
+    loaded = face().then(({ default: bytes }) => ({
+      codePoints: ttfCodePoints(bytes),
+      data: new Uint8Array(bytes).buffer,
+    }));
+    loadedFaces.set(name, loaded);
+  }
+
+  return loaded;
 };
 
 export interface OpenGraphCardFonts {
@@ -144,40 +247,70 @@ export interface OpenGraphCardFonts {
 /**
  * The faces a card in `locale` needs for `texts`, and nothing more. Each
  * character is drawn from the first family in the locale's order that has a
- * glyph for it.
+ * glyph for it: the subset its stylesheet lists it under is read, and its own
+ * character map says whether that glyph is there.
  */
 export const loadOpenGraphCardFonts = async (
   locale: Locale,
   texts: readonly string[]
 ): Promise<OpenGraphCardFonts> => {
-  const families = FAMILIES_BY_LOCALE[locale].map((family) => ({
-    points: familyCoverage(family),
-    used: new Set<string>(),
-  }));
+  const families = FAMILIES_BY_LOCALE[locale].map(familySubsets);
 
-  const drawn = texts.map((text) =>
-    [...text]
-      .filter((character) => {
-        const code = character.codePointAt(0) ?? 0;
+  const faceFor = async (
+    codePoint: number
+  ): Promise<FontSubset | undefined> => {
+    for (const subsets of families) {
+      const subset = subsets.find(({ ranges }) => inRanges(ranges, codePoint));
 
-        for (const { points, used } of families) {
-          const name = points.get(code);
+      if (!subset) {
+        continue;
+      }
 
-          if (name) {
-            used.add(name);
+      // Sequential on purpose: a later family is read only where every
+      // earlier one lacks the glyph.
+      // oxlint-disable-next-line no-await-in-loop
+      const { codePoints } = await loadFace(subset);
 
-            return true;
-          }
-        }
+      if (codePoints.has(codePoint)) {
+        return subset;
+      }
+    }
 
-        return false;
-      })
-      .join("")
+    return undefined;
+  };
+
+  const characters = [...new Set(texts.flatMap((text) => [...text]))];
+
+  const faces = new Map(
+    await Promise.all(
+      characters.map(
+        async (character) =>
+          [character, await faceFor(character.codePointAt(0) ?? 0)] as const
+      )
+    )
   );
 
-  // Preserve locale priority even when a fallback character comes first.
+  const drawn = texts.map((text) =>
+    [...text].filter((character) => faces.get(character)).join("")
+  );
+
+  // Ordered by family, so the `fontFamily` list puts the locale's own face
+  // first for a character two of them draw.
+  const used = new Set([...faces.values()].map((subset) => subset?.name));
+
   const fonts = await Promise.all(
-    families.flatMap(({ used }) => [...used].map(loadFace))
+    families.flat().flatMap((subset) =>
+      used.has(subset.name)
+        ? [
+            loadFace(subset).then(({ data }): OpenGraphCardFont => ({
+              data,
+              name: subset.name,
+              style: "normal",
+              weight: FONT_WEIGHT,
+            })),
+          ]
+        : []
+    )
   );
 
   return { fonts, texts: drawn };

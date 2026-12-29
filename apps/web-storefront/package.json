@@ -24,7 +24,6 @@
   "scripts": {
     "build": "next build",
     "dev": "PNCH_CACHE_APP=web-storefront next dev --port ${PORT:-3000}",
-    "fonts": "node prepare-card-fonts.mjs",
     "start": "PNCH_CACHE_APP=web-storefront next start",
     "test": "vitest --run",
     "typecheck": "tsc --noEmit",

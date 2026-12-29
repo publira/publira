@@ -2,9 +2,11 @@ import { readFile } from "node:fs/promises";
 
 import { defineConfig } from "vitest/config";
 
+import woff2Loader from "./loaders/woff2";
+
 const name = "@publira/web-storefront";
 
-const BYTES_QUERY = "?bytes";
+const TTF_QUERY = "?ttf";
 
 export default defineConfig({
   test: {
@@ -13,24 +15,23 @@ export default defineConfig({
       {
         extends: "../../vitest.shared.ts",
         plugins: [
-          // The `?bytes` rule `next.config.ts` gives Turbopack: a file
-          // imported with it is a `Uint8Array` of its contents, not a URL.
           {
             enforce: "pre",
             async load(id) {
-              if (!id.endsWith(BYTES_QUERY)) {
+              if (!id.endsWith(TTF_QUERY)) {
                 return null;
               }
 
-              const data = await readFile(id.slice(0, -BYTES_QUERY.length));
+              const data = await readFile(id.slice(0, -TTF_QUERY.length));
 
-              return `export default Uint8Array.from(atob(${JSON.stringify(data.toString("base64"))}), (character) => character.charCodeAt(0));`;
+              return woff2Loader(data);
             },
-            name: "bytes-imports",
+            name: "woff2-to-ttf",
           },
         ],
         test: {
           name,
+          css: { include: [/@fontsource/u] },
           environment: "node",
           setupFiles: ["../../vitest.resize-observer.ts"],
         },

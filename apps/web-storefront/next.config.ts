@@ -84,10 +84,18 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   turbopack: {
     rules: {
-      "*.css": { loaders: ["@tailwindcss/turbopack"] },
-      // The faces `lib/open-graph-card-fonts.ts` draws the Open Graph cards
-      // with, as the bytes `ImageResponse` takes rather than a URL.
-      "*.ttf": { condition: { query: "?bytes" }, type: "bytes" },
+      "*.css": [
+        { condition: { query: "?raw" }, type: "text" },
+        {
+          condition: { not: { query: "?raw" } },
+          loaders: ["@tailwindcss/turbopack"],
+        },
+      ],
+      "*.woff2": {
+        condition: { query: "?ttf" },
+        loaders: ["./loaders/woff2.ts"],
+        as: "*.js",
+      },
     },
   },
 };
