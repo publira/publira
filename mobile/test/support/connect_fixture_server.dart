@@ -267,6 +267,16 @@ class ConnectFixtureServer {
   static const pendingEmailChangeToken = 'fixture-pending-email-change-token';
   static const expiredEmailChangeToken = 'fixture-expired-email-change-token';
 
+  /// A link to the current address, opened while the one to the new address
+  /// is still waited on.
+  static const awaitingNewEmailChangeToken =
+      'fixture-awaiting-new-email-change-token';
+
+  /// A link `ConfirmEmailChange` answers without confirming it, which the
+  /// API never does.
+  static const unconfirmedEmailChangeToken =
+      'fixture-unconfirmed-email-change-token';
+
   /// A link opened after another account took the new address, which
   /// `ConfirmEmailChange` refuses as `already_exists`.
   static const conflictingEmailChangeToken =
@@ -913,6 +923,19 @@ class ConnectFixtureServer {
   /// Whether `Login` refuses every attempt before checking it, as the API does
   /// once too many have failed for the address or the network.
   bool loginLimited = false;
+
+  /// Whether `RequestEmailChange` and `DeleteMe` refuse a password before
+  /// checking it, as the API does once the member has sent too many wrong
+  /// ones.
+  bool passwordConfirmationLimited = false;
+
+  /// The token `ChangePassword` hands back. Empty is an answer the API never
+  /// gives, with no session to go on with.
+  String issuedPasswordChangeToken = changedPasswordAccessToken;
+
+  /// What `RequestEmailChange` answers for `requested` once it has accepted
+  /// the change. The API never answers `false`.
+  bool emailChangeRequested = true;
 
   /// The ErrorInfo reason `Login` and `FinishPasskeyLogin` refuse the member
   /// with under `failed_precondition` once the password or the passkey
@@ -5122,11 +5145,11 @@ class ConnectFixtureServer {
       return;
     }
     memberCurrentPassword = next;
-    activeAccessToken = changedPasswordAccessToken;
+    activeAccessToken = issuedPasswordChangeToken;
     await _writeMessage(
       request,
       pb.ChangePasswordResponse(
-        accessToken: _accessToken(changedPasswordAccessToken),
+        accessToken: _accessToken(issuedPasswordChangeToken),
       ),
     );
   }
@@ -5169,8 +5192,11 @@ class ConnectFixtureServer {
       )) {
         return;
       }
-    } else if (body.currentPassword.trim() != memberCurrentPassword) {
-      await _writeWrongPassword(request, 'current_password');
+    } else if (!await _writeUnlessPasswordConfirmed(
+      request,
+      body.currentPassword,
+      'current_password',
+    )) {
       return;
     }
     if (next == takenEmail) {
@@ -5185,7 +5211,7 @@ class ConnectFixtureServer {
     requestedEmailChanges.add(next);
     await _writeMessage(
       request,
-      pb.RequestEmailChangeResponse(requested: true),
+      pb.RequestEmailChangeResponse(requested: emailChangeRequested),
     );
   }
 
@@ -5210,6 +5236,16 @@ class ConnectFixtureServer {
             pendingConfirmationFor: 'current_email',
           ),
         );
+      case awaitingNewEmailChangeToken:
+        await _writeMessage(
+          request,
+          pb.ConfirmEmailChangeResponse(
+            confirmed: true,
+            pendingConfirmationFor: 'new_email',
+          ),
+        );
+      case unconfirmedEmailChangeToken:
+        await _writeMessage(request, pb.ConfirmEmailChangeResponse());
       case conflictingEmailChangeToken:
         await _writeError(
           request,
@@ -5346,8 +5382,11 @@ class ConnectFixtureServer {
       )) {
         return;
       }
-    } else if (body.password.trim() != memberCurrentPassword) {
-      await _writeWrongPassword(request, 'password');
+    } else if (!await _writeUnlessPasswordConfirmed(
+      request,
+      body.password,
+      'password',
+    )) {
       return;
     }
     if (memberIsLastTenantAdmin) {
@@ -5363,6 +5402,30 @@ class ConnectFixtureServer {
     memberDeleted = true;
     activeAccessToken = null;
     await _writeMessage(request, pb.DeleteMeResponse());
+  }
+
+  /// Checks the [password] an email change or a deletion is confirmed with,
+  /// sent in [field]. Reports whether the request may go on.
+  Future<bool> _writeUnlessPasswordConfirmed(
+    HttpRequest request,
+    String password,
+    String field,
+  ) async {
+    if (passwordConfirmationLimited) {
+      request.response.headers.set(HttpHeaders.retryAfterHeader, '60');
+      await _writeError(
+        request,
+        HttpStatus.tooManyRequests,
+        'resource_exhausted',
+        'too many requests, try again later',
+      );
+      return false;
+    }
+    if (password.trim() != memberCurrentPassword) {
+      await _writeWrongPassword(request, field);
+      return false;
+    }
+    return true;
   }
 
   /// Checks the confirmation a step that adds or takes away a way to sign in,
