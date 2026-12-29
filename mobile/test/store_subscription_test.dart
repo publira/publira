@@ -753,6 +753,47 @@ void main() {
       expect(purchases.subscriptionsConfirmed, ['jws-3000000000000001']);
     });
 
+    for (final (kind, message, finished) in [
+      // The server has the subscription, for the account it belongs to.
+      (
+        PurchaseFailureKind.otherAccount,
+        'Could not start the subscription. Try again later.',
+        ['3000000000000001'],
+      ),
+      (
+        PurchaseFailureKind.transactionRefused,
+        'Could not start the subscription. Try again later.',
+        <String>[],
+      ),
+      (
+        PurchaseFailureKind.gone,
+        'This plan cannot be subscribed to in the app right now. Try again later.',
+        <String>[],
+      ),
+    ]) {
+      testWidgets('says a new subscription whose confirmation was refused with '
+          '$kind failed', (tester) async {
+        purchases.subscriptionConfirmFailure = PurchaseFailure(kind);
+        await pumpLocked(tester);
+        await openPlans(tester);
+        await tester.tap(subscribe);
+        await pumpUntilFound(tester, snackBar(message));
+        await pumpUntilFound(tester, locked);
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(sheet, findsNothing);
+        expect(
+          find.byKey(const ValueKey('episode-purchase-confirming')),
+          findsNothing,
+        );
+        expect(purchases.subscriptionConfirmAttempts, ['jws-3000000000000001']);
+        expect(
+          platform.finished.map((purchase) => purchase.purchaseID),
+          finished,
+        );
+      });
+    }
+
     testWidgets('says so when the store sells none of the plans', (
       tester,
     ) async {

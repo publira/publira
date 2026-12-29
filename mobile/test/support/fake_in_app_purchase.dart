@@ -186,6 +186,26 @@ class FakeInAppPurchasePlatform extends InAppPurchasePlatform {
     status: status,
   );
 
+  /// An order Google Play reports as failed: its plugin has no purchase to
+  /// report, so it names neither the product nor the intent.
+  static PurchaseDetails failedPlayOrder() =>
+      PurchaseDetails(
+          productID: '',
+          purchaseID: '',
+          verificationData: PurchaseVerificationData(
+            localVerificationData: '',
+            serverVerificationData: '',
+            source: 'google_play',
+          ),
+          transactionDate: null,
+          status: PurchaseStatus.error,
+        )
+        ..error = IAPError(
+          source: 'google_play',
+          code: 'purchase_error',
+          message: 'BillingResponse.error',
+        );
+
   /// The store reports [purchases] on its own, as it does on launch for what
   /// an earlier run left unfinished.
   void report(List<PurchaseDetails> purchases) => _purchases.add(purchases);
