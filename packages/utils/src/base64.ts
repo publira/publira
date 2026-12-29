@@ -19,9 +19,7 @@ export const decodeBase64Url = (value: string): Uint8Array | null => {
   }
 
   try {
-    const normalized = value.replaceAll("-", "+").replaceAll("_", "/");
-    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
-    const binary = atob(padded);
+    const binary = atob(value.replaceAll("-", "+").replaceAll("_", "/"));
 
     return Uint8Array.from(
       binary,
