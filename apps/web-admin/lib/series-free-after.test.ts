@@ -108,6 +108,11 @@ describe("getSeriesFreeAfterSettings", () => {
         "Could not load the free-after settings. Please try again later.",
       ok: false,
     });
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
   });
 
   it("reports a failed read instead of throwing out of the cache scope", async () => {
@@ -119,6 +124,11 @@ describe("getSeriesFreeAfterSettings", () => {
     const result = await getSeriesFreeAfterSettings({ seriesId: SERIES_ID });
 
     expect(result.ok).toBe(false);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
   });
 
   it("confirms the operator of the screen's tenant before reading anything", async () => {
