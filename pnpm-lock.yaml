@@ -306,7 +306,6 @@ catalogs:
 
 overrides:
   domutils@3: 4.1.2
-  minimatch@10: 11.0.23
 
 patchedDependencies:
   next: c65ab8cca6d5bb9fa9fafceef68b913a800cf4b096638068d49b95219a0d6fe4
