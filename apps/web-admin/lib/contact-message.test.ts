@@ -74,6 +74,15 @@ const contactMessageItem = {
   entryCount: 0,
 };
 
+const signInAgain = "Your session is no longer valid. Please sign in again.";
+
+/**
+ * A refusal the catalog has no shared wording for, so the operation's own
+ * message is the one shown.
+ */
+const refusalWithoutSharedWording = () =>
+  new ConnectError("refused", Code.FailedPrecondition);
+
 describe("contact message lib", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -228,7 +237,14 @@ describe("contact message lib", () => {
     const result = await listContactMessages("TENANT001", "en");
 
     expect(mockListContactMessages).not.toHaveBeenCalled();
-    expect(result.ok === false && result.requiresSignIn).toBe(true);
+    expect(result).toEqual({
+      message: signInAgain,
+      messages: [],
+      nextToken: "",
+      ok: false,
+      previousToken: "",
+      requiresSignIn: true,
+    });
   });
 
   it("reports a rejected session as a value so the page can raise the redirect", async () => {
@@ -239,22 +255,25 @@ describe("contact message lib", () => {
     const { listContactMessages } = await import("./contact-message");
     const result = await listContactMessages("TENANT001", "en");
 
-    expect(result.ok).toBe(false);
-    expect(result.ok === false && result.requiresSignIn).toBe(true);
+    expect(result).toMatchObject({
+      message: signInAgain,
+      ok: false,
+      requiresSignIn: true,
+    });
   });
 
   it("reports a refused list as a message, not as a sign-in", async () => {
-    mockListContactMessages.mockRejectedValue(
-      new ConnectError("forbidden", Code.PermissionDenied)
-    );
+    mockListContactMessages.mockRejectedValue(refusalWithoutSharedWording());
 
     const { listContactMessages } = await import("./contact-message");
     const result = await listContactMessages("TENANT001", "en");
 
-    expect(result.ok).toBe(false);
-    expect(result.ok === false && result.requiresSignIn).toBe(false);
-    expect(result.ok === false && result.message).not.toBe("");
-    expect(result.messages).toEqual([]);
+    expect(result).toMatchObject({
+      message: "Could not load the contact messages. Please try again later.",
+      messages: [],
+      ok: false,
+      requiresSignIn: false,
+    });
   });
 
   it("reads one message in full", async () => {
@@ -376,17 +395,57 @@ describe("contact message lib", () => {
   );
 
   it("reports a failed read as a message, not as a missing one", async () => {
+    mockGetContactMessage.mockRejectedValue(refusalWithoutSharedWording());
+
+    const { getContactMessage } = await import("./contact-message");
+    const result = await getContactMessage("TENANT001", "en", "CONTACT0001");
+
+    expect(result).toEqual({
+      message: "Could not load the contact message. Please try again later.",
+      ok: false,
+      requiresSignIn: false,
+    });
+  });
+
+  it("reports an answer with no message in it as a failed read", async () => {
+    mockGetContactMessage.mockResolvedValue({});
+
+    const { getContactMessage } = await import("./contact-message");
+    const result = await getContactMessage("TENANT001", "en", "CONTACT0001");
+
+    expect(result).toEqual({
+      message: "Could not load the contact message. Please try again later.",
+      ok: false,
+      requiresSignIn: false,
+    });
+  });
+
+  it("asks for a sign-in when the session is rejected on reading one message", async () => {
     mockGetContactMessage.mockRejectedValue(
-      new ConnectError("unavailable", Code.Unavailable)
+      new ConnectError("no session", Code.Unauthenticated)
     );
 
     const { getContactMessage } = await import("./contact-message");
     const result = await getContactMessage("TENANT001", "en", "CONTACT0001");
 
     expect(result).toEqual({
-      message: expect.stringMatching(/./u),
+      message: signInAgain,
       ok: false,
-      requiresSignIn: false,
+      requiresSignIn: true,
+    });
+  });
+
+  it("asks for a sign-in instead of reading one message without a session", async () => {
+    mockGetAccessToken.mockResolvedValue("");
+
+    const { getContactMessage } = await import("./contact-message");
+    const result = await getContactMessage("TENANT001", "en", "CONTACT0001");
+
+    expect(mockGetContactMessage).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      message: signInAgain,
+      ok: false,
+      requiresSignIn: true,
     });
   });
 
@@ -426,9 +485,18 @@ describe("contact message lib", () => {
     }
   );
 
-  it.each([Code.Unavailable, Code.Unimplemented])(
-    "reports a search the API could not run (%s) as a message, not as nothing found",
-    async (code) => {
+  it.each([
+    {
+      code: Code.Unavailable,
+      message: "Could not connect to the server. Please try again later.",
+    },
+    {
+      code: Code.Unimplemented,
+      message: "Could not load the contact messages. Please try again later.",
+    },
+  ])(
+    "reports a search the API could not run ($code) as a message, not as nothing found",
+    async ({ code, message }) => {
       mockGetContactMessageByReference.mockRejectedValue(
         new ConnectError("failed", code)
       );
@@ -438,11 +506,7 @@ describe("contact message lib", () => {
 
       expect(
         await findContactMessageByReference("TENANT001", "en", "7K3MA-9QXTB")
-      ).toEqual({
-        message: expect.stringMatching(/./u),
-        ok: false,
-        requiresSignIn: false,
-      });
+      ).toEqual({ message, ok: false, requiresSignIn: false });
     }
   );
 
@@ -453,7 +517,7 @@ describe("contact message lib", () => {
 
     expect(
       await findContactMessageByReference("TENANT001", "en", "7K3MA-9QXTB")
-    ).toMatchObject({ ok: false, requiresSignIn: true });
+    ).toEqual({ message: signInAgain, ok: false, requiresSignIn: true });
     expect(mockGetContactMessageByReference).not.toHaveBeenCalled();
   });
 
@@ -482,29 +546,39 @@ describe("contact message lib", () => {
     expect(result).toEqual({ ok: true });
   });
 
-  it("reports a refused mark as a message", async () => {
+  it.each([
+    {
+      change: "marking handled",
+      handled: true,
+      message: "Could not mark the message handled. Please try again later.",
+    },
+    {
+      change: "reopening",
+      handled: false,
+      message: "Could not reopen the message. Please try again later.",
+    },
+  ])("says that $change is what was refused", async ({ handled, message }) => {
     mockMarkContactMessageHandled.mockRejectedValue(
-      new ConnectError("missing", Code.NotFound)
+      refusalWithoutSharedWording()
     );
 
     const { markContactMessageHandled } = await import("./contact-message");
 
     const result = await markContactMessageHandled(
       {
+        handled,
         contactMessageId: "018f0f80-0003-7000-8000-000000000001",
-        handled: true,
         tenantId: "TENANT001",
       },
       "en"
     );
 
-    expect(result).toEqual({ message: expect.stringMatching(/./u), ok: false });
+    expect(result).toEqual({ message, ok: false });
   });
 
   it("rethrows a rejected session so the Action can send staff to sign in", async () => {
-    mockMarkContactMessageHandled.mockRejectedValue(
-      new ConnectError("no session", Code.Unauthenticated)
-    );
+    const error = new ConnectError("no session", Code.Unauthenticated);
+    mockMarkContactMessageHandled.mockRejectedValue(error);
 
     const { markContactMessageHandled } = await import("./contact-message");
 
@@ -517,7 +591,7 @@ describe("contact message lib", () => {
         },
         "en"
       )
-    ).rejects.toThrow();
+    ).rejects.toBe(error);
   });
 
   it("does not call the API when there is no session", async () => {
@@ -535,7 +609,7 @@ describe("contact message lib", () => {
     );
 
     expect(mockMarkContactMessageHandled).not.toHaveBeenCalled();
-    expect(result).toEqual({ message: expect.stringMatching(/./u), ok: false });
+    expect(result).toEqual({ message: signInAgain, ok: false });
   });
 
   it.each(["018f0f80-0001-7000-8000-000000000002", ""])(
@@ -566,29 +640,59 @@ describe("contact message lib", () => {
     }
   );
 
-  it("reports a refused assignment as a message", async () => {
-    mockAssignContactMessage.mockRejectedValue(
-      new ConnectError("not assignable", Code.InvalidArgument)
-    );
+  it.each([
+    {
+      assigneeUserId: "018f0f80-0001-7000-8000-000000000009",
+      change: "assigning",
+      message: "Could not assign the message. Please try again later.",
+    },
+    {
+      assigneeUserId: "",
+      change: "unassigning",
+      message:
+        "Could not clear the message's assignee. Please try again later.",
+    },
+  ])(
+    "says that $change is what was refused",
+    async ({ assigneeUserId, message }) => {
+      mockAssignContactMessage.mockRejectedValue(refusalWithoutSharedWording());
+
+      const { assignContactMessage } = await import("./contact-message");
+
+      const result = await assignContactMessage(
+        {
+          assigneeUserId,
+          contactMessageId: "018f0f80-0003-7000-8000-000000000001",
+          tenantId: "TENANT001",
+        },
+        "en"
+      );
+
+      expect(result).toEqual({ message, ok: false });
+    }
+  );
+
+  it("does not assign a message when there is no session", async () => {
+    mockGetAccessToken.mockResolvedValue("");
 
     const { assignContactMessage } = await import("./contact-message");
 
     const result = await assignContactMessage(
       {
-        assigneeUserId: "018f0f80-0001-7000-8000-000000000009",
+        assigneeUserId: "018f0f80-0001-7000-8000-000000000002",
         contactMessageId: "018f0f80-0003-7000-8000-000000000001",
         tenantId: "TENANT001",
       },
       "en"
     );
 
-    expect(result).toEqual({ message: expect.stringMatching(/./u), ok: false });
+    expect(mockAssignContactMessage).not.toHaveBeenCalled();
+    expect(result).toEqual({ message: signInAgain, ok: false });
   });
 
   it("rethrows a session the assignment was refused for", async () => {
-    mockAssignContactMessage.mockRejectedValue(
-      new ConnectError("no session", Code.Unauthenticated)
-    );
+    const error = new ConnectError("no session", Code.Unauthenticated);
+    mockAssignContactMessage.mockRejectedValue(error);
 
     const { assignContactMessage } = await import("./contact-message");
 
@@ -601,7 +705,7 @@ describe("contact message lib", () => {
         },
         "en"
       )
-    ).rejects.toThrow();
+    ).rejects.toBe(error);
   });
 
   it.each(["The reader uses an old tablet.", ""])(
@@ -635,7 +739,7 @@ describe("contact message lib", () => {
 
   it("reports a refused staff note as a message", async () => {
     mockUpdateContactMessageStaffNote.mockRejectedValue(
-      new ConnectError("too long", Code.InvalidArgument)
+      refusalWithoutSharedWording()
     );
 
     const { updateContactMessageStaffNote } = await import("./contact-message");
@@ -649,13 +753,15 @@ describe("contact message lib", () => {
       "en"
     );
 
-    expect(result).toEqual({ message: expect.stringMatching(/./u), ok: false });
+    expect(result).toEqual({
+      message: "Could not save the staff note. Please try again later.",
+      ok: false,
+    });
   });
 
   it("rethrows a session the staff note was refused for", async () => {
-    mockUpdateContactMessageStaffNote.mockRejectedValue(
-      new ConnectError("no session", Code.Unauthenticated)
-    );
+    const error = new ConnectError("no session", Code.Unauthenticated);
+    mockUpdateContactMessageStaffNote.mockRejectedValue(error);
 
     const { updateContactMessageStaffNote } = await import("./contact-message");
 
@@ -668,7 +774,7 @@ describe("contact message lib", () => {
         },
         "en"
       )
-    ).rejects.toThrow();
+    ).rejects.toBe(error);
   });
 
   it("does not save a staff note when there is no session", async () => {
@@ -686,7 +792,7 @@ describe("contact message lib", () => {
     );
 
     expect(mockUpdateContactMessageStaffNote).not.toHaveBeenCalled();
-    expect(result).toEqual({ message: expect.stringMatching(/./u), ok: false });
+    expect(result).toEqual({ message: signInAgain, ok: false });
   });
 
   it("sends the answer for the message it names", async () => {
@@ -715,9 +821,7 @@ describe("contact message lib", () => {
   });
 
   it("reports a refused answer as a message", async () => {
-    mockReplyToContactMessage.mockRejectedValue(
-      new ConnectError("mail limit", Code.ResourceExhausted)
-    );
+    mockReplyToContactMessage.mockRejectedValue(refusalWithoutSharedWording());
 
     const { replyToContactMessage } = await import("./contact-message");
 
@@ -730,13 +834,15 @@ describe("contact message lib", () => {
       "en"
     );
 
-    expect(result).toEqual({ message: expect.stringMatching(/./u), ok: false });
+    expect(result).toEqual({
+      message: "Could not send the answer. Please try again later.",
+      ok: false,
+    });
   });
 
   it("rethrows a session the answer was refused for", async () => {
-    mockReplyToContactMessage.mockRejectedValue(
-      new ConnectError("no session", Code.Unauthenticated)
-    );
+    const error = new ConnectError("no session", Code.Unauthenticated);
+    mockReplyToContactMessage.mockRejectedValue(error);
 
     const { replyToContactMessage } = await import("./contact-message");
 
@@ -749,7 +855,7 @@ describe("contact message lib", () => {
         },
         "en"
       )
-    ).rejects.toThrow();
+    ).rejects.toBe(error);
   });
 
   it("does not send an answer when there is no session", async () => {
@@ -767,7 +873,7 @@ describe("contact message lib", () => {
     );
 
     expect(mockReplyToContactMessage).not.toHaveBeenCalled();
-    expect(result).toEqual({ message: expect.stringMatching(/./u), ok: false });
+    expect(result).toEqual({ message: signInAgain, ok: false });
   });
 
   it("offers every active tenant admin across every page of members, and nobody else", async () => {
@@ -852,16 +958,60 @@ describe("contact message lib", () => {
         ],
         nextToken: "page-2",
       })
-      .mockRejectedValueOnce(new ConnectError("unavailable", Code.Unavailable));
+      .mockRejectedValueOnce(refusalWithoutSharedWording());
 
     const { listContactMessageAssignees } = await import("./contact-message");
     const result = await listContactMessageAssignees("TENANT001", "en");
 
     expect(result).toEqual({
       assignees: [],
-      message: expect.stringMatching(/./u),
+      message:
+        "Could not load the staff the message can be assigned to. Please try again later.",
       ok: false,
       requiresSignIn: false,
+    });
+  });
+
+  it("fails when the member list repeats a page instead of ending", async () => {
+    mockListTenantMembers.mockResolvedValue({
+      members: [
+        {
+          name: "Staff One",
+          role: "tenant_admin",
+          status: "active",
+          userId: "018f0f80-0001-7000-8000-000000000001",
+          userPublicId: "STAFF000001",
+        },
+      ],
+      nextToken: "page-2",
+    });
+
+    const { listContactMessageAssignees } = await import("./contact-message");
+    const result = await listContactMessageAssignees("TENANT001", "en");
+
+    expect(mockListTenantMembers).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({
+      assignees: [],
+      message:
+        "Could not load the staff the message can be assigned to. Please try again later.",
+      ok: false,
+      requiresSignIn: false,
+    });
+  });
+
+  it("asks for a sign-in when the session is rejected on listing the staff", async () => {
+    mockListTenantMembers.mockRejectedValue(
+      new ConnectError("no session", Code.Unauthenticated)
+    );
+
+    const { listContactMessageAssignees } = await import("./contact-message");
+    const result = await listContactMessageAssignees("TENANT001", "en");
+
+    expect(result).toEqual({
+      assignees: [],
+      message: signInAgain,
+      ok: false,
+      requiresSignIn: true,
     });
   });
 
@@ -872,7 +1022,12 @@ describe("contact message lib", () => {
     const result = await listContactMessageAssignees("TENANT001", "en");
 
     expect(mockListTenantMembers).not.toHaveBeenCalled();
-    expect(result.ok === false && result.requiresSignIn).toBe(true);
+    expect(result).toEqual({
+      assignees: [],
+      message: signInAgain,
+      ok: false,
+      requiresSignIn: true,
+    });
   });
 });
 
