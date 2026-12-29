@@ -30,6 +30,11 @@ on:
 
 permissions: {}
 
+# ci.yml explains these. A called workflow does not get its caller's `env`.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
 jobs:
   go:
     name: Go

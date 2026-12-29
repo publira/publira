@@ -7,6 +7,12 @@ env:
   # against.
   # renovate: datasource=github-tags depName=flutter/flutter versioning=semver
   FLUTTER_COMMIT: 3.50.4@fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+  # Left alone, git waits on a stalled connection to github.com until the job's
+  # `timeout-minutes` cancels it. With these it gives up on a transfer that has
+  # sent nothing for 30 seconds, and actions/checkout, which fetches up to three
+  # times, tries again; all three fit in the 5 minutes of `Detect changes`.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1
+  GIT_HTTP_LOW_SPEED_TIME: 30
 
 on:
   pull_request:

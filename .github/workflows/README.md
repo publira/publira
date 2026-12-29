@@ -430,6 +430,7 @@ The job then runs [`scripts/check-cargo-licenses.sh`](../../scripts/check-cargo-
 - [ ] Added or renamed jobs in `Summary` `needs` and aggregation loop (environment and display name)
 - [ ] Updated `scripts/ci-plan-jobs.sh` flags, output, and `workflow_dispatch` branch for a new path filter
 - [ ] Set `timeout-minutes` on every new job, at about two to three times its usual duration on `main`, so a job that hangs does not hold its runner and the merge queue for GitHub's default of 360 minutes; a job that calls a reusable workflow cannot take one, so the jobs of that workflow set it
+- [ ] Set `GIT_HTTP_LOW_SPEED_LIMIT` and `GIT_HTTP_LOW_SPEED_TIME` in the `env` of a new reusable workflow `CI` calls, as [`scan.yml`](./scan.yml) does, so a checkout that stalls is retried there too
 - [ ] Set `retention-days` on every new `actions/upload-artifact` step: 1 for a build another job of the same run downloads, 7 for logs and reports someone reads
 - [ ] Added `- *docs_excluded` to every new heavyweight filter
 - [ ] Updated the Jobs and Path filters tables in this document
