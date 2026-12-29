@@ -45,6 +45,29 @@ const waiting: EpisodeReviewRoundItem = {
   submittedByName: "",
 };
 
+const approved: EpisodeReviewRoundItem = {
+  comment: "",
+  decidedAt: "2026-11-04T10:30:00Z",
+  decidedByName: "Ada Admin",
+  id: "ROUND3",
+  state: "approved",
+  submittedAt: "2026-11-03T09:00:00Z",
+  submittedByName: "Eddie Editor",
+};
+
+/**
+ * The state badges beside the section's heading. A round's row shows the same
+ * words, so the ones inside the list are left out.
+ */
+const headerBadges = () => {
+  const list = screen.queryByRole("list");
+
+  return screen
+    .queryAllByText(/^(?:In review|Approved|Returned)$/u)
+    .filter((badge) => !list?.contains(badge))
+    .map((badge) => badge.textContent);
+};
+
 describe("EpisodeReviewSection", () => {
   it("lists every round in order, with who did what and the comment", () => {
     render(
@@ -102,6 +125,76 @@ describe("EpisodeReviewSection", () => {
     ).toBeDefined();
   });
 
+  it.each([
+    { badge: "In review", round: waiting, state: "in_review" },
+    { badge: "Approved", round: approved, state: "approved" },
+    { badge: "Returned", round: returned, state: "returned" },
+  ] as const)(
+    "shows the $state state beside the heading",
+    ({ badge, round, state }) => {
+      render(
+        <EpisodeReviewSection
+          locale="en"
+          rounds={[round]}
+          state={state}
+          timeZone="UTC"
+        />
+      );
+
+      expect(headerBadges()).toEqual([badge]);
+    }
+  );
+
+  it.each([
+    {
+      badge: "In review",
+      decision: /^Waiting for a Tenant admin's decision\.$/u,
+      name: "a waiting round",
+      round: waiting,
+    },
+    {
+      badge: "Approved",
+      decision: /^Approved by Ada Admin on /u,
+      name: "an approved round",
+      round: approved,
+    },
+    {
+      badge: "Approved",
+      decision: /^Approved on /u,
+      name: "an approved round whose decider's account was deleted",
+      round: { ...approved, decidedByName: "" },
+    },
+    {
+      badge: "Returned",
+      decision: /^Returned by Ada Admin on /u,
+      name: "a returned round",
+      round: returned,
+    },
+    {
+      badge: "Returned",
+      decision: /^Returned on /u,
+      name: "a returned round whose decider's account was deleted",
+      round: { ...returned, decidedByName: "" },
+    },
+  ])(
+    "shows the badge and the decision of $name",
+    ({ badge, decision, round }) => {
+      render(
+        <EpisodeReviewSection
+          locale="en"
+          rounds={[round]}
+          state={round.state}
+          timeZone="UTC"
+        />
+      );
+
+      const row = within(screen.getByRole("listitem"));
+
+      expect(row.getByText(badge)).toBeDefined();
+      expect(row.getByText(decision)).toBeDefined();
+    }
+  );
+
   it("says when the episode was never submitted", () => {
     render(
       <EpisodeReviewSection locale="en" rounds={[]} state="" timeZone="UTC" />
@@ -111,6 +204,7 @@ describe("EpisodeReviewSection", () => {
       screen.getByText("This episode has not been submitted for review.")
     ).toBeDefined();
     expect(screen.queryByRole("list")).toBeNull();
+    expect(headerBadges()).toEqual([]);
   });
 
   it("renders the decision controls it is given beneath the rounds", () => {
