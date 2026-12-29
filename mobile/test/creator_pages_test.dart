@@ -65,7 +65,7 @@ void main() {
   final december = MyCreatorStatement(
     period: '2025-12',
     timeZone: 'UTC',
-    closedAt: DateTime.utc(2026, 1, 5, 10),
+    closedAt: DateTime(2026, 1, 5, 10),
     currency: 'JPY',
     saleCount: 8,
     grossAmount: 4000,

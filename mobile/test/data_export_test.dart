@@ -87,8 +87,7 @@ void main() {
     repository
       ..dataExport = DataExport(
         state: DataExportState.ready,
-        // Midday, so the day is the same in every zone a test runs in.
-        expiresAt: DateTime.utc(2026, 11, 10, 12),
+        expiresAt: DateTime(2026, 11, 10, 12),
       )
       ..dataExportArchive = [
         [0x50, 0x4b],

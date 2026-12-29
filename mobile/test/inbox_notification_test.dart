@@ -191,13 +191,13 @@ void main() {
     });
 
     test('names the day a ready archive is deleted', () {
+      // The copy names the day in the device's zone, so the instant is noon
+      // there.
+      final expiresAt = DateTime(2026, 11, 10, 12).toUtc().toIso8601String();
       final row = InboxNotification(
         id: 'n-1',
         kind: InboxNotificationKind.fromWire('data_export_ready'),
-        payload: InboxNotificationPayload.parse(
-          // Midday, so the day is the same in every zone a test runs in.
-          '{"expires_at":"2026-11-10T12:00:00Z"}',
-        ),
+        payload: InboxNotificationPayload.parse('{"expires_at":"$expiresAt"}'),
       );
 
       expect(messages.notificationTitle(row), 'Your data is ready');
