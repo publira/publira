@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 
-import { setTimeout as sleep } from "node:timers/promises";
-
 import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import {
+  act,
   cleanup,
   fireEvent,
   render as renderBase,
@@ -24,6 +23,7 @@ import type {
   CreateAnnouncementActionState,
 } from "#lib/announcement-shared";
 
+import { REACH_DEBOUNCE_MS } from "./announcement-audience-fields";
 import { AnnouncementForm } from "./announcement-form";
 
 type CreateAnnouncementAction = (
@@ -530,11 +530,41 @@ describe("AnnouncementForm audience", () => {
     expect(days.max).toBe("3650");
   });
 
+  it("says why no plan can be named beside the plan select", async () => {
+    await renderForm({
+      plansErrorMessage:
+        "Only a tenant admin can see the plans, so this condition matches a subscription to any plan.",
+    });
+    await addCondition("Subscription");
+
+    expect(
+      screen.getByText(
+        "Only a tenant admin can see the plans, so this condition matches a subscription to any plan."
+      )
+    ).toBeDefined();
+  });
+});
+
+/** Let the conditions stay unchanged for as long as the count waits. */
+const settleConditions = () =>
+  act(() => vi.advanceTimersByTimeAsync(REACH_DEBOUNCE_MS));
+
+describe("AnnouncementForm audience reach", () => {
+  beforeEach(() => {
+    // The clock also moves on its own, because `findBy*` polls on it.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("shows how many readers the conditions reach once they are filled in", async () => {
     await renderForm();
     await addCondition("Has the app's push notifications registered");
+    await settleConditions();
 
-    expect(await screen.findByText("Reaches 3 readers")).toBeDefined();
+    expect(screen.getByText("Reaches 3 readers")).toBeDefined();
     expect(mockCountAudience).toHaveBeenCalledWith({
       conditions: [{ type: "has_mobile_push_device" }],
       tenantId: "TENANT001",
@@ -551,12 +581,13 @@ describe("AnnouncementForm audience", () => {
 
     // A number input holds this, and the Action refuses it as a day count.
     fireEvent.change(days, { target: { value: "1e2" } });
-    await sleep(600);
+    await settleConditions();
     expect(mockCountAudience).not.toHaveBeenCalled();
 
     fireEvent.change(days, { target: { value: "100" } });
+    await settleConditions();
 
-    expect(await screen.findByText("Reaches 3 readers")).toBeDefined();
+    expect(screen.getByText("Reaches 3 readers")).toBeDefined();
     expect(mockCountAudience).toHaveBeenCalledWith({
       conditions: [{ days: "100", type: "signed_up_within_days" }],
       tenantId: "TENANT001",
@@ -567,8 +598,7 @@ describe("AnnouncementForm audience", () => {
     await renderForm();
     await addCondition("Follows series");
 
-    // Longer than the count waits for the conditions to settle.
-    await sleep(600);
+    await settleConditions();
 
     expect(mockCountAudience).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toBe("");
@@ -579,24 +609,11 @@ describe("AnnouncementForm audience", () => {
 
     await renderForm();
     await addCondition("Has never bought anything");
-
-    expect(
-      await screen.findByText(
-        "Could not count the readers. The announcement can still go out."
-      )
-    ).toBeDefined();
-  });
-
-  it("says why no plan can be named beside the plan select", async () => {
-    await renderForm({
-      plansErrorMessage:
-        "Only a tenant admin can see the plans, so this condition matches a subscription to any plan.",
-    });
-    await addCondition("Subscription");
+    await settleConditions();
 
     expect(
       screen.getByText(
-        "Only a tenant admin can see the plans, so this condition matches a subscription to any plan."
+        "Could not count the readers. The announcement can still go out."
       )
     ).toBeDefined();
   });
