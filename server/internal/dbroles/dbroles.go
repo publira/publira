@@ -114,6 +114,16 @@ func Missing(ctx context.Context, db *sql.DB) ([]string, error) {
 	return missing, nil
 }
 
+// ReachesEveryTenantSQL is what [RequireEveryTenant] asks about the connection's
+// role, given [RLSBypassRole]. It is exported so that a test of a job expects it
+// by name instead of copying its SQL.
+const ReachesEveryTenantSQL = `
+	SELECT r.rolsuper OR r.rolbypassrls OR coalesce(pg_has_role(r.oid, b.oid, 'USAGE'), false)
+	FROM pg_roles r
+	LEFT JOIN pg_roles b ON b.rolname = $1
+	WHERE r.rolname = current_user
+`
+
 // RequireEveryTenant refuses a connection whose role row-level security
 // confines to one tenant. A job that spans every tenant would run under such a
 // role all the same and silently do the part of its work one tenant's rows
@@ -121,12 +131,7 @@ func Missing(ctx context.Context, db *sql.DB) ([]string, error) {
 // role with BYPASSRLS, and a member of [RLSBypassRole] pass.
 func RequireEveryTenant(ctx context.Context, db *sql.DB, task string) error {
 	var reaches bool
-	err := db.QueryRowContext(ctx, `
-		SELECT r.rolsuper OR r.rolbypassrls OR coalesce(pg_has_role(r.oid, b.oid, 'USAGE'), false)
-		FROM pg_roles r
-		LEFT JOIN pg_roles b ON b.rolname = $1
-		WHERE r.rolname = current_user
-	`, RLSBypassRole).Scan(&reaches)
+	err := db.QueryRowContext(ctx, ReachesEveryTenantSQL, RLSBypassRole).Scan(&reaches)
 	if err != nil {
 		return fmt.Errorf("check database role: %w", err)
 	}

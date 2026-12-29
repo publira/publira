@@ -76,10 +76,10 @@ func TestSetUserIsClearedWhenTheConnectionReturnsToThePool(t *testing.T) {
 	}
 	cleanup()
 
-	if got := drv.countQueries(func(query string) bool { return query == setUserSQL }); got != 1 {
+	if got := drv.countQueries(func(query string) bool { return query == SetUserSQL }); got != 1 {
 		t.Fatalf("set_config(user) calls = %d, want 1", got)
 	}
-	if got := drv.countQueries(func(query string) bool { return query == clearUserSQL }); got != 1 {
+	if got := drv.countQueries(func(query string) bool { return query == ClearUserSQL }); got != 1 {
 		t.Fatalf("clear_config(user) calls = %d, want 1", got)
 	}
 }
@@ -133,7 +133,7 @@ func TestReleaseDiscardsABrokenConnectionWithoutLoggingIt(t *testing.T) {
 	t.Parallel()
 
 	drv := newFakeDriver(func(call execCall) error {
-		if call.query == clearUserSQL {
+		if call.query == ClearUserSQL {
 			return driver.ErrBadConn
 		}
 		return nil
@@ -191,7 +191,7 @@ func TestReleaseDiscardsAConnectionACanceledQueryClosedWithoutLoggingIt(t *testi
 	if logs.Len() != 0 {
 		t.Fatalf("a connection a canceled query closed was logged:\n%s", logs.String())
 	}
-	if got := drv.countQueries(func(query string) bool { return query == clearUserSQL || query == clearTenantSQL }); got != 0 {
+	if got := drv.countQueries(func(query string) bool { return query == ClearUserSQL || query == ClearTenantSQL }); got != 0 {
 		t.Fatalf("clear calls that reached the driver = %d, want 0", got)
 	}
 	assertConnDiscarded(t, db, drv, first)
@@ -217,7 +217,7 @@ func TestReleaseDiscardsConnectionWhenClearTimesOut(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Conn: %v", err)
 	}
-	if _, err := conn.ExecContext(context.Background(), setTenantSQL, uuid.Must(uuid.NewV7()).String()); err != nil {
+	if _, err := conn.ExecContext(context.Background(), SetTenantSQL, uuid.Must(uuid.NewV7()).String()); err != nil {
 		t.Fatalf("set tenant: %v", err)
 	}
 	first := drv.lastConn()
@@ -288,7 +288,7 @@ func TestReleaseDiscardsConnectionWhenUserClearFails(t *testing.T) {
 			t.Parallel()
 
 			drv := newFakeDriver(func(call execCall) error {
-				if call.query == clearUserSQL {
+				if call.query == ClearUserSQL {
 					return tt.clearUser(call)
 				}
 				return nil
@@ -301,7 +301,7 @@ func TestReleaseDiscardsConnectionWhenUserClearFails(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Conn: %v", err)
 			}
-			if _, err := conn.ExecContext(context.Background(), setTenantSQL, uuid.Must(uuid.NewV7()).String()); err != nil {
+			if _, err := conn.ExecContext(context.Background(), SetTenantSQL, uuid.Must(uuid.NewV7()).String()); err != nil {
 				t.Fatalf("set tenant: %v", err)
 			}
 			if err := SetUser(context.Background(), conn, uuid.Must(uuid.NewV7())); err != nil {
@@ -320,7 +320,7 @@ func TestReleaseDiscardsConnectionWhenUserClearFails(t *testing.T) {
 				t.Fatal("release did not return after the user clear failed")
 			}
 
-			if got := drv.countQueries(func(query string) bool { return query == clearUserSQL }); got != 1 {
+			if got := drv.countQueries(func(query string) bool { return query == ClearUserSQL }); got != 1 {
 				t.Fatalf("clear_config(user) calls = %d, want 1", got)
 			}
 			if got := drv.clearCalls(); got != 0 {
@@ -609,11 +609,11 @@ func discardLogger() *slog.Logger {
 }
 
 func isSetQuery(query string) bool {
-	return query == setTenantSQL
+	return query == SetTenantSQL
 }
 
 func isClearQuery(query string) bool {
-	return query == clearTenantSQL
+	return query == ClearTenantSQL
 }
 
 type execCall struct {

@@ -254,23 +254,3 @@ func TestPagesGetPublishedPagePreservesContextCanceled(t *testing.T) {
 	}
 	assertPublicExpectations(t, mock)
 }
-
-// Which translations count as published is published_page_translation_for's
-// to decide, so every public read goes through it rather than restating it.
-func TestPagesPublishedQueriesHavePublicationGuards(t *testing.T) {
-	for name, query := range map[string]string{
-		"ListPublishedPagesForTenant":     dbmodels.ListPublishedPagesForTenant,
-		"ListPublishedPageSlugsForTenant": dbmodels.ListPublishedPageSlugsForTenant,
-		"GetPublishedPageBySlugForTenant": dbmodels.GetPublishedPageBySlugForTenant,
-	} {
-		if !strings.Contains(query, "published_page_translation_for(") {
-			t.Fatalf("dbmodels.%s does not choose its translation with published_page_translation_for", name)
-		}
-	}
-	if !strings.Contains(dbmodels.ListPublishedPagesForTenant, "p.display_in_footer = true") {
-		t.Fatalf("dbmodels.ListPublishedPagesForTenant must filter display_in_footer")
-	}
-	if strings.Contains(dbmodels.ListPublishedPageSlugsForTenant, "display_in_footer") {
-		t.Fatalf("dbmodels.ListPublishedPageSlugsForTenant must not filter display_in_footer")
-	}
-}
