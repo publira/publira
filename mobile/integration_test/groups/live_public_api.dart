@@ -908,8 +908,9 @@ void livePublicApi() {
           const ValueKey('series-tile-${ConnectFixtureServer.seedSeriesId}'),
         );
         await tester.tap(find.byKey(const ValueKey('series-filter-order')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Title').last);
+        final byTitle = find.text('Title').last;
+        await pumpUntilRouteSettled(tester, byTitle);
+        await tester.tap(byTitle);
         await pumpUntilRouteSettled(
           tester,
           series,

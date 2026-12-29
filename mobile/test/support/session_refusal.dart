@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 
 import 'pump_until.dart';
+import 'tap.dart';
 
 /// Has the app under test hear that the API refused the token it holds, the
 /// way its API client tells it of a refused request, through the scope above
@@ -25,8 +26,8 @@ Future<void> openSignInFromEndedSessionNotice(WidgetTester tester) async {
     find.text('Your session is no longer valid. Please sign in again.'),
   );
   // The notice slides in, and its button is out of reach until it has.
-  await tester.pumpAndSettle();
-  await tester.tap(
+  await tapReachable(
+    tester,
     find.descendant(of: find.byType(SnackBar), matching: find.text('Sign in')),
   );
   await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-submit')));

@@ -296,7 +296,7 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('announcement-mark-read-a-2')),
       );
-      await pumpUntilTrue(tester, () => unreadDot('a-2').evaluate().isEmpty);
+      await pumpUntilGone(tester, unreadDot('a-2'));
 
       expect(repository.marked, ['a-2']);
       expect(unreadDot('a-1'), findsOneWidget);
@@ -309,7 +309,7 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('announcements-mark-all-read')),
       );
-      await pumpUntilTrue(tester, () => unreadDot('a-1').evaluate().isEmpty);
+      await pumpUntilGone(tester, unreadDot('a-1'));
 
       expect(repository.markAllCalls, 1);
       expect(unreadDot('a-2'), findsNothing);

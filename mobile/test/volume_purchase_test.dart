@@ -209,7 +209,12 @@ void main() {
         await pumpUntilFound(tester, buyVolume);
 
         await tester.tap(buyVolume);
-        await tester.pumpAndSettle();
+        await pumpUntilTrue(
+          tester,
+          () => purchases.volumeCheckouts.isNotEmpty,
+          description: 'the checkout to be asked for',
+        );
+        await tester.pump();
         expect(purchases.volumeCheckouts, [volume.id]);
         expect(find.byType(SnackBar), findsNothing);
 
@@ -458,8 +463,7 @@ void main() {
       await pumpUntilFound(tester, button);
       await tester.ensureVisible(button);
       await tester.tap(button);
-      await pumpUntilFound(tester, payjp);
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(tester, payjp);
       await tester.tap(find.byKey(const ValueKey('payment-provider-stripe')));
       await tester.pump();
       await tester.tap(proceed);
@@ -488,11 +492,10 @@ void main() {
       await pumpApp(tester);
       await pumpUntilFound(tester, buyVolume);
       await tester.tap(buyVolume);
-      await pumpUntilFound(tester, payjp);
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(tester, payjp);
 
       await tester.tapAt(const Offset(200, 20));
-      await tester.pumpAndSettle();
+      await pumpUntilGone(tester, payjp);
 
       expect(payjp, findsNothing);
       expect(purchases.volumeCheckouts, isEmpty);
@@ -562,7 +565,7 @@ void main() {
 
       purchases.remainder = null;
       await tester.tap(buyRemainder);
-      await pumpUntilTrue(tester, () => buyRemainder.evaluate().isEmpty);
+      await pumpUntilGone(tester, buyRemainder);
 
       expect(
         find.text('Could not start the purchase. Try again later.'),
@@ -628,7 +631,7 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('series-checkout-check-again')),
       );
-      await pumpUntilTrue(tester, () => buyRemainder.evaluate().isEmpty);
+      await pumpUntilGone(tester, buyRemainder);
     });
 
     testWidgets('brings the notice into view on the screen bought from', (
@@ -672,7 +675,7 @@ void main() {
 
       await tester.tap(buyRemainder);
       await pumpUntilTrue(tester, () => launcher.opened.isNotEmpty);
-      await pumpUntilTrue(tester, () => confirming.evaluate().isEmpty);
+      await pumpUntilGone(tester, confirming);
       expect(router.state.uri.toString(), seriesPath);
 
       // Recorded while the reader was in the browser.
@@ -680,7 +683,7 @@ void main() {
       final reads = purchases.accessReads;
       incoming.deliver(returnLink('success', item: 'remainder=1'));
       await pumpUntilFound(tester, confirming);
-      await pumpUntilTrue(tester, () => buyRemainder.evaluate().isEmpty);
+      await pumpUntilGone(tester, buyRemainder);
       expect(purchases.accessReads, greaterThan(reads));
       for (final delay in checkoutConfirmationDelays) {
         await tester.pump(delay);

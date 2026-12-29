@@ -154,6 +154,18 @@ void main() {
     await pumpUntilFound(tester, find.byKey(const ValueKey('episode-locked')));
   }
 
+  /// Waits until the reaction can be pressed, which it cannot be until the
+  /// reader's own state has been read.
+  Future<void> pumpUntilPressable(WidgetTester tester) async {
+    final press = find.byKey(const ValueKey('episode-reaction-press'));
+    await pumpUntilFound(tester, press);
+    await pumpUntilTrue(
+      tester,
+      () => tester.widget<FilledButton>(press).onPressed != null,
+      description: 'the reaction to be offered',
+    );
+  }
+
   /// The reader opened at [episodeId] of the first fixture series.
   void openEpisode(String episodeId) {
     router = createAppRouter(
@@ -1322,7 +1334,7 @@ void main() {
         const Offset(-300, 0),
         1000,
       );
-      await tester.pumpAndSettle();
+      await pumpUntilNoPendingFrameCallbacks(tester);
 
       expect(endPanel.hitTestable(), findsNothing);
       expect(find.text('3 / 3'), findsOne);
@@ -1503,11 +1515,7 @@ void main() {
     };
     await pumpApp(tester, session: fakeSession);
     await turnToEnd(tester);
-    await pumpUntilFound(
-      tester,
-      find.byKey(const ValueKey('episode-reaction-press')),
-    );
-    await tester.pumpAndSettle();
+    await pumpUntilPressable(tester);
 
     expect(
       tester
@@ -1524,7 +1532,7 @@ void main() {
         )
         .onPressed!
         .call();
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.text('1 reader reacted'));
 
     expect(catalog.reactions[fixtureInternalId(episodeId)]?.score, 5);
     expect(find.text('1 reader reacted'), findsOneWidget);
@@ -1660,9 +1668,12 @@ void main() {
     testWidgets('a reaction that failed says so legibly', (tester) async {
       catalog.pressError = const CatalogFailure(CatalogFailureKind.network);
       await pumpDarkTenant(tester, session: fakeSession);
-      await tester.pumpAndSettle();
+      await pumpUntilPressable(tester);
       tester.widget<FilledButton>(press).onPressed!();
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('episode-reaction-error')),
+      );
 
       final colors = paintedIn(
         tester,
@@ -1683,7 +1694,10 @@ void main() {
         ),
       };
       await pumpDarkTenant(tester, session: fakeSession);
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: press, matching: find.byIcon(Icons.favorite)),
+      );
 
       expect(tester.widget<FilledButton>(press).onPressed, isNull);
       final colors = paintedIn(tester, press);
@@ -1717,7 +1731,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpUntilPressable(tester);
     }
 
     testWidgets('for a rate limit says to wait and holds the button back', (
@@ -1738,7 +1752,11 @@ void main() {
 
       catalog.pressError = null;
       await tester.tap(press);
-      await tester.pumpAndSettle();
+      await pumpUntilTrue(
+        tester,
+        () => catalog.reactions[fixtureInternalId(episodeId)]?.score == 5,
+        description: 'the press to be recorded',
+      );
 
       expect(catalog.reactions[fixtureInternalId(episodeId)]?.score, 5);
       expect(find.text(rateLimitCopy), findsNothing);
@@ -1751,7 +1769,10 @@ void main() {
       await pumpControl(tester);
 
       await tester.tap(press);
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('episode-reaction-error')),
+      );
 
       expect(
         find.text('Could not connect to the server. Please try again later.'),
@@ -1793,7 +1814,10 @@ void main() {
 
     await auth.signOut();
     expect(auth.isSignedIn, isFalse);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('episode-reaction-sign-in')),
+    );
     expect(
       find.byKey(const ValueKey('episode-reaction-sign-in')),
       findsOneWidget,
@@ -1805,7 +1829,9 @@ void main() {
         allowsMultiplePresses: false,
       ),
     );
-    await tester.pumpAndSettle();
+    // One frame for the answer to arrive in, and one that would draw it.
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('0 readers reacted'), findsOneWidget);
   });
@@ -1845,7 +1871,7 @@ void main() {
       react(readerCredited: true);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilGone(tester, reactionControl);
 
       expect(creatorAccess, findsOneWidget);
       expect(find.text('Open to you as its author'), findsOneWidget);
@@ -1865,7 +1891,7 @@ void main() {
       react(readerCredited: false);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilPressable(tester);
 
       expect(creatorAccess, findsNothing);
       expect(
@@ -1894,7 +1920,10 @@ void main() {
         react(readerCredited: false);
         await pumpApp(tester, session: fakeSession);
         await turnToEnd(tester);
-        await tester.pumpAndSettle();
+        await pumpUntilFound(
+          tester,
+          find.byKey(const ValueKey('episode-end-access-until')),
+        );
 
         expect(
           find.byKey(const ValueKey('episode-end-access-until')),
@@ -1917,7 +1946,10 @@ void main() {
       react(readerCredited: false);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('episode-end-plan-access')),
+      );
 
       expect(
         find.byKey(const ValueKey('episode-end-plan-access')),
@@ -1934,7 +1966,7 @@ void main() {
       react(readerCredited: true);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilGone(tester, reactionControl);
 
       expect(reactionControl, findsNothing);
       expect(creatorAccess, findsNothing);
@@ -1953,11 +1985,14 @@ void main() {
       );
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilPressable(tester);
 
       final press = find.byKey(const ValueKey('episode-reaction-press'));
       tester.widget<FilledButton>(press).onPressed!.call();
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('episode-reaction-error')),
+      );
 
       expect(
         find.text(
@@ -1977,7 +2012,7 @@ void main() {
       react(readerCredited: false, readerIsStaff: true);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilFound(tester, staffNotice);
 
       expect(reactionControl, findsNothing);
       expect(staffNotice, findsOneWidget);
@@ -1992,7 +2027,7 @@ void main() {
       react(readerCredited: false, readerIsStaff: true);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilFound(tester, staffNotice);
 
       expect(reactionControl, findsNothing);
       expect(staffNotice, findsOneWidget);
@@ -2004,7 +2039,7 @@ void main() {
       react(readerCredited: true, readerIsStaff: true);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilGone(tester, reactionControl);
 
       expect(reactionControl, findsNothing);
       expect(staffNotice, findsNothing);
@@ -2023,11 +2058,14 @@ void main() {
       );
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilPressable(tester);
 
       final press = find.byKey(const ValueKey('episode-reaction-press'));
       tester.widget<FilledButton>(press).onPressed!.call();
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('episode-reaction-error')),
+      );
 
       expect(find.text(staffCopy), findsOneWidget);
       expect(
@@ -2044,11 +2082,14 @@ void main() {
       catalog.pressError = const CatalogFailure(CatalogFailureKind.unexpected);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilPressable(tester);
 
       final press = find.byKey(const ValueKey('episode-reaction-press'));
       tester.widget<FilledButton>(press).onPressed!.call();
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('episode-reaction-error')),
+      );
 
       expect(
         find.text('Could not record the reaction. Try again.'),

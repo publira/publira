@@ -579,7 +579,10 @@ void main() {
     ) async {
       await pumpApp(tester, location: AppRoutes.genreDetailPath(fantasy.id));
       await pumpUntilFound(tester, tileOf(taggedSeries.id));
-      await tester.pumpAndSettle();
+      await pumpUntilGone(
+        tester,
+        find.byKey(const ValueKey('genre-ranking-loading')),
+      );
 
       expect(genreChartReads(), [fantasy.id]);
       expect(find.byKey(const ValueKey('genre-ranking')), findsNothing);
@@ -632,7 +635,7 @@ void main() {
       await pumpUntilFound(tester, rankedCardOf(taggedSeries.id));
 
       await tester.tap(find.byKey(const ValueKey('series-filter-status')));
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(tester, find.text('Completed').last);
       await tester.tap(find.text('Completed').last);
       await pumpUntilRouteSettled(tester, tileOf(taggedSeries.id));
 
@@ -698,7 +701,7 @@ void main() {
       await pumpUntilFound(tester, tileOf(taggedSeries.id));
 
       await tester.tap(find.byKey(const ValueKey('series-filter-status')));
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(tester, find.text('Completed').last);
       await tester.tap(find.text('Completed').last);
       await pumpUntilRouteSettled(tester, tileOf(taggedSeries.id));
 
@@ -712,9 +715,15 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('series-filter-free')));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('series-filter-order')));
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(tester, find.text('Title').last);
       await tester.tap(find.text('Title').last);
-      await tester.pumpAndSettle();
+      await pumpUntilTrue(
+        tester,
+        () =>
+            catalog.classifiedSeriesRequests.last.filter.order ==
+            SeriesListOrder.title,
+        description: 'the series to be read in title order',
+      );
 
       expect(
         catalog.classifiedSeriesRequests.last.filter,
@@ -735,7 +744,7 @@ void main() {
       await pumpUntilFound(tester, tileOf(taggedSeries.id));
 
       await tester.tap(find.byKey(const ValueKey('series-filter-status')));
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(tester, find.text('On hiatus').last);
       await tester.tap(find.text('On hiatus').last);
       await pumpUntilFound(
         tester,

@@ -74,8 +74,7 @@ void main() {
     await pumpUntilFound(tester, birthDateRow);
 
     await tester.tap(birthDateRow);
-    await pumpUntilFound(tester, submit);
-    await tester.pumpAndSettle();
+    await pumpUntilRouteSettled(tester, submit);
 
     expect(textOf(tester, emailField), 'member@example.com');
 
@@ -85,7 +84,7 @@ void main() {
       '  My date of birth should be 1990-02-04.  ',
     );
     await tester.tap(submit);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, sent);
 
     expect(contact.sent, [
       (
@@ -99,7 +98,7 @@ void main() {
     expect(find.text('7K3MA-9QXTB'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('contact-done')));
-    await tester.pumpAndSettle();
+    await pumpUntilRouteSettled(tester, birthDateRow);
 
     expect(birthDateRow, findsOneWidget);
   });
@@ -111,15 +110,14 @@ void main() {
     await pumpUntilFound(tester, contactRow);
 
     await tester.tap(contactRow);
-    await pumpUntilFound(tester, submit);
-    await tester.pumpAndSettle();
+    await pumpUntilRouteSettled(tester, submit);
 
     expect(textOf(tester, emailField), isEmpty);
 
     await tester.enterText(emailField, 'guest@example.com');
     await tester.enterText(bodyField, 'I cannot sign in.');
     await tester.tap(submit);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, sent);
 
     expect(contact.sent.single.replyToEmail, 'guest@example.com');
     expect(contact.sent.single.subject, isEmpty);
@@ -151,7 +149,7 @@ void main() {
     await tester.enterText(emailField, 'guest@example.com');
     await tester.enterText(bodyField, 'I cannot sign in.');
     await tester.tap(submit);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, sent);
 
     await tester.tap(copyReference);
     await tester.pump();
@@ -171,7 +169,7 @@ void main() {
     await tester.enterText(emailField, 'guest@example.com');
     await tester.enterText(bodyField, 'I cannot sign in.');
     await tester.tap(submit);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, sent);
 
     expect(sent, findsOneWidget);
     expect(find.text('Reference'), findsNothing);
@@ -202,7 +200,7 @@ void main() {
     await tester.enterText(subjectField, 'Hello');
     await tester.enterText(bodyField, 'A question.');
     await tester.tap(submit);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, error);
 
     expect(sent, findsNothing);
     expect(reference, findsNothing);
@@ -220,7 +218,7 @@ void main() {
 
     contact.failure = null;
     await tester.tap(submit);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, sent);
 
     expect(contact.sent, hasLength(2));
     expect(sent, findsOneWidget);
@@ -238,7 +236,7 @@ void main() {
     await tester.enterText(emailField, 'guest@example.com');
     await tester.enterText(bodyField, 'I cannot sign in.');
     await tester.tap(submit);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, error);
 
     expect(error, findsOneWidget);
     expect(
@@ -260,7 +258,7 @@ void main() {
     await pumpUntilFound(tester, submit);
 
     await tester.tap(submit);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.text('Enter your email address.'));
 
     expect(find.text('Enter your email address.'), findsOneWidget);
     expect(find.text('Enter a message.'), findsOneWidget);
@@ -268,7 +266,7 @@ void main() {
     await tester.enterText(emailField, 'not an address');
     await tester.enterText(bodyField, 'x' * 4001);
     await tester.tap(submit);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.text('Enter a valid email address.'));
 
     expect(find.text('Enter a valid email address.'), findsOneWidget);
     expect(
@@ -288,7 +286,7 @@ void main() {
     await pumpUntilFound(tester, submit);
     await tester.enterText(emailField, 'other@example.com');
     gate.complete();
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(textOf(tester, emailField), 'other@example.com');
   });
@@ -296,11 +294,10 @@ void main() {
   testWidgets('a build with no contact form leads to none', (tester) async {
     await pumpApp(tester, session: fakeSession, withContact: false);
     await pumpUntilFound(tester, birthDateRow);
-    await tester.pumpAndSettle();
 
     expect(contactRow, findsNothing);
     await tester.tap(birthDateRow);
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(router.state.uri.path, AppRoutes.account);
   });
 }

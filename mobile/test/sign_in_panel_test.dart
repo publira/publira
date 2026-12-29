@@ -10,6 +10,7 @@ import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_offline_library.dart';
 import 'support/fake_tenant_brand.dart';
+import 'support/pump_until.dart';
 
 final _palette = TenantPalette.fromWire(const {
   'primaryColor': '#0b6e4f',
@@ -102,7 +103,7 @@ void main() {
   ) async {
     // A widget test answers every HTTP request with an error.
     await pumpSignIn(tester, _withImage);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.descendant(of: image, matching: ground));
 
     expect(image, findsOneWidget);
     expect(find.descendant(of: image, matching: ground), findsOneWidget);

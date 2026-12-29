@@ -67,7 +67,14 @@ void main() {
       find.byKey(const ValueKey('account-birth-date-confirm')),
     );
     await tester.tap(find.byKey(const ValueKey('account-birth-date-save')));
-    await tester.pumpAndSettle();
+    await pumpUntilGone(
+      tester,
+      find.byKey(const ValueKey('account-birth-date-confirm')),
+    );
+    await pumpUntilGone(
+      tester,
+      find.byKey(const ValueKey('account-birth-date-loading')),
+    );
   }
 
   group('account screen', () {
@@ -121,7 +128,10 @@ void main() {
         find.text('Save Feb 3, 2001 as your date of birth?'),
       );
       await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+      await pumpUntilGone(
+        tester,
+        find.text('Save Feb 3, 2001 as your date of birth?'),
+      );
 
       expect(repository.birthDate, isEmpty);
       expect(addRow, findsOneWidget);
@@ -144,7 +154,10 @@ void main() {
       repository.verification = AgeVerification.none;
       await pumpApp(tester);
       await pumpUntilFound(tester, find.byKey(const ValueKey('account-name')));
-      await tester.pumpAndSettle();
+      await pumpUntilGone(
+        tester,
+        find.byKey(const ValueKey('account-birth-date-loading')),
+      );
 
       expect(addRow, findsNothing);
       expect(storedRow, findsNothing);

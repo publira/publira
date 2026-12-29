@@ -49,6 +49,24 @@ Future<void> pumpUntilTrue(
   fail('Timed out waiting for $description');
 }
 
+/// Pumps until [finder] matches nothing, for a widget on its way out: a dialog
+/// closing, or a placeholder whose read has not answered yet.
+///
+/// [finder] matching nothing yet passes too, so the widget has to have been
+/// drawn before this is called.
+Future<void> pumpUntilGone(
+  WidgetTester tester,
+  Finder finder, {
+  Duration timeout = const Duration(seconds: 10),
+}) => pumpUntilTrue(
+  tester,
+  () => finder.evaluate().isEmpty,
+  // Not `$finder`, which reads the widgets of its last match, and those can
+  // have left the tree already.
+  description: 'no ${finder.describeMatch(Plurality.many)}',
+  timeout: timeout,
+);
+
 /// Pumps until [finder] matches and the route holding it has stopped moving,
 /// for a step that is about to tap or type on that screen.
 ///

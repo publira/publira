@@ -229,7 +229,7 @@ void main() {
   /// Lets the library finish in real time what the app asked of it, then draws
   /// a frame, until [condition] holds. Rounds are counted rather than timed,
   /// so a loaded machine makes each one slower instead of making it fail.
-  Future<void> pumpUntilTrue(
+  Future<void> pumpLibraryUntilTrue(
     WidgetTester tester,
     bool Function() condition, {
     String description = 'condition',
@@ -244,11 +244,11 @@ void main() {
     fail('Gave up waiting for $description');
   }
 
-  Future<void> pumpUntilFound(
+  Future<void> pumpLibraryUntilFound(
     WidgetTester tester,
     Finder finder, {
     bool present = true,
-  }) => pumpUntilTrue(
+  }) => pumpLibraryUntilTrue(
     tester,
     () => finder.evaluate().isNotEmpty == present,
     description: '$finder to be ${present ? '' : 'not '}found',
@@ -257,15 +257,18 @@ void main() {
   /// Opens the library's downloads from whichever tab is on screen.
   Future<void> openDownloads(WidgetTester tester) async {
     await tester.tap(find.byKey(const ValueKey('tab-library')));
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(const ValueKey('library-tab-downloads')),
     );
     await tester.tap(find.byKey(const ValueKey('library-tab-downloads')));
-    await pumpUntilFound(tester, find.byKey(const ValueKey('downloads-usage')));
+    await pumpLibraryUntilFound(
+      tester,
+      find.byKey(const ValueKey('downloads-usage')),
+    );
     // The usage is drawn while the tab still slides in, where a tap on the
     // screen lands off it.
-    await pumpUntilTrue(
+    await pumpLibraryUntilTrue(
       tester,
       () => SchedulerBinding.instance.transientCallbackCount == 0,
       description: 'the downloads tab to finish sliding in',
@@ -353,7 +356,10 @@ void main() {
   testWidgets('the library leads to the downloads', (tester) async {
     await pumpApp(tester, initialLocation: AppRoutes.catalog);
     await openDownloads(tester);
-    await pumpUntilFound(tester, find.byKey(const ValueKey('downloads-empty')));
+    await pumpLibraryUntilFound(
+      tester,
+      find.byKey(const ValueKey('downloads-empty')),
+    );
 
     expect(router.state.uri.path, AppRoutes.library);
     expect(usage(tester), '0 B of 512 MB used');
@@ -373,7 +379,7 @@ void main() {
 
       await pumpApp(tester, initialLocation: AppRoutes.library);
       await openDownloads(tester);
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(ValueKey('downloads-episode-${_freeEpisode.id}')),
       );
@@ -425,7 +431,7 @@ void main() {
 
     await pumpApp(tester, initialLocation: AppRoutes.library);
     await openDownloads(tester);
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('downloads-episode-${_freeEpisode.id}')),
     );
@@ -473,7 +479,7 @@ void main() {
 
     await pumpApp(tester, initialLocation: AppRoutes.library);
     await openDownloads(tester);
-    await pumpUntilFound(tester, cover);
+    await pumpLibraryUntilFound(tester, cover);
 
     final request = requestOf(tester, cover);
     expect(
@@ -494,7 +500,7 @@ void main() {
 
       await pumpApp(tester, initialLocation: AppRoutes.library);
       await openDownloads(tester);
-      await pumpUntilFound(tester, cover);
+      await pumpLibraryUntilFound(tester, cover);
 
       expect(
         requestOf(tester, cover).url,
@@ -513,7 +519,7 @@ void main() {
 
     await pumpApp(tester, initialLocation: AppRoutes.library);
     await openDownloads(tester);
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('downloads-expiry-${_secondEpisode.id}')),
     );
@@ -534,14 +540,14 @@ void main() {
 
       await pumpApp(tester, initialLocation: AppRoutes.library);
       await openDownloads(tester);
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(ValueKey('downloads-episode-${_freeEpisode.id}')),
       );
       await tester.tap(
         find.byKey(ValueKey('downloads-episode-${_freeEpisode.id}')),
       );
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(const ValueKey('episode-not-found')),
       );
@@ -549,7 +555,7 @@ void main() {
       expect(find.byKey(const ValueKey('episode-page-view')), findsNothing);
 
       router.pop();
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(const ValueKey('downloads-empty')),
       );
@@ -565,13 +571,13 @@ void main() {
         tester,
         initialLocation: AppRoutes.seriesDetailPath(_series.id),
       );
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(const ValueKey('episode-saved-offline')),
       );
 
       await openDownloads(tester);
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(ValueKey('downloads-delete-${_freeEpisode.id}')),
       );
@@ -580,7 +586,7 @@ void main() {
       await tester.tap(
         find.byKey(ValueKey('downloads-delete-${_freeEpisode.id}')),
       );
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(const ValueKey('downloads-empty')),
       );
@@ -593,7 +599,7 @@ void main() {
 
       // The series screen is still on the home tab.
       await tester.tap(find.byKey(const ValueKey('tab-home')));
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(const ValueKey('episode-saved-offline')),
         present: false,
@@ -610,15 +616,21 @@ void main() {
     await seed(tester, body(_paidEpisode.id), ownerId: 'SomeoneElse01');
     await pumpApp(tester, initialLocation: AppRoutes.library);
     await openDownloads(tester);
-    await pumpUntilFound(tester, find.byKey(const ValueKey('downloads-clear')));
+    await pumpLibraryUntilFound(
+      tester,
+      find.byKey(const ValueKey('downloads-clear')),
+    );
 
     await tester.tap(find.byKey(const ValueKey('downloads-clear')));
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(const ValueKey('downloads-clear-confirm')),
     );
     await tester.tap(find.byKey(const ValueKey('downloads-clear-confirm')));
-    await pumpUntilFound(tester, find.byKey(const ValueKey('downloads-empty')));
+    await pumpLibraryUntilFound(
+      tester,
+      find.byKey(const ValueKey('downloads-empty')),
+    );
 
     expect(usage(tester), '0 B of 512 MB used');
     final storage = await tester.runAsync(library.readStorage);
@@ -634,7 +646,7 @@ void main() {
       tester,
       initialLocation: AppRoutes.seriesDetailPath(_series.id),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
@@ -642,13 +654,13 @@ void main() {
     await tester.tap(
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('episode-saving-offline-${_freeEpisode.id}')),
     );
     // The body is on the device before its first page is, and the row keeps
     // saying the save is still running.
-    await pumpUntilTrue(
+    await pumpLibraryUntilTrue(
       tester,
       () => imageRequests.isNotEmpty,
       description: 'the first page to be requested',
@@ -659,7 +671,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('episode-saved-offline')), findsNothing);
     imageGate!.complete();
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.text('“${_freeEpisode.title}” is saved on this device.'),
     );
@@ -683,31 +695,34 @@ void main() {
       tester,
       initialLocation: AppRoutes.seriesDetailPath(_series.id),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
     await tester.tap(
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('episode-saving-offline-${_freeEpisode.id}')),
     );
 
     await openDownloads(tester);
-    await pumpUntilFound(tester, find.byKey(const ValueKey('downloads-usage')));
+    await pumpLibraryUntilFound(
+      tester,
+      find.byKey(const ValueKey('downloads-usage')),
+    );
     expect(usage(tester), '0 B of 512 MB used');
 
     imageGate!.complete();
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('downloads-episode-${_freeEpisode.id}')),
     );
     // The episode is listed as soon as its body is filed; the bytes follow
     // the pages, which is what the screen reads again once the save is done.
-    await pumpUntilTrue(tester, () => !usage(tester).startsWith('0 B'));
-    await pumpUntilFound(
+    await pumpLibraryUntilTrue(tester, () => !usage(tester).startsWith('0 B'));
+    await pumpLibraryUntilFound(
       tester,
       find.text('“${_freeEpisode.title}” is saved on this device.'),
     );
@@ -721,14 +736,14 @@ void main() {
       tester,
       initialLocation: AppRoutes.seriesDetailPath(_series.id),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
     await tester.tap(
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('episode-saving-offline-${_freeEpisode.id}')),
     );
@@ -737,7 +752,7 @@ void main() {
     // included.
     await tester.pumpWidget(const SizedBox());
     imageGate!.complete();
-    await pumpUntilTrue(
+    await pumpLibraryUntilTrue(
       tester,
       () => !downloader.isSaving,
       description: 'the save to finish',
@@ -757,14 +772,14 @@ void main() {
         tester,
         initialLocation: AppRoutes.seriesDetailPath(_series.id),
       );
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
       );
       expect(find.byKey(const ValueKey('episode-saved-offline')), findsNothing);
 
       await openDownloads(tester);
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(ValueKey('downloads-partial-${_freeEpisode.id}')),
       );
@@ -782,14 +797,14 @@ void main() {
       final saveAction = find.byKey(
         ValueKey('episode-save-offline-${_freeEpisode.id}'),
       );
-      await pumpUntilFound(tester, saveAction);
+      await pumpLibraryUntilFound(tester, saveAction);
       final saveActionBox = tester.getRect(saveAction);
       final saveActionIcon = tester.getRect(
         find.descendant(of: saveAction, matching: find.byType(Icon)),
       );
       await tester.tap(saveAction);
       final savedMark = find.byKey(const ValueKey('episode-saved-offline'));
-      await pumpUntilFound(tester, savedMark);
+      await pumpLibraryUntilFound(tester, savedMark);
 
       // The row turns from the save action into the mark without its icon
       // moving or changing size.
@@ -806,7 +821,7 @@ void main() {
         for (final image in episode.images.skip(1)) image.url,
       ]);
       await openDownloads(tester);
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(ValueKey('downloads-episode-${_freeEpisode.id}')),
       );
@@ -824,7 +839,7 @@ void main() {
       tester,
       initialLocation: AppRoutes.seriesDetailPath(_series.id),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
@@ -845,7 +860,7 @@ void main() {
       tester,
       initialLocation: AppRoutes.seriesDetailPath(_series.id),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
@@ -853,14 +868,14 @@ void main() {
     await tester.tap(
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
-    await pumpUntilTrue(
+    await pumpLibraryUntilTrue(
       tester,
       () => imageRequests.length == 2,
       description: 'the second page to be refused',
     );
     await tester.pump(const Duration(milliseconds: 1900));
     expect(imageRequests, hasLength(2));
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.text('“${_freeEpisode.title}” is saved on this device.'),
     );
@@ -881,7 +896,7 @@ void main() {
       tester,
       initialLocation: AppRoutes.seriesDetailPath(_series.id),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
@@ -889,7 +904,7 @@ void main() {
     await tester.tap(
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.text('Could not save “${_freeEpisode.title}”. Try again.'),
     );
@@ -906,7 +921,7 @@ void main() {
       tester,
       initialLocation: AppRoutes.seriesDetailPath(_series.id),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
@@ -914,7 +929,7 @@ void main() {
     await tester.tap(
       find.byKey(ValueKey('episode-save-offline-${_freeEpisode.id}')),
     );
-    await pumpUntilFound(
+    await pumpLibraryUntilFound(
       tester,
       find.text('“${_freeEpisode.title}” cannot be saved on this device.'),
     );
@@ -945,7 +960,7 @@ void main() {
           ),
         ),
       );
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.text(freeEpisode.title, skipOffstage: false),
       );
@@ -954,7 +969,7 @@ void main() {
     testWidgets('is offered for saving to a signed-in reader', (tester) async {
       await openRated(tester, signedIn: true);
 
-      await pumpUntilFound(
+      await pumpLibraryUntilFound(
         tester,
         find.byKey(ValueKey('episode-save-offline-${freeEpisode.id}')),
       );

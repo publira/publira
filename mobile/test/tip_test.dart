@@ -125,11 +125,10 @@ void main() {
   Future<void> give(WidgetTester tester, int value) async {
     await tester.ensureVisible(tip);
     await tester.tap(tip);
-    await pumpUntilFound(tester, amount(value));
     // Until the sheet has slid in, its buttons are below the screen.
-    await tester.pumpAndSettle();
+    await pumpUntilRouteSettled(tester, amount(value));
     await tester.tap(amount(value));
-    await tester.pumpAndSettle();
+    await pumpUntilGone(tester, sheet);
   }
 
   Finder snackBar(String text) =>
@@ -160,7 +159,10 @@ void main() {
       reaction(readerCredited: true);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilGone(
+        tester,
+        find.byKey(const ValueKey('episode-reaction')),
+      );
 
       expect(tip, findsNothing);
     });
@@ -177,7 +179,10 @@ void main() {
       reaction(readerCredited: true);
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilGone(
+        tester,
+        find.byKey(const ValueKey('episode-reaction')),
+      );
 
       expect(tip, findsNothing);
     });
@@ -237,7 +242,10 @@ void main() {
       );
       await pumpApp(tester, session: fakeSession);
       await turnToEnd(tester);
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('episode-reaction-error')),
+      );
 
       expect(tip, findsNothing);
     });
@@ -256,7 +264,10 @@ void main() {
 
       final press = find.byKey(const ValueKey('episode-reaction-press'));
       tester.widget<FilledButton>(press).onPressed!.call();
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('episode-reaction-error')),
+      );
 
       expect(tip, findsNothing);
     });
@@ -449,8 +460,10 @@ void main() {
       await turnToEnd(tester);
 
       await give(tester, 1000);
+      final stripe = find.byKey(const ValueKey('payment-provider-stripe'));
+      await pumpUntilRouteSettled(tester, stripe);
       expect(purchases.tipCheckouts, isEmpty);
-      await tester.tap(find.byKey(const ValueKey('payment-provider-stripe')));
+      await tester.tap(stripe);
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('payment-provider-continue')));
       await pumpUntilTrue(tester, () => launcher.opened.isNotEmpty);

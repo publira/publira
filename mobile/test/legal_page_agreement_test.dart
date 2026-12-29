@@ -330,7 +330,17 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpUntilTrue(
+        tester,
+        () => repository.owedLegalPagesLocales.isNotEmpty,
+        description: 'the owed pages to be asked for',
+      );
+      await pumpUntilRouteSettled(
+        tester,
+        repository.owedLegalPages.isEmpty
+            ? find.byType(AppBar)
+            : find.text('Agree to the updated terms'),
+      );
     }
 
     Finder screen() => find.byType(AppBar).hitTestable();
@@ -365,13 +375,16 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('sign-up-legal-page-/legal/terms')),
       );
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(tester, find.text('Revised terms.'));
 
       expect(location(), AppRoutes.agreementPagePath(_terms.slug));
       expect(find.text('Revised terms.'), findsOneWidget);
 
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(
+        tester,
+        find.text('Agree to the updated terms'),
+      );
 
       expect(find.text('Agree to the updated terms'), findsOneWidget);
     });
@@ -384,7 +397,10 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('legal-page-agreement-submit')),
       );
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.text('Agree to the listed pages to continue.'),
+      );
 
       expect(
         find.text('Agree to the listed pages to continue.'),
@@ -405,7 +421,7 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('legal-page-agreement-submit')),
       );
-      await tester.pumpAndSettle();
+      await pumpUntilGone(tester, find.text('Agree to the updated terms'));
 
       expect(repository.legalPageAgreements, [
         ['terms-v2'],
@@ -414,12 +430,17 @@ void main() {
       expect(find.text('Agree to the updated terms'), findsNothing);
 
       // Coming back to the app asks the API again, which owes nothing now.
+      final asked = repository.owedLegalPagesLocales.length;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
+      await pumpUntilTrue(
+        tester,
+        () => repository.owedLegalPagesLocales.length > asked,
+        description: 'the owed pages to be asked for again',
+      );
+      await tester.pump();
 
       expect(find.text('Agree to the updated terms'), findsNothing);
-      expect(repository.owedLegalPagesLocales.length, greaterThan(1));
     });
 
     testWidgets('a version published while the screen was open is asked '
@@ -436,7 +457,10 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('legal-page-agreement-submit')),
       );
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('legal-page-agreement-changed')),
+      );
 
       // The fake settles only the version it was sent, so terms-v3 is owed.
       expect(repository.legalPageAgreements, [
@@ -465,7 +489,7 @@ void main() {
       repository.owedLegalPages = const [];
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
+      await pumpUntilGone(tester, find.text('Agree to the updated terms'));
 
       expect(find.text('Agree to the updated terms'), findsNothing);
       expect(location(), AppRoutes.catalog);
@@ -480,7 +504,7 @@ void main() {
 
       repository.owedLegalPages = const [_terms];
       agreements.reportRequired();
-      await tester.pumpAndSettle();
+      await pumpUntilFound(tester, find.text('Agree to the updated terms'));
 
       expect(find.text('Agree to the updated terms'), findsOneWidget);
     });
@@ -508,7 +532,7 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('legal-page-agreement-delete')),
       );
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(tester, find.byType(DeleteAccountScreen));
 
       expect(location(), AppRoutes.agreementDelete);
       expect(find.byType(DeleteAccountScreen), findsOneWidget);
@@ -538,7 +562,11 @@ void main() {
 
       tenantDefaultLocale.value = 'ja';
       tenantSupportedLocales.value = const ['ja', 'en'];
-      await tester.pumpAndSettle();
+      await pumpUntilTrue(
+        tester,
+        () => repository.owedLegalPagesLocales.length > before.length,
+        description: 'the owed pages to be asked for again',
+      );
 
       expect(repository.owedLegalPagesLocales, [...before, 'ja']);
     });
@@ -562,7 +590,7 @@ void main() {
 
       tenantDefaultLocale.value = 'ja';
       tenantSupportedLocales.value = const ['ja', 'en'];
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       expect(repository.owedLegalPagesLocales, before);
     });

@@ -11,6 +11,9 @@ import 'package:publira/typography/autospaced_snack_bar_action.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/typography/autospaced_tooltip.dart';
 
+import 'support/pump_until.dart';
+import 'support/tap.dart';
+
 const _fontSize = 16.0;
 const _gap = _fontSize / 8;
 
@@ -428,15 +431,15 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(const Key('show')));
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.byType(SnackBar));
 
     final buttonSize = DefaultTextStyle.of(
       tester.element(find.text('Webで開く', findRichText: true)),
     ).style.fontSize!;
     expect(extraSpacing(tester, 'Webで開く'), [('b', buttonSize / 8)]);
 
-    await tester.tap(find.text('Webで開く', findRichText: true));
-    await tester.pumpAndSettle();
+    await tapReachable(tester, find.text('Webで開く', findRichText: true));
+    await pumpUntilGone(tester, find.byType(SnackBar));
 
     expect(presses, 1);
     expect(find.byType(SnackBar), findsNothing);

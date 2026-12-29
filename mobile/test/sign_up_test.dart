@@ -76,9 +76,9 @@ void main() {
     final submit = find.byKey(const ValueKey('sign-up-submit'));
     // Let the scroll a focused field starts finish before aiming at the
     // button below it.
-    await tester.pumpAndSettle();
+    await pumpUntilNoPendingFrameCallbacks(tester);
     await tester.ensureVisible(submit);
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.tap(submit);
   }
 
@@ -281,7 +281,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('sign-up-consent')));
       final submit = find.byKey(const ValueKey('sign-up-submit'));
       await tester.ensureVisible(submit);
-      await tester.pumpAndSettle();
+      await tester.pump();
       await tester.tap(submit);
       await pumpUntilFound(
         tester,

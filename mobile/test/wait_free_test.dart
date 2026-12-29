@@ -280,7 +280,7 @@ void main() {
 
     final title = find.text('${series.title} #${series.episodeCount}');
     await tester.ensureVisible(title);
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.tap(title);
     await pumpUntilRouteSettled(tester, use);
     await tester.tap(use);
@@ -290,7 +290,7 @@ void main() {
       tester,
       find.byKey(ValueKey('episode-tile-$paidEpisodeId')),
     );
-    await pumpUntilTrue(tester, () => buy.evaluate().isEmpty);
+    await pumpUntilGone(tester, buy);
   });
 
   testWidgets('a read of the series screen\'s access that answers late is '
@@ -317,7 +317,7 @@ void main() {
     final title = find.text('${series.title} #${series.episodeCount}');
     await pumpUntilFound(tester, title);
     await tester.ensureVisible(title);
-    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.tap(title);
     await pumpUntilRouteSettled(tester, use);
     await tester.tap(use);

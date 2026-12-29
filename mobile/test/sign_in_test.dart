@@ -296,14 +296,17 @@ void main() {
       tester,
       find.text('Your session is no longer valid. Please sign in again.'),
     );
-    // The bar slides in from below the viewport, so its action is only where
-    // a tap can reach it once that animation has finished.
-    await tester.pumpAndSettle();
-
     expect(auth.isSignedIn, isFalse);
 
-    await tester.tap(find.widgetWithText(AutospacedSnackBarAction, 'Sign in'));
-    await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-submit')));
-    await tester.pumpAndSettle();
+    // The bar slides in from below the viewport, so its action is out of a
+    // tap's reach at first.
+    await tapReachable(
+      tester,
+      find.widgetWithText(AutospacedSnackBarAction, 'Sign in'),
+    );
+    await pumpUntilRouteSettled(
+      tester,
+      find.byKey(const ValueKey('sign-in-submit')),
+    );
   });
 }
