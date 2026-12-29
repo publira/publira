@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PlatformCatalogProvider } from "#components/platform-messages-context";
+import { loadPlatformClientMessages } from "#lib/messages";
 
 import { SetupForm } from "./setup-form";
 
@@ -24,24 +32,42 @@ vi.mock("#lib/platform-settings", () => ({
 
 vi.mock("../_lib/actions", () => ({ setupAction: vi.fn() }));
 
-vi.mock("#components/client-message", () => ({
-  ClientMessage: ({ message }: { message: string }) => message,
-  useClientMessages: () => (message: string) => message,
-}));
-
 vi.mock("#lib/locale", () => ({ getLocale: () => Promise.resolve("en") }));
 
-vi.mock("#lib/get-messages", () => ({
-  getMessages: () => Promise.resolve((message: string) => message),
+vi.mock("#components/message", () => ({
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
-vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: string }) => message,
-}));
+const messages = loadPlatformClientMessages("en");
+
+/** Renders the form once the catalog its Client Components read has loaded. */
+const renderSetupForm = async () => {
+  const form = await SetupForm();
+
+  return await act(async () => {
+    const rendered = render(
+      <Suspense fallback={null}>
+        <PlatformCatalogProvider locale="en-US" messages={messages}>
+          {form}
+        </PlatformCatalogProvider>
+      </Suspense>
+    );
+
+    await messages;
+
+    return rendered;
+  });
+};
 
 const currencyInput = () =>
   screen.getByRole<HTMLInputElement>("combobox", {
-    name: /platform\.auth\.setup\.default_currency_label/u,
+    name: /Default currency/u,
   });
 
 const postedCurrency = (container: HTMLElement) =>
@@ -49,7 +75,7 @@ const postedCurrency = (container: HTMLElement) =>
 
 const timezoneInput = () =>
   screen.getByRole<HTMLInputElement>("combobox", {
-    name: /platform\.auth\.setup\.default_timezone_label/u,
+    name: /Default time zone/u,
   });
 
 const postedTimezone = (container: HTMLElement) =>
@@ -82,13 +108,15 @@ describe("SetupForm currency", () => {
       state: "saved",
     });
 
-    const { container } = render(await SetupForm());
+    const { container } = await renderSetupForm();
 
     expect(currencyInput().value).toBe("Japanese Yen (JPY)");
     expect(currencyInput().disabled).toBe(false);
     expect(postedCurrency(container)?.value).toBe("JPY");
     expect(
-      screen.getByText("platform.auth.setup.default_currency_help")
+      screen.getByText(
+        "Every tenant sells in this currency until its administrators choose one in Payment settings, and its prices are entered and shown in it. It cannot change once such a tenant has a purchase."
+      )
     ).toBeDefined();
   });
 
@@ -99,20 +127,22 @@ describe("SetupForm currency", () => {
       state: "saved",
     });
 
-    const { container } = render(await SetupForm());
+    const { container } = await renderSetupForm();
 
     expect(currencyInput().value).toBe("Japanese Yen (JPY)");
     expect(currencyInput().disabled).toBe(true);
     expect(postedCurrency(container)).toBeNull();
     expect(
-      screen.getByText("platform.auth.setup.default_currency_locked")
+      screen.getByText(
+        "This is the currency saved when the install was set up. A tenant that sells in it already has a purchase, so it cannot change."
+      )
     ).toBeDefined();
   });
 
   it("waits for a choice when the platform has saved no settings", async () => {
     mockGetPlatformCurrencyForSetup.mockResolvedValue({ state: "none" });
 
-    const { container } = render(await SetupForm());
+    const { container } = await renderSetupForm();
 
     expect(currencyInput().value).toBe("");
     expect(currencyInput().disabled).toBe(false);
@@ -122,12 +152,14 @@ describe("SetupForm currency", () => {
   it("keeps a currency it could not read, and says so beside the field", async () => {
     mockGetPlatformCurrencyForSetup.mockResolvedValue({ state: "failed" });
 
-    const { container } = render(await SetupForm());
+    const { container } = await renderSetupForm();
 
     expect(currencyInput().disabled).toBe(true);
     expect(postedCurrency(container)).toBeNull();
     expect(
-      screen.getByText("platform.auth.setup.default_currency_load_failed")
+      screen.getByText(
+        "The saved default currency could not be read, so setup keeps it as it is. Change it in General settings once you have signed in."
+      )
     ).toBeDefined();
   });
 });
@@ -148,29 +180,27 @@ describe("SetupForm time zone", () => {
       timeZone: "America/Los_Angeles",
     });
 
-    const { container } = render(await SetupForm());
+    const { container } = await renderSetupForm();
 
     expect(timezoneInput().value).toBe("America/Los_Angeles");
     expect(timezoneInput().disabled).toBe(false);
     expect(postedTimezone(container)?.value).toBe("America/Los_Angeles");
     expect(
-      screen.getByText("platform.auth.setup.default_timezone_help")
+      screen.getByText(
+        "New tenants start on this time zone, and this console shows and counts dates in it. It starts on your browser's time zone."
+      )
     ).toBeDefined();
   });
 });
 
 describe("SetupForm Help links", () => {
   it("starts on the official documentation when nothing is saved", async () => {
-    render(await SetupForm());
+    await renderSetupForm();
 
     expect(
-      helpLinkMode("platform.help_links.official_label").getAttribute(
-        "aria-checked"
-      )
+      helpLinkMode("Official documentation").getAttribute("aria-checked")
     ).toBe("true");
-    expect(
-      screen.queryByText("platform.help_links.custom_base_url_label")
-    ).toBeNull();
+    expect(screen.queryByText("Documentation base address")).toBeNull();
   });
 
   it("starts on the saved policy, its base included", async () => {
@@ -179,13 +209,11 @@ describe("SetupForm Help links", () => {
       state: "saved",
     });
 
-    const { container } = render(await SetupForm());
+    const { container } = await renderSetupForm();
 
-    expect(
-      helpLinkMode("platform.help_links.custom_label").getAttribute(
-        "aria-checked"
-      )
-    ).toBe("true");
+    expect(helpLinkMode("Custom URL").getAttribute("aria-checked")).toBe(
+      "true"
+    );
     expect(posted(container, "help_link_mode")).toEqual(["custom"]);
     expect(posted(container, "help_link_custom_base_url")).toEqual(["/help"]);
   });
@@ -195,16 +223,16 @@ describe("SetupForm Help links", () => {
       state: "failed",
     });
 
-    const { container } = render(await SetupForm());
+    const { container } = await renderSetupForm();
 
     expect(
-      helpLinkMode("platform.help_links.official_label").getAttribute(
-        "aria-disabled"
-      )
+      helpLinkMode("Official documentation").getAttribute("aria-disabled")
     ).toBe("true");
     expect(posted(container, "help_link_mode")).toEqual([]);
     expect(
-      screen.getByText("platform.auth.setup.help_links_load_failed")
+      screen.getByText(
+        "The saved Help links setting could not be read, so setup keeps it as it is. Change it in General settings once you have signed in."
+      )
     ).toBeDefined();
   });
 });

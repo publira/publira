@@ -1,66 +1,28 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { NotificationItem } from "#lib/notification";
 
-import en from "../../../../../../../locales/en.json";
 import { NotificationManager } from "./notification-manager";
-
-const notificationMessages = {
-  "platform.common.next": "Next",
-  "platform.common.previous": "Previous",
-  "platform.notifications.columns.action": "Actions",
-  "platform.notifications.columns.at": "Date and time",
-  "platform.notifications.columns.content": "Details",
-  "platform.notifications.columns.status": "Status",
-  "platform.notifications.empty_description":
-    "Notifications for operational events, such as failed scheduled publishing, will appear here.",
-  "platform.notifications.empty_page_description":
-    "It may have been deleted in another operation. Move to the previous or next page.",
-  "platform.notifications.empty_page_title":
-    "There are no notifications to show on this page.",
-  "platform.notifications.empty_title": "No notifications yet.",
-  "platform.notifications.list_error": "Could not display notifications",
-  "platform.notifications.mark_all_read": "Mark all as read",
-  "platform.notifications.mark_read": "Mark as read",
-  "platform.notifications.per_page":
-    "Showing up to {count} per page, newest first.",
-  "platform.notifications.read": "Read",
-  "platform.notifications.unread": "Unread",
-} as const;
 
 vi.mock("#components/message", () => ({
   Message: ({
     message,
     values,
   }: {
-    message: keyof typeof notificationMessages;
-    values?: { count: number };
-  }) => notificationMessages[message].replace("{count}", String(values?.count)),
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
-vi.mock("#components/pagination-controls", () => ({
-  PaginationControls: ({
-    nextHref,
-    previousHref,
-  }: {
-    nextHref?: string;
-    previousHref?: string;
-  }) => (
-    <nav aria-label="Notifications pagination">
-      {previousHref ? <a href={previousHref}>Previous</a> : null}
-      {nextHref ? <a href={nextHref}>Next</a> : null}
-    </nav>
-  ),
-}));
-
-vi.mock("#lib/locale", () => ({
-  getLocale: () => Promise.resolve("en"),
-  loadPlatformMessages: () => Promise.resolve(en),
-}));
+vi.mock("#lib/locale", () => ({ getLocale: () => Promise.resolve("en") }));
 
 vi.mock("next/link", () => ({
   default: ({ children, href }: React.ComponentProps<"a">) => (
@@ -68,15 +30,11 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("./notification-read-actions", () => ({
-  MarkAllNotificationsAsReadButton: () => (
-    <button type="button">Mark all as read</button>
-  ),
-  MarkNotificationAsReadButton: ({
-    notificationId,
-  }: {
-    notificationId: string;
-  }) => <button type="button">Mark as read {notificationId}</button>,
+// The Actions are `"use server"`, so the module they live in cannot be
+// evaluated here at all.
+vi.mock("../_lib/actions", () => ({
+  markAllNotificationsAsReadAction: vi.fn(),
+  markNotificationAsReadAction: vi.fn(),
 }));
 
 const notification = (
@@ -159,8 +117,14 @@ describe("NotificationManager", () => {
     expect(screen.getByText("Jun 1, 2026, 12:00 AM")).toBeDefined();
     expect(screen.getByText("Unread")).toBeDefined();
     expect(screen.getByText("Read")).toBeDefined();
-    expect(screen.getByText("Mark as read n1")).toBeDefined();
-    expect(screen.queryByText("Mark as read n2")).toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: "Mark Could not publish the episode as read",
+      }).textContent
+    ).toBe("Mark as read");
+    expect(
+      screen.queryByRole("button", { name: "Mark Notification as read" })
+    ).toBeNull();
     expect(screen.getByText("Mark all as read")).toBeDefined();
     expect(
       screen.getByRole("link", { name: "Previous" }).getAttribute("href")
