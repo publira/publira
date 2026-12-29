@@ -284,38 +284,59 @@ void main() {
         'clientExtensionResults': <String, Object?>{},
       });
     });
+
+    test('reads options it cannot use as a failure', () async {
+      await expectLater(
+        authenticator.authenticate('[]'),
+        throwsA(isA<PasskeyFailure>()),
+      );
+      expect(platform.authenticated, isNull);
+    });
   });
 
   group('a platform refusal', () {
-    Future<Object?> refusal(String code) async {
+    Future<Object?> refusal(String code, Future<String> Function() ask) async {
       platform.failure = PlatformException(code: code, message: code);
       try {
-        await authenticator.authenticate(_requestOptions);
+        await ask();
       } on Exception catch (error) {
         return error;
       }
       return null;
     }
 
-    test('reads a closed or timed-out sheet as cancelled', () async {
-      expect(await refusal('cancelled'), isA<PasskeyCancelled>());
-      expect(await refusal('android-timeout'), isA<PasskeyCancelled>());
-      expect(
-        await refusal('ios-security-key-timeout'),
-        isA<PasskeyCancelled>(),
-      );
-    });
+    Future<String> register() => authenticator.register(_creationOptions);
+    Future<String> authenticate() =>
+        authenticator.authenticate(_requestOptions);
 
-    test('reads an excluded passkey as one registered already', () async {
+    for (final (call, ask, nothingToOffer) in [
+      ('register', register, 'android-no-create-option'),
+      ('authenticate', authenticate, 'android-no-credential'),
+    ]) {
+      test('to $call reads a closed or timed-out sheet as cancelled', () async {
+        expect(await refusal('cancelled', ask), isA<PasskeyCancelled>());
+        expect(await refusal('android-timeout', ask), isA<PasskeyCancelled>());
+        expect(
+          await refusal('ios-security-key-timeout', ask),
+          isA<PasskeyCancelled>(),
+        );
+      });
+
+      test('to $call reads anything else as a failure', () async {
+        expect(
+          await refusal('domain-not-associated', ask),
+          isA<PasskeyFailure>(),
+        );
+        expect(await refusal(nothingToOffer, ask), isA<PasskeyFailure>());
+      });
+    }
+
+    test('to register reads an excluded passkey as one registered '
+        'already', () async {
       expect(
-        await refusal('exclude-credentials-match'),
+        await refusal('exclude-credentials-match', register),
         isA<PasskeyAlreadyRegistered>(),
       );
-    });
-
-    test('reads anything else as a failure', () async {
-      expect(await refusal('domain-not-associated'), isA<PasskeyFailure>());
-      expect(await refusal('android-no-credential'), isA<PasskeyFailure>());
     });
   });
 }
