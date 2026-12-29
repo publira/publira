@@ -1,16 +1,18 @@
--- Scenario: a tenant whose notification inbox stays empty
+-- Scenario: a tenant whose notification inboxes only the bell specs fill
 --
 -- The bell's accessible name carries the unread count, and publishing an
 -- episode fans a notification out to every admin of that episode's tenant and
--- to the readers who follow it. A spec that asserts the empty bell therefore
+-- to the readers who follow it. A spec that asserts what the bell counts
 -- cannot share a tenant with the publish flow: `admin.publish-flow` publishes
 -- into the dev seed tenant while `storefront.notifications` / `admin.notifications`
 -- are reading the same accounts' inboxes.
 --
--- This tenant owns no series, so no spec in the suite can deliver a
--- notification into it. Password hashes match the dev seed (`adminpass` /
--- `memberpass`). public_id values are hard-coded in
--- e2e/src/scenarios/notification-inbox.ts.
+-- This tenant owns no series, so no other spec in the suite delivers a
+-- notification into it, and the two bell specs file and clear their own, each
+-- on its own account. This file leaves the inboxes alone: the two specs run
+-- beside each other, and either applies it while the other may be reading.
+-- Password hashes match the dev seed (`adminpass` / `memberpass`). public_id
+-- values are hard-coded in e2e/src/scenarios/notification-inbox.ts.
 --   tenant NtfyTNNTAAA1 (notify.localhost / admin.notify.localhost)
 --   admin  NtfyADMNAAA1
 --   member NtfyMMBRAAA1

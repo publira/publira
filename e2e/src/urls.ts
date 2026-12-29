@@ -171,7 +171,7 @@ export const WEB_ADMIN_OTHER_TENANT_BASE_URL = adminBaseUrl("other");
  * Inbox tenant from the scenario seed
  * `db/seeds/scenarios/060_notification_inbox.sql`.
  *
- * Its accounts exist so the empty-bell specs cannot see a publish notification
+ * Its accounts exist so the bell specs cannot see a publish notification
  * another spec delivered — publish fans out to every admin of the published
  * episode's tenant, and to every reader following it, its series, or one of
  * its creators.
