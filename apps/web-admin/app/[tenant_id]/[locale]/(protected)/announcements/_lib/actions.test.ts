@@ -311,6 +311,29 @@ describe("createAnnouncementAction", () => {
     });
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
   });
+
+  it("keeps the form and says why when the API refuses the announcement", async () => {
+    mockCreateAnnouncement.mockResolvedValue({
+      message: "Could not deliver the announcement. Please try again later.",
+      ok: false,
+    });
+
+    const { createAnnouncementAction } = await import("./actions");
+
+    const state = await createAnnouncementAction(
+      null,
+      announcementFormData([
+        { body: "Down from 22:00.", locale: "", title: "Maintenance" },
+      ])
+    );
+
+    expect(state).toEqual({
+      message: "Could not deliver the announcement. Please try again later.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
 });
 
 /** A form addressed to readers by conditions, each row's type and inputs as posted. */
@@ -580,6 +603,60 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
     });
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
   });
+
+  it("refuses a delivery time it cannot read next to the field", async () => {
+    const formData = announcementFormData([
+      { body: "Down from 22:00.", locale: "", title: "Maintenance" },
+    ]);
+
+    formData.set("deliver_at", "not-a-time");
+
+    const { createAnnouncementAction } = await import("./actions");
+    const state = await createAnnouncementAction(null, formData);
+
+    expect(state).toEqual({
+      fieldErrors: {
+        deliver_at:
+          "Enter a valid date and time to deliver the announcement at.",
+      },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockCreateAnnouncement).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "it cannot read",
+      "not-a-time",
+      "Enter a valid date and time for when the banner stops.",
+    ],
+    [
+      "in the past, when the announcement goes out now",
+      "2026-02-28T00:00:00Z",
+      "The banner has to stop at a time in the future.",
+    ],
+  ])(
+    "refuses a banner end %s next to the field",
+    async (_label, pinnedUntil, message) => {
+      const formData = announcementFormData([
+        { body: "Down from 22:00.", locale: "", title: "Maintenance" },
+      ]);
+
+      formData.set("pinned", "on");
+      formData.set("pinned_until", pinnedUntil);
+
+      const { createAnnouncementAction } = await import("./actions");
+      const state = await createAnnouncementAction(null, formData);
+
+      expect(state).toEqual({
+        fieldErrors: { pinned_until: message },
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+      expect(mockCreateAnnouncement).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe("updateAnnouncementAction", () => {
@@ -723,6 +800,29 @@ describe("deleteAnnouncementAction", () => {
       `tenant:${TENANT_ID}:console-announcements`
     );
     expect(mockRedirect).toHaveBeenCalledWith("/announcements?deleted=1");
+  });
+
+  it("says why when the API refuses it, and leaves the cache tag alone", async () => {
+    mockDeleteAnnouncement.mockResolvedValue({
+      message:
+        "The announcement has already gone out, so it can no longer be changed or deleted.",
+      ok: false,
+    });
+
+    const formData = new FormData();
+    formData.set("tenant_id", TENANT_ID);
+    formData.set("announcement_id", "018f0f90-0001-7000-8000-000000000101");
+
+    const { deleteAnnouncementAction } = await import("./actions");
+    const state = await deleteAnnouncementAction(null, formData);
+
+    expect(state).toEqual({
+      message:
+        "The announcement has already gone out, so it can no longer be changed or deleted.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
 
