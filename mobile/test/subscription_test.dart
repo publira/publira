@@ -266,7 +266,7 @@ void main() {
   group('the account screen', () {
     final plan = find.byKey(const ValueKey('account-plan'));
     final manageBilling = find.byKey(const ValueKey('account-manage-billing'));
-    final renewal = DateTime.utc(2026, 12, 1, 12);
+    final renewal = DateTime(2026, 12, 1, 12);
 
     MySubscription subscription({
       SubscriptionStatus status = SubscriptionStatus.active,
