@@ -26,7 +26,10 @@
 -- written again, which takes its payment settings and every sale with it, so
 -- the readers hold nothing again. Sales, the bundles they paid for, the views
 -- the readers' reading recorded, the volumes, and the catalog restrict the
--- deletes that would reach them from the tenant, so they go first.
+-- deletes that would reach them from the tenant, so they go first. It is one
+-- transaction, because the documentation's screenshots apply it again while
+-- the Platform Console's tenant counts may be photographed, and no read may
+-- find the two tenants gone.
 -- public_id values are hard-coded in e2e/src/scenarios/episode-rentals.ts.
 --   tenant   RentTNNTAAA1 (rentals.localhost / admin.rentals.localhost)
 --   admin    RentADMNAAA1 (rentals-admin@example.com)
@@ -48,6 +51,8 @@
 --   tips     on, in amounts of 100, 300, and 1,000 yen
 --   neighbour RentTNNTAAA2 (Rentals Neighbour Tenant), which holds the code
 --            NEIGHBOUR50, 50% off its whole catalog, and nothing else
+
+BEGIN;
 
 DELETE FROM promotion_code_redemptions
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
@@ -589,3 +594,5 @@ VALUES (
     50,
     'catalog'
 );
+
+COMMIT;

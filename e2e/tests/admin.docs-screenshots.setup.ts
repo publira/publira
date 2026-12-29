@@ -18,10 +18,14 @@ import { CONTACT_WORKFLOW_SCENARIO } from "../src/scenarios/contact-workflow";
 import { DOCS_GOOGLE_TAG_SCENARIO } from "../src/scenarios/docs-google-tag";
 import { DOCS_SUBSCRIPTION_PLANS_SCENARIO } from "../src/scenarios/docs-subscription-plans";
 import { DOCS_WEBHOOKS_SCENARIO } from "../src/scenarios/docs-webhooks";
+import { EPISODE_RENTALS_SCENARIO } from "../src/scenarios/episode-rentals";
 import { PROMOTION_CODES_SCENARIO } from "../src/scenarios/promotion-codes";
 import { ROYALTIES_SCENARIO } from "../src/scenarios/royalties";
 import { SIGN_IN_PROVIDERS_SCENARIO } from "../src/scenarios/sign-in-providers";
-import { DOCS_CONSOLE_READER_MFA_SCENARIO } from "../src/scenarios/storefront-reader-mfa";
+import {
+  DOCS_CONSOLE_READER_MFA_SCENARIO,
+  DOCS_READER_MFA_SCENARIO,
+} from "../src/scenarios/storefront-reader-mfa";
 import { STOREFRONT_SUBSCRIPTIONS_SCENARIO } from "../src/scenarios/storefront-subscriptions";
 
 /**
@@ -35,6 +39,11 @@ import { STOREFRONT_SUBSCRIPTIONS_SCENARIO } from "../src/scenarios/storefront-s
  * spec applying a file again deletes rows another spec may be photographing at
  * that moment. Nothing is reverted afterwards, since each suite that owns one
  * of these tenants applies its file again before it runs.
+ *
+ * A spec that starts its own tenant or account over between shots does apply
+ * its file again, and that file is listed here too: a tenant or a reader it
+ * added midway would be in the dashboard's counts or in the reader list of a
+ * shot taken after it, and missing from the same shot taken before.
  */
 const SCENARIOS = [
   COMMENT_MODERATION_SCENARIO,
@@ -59,6 +68,8 @@ const SCENARIOS = [
   PROMOTION_CODES_SCENARIO,
   DOCS_WEBHOOKS_SCENARIO,
   DOCS_CONSOLE_READER_MFA_SCENARIO,
+  DOCS_READER_MFA_SCENARIO,
+  EPISODE_RENTALS_SCENARIO,
 ] as const;
 
 setup("the scenario tenants the documentation's screenshots show", async () => {
