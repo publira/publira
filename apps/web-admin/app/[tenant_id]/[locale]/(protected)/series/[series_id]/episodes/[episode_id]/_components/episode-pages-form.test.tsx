@@ -238,6 +238,9 @@ describe("EpisodePagesForm", () => {
     expect(body.get("episode_id")).toBe("EP001-ID");
     expect(body.get("series_id")).toBe("SERIES001-ID");
     expect(body.get("upload_mode")).toBe("pages");
+    // jsdom posts an empty file whichever one was chosen, so the name it is
+    // posted under is all there is to check.
+    expect(body.get("pages")).toBeInstanceOf(File);
     expect(mockRefresh).toHaveBeenCalledOnce();
     // The upload empties the file input, and the names listed for it with it.
     expect(screen.queryByText("page-1.png")).toBeNull();

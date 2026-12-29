@@ -153,4 +153,7 @@ it("closes the fields while the save is in flight", async () => {
 
   expect(formData.get("tenant_id")).toBe("TENANT001");
   expect(formData.get("name")).toBe("Monthly Novels");
+  // jsdom posts an empty file whichever one was chosen, so the name it is
+  // posted under is all there is to check.
+  expect(formData.get("eye_catch_image")).toBeInstanceOf(File);
 });

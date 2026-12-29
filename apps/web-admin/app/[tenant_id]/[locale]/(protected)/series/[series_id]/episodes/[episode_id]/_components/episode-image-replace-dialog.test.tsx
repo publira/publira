@@ -105,6 +105,9 @@ describe("EpisodeImageReplaceDialog", () => {
 
     expect(body.get("episode_id")).toBe("EP001-ID");
     expect(body.get("image_id")).toBe("IMAGE003");
+    // jsdom posts an empty file whichever one was chosen, so the name it is
+    // posted under is all there is to check.
+    expect(body.get("image")).toBeInstanceOf(File);
     expect(mockRefresh).toHaveBeenCalledOnce();
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();

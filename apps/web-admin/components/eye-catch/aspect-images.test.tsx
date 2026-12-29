@@ -399,6 +399,17 @@ it("posts the record's ID under the field its upload action reads", () => {
   expect(formData.get("tenant_id")).toBe("TENANT001");
 });
 
+it("posts the image under the field its upload action reads", () => {
+  const { container } = renderImages({
+    variants: [variant("landscape", 1600, 900)],
+  });
+
+  const formData = new FormData(slotForm(container, "landscape"));
+  // jsdom posts an empty file whichever one was chosen, so the name it is
+  // posted under is all there is to check.
+  expect(formData.get("aspect_image")).toBeInstanceOf(File);
+});
+
 it("posts an episode's ID under the field the episode's upload action reads", () => {
   const { container } = renderImages({
     entity: "episode",

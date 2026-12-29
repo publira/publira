@@ -32,12 +32,17 @@ interface PendingSubmission {
   formData?: FormData;
 }
 
-const { remove } = vi.hoisted(() => {
+const { remove, upload } = vi.hoisted(() => {
   const submission: PendingSubmission = {
     current: Promise.withResolvers<ActionForm.State>(),
   };
 
-  return { remove: submission };
+  return {
+    remove: submission,
+    upload: vi.fn<
+      (state: ActionForm.State, formData: FormData) => Promise<ActionForm.State>
+    >(() => Promise.resolve(null)),
+  };
 });
 
 vi.mock("../_lib/actions", () => ({
@@ -49,7 +54,7 @@ vi.mock("../_lib/actions", () => ({
 
     return remove.current.promise;
   },
-  uploadReaderIconPresetAction: () => Promise.resolve(null),
+  uploadReaderIconPresetAction: upload,
 }));
 
 vi.mock("#components/message", () => ({
@@ -150,6 +155,28 @@ describe("ReaderIconPresetGallery", () => {
     );
 
     expect(await screen.findByText("No preset icons yet")).toBeDefined();
+  });
+
+  it("posts the image under the field its Action reads", async () => {
+    render(
+      await ReaderIconPresetGallery({
+        canEdit: true,
+        presets: [],
+        tenantId: "T1",
+      })
+    );
+
+    fireEvent.click(uploadButton());
+
+    await waitFor(() => {
+      expect(upload).toHaveBeenCalledOnce();
+    });
+    const [[, formData]] = upload.mock.calls;
+
+    expect(formData.get("tenant_id")).toBe("T1");
+    // jsdom posts an empty file whichever one was chosen, so the name it is
+    // posted under is all there is to check.
+    expect(formData.get("icon")).toBeInstanceOf(File);
   });
 
   it("stops offering the upload once the tenant holds 50 presets", async () => {
