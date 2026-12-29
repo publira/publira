@@ -963,7 +963,7 @@
       "updated": "キャンペーンバナーを更新しました。",
       "image_updated": "バナー画像を更新しました。",
       "errors": {
-        "image_invalid": "画像を確認してください。JPEG/PNG/WebP、10MB以下、1600x900px以上の画像を選び、もう一度お試しください。",
+        "image_invalid": "画像を確認してください。10MB以下、1600x900px以上の画像を選び、もう一度お試しください。",
         "limit_reached": "登録できるキャンペーンバナーの上限に達しています。掲載が終了したバナーを削除してから、もう一度お試しください。",
         "reorder_conflict": "ほかの場所でバナーの並び順が変更されました。ページを再読み込みしてからもう一度お試しください。"
       },
@@ -973,7 +973,7 @@
       "reorder_failed": "バナーの並び順を変更できませんでした。時間をおいて再度お試しください。",
       "form": {
         "image": "バナー画像",
-        "image_description": "JPEG/PNG/WebP、10MB以下、1600x900px以上の画像を選択してください。サイトとアプリに表示される横長 (16:9) の画像になり、形が異なる場合は中央から切り出されます。",
+        "image_description": "JPEG/PNG/WebP、10MB以下、1600x900px以上の画像を選択してください。サイトとアプリに表示される横長 (16:9) の画像になり、形が異なる場合は中央から切り出されます。プラットフォームのオペレーターが画像処理サービスを設定している場合は、HEIC/AVIF/JPEG XLも選択できます。",
         "alt_text": "代替テキスト",
         "alt_text_placeholder": "夏のセール、8月31日まで最大50%オフ",
         "alt_text_description": "画像に描かれている文字をそのまま入力してください。スクリーンリーダーはこの文でバナーのリンクを読み上げます。",
@@ -1683,7 +1683,9 @@
       "storage_not_configured": "プラットフォームに画像の保存先がまだ設定されていないため、画像をアップロードできません。プラットフォームのオペレーターに設定を依頼してください。",
       "suspended_description": "このサイトは利用停止中のため、管理コンソールを利用できません。詳しくはサービスの運営者にお問い合わせください。",
       "suspended_title": "この管理コンソールは現在ご利用いただけません",
-      "secret_encryption_unavailable": "サーバーで認証情報を暗号化または復号できません。プラットフォームのオペレーターに暗号化の設定を依頼してください。"
+      "secret_encryption_unavailable": "サーバーで認証情報を暗号化または復号できません。プラットフォームのオペレーターに暗号化の設定を依頼してください。",
+      "image_format_refused": "プラットフォームに画像処理サービスが設定されていないため、HEIC/AVIF/JPEG XLの画像は使用できません。JPEG/PNG/WebPの画像を選択してください。",
+      "artwork_format_unsupported": "JPEG/PNG/WebP/HEIC/AVIF/JPEG XLの画像を選択してください。"
     },
     "eye_catch": {
       "label": "アイキャッチ画像",
@@ -1692,8 +1694,8 @@
       "pending_delete": "削除予定です。画像を選択すると差し替えます",
       "delete_current": "現在のアイキャッチ画像を削除する",
       "undo_delete": "削除を取り消す",
-      "description": "画像をクリックして新しい画像を選べます。保存するとすべての比率が入れ替わります。削除を選ぶと画像は未設定になります。JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選択してください。",
-      "description_required": "画像をクリックして新しい画像を選べます。保存するとすべての比率が入れ替わります。バナーには常に画像が必要なため、削除はできません。JPEG/PNG/WebP、10MB以下、1600x900px以上の画像を選択してください。",
+      "description": "画像をクリックして新しい画像を選べます。保存するとすべての比率が入れ替わります。削除を選ぶと画像は未設定になります。JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選択してください。プラットフォームのオペレーターが画像処理サービスを設定している場合は、HEIC/AVIF/JPEG XLも選択できます。",
+      "description_required": "画像をクリックして新しい画像を選べます。保存するとすべての比率が入れ替わります。バナーには常に画像が必要なため、削除はできません。JPEG/PNG/WebP、10MB以下、1600x900px以上の画像を選択してください。プラットフォームのオペレーターが画像処理サービスを設定している場合は、HEIC/AVIF/JPEG XLも選択できます。",
       "variants_empty": "まだ画像が登録されていません。",
       "variant_alt": "{$aspect}の画像",
       "variants_missing": "アップロードは受け付けましたが、生成画像を確認できませんでした。再試行してください。",
@@ -1751,7 +1753,7 @@
         "uploaded": "この比率の画像を差し替えました。",
         "validation": {
           "image_required": "入稿する画像を選択してください。",
-          "image_invalid": "画像を確認してください。この比率にはJPEG/PNG/WebP、10MB以下、{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px以上の画像を選び、もう一度お試しください。",
+          "image_invalid": "画像を確認してください。この比率には10MB以下、{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px以上の画像を選び、もう一度お試しください。",
           "variant_type_missing": "対象の比率が指定されていません。"
         },
         "crop_title": "{$aspect}の切り抜き範囲"
@@ -1769,7 +1771,11 @@
       "resize_bottom_right": "切り抜き枠を右下から拡大縮小",
       "validation": {
         "invalid": "切り抜き範囲を読み取れませんでした。画像を選び直して、もう一度範囲を指定してください。"
-      }
+      },
+      "unavailable": "このブラウザーではこの画像を表示できないため、枠を調整できません。アップロードすると、中央から切り出されます。"
+    },
+    "image_preview": {
+      "unavailable": "このブラウザーではこの画像のプレビューを表示できません。"
     },
     "genres": {
       "title": "ジャンル",
@@ -1830,7 +1836,7 @@
         "name_taken": "同じ名前のジャンルがすでに存在します。",
         "name_invalid": "ジャンル名は{$count :integer}文字以内で、文字または数字を1文字以上含めて入力してください。",
         "locale_not_offered": "このサイトはその言語を提供していません。先に「言語」で提供する言語に加えてください。",
-        "image_invalid": "画像の設定を確認してください。JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。",
+        "image_invalid": "画像の設定を確認してください。10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。",
         "delete_in_use": "このジャンルは作品に付いています。すべての作品から外してから削除してください。",
         "reorder_conflict": "ほかの場所でジャンルの並び順が変更されました。ページを再読み込みしてからもう一度お試しください。"
       },
@@ -1878,7 +1884,7 @@
         "name": "レーベル名",
         "name_placeholder": "月刊ノベルズ",
         "eye_catch": "レーベルアイキャッチ画像",
-        "eye_catch_description": "JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選択してください。",
+        "eye_catch_description": "JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選択してください。プラットフォームのオペレーターが画像処理サービスを設定している場合は、HEIC/AVIF/JPEG XLも選択できます。",
         "eye_catch_update": "アイキャッチを更新"
       },
       "validation": {
@@ -1919,7 +1925,7 @@
       "list_failed": "レーベル一覧の取得に失敗しました。時間をおいて再試行してください。",
       "save_failed": "レーベルの保存に失敗しました。時間をおいて再試行してください。",
       "errors": {
-        "image_invalid": "画像の設定を確認してください。JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。"
+        "image_invalid": "画像の設定を確認してください。10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。"
       }
     },
     "members": {
@@ -2495,7 +2501,7 @@
         "eye_catch_preview": "アップロード前プレビュー",
         "eye_catch_preview_alt": "アップロード画像プレビュー",
         "eye_catch_preview_empty": "新しい画像を選択するとここに表示されます。",
-        "eye_catch_description": "JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選択してください。保存時に用途別バリアント (3:4 / 1:1 / 16:9 / OG) と端末向けサイズが生成されます。",
+        "eye_catch_description": "JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選択してください。保存時に用途別バリアント (3:4 / 1:1 / 16:9 / OG) と端末向けサイズが生成されます。プラットフォームのオペレーターが画像処理サービスを設定している場合は、HEIC/AVIF/JPEG XLも選択できます。",
         "eye_catch_update": "アイキャッチを更新",
         "creators_no_match": "一致する著者が見つかりません。",
         "creators_remove": "著者{$position :integer}を削除",
@@ -2582,7 +2588,7 @@
       "save_failed": "シリーズの保存に失敗しました。時間をおいて再試行してください。",
       "errors": {
         "changed": "このページを開いている間にシリーズが別の場所で変更されたため、変更内容は保存されませんでした。ページを再読み込みして、もう一度変更してください。",
-        "image_invalid": "画像の設定を確認してください。JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。",
+        "image_invalid": "画像の設定を確認してください。10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。",
         "input_invalid": "入力内容を確認してください。タイトル、ラベル、著者などの必須項目を見直して、もう一度お試しください。",
         "not_found": "対象のシリーズが見つかりませんでした。ページを再読み込みして、もう一度お試しください。",
         "uploads_busy": "ほかのアップロードを処理中のため、受け付けられませんでした。しばらく待ってから、もう一度送信してください。"
@@ -2612,7 +2618,7 @@
             "choice_required": "画像を選択するか、削除チェックを選んでください。"
           },
           "errors": {
-            "image_invalid": "画像の設定を確認してください。JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。"
+            "image_invalid": "画像の設定を確認してください。10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。"
           },
           "failed": "アイキャッチの保存に失敗しました。時間をおいて再試行してください。",
           "error": "エピソードのアイキャッチを取得できませんでした。"
@@ -2661,7 +2667,8 @@
           "epub_spine_invalid": "ePubの本文参照に不整合があります。spineとmanifestの参照を確認してください。",
           "page_limit": "この画像を追加すると、1つのエピソードに登録できるページの上限を超えます。画像を減らすか、不要なページを削除してから、もう一度お試しください。",
           "archive_path_invalid": "アーカイブ内に不正なパスが含まれています (越境パスや絶対パスは使用できません)。",
-          "spread_start_past_last_page": "エピソードの最後のページより後から見開きを始めることはできません。このエピソードのページを指定してください。"
+          "spread_start_past_last_page": "エピソードの最後のページより後から見開きを始めることはできません。このエピソードのページを指定してください。",
+          "page_format_refused": "プラットフォームに画像処理サービスが設定されていないため、HEIC/AVIF/JPEG XLの画像は使用できません。JPEG/PNG/GIF/WebPの画像を選択してください。"
         },
         "image_delete": {
           "action": "削除",
@@ -2679,13 +2686,13 @@
           "title": "ページ{$position :integer}を差し替え",
           "description": "新しい画像がこのページの位置に入り、ほかのページの並びは変わりません。公開中のエピソードでは、読者にもすぐに表示されます。",
           "file": "新しいページ画像",
-          "file_description": "JPEG/PNG/GIF/WebPの画像を1枚、20MB以下で選択してください。",
+          "file_description": "JPEG/PNG/GIF/WebPの画像を1枚、20MB以下で選択してください。プラットフォームのオペレーターが画像処理サービスを設定している場合は、HEIC/AVIF/JPEG XLも選択できます。",
           "submit": "ページを差し替え",
           "pending": "差し替え中…",
           "replaced": "ページを差し替えました。",
           "failed": "ページの差し替えに失敗しました。時間をおいて再試行してください。",
           "errors": {
-            "invalid": "この画像は使用できません。20MB以下のJPEG/PNG/GIF/WebPの画像を選択してください。"
+            "invalid": "この画像は使用できません。20MB以下の別の画像を選択してください。"
           },
           "validation": {
             "too_large": "画像が20MBを超えています。より小さい画像を選択してください。"
@@ -2745,8 +2752,8 @@
           "drop_image": "ここに画像をドロップするか、ファイルを選択してください。",
           "drop_zip": "ここにZIPをドロップするか、ファイルを選択してください。",
           "drop_epub": "ここにePubをドロップするか、ファイルを選択してください。",
-          "image_description": "追加時の表示順は既存の末尾に続けて自動採番されます。JPEG/PNG/GIF/WebPの画像を、1枚20MB以下、1回あたり合計128MB以下で選択してください。",
-          "zip_description": "ZIP内のPNG/JPEG/GIF画像をファイル名順に展開して登録します。それ以外のファイル (WebP画像を含む) は無視されます。ZIPは128MB以下、画像は1,000枚までで1枚20MB以下です。壊れたZIPや不正パスを含むZIPは拒否されます。",
+          "image_description": "追加時の表示順は既存の末尾に続けて自動採番されます。JPEG/PNG/GIF/WebPの画像を、1枚20MB以下、1回あたり合計128MB以下で選択してください。プラットフォームのオペレーターが画像処理サービスを設定している場合は、HEIC/AVIF/JPEG XLも選択できます。",
+          "zip_description": "ZIP内のPNG/JPEG/GIF画像をファイル名順に展開して登録します。それ以外のファイル (WebP画像を含む) は無視されます。ZIPは128MB以下、画像は1,000枚までで1枚20MB以下です。壊れたZIPや不正パスを含むZIPは拒否されます。プラットフォームのオペレーターが画像処理サービスを設定している場合は、ZIP内のHEIC/AVIF/JPEG XL画像も登録します。",
           "epub_description": "ePub (.epub) から本文画像を読み順に抽出して登録します。ePubは128MB以下、画像はJPEG/PNG/GIF/WebPで1,000枚までで1枚20MB以下です。壊れたePubや、参照不整合や不正パスを含むファイルは拒否されます。",
           "upload_progress": "アップロード進捗",
           "adding": "追加中…",
@@ -3341,7 +3348,7 @@
           },
           "failed": "アイキャッチを保存できませんでした。時間をおいて再度お試しください。",
           "errors": {
-            "image_invalid": "画像を確認してください。JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。"
+            "image_invalid": "画像を確認してください。10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。"
           }
         },
         "bookstore_links": {
@@ -3408,7 +3415,7 @@
           "pages_too_many": ".input {$count :integer}\n.match $count\n* {{{$episode}: ページ数が{$count}を超えています。}}",
           "page_missing": "{$episode}: {$path}がZIPにありません。",
           "page_duplicated": "{$episode}: {$path}が重複しています。",
-          "page_not_image": "{$episode}: {$path}はJPEG、PNG、GIF、WebPの画像ではありません。",
+          "page_not_image": "{$episode}: {$path}はJPEG、PNG、GIF、WebP、HEIC、AVIF、JPEG XLの画像ではありません。",
           "page_too_large": "{$episode}: {$path}が20MBを超えています。",
           "page_unreadable": "{$episode}: {$path}は空か、読み取れない形式で圧縮されています。"
         },

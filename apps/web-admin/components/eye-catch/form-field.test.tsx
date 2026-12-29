@@ -81,6 +81,24 @@ describe("EyeCatchFormField", () => {
       expect(screen.getByText("cover.png")).toBeTruthy();
     });
 
+    it("says there is no preview of a file the browser cannot decode", () => {
+      renderField([]);
+
+      pickFile("cover.heic");
+      const preview = picker().querySelector("img");
+      expect(preview).not.toBeNull();
+
+      if (preview) {
+        fireEvent.error(preview);
+      }
+
+      expect(picker().querySelector("img")).toBeNull();
+      expect(
+        screen.getByText("This browser cannot show a preview of this image.")
+      ).toBeTruthy();
+      expect(screen.getByText("cover.heic")).toBeTruthy();
+    });
+
     it("goes back to the prompt when the picked file is taken away", () => {
       renderField([]);
 

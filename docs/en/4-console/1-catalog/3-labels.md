@@ -2,7 +2,7 @@
 title: Labels
 description: The imprints a tenant's series are published under, the label pages readers browse them on, and deleting a label that nothing refers to.
 published: 2026-10-07
-updated: 2026-11-12
+updated: 2026-12-29
 ---
 
 A label is an imprint: the name a publisher gives a line of its works, such as a magazine or a collection. Every series belongs to exactly one, which is why a series cannot be saved until a label exists. A publisher with a single imprint creates one label and files every series under it.
@@ -13,7 +13,7 @@ A label is an imprint: the name a publisher gives a line of its works, such as a
 
 ## Creating a label
 
-Choose **Create label**, enter a **Label name**, and choose **Create label**. A **Label cover image**, a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels, is optional and can be added later.
+Choose **Create label**, enter a **Label name**, and choose **Create label**. A **Label cover image**, a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels, is optional and can be added later. On an install that runs the image processing service, HEIC, AVIF, and JPEG XL images are taken as well.
 
 ![The Create label form: Label name, the optional cover image, and Create label.](./labels-create-form.png)
 

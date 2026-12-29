@@ -314,8 +314,12 @@ describe("createCampaignBanner", () => {
 
   it.each([
     [
+      "image_content_type",
+      "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose a JPEG, PNG, or WebP image.",
+    ],
+    [
       "image_data",
-      "Check the image. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 1600x900px, then try again.",
+      "Check the image. Choose an image no larger than 10MB and at least 1600x900px, then try again.",
     ],
     [
       "link_url",

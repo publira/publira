@@ -24,6 +24,8 @@ import {
   EYE_CATCH_ASPECT_FIXTURES,
   EYE_CATCH_ASPECT_NAMES,
   EYE_CATCH_ASPECTS,
+  EYE_CATCH_HEIC_FIXTURE,
+  EYE_CATCH_SERVICE_FORMAT_FIXTURES,
   EYE_CATCH_SOURCE_FIXTURE,
   EYE_CATCH_UNDERSIZED_ASPECT,
   EYE_CATCH_UNDERSIZED_FIXTURE,
@@ -109,9 +111,10 @@ const submitEyeCatchSource = async (
 /** Upload one image as the whole eye-catch, filling every ratio at once. */
 const uploadEyeCatchSource = async (
   page: Page,
-  answer: SavedAnswer
+  answer: SavedAnswer,
+  file: InputFiles = EYE_CATCH_SOURCE_FIXTURE
 ): Promise<void> => {
-  await submitEyeCatchSource(page, EYE_CATCH_SOURCE_FIXTURE);
+  await submitEyeCatchSource(page, file);
   await (answer === "toast"
     ? expectToast(page, "Cover image updated.")
     : expectMessage(page, "Cover image updated."));
@@ -439,6 +442,60 @@ test.describe("admin eye-catch upload", () => {
     expect(new Set(Object.values(digests)).size).toBe(EYE_CATCH_ASPECTS.length);
   });
 
+  test("a HEIC, an AVIF, and a JPEG XL each become every ratio of a series", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+
+    await openSeriesEyeCatchTab(page);
+
+    const seen = new Set<string>();
+
+    for (const fixture of EYE_CATCH_SERVICE_FORMAT_FIXTURES) {
+      // One series takes the three in turn, each over the one before it.
+      // oxlint-disable-next-line no-await-in-loop
+      await uploadEyeCatchSource(page, "toast", fixture);
+      // oxlint-disable-next-line no-await-in-loop
+      const sources = await aspectSources(page);
+
+      expectAspectPaths(sources, "series");
+      expect(seen, fixture).not.toContain(sources.portrait);
+      seen.add(sources.portrait);
+      // oxlint-disable-next-line no-await-in-loop
+      await displayedEyeCatch(page);
+    }
+  });
+
+  test("an image the browser cannot show is uploaded without a preview or a frame", async ({
+    page,
+  }) => {
+    await openSeriesEyeCatchTab(page);
+    await attachFiles(
+      page.locator('input[name="eye_catch_image"]'),
+      EYE_CATCH_HEIC_FIXTURE,
+      page.getByText("This browser cannot show a preview of this image.")
+    );
+    await uploadEyeCatchSource(page, "toast", EYE_CATCH_HEIC_FIXTURE);
+
+    const before = await aspectSources(page);
+    const slot = aspectSlot(page, "landscape");
+
+    await attachFiles(
+      slot.locator('input[name="aspect_image"]'),
+      EYE_CATCH_HEIC_FIXTURE,
+      page.getByText("This browser cannot show this image")
+    );
+    await page.getByRole("button", { name: "Done" }).click();
+    await slot.getByRole("button", { name: "Replace" }).click();
+    await expectToast(page, "The image for this ratio was replaced.");
+
+    expectOnlyTheReplacedURLChanged(
+      before,
+      await aspectSources(page),
+      "landscape"
+    );
+  });
+
   test("replacing one ratio leaves the other three exactly as they were", async ({
     page,
   }) => {
@@ -467,7 +524,7 @@ test.describe("admin eye-catch upload", () => {
     // 2400x3200px a whole eye-catch asks for.
     await expectMessage(
       aspectSlot(page, EYE_CATCH_UNDERSIZED_ASPECT),
-      "For this ratio, choose a JPEG, PNG, or WebP image no larger than 10MB and at least 1200x1600px"
+      "For this ratio, choose an image no larger than 10MB and at least 1200x1600px"
     );
 
     expect(await aspectSources(page)).toEqual(beforeSources);
@@ -504,7 +561,7 @@ test.describe("admin eye-catch upload", () => {
     await expectEyeCatchSourceRefused(
       page,
       TEXT_NAMED_AS_PNG,
-      "Check the image settings. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px, then try again."
+      "Check the image settings. Choose an image no larger than 10MB and at least 2400x3200px, then try again."
     );
   });
 

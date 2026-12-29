@@ -20,8 +20,10 @@ import {
   framedPreviewStyle,
 } from "#components/image-crop/crop";
 import * as ImageCropDialog from "#components/image-crop/crop-dialog";
+import { PickedImage } from "#components/picked-image";
 import type { CropRect } from "#lib/crop-rect";
 import { CROP_RECT_FIELD, formatCropRect } from "#lib/crop-rect";
+import { ARTWORK_IMAGE_ACCEPT } from "#lib/image-format";
 import { useObjectUrl } from "#lib/use-object-url";
 
 import type { EyeCatchAspect } from "./aspects";
@@ -165,7 +167,7 @@ const EyeCatchAspectPicker = ({ children }: { children: ReactNode }) => {
   const name = eyeCatchAspectName(t, variantType);
   // An upload in flight has taken the file, so the slot shows what is stored.
   const pickedUrl = pending ? "" : localPreviewUrl;
-  const previewUrl = pickedUrl || currentUrl;
+  const alt = t("admin.eye_catch.variant_alt", { aspect: name });
 
   /**
    * While a file is picked the slot shows the region the frame keeps, so what
@@ -186,19 +188,24 @@ const EyeCatchAspectPicker = ({ children }: { children: ReactNode }) => {
       onClick={() => fileInputRef.current?.click()}
       type="button"
     >
-      {previewUrl ? (
-        // Each ratio is its own URL, and the picked file is a blob; next/image
-        // cannot carry both behind one src.
-        // oxlint-disable-next-line next/no-img-element, react-doctor/nextjs-no-img-element
-        <img
-          alt={t("admin.eye_catch.variant_alt", { aspect: name })}
-          className={
-            framedStyle ? "absolute max-w-none" : "h-full w-full object-cover"
-          }
-          src={previewUrl}
+      {pickedUrl ? (
+        <PickedImage
+          alt={alt}
+          className={framedStyle ? "absolute max-w-none" : undefined}
+          src={pickedUrl}
           style={framedStyle}
         />
-      ) : (
+      ) : null}
+      {!pickedUrl && currentUrl ? (
+        // A delivered rendition, at the size the server cut it to.
+        // oxlint-disable-next-line next/no-img-element, react-doctor/nextjs-no-img-element
+        <img
+          alt={alt}
+          className="h-full w-full object-cover"
+          src={currentUrl}
+        />
+      ) : null}
+      {pickedUrl || currentUrl ? null : (
         <span className="flex h-full items-center justify-center px-2 text-center text-xs text-muted-foreground">
           {children}
         </span>
@@ -214,7 +221,7 @@ const EyeCatchAspectFileInput = () => {
 
   return (
     <Input
-      accept="image/jpeg,image/png,image/webp"
+      accept={ARTWORK_IMAGE_ACCEPT}
       disabled={pending}
       name="aspect_image"
       onChange={onImageFileChange}

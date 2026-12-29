@@ -2,7 +2,7 @@
 title: Campaign banners
 description: Schedule the image banners at the top of the site's top page and the app's catalog, and put them in the order readers see them.
 published: 2026-10-18
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 **Campaign banners**, under **Site**, puts a campaign in front of readers who have not gone looking for it: a discount on a series, a new serialization, a fair on another site. A banner is an image that links somewhere, shown for a window you set. The site shows the banners on air at the top of its top page, and the app at the top of its catalog screen.
@@ -15,7 +15,7 @@ A Tenant admin and an Editor can create, change, reorder, and delete banners. An
 
 Choose **New banner** and fill in:
 
-- **Banner image**: a JPEG, PNG, or WebP image of at most 10 MB and at least 1600 × 900 pixels. See [The image](#the-image).
+- **Banner image**: a JPEG, PNG, or WebP image of at most 10 MB and at least 1600 × 900 pixels. On an install that runs the image processing service, HEIC, AVIF, and JPEG XL images are taken as well. See [The image](#the-image).
 - **Alternative text**: the words drawn into the image, up to 255 characters, such as `Summer sale, up to 50% off through August 31`. A screen reader cannot read lettering in a picture, so it names the banner's link with these words instead. The field is optional, but a banner left without it can only be told apart from the others by where it links.
 - **Link**: where the banner takes a reader who opens it, up to 2048 characters. Start it with `/` for a page of this site, such as `/series/SERIES001` or `/labels/LABEL001`, or with `https://` or `http://` for another site.
 - **Shows from** and **Shows until**: the window the banner is on air, entered in the tenant's time zone, which the note under the two fields names. See [The window](#the-window).

@@ -756,6 +756,30 @@ describe("a label's eye-catch saved on its own", () => {
       new ConnectError("unsupported image", Code.InvalidArgument, undefined, [
         {
           desc: BadRequestSchema,
+          value: { fieldViolations: [{ field: "image_data" }] },
+        },
+      ])
+    );
+
+    const { saveLabelEyeCatchImage } = await import("./label");
+
+    const result = await saveLabelEyeCatchImage(
+      { image, id: "LABEL001-ID", publicId: "LABEL001", tenantId: "TENANT001" },
+      "en"
+    );
+
+    expect(result).toEqual({
+      message:
+        "Check the image settings. Choose an image no larger than 10MB and at least 2400x3200px, then try again.",
+      ok: false,
+    });
+  });
+
+  it("names the formats the install takes when it refuses the format", async () => {
+    mockUploadLabelEyeCatchImage.mockRejectedValue(
+      new ConnectError("unsupported image", Code.InvalidArgument, undefined, [
+        {
+          desc: BadRequestSchema,
           value: { fieldViolations: [{ field: "image_content_type" }] },
         },
       ])
@@ -770,7 +794,7 @@ describe("a label's eye-catch saved on its own", () => {
 
     expect(result).toEqual({
       message:
-        "Check the image settings. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px, then try again.",
+        "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose a JPEG, PNG, or WebP image.",
       ok: false,
     });
   });

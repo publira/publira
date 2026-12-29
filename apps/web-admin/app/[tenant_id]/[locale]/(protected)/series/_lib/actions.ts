@@ -36,7 +36,7 @@ import {
   spreadStartPageFormSchema,
   trimmedStringListFormSchema,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
+import { artworkUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { MAX_INT32 } from "#lib/int32";
 import { getMessagesFor } from "#lib/messages";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
@@ -107,7 +107,7 @@ const scheduleWeekdaysFormSchema = z
 const seriesCommonSchema = async (locale: Locale) => {
   const [t, imageFile] = await Promise.all([
     getMessagesFor(locale),
-    imageUploadFileSchema(locale),
+    artworkUploadFileSchema(locale),
   ]);
 
   return z.object({
@@ -219,7 +219,7 @@ const seriesUpdateSchema = async (locale: Locale) => {
 const seriesEyeCatchSchema = async (locale: Locale) => {
   const [t, imageFile] = await Promise.all([
     getMessagesFor(locale),
-    imageUploadFileSchema(locale),
+    artworkUploadFileSchema(locale),
   ]);
 
   return z.object({

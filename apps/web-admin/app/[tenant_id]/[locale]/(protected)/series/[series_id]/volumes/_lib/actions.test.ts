@@ -813,7 +813,7 @@ describe("the volume cover upload", () => {
   );
 
   it.each(uploads)(
-    "$name refuses a format other than JPEG, PNG, or WebP without calling the API",
+    "$name refuses a format publira server never reads without calling the API",
     async ({ api, run }) => {
       const file = new File(["<svg></svg>"], "image.svg", {
         type: "image/svg+xml",
@@ -822,7 +822,7 @@ describe("the volume cover upload", () => {
       const result = await run(await import("./actions"), file);
 
       expect(result).toMatchObject({
-        message: "Select a JPEG, PNG, or WebP image.",
+        message: "Select a JPEG, PNG, WebP, HEIC, AVIF, or JPEG XL image.",
         ok: false,
       });
       expect(api).not.toHaveBeenCalled();

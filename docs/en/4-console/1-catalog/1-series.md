@@ -2,7 +2,7 @@
 title: Series
 description: Create a series, give it a title and synopsis in each of the site's languages, decide when and where it is shown, set its age rating, reading direction, comments, cover image, Free if you wait, and Free after publication, and sell its episodes in volumes with links to where their printed books are sold, and delete a series that holds nothing.
 published: 2026-10-07
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 A series is the work a reader follows: it has a title, a synopsis, a cover, a label, and its Authors, and it holds the episodes readers open. **Series**, in the sidebar's **Catalog** group, lists the tenant's series, newest first, twenty to a page. **Title or ID**, **Serialization status**, **Age rating**, and **Label** above the list narrow it.
@@ -31,7 +31,7 @@ The title and synopsis are written in the site's default language. A title and s
 - **Label**: the imprint the series is published under. A series must have one, so create a label first, as [Labels](./3-labels.md) describes.
 - **Genres**: any number of the tenant's genres, shown in the order set under **Genres**.
 - **Tags**: up to 20 free words, each up to 50 characters, that readers can browse by. A tag that matches one already in use, ignoring case, is filed under it.
-- **Cover image**: a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels. It is offered on this form only when creating the series; afterwards it is changed on the **Cover image** tab, as [The cover image](#the-cover-image) describes.
+- **Cover image**: a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels. On an install that runs the image processing service, HEIC, AVIF, and JPEG XL images are taken as well. It is offered on this form only when creating the series; afterwards it is changed on the **Cover image** tab, as [The cover image](#the-cover-image) describes.
 
 ![The Genres field, searched for the tenant's genres, and the Tags field with its Add button.](./series-genres-and-tags.png)
 
@@ -119,7 +119,7 @@ The **Series** list, and the console's other screens that name a series, show it
 
 ## The cover image
 
-The **Cover image** tab of a series replaces or removes the image chosen when the series was created. Under **Cover image**, select a new image and choose **Update cover image**, or choose **Delete the current cover image** to leave the series without one. A new image must be a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels. Saving the image changes nothing else about the series: a title, an Author, or a publication time saved on the **Basic information** tab after this tab was opened stays as it was saved.
+The **Cover image** tab of a series replaces or removes the image chosen when the series was created. Under **Cover image**, select a new image and choose **Update cover image**, or choose **Delete the current cover image** to leave the series without one. A new image must be a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels. On an install that runs the image processing service, HEIC, AVIF, and JPEG XL images are taken as well. Saving the image changes nothing else about the series: a title, an Author, or a publication time saved on the **Basic information** tab after this tab was opened stays as it was saved.
 
 The site does not show the image as uploaded. Saving it cuts four images of fixed shapes out of it, which **Aspect ratio images** below shows. Each slot is headed by the shape's name, with a line under it saying where that shape is used:
 
@@ -130,7 +130,7 @@ The site does not show the image as uploaded. Saving it cuts four images of fixe
 | **Landscape (16:9)** | 1600 × 900 | Wide banners on the site and in the app, and the small picture beside each episode on the series' page and at the end of an episode on the site |
 | **Link preview (1200:630)** | 1200 × 630 | The preview shown when a link to the series or one of its episodes is shared. A series without one, or rated **R15** or **R18**, is shared with a card the site draws from its title, the logo, and the theme's colors, as [Link previews](../3-setup/2-branding.md#link-previews) describes |
 
-Each shape is cropped from the centre of the image. To give one shape a different crop or a picture of its own, click its image under **Aspect ratio images** and select a JPEG, PNG, or WebP image at least as large as the slot asks, which may be the same image as before. **Adjust the frame** then sets which part of it the shape shows, and **Replace** saves it, leaving the other three as they are. A shape can be replaced only once the series has a cover image, so upload one under **Cover image** first. Uploading a new cover image there replaces all four.
+Each shape is cropped from the centre of the image. To give one shape a different crop or a picture of its own, click its image under **Aspect ratio images** and select an image at least as large as the slot asks, in any format the cover image takes, which may be the same image as before. **Adjust the frame** then sets which part of it the shape shows, and **Replace** saves it, leaving the other three as they are. In a browser that cannot show the image, as most cannot show a HEIC image, there is no frame to adjust, and the shape is cropped from the centre. A shape can be replaced only once the series has a cover image, so upload one under **Cover image** first. Uploading a new cover image there replaces all four.
 
 ![A series' Cover image tab: the cover cut into its portrait, square, landscape, and link preview shapes, Delete the current cover image and Update cover image under them, and Aspect ratio images, where each shape's slot gives its size, where it is used, and Replace.](./series-cover-image.png)
 
@@ -179,7 +179,7 @@ The volume's screen has five parts:
 
 - **Details** changes the title and the price together, with **Update volume**. A new price applies to purchases made after it is saved.
 - **Episodes** is the list of what the volume holds, as described below.
-- **Cover image** takes a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels, cut into the same four shapes as [the series' cover image](#the-cover-image). A volume without one is shown with the series' cover image.
+- **Cover image** takes a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels, cut into the same four shapes as [the series' cover image](#the-cover-image). On an install that runs the image processing service, HEIC, AVIF, and JPEG XL images are taken as well. A volume without one is shown with the series' cover image.
 - **Bookstore links** lists where the volume's printed book is sold, as described below.
 - **Sale** puts the volume on sale, or takes it off.
 

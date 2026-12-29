@@ -24,7 +24,7 @@ import {
   optionalTrimmedString,
   requiredRecordId,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
+import { artworkUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 
 import type { EpisodeEditActionState } from "../episode-edit-types";
@@ -61,7 +61,7 @@ export const updateEpisodeEyeCatchAction = async (
   const [t, base, imageFile] = await Promise.all([
     getMessagesFor(locale),
     eyeCatchTargetSchema(locale),
-    imageUploadFileSchema(locale),
+    artworkUploadFileSchema(locale),
   ]);
 
   const parsed = base

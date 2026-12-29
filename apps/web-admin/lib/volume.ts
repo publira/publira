@@ -18,7 +18,10 @@ import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { mentionsStorageNotConfigured } from "./image-rejection";
+import {
+  mentionsImageFormatRejection,
+  mentionsStorageNotConfigured,
+} from "./image-rejection";
 import { toImageVariants } from "./image-variant";
 import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
@@ -632,7 +635,9 @@ const coverOverrides = async (
   const t = await getMessagesFor(locale);
 
   return {
-    "invalid-argument": t("admin.series.volumes.cover.errors.image_invalid"),
+    "invalid-argument": mentionsImageFormatRejection(cause)
+      ? t("admin.errors.image_format_refused")
+      : t("admin.series.volumes.cover.errors.image_invalid"),
     "not-found": t("admin.series.volumes.errors.not_found"),
     precondition: mentionsStorageNotConfigured(cause)
       ? t("admin.errors.storage_not_configured")

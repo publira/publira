@@ -614,7 +614,31 @@ describe("updateGenre with an eye-catch", () => {
 
     expect(result).toEqual({
       message:
-        "Check the image settings. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px, then try again.",
+        "Check the image settings. Choose an image no larger than 10MB and at least 2400x3200px, then try again.",
+      ok: false,
+    });
+  });
+
+  it("names the formats the install takes when it refuses the format", async () => {
+    mockUpdateGenre.mockRejectedValue(
+      invalidField("unsupported format", "eye_catch_image_content_type")
+    );
+
+    const { updateGenre } = await import("./genre");
+
+    const result = await updateGenre(
+      {
+        eyeCatchImageData: new Uint8Array([1]),
+        id: "GENRE001",
+        name: "Fantasy",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(result).toEqual({
+      message:
+        "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose a JPEG, PNG, or WebP image.",
       ok: false,
     });
   });

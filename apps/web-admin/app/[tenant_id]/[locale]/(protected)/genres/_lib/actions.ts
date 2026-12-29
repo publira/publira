@@ -34,7 +34,7 @@ import {
   updateGenre,
   uploadGenreEyeCatchAspectImage,
 } from "#lib/genre";
-import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
+import { artworkUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import type { RefusedForm } from "#lib/refused-form";
 import { parseReorderForm } from "#lib/reorder-form";
@@ -161,7 +161,7 @@ const genreRowSchema = async (locale: Locale) =>
   });
 
 const genreEyeCatchSchema = async (locale: Locale) => {
-  const imageFile = await imageUploadFileSchema(locale);
+  const imageFile = await artworkUploadFileSchema(locale);
 
   return z.object({
     clearEyeCatchImage: flagOneFormSchema,

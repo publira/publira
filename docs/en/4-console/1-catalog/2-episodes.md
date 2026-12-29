@@ -2,7 +2,7 @@
 title: Episodes
 description: Create an episode, add, replace, and delete its pages, import a series and its episodes from a ZIP, change its title in each language, its price, its reading period, its rental, and its preview pages, set its layout and preview its pages, give it a cover image of its own, set its credits and where it is shown and sold, give it free reading periods and campaign prices, publish it now or on time, see what goes out when on the calendar, and delete an episode nothing has to keep.
 published: 2026-10-07
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 An episode is what a reader opens and pays for: a run of page images with a title, a price, and a time it is published at. Episodes live inside their series. On the **Series** list, choose **Episodes** on the series' row to open them.
@@ -73,7 +73,7 @@ An app that sells through the stores buys an episode as the store product of its
 
 **Add comic pages**, on the episode's edit screen, adds pages in one of three ways under **Upload method**:
 
-- **Select multiple page images** takes several JPEG, PNG, GIF, or WebP files at once, chosen or dropped onto **Page images**. They are added in the order the browser hands them over, usually by file name, so check the order afterwards.
+- **Select multiple page images** takes several JPEG, PNG, GIF, or WebP files at once, chosen or dropped onto **Page images**. They are added in the order the browser hands them over, usually by file name, so check the order afterwards. On an install that runs the image processing service, HEIC, AVIF, and JPEG XL images are taken as well.
 - **Use a ZIP** takes a ZIP file and adds the `.png`, `.jpg`, `.jpeg`, and `.gif` images inside it, in the order of their paths, so `page2.png` comes before `page10.png`. Other files in it are ignored, WebP images among them, and it may hold up to 1000 images. On an install that runs the image processing service, the `.heic`, `.heif`, `.avif`, and `.jxl` images inside it are added as well.
 - **Use an ePub** takes an ePub file and adds the JPEG, PNG, GIF, or WebP images its pages show, in reading order, up to 1000 of them.
 
@@ -83,7 +83,7 @@ Choose **Add page images**, **Add a ZIP**, or **Add an ePub** to upload. Each im
 
 **Registered page images** shows the pages in order. Drag a page by its handle to move it. From the keyboard, focus the handle and press Space or Enter to pick the page up, move it with the arrow keys, then press Space or Enter again to drop it, or Escape to put it back. Under each page:
 
-- **Replace** puts a new image in the page's place. Choose one JPEG, PNG, GIF, or WebP image of up to 20 MB under **New page image**, and choose **Replace page**. Every other page stays where it is.
+- **Replace** puts a new image in the page's place. Choose one JPEG, PNG, GIF, or WebP image of up to 20 MB under **New page image**, and choose **Replace page**. On an install that runs the image processing service, HEIC, AVIF, and JPEG XL images are taken as well. Every other page stays where it is.
 - **Delete** takes the page out of the episode once **Delete page** confirms it. The pages after it move up one place. A deleted page cannot be brought back; add its image again to restore it.
 
 ![Registered page images: the episode's eight pages in order, each with its number, its size, a drag handle, and Replace and Delete.](./episodes-registered-pages.png)
@@ -124,7 +124,7 @@ The ZIP holds the page images, in any folders, and a manifest named `publira-imp
 
 The manifest takes no other keys. Credits, covers, translations, genres, tags, and rentals are set in the console afterwards.
 
-Choose the ZIP under **ZIP file**. The console checks it before sending anything, and lists everything it finds wrong by episode and path: a key the manifest does not take, a page missing from the ZIP, a path listed twice, a file that is not a JPEG, PNG, GIF, or WebP image, and anything over the limits. Nothing is created until the ZIP passes. If a path you can see in the ZIP is reported missing, write the folder and file names in ASCII: some tools store other characters in a form the manifest cannot match.
+Choose the ZIP under **ZIP file**. The console checks it before sending anything, and lists everything it finds wrong by episode and path: a key the manifest does not take, a page missing from the ZIP, a path listed twice, a file that is not a JPEG, PNG, GIF, WebP, HEIC, AVIF, or JPEG XL image, and anything over the limits. Nothing is created until the ZIP passes. HEIC, AVIF, and JPEG XL pages pass this check everywhere, but an install that does not run the image processing service refuses them when their episode is imported. If a path you can see in the ZIP is reported missing, write the folder and file names in ASCII: some tools store other characters in a form the manifest cannot match.
 
 ![The Import from a ZIP dialog: its description, the ZIP file picker with the limits under it, the message that the ZIP is ready to create a series with two episodes, and Close and Import.](./episodes-import.png)
 
@@ -165,11 +165,11 @@ Everyone who can open the episode can turn its pages in the preview, including t
 
 An episode without a cover image of its own shows its series' [cover image](./1-series.md#the-cover-image) wherever the site and the app picture it, so a new episode needs nothing here. Give an episode one of its own where it should look different from its series. Where neither has a **Link preview (1200:630)** image, a link to the episode is shared with a card the site draws from the episode's title, as [Link previews](../3-setup/2-branding.md#link-previews) describes.
 
-The **Cover image** tab of the episode's edit screen sets it. Under **Cover image**, select a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels, and choose **Update cover image**. Saving cuts it into the same four shapes as a series' cover, at the same sizes, which **Aspect ratio images** shows: **Portrait (3:4)**, **Square (1:1)**, **Landscape (16:9)**, and **Link preview (1200:630)**. The line under each slot says where that shape of an episode's cover is used.
+The **Cover image** tab of the episode's edit screen sets it. Under **Cover image**, select a JPEG, PNG, or WebP image of at most 10 MB and at least 2400 × 3200 pixels, and choose **Update cover image**. On an install that runs the image processing service, HEIC, AVIF, and JPEG XL images are taken as well. Saving cuts it into the same four shapes as a series' cover, at the same sizes, which **Aspect ratio images** shows: **Portrait (3:4)**, **Square (1:1)**, **Landscape (16:9)**, and **Link preview (1200:630)**. The line under each slot says where that shape of an episode's cover is used.
 
 ![An episode's Cover image tab: the Basic information and Cover image tabs under the note that an episode without a cover of its own shows its series' cover image, the episode's cover cut into its portrait, square, landscape, and link preview shapes, Delete the current cover image and Update cover image under them, and Aspect ratio images, where each shape's slot gives its size, where it is used, and Replace.](./episodes-cover-image.png)
 
-Each shape is cropped from the centre of the image. To give one shape a different crop or a picture of its own, click its image under **Aspect ratio images** and select a JPEG, PNG, or WebP image at least as large as the slot asks, which may be the same image as before. **Adjust the frame** then sets which part of it the shape shows, and **Replace** saves it, leaving the other three as they are. A shape can be replaced only once the episode has a cover image, so upload one under **Cover image** first. Uploading a new cover image there replaces all four.
+Each shape is cropped from the centre of the image. To give one shape a different crop or a picture of its own, click its image under **Aspect ratio images** and select an image at least as large as the slot asks, in any format the cover image takes, which may be the same image as before. **Adjust the frame** then sets which part of it the shape shows, and **Replace** saves it, leaving the other three as they are. In a browser that cannot show the image, as most cannot show a HEIC image, there is no frame to adjust, and the shape is cropped from the centre. A shape can be replaced only once the episode has a cover image, so upload one under **Cover image** first. Uploading a new cover image there replaces all four.
 
 To go back to the series' cover, choose **Delete the current cover image** and then **Update cover image**.
 

@@ -26,6 +26,7 @@ interface ImageCropFrameProps {
   source: CropSource | null;
   imageUrl: string;
   onCropChange: (crop: CropRect) => void;
+  onImageError: () => void;
   onImageLoad: ReactEventHandler<HTMLImageElement>;
 }
 
@@ -71,6 +72,7 @@ export const ImageCropFrame = ({
   crop,
   imageUrl,
   onCropChange,
+  onImageError,
   onImageLoad,
   source,
 }: ImageCropFrameProps) => {
@@ -235,6 +237,7 @@ export const ImageCropFrame = ({
         alt={t("admin.image_crop.image_alt")}
         className="block max-h-[60vh] w-auto max-w-full touch-none select-none"
         draggable={false}
+        onError={onImageError}
         onLoad={onImageLoad}
         ref={imageRef}
         src={imageUrl}

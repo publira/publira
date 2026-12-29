@@ -12,7 +12,7 @@ import {
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
+import { artworkUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 
@@ -59,7 +59,7 @@ export const uploadAspectImage = async (
 
   const [t, imageFile] = await Promise.all([
     getMessagesFor(locale),
-    imageUploadFileSchema(locale),
+    artworkUploadFileSchema(locale),
   ]);
 
   const parsed = z

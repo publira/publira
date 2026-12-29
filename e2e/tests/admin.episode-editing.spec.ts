@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { expect, test } from "@playwright/test";
 
 import {
@@ -12,8 +14,17 @@ import { noisePng } from "../src/page-archive";
 import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
-/** An image `src` naming the image at `path`, whatever media token follows. */
-const showing = (path: string) => new RegExp(`^${path}\\?`, "u");
+/** Pages in the formats the image processing service reads. */
+const SERVICE_FORMAT_PAGES = [
+  "pq-10bit.heic",
+  "hlg-10bit.avif",
+  "pq-10bit.jxl",
+].map((name) =>
+  path.join(import.meta.dirname, "../../crates/image-codec/fixtures/hdr", name)
+);
+
+/** An image `src` naming the image at `imagePath`, whatever media token follows. */
+const showing = (imagePath: string) => new RegExp(`^${imagePath}\\?`, "u");
 
 /**
  * What an editor changes on an episode after it was created: its title, its
@@ -174,6 +185,61 @@ test.describe("admin episode editing", () => {
     await expect(
       page.getByRole("checkbox", { exact: true, name: `Select ${renamed}` })
     ).toBeVisible();
+  });
+
+  test("takes a HEIC, an AVIF, and a JPEG XL as pages and as a page's replacement", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+
+    const suffix = uniqueSuffix();
+
+    const seriesId = await createSeriesViaUi(page, {
+      synopsis: `E2E page formats synopsis ${suffix}`,
+      title: `E2E Page Formats Series ${suffix}`,
+    });
+
+    createdSeriesIds.push(seriesId);
+
+    const episodeId = await createEpisodeViaUi(page, {
+      seriesPublicId: seriesId,
+      title: `E2E Page Formats ${suffix}`,
+    });
+
+    await page.goto(
+      `${WEB_ADMIN_BASE_URL}/series/${seriesId}/episodes/${episodeId}`
+    );
+    await attachFiles(
+      page.locator('input[name="pages"]'),
+      SERVICE_FORMAT_PAGES,
+      page.getByText("pq-10bit.jxl")
+    );
+    await page.getByRole("button", { name: "Add page images" }).click();
+    await expect(page.getByText("Page images added.")).toBeVisible({
+      timeout: 60_000,
+    });
+
+    const pages = page.getByRole("list", {
+      exact: true,
+      name: "Registered page images",
+    });
+
+    await expect(pages.getByRole("listitem")).toHaveCount(3);
+
+    const first = pages.getByRole("img", { exact: true, name: "Page 1" });
+    const src = (await first.getAttribute("src")) ?? "";
+    const [before = ""] = src.split("?");
+
+    await page.getByRole("button", { name: "Replace page 1" }).click();
+    const dialog = page.getByRole("dialog", { name: "Replace page 1" });
+    await dialog
+      .getByLabel(/New page image/u)
+      .setInputFiles(SERVICE_FORMAT_PAGES.slice(2));
+    await dialog.getByRole("button", { name: "Replace page" }).click();
+    await expect(page.getByText("Page replaced.")).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(first).not.toHaveAttribute("src", showing(before));
   });
 
   test("changes the price, reading period, and rental the episode is sold on", async ({

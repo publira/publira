@@ -10,10 +10,10 @@ import { useState } from "react";
 import { useClientMessages } from "#components/client-message";
 import { SettledToast } from "#components/settled-toast";
 import {
-  EPISODE_PAGE_IMAGE_ACCEPT,
   EPISODE_PAGE_IMAGE_MAX_BYTES,
   EPISODE_PAGE_REPLACE_PATH,
 } from "#lib/episode-pages-upload";
+import { EPISODE_PAGE_IMAGE_ACCEPT } from "#lib/image-format";
 
 import { usePageUploadAction } from "./use-page-upload-action";
 

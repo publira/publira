@@ -10,6 +10,7 @@ import { z } from "zod";
 import { MAX_CREDIT_SHARE_BPS } from "./credit-share";
 import type { CropRect } from "./crop-rect";
 import { isCropRectField, parseCropRect } from "./crop-rect";
+import { imageContentType } from "./image-format";
 import { MAX_INT32 } from "./int32";
 import type { SeriesCreatorCredit } from "./series";
 
@@ -259,7 +260,7 @@ export const imageFileFormSchema = ({
       error: messages.required,
     })
     .refine((file) => file.size <= maxBytes, { error: messages.tooLarge })
-    .refine((file) => contentTypes.has(file.type), {
+    .refine((file) => contentTypes.has(imageContentType(file)), {
       error: messages.unsupportedType,
     });
 

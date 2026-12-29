@@ -963,7 +963,7 @@
       "updated": "已更新活動橫幅。",
       "image_updated": "已更新橫幅圖片。",
       "errors": {
-        "image_invalid": "請檢查圖片。請選擇不超過10MB、至少1600x900px的JPEG、PNG或WebP圖片後重試。",
+        "image_invalid": "請檢查圖片。請選擇不超過10MB、至少1600x900px的圖片後重試。",
         "limit_reached": "活動橫幅數量已達上限。請刪除已結束的橫幅後重試。",
         "reorder_conflict": "橫幅順序已在其他地方被變更。請重新載入頁面後重試。"
       },
@@ -973,7 +973,7 @@
       "reorder_failed": "無法變更橫幅順序。請稍後重試。",
       "form": {
         "image": "橫幅圖片",
-        "image_description": "請選擇不超過10MB、至少1600x900px的JPEG、PNG或WebP圖片。它將成為網站和應用程式顯示的橫式 (16:9) 圖片，比例不同時從中央裁切。",
+        "image_description": "請選擇不超過10MB、至少1600x900px的JPEG、PNG或WebP圖片。它將成為網站和應用程式顯示的橫式 (16:9) 圖片，比例不同時從中央裁切。若平台營運人員已設定圖片處理服務，也可以選擇HEIC、AVIF或JPEG XL圖片。",
         "alt_text": "替代文字",
         "alt_text_placeholder": "範例：夏季特賣，8月31日前最高五折",
         "alt_text_description": "請照實輸入圖片中的文字。螢幕閱讀器會用這段文字朗讀橫幅的連結。",
@@ -1683,7 +1683,9 @@
       "storage_not_configured": "平台尚未設定圖片儲存空間，因此無法上傳圖片。請聯絡平台營運人員進行設定。",
       "suspended_description": "此網站已被停用，因此無法使用管理主控台。詳情請聯絡本服務的營運方。",
       "suspended_title": "此管理主控台目前無法使用",
-      "secret_encryption_unavailable": "伺服器無法加密或解密憑證。請聯絡平台維運人員設定憑證加密。"
+      "secret_encryption_unavailable": "伺服器無法加密或解密憑證。請聯絡平台維運人員設定憑證加密。",
+      "image_format_refused": "平台尚未設定圖片處理服務，因此無法使用HEIC、AVIF和JPEG XL圖片。請選擇JPEG、PNG或WebP圖片。",
+      "artwork_format_unsupported": "請選擇JPEG、PNG、WebP、HEIC、AVIF或JPEG XL圖片。"
     },
     "eye_catch": {
       "label": "封面圖",
@@ -1692,8 +1694,8 @@
       "pending_delete": "已標示為刪除。選擇圖片即可取代它。",
       "delete_current": "刪除目前的封面圖",
       "undo_delete": "復原刪除",
-      "description": "點擊圖片即可選擇新圖片，儲存後將取代全部比例。選擇刪除後，圖片將變為未設定。請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片。",
-      "description_required": "點擊圖片即可選擇新圖片，儲存後將取代全部比例。橫幅必須一直有圖片，因此無法刪除。請選擇不超過10MB、至少1600x900px的JPEG、PNG或WebP圖片。",
+      "description": "點擊圖片即可選擇新圖片，儲存後將取代全部比例。選擇刪除後，圖片將變為未設定。請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片。若平台營運人員已設定圖片處理服務，也可以選擇HEIC、AVIF或JPEG XL圖片。",
+      "description_required": "點擊圖片即可選擇新圖片，儲存後將取代全部比例。橫幅必須一直有圖片，因此無法刪除。請選擇不超過10MB、至少1600x900px的JPEG、PNG或WebP圖片。若平台營運人員已設定圖片處理服務，也可以選擇HEIC、AVIF或JPEG XL圖片。",
       "variants_empty": "尚未新增任何圖片。",
       "variant_alt": "{$aspect}圖片",
       "variants_missing": "上傳已被接受，但無法確認產生的圖片。請重試。",
@@ -1751,7 +1753,7 @@
         "uploaded": "該比例的圖片已取代。",
         "validation": {
           "image_required": "請選擇要上傳的圖片。",
-          "image_invalid": "請檢查圖片。該比例需要不超過10MB、尺寸至少為{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px的JPEG、PNG或WebP圖片，請重新嘗試。",
+          "image_invalid": "請檢查圖片。該比例需要不超過10MB、尺寸至少為{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px的圖片，請重新嘗試。",
           "variant_type_missing": "缺少圖片比例。"
         },
         "crop_title": "調整{$aspect}圖片的取景"
@@ -1769,7 +1771,11 @@
       "resize_bottom_right": "從右下角調整裁切框大小",
       "validation": {
         "invalid": "無法讀取取景的區域。請重新選擇圖片並再次取景。"
-      }
+      },
+      "unavailable": "此瀏覽器無法顯示這張圖片，因此無法調整取景框。上傳後將從中央裁切。"
+    },
+    "image_preview": {
+      "unavailable": "此瀏覽器無法顯示這張圖片的預覽。"
     },
     "genres": {
       "title": "類型",
@@ -1830,7 +1836,7 @@
         "name_taken": "同名的類型已存在。",
         "name_invalid": "請輸入至多{$count :integer}個字元、且至少包含一個字母或數字的類型名稱。",
         "locale_not_offered": "此網站未提供該語言。請先在「語言」中將其加入提供的語言。",
-        "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片，然後重試。",
+        "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的圖片，然後重試。",
         "delete_in_use": "該類型已指派給一個或多個系列。請先將它從所有系列中移除，然後再刪除。",
         "reorder_conflict": "類型順序已在別處發生變動。請重新載入頁面後再試。"
       },
@@ -1878,7 +1884,7 @@
         "name": "書系名稱",
         "name_placeholder": "範例：月刊小說",
         "eye_catch": "書系封面圖",
-        "eye_catch_description": "請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片。",
+        "eye_catch_description": "請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片。若平台營運人員已設定圖片處理服務，也可以選擇HEIC、AVIF或JPEG XL圖片。",
         "eye_catch_update": "更新封面圖"
       },
       "validation": {
@@ -1919,7 +1925,7 @@
       "list_failed": "無法載入書系。請稍後再試。",
       "save_failed": "無法儲存該書系。請稍後再試。",
       "errors": {
-        "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片，然後重試。"
+        "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的圖片，然後重試。"
       }
     },
     "members": {
@@ -2495,7 +2501,7 @@
         "eye_catch_preview": "上傳預覽",
         "eye_catch_preview_alt": "已上傳圖片的預覽",
         "eye_catch_preview_empty": "所選圖片會顯示在這裡。",
-        "eye_catch_description": "請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片。儲存時會產生各用途的比例（3:4 / 1:1 / 16:9 / OG）與各裝置尺寸的圖片。",
+        "eye_catch_description": "請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片。儲存時會產生各用途的比例（3:4 / 1:1 / 16:9 / OG）與各裝置尺寸的圖片。若平台營運人員已設定圖片處理服務，也可以選擇HEIC、AVIF或JPEG XL圖片。",
         "eye_catch_update": "更新封面圖",
         "creators_no_match": "沒有相符的作者。",
         "creators_remove": "移除作者{$position :integer}",
@@ -2582,7 +2588,7 @@
       "save_failed": "無法儲存該系列。請稍後再試。",
       "errors": {
         "changed": "此頁面開啟期間，該系列已在其他地方變更，因此您的變更未儲存。請重新載入頁面後再次變更。",
-        "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片，然後重試。",
+        "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的圖片，然後重試。",
         "input_invalid": "請檢查您輸入的內容。確認標題、書系、作者等必填項目後重試。",
         "not_found": "找不到該系列。請重新載入頁面後再試。",
         "uploads_busy": "正在處理其他上傳，因此未能受理此次上傳。請稍候再重新傳送。"
@@ -2612,7 +2618,7 @@
             "choice_required": "請選擇圖片，或選擇刪除。"
           },
           "errors": {
-            "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片，然後重試。"
+            "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的圖片，然後重試。"
           },
           "failed": "無法儲存封面圖。請稍後再試。",
           "error": "無法載入該章節的封面圖。"
@@ -2661,7 +2667,8 @@
           "epub_spine_invalid": "該ePub的內容參照不一致。請檢查spine與manifest的參照。",
           "page_limit": "新增這些圖片後，頁數將超過單一章節的上限。請減少圖片或刪除不再需要的頁面，然後再試。",
           "archive_path_invalid": "壓縮檔中包含無效路徑。不能使用向上追溯的路徑或絕對路徑。",
-          "spread_start_past_last_page": "跨頁不能從章節最後一頁之後開始。請指定該章節中的一頁。"
+          "spread_start_past_last_page": "跨頁不能從章節最後一頁之後開始。請指定該章節中的一頁。",
+          "page_format_refused": "平台尚未設定圖片處理服務，因此無法使用HEIC、AVIF和JPEG XL圖片。請選擇JPEG、PNG、GIF或WebP圖片。"
         },
         "image_delete": {
           "action": "刪除",
@@ -2679,13 +2686,13 @@
           "title": "替換第{$position :integer}頁",
           "description": "新圖片會放在此頁的位置，其他頁面的順序維持不變。若章節已發布，讀者也會立即看到。",
           "file": "新的頁面圖片",
-          "file_description": "請選擇一張不超過20MB的JPEG、PNG、GIF或WebP圖片。",
+          "file_description": "請選擇一張不超過20MB的JPEG、PNG、GIF或WebP圖片。若平台營運人員已設定圖片處理服務，也可以選擇HEIC、AVIF或JPEG XL圖片。",
           "submit": "替換頁面",
           "pending": "正在替換…",
           "replaced": "頁面已替換。",
           "failed": "無法替換頁面。請稍後再試。",
           "errors": {
-            "invalid": "無法使用這張圖片。請選擇不超過20MB的JPEG、PNG、GIF或WebP圖片。"
+            "invalid": "無法使用這張圖片。請選擇其他不超過20MB的圖片。"
           },
           "validation": {
             "too_large": "圖片超過20MB。請選擇較小的圖片。"
@@ -2745,8 +2752,8 @@
           "drop_image": "將圖片拖放到這裡，或選擇檔案。",
           "drop_zip": "將ZIP檔案拖放到這裡，或選擇檔案。",
           "drop_epub": "將ePub檔案拖放到這裡，或選擇檔案。",
-          "image_description": "新圖片會自動編號並排在目前最後一項之後。請選擇JPEG、PNG、GIF或WebP圖片，每張不超過20MB，每次合計不超過128MB。",
-          "zip_description": "會依檔案名稱順序解壓縮並新增ZIP中的PNG、JPEG和GIF圖片，其他檔案（包括WebP圖片）將略過。ZIP不超過128MB，最多1,000張圖片，每張不超過20MB。損毀的ZIP檔案以及包含不安全路徑的ZIP檔案將被拒絕。",
+          "image_description": "新圖片會自動編號並排在目前最後一項之後。請選擇JPEG、PNG、GIF或WebP圖片，每張不超過20MB，每次合計不超過128MB。若平台營運人員已設定圖片處理服務，也可以選擇HEIC、AVIF或JPEG XL圖片。",
+          "zip_description": "會依檔案名稱順序解壓縮並新增ZIP中的PNG、JPEG和GIF圖片，其他檔案（包括WebP圖片）將略過。ZIP不超過128MB，最多1,000張圖片，每張不超過20MB。損毀的ZIP檔案以及包含不安全路徑的ZIP檔案將被拒絕。若平台營運人員已設定圖片處理服務，ZIP中的HEIC、AVIF和JPEG XL圖片也會新增。",
           "epub_description": "依閱讀順序從ePub（.epub）中擷取正文圖片。ePub不超過128MB，最多1,000張JPEG、PNG、GIF或WebP圖片，每張不超過20MB。損毀的檔案，或參照無效、包含不安全路徑的檔案將被拒絕。",
           "upload_progress": "上傳進度",
           "adding": "正在新增…",
@@ -3341,7 +3348,7 @@
           },
           "failed": "無法儲存封面圖。請稍後重試。",
           "errors": {
-            "image_invalid": "請檢查圖片。請選擇不超過10MB、至少2400x3200px的JPEG、PNG或WebP圖片後重試。"
+            "image_invalid": "請檢查圖片。請選擇不超過10MB、至少2400x3200px的圖片後重試。"
           }
         },
         "bookstore_links": {
@@ -3408,7 +3415,7 @@
           "pages_too_many": ".input {$count :integer}\n.match $count\n* {{{$episode}：頁數超過{$count}。}}",
           "page_missing": "{$episode}：ZIP中沒有{$path}。",
           "page_duplicated": "{$episode}：{$path}重複。",
-          "page_not_image": "{$episode}：{$path}不是JPEG、PNG、GIF或WebP圖片。",
+          "page_not_image": "{$episode}：{$path}不是JPEG、PNG、GIF、WebP、HEIC、AVIF或JPEG XL圖片。",
           "page_too_large": "{$episode}：{$path}超過20MB。",
           "page_unreadable": "{$episode}：{$path}為空，或使用了無法讀取的壓縮方式。"
         },
