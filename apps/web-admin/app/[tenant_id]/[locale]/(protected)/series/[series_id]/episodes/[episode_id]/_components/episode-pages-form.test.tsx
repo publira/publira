@@ -53,8 +53,13 @@ vi.mock("#lib/get-messages", () => ({
   getMessages: () => Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
 }));
 
+const upload = { current: Promise.withResolvers<Response>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  upload.current.resolve(Response.json({ message: "", ok: false }));
+  upload.current = Promise.withResolvers<Response>();
   vi.unstubAllGlobals();
 });
 
@@ -63,7 +68,7 @@ const stubUpload = (body?: EpisodePagesUploadResponse, status = 200) => {
   const fetch = vi.fn((_input: string, _init: RequestInit) =>
     body
       ? Promise.resolve(Response.json(body, { status }))
-      : Promise.withResolvers<never>().promise
+      : upload.current.promise
   );
 
   vi.stubGlobal("fetch", fetch);
@@ -430,7 +435,6 @@ describe("EpisodePagesForm", () => {
   // The Action carries the files picked when the form was submitted, so a file
   // picked or dropped while it is in flight would be listed but not uploaded.
   it("closes the file input and ignores a drop while the upload is in flight", async () => {
-    // Never answered: the assertions are about the window the upload is open in.
     stubUpload();
     await renderForm();
 

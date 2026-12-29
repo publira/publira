@@ -55,8 +55,13 @@ const label: LabelListItem = {
   publicId: "LABEL001",
 };
 
+const save = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<ActionForm.State>();
 });
 
 const submittedControls = () => [
@@ -73,12 +78,9 @@ describe("LabelEyeCatchForm", () => {
   // The Action carries the image and the delete flag the form held when it was
   // submitted, so a change made while it is in flight would not be saved.
   it("closes the image controls while the save is in flight", async () => {
-    // Never resolved: the assertions are about the window the save is open in.
-    const save = Promise.withResolvers<ActionForm.State>();
-
     const pendingAction = vi.fn<
       (state: ActionForm.State, formData: FormData) => Promise<ActionForm.State>
-    >(() => save.promise);
+    >(() => save.current.promise);
 
     await act(() => {
       render(

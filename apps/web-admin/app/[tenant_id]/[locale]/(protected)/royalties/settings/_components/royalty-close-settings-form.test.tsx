@@ -22,9 +22,7 @@ import { RoyaltyCloseSettingsForm } from "./royalty-close-settings-form";
 
 const { save } = vi.hoisted(() => ({
   save: {
-    current: vi.fn(
-      () => Promise.withResolvers<RoyaltyCloseSettingsFormState>().promise
-    ),
+    current: vi.fn(() => Promise.resolve<RoyaltyCloseSettingsFormState>(null)),
   },
 }));
 
@@ -67,8 +65,8 @@ const hiddenValue = (name: string) =>
 
 afterEach(() => {
   cleanup();
-  save.current = vi.fn(
-    () => Promise.withResolvers<RoyaltyCloseSettingsFormState>().promise
+  save.current = vi.fn(() =>
+    Promise.resolve<RoyaltyCloseSettingsFormState>(null)
   );
 });
 

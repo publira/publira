@@ -71,8 +71,13 @@ const submittedControls = () => [
 const isClosed = (element: Element) =>
   isDisabled(element) || element.getAttribute("aria-disabled") === "true";
 
+const saving = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  saving.current.resolve(null);
+  saving.current = Promise.withResolvers<ActionForm.State>();
   save.mockClear();
 });
 
@@ -194,8 +199,7 @@ describe("AppLinksForm", () => {
   // The Action carries what the form held when it was submitted, so an edit
   // made while it is in flight would sit under the success message unsaved.
   it("closes every control while the save is in flight", async () => {
-    const saving = Promise.withResolvers<ActionForm.State>();
-    save.mockReturnValueOnce(saving.promise);
+    save.mockReturnValueOnce(saving.current.promise);
     renderForm({
       association: {
         android: {
@@ -218,7 +222,7 @@ describe("AppLinksForm", () => {
       }
     });
 
-    saving.resolve(null);
+    saving.current.resolve(null);
     await waitFor(() => {
       expect(isClosed(control("Apple Team ID"))).toBe(false);
     });

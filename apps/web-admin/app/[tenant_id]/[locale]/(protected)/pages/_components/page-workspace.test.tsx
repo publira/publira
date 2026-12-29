@@ -172,8 +172,13 @@ const editForm = (): HTMLFormElement => {
   return form;
 };
 
+const save = { current: Promise.withResolvers<PageFormState>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<PageFormState>();
 });
 
 const submittedControls = () => [
@@ -302,8 +307,7 @@ describe("PageWorkspace", () => {
   // submitted, so an edit made while it is in flight — typed, or loaded from a
   // version — would sit in the editor unsaved.
   it("closes the title, the body, and loading a version while the save is in flight", async () => {
-    const save = Promise.withResolvers<PageFormState>();
-    await renderWorkspace(() => save.promise);
+    await renderWorkspace(() => save.current.promise);
 
     for (const control of submittedControls()) {
       expect(control.matches(":disabled")).toBe(false);
@@ -319,12 +323,6 @@ describe("PageWorkspace", () => {
       }
 
       expect(bodyIsEditable()).toBe(false);
-    });
-
-    // A submission left in flight would hold back the next test's transitions.
-    await act(async () => {
-      save.resolve(null);
-      await save.promise;
     });
   });
   it("puts a version's body back in the editor", async () => {
@@ -349,8 +347,7 @@ describe("PageWorkspace", () => {
   });
 
   it("opens loading a version again once a refused save returns", async () => {
-    const save = Promise.withResolvers<PageFormState>();
-    await renderWorkspace(() => save.promise);
+    await renderWorkspace(() => save.current.promise);
 
     fireEvent.click(screen.getByRole("button", { name: "Save page" }));
 
@@ -363,8 +360,8 @@ describe("PageWorkspace", () => {
     });
 
     await act(async () => {
-      save.resolve({ message: "Could not save.", ok: false });
-      await save.promise;
+      save.current.resolve({ message: "Could not save.", ok: false });
+      await save.current.promise;
     });
 
     expect(await screen.findByText("Could not save.")).toBeDefined();
@@ -811,10 +808,9 @@ describe("PageWorkspace", () => {
   });
 
   it("keeps the content being saved when a load answers during the save", async () => {
-    const save = Promise.withResolvers<PageFormState>();
     const olderRead = Promise.withResolvers<ReadPageVersionState>();
 
-    await renderWorkspace(() => save.promise, page, {
+    await renderWorkspace(() => save.current.promise, page, {
       latestVersion: draft,
       versions: [draft, version],
       readVersionAction: () => olderRead.promise,
@@ -834,8 +830,8 @@ describe("PageWorkspace", () => {
       await olderRead.promise;
     });
     await act(async () => {
-      save.resolve(null);
-      await save.promise;
+      save.current.resolve(null);
+      await save.current.promise;
     });
 
     expect(new FormData(editForm()).get("content_markdown")).toBe(

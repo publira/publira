@@ -84,8 +84,13 @@ const setForThisEpisode = async () => {
   });
 };
 
+const save = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<ActionForm.State>();
 });
 
 describe("EpisodeReadingLayoutForm", () => {
@@ -217,10 +222,9 @@ describe("EpisodeReadingLayoutForm", () => {
   // The Action carries what the form held when it was submitted, so a change
   // made while it is in flight would sit under the success message unsaved.
   it("closes every field while the save is in flight", async () => {
-    const save = Promise.withResolvers<ActionForm.State>();
     render(
       <EpisodeReadingLayoutForm
-        action={() => save.promise}
+        action={() => save.current.promise}
         initialLayout={{ readingDirection: "rtl", spreadStartIndex: 2 }}
         pageCount={24}
         seriesLayout={{ readingDirection: "ltr", spreadStartIndex: 1 }}
@@ -240,7 +244,7 @@ describe("EpisodeReadingLayoutForm", () => {
       }
     });
 
-    save.resolve(null);
+    save.current.resolve(null);
     await waitFor(() => {
       expect(isClosed(layoutFields()[0])).toBe(false);
     });

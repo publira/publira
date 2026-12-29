@@ -48,8 +48,13 @@ vi.mock("#lib/get-messages", () => ({
   getMessages: () => Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
 }));
 
+const save = { current: Promise.withResolvers<EpisodeEditActionState>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<EpisodeEditActionState>();
 });
 
 describe("EpisodeScheduleForm", () => {
@@ -176,9 +181,7 @@ describe("EpisodeScheduleForm", () => {
   // The Action carries the time the field held when the form was submitted, so
   // a change made while it is in flight would sit there unsaved.
   it("closes the time field while the save is in flight", async () => {
-    // Never resolved: the assertions are about the window the save is open in.
-    const save = Promise.withResolvers<EpisodeEditActionState>();
-    const pendingAction = vi.fn(() => save.promise);
+    const pendingAction = vi.fn(() => save.current.promise);
 
     render(
       <EpisodeScheduleForm

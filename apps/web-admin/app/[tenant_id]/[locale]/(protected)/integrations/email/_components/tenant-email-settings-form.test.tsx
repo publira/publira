@@ -178,8 +178,21 @@ const settingsControls = () => [
   testButton(),
 ];
 
+const save = {
+  current: Promise.withResolvers<TenantEmailSettingsFormState>(),
+};
+
+const smtpTest = {
+  current: Promise.withResolvers<TenantSmtpTestFormState>(),
+};
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<TenantEmailSettingsFormState>();
+  smtpTest.current.resolve(null);
+  smtpTest.current = Promise.withResolvers<TenantSmtpTestFormState>();
 });
 
 const saveButton = () =>
@@ -228,8 +241,9 @@ describe("TenantEmailSettingsForm", () => {
   // started meanwhile would send the fields the save has closed, which a
   // disabled control leaves out of the form, so it waits too.
   it("closes the fields and the connection test while the save is in flight", async () => {
-    const save = Promise.withResolvers<TenantEmailSettingsFormState>();
-    await renderForm(storedSettings(), { saveAction: () => save.promise });
+    await renderForm(storedSettings(), {
+      saveAction: () => save.current.promise,
+    });
 
     for (const control of settingsControls()) {
       expect(isClosed(control)).toBe(false);
@@ -243,8 +257,7 @@ describe("TenantEmailSettingsForm", () => {
       }
     });
 
-    // A transition left open would hold back every later test's Action.
-    save.resolve(null);
+    save.current.resolve(null);
     await waitFor(() => {
       expect(testButton().matches(":disabled")).toBe(false);
     });
@@ -325,8 +338,9 @@ describe("TenantEmailSettingsForm", () => {
   // The test carries the recipient chosen when it was started, so a change
   // made while it is in flight would not be where the message went.
   it("closes the recipient while the connection test is in flight", async () => {
-    const test = Promise.withResolvers<TenantSmtpTestFormState>();
-    await renderForm(storedSettings(), { testAction: () => test.promise });
+    await renderForm(storedSettings(), {
+      testAction: () => smtpTest.current.promise,
+    });
 
     fireEvent.click(testButton());
 
@@ -354,8 +368,7 @@ describe("TenantEmailSettingsForm", () => {
       expect(recipient.disabled).toBe(true);
     });
 
-    // A transition left open would hold back every later test's Action.
-    test.resolve(null);
+    smtpTest.current.resolve(null);
     await waitFor(() => {
       expect(recipient.disabled).toBe(false);
     });

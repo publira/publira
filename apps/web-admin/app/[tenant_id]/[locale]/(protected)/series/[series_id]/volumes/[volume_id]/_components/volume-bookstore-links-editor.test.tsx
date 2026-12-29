@@ -85,8 +85,13 @@ const postedLinks = (): { label: string; url: string }[] => {
 
 const rows = () => screen.getAllByRole("listitem");
 
+const answer = { current: Promise.withResolvers<null>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  answer.current.resolve(null);
+  answer.current = Promise.withResolvers<null>();
 });
 
 describe("VolumeBookstoreLinksEditor", () => {
@@ -172,8 +177,7 @@ describe("VolumeBookstoreLinksEditor", () => {
   // The save carries what the rows held when it was sent, and its answer
   // remounts the list, so an edit made meanwhile would be dropped.
   it("closes the fields while a save is in flight", async () => {
-    const { promise, resolve } = Promise.withResolvers<null>();
-    render(links, () => promise);
+    render(links, () => answer.current.promise);
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -186,7 +190,7 @@ describe("VolumeBookstoreLinksEditor", () => {
       expect(fields.every((field) => field.disabled)).toBe(true);
     });
 
-    resolve(null);
+    answer.current.resolve(null);
     await waitFor(() => {
       expect(fields.every((field) => field.disabled)).toBe(false);
     });

@@ -59,8 +59,13 @@ const isClosed = (element: HTMLElement) =>
   element.getAttribute("aria-disabled") === "true" ||
   element.getAttribute("contenteditable") === "false";
 
+const save = { current: Promise.withResolvers<PageFormState>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<PageFormState>();
 });
 
 /**
@@ -203,9 +208,7 @@ const submittedControls = () => [
 // The Action carries what the fields held when the form was submitted, so a
 // change made while it is in flight would not be the page that gets created.
 it("closes every field while the save is in flight", async () => {
-  // Never resolved: the assertions are about the window the save is open in.
-  const save = Promise.withResolvers<PageFormState>();
-  await renderForm(() => save.promise);
+  await renderForm(() => save.current.promise);
   // The editor is built once the form has mounted.
   await screen.findByRole("textbox", { name: "Content" });
 

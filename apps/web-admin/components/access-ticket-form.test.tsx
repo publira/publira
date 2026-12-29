@@ -172,8 +172,13 @@ const renderForm = async (
     }
   );
 
+const issue = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  issue.current.resolve(null);
+  issue.current = Promise.withResolvers<ActionForm.State>();
 });
 
 // A control its `<fieldset>` closes keeps `disabled` false and matches
@@ -383,10 +388,11 @@ describe("TicketForm", () => {
       episodes: [episodeOne],
       ok: true,
     });
-    // Never resolved: the assertions are about the window the save is open in.
-    const issue = Promise.withResolvers<ActionForm.State>();
 
-    await renderForm({ action: () => issue.promise, series: [seriesA] });
+    await renderForm({
+      action: () => issue.current.promise,
+      series: [seriesA],
+    });
     await fillTicket();
 
     for (const control of submittedControls()) {

@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { expect } from "vitest";
+import { expect, onTestFinished } from "vitest";
 
 import { AdminPageTestProvider } from "./admin-page-test-provider";
 
@@ -55,14 +55,16 @@ export const expectConfirmedSubmission = async ({
   trigger: name,
   ui,
 }: ConfirmedControl) => {
-  // React entangles pending async actions across roots, so the submission is
-  // settled before the test ends rather than left running into the next.
   const { promise, resolve } = Promise.withResolvers<{
     message: string;
     ok: false;
   }>();
 
   action.mockReturnValue(promise);
+  // A submission left in flight would hold back the next test's transitions.
+  onTestFinished(() => {
+    resolve({ message: "", ok: false });
+  });
 
   render(ui, { wrapper: AdminPageTestProvider });
   const trigger = await screen.findByRole("button", { name });
