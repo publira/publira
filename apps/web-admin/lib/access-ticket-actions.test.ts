@@ -1,5 +1,13 @@
 import type * as NextHeadersModule from "next/headers";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import type * as AuthSessionModule from "#lib/auth-session";
 import {
@@ -185,6 +193,104 @@ describe("issueAccessTicketAction", () => {
         "An expired ticket for the same user and episode has not been revoked. Revoke it from the list before setting a new expiry.",
       ok: false,
     });
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("issueAccessTicketAction on a form or a request that is refused", () => {
+  const NOW = "2026-06-01T12:00:00Z";
+
+  // Only the clock is faked, so what waits on a real timer still runs.
+  beforeEach(() => {
+    vi.resetModules();
+    vi.useFakeTimers({ toFake: ["Date", "Temporal"] });
+    vi.setSystemTime(Temporal.Instant.from(NOW).epochMilliseconds);
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    [
+      "an expiry in the past",
+      "expires_at",
+      "2026-06-01T11:59:59Z",
+      "The expiry must be in the future.",
+    ],
+    [
+      "an expiry at the current time",
+      "expires_at",
+      NOW,
+      "The expiry must be in the future.",
+    ],
+    [
+      "an expiry without an offset",
+      "expires_at",
+      "2026-06-02T12:00:00",
+      "The expiry is not a valid date and time.",
+    ],
+    ["a missing reader", "user_id", "", "Select a reader."],
+    ["a missing episode", "episode_id", "", "Select an episode."],
+  ])(
+    "refuses %s beside its field and sends nothing",
+    async (_case, field, value, message) => {
+      const formData = issueFormData();
+      formData.set(field, value);
+
+      const { issueAccessTicketAction } =
+        await import("./access-ticket-actions");
+
+      const result = await issueAccessTicketAction(null, formData);
+
+      expect(result).toEqual({
+        fieldErrors: { [field]: message },
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+      expect(mockIssueAccessTicket).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it("sends an expiry that is still to come", async () => {
+    mockIssueAccessTicket.mockResolvedValueOnce({
+      created: true,
+      ok: true,
+      ticket: ticket("active"),
+    });
+
+    const formData = issueFormData();
+    formData.set("expires_at", "2026-06-01T12:00:01Z");
+
+    const { issueAccessTicketAction } = await import("./access-ticket-actions");
+    await issueAccessTicketAction(null, formData);
+
+    expect(mockIssueAccessTicket).toHaveBeenCalledExactlyOnceWith(
+      {
+        episodeId: "018f0e6a-5000-7000-8000-000000000002",
+        expiresAt: "2026-06-01T12:00:01Z",
+        note: "Review access",
+        tenantId: TENANT_ID,
+        userId: "018f0e6a-5000-7000-8000-000000000001",
+      },
+      "en"
+    );
+  });
+
+  it("passes the API's refusal through and leaves the list alone", async () => {
+    mockIssueAccessTicket.mockResolvedValueOnce({
+      message: "That user is not active.",
+      ok: false,
+    });
+
+    const { issueAccessTicketAction } = await import("./access-ticket-actions");
+    const result = await issueAccessTicketAction(null, issueFormData());
+
+    expect(result).toEqual({ message: "That user is not active.", ok: false });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
