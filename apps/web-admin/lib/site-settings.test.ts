@@ -1,9 +1,7 @@
-import {
-  BadRequestSchema,
-  Code,
-  ConnectError,
-} from "@publira/api-client/errors";
+import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { settingsFieldViolation } from "./settings-error.test-helpers";
 
 const {
   mockCacheLife,
@@ -357,19 +355,20 @@ describe("updateTenantSiteSettings", () => {
     );
   });
 
-  it("words a language the site does not offer apart from other refused input", async () => {
+  it.each([
+    [
+      "a language the site does not offer",
+      "locale",
+      "This site does not offer that language. Switch it on under Languages first.",
+    ],
+    [
+      "other refused input",
+      "site_tagline",
+      "The submitted values are invalid. Check them and try again.",
+    ],
+  ])("words %s", async (_name, field, message) => {
     mockUpdateTenantConfigApi.mockRejectedValueOnce(
-      new ConnectError(
-        "locale must be a locale the tenant offers",
-        Code.InvalidArgument,
-        undefined,
-        [
-          {
-            desc: BadRequestSchema,
-            value: { fieldViolations: [{ field: "locale" }] },
-          },
-        ]
-      )
+      settingsFieldViolation(field)
     );
     const { updateTenantSiteSettings } = await import("./site-settings");
 
@@ -378,10 +377,6 @@ describe("updateTenantSiteSettings", () => {
       "en"
     );
 
-    expect(result).toEqual({
-      message:
-        "This site does not offer that language. Switch it on under Languages first.",
-      ok: false,
-    });
+    expect(result).toEqual({ message, ok: false });
   });
 });

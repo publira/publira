@@ -378,27 +378,39 @@ describe("createPromotionCode", () => {
   });
 
   it.each([
-    ["discount_value", "discount_value"],
-    ["target_id", "target_id"],
-    ["limits.ends_at", "ends_at"],
-  ])("words a refusal of %s on the %s field", async (violation, field) => {
-    mockCreatePromotionCode.mockRejectedValue(
-      new ConnectError("refused", Code.InvalidArgument, undefined, [
-        {
-          desc: BadRequestSchema,
-          value: { fieldViolations: [{ field: violation }] },
-        },
-      ])
-    );
+    [
+      "discount_value",
+      "discount_value",
+      "The discount is out of range. Enter a percentage from 1 to 100, or an amount above zero.",
+    ],
+    [
+      "target_id",
+      "target_id",
+      "Choose what the code applies to. A label, series, volume, or episode that has been removed cannot be chosen.",
+    ],
+    ["limits.ends_at", "ends_at", "The end has to be after the start."],
+  ])(
+    "words a refusal of %s on the %s field",
+    async (violation, field, message) => {
+      mockCreatePromotionCode.mockRejectedValue(
+        new ConnectError("refused", Code.InvalidArgument, undefined, [
+          {
+            desc: BadRequestSchema,
+            value: { fieldViolations: [{ field: violation }] },
+          },
+        ])
+      );
 
-    const { createPromotionCode } = await import("./promotion-code");
-    const result = await createPromotionCode(createInput, "en");
+      const { createPromotionCode } = await import("./promotion-code");
+      const result = await createPromotionCode(createInput, "en");
 
-    expect(result).toMatchObject({
-      fieldErrors: { [field]: expect.any(String) },
-      ok: false,
-    });
-  });
+      expect(result).toEqual({
+        fieldErrors: { [field]: message },
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+    }
+  );
 });
 
 describe("setPromotionCodePaused", () => {

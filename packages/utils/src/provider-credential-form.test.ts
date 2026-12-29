@@ -66,6 +66,26 @@ describe("toProviderCredentialUpdates", () => {
     });
   });
 
+  it("leaves a stored value as it is when the form keeps it", () => {
+    expect(
+      toProviderCredentialUpdates(
+        formData({
+          credential_api_key_configured: "1",
+          credential_api_key_mode: "keep",
+          credential_signing_key_mode: "keep",
+        }),
+        fields,
+        options
+      )
+    ).toEqual({
+      fields: [
+        { mode: SECRET_UPDATE_MODE_UNCHANGED, name: "api_key", value: "" },
+        { mode: SECRET_UPDATE_MODE_UNCHANGED, name: "signing_key", value: "" },
+      ],
+      ok: true,
+    });
+  });
+
   it("names every required field that would be missing once turned on", () => {
     const data = formData({
       credential_api_key_mode: "replace",
@@ -87,7 +107,8 @@ describe("toProviderCredentialUpdates", () => {
       toProviderCredentialUpdates(
         formData({
           credential_api_key_mode: "overwrite",
-          credential_signing_key_mode: "keep",
+          credential_signing_key: "new-key",
+          credential_signing_key_mode: "replace",
         }),
         fields,
         options
