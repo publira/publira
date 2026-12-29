@@ -8,10 +8,16 @@ import {
   WAIT_FREE_MEMBER,
   WAIT_FREE_SCENARIO,
   WAIT_FREE_SERIES,
+  WAIT_FREE_TENANT,
   waitFreeEpisodePath,
 } from "../src/scenarios/wait-free";
+import { mintAccessToken } from "../src/session";
 import { signInAsMember } from "../src/storefront";
-import { storefrontUrl, WEB_STOREFRONT_WAIT_FREE_BASE_URL } from "../src/urls";
+import {
+  PUBLIC_API_BASE_URL,
+  storefrontUrl,
+  WEB_STOREFRONT_WAIT_FREE_BASE_URL,
+} from "../src/urls";
 import { episodeBody, episodePageCanvas, lockedMessage } from "../src/viewer";
 
 const waitFreeUrl = (pathname: string): string =>
@@ -21,13 +27,40 @@ const ticketButton = (page: Page) =>
   page.getByRole("button", { name: "Read free with a ticket" });
 
 /**
+ * Ask the API to spend the member's ticket on an episode, as a client that
+ * does not go through the gate's button can.
+ */
+const useTicket = async (episodeId: string): Promise<Response> => {
+  const token = await mintAccessToken({
+    audience: "public",
+    subject: WAIT_FREE_MEMBER.publicId,
+    tenantId: WAIT_FREE_TENANT.id,
+  });
+
+  return await fetch(
+    `${PUBLIC_API_BASE_URL}/publira.v1.WaitFreeService/UseTicket`,
+    {
+      body: JSON.stringify({
+        episodeId,
+        tenant: { tenantId: WAIT_FREE_TENANT.id },
+      }),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      method: "POST",
+    }
+  );
+};
+
+/**
  * Wait-for-free on the storefront: the series page states the rule and marks
- * the episode it keeps a ticket off, and the episode gate spends the ticket,
- * counts down to the next one, and refuses the latest episode.
+ * the episode it keeps a ticket off, and the episode gate refuses the latest
+ * episode, spends the ticket on another, and counts down to the next one.
  *
- * The member's ticket is spent by the third test and stays spent for the rest
- * of the file, so the tests run in order; applying the scenario puts the ticket
- * back for the next run.
+ * The member's ticket is spent by the last test, and the one before it needs
+ * the ticket unspent, so the tests run in order; applying the scenario puts the
+ * ticket back for the next run.
  */
 test.describe.configure({ mode: "serial" });
 
@@ -81,6 +114,39 @@ test.describe("web-storefront wait-for-free", () => {
     await expect(ticketButton(page)).toHaveCount(0);
   });
 
+  test("a member holding a ticket cannot use it on the latest episode", async ({
+    page,
+  }) => {
+    // A member with no ticket left sees no ticket button on any episode, so
+    // the ticket is shown to be ready before the latest episode is opened.
+    await signInAsMember(
+      page,
+      WAIT_FREE_MEMBER,
+      waitFreeEpisodePath(WAIT_FREE_EPISODES.first.publicId),
+      WEB_STOREFRONT_WAIT_FREE_BASE_URL
+    );
+    await expect(ticketButton(page)).toBeVisible();
+
+    const refused = await useTicket(WAIT_FREE_EPISODES.latest.id);
+
+    expect(await refused.json()).toMatchObject({
+      code: "failed_precondition",
+      details: [{ debug: { reason: "WAIT_FREE_EPISODE_EXCLUDED" } }],
+    });
+
+    await page.goto(
+      waitFreeUrl(waitFreeEpisodePath(WAIT_FREE_EPISODES.latest.publicId))
+    );
+
+    await expect(lockedMessage(page)).toBeVisible();
+    await expect(
+      episodeBody(page).getByText(
+        "This is one of the newest episodes, which a free ticket cannot open."
+      )
+    ).toBeVisible();
+    await expect(ticketButton(page)).toHaveCount(0);
+  });
+
   test("a member reads an episode with the ticket, then waits for the next one", async ({
     page,
   }) => {
@@ -121,24 +187,6 @@ test.describe("web-storefront wait-for-free", () => {
     await expect(
       episodeBody(page).getByText(
         /^Your next free ticket is ready in (?:22 hr \d+ min|23 hr)\.$/u
-      )
-    ).toBeVisible();
-    await expect(ticketButton(page)).toHaveCount(0);
-  });
-
-  test("a member is told the latest episode is kept off the ticket", async ({
-    page,
-  }) => {
-    await signInAsMember(
-      page,
-      WAIT_FREE_MEMBER,
-      waitFreeEpisodePath(WAIT_FREE_EPISODES.latest.publicId),
-      WEB_STOREFRONT_WAIT_FREE_BASE_URL
-    );
-
-    await expect(
-      episodeBody(page).getByText(
-        "This is one of the newest episodes, which a free ticket cannot open."
       )
     ).toBeVisible();
     await expect(ticketButton(page)).toHaveCount(0);
