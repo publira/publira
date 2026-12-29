@@ -399,9 +399,13 @@ describe("setupAction", () => {
     const { setupAction } = await import("./actions");
 
     await expect(setupAction(null, setupFormData())).rejects.toThrow(
-      "NEXT_REDIRECT:/login"
+      "NEXT_REDIRECT:"
     );
+    // `toThrow` matches part of the message, so `/login?setup=done` would pass
+    // there.
+    expect(mockRedirect).toHaveBeenCalledWith("/login");
     expect(mockUpdateTag).toHaveBeenCalledWith("platform:setup-status");
+    expect(mockUpdateTag).not.toHaveBeenCalledWith("platform:settings");
   });
 
   it("refuses a cross-origin submission before creating the first operator", async () => {
