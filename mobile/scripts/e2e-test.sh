@@ -259,7 +259,7 @@ run_flutter_test() {
     --dart-define="PUBLIRA_LIVE_API=${PUBLIRA_LIVE_API}" \
     --dart-define="PUBLIRA_BASE_URL=${PUBLIRA_BASE_URL}" \
     --dart-define="PUBLIRA_TENANT_HOST=${PUBLIRA_TENANT_HOST}" \
-    "$@" | keep_flutter_log
+    "$@" |& keep_flutter_log
 }
 
 # Waits for `flutter test` and answers with its status, or fails while it still

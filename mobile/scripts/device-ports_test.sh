@@ -67,6 +67,7 @@ fi
 if [[ "${PUBLIRA_STUB_TEST_STATUS}" -ne 0 ]]; then
   mkdir -p "${TMPDIR}/publira-integration"
   : > "${TMPDIR}/publira-integration/failure.png"
+  echo 'the stubbed run failed' >&2
   exit "${PUBLIRA_STUB_TEST_STATUS}"
 fi
 EOF
@@ -224,6 +225,11 @@ if grep -q '^adb -s emulator-5554 shell .*su 0 tar .*anr$' "${log}" && [[ -f "${
   pass "a failing run on an emulator collects the traces of what stopped responding"
 else
   fail "a failing run on an emulator did not collect the traces: $(cat "${log}")"
+fi
+if grep -q ' Built build/' "${artifacts}/flutter-test.log" && grep -qx 'the stubbed run failed' "${artifacts}/flutter-test.log"; then
+  pass "a failing run keeps what flutter test printed to stdout and stderr"
+else
+  fail "a failing run lost some of what flutter test printed: $(cat "${artifacts}/flutter-test.log")"
 fi
 
 PUBLIRA_STUB_STALL=1 run_on emulator-5554 1
