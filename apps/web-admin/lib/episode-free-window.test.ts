@@ -1,4 +1,8 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  BadRequestSchema,
+  Code,
+  ConnectError,
+} from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
@@ -76,6 +80,11 @@ const freeWindow = (
   ruleSeriesId,
   startsAt,
 });
+
+const fieldViolation = (field: string) =>
+  new ConnectError("invalid", Code.InvalidArgument, undefined, [
+    { desc: BadRequestSchema, value: { fieldViolations: [{ field }] } },
+  ]);
 
 beforeEach(() => {
   vi.resetModules();
@@ -158,6 +167,41 @@ describe("listEpisodeFreeWindows", () => {
     const result = await listEpisodeFreeWindows({ episodeId: "EPISODE-ID" });
 
     expect(result.ok).toBe(false);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+
+  it("reports a list whose nextToken repeats itself as failed instead of partial", async () => {
+    mockListEpisodeFreeWindows
+      .mockResolvedValueOnce({
+        freeWindows: [
+          freeWindow("WINDOW2", "2026-10-10T00:00:00Z", "2026-10-11T00:00:00Z"),
+        ],
+        nextToken: "page-2",
+      })
+      .mockResolvedValueOnce({
+        freeWindows: [
+          freeWindow("WINDOW1", "2026-10-01T00:00:00Z", "2026-10-02T00:00:00Z"),
+        ],
+        nextToken: "page-2",
+      });
+
+    const { listEpisodeFreeWindows } = await import("./episode-free-window");
+    const result = await listEpisodeFreeWindows({ episodeId: "EPISODE-ID" });
+
+    expect(result).toEqual({
+      message:
+        "Could not load the free reading periods. Please try again later.",
+      ok: false,
+    });
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
   });
 
   it("confirms the operator of the screen's tenant before reading anything", async () => {
@@ -247,6 +291,31 @@ describe("createEpisodeFreeWindow", () => {
       ok: false,
     });
   });
+
+  it.each(["starts_at", "ends_at"])(
+    "words a refused %s as a period error",
+    async (field) => {
+      mockCreateEpisodeFreeWindow.mockRejectedValue(fieldViolation(field));
+
+      const { createEpisodeFreeWindow } = await import("./episode-free-window");
+
+      const result = await createEpisodeFreeWindow(
+        {
+          endsAt: "2026-10-10T00:00:00Z",
+          episodeId: "EPISODE-ID",
+          startsAt: "2026-10-11T00:00:00Z",
+          tenantId: "TENANT001",
+        },
+        "en"
+      );
+
+      expect(result).toEqual({
+        message:
+          "Enter an end that is after the start and still in the future.",
+        ok: false,
+      });
+    }
+  );
 });
 
 describe("createSeriesFreeWindows", () => {
@@ -278,6 +347,34 @@ describe("createSeriesFreeWindows", () => {
       expect.objectContaining({ episodeIds: ["EP1", "EP2"] }),
       expect.objectContaining({ episodeIds: [] }),
     ]);
+  });
+
+  it.each([
+    [
+      "starts_at",
+      "Enter an end that is after the start and still in the future.",
+    ],
+    [
+      "episode_ids",
+      "One of the chosen episodes is no longer in this series. Reload the page and try again.",
+    ],
+  ])("words a refused %s for the editor", async (field, message) => {
+    mockCreateSeriesFreeWindows.mockRejectedValue(fieldViolation(field));
+
+    const { createSeriesFreeWindows } = await import("./episode-free-window");
+
+    const result = await createSeriesFreeWindows(
+      {
+        endsAt: "2026-10-11T00:00:00Z",
+        episodeIds: ["EP1", "EP2"],
+        seriesId: "SERIES-ID",
+        startsAt: "2026-10-10T00:00:00Z",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+
+    expect(result).toEqual({ message, ok: false });
   });
 });
 
