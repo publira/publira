@@ -95,6 +95,7 @@ const renderBothForms = async () => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 it("keeps the ids unique when it is mounted twice", async () => {
@@ -164,8 +165,6 @@ it("frames a picked icon at the centre square the API would have cut", async () 
   expect(
     container.querySelector<HTMLInputElement>('input[name="crop"]')?.value
   ).toBe("100,0,400,400");
-
-  vi.unstubAllGlobals();
 });
 
 it("previews the framed square rather than the whole picked file", async () => {
@@ -189,8 +188,6 @@ it("previews the framed square rather than the whole picked file", async () => {
   // preview shows it at its own height, shifted left by the part beside it.
   expect(preview?.style.height).toBe("100%");
   expect(preview?.style.left).toBe(`${(-100 / 400) * 100}%`);
-
-  vi.unstubAllGlobals();
 });
 
 // A native control its `<fieldset>` closes keeps `disabled` false and matches
