@@ -967,6 +967,23 @@ describe("getLatestPageVersion", () => {
       stale: 0,
     });
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListVersions.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { getLatestPageVersion } = await import("./page");
+
+    await expect(
+      getLatestPageVersion({ pageId: "PAGE001", tenantId: "TENANT001" }, "en")
+    ).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("getPageVersion", () => {
@@ -1053,6 +1070,15 @@ describe("getPageVersion", () => {
     const { getPageVersion } = await import("./page");
 
     await expect(getPageVersion(input, "en")).rejects.toThrow(ConnectError);
+  });
+
+  it("rethrows an error it cannot classify", async () => {
+    const error = new ConnectError("boom", Code.Internal);
+    mockGetVersion.mockRejectedValueOnce(error);
+
+    const { getPageVersion } = await import("./page");
+
+    await expect(getPageVersion(input, "en")).rejects.toBe(error);
   });
 });
 
@@ -1288,7 +1314,7 @@ describe("deletePage", () => {
   });
 });
 
-describe("the session a write needs", () => {
+describe("every write", () => {
   const writes: [
     name: string,
     rpc: Mock,
@@ -1404,6 +1430,16 @@ describe("the session a write needs", () => {
     "%s rethrows a session the API rejects",
     async (_, rpc, write) => {
       const error = new ConnectError("session expired", Code.Unauthenticated);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./page"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes)(
+    "%s rethrows an error it cannot classify",
+    async (_, rpc, write) => {
+      const error = new ConnectError("boom", Code.Internal);
       rpc.mockRejectedValueOnce(error);
 
       await expect(write(await import("./page"))).rejects.toBe(error);

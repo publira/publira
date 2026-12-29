@@ -4,6 +4,9 @@ import {
   ConnectError,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as EpisodeCampaignPriceModule from "./episode-campaign-price";
 
 const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
   mockVerifyAdminPageSession: vi.fn(() =>
@@ -417,5 +420,59 @@ describe("deleteEpisodeCampaignPrice", () => {
     );
 
     expect(result).toMatchObject({ ok: false });
+  });
+});
+
+describe("a failure no copy describes", () => {
+  const calls: [
+    name: string,
+    rpc: Mock,
+    call: (lib: typeof EpisodeCampaignPriceModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "createEpisodeCampaignPrice",
+      mockCreateEpisodeCampaignPrice,
+      (lib) => lib.createEpisodeCampaignPrice(createInput, "en"),
+    ],
+    [
+      "createSeriesCampaignPrices",
+      mockCreateSeriesCampaignPrices,
+      (lib) =>
+        lib.createSeriesCampaignPrices(
+          {
+            currency: "JPY",
+            endsAt: "2026-10-11T00:00:00Z",
+            episodeIds: ["EP1", "EP2"],
+            price: 300,
+            seriesId: "SERIES-ID",
+            startsAt: "2026-10-10T00:00:00Z",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "deleteEpisodeCampaignPrice",
+      mockDeleteEpisodeCampaignPrice,
+      (lib) =>
+        lib.deleteEpisodeCampaignPrice(
+          { campaignPriceId: "CAMPAIGN1", tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(calls)("%s rethrows it", async (_, rpc, call) => {
+    const error = new ConnectError("boom", Code.Internal);
+    rpc.mockRejectedValueOnce(error);
+
+    await expect(call(await import("./episode-campaign-price"))).rejects.toBe(
+      error
+    );
   });
 });

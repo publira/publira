@@ -176,4 +176,15 @@ describe("GET /api/v1/purchases/csv", () => {
       "/purchases?from=2026-01-01&to=2026-01-31&export_too_large=100000"
     );
   });
+
+  it("throws an export failure it cannot classify instead of answering not found", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockApi.paymentReconciliations.exportPurchases.mockRejectedValueOnce(
+      failure
+    );
+
+    await expect(download("?from=2026-01-01&to=2026-01-31")).rejects.toBe(
+      failure
+    );
+  });
 });

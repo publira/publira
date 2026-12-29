@@ -227,4 +227,16 @@ describe("updateSeriesFreeAfterSettings", () => {
     expect(mockUpdateSeriesFreeAfterSettings).not.toHaveBeenCalled();
     expect(result.ok).toBe(false);
   });
+
+  it("rethrows an error it cannot classify", async () => {
+    const error = new ConnectError("boom", Code.Internal);
+    mockUpdateSeriesFreeAfterSettings.mockRejectedValueOnce(error);
+
+    const { updateSeriesFreeAfterSettings } =
+      await import("./series-free-after");
+
+    await expect(updateSeriesFreeAfterSettings(input, "en")).rejects.toBe(
+      error
+    );
+  });
 });

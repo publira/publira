@@ -162,4 +162,13 @@ describe("unregisterWebPushDevice", () => {
       unregisterWebPushDevice({ endpoint, tenantId, locale: "en" })
     ).rejects.toBe(error);
   });
+
+  it("re-throws an unclassifiable failure rather than wording it", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockUnregister.mockRejectedValueOnce(failure);
+
+    await expect(
+      unregisterWebPushDevice({ endpoint, tenantId, locale: "en" })
+    ).rejects.toBe(failure);
+  });
 });

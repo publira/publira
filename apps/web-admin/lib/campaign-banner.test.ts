@@ -5,6 +5,9 @@ import {
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as CampaignBannerModule from "./campaign-banner";
 
 const {
   mockCacheLife,
@@ -170,6 +173,21 @@ describe("listCampaignBanners", () => {
     const result = await listCampaignBanners("TENANT001", "en");
 
     expect(result).toMatchObject({ banners: [], ok: false });
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListCampaignBanners.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listCampaignBanners } = await import("./campaign-banner");
+
+    await expect(listCampaignBanners("TENANT001", "en")).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -427,5 +445,82 @@ describe("uploadCampaignBannerAspectImage", () => {
     );
 
     expect(result).toEqual({ imageRejected: true, ok: false });
+  });
+});
+
+describe("a failure no copy describes", () => {
+  const calls: [
+    name: string,
+    rpc: Mock,
+    call: (lib: typeof CampaignBannerModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "createCampaignBanner",
+      mockCreateCampaignBanner,
+      (lib) =>
+        lib.createCampaignBanner(
+          { ...saveInput, imageData: new Uint8Array([1]) },
+          "en"
+        ),
+    ],
+    [
+      "deleteCampaignBanner",
+      mockDeleteCampaignBanner,
+      (lib) =>
+        lib.deleteCampaignBanner(
+          { id: rawBanner.id, tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "readCampaignBannerForWrite",
+      mockGetCampaignBanner,
+      (lib) =>
+        lib.readCampaignBannerForWrite(
+          { id: rawBanner.id, tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "reorderCampaignBanners",
+      mockReorderCampaignBanners,
+      (lib) =>
+        lib.reorderCampaignBanners(
+          { expectedIds: ["A", "B"], ids: ["B", "A"], tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "updateCampaignBanner",
+      mockUpdateCampaignBanner,
+      (lib) =>
+        lib.updateCampaignBanner({ ...saveInput, id: rawBanner.id }, "en"),
+    ],
+    [
+      "uploadCampaignBannerAspectImage",
+      mockUploadCampaignBannerAspectImage,
+      (lib) =>
+        lib.uploadCampaignBannerAspectImage(
+          {
+            id: rawBanner.id,
+            imageData: new Uint8Array([1]),
+            tenantId: "TENANT001",
+            variantType: "landscape",
+          },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(calls)("%s rethrows it", async (_, rpc, call) => {
+    const error = new ConnectError("boom", Code.Internal);
+    rpc.mockRejectedValueOnce(error);
+
+    await expect(call(await import("./campaign-banner"))).rejects.toBe(error);
   });
 });

@@ -428,6 +428,15 @@ describe("updatePlatformSearchSettings", () => {
       ok: false,
     });
   });
+
+  it("rethrows an error it cannot classify", async () => {
+    const error = new ConnectError("boom", Code.Internal);
+    mockUpdatePlatformSearchSettings.mockRejectedValueOnce(error);
+
+    await expect(updatePlatformSearchSettings(input, 3n, "en")).rejects.toBe(
+      error
+    );
+  });
 });
 
 describe("updatePlatformSearchSettings with a text analysis", () => {
@@ -722,6 +731,13 @@ describe("testPlatformSearchConnection", () => {
       message: "The submitted values are invalid. Check them and try again.",
       ok: false,
     });
+  });
+
+  it("rethrows an error it cannot classify", async () => {
+    const error = new ConnectError("boom", Code.Internal);
+    mockTestPlatformSearchConnection.mockRejectedValueOnce(error);
+
+    await expect(testPlatformSearchConnection(input, "en")).rejects.toBe(error);
   });
 });
 

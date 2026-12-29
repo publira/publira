@@ -1,6 +1,9 @@
 import { CommentReportReason } from "@publira/api-client/admin/types";
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as CommentModule from "./comment";
 
 const {
   mockApproveComment,
@@ -496,5 +499,69 @@ describe("comment lib", () => {
       moved: true,
       ok: false,
     });
+  });
+});
+
+describe("a failure no copy describes", () => {
+  const calls: [
+    name: string,
+    rpc: Mock,
+    call: (lib: typeof CommentModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "countPendingComments",
+      mockCountPendingComments,
+      (lib) => lib.countPendingComments("TENANT001", "en"),
+    ],
+    [
+      "listCommentReports",
+      mockListCommentReports,
+      (lib) => lib.listCommentReports("TENANT001", "en"),
+    ],
+    [
+      "listComments",
+      mockListComments,
+      (lib) => lib.listComments("TENANT001", "en"),
+    ],
+    [
+      "moderateComment",
+      mockHideComment,
+      (lib) =>
+        lib.moderateComment(
+          {
+            action: "hide",
+            commentId: "018f0f80-0001-7000-8000-000000000001",
+            reason: "",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "resolveCommentReport",
+      mockResolveCommentReport,
+      (lib) =>
+        lib.resolveCommentReport(
+          {
+            reason: "",
+            reportId: "018f0f80-0001-7000-8000-000000000001",
+            resolution: "resolved",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(calls)("%s rethrows it", async (_, rpc, call) => {
+    const error = new ConnectError("boom", Code.Internal);
+    rpc.mockRejectedValueOnce(error);
+
+    await expect(call(await import("./comment"))).rejects.toBe(error);
   });
 });

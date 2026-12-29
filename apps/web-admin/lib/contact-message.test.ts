@@ -1,5 +1,8 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as ContactMessageModule from "./contact-message";
 
 const {
   mockAssignContactMessage,
@@ -870,5 +873,99 @@ describe("contact message lib", () => {
 
     expect(mockListTenantMembers).not.toHaveBeenCalled();
     expect(result.ok === false && result.requiresSignIn).toBe(true);
+  });
+});
+
+describe("a failure no copy describes", () => {
+  const calls: [
+    name: string,
+    rpc: Mock,
+    call: (lib: typeof ContactMessageModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "assignContactMessage",
+      mockAssignContactMessage,
+      (lib) =>
+        lib.assignContactMessage(
+          {
+            assigneeUserId: "",
+            contactMessageId: "018f0f80-0001-7000-8000-000000000001",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "findContactMessageByReference",
+      mockGetContactMessageByReference,
+      (lib) =>
+        lib.findContactMessageByReference("TENANT001", "en", "REFERENCE001"),
+    ],
+    [
+      "getContactMessage",
+      mockGetContactMessage,
+      (lib) => lib.getContactMessage("TENANT001", "en", "CONTACT00001"),
+    ],
+    [
+      "listContactMessageAssignees",
+      mockListTenantMembers,
+      (lib) => lib.listContactMessageAssignees("TENANT001", "en"),
+    ],
+    [
+      "listContactMessages",
+      mockListContactMessages,
+      (lib) => lib.listContactMessages("TENANT001", "en"),
+    ],
+    [
+      "markContactMessageHandled",
+      mockMarkContactMessageHandled,
+      (lib) =>
+        lib.markContactMessageHandled(
+          {
+            contactMessageId: "018f0f80-0001-7000-8000-000000000001",
+            handled: true,
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "replyToContactMessage",
+      mockReplyToContactMessage,
+      (lib) =>
+        lib.replyToContactMessage(
+          {
+            body: "Thank you.",
+            contactMessageId: "018f0f80-0001-7000-8000-000000000001",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "updateContactMessageStaffNote",
+      mockUpdateContactMessageStaffNote,
+      (lib) =>
+        lib.updateContactMessageStaffNote(
+          {
+            contactMessageId: "018f0f80-0001-7000-8000-000000000001",
+            staffNote: "",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(calls)("%s rethrows it", async (_, rpc, call) => {
+    const error = new ConnectError("boom", Code.Internal);
+    rpc.mockRejectedValueOnce(error);
+
+    await expect(call(await import("./contact-message"))).rejects.toBe(error);
   });
 });

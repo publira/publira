@@ -156,4 +156,11 @@ describe("GET /api/v1/royalties/statements/[period]/csv", () => {
       "/royalties/statements/2026-08?export_too_large=100000"
     );
   });
+
+  it("throws an export failure it cannot classify instead of answering not found", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockApi.royalties.exportRoyaltyStatement.mockRejectedValueOnce(failure);
+
+    await expect(download()).rejects.toBe(failure);
+  });
 });

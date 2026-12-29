@@ -366,6 +366,20 @@ describe("listMyEpisodeComments", () => {
     expect(result).toEqual({ ok: true, value: [] });
     expect(mockListMyEpisodeComments).not.toHaveBeenCalled();
   });
+
+  it("throws an error it cannot classify", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockListMyEpisodeComments.mockRejectedValueOnce(failure);
+
+    await expect(
+      listMyEpisodeComments(tenantId, {
+        author,
+        episodeId,
+        episodePublicId,
+        locale: "en",
+      })
+    ).rejects.toBe(failure);
+  });
 });
 
 describe("episodeCommentDisplayName", () => {
@@ -544,6 +558,20 @@ describe("postEpisodeComment", () => {
       })
     ).rejects.toThrow("expired");
   });
+
+  it("throws an error it cannot classify", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockPostEpisodeComment.mockRejectedValueOnce(failure);
+
+    await expect(
+      postEpisodeComment({
+        body: "A comment",
+        locale: "en",
+        episodeId,
+        tenantId,
+      })
+    ).rejects.toBe(failure);
+  });
 });
 
 describe("withdrawEpisodeComment", () => {
@@ -575,6 +603,15 @@ describe("withdrawEpisodeComment", () => {
     });
 
     expect(result.ok).toBe(false);
+  });
+
+  it("throws an error it cannot classify", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockWithdrawEpisodeComment.mockRejectedValueOnce(failure);
+
+    await expect(
+      withdrawEpisodeComment({ commentId, tenantId, locale: "en" })
+    ).rejects.toBe(failure);
   });
 });
 
@@ -640,5 +677,20 @@ describe("reportEpisodeComment", () => {
         reason: "spam",
       })
     ).rejects.toThrow("expired");
+  });
+
+  it("throws an error it cannot classify", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockReportEpisodeComment.mockRejectedValueOnce(failure);
+
+    await expect(
+      reportEpisodeComment({
+        commentId,
+        tenantId,
+        locale: "en",
+        note: "",
+        reason: "spam",
+      })
+    ).rejects.toBe(failure);
   });
 });

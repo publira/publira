@@ -180,4 +180,13 @@ describe("updatePlatformWebPushSubject", () => {
       ok: false,
     });
   });
+
+  it("rethrows an error it cannot classify", async () => {
+    const error = new ConnectError("boom", Code.Internal);
+    mockUpdatePlatformWebPushSubject.mockRejectedValueOnce(error);
+
+    await expect(
+      updatePlatformWebPushSubject("mailto:push@example.com", 3n, "en")
+    ).rejects.toBe(error);
+  });
 });
