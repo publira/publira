@@ -38,6 +38,21 @@ describe("toCampaignBannerWindow", () => {
     });
   });
 
+  it("reads each wall clock with the offset of its own day when the clocks change in between", async () => {
+    await expect(
+      toCampaignBannerWindow(
+        { endsAt: "2099-11-01T09:00", startsAt: "2099-10-31T09:00" },
+        { requireFutureEnd: true, timeZone: "America/New_York" },
+        "en",
+        now
+      )
+    ).resolves.toEqual({
+      endsAt: "2099-11-01T14:00:00Z",
+      ok: true,
+      startsAt: "2099-10-31T13:00:00Z",
+    });
+  });
+
   it("refuses an end that does not come after the start", async () => {
     await expect(
       toCampaignBannerWindow(

@@ -30,6 +30,20 @@ describe("currentRoyaltyPeriod", () => {
     expect(currentRoyaltyPeriod("UTC", now)).toBe("2026-08");
     expect(currentRoyaltyPeriod("Asia/Tokyo", now)).toBe("2026-09");
   });
+
+  it.each([
+    // EST (UTC-5) since the 1st, so 04:30Z is still 23:30 on the 30th.
+    ["2026-12-01T04:30:00Z", "2026-11"],
+    // EDT (UTC-4) since the 8th, so 04:30Z is already 00:30 on the 1st.
+    ["2026-04-01T04:30:00Z", "2026-04"],
+  ])(
+    "counts %s in %s, with the offset New York is on at the month's end",
+    (at, period) => {
+      expect(
+        currentRoyaltyPeriod("America/New_York", Temporal.Instant.from(at))
+      ).toBe(period);
+    }
+  );
 });
 
 describe("shiftRoyaltyPeriod", () => {
@@ -100,6 +114,31 @@ describe("isRoyaltyPeriodOver", () => {
       )
     ).toBe(true);
   });
+
+  it.each([
+    ["2026-03", "2026-04-01T04:04:59Z", "2026-04-01T04:05:00Z"],
+    ["2026-11", "2026-12-01T05:04:59Z", "2026-12-01T05:05:00Z"],
+  ])(
+    "falls back to midnight after the clocks changed during %s",
+    (changedPeriod, before, after) => {
+      expect(
+        isRoyaltyPeriodOver(
+          changedPeriod,
+          "America/New_York",
+          "",
+          Temporal.Instant.from(before)
+        )
+      ).toBe(false);
+      expect(
+        isRoyaltyPeriodOver(
+          changedPeriod,
+          "America/New_York",
+          "",
+          Temporal.Instant.from(after)
+        )
+      ).toBe(true);
+    }
+  );
 });
 
 describe("closesAutomatically", () => {
@@ -116,6 +155,49 @@ describe("closesAutomatically", () => {
   it("leaves a month that ended before the switch to a person", () => {
     expect(
       closesAutomatically("2026-07", automatic("2026-08-15T00:00:00Z"), "UTC")
+    ).toBe(false);
+  });
+
+  it("leaves a month that ended at the very instant of the switch to a person", () => {
+    expect(
+      closesAutomatically("2026-08", automatic("2026-09-01T00:00:00Z"), "UTC")
+    ).toBe(false);
+    expect(
+      closesAutomatically("2026-08", automatic("2026-08-31T23:59:59Z"), "UTC")
+    ).toBe(true);
+  });
+
+  it.each([
+    ["2026-03", "2026-04-01T03:59:59Z", "2026-04-01T04:00:00Z"],
+    ["2026-11", "2026-12-01T04:59:59Z", "2026-12-01T05:00:00Z"],
+  ])(
+    "ends %s at the tenant's midnight after the clocks changed during it",
+    (period, justBefore, end) => {
+      expect(
+        closesAutomatically(period, automatic(justBefore), "America/New_York")
+      ).toBe(true);
+      expect(
+        closesAutomatically(period, automatic(end), "America/New_York")
+      ).toBe(false);
+    }
+  );
+
+  it.each(["", "2026-08-15"])(
+    "is false when the instant of the switch reads %j",
+    (automaticSince) => {
+      expect(
+        closesAutomatically("2026-08", automatic(automaticSince), "UTC")
+      ).toBe(false);
+    }
+  );
+
+  it("is false in automatic mode without a close day", () => {
+    expect(
+      closesAutomatically(
+        "2026-08",
+        { automaticSince: "2026-08-15T00:00:00Z", closeMode: "automatic" },
+        "UTC"
+      )
     ).toBe(false);
   });
 });
@@ -190,5 +272,28 @@ describe("royaltyCloseState", () => {
     expect(
       royaltyCloseState("2026-07", policy, "UTC", "2026-08-01T00:00:00Z", now)
     ).toEqual({ kind: "ready" });
+  });
+
+  it("ends a month the clocks changed in at the tenant's midnight", () => {
+    const beforeMargin = Temporal.Instant.from("2026-04-01T04:04:59Z");
+
+    expect(
+      royaltyCloseState(
+        "2026-03",
+        automatic("2026-04-01T03:59:59Z"),
+        "America/New_York",
+        "",
+        beforeMargin
+      )
+    ).toEqual({ closeDate: "2026-04-05", kind: "automatic" });
+    expect(
+      royaltyCloseState(
+        "2026-03",
+        automatic("2026-04-01T04:00:00Z"),
+        "America/New_York",
+        "",
+        beforeMargin
+      )
+    ).toEqual({ kind: "in-progress", lastDay: "2026-03-31" });
   });
 });

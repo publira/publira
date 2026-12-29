@@ -78,10 +78,36 @@ describe("purchasePeriod", () => {
     });
   });
 
-  it("leaves an open end empty", () => {
+  it.each([
+    [
+      "the 23 hours of the day the clocks go forward",
+      "2026-03-08",
+      "2026-03-08T05:00:00Z",
+      "2026-03-09T04:00:00Z",
+    ],
+    [
+      "the 25 hours of the day the clocks go back",
+      "2026-11-01",
+      "2026-11-01T04:00:00Z",
+      "2026-11-02T05:00:00Z",
+    ],
+  ])("covers %s", (_name, day, purchasedFrom, purchasedTo) => {
+    expect(purchasePeriod({ from: day, to: day }, "America/New_York")).toEqual({
+      purchasedFrom,
+      purchasedTo,
+    });
+  });
+
+  it("leaves an open start or end empty", () => {
     expect(purchasePeriod({ from: "", to: "2026-03-31" }, "UTC")).toEqual({
       purchasedFrom: "",
       purchasedTo: "2026-04-01T00:00:00Z",
+    });
+    expect(
+      purchasePeriod({ from: "2026-03-31", to: "" }, "America/New_York")
+    ).toEqual({
+      purchasedFrom: "2026-03-31T04:00:00Z",
+      purchasedTo: "",
     });
   });
 

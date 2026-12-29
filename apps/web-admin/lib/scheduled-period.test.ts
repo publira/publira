@@ -20,6 +20,21 @@ describe("toScheduledPeriod", () => {
     });
   });
 
+  it("reads each wall clock with the offset of its own day when the clocks change in between", async () => {
+    expect(
+      await toScheduledPeriod(
+        { endsAt: "2026-11-01T09:00", startsAt: "2026-10-31T09:00" },
+        "America/New_York",
+        "en",
+        now
+      )
+    ).toEqual({
+      endsAt: "2026-11-01T14:00:00Z",
+      ok: true,
+      startsAt: "2026-10-31T13:00:00Z",
+    });
+  });
+
   it("refuses the period rather than read it in a stand-in zone when the tenant's cannot be read", async () => {
     expect(
       await toScheduledPeriod(
@@ -48,7 +63,13 @@ describe("toScheduledPeriod", () => {
 
   it.each([
     ["an end before the start", "2026-10-06T00:00:00Z", "2026-10-05T00:00:00Z"],
+    [
+      "an end equal to the start",
+      "2026-10-05T00:00:00Z",
+      "2026-10-05T00:00:00Z",
+    ],
     ["an end already passed", "2026-10-01T00:00:00Z", "2026-10-02T00:00:00Z"],
+    ["an end equal to now", "2026-10-01T00:00:00Z", "2026-10-04T12:00:00Z"],
   ])("refuses %s", async (_name, startsAt, endsAt) => {
     expect(
       await toScheduledPeriod({ endsAt, startsAt }, "UTC", "en", now)
@@ -76,6 +97,24 @@ describe("toScheduledPeriod", () => {
       ok: false,
     });
   });
+
+  it.each(["", "2026-10-05"])(
+    "asks for an end when the posted one reads %j",
+    async (endsAt) => {
+      expect(
+        await toScheduledPeriod(
+          { endsAt, startsAt: "2026-10-04T15:00:00Z" },
+          "UTC",
+          "en",
+          now
+        )
+      ).toEqual({
+        fieldErrors: { ends_at: "Enter when the period ends." },
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+    }
+  );
 });
 
 describe("scheduledPeriodStatus", () => {
