@@ -66,10 +66,6 @@ describe("social sign-in", () => {
     vi.stubEnv("PUBLIRA_AUTH_SECRET", "a".repeat(32));
   });
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it("sends Google an ID token request answered by a form post", async () => {
     const { buildAuthorizationUrl } = await import("./social-sign-in");
 
@@ -386,7 +382,6 @@ describe("social sign-in under the __Host- name", () => {
   });
 
   afterEach(() => {
-    vi.unstubAllEnvs();
     vi.resetModules();
   });
 

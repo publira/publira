@@ -120,7 +120,6 @@ const primaryOn = (ground: string, ratio: string) =>
 
 describe("updateTenantThemeSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -293,7 +292,6 @@ const DARK_COLORS = {
 
 describe("updateTenantDarkThemeAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -401,7 +399,6 @@ describe("updateTenantDarkThemeAction", () => {
 
 describe("deleteTenantDarkThemeAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -519,7 +516,6 @@ describe.each(brandingImages)(
   "updateTenantBrandingImageAction for $kind",
   ({ deleted, kind, saved }) => {
     beforeEach(() => {
-      vi.clearAllMocks();
       vi.resetModules();
       mockGetAccessToken.mockResolvedValue("session-token");
     });
@@ -673,7 +669,6 @@ describe.each(brandingImages)(
 
 describe("updateTenantBrandingImageAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -718,7 +713,6 @@ const brandMarkFormData = (
 
 describe("updateTenantBrandMarkAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -933,7 +927,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

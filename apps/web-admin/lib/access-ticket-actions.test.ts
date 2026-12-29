@@ -126,7 +126,6 @@ beforeEach(() => {
 
 describe("issueAccessTicketAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     // `withAdminSessionReauth` resolves the session before the mutation runs;
     // without a token the Action under test would redirect to /login.
@@ -192,7 +191,6 @@ describe("issueAccessTicketAction", () => {
 
 describe("a malformed tenant ID", () => {
   it("is refused with a locale cookie set, before anything is sent", async () => {
-    vi.clearAllMocks();
     mockGetAccessToken.mockResolvedValue("session-token");
 
     const { issueAccessTicketInPlaceAction } =
@@ -213,7 +211,6 @@ describe("a malformed tenant ID", () => {
 
 describe("issueAccessTicketInPlaceAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -270,7 +267,6 @@ describe("revokeAccessTicketAction", () => {
   const ticketId = "018f0e6a-5000-7000-8000-000000000003";
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -340,7 +336,6 @@ describe("listEpisodeOptionsAction", () => {
   const SERIES_ID = "018f0e6a-5000-7000-8000-000000000010";
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -474,7 +469,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

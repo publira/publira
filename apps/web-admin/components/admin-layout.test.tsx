@@ -20,7 +20,6 @@ import { getAdminCurrentUser } from "../lib/auth";
 import type * as AdminAuthModule from "../lib/auth";
 import { verifyAdminSession } from "../lib/auth-session";
 import type { ImageVariantItem } from "../lib/image-variant";
-import { getLocale } from "../lib/locale";
 import { logoutAction } from "../lib/logout-action";
 import { getTenantName } from "../lib/public-api";
 import { renderServerComponent } from "../lib/render-server-component";
@@ -34,6 +33,13 @@ import {
   AdminUser,
 } from "./admin-layout";
 import { AdminLocaleSwitcher } from "./locale-switcher";
+
+/** The language the mocked locale and catalog answer in, which a test switches. */
+interface MessageLocale {
+  current: Locale;
+}
+
+const mockLocale = vi.hoisted((): MessageLocale => ({ current: "en" }));
 
 // `admin-brand-logo.test.tsx` covers how the alternative text is resolved.
 // All that matters here is where the logo appears, and what stands in for it
@@ -65,7 +71,11 @@ vi.mock("./message", () => ({
   }: {
     message: MessageKey<SharedMessages>;
     values?: MessageValues;
-  }) => bindMessages(sharedCatalog("ja"), "ja")(message, values),
+  }) =>
+    bindMessages(sharedCatalog(mockLocale.current), mockLocale.current)(
+      message,
+      values
+    ),
 }));
 
 vi.mock("../lib/auth", async (importOriginal) => ({
@@ -85,7 +95,7 @@ vi.mock("../lib/auth-session", () => ({
 }));
 
 vi.mock("../lib/locale", () => ({
-  getLocale: vi.fn(() => Promise.resolve("ja")),
+  getLocale: () => Promise.resolve(mockLocale.current),
   loadAdminMessages: (locale: Locale) => Promise.resolve(sharedCatalog(locale)),
 }));
 
@@ -142,6 +152,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  mockLocale.current = "en";
 });
 
 /** Every part of the chrome that names the tenant, as the layout places them. */
@@ -157,7 +168,6 @@ const renderTenantChrome = async () =>
 
 describe("AdminLayout", () => {
   beforeEach(() => {
-    vi.mocked(getLocale).mockResolvedValue("en");
     vi.mocked(verifyAdminSession).mockResolvedValue(operator);
     // The members link in the navigation reads the operator's role itself.
     vi.mocked(getAdminCurrentUser).mockResolvedValue({
@@ -226,6 +236,27 @@ describe("AdminLayout", () => {
     ).toBeDefined();
   });
 
+  it.each([
+    ["en", "Series", "Open navigation"],
+    ["ja", "シリーズ", "ナビゲーションを開く"],
+  ] as const)(
+    "renders the navigation labels in the language of the accessible names in %s",
+    async (locale, seriesLabel, openNavigationLabel) => {
+      mockLocale.current = locale;
+
+      await renderServerComponent(
+        <AdminLayout>
+          <p>Body</p>
+        </AdminLayout>
+      );
+
+      expect(screen.getByRole("link", { name: seriesLabel })).toBeDefined();
+      expect(
+        screen.getByRole("button", { name: openNavigationLabel })
+      ).toBeDefined();
+    }
+  );
+
   it("marks the navigation item for the screen the console is on", async () => {
     await renderServerComponent(
       <AdminLayout>
@@ -293,7 +324,7 @@ describe("AdminUser", () => {
   ] as const)(
     "interpolates the name into the aria-label of the account menu in %s",
     async (locale, expected) => {
-      vi.mocked(getLocale).mockResolvedValue(locale);
+      mockLocale.current = locale;
       vi.mocked(verifyAdminSession).mockResolvedValue(operator);
 
       render(await AdminUser());
@@ -303,7 +334,6 @@ describe("AdminUser", () => {
   );
 
   it("verifies the session against the tenant the console is serving", async () => {
-    vi.mocked(getLocale).mockResolvedValue("en");
     vi.mocked(verifyAdminSession).mockResolvedValue(operator);
 
     // `keyof` a function type names none of its methods, so `spyOn` reaches
@@ -332,7 +362,7 @@ describe("AdminLocaleSwitcher", () => {
   ] as const)(
     "names the display-language control in %s",
     async (locale, expected) => {
-      vi.mocked(getLocale).mockResolvedValue(locale);
+      mockLocale.current = locale;
 
       render(await AdminLocaleSwitcher());
 

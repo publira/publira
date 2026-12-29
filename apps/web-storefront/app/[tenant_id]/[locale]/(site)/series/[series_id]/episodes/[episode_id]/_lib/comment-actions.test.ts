@@ -119,7 +119,6 @@ const signInRedirect = () => {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockPostEpisodeComment.mockResolvedValue({
     awaitingApproval: false,

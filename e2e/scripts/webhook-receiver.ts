@@ -3,7 +3,7 @@
  * E2E run, so a delivery the worker sends arrives somewhere a spec can see.
  *
  * The worker delivers to `POST /<name>` on the https port, whose certificate
- * `webhook-receiver.sh` makes and `worker.sh` hands the worker to trust. Each
+ * `ensure_webhook_receiver_cert` makes and `worker.sh` hands the worker to trust. Each
  * delivery is recorded under its name with whether its `X-Publira-Signature`
  * verified against the secret set for that name, and answered `401` when it
  * did not, as a receiver following the documentation refuses it.

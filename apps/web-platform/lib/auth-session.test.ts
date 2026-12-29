@@ -1,6 +1,6 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { verifySessionRejection } from "@publira/web-session";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockCookies,
@@ -59,14 +59,9 @@ const importAuthSession = () => import("./auth-session");
 
 describe("web-platform auth-session", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     setReturnTo("/tenants?token=abc");
     setSessionCookie();
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("proves the rejection of the cookie the request came with", async () => {

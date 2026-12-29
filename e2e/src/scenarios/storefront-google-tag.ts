@@ -8,7 +8,6 @@ export const STOREFRONT_GOOGLE_TAG_SCENARIO = "580_storefront_google_tag";
 
 /** Tenant whose site the storefront Google tag suite opens. */
 export const STOREFRONT_GOOGLE_TAG_TENANT = {
-  domain: "measure.localhost",
   id: "018f1120-0001-7000-8000-000000000001",
   name: "Measured Tenant",
   publicId: "MsrdTNNTAAA1",

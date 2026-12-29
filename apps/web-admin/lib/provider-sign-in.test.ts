@@ -44,7 +44,6 @@ const MICROSOFT = {
 const LOGIN = { intent: "login", nextPath: "/" } as const;
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.stubEnv("PUBLIRA_AUTH_SECRET", "a".repeat(64));
   vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "https");
   mockGetSignInClients.mockResolvedValue([GOOGLE, MICROSOFT]);

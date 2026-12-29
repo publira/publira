@@ -51,7 +51,7 @@ INSERT INTO creators (id, tenant_id, public_id, name, profile_text)
 SELECT
     cs.id,
     ts.id,
-    'SeedAUTH' || TRANSLATE(LPAD(cs.n::text, 4, '0'), '0', 'A'),
+    'SeedCRTR' || TRANSLATE(LPAD(cs.n::text, 4, '0'), '0', 'A'),
     FORMAT('Seed Author %s', LPAD(cs.n::text, 3, '0')),
     FORMAT('Profile text for Seed Author %s', LPAD(cs.n::text, 3, '0'))
 FROM creator_seed cs

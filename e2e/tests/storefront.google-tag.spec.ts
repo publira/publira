@@ -150,13 +150,13 @@ const storeGoogleTag = async ({
       server_container_url, gateway_path, consent_mode, enforce_script_csp
     )
     VALUES (
-      '${STOREFRONT_GOOGLE_TAG_TENANT.id}',
+      ${quoteSqlLiteral(STOREFRONT_GOOGLE_TAG_TENANT.id)},
       ${sqlLiteral(ga4MeasurementId)},
       ${sqlLiteral(gtmContainerId)},
-      '${mode}',
+      ${quoteSqlLiteral(mode)},
       ${sqlLiteral(mode === "server_container" ? SERVER_CONTAINER_URL : undefined)},
       ${sqlLiteral(mode === "gateway" ? GATEWAY_PATH : undefined)},
-      '${consentMode}',
+      ${quoteSqlLiteral(consentMode)},
       ${enforceScriptCsp}
     )
     ON CONFLICT (tenant_id) DO UPDATE

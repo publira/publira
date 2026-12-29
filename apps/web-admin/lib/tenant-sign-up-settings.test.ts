@@ -40,7 +40,6 @@ const failedReadCacheLife = { expire: 0, revalidate: 0, stale: 0 };
 
 describe("tenant-sign-up-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

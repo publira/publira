@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import { formMessage, signInAsPlatformOperator } from "../src/platform";
 import {
@@ -43,7 +43,7 @@ const policySavesByOperator = (): number =>
       SELECT COUNT(*)::text
       FROM platform_audit_logs l
       JOIN platform_users pu ON pu.id = l.actor_platform_user_id
-      WHERE pu.public_id = '${PLATFORM_TENANT_COINS_OPERATOR.publicId}'
+      WHERE pu.public_id = ${quoteSqlLiteral(PLATFORM_TENANT_COINS_OPERATOR.publicId)}
         AND l.action = 'platform_policy_updated'
         AND l.outcome = 'success';
     `)

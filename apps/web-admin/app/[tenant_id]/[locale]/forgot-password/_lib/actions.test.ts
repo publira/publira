@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const { mockAssertSameOrigin, mockRedirect, mockRequestAdminPasswordReset } =
   vi.hoisted(() => ({
@@ -39,10 +39,6 @@ const resetFormData = (fields: Record<string, string> = {}): FormData => {
 // any test's own work, so it is paid here rather than inside one test's timeout.
 beforeAll(async () => {
   await import("./actions");
-});
-
-beforeEach(() => {
-  vi.clearAllMocks();
 });
 
 describe("requestPasswordResetAction", () => {

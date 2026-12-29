@@ -36,7 +36,6 @@ const change = () =>
 
 describe("changePlatformPassword", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("access-token");
   });
 

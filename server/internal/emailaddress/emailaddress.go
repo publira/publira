@@ -72,7 +72,7 @@ func Normalize(address string) string {
 // @ has no local part and is only lowercased.
 //
 // The database's canonical_email function is the same rule for the lookups
-// made in SQL, and TestCanonicalEmailMatchesTheServer holds the two together.
+// made in SQL, and TestDBCanonicalEmailMatchesTheServer holds the two together.
 func Canonical(address string) string {
 	lowered := strings.ToLower(address)
 	at := strings.LastIndexByte(lowered, '@')

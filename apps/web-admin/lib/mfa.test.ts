@@ -88,7 +88,6 @@ afterEach(() => {
 
 describe("getAdminMfaStatus", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockListPasskeys.mockResolvedValue({ passkeys: [] });
@@ -210,7 +209,6 @@ const reasonError = (code: Code, reason: string) =>
 
 describe("passkey verification", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -344,7 +342,6 @@ describe("passkey verification", () => {
 
 describe("passkey registration", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -449,7 +446,6 @@ describe("passkey registration", () => {
 
 describe("passkey registration from the account settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -570,7 +566,6 @@ describe("passkey registration from the account settings", () => {
 
 describe("renaming and removing a passkey", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -672,7 +667,6 @@ describe("renaming and removing a passkey", () => {
 
 describe("regenerating the recovery codes with a passkey", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -782,7 +776,6 @@ describe("regenerating the recovery codes with a passkey", () => {
 
 describe("turning the authenticator app off", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -832,7 +825,6 @@ const EXPIRED_MESSAGE = "This sign-in has expired. Sign in again.";
 
 describe("verifyAdminMfa", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -952,7 +944,6 @@ describe("verifyAdminMfa", () => {
 
 describe("starting an enrollment", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1100,7 +1091,6 @@ describe("starting an enrollment", () => {
 
 describe("confirming an enrollment", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1219,7 +1209,6 @@ describe("confirming an enrollment", () => {
 
 describe("turning the authenticator app off with a code", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1273,7 +1262,6 @@ describe("turning the authenticator app off with a code", () => {
 
 describe("regenerating the recovery codes with a code", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

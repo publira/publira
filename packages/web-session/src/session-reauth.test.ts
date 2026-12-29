@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { verifySessionRejection } from "./index";
 import {
@@ -43,17 +43,12 @@ const cookieStore = (value?: string) => ({
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockResolveAccessToken.mockResolvedValue("access-token");
 });
 
 describe("readSessionRejectionProof", () => {
   beforeEach(() => {
     vi.stubEnv("PUBLIRA_AUTH_SECRET", SECRET);
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("proves the rejection of the cookie the request came with", async () => {

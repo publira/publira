@@ -58,6 +58,11 @@ VALUES
         ARRAY['ja', 'en', 'ko', 'zh-Hans', 'zh-Hant']
     );
 
+\set seed_tenant MevtTNNTAAA1
+\ir ../creator_roles.sql
+\set seed_tenant MevtTNNTAAA2
+\ir ../creator_roles.sql
+
 INSERT INTO users (
     id,
     tenant_id,

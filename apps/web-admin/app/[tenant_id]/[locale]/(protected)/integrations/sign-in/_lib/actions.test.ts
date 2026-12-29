@@ -87,7 +87,6 @@ beforeAll(async () => {
 
 describe("updateTenantSignInSettingsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -398,7 +397,6 @@ describe("updateTenantSignInSettingsAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));
   });

@@ -50,7 +50,6 @@ const email = "user@example.com";
 
 describe("requestEmailVerificationAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

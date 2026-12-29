@@ -92,7 +92,6 @@ const page = (id: string, title: string) => ({
 
 describe("listPages", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -234,7 +233,6 @@ const slugViolation = (reason = "") =>
 
 describe("listPublishedPages", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -343,7 +341,6 @@ describe("listPublishedPages", () => {
 
 describe("createPage", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -446,7 +443,6 @@ const translation = (locale: string, title: string) => ({
 
 describe("updatePage", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockUpdatePage.mockResolvedValue({ page: page("PAGE001", "Help") });
@@ -481,7 +477,6 @@ describe("updatePage", () => {
 
 describe("listPageTranslations", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -630,7 +625,6 @@ describe("listPageTranslations", () => {
 
 describe("getPage", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -746,7 +740,6 @@ describe("getPage", () => {
 
 describe("listPageVersions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -890,7 +883,6 @@ describe("listPageVersions", () => {
 
 describe("getLatestPageVersion", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -986,7 +978,6 @@ describe("getPageVersion", () => {
   } as const;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1067,7 +1058,6 @@ describe("getPageVersion", () => {
 
 describe("the translation a page RPC works on", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1120,7 +1110,6 @@ describe("the translation a page RPC works on", () => {
 
 describe("createPageTranslation", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1173,7 +1162,6 @@ describe("createPageTranslation", () => {
 
 describe("deletePageTranslation", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1220,7 +1208,6 @@ const pageKeptError = (reason: string) =>
 
 describe("deletePage", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1394,7 +1381,6 @@ describe("the session a write needs", () => {
   ];
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1472,7 +1458,6 @@ describe("a read whose session the API rejects", () => {
   ];
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

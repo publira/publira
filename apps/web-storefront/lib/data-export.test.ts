@@ -93,7 +93,6 @@ const openArchive = async (): Promise<ReadableStream<Uint8Array>> => {
 
 describe("getMyDataExport", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
@@ -150,10 +149,6 @@ describe("getMyDataExport", () => {
 });
 
 describe("requestMyDataExport", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("records the request", async () => {
     mockRequestMyDataExport.mockResolvedValue({});
 
@@ -215,10 +210,6 @@ describe("requestMyDataExport", () => {
 });
 
 describe("openMyDataExport", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("streams every piece of the archive in the order the API sends them", async () => {
     mockDownloadMyDataExport.mockReturnValue(
       serverStream(["PK", "-zip", "-end"])

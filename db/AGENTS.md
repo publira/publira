@@ -84,7 +84,7 @@ Deleting a parent row makes PostgreSQL find the rows that reference it, by the f
 
 The lookup runs on every deletion of the parent, not only on the deletions of parents some row references: deleting a reader's account looks up `created_by_user_id` in every table that names a staff member's account. What decides whether the index is needed is how large the referencing table grows per tenant, never how often the parent is referenced.
 
-`TestEveryCascadingForeignKeyIsIndexedOrExempt` reads these foreign keys out of the catalog and fails on one no index serves. A foreign key on a table small enough per tenant that the scan does not matter, or whose parent is deleted only with its tenant, goes in that test's list of exemptions with the reason instead.
+`TestDBEveryCascadingForeignKeyIsIndexedOrExempt` reads these foreign keys out of the catalog and fails on one no index serves. A foreign key on a table small enough per tenant that the scan does not matter, or whose parent is deleted only with its tenant, goes in that test's list of exemptions with the reason instead.
 
 ## Query files
 
@@ -118,11 +118,11 @@ No check holds this list to the code; a pull request that adds a statement to Go
 
 ## A query on a tenant's table names the tenant
 
-Every query that reads or writes a table with a `tenant_id` column compares that column to the tenant it is given — `tenant_id = sqlc.arg('tenant_id')` — even where row-level security would confine it anyway. The policies confine the storefront's and the consoles' connections, but the same generated code also runs on the connections of roles that bypass them: the platform API, the outbox worker, the ticker, and the maintenance jobs. There, without the tenant in the condition, the only thing keeping an `UPDATE` keyed on a primary key inside one tenant is where its caller found the ID. A lookup by an array of IDs takes the tenant beside the array. A table joined along a foreign key needs no condition of its own: every reference to a tenant's row names its `tenant_id` as well, which `TestEveryTenantScopedForeignKeyNamesTenantID` holds, so the row a join reaches belongs to the tenant of the row it starts from.
+Every query that reads or writes a table with a `tenant_id` column compares that column to the tenant it is given — `tenant_id = sqlc.arg('tenant_id')` — even where row-level security would confine it anyway. The policies confine the storefront's and the consoles' connections, but the same generated code also runs on the connections of roles that bypass them: the platform API, the outbox worker, the ticker, and the maintenance jobs. There, without the tenant in the condition, the only thing keeping an `UPDATE` keyed on a primary key inside one tenant is where its caller found the ID. A lookup by an array of IDs takes the tenant beside the array. A table joined along a foreign key needs no condition of its own: every reference to a tenant's row names its `tenant_id` as well, which `TestDBEveryTenantScopedForeignKeyNamesTenantID` holds, so the row a join reaches belongs to the tenant of the row it starts from.
 
 A query meant to reach every tenant's rows — a job's pass over the whole install, a Platform Console read — is the exception, and its name ends in `AcrossTenants`: `ListSeriesPublicationsDueAcrossTenants`, `DeleteUnreferencedSeriesImagesAcrossTenants`, `GetUserByIDAcrossTenants`. What such a query hands back carries each row's `tenant_id`, and whatever the caller writes next names that tenant. An `INSERT` names the tenant in the row it writes and needs no condition.
 
-`TestEveryQueryOnATenantTableNamesTheTenant` reads the tables with a `tenant_id` column out of the catalog and fails on a query in `query/` that touches one without a `tenant_id` parameter and without the suffix. `outbox_events` and `platform_audit_logs` carry a `tenant_id` without every row being a tenant's, and are listed in that test with the reason.
+`TestDBEveryQueryOnATenantTableNamesTheTenant` reads the tables with a `tenant_id` column out of the catalog and fails on a query in `query/` that touches one without a `tenant_id` parameter and without the suffix. `outbox_events` and `platform_audit_logs` carry a `tenant_id` without every row being a tenant's, and are listed in that test with the reason.
 
 ## Views and functions
 
@@ -138,7 +138,7 @@ A function is `SECURITY DEFINER` only when it has to write or read what the call
 - In the baseline seed, `REVOKE EXECUTE ... FROM PUBLIC`, granting it back only to the roles that call the function themselves. It is in the seed rather than the migration because a restore drops every privilege and `db roles` puts them back. A role that can execute a trigger function can attach it to a temporary table of its own and fire it on rows it made up; the triggers the migrations create keep firing, because `EXECUTE` is checked when a trigger is created rather than when it fires. A function a policy calls runs as the role whose statement the policy filters, so that role keeps `EXECUTE`.
 - In a trigger function, a first statement that raises unless `TG_RELID` is the table its trigger is on.
 
-`TestSecurityDefinerFunctionsPinTheirSearchPathAndRefusePublic` reads every `SECURITY DEFINER` function in `public` out of the catalog and fails on one whose `search_path` is anything but `pg_catalog, public, pg_temp`, or that `PUBLIC` may still execute, and `TestSecurityDefinerTriggerFunctionsRefuseAnotherTable` fails on a trigger function that runs for a table of the caller's choosing.
+`TestDBSecurityDefinerFunctionsPinTheirSearchPathAndRefusePublic` reads every `SECURITY DEFINER` function in `public` out of the catalog and fails on one whose `search_path` is anything but `pg_catalog, public, pg_temp`, or that `PUBLIC` may still execute, and `TestDBSecurityDefinerTriggerFunctionsRefuseAnotherTable` fails on a trigger function that runs for a table of the caller's choosing.
 
 ## Layout (quick map)
 

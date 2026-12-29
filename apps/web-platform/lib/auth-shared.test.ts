@@ -1,5 +1,5 @@
 import { encryptSessionPayload } from "@publira/web-session";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   buildLoginPath,
@@ -32,23 +32,8 @@ const sealed = (expiresAt: string): Promise<string> =>
   );
 
 describe("hasActivePlatformSessionCookie", () => {
-  // `process.env` is shared by every file in the same Vitest worker, so the
-  // secret has to be put back or a later file inherits it.
-  let originalAuthSecret: string | undefined;
-
-  beforeAll(() => {
-    originalAuthSecret = process.env.PUBLIRA_AUTH_SECRET;
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
-  });
-
-  afterAll(() => {
-    if (originalAuthSecret === undefined) {
-      delete process.env.PUBLIRA_AUTH_SECRET;
-
-      return;
-    }
-
-    process.env.PUBLIRA_AUTH_SECRET = originalAuthSecret;
+  beforeEach(() => {
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
   });
 
   it("accepts a session sealed for this console, and no missing cookie", async () => {

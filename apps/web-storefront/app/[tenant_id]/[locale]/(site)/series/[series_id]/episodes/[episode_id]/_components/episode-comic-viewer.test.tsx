@@ -296,35 +296,34 @@ describe("EpisodeComicViewer progress slider", () => {
     expect(screen.queryByRole("region", { name: "The end" })).toBeNull();
   });
 
-  it("announces the pages under the thumb in the words the page status shows, in the reader's language", async () => {
+  it("announces the pages under the thumb in the words the page status shows", async () => {
     await renderWithClientMessages(
       <EpisodeComicViewer
         pages={pages}
         readingDirection="rtl"
         spreadStartIndex={1}
         wideViewerEnabled={false}
-      />,
-      "ja"
+      />
     );
-    pressViewer("漫画のページ");
+    pressViewer();
 
-    // The library's own value text is English whatever the catalog, so a
-    // Japanese one proves the slider took the storefront's formatter.
-    const slider = screen.getByRole("slider", { name: "読み進み" });
+    // The library's own value text joins a range with a hyphen, so the
+    // catalog's en dash proves the slider took the storefront's formatter.
+    const slider = progressSlider();
 
     const expectAnnounced = (label: string) => {
-      expect(screen.getByText(/ページ$/u).textContent).toBe(label);
+      expect(pageStatus().textContent).toBe(label);
       expect(slider.getAttribute("aria-valuetext")).toBe(label);
     };
 
-    expectAnnounced("1 / 4ページ");
+    expectAnnounced("Page 1 of 4");
 
     fireEvent.pointerDown(slider);
     fireEvent.change(slider, { target: { value: "1.4" } });
-    expectAnnounced("2–3 / 4ページ");
+    expectAnnounced("Pages 2–3 of 4");
 
     releaseThumb();
-    expectAnnounced("2–3 / 4ページ");
+    expectAnnounced("Pages 2–3 of 4");
   });
 
   it("shows the page under the thumb while dragging and turns to it on release", async () => {

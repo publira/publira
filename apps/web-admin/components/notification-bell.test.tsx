@@ -94,7 +94,6 @@ const renderBell = async ({
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 describe("NotificationBell", () => {

@@ -32,7 +32,6 @@ const form = (value?: string): FormData => {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockReadAgeRatingConfirmation.mockResolvedValue({ unknown: false });
 });
 

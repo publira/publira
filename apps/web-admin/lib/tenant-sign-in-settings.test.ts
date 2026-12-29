@@ -109,7 +109,6 @@ const fieldViolation = (field: string) =>
 
 describe("tenant-sign-in-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

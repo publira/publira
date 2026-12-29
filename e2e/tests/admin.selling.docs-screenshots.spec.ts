@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 import { selectOption } from "../src/admin";
 import type { ConsoleSessions } from "../src/console-sessions";
 import { test } from "../src/console-sessions";
-import { runSql } from "../src/db";
+import { quoteSqlLiteral, runSql } from "../src/db";
 import {
   DOCS_LOCALES,
   docsField,
@@ -22,7 +22,6 @@ import {
   ANALYTICS_TENANT,
   ANALYTICS_WEEK,
 } from "../src/scenarios/admin-analytics";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import { COMMENT_MODERATION_ADMIN } from "../src/scenarios/comment-moderation";
 import { DOCS_SUBSCRIPTION_PLANS } from "../src/scenarios/docs-subscription-plans";
 import {
@@ -36,6 +35,7 @@ import {
   ROYALTIES_EDITOR,
   ROYALTIES_SALES,
 } from "../src/scenarios/royalties";
+import { SEED_ADMIN } from "../src/scenarios/seed-users";
 import { STOREFRONT_SUBSCRIPTIONS_ADMIN } from "../src/scenarios/storefront-subscriptions";
 import {
   WEB_ADMIN_ANALYTICS_BASE_URL,
@@ -790,11 +790,11 @@ test.describe("web-admin payment providers documentation screenshots", () => {
       runSql(`
         DELETE FROM tenant_payment_providers
         WHERE tenant_id IN (
-          SELECT id FROM tenants WHERE public_id = '${ANALYTICS_TENANT.publicId}'
+          SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(ANALYTICS_TENANT.publicId)}
         );
         DELETE FROM tenant_payment_config
         WHERE tenant_id IN (
-          SELECT id FROM tenants WHERE public_id = '${ANALYTICS_TENANT.publicId}'
+          SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(ANALYTICS_TENANT.publicId)}
         );
       `);
       await consoleSessions.signIn(

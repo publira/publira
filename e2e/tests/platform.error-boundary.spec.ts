@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { expectDocumentLocale } from "../src/locale";
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
 import { startServer, stopServer } from "../src/server";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
@@ -7,8 +8,6 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 const dashboardHeading = "Cross-tenant operations hub";
 const rootErrorHeading = "Could not display Platform Console";
 
-// `/setup` runs before a language has been saved, so it is the one screen here
-// that follows the browser rather than the platform.
 const setupApiUnavailableMessage =
   "Cannot reach the API server. Check that it is running, then try again.";
 
@@ -26,11 +25,12 @@ const setupApiUnavailableMessage =
  * path it matches, and a read that throws there answers a bare 500 for the
  * whole console before any page renders.
  *
- * The browser asks for English for this whole file. The console screens are
- * asserted in English, because that is the language this platform saved
- * (`db/seeds/dev/001_tenant_users.sql`) and none of them may swap it for the
- * visitor's; `/setup` is asserted in English too, because it runs before a
- * language has been saved and has nothing but `Accept-Language` to go on.
+ * The browser asks for Japanese for this whole file, while the screens are
+ * asserted in English, the language this platform saved
+ * (`db/seeds/dev/001_tenant_users.sql`). The two differ so that a screen
+ * rendered from `Accept-Language` instead of the saved language fails here.
+ * That includes `/setup`: it follows the browser only until a language has been
+ * saved, which this platform has done.
  *
  * The error screen reads `PlatformMessagesProvider`. The provider follows the
  * `[locale]` segment `proxy.ts` rewrote the request onto, and that read needs
@@ -45,7 +45,7 @@ test.describe("web-platform console error boundary", () => {
     startServer();
   });
 
-  test.use({ locale: "en-US" });
+  test.use({ locale: "ja-JP" });
 
   test("a direct visit while the platform API is down shows the error screen, and retry recovers", async ({
     page,
@@ -59,7 +59,7 @@ test.describe("web-platform console error boundary", () => {
 
     // This operator has chosen no display language, so the document names one
     // only because the proxy published what the platform saved.
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expectDocumentLocale(page, "English");
 
     try {
       stopServer();
@@ -75,6 +75,7 @@ test.describe("web-platform console error boundary", () => {
       await expect(
         page.getByRole("heading", { name: rootErrorHeading })
       ).toBeVisible();
+      await expectDocumentLocale(page, "English");
     } finally {
       // Restore the API even if an assertion above threw, so the rest of the
       // suite does not inherit the outage.

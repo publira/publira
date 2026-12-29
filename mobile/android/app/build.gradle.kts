@@ -225,3 +225,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Decodes the HDR rendition of an image; HdrBitmap.kt says why Android's own
+    // decoder does not.
+    implementation("org.aomedia.avif.android:avif:1.3.0.841110fd")
+}

@@ -33,7 +33,6 @@ afterEach(() => {
 
 describe("tenant-detail", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });

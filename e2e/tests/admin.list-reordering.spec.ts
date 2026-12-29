@@ -10,9 +10,9 @@ import {
 import { deleteCreatorRolesByNames, deleteSeriesByPublicIds } from "../src/db";
 import { attachFiles, fillField } from "../src/forms";
 import { switchConsoleLocale } from "../src/locale";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
 import { serverActionAnswered } from "../src/server-action";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
 const adminUrl = (pathname: string): string =>

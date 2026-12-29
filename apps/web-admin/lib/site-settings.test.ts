@@ -42,7 +42,6 @@ vi.mock("./api-client", () => ({
 
 describe("getTenantSiteSettings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -190,7 +189,6 @@ describe("getTenantSiteSettingsTabs", () => {
   ]);
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetTenantConfigApi.mockImplementation(
@@ -304,7 +302,6 @@ describe("getTenantSiteSettingsTabs", () => {
 
 describe("updateTenantSiteSettings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

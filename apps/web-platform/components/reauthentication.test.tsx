@@ -54,7 +54,6 @@ vi.mock("#components/client-message", () => ({
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
 

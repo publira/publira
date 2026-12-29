@@ -19,9 +19,10 @@
   // oldest entry first.
   "cacheMaxAge": "3d",
   "cacheMaxSize": "1GB",
-  // `vitest.shared.ts` sits outside every workspace, so only a global
-  // dependency puts it in the hash of the test tasks whose projects extend it.
-  "globalDependencies": ["**/.env.*local", "locales/**", "vitest.shared.ts"],
+  // The root's `vitest.*.ts` sit outside every workspace, so only a global
+  // dependency puts them in the hash of the test tasks whose projects name
+  // them.
+  "globalDependencies": ["**/.env.*local", "locales/**", "vitest.*.ts"],
   "tasks": {
     "//#check": {},
     "//#fix": {

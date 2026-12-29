@@ -3,11 +3,9 @@ import { expect, test } from "@playwright/test";
 
 import { deletePlatformOperatorsByEmails } from "../src/db";
 import { fillField } from "../src/forms";
-import {
-  SEED_PLATFORM_SUPER_ADMIN,
-  uniqueSuffix,
-} from "../src/scenarios/platform-tenants";
+import { SEED_PLATFORM_SUPER_ADMIN } from "../src/scenarios/platform-tenants";
 import { fillLoginForm } from "../src/session";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 /**

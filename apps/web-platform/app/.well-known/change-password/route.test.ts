@@ -1,6 +1,6 @@
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { NextRequest } from "next/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   PLATFORM_SESSION_AUDIENCE,
@@ -38,10 +38,6 @@ const sessionCookie = (expiresAt: string): Promise<string> =>
 describe("GET /.well-known/change-password", () => {
   beforeEach(() => {
     vi.stubEnv("PUBLIRA_AUTH_SECRET", "a-test-secret-of-at-least-32-bytes");
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("sends a signed-in operator to the password change form with a temporary redirect", async () => {

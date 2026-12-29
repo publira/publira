@@ -59,13 +59,14 @@ A production database is set up with `publiractl db roles`, which applies `basel
 
 A seeded tenant's host carries the port of the edge browsers reach it on: `PUBLIRA_EDGE_PORT`, or `3080`, the Dev Container's, when it is unset. `PUBLIRA_DB_SEED=dev pnpm seed:db` passes it to `psql` as `tenant_port`, and a scenario applied by hand takes the same `-v tenant_port=<port>`. A seed that needs a tenant finds it by `public_id`, never by its host.
 
-The edge routes only the hosts it is given, so a seeded tenant's two hosts are listed on the edge that serves it: the development seed's in the root `compose.yaml` and `scripts/dev-env/compose.yaml`, and every scenario tenant's in `e2e/compose.yaml`.
+The edge routes only the hosts it is given, so a seeded tenant's two hosts are listed on the edge that serves it: the development seed's in the root `compose.yaml` and `scripts/dev-env/compose.yaml`, and every scenario tenant's in `e2e/src/tenant-hosts.ts`, which a unit test holds to the hosts the scenarios store.
 
 ## Principles
 
 - Add schema changes only to migrations
 - Limit seeds to fixed development data and reference data
 - Keep seeds idempotent with `ON CONFLICT`
+- Seal a secret a scenario stores with the E2E stack's key, `PUBLIRA_SECRET_ENCRYPTION_KEYS` in `e2e/scripts/lib.sh`, for the tenant and column it is stored in; `TestDBSeedsSealEverySecretWithTheE2EKey` in `server/internal/db/` applies every seed and fails on one that does not open
 
 ## Development sample accounts
 
@@ -128,7 +129,7 @@ Five card designs and five icon designs are dealt round-robin over the catalogue
 - `public_id`: A standard 12-character Base58 value (the same format as `server/internal/publicid`)
 - `id` (UUID): A value conforming to the UUIDv7 format
 
-Seed `public_id` values are fixed rather than derived from primary-key UUIDs. Their format is `Seed`, a four-character type, and a four-digit sequence number. Because Base58 has no `0`, each zero in the sequence is replaced with `A`. Each file under `scenarios/` picks a four-letter prefix of its own in place of `Seed` (`Bndr` in `010_multi_tenant.sql`, `Scen` in `030_platform_operators.sql`, and so on), so its rows can collide neither with the development seed's nor with another scenario's. The prefix and the type part are Base58 as well, so they never contain `I`, `O`, or `l`. `TestSeedsWriteValidPublicIDs` in `server/internal/db/` applies every seed and fails on a stored `public_id` that `publicid.Valid` refuses.
+Seed `public_id` values are fixed rather than derived from primary-key UUIDs. Their format is `Seed`, a four-character type, and a four-digit sequence number. Because Base58 has no `0`, each zero in the sequence is replaced with `A`. Each file under `scenarios/` picks a four-letter prefix of its own in place of `Seed` (`Bndr` in `010_multi_tenant.sql`, `Scen` in `030_platform_operators.sql`, and so on), so its rows can collide neither with the development seed's nor with another scenario's. The prefix and the type part are Base58 as well, so they never contain `I`, `O`, or `l`. `TestDBSeedsWriteValidPublicIDs` in `server/internal/db/` applies every seed and fails on a stored `public_id` that `publicid.Valid` refuses.
 
 | Type                   | Example                                         |
 | ---------------------- | ----------------------------------------------- |
@@ -136,7 +137,7 @@ Seed `public_id` values are fixed rather than derived from primary-key UUIDs. Th
 | platform_users         | `SeedPFUSAAA1`                                  |
 | users (admin / member) | `SeedADMNAAA1` / `SeedMMBRAAA1`                 |
 | labels                 | `SeedLABLAAA1` … `SeedLABLAA1A` (10 entries)    |
-| creators               | `SeedAUTHAAA1` … `SeedAUTHA1AA` (100 entries)   |
+| creators               | `SeedCRTRAAA1` … `SeedCRTRA1AA` (100 entries)   |
 | series                 | `SeedSERSAAA1` … `SeedSERSA1AA` (100 entries)   |
 | episodes               | `SeedEPSDAAA1` … `SeedEPSD1AAA` (1,000 entries) |
 | access_tickets         | `SeedTCKTAAA1`                                  |

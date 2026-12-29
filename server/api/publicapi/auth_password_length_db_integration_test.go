@@ -42,7 +42,7 @@ func TestDBCreateUserRefusesAPasswordOfTheWrongLength(t *testing.T) {
 		})
 		testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "password", tc.reason)
 	}
-	if count := countRows(t, env, `SELECT count(*) FROM outbox_events`); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM outbox_events`); count != 0 {
 		t.Fatalf("outbox events = %d, want none for a refused sign-up", count)
 	}
 }

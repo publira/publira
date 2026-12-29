@@ -17,10 +17,7 @@ import {
   deleteSeriesByPublicIds,
 } from "../src/db";
 import { attachFiles } from "../src/forms";
-import {
-  publishedAtOneHourAgo,
-  uniqueSuffix,
-} from "../src/scenarios/admin-publish";
+import { publishedAtOneHourAgo } from "../src/scenarios/admin-publish";
 import type { EyeCatchAspect } from "../src/scenarios/eye-catch";
 import {
   EYE_CATCH_ASPECT_FIXTURES,
@@ -30,6 +27,7 @@ import {
   EYE_CATCH_UNDERSIZED_ASPECT,
   EYE_CATCH_UNDERSIZED_FIXTURE,
 } from "../src/scenarios/eye-catch";
+import { uniqueSuffix } from "../src/unique-suffix";
 import {
   storefrontPath,
   WEB_ADMIN_BASE_URL,

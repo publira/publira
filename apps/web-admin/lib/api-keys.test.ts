@@ -74,7 +74,6 @@ const invalidField = (field: string) =>
 
 describe("api-keys", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

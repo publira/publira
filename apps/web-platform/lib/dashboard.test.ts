@@ -46,7 +46,6 @@ vi.mock("./api-client", () => ({
 }));
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockGetLocale.mockResolvedValue("en");
   mockVerifyPlatformSession.mockResolvedValue({

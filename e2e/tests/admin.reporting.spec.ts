@@ -13,7 +13,6 @@ import {
 import { bracketByClock, calendarDaysBetween } from "../src/clock";
 import { applyScenarioSql, deleteLabelsByPublicIds } from "../src/db";
 import { fillField } from "../src/forms";
-import { SEED_ADMIN, uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   ADMIN_REPORTING_SCENARIO,
   BOUNDARY_AUDIT,
@@ -23,8 +22,6 @@ import {
 import {
   AUTH_E2E_SCENARIO,
   SCENARIO_AUTH_EDITOR,
-  SEED_ADMIN_PUBLIC_ID,
-  SEED_MEMBER_PUBLIC_ID,
   SEED_TENANT_TIME_ZONE,
 } from "../src/scenarios/auth";
 import {
@@ -33,6 +30,8 @@ import {
   OTHER_TENANT,
   SEED_TENANT,
 } from "../src/scenarios/multi-tenant";
+import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
+import { uniqueSuffix } from "../src/unique-suffix";
 import {
   WEB_ADMIN_BASE_URL,
   WEB_ADMIN_OTHER_TENANT_BASE_URL,
@@ -343,13 +342,16 @@ test.describe("admin reporting screens", () => {
     await selectComboboxOption(
       page,
       form.actor,
-      `${SEED_ADMIN.name} (${SEED_ADMIN_PUBLIC_ID})`,
-      SEED_ADMIN_PUBLIC_ID
+      `${SEED_ADMIN.name} (${SEED_ADMIN.publicId})`,
+      SEED_ADMIN.publicId
     );
     await form.apply.click();
     // The address names the actor by key, with the public ID beside it.
     await page.waitForURL(
-      /[?&]actor=[\da-f-]{36}&actor_public_id=SeedADMNAAA1/u
+      new RegExp(
+        `[?&]actor=[\\da-f-]{36}&actor_public_id=${SEED_ADMIN.publicId}`,
+        "u"
+      )
     );
 
     await expect(auditRows(page)).toHaveCount(
@@ -382,7 +384,7 @@ test.describe("admin reporting screens", () => {
     // through the URL.
     await page.goto(
       auditLogsUrl({
-        actor: SEED_MEMBER_PUBLIC_ID,
+        actor: SEED_MEMBER.publicId,
         from: REPORTING_AUDIT.from,
         to: REPORTING_AUDIT.to,
       })
@@ -437,7 +439,7 @@ test.describe("admin reporting screens", () => {
     await page.goto(
       auditLogsUrl({
         action: "label_updated",
-        actor: SEED_ADMIN_PUBLIC_ID,
+        actor: SEED_ADMIN.publicId,
         from: REPORTING_AUDIT.from,
         to: REPORTING_AUDIT.to,
       })

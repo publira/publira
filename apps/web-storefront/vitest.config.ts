@@ -31,9 +31,8 @@ export default defineConfig({
         ],
         test: {
           name,
-          clearMocks: true,
           environment: "node",
-          setupFiles: ["./vitest.setup.ts"],
+          setupFiles: ["../../vitest.resize-observer.ts"],
         },
       },
     ],

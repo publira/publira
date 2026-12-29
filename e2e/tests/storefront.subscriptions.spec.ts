@@ -1,13 +1,9 @@
-import { randomUUID } from "node:crypto";
-
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, runSql } from "../src/db";
+import { applyScenarioSql, quoteSqlLiteral, runSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
-import { fillField } from "../src/forms";
-import { shownWebhookUrl } from "../src/payment-providers";
+import { takePaymentsThroughStripe } from "../src/payment-providers";
 import {
   STOREFRONT_SUBSCRIPTIONS_ADMIN,
   STOREFRONT_SUBSCRIPTIONS_EPISODE,
@@ -19,7 +15,7 @@ import {
   STOREFRONT_SUBSCRIPTIONS_SERIES,
 } from "../src/scenarios/storefront-subscriptions";
 import { signInAsMember } from "../src/storefront";
-import { createStripePrice, registerStripeWebhook } from "../src/stripe";
+import { createStripePrice } from "../src/stripe";
 import {
   STRIPE_BASE_URL,
   WEB_ADMIN_SUBSCRIPTIONS_BASE_URL,
@@ -45,40 +41,6 @@ const storefrontUrl = (path: string) =>
 const onSite = (url: URL, path: string) =>
   url.origin === new URL(WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL).origin &&
   url.pathname.endsWith(path);
-
-/**
- * Takes the tenant's payments through Stripe and answers the secret key it
- * stored. The webhook URL the console shows is registered with the stand-in
- * under that key, and the key is a new one each run, a test account of its
- * own, for the reason `storefront.checkout.spec.ts` gives.
- */
-const takePaymentsThroughStripe = async (page: Page): Promise<string> => {
-  await signInAsAdmin(
-    page,
-    STOREFRONT_SUBSCRIPTIONS_ADMIN,
-    "/integrations/payment",
-    WEB_ADMIN_SUBSCRIPTIONS_BASE_URL
-  );
-  const provider = page.getByRole("combobox", { name: "Payment provider" });
-  await provider.click();
-  await page.getByRole("option", { name: "Stripe" }).click();
-  await expect(provider).toContainText("Stripe");
-
-  await page.getByRole("checkbox", { name: "Enable payments" }).click();
-  const secretKey = `sk_test_${randomUUID().replaceAll("-", "")}`;
-  await fillField(page.getByLabel(/^Secret key/u), secretKey);
-
-  const webhookSecret = await registerStripeWebhook(
-    secretKey,
-    await shownWebhookUrl(page, "stripe")
-  );
-
-  await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
-  await page.getByRole("button", { exact: true, name: "Add provider" }).click();
-  await expect(page.getByText("Stripe was added.")).toBeVisible();
-
-  return secretKey;
-};
 
 const subscribeLink = (page: Page) =>
   page.getByRole("link", { exact: true, name: "Subscribe" });
@@ -113,7 +75,11 @@ test.describe("web-storefront subscriptions", () => {
     const page = await browser.newPage();
 
     try {
-      const secretKey = await takePaymentsThroughStripe(page);
+      const secretKey = await takePaymentsThroughStripe(
+        page,
+        WEB_ADMIN_SUBSCRIPTIONS_BASE_URL,
+        { admin: STOREFRONT_SUBSCRIPTIONS_ADMIN }
+      );
 
       const priceId = await createStripePrice(secretKey, {
         amount: 980,
@@ -125,7 +91,7 @@ test.describe("web-storefront subscriptions", () => {
       // The plan bills the Price this run's account holds, which the
       // scenario cannot name ahead of the run.
       runSql(
-        `UPDATE subscription_plans SET stripe_price_id = '${priceId}' WHERE public_id = '${STOREFRONT_SUBSCRIPTIONS_PLAN.publicId}'`
+        `UPDATE subscription_plans SET stripe_price_id = ${quoteSqlLiteral(priceId)} WHERE public_id = ${quoteSqlLiteral(STOREFRONT_SUBSCRIPTIONS_PLAN.publicId)}`
       );
     } finally {
       await page.close();
@@ -287,7 +253,7 @@ test.describe("web-storefront subscriptions", () => {
       FROM reader
       JOIN subscription_plans p
         ON p.tenant_id = reader.tenant_id
-        AND p.public_id = '${STOREFRONT_SUBSCRIPTIONS_PLAN.publicId}';
+        AND p.public_id = ${quoteSqlLiteral(STOREFRONT_SUBSCRIPTIONS_PLAN.publicId)};
     `);
 
     await signInAsMember(

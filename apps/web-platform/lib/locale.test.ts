@@ -42,7 +42,6 @@ const importLocale = () => import("./locale");
 
 describe("web-platform locale", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     setLocaleCookie();
     mockHeaders.mockResolvedValue(new Headers());

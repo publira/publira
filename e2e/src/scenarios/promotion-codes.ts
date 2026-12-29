@@ -7,8 +7,6 @@ export const PROMOTION_CODES_SCENARIO = "790_promotion_codes";
 
 /** Tenant whose console the promotion codes suite signs in on. */
 export const PROMOTION_CODES_TENANT = {
-  adminDomain: "admin.promo.localhost",
-  domain: "promo.localhost",
   name: "Promotion Codes Tenant",
   publicId: "PrmoTNNTAAA1",
 } as const;

@@ -94,7 +94,6 @@ const clientRequiredError = () =>
   ]);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockUpdatePlatformSignInSettings.mockResolvedValue({});
 });
 

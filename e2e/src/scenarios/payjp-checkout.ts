@@ -7,8 +7,6 @@
 export const PAYJP_CHECKOUT_SCENARIO = "880_payjp_checkout";
 
 export const PAYJP_CHECKOUT_TENANT = {
-  adminDomain: "admin.payjp.localhost",
-  domain: "payjp.localhost",
   name: "PAY.JP Tenant",
   publicId: "PyjpTNNTAAA1",
 } as const;

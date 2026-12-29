@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { applyScenarioSql, runSql } from "../src/db";
+import { applyScenarioSql, quoteSqlLiteral, runSql } from "../src/db";
 import { revalidateStorefrontTags, tenantSiteTag } from "../src/revalidate";
 import { SEED_TENANT_ID } from "../src/scenarios/auth";
 import {
@@ -16,7 +16,7 @@ import {
   CREATOR_PAGES_UNLINKED_CREATOR,
 } from "../src/scenarios/creator-pages";
 import { CREATOR_READER } from "../src/scenarios/creator-reader";
-import { SEED_MEMBER } from "../src/scenarios/member-announcements";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";
 
@@ -60,7 +60,7 @@ const commentsPath = `${creatorPath(FIRST_CREATOR.id)}/comments`;
 /** Whether the tenant shows its Authors their sales, written straight to Postgres. */
 const showSales = (shown: boolean) => {
   runSql(
-    `UPDATE tenant_config SET creator_pages_show_sales = ${shown} WHERE tenant_id = '${SEED_TENANT_ID}'`
+    `UPDATE tenant_config SET creator_pages_show_sales = ${shown} WHERE tenant_id = ${quoteSqlLiteral(SEED_TENANT_ID)}`
   );
 };
 

@@ -63,8 +63,8 @@ describe("openGraphCardPath", () => {
     ],
     [{ kind: "label", labelId: "SeedLABLAAA1" }, "/og/labels/SeedLABLAAA1"],
     [
-      { creatorId: "SeedAUTHAAA1", kind: "creator" },
-      "/og/creators/SeedAUTHAAA1",
+      { creatorId: "SeedCRTRAAA1", kind: "creator" },
+      "/og/creators/SeedCRTRAAA1",
     ],
     [{ genreId: "SeedGNRAAAA1", kind: "genre" }, "/og/genres/SeedGNRAAAA1"],
     [{ kind: "tag", tagSlug: "fantasy" }, "/og/tags/fantasy"],
@@ -173,7 +173,7 @@ describe("resolveOpenGraphCardText", () => {
 
     await expect(
       resolveOpenGraphCardText(TENANT_ID, "en", {
-        creatorId: "SeedAUTHAAA1",
+        creatorId: "SeedCRTRAAA1",
         kind: "creator",
       })
     ).resolves.toEqual({
@@ -182,7 +182,7 @@ describe("resolveOpenGraphCardText", () => {
     });
     expect(reads.getPublishedCreatorDetail).toHaveBeenCalledWith(
       TENANT_ID,
-      "SeedAUTHAAA1",
+      "SeedCRTRAAA1",
       { limit: 20, locale: "en", token: "" }
     );
   });

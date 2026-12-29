@@ -2,15 +2,15 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin, signInAsSeedAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import {
   FORBIDDEN_MESSAGE,
   fillField,
   openClosedForm,
   statusMessage,
 } from "../src/forms";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   TENANT_ROLES_AUDITOR,
   TENANT_ROLES_EDITOR,
@@ -114,7 +114,7 @@ const storedSeriesTitles = (): string =>
     SELECT string_agg(st.locale || '=' || st.title, '|' ORDER BY st.locale)
     FROM series_translations st
     JOIN series s ON s.id = st.series_id
-    WHERE s.public_id = '${SEED_TENANT.series.publicId}';
+    WHERE s.public_id = ${quoteSqlLiteral(SEED_TENANT.series.publicId)};
   `);
 
 /** The taglines the seed tenant's site is stored under, one per language. */
@@ -123,7 +123,7 @@ const storedSiteTaglines = (): string =>
     SELECT string_agg(tct.locale || '=' || tct.site_tagline, '|' ORDER BY tct.locale)
     FROM tenant_config_translations tct
     JOIN tenants t ON t.id = tct.tenant_id
-    WHERE t.public_id = '${SEED_TENANT.publicId}';
+    WHERE t.public_id = ${quoteSqlLiteral(SEED_TENANT.publicId)};
   `);
 
 /**
@@ -332,7 +332,7 @@ test.describe("tenant roles in the console", () => {
     await expectNotFound(page, "/audit-logs");
     // Nor a reader's page, where an administrator suspends a reader or removes
     // their two-step verification.
-    await expectNotFound(page, "/readers/SeedMMBRAAA1");
+    await expectNotFound(page, `/readers/${SEED_MEMBER.publicId}`);
     await expectNotFound(page, "/integrations/sign-in");
     await expectNotFound(page, "/integrations/google-tag");
     await expectNotFound(page, "/integrations/api-keys-and-webhooks");

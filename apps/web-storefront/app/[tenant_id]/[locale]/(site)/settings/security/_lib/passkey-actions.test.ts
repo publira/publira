@@ -112,7 +112,6 @@ const importActions = () => import("./passkey-actions");
 type ActionsModule = Awaited<ReturnType<typeof importActions>>;
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockRequirePublicSession.mockResolvedValue(accessToken);
 });
 

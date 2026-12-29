@@ -31,7 +31,6 @@ import { attachFiles, fillField, statusMessage } from "../src/forms";
 import {
   publishedAtOneHourAgo,
   SEED_CATALOG,
-  uniqueSuffix,
 } from "../src/scenarios/admin-publish";
 import { EYE_CATCH_SOURCE_FIXTURE } from "../src/scenarios/eye-catch";
 import {
@@ -39,6 +38,7 @@ import {
   OTHER_TENANT,
 } from "../src/scenarios/multi-tenant";
 import { serverActionAnswered } from "../src/server-action";
+import { uniqueSuffix } from "../src/unique-suffix";
 import {
   storefrontPath,
   WEB_ADMIN_BASE_URL,

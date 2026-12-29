@@ -7,8 +7,6 @@
 export const STORE_PURCHASES_SCENARIO = "900_store_purchases";
 
 export const STORE_PURCHASES_TENANT = {
-  adminDomain: "admin.stores.localhost",
-  domain: "stores.localhost",
   id: "018f1230-0001-7000-8000-000000000001",
   name: "Stores Tenant",
   publicId: "StorTNNTAAA1",

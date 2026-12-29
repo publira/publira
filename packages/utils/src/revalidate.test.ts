@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { handleRevalidateRequest, REVALIDATE_TOKEN_ENV } from "./revalidate";
 
@@ -37,10 +37,6 @@ describe("handleRevalidateRequest", () => {
   beforeEach(() => {
     mockRevalidateTag.mockReset();
     vi.stubEnv(REVALIDATE_TOKEN_ENV, TOKEN);
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("revalidates each distinct tag with the max profile", async () => {

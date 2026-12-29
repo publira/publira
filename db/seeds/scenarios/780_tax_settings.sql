@@ -15,7 +15,7 @@
 --   admin   TaxsADMNAAA1 (tax-admin@example.com)
 --   editor  TaxsEDTRAAA1 (tax-editor@example.com)
 --   series  TaxsSERSAAA1, episode TaxsEPSDAAA1 (1,100 yen)
---   author  TaxsAUTHAAA1 (Artist, 50%)
+--   author  TaxsCRTRAAA1 (Artist, 50%)
 
 -- Sales and the catalog restrict the deletes that would reach them from the
 -- tenant, so they go first, in the order deleteTenantsByPublicIds uses.
@@ -128,7 +128,7 @@ INSERT INTO creators (id, tenant_id, public_id, name, profile_text)
 SELECT
     '018f1760-0005-7000-8000-000000000001'::uuid,
     t.id,
-    'TaxsAUTHAAA1',
+    'TaxsCRTRAAA1',
     'Tax Artist',
     ''
 FROM tenants t
@@ -217,7 +217,7 @@ SELECT
     'episode',
     5000
 FROM episodes e
-JOIN creators c ON c.public_id = 'TaxsAUTHAAA1'
+JOIN creators c ON c.public_id = 'TaxsCRTRAAA1'
 JOIN creator_roles r ON r.tenant_id = e.tenant_id AND r.name = 'Artist'
 WHERE e.public_id = 'TaxsEPSDAAA1';
 

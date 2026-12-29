@@ -133,6 +133,7 @@ var (
 // A test that can run in parallel takes [StartIsolatedPostgres] instead.
 func StartPostgres(t *testing.T) *PostgresEnv {
 	t.Helper()
+	requireDatabaseTestName(t)
 	if testing.Short() {
 		t.Skip("skipping PostgreSQL integration test in short mode")
 	}
@@ -178,6 +179,7 @@ func postgresImage() string {
 // superuser URL and terminates the container when the test ends.
 func StartBarePostgres(t *testing.T) string {
 	t.Helper()
+	requireDatabaseTestName(t)
 	if testing.Short() {
 		t.Skip("skipping PostgreSQL integration test in short mode")
 	}

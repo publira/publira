@@ -24,7 +24,6 @@ const importCookie = () => import("./locale-cookie");
 
 describe("locale cookie", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockCookies.mockResolvedValue({ set: mockSet });
   });
 

@@ -112,7 +112,6 @@ describe("findLooserCommunityLimit", () => {
 
 describe("tenant-community-limits", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

@@ -113,7 +113,6 @@ const promotionCodeRefusal = (reason: string) =>
 
 describe("startEpisodeCheckoutAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenantSiteInfo.mockResolvedValue({ acceptsPayments: true });
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
@@ -342,7 +341,6 @@ const tipForm = (amount = "300"): FormData => {
 
 describe("startTipCheckoutAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenantSiteInfo.mockResolvedValue({ acceptsPayments: true });
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
@@ -493,7 +491,6 @@ describe("startTipCheckoutAction", () => {
 
 describe("openWithWaitFreeTicketAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
@@ -611,7 +608,6 @@ const coinPriceChanged = () =>
 
 describe("payEpisodeWithCoinsAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
@@ -756,7 +752,6 @@ const promotionCodeForm = (code: string, kinds = ["purchase"]): FormData => {
 
 describe("applyEpisodePromotionCodeAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
@@ -950,7 +945,6 @@ describe("applyEpisodePromotionCodeAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenantSiteInfo.mockResolvedValue({ acceptsPayments: true });
     mockRequirePublicSession.mockResolvedValue("session-token");
     mockStartEpisodeCheckout.mockResolvedValue({

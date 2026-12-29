@@ -88,7 +88,7 @@ const formData = (fields: Record<string, string | File>): FormData => {
   const data = new FormData();
   data.set("tenant_id", TENANT_ID);
   data.set("creator_id", creatorId);
-  data.set("creator_public_id", "SeedAUTHAAA1");
+  data.set("creator_public_id", "SeedCRTRAAA1");
 
   for (const [name, value] of Object.entries(fields)) {
     data.set(name, value);
@@ -103,14 +103,10 @@ beforeAll(async () => {
   await import("./actions");
 });
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe("createCreatorAction", () => {
   it("creates the author, clears the list, and opens the author's page", async () => {
     mockCreateCreator.mockResolvedValueOnce({
-      creator: { publicId: "SeedAUTHAAA1" },
+      creator: { publicId: "SeedCRTRAAA1" },
       ok: true,
     });
     const { createCreatorAction } = await import("./actions");
@@ -132,7 +128,7 @@ describe("createCreatorAction", () => {
       `tenant:${TENANT_ID}:console-creators`
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/creators/SeedAUTHAAA1?created=1"
+      "/creators/SeedCRTRAAA1?created=1"
     );
   });
 
@@ -176,7 +172,7 @@ describe("createCreatorAction", () => {
 describe("updateCreatorAction", () => {
   it("saves the author and clears the list and the author's own page", async () => {
     mockUpdateCreator.mockResolvedValueOnce({
-      creator: { publicId: "SeedAUTHAAA1" },
+      creator: { publicId: "SeedCRTRAAA1" },
       ok: true,
     });
     const { updateCreatorAction } = await import("./actions");
@@ -205,7 +201,7 @@ describe("updateCreatorAction", () => {
       `tenant:${TENANT_ID}:console-creators`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:console-creators:SeedAUTHAAA1`
+      `tenant:${TENANT_ID}:console-creators:SeedCRTRAAA1`
     );
   });
 
@@ -263,7 +259,7 @@ describe("linkCreatorAccountAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:console-creators:SeedAUTHAAA1`
+      `tenant:${TENANT_ID}:console-creators:SeedCRTRAAA1`
     );
   });
 
@@ -322,7 +318,7 @@ describe("unlinkCreatorAccountAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:console-creators:SeedAUTHAAA1`
+      `tenant:${TENANT_ID}:console-creators:SeedCRTRAAA1`
     );
   });
 
@@ -349,7 +345,7 @@ describe("deleteCreatorAction", () => {
   beforeEach(() => {
     mockGetCreator.mockResolvedValue({
       accounts: [],
-      creator: { id: creatorId, name: "Mina Sato", publicId: "SeedAUTHAAA1" },
+      creator: { id: creatorId, name: "Mina Sato", publicId: "SeedCRTRAAA1" },
       ok: true,
     });
   });
@@ -374,7 +370,7 @@ describe("deleteCreatorAction", () => {
       creator: {
         id: "018f0e6a-2000-7000-8000-000000000002",
         name: "Mina Sato",
-        publicId: "SeedAUTHAAA1",
+        publicId: "SeedCRTRAAA1",
       },
       ok: true,
     });
@@ -435,7 +431,7 @@ describe("deleteCreatorAction", () => {
       `tenant:${TENANT_ID}:console-creators`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:console-creators:SeedAUTHAAA1`
+      `tenant:${TENANT_ID}:console-creators:SeedCRTRAAA1`
     );
     expect(mockRedirect).toHaveBeenCalledWith("/creators?deleted=1");
   });

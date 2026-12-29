@@ -1,8 +1,7 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:publira/api/episode_image_client.dart';
+import 'package:publira/hdr/hdr_image_stream.dart';
 
 /// An [ImageProvider] for one body page, fetched and decrypted by
 /// [EpisodeImageClient] instead of read straight off the network.
@@ -35,9 +34,10 @@ class EpisodeImage extends ImageProvider<EpisodeImage> {
     EpisodeImage key,
     ImageDecoderCallback decode,
   ) {
-    return MultiFrameImageStreamCompleter(
-      codec: key._load(decode),
-      scale: 1,
+    return HdrImageStreamCompleter(
+      load: key._load,
+      hdr: key.client.hdr,
+      decode: decode,
       debugLabel: key._loggableUrl,
       informationCollector: () => [
         ErrorDescription('Page URL: ${key._loggableUrl}'),
@@ -59,18 +59,15 @@ class EpisodeImage extends ImageProvider<EpisodeImage> {
         ).toString()
       : url.toString();
 
-  Future<ui.Codec> _load(ImageDecoderCallback decode) async {
-    final Uint8List bytes = await client.fetch(url, headers: headers);
+  Future<Uint8List> _load({required bool hdr}) async {
+    final bytes = await client.fetch(url, headers: headers, hdr: hdr);
     if (bytes.isEmpty) {
       throw const EpisodeImageException(
         EpisodeImageFailureKind.response,
         'image response carried no bytes',
       );
     }
-    // `decode` takes the buffer over, and the frames it returns are held by
-    // the stream this completer owns: evicting the provider is what releases
-    // the decoded page.
-    return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+    return bytes;
   }
 
   @override

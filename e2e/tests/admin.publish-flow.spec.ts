@@ -21,12 +21,12 @@ import {
 import {
   publishedAtOneHourAgo,
   scheduleAtFiveMinutesFromNow,
-  uniqueSuffix,
 } from "../src/scenarios/admin-publish";
 import {
   MULTI_TENANT_SCENARIO,
   OTHER_TENANT,
 } from "../src/scenarios/multi-tenant";
+import { uniqueSuffix } from "../src/unique-suffix";
 import {
   storefrontPath,
   WEB_ADMIN_BASE_URL,

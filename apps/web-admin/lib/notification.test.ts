@@ -56,7 +56,6 @@ const notification = (id: string, createdAt: string) => ({
 
 describe("notification lib", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });

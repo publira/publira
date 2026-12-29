@@ -5,8 +5,6 @@ import { statusMessage } from "../src/forms";
 import {
   AUTH_E2E_SCENARIO,
   SCENARIO_AUTH_MEMBER,
-  SEED_MEMBER,
-  SEED_MEMBER_PUBLIC_ID,
   SEED_TENANT_ID,
 } from "../src/scenarios/auth";
 import {
@@ -15,6 +13,7 @@ import {
   OTHER_TENANT,
   SEED_TENANT,
 } from "../src/scenarios/multi-tenant";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   bumpUserCredentialsVersion,
   expectLoginPage,
@@ -221,7 +220,7 @@ test.describe("web-storefront auth", () => {
         WEB_STOREFRONT_BASE_URL,
         {
           audience: "public",
-          subject: SEED_MEMBER_PUBLIC_ID,
+          subject: SEED_MEMBER.publicId,
           tenantId: SEED_TENANT_ID,
         }
       );

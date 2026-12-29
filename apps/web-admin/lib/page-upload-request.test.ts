@@ -99,7 +99,6 @@ const shareIsFree = () => {
 
 describe("handlePageUpload", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockAssertSameOrigin.mockResolvedValue(undefined);
     mockResolveTenantRouting.mockResolvedValue({
       defaultLocale: "en",

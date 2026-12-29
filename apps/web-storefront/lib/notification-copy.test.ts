@@ -190,11 +190,11 @@ describe("notificationDisplay", () => {
 
   it("still words a comment row when the payload carries no title", async () => {
     await expect(
-      notificationDisplay("comment_approved", {}, JA, TIME_ZONE)
+      notificationDisplay("comment_approved", {}, EN, TIME_ZONE)
     ).resolves.toEqual({
-      description: "エピソードへのコメントが公開されました。",
+      description: "Your comment on an episode is now visible to everyone.",
       href: undefined,
-      title: "コメントが公開されました",
+      title: "Your comment is now public",
     });
   });
 

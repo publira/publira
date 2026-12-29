@@ -21,7 +21,7 @@
 -- the batch only once the rankings have moved past it. It is built from the
 -- member's events by the batch's own aggregation, narrowed to this one reader,
 -- so the worker's rebuild of the same window writes the same row, and
--- TestDevSeedRecommendFeaturesMatchTheBatch keeps the two from drifting.
+-- TestDBDevSeedRecommendFeaturesMatchTheBatch keeps the two from drifting.
 
 -- Applying the file again re-dates the events rather than adding to them. A
 -- view the member made in the same half hour as a seeded one is kept, and the

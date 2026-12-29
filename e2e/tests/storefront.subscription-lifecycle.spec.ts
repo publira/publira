@@ -1,15 +1,11 @@
-import { randomUUID } from "node:crypto";
-
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { uploadEpisodePages } from "../src/episode-pages";
-import { fillField } from "../src/forms";
 import { clearMessagesTo, linkFrom, waitForMessageTo } from "../src/mail";
 import type { Message } from "../src/mail";
-import { shownWebhookUrl } from "../src/payment-providers";
+import { takePaymentsThroughStripe } from "../src/payment-providers";
 import {
   SUBSCRIPTION_LIFECYCLE_ADMIN,
   SUBSCRIPTION_LIFECYCLE_EPISODE,
@@ -19,11 +15,7 @@ import {
   SUBSCRIPTION_LIFECYCLE_TENANT_NAME,
 } from "../src/scenarios/subscription-lifecycle";
 import { signInAsMember } from "../src/storefront";
-import {
-  changeStripeSubscription,
-  createStripePrice,
-  registerStripeWebhook,
-} from "../src/stripe";
+import { changeStripeSubscription, createStripePrice } from "../src/stripe";
 import {
   STRIPE_BASE_URL,
   WEB_ADMIN_SUBSCRIPTION_LIFECYCLE_BASE_URL,
@@ -56,40 +48,6 @@ const onSite = (url: URL, path: string) =>
     new URL(WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL).origin &&
   url.pathname.endsWith(path);
 
-/**
- * Takes the tenant's payments through Stripe and answers the secret key it
- * stored. The webhook URL the console shows is registered with the stand-in
- * under that key, and the key is a new one each run, a test account of its
- * own, for the reason `storefront.checkout.spec.ts` gives.
- */
-const takePaymentsThroughStripe = async (page: Page): Promise<string> => {
-  await signInAsAdmin(
-    page,
-    SUBSCRIPTION_LIFECYCLE_ADMIN,
-    "/integrations/payment",
-    WEB_ADMIN_SUBSCRIPTION_LIFECYCLE_BASE_URL
-  );
-  const provider = page.getByRole("combobox", { name: "Payment provider" });
-  await provider.click();
-  await page.getByRole("option", { name: "Stripe" }).click();
-  await expect(provider).toContainText("Stripe");
-
-  await page.getByRole("checkbox", { name: "Enable payments" }).click();
-  const secretKey = `sk_test_${randomUUID().replaceAll("-", "")}`;
-  await fillField(page.getByLabel(/^Secret key/u), secretKey);
-
-  const webhookSecret = await registerStripeWebhook(
-    secretKey,
-    await shownWebhookUrl(page, "stripe")
-  );
-
-  await fillField(page.getByLabel(/^Webhook signing secret/u), webhookSecret);
-  await page.getByRole("button", { exact: true, name: "Add provider" }).click();
-  await expect(page.getByText("Stripe was added.")).toBeVisible();
-
-  return secretKey;
-};
-
 const planCard = (page: Page) =>
   page.getByRole("listitem").filter({
     has: page.getByRole("heading", { name: SUBSCRIPTION_LIFECYCLE_PLAN.name }),
@@ -107,7 +65,7 @@ const subscriptionIdOf = (reader: Reader): string =>
     SELECT s.stripe_subscription_id
     FROM subscriptions s
     JOIN users u ON u.tenant_id = s.tenant_id AND u.id = s.user_id
-    WHERE u.public_id = '${reader.publicId}';
+    WHERE u.public_id = ${quoteSqlLiteral(reader.publicId)};
   `);
 
 /** Where the reader's subscription is recorded to stop opening the plan, in Unix seconds. */
@@ -117,7 +75,7 @@ const recordedPeriodEndOf = (reader: Reader): number =>
       SELECT extract(epoch FROM s.current_period_end)::bigint
       FROM subscriptions s
       JOIN users u ON u.tenant_id = s.tenant_id AND u.id = s.user_id
-      WHERE u.public_id = '${reader.publicId}';
+      WHERE u.public_id = ${quoteSqlLiteral(reader.publicId)};
     `)
   );
 
@@ -215,7 +173,11 @@ test.describe("web-storefront subscription lifecycle", () => {
     const page = await browser.newPage();
 
     try {
-      secretKey = await takePaymentsThroughStripe(page);
+      secretKey = await takePaymentsThroughStripe(
+        page,
+        WEB_ADMIN_SUBSCRIPTION_LIFECYCLE_BASE_URL,
+        { admin: SUBSCRIPTION_LIFECYCLE_ADMIN }
+      );
 
       const priceId = await createStripePrice(secretKey, {
         amount: 980,
@@ -227,7 +189,7 @@ test.describe("web-storefront subscription lifecycle", () => {
       // The plan bills the Price this run's account holds, which the
       // scenario cannot name ahead of the run.
       runSql(
-        `UPDATE subscription_plans SET stripe_price_id = '${priceId}' WHERE public_id = '${SUBSCRIPTION_LIFECYCLE_PLAN.publicId}'`
+        `UPDATE subscription_plans SET stripe_price_id = ${quoteSqlLiteral(priceId)} WHERE public_id = ${quoteSqlLiteral(SUBSCRIPTION_LIFECYCLE_PLAN.publicId)}`
       );
     } finally {
       await page.close();

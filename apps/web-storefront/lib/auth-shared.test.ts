@@ -1,6 +1,6 @@
 import type { SessionAudience } from "@publira/web-session";
 import { encryptSessionPayload } from "@publira/web-session";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   buildLoginPath,
@@ -31,8 +31,8 @@ const sealedCookie = (
   );
 
 describe("web-storefront auth-shared", () => {
-  beforeAll(() => {
-    process.env.PUBLIRA_AUTH_SECRET = PUBLIRA_AUTH_SECRET;
+  beforeEach(() => {
+    vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
   });
 
   it("Use the cookie name for public sessions", () => {

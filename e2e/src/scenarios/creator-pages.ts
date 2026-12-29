@@ -8,6 +8,8 @@
  * `Seed Series 001` and `Seed Series 003`.
  */
 
+import { SEED_MEMBER } from "./seed-users";
+
 export const CREATOR_PAGES_SCENARIO = "730_creator_pages";
 
 /** The Authors the creator reader is linked to, oldest link first. */
@@ -47,7 +49,7 @@ export const CREATOR_PAGES_DECEMBER = {
     "2025-12,Original Author,SeedSERSAAA1,Seed Series 001,SeedEPSDAA1A,Seed Episode 001-10,2,300,0,50.00,150,JPY,,tip",
     "2025-12,Original Author,SeedSERSAAA1,Seed Series 001,SeedEPSDAA1A,Seed Episode 001-10,-1,-500,0,50.00,-250,JPY,2025-11,sale",
   ],
-  fileName: "royalties-SeedAUTHAAA1-2025-12.csv",
+  fileName: "royalties-SeedCRTRAAA1-2025-12.csv",
   gross: "¥2,800",
   label: "December 2025",
   payout: "¥1,400",
@@ -69,7 +71,7 @@ export const CREATOR_PAGES_COMMENTS = [
     episodeTitle: "Seed Episode 001-10",
   },
   {
-    author: "Sample Member",
+    author: SEED_MEMBER.name,
     body: "The first page already had me hooked.",
     episodePath: "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1",
     episodeTitle: "Seed Episode 001-01",

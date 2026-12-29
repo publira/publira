@@ -2,9 +2,10 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { reorderWithKeyboard, signInAsAdmin } from "../src/admin";
-import { setTenantCoinsAllowed, takePaymentsThroughStripe } from "../src/coins";
+import { setTenantCoinsAllowed } from "../src/coins";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
+import { takePaymentsThroughStripe } from "../src/payment-providers";
 import {
   ADMIN_COIN_SETTINGS_ADMIN,
   ADMIN_COIN_SETTINGS_AUDITOR,
@@ -70,11 +71,9 @@ test.describe("web-admin coin settings", () => {
 
     try {
       await setTenantCoinsAllowed(page, true);
-      await takePaymentsThroughStripe(
-        page,
-        ADMIN_COIN_SETTINGS_ADMIN,
-        WEB_ADMIN_COIN_SETTINGS_BASE_URL
-      );
+      await takePaymentsThroughStripe(page, WEB_ADMIN_COIN_SETTINGS_BASE_URL, {
+        admin: ADMIN_COIN_SETTINGS_ADMIN,
+      });
     } finally {
       await page.close();
     }

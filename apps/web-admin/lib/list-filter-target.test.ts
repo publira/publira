@@ -97,7 +97,6 @@ describe("listFilterIdentifiers", () => {
 
 describe("resolveSeriesEpisodeFilter", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockListAllSeries.mockResolvedValue({ ok: true, series: [series] });
     mockListAllEpisodes.mockResolvedValue({ episodes: [episode], ok: true });
   });
@@ -180,10 +179,6 @@ describe("resolveSeriesEpisodeFilter", () => {
 });
 
 describe("resolveReaderFilter", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("reads back the reader a key names through ListReaders", async () => {
     mockListReaders.mockResolvedValue({ ok: true, readers: [reader] });
 

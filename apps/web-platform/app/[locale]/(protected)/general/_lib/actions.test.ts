@@ -93,7 +93,6 @@ const helpLinksFormData = (fields: Record<string, string>): FormData => {
 
 describe("updatePlatformDefaultTimezoneAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     // `withPlatformSessionReauth` resolves the session before the mutation
     // runs; without a token every Action under test would redirect to /login.
@@ -242,7 +241,6 @@ describe("updatePlatformDefaultTimezoneAction", () => {
 
 describe("updatePlatformDefaultLocaleAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockResolveAccessToken.mockResolvedValue("session-token");
     mockGetPlatformLocale.mockResolvedValue("en");
@@ -314,7 +312,6 @@ describe("updatePlatformDefaultLocaleAction", () => {
 
 describe("updatePlatformDefaultCurrencyAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockResolveAccessToken.mockResolvedValue("session-token");
     mockGetPlatformLocale.mockResolvedValue("en");
@@ -382,7 +379,6 @@ describe("updatePlatformDefaultCurrencyAction", () => {
 
 describe("updatePlatformHelpLinkPolicyAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockResolveAccessToken.mockResolvedValue("session-token");
     mockGetPlatformLocale.mockResolvedValue("en");
@@ -477,7 +473,6 @@ describe("updatePlatformHelpLinkPolicyAction", () => {
 
 describe("the same-origin check", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockResolveAccessToken.mockResolvedValue("session-token");
     mockGetPlatformLocale.mockResolvedValue("en");

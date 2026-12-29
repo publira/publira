@@ -16,8 +16,6 @@ export const PLATFORM_OPERATOR_SETTINGS_SCENARIO =
 
 /** Tenant whose console the admin operator-settings suite signs in on. */
 export const ADMIN_OPERATOR_SETTINGS_TENANT = {
-  adminDomain: "admin.aset.localhost",
-  domain: "aset.localhost",
   name: "Operator Settings Tenant",
   publicId: "AsetTNNTAAA1",
 } as const;

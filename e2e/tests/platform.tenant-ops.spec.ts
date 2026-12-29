@@ -5,6 +5,7 @@ import {
   applyScenarioSql,
   deleteTenantsByPublicIds,
   querySql,
+  quoteSqlLiteral,
 } from "../src/db";
 import { fillField } from "../src/forms";
 import {
@@ -16,10 +17,8 @@ import {
   signOutPlatform,
   submitTenantForm,
 } from "../src/platform";
-import {
-  PLATFORM_OPERATORS_SCENARIO,
-  uniqueSuffix,
-} from "../src/scenarios/platform-tenants";
+import { PLATFORM_OPERATORS_SCENARIO } from "../src/scenarios/platform-tenants";
+import { uniqueSuffix } from "../src/unique-suffix";
 import {
   WEB_ADMIN_INTERNAL_URL,
   WEB_STOREFRONT_INTERNAL_URL,
@@ -260,7 +259,7 @@ test.describe("platform tenant operations", () => {
       querySql(`
         SELECT COALESCE(image_domain, '')
         FROM tenants
-        WHERE public_id = '${tenantId}'
+        WHERE public_id = ${quoteSqlLiteral(tenantId)}
         LIMIT 1
       `)
     ).toBe("");
@@ -331,7 +330,7 @@ test.describe("platform tenant operations", () => {
       querySql(`
         SELECT domain || '|' || COALESCE(admin_domain, '')
         FROM tenants
-        WHERE public_id = '${tenantId}'
+        WHERE public_id = ${quoteSqlLiteral(tenantId)}
         LIMIT 1
       `)
     ).toBe(`${movedDomain}|${movedAdminDomain}`);
@@ -413,9 +412,9 @@ test.describe("platform tenant operations", () => {
         SELECT COUNT(*)::text
         FROM platform_audit_logs pal
         JOIN tenants t ON pal.target_id = t.id::text
-        WHERE t.public_id = '${tenantId}'
+        WHERE t.public_id = ${quoteSqlLiteral(tenantId)}
           AND pal.target_type = 'tenant'
-          AND pal.action = '${action}'
+          AND pal.action = ${quoteSqlLiteral(action)}
           AND pal.outcome = 'success'
       `);
 

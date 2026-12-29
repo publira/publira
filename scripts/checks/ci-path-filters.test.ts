@@ -130,6 +130,7 @@ describe("CI path filters", () => {
     ["scan_go", "scripts/vulns/go-vulns.ts"],
     ["scan_dependencies", "scripts/vulns/dependency-vulns.ts"],
     ["test_db_migrations", "scripts/checks/check-migration-locks.ts"],
+    ["test_ts", "scripts/checks/e2e-tenant-hosts.test.ts"],
   ] as const) {
     it(`starts ${name} for ${entry} and every module it imports`, () => {
       const filter = filters.get(name);

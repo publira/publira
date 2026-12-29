@@ -14,7 +14,7 @@ import 'support/rate_limit.dart';
 
 void main() {
   const seriesId = ConnectFixtureServer.seedSeriesId;
-  const creatorId = 'SeedAUTHAAA1';
+  const creatorId = 'SeedCRTRAAA1';
 
   /// One `MyFollow` row as the API answers it.
   pb.MyFollow row(

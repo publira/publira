@@ -129,7 +129,6 @@ beforeAll(async () => {
 
 describe("label actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     // `withAdminSessionReauth` resolves the session before the mutation runs;
     // without a token every Action under test would redirect to /login.
@@ -393,7 +392,6 @@ const createFormData = (name: string): FormData => {
 
 describe("createLabelAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -454,7 +452,6 @@ describe("createLabelAction", () => {
 
 describe("uploadLabelEyeCatchAspectImageAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -549,7 +546,6 @@ describe("deleteLabelAction", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetLabelForTenant.mockResolvedValue({
@@ -699,7 +695,6 @@ const inTheMessage = (message: string) => ({ message, ok: false });
 
 describe("the label eye-catch upload", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -792,7 +787,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetLabelForTenant.mockResolvedValue({

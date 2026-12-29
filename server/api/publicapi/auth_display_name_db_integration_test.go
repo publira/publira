@@ -27,7 +27,7 @@ func TestDBRequestPasswordResetReadsTheAddressWithoutItsDisplayName(t *testing.T
 	}
 	env.processReaderAuthRequests(t)
 
-	if tokens := countRows(t, env, `
+	if tokens := env.countRows(t, `
 		SELECT count(*) FROM user_password_reset_tokens WHERE user_id = $1
 	`, member.ID); tokens != 1 {
 		t.Fatalf("password reset tokens = %d, want 1", tokens)
@@ -49,7 +49,7 @@ func TestDBRequestEmailVerificationReadsTheAddressWithoutItsDisplayName(t *testi
 	}
 	env.processReaderAuthRequests(t)
 
-	if tokens := countRows(t, env, `
+	if tokens := env.countRows(t, `
 		SELECT count(*) FROM user_email_verification_tokens WHERE user_id = $1
 	`, pending.ID); tokens != 1 {
 		t.Fatalf("email verification tokens = %d, want 1", tokens)
@@ -72,7 +72,7 @@ func TestDBRequestEmailChangeReadsBothAddressesWithoutTheirDisplayNames(t *testi
 		t.Fatalf("RequestEmailChange: %v", err)
 	}
 
-	if requested := countRows(t, env, `
+	if requested := env.countRows(t, `
 		SELECT count(*) FROM user_email_change_tokens WHERE user_id = $1 AND new_email = 'moved@tenant-a.example.com'
 	`, member.ID); requested != 1 {
 		t.Fatalf("requests for moved@tenant-a.example.com = %d, want 1", requested)

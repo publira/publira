@@ -55,7 +55,6 @@ vi.mock("#lib/get-messages", () => ({
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
 

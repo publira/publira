@@ -67,7 +67,6 @@ const smtpFormData = (): FormData => {
 
 describe("SMTP settings actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockResolveAccessToken.mockResolvedValue("session-token");
     mockGetPlatformLocale.mockResolvedValue("en");

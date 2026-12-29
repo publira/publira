@@ -5,13 +5,13 @@ import { selectOption, signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
 import { clearMessagesTo, waitForMessageTo } from "../src/mail";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import {
   CONTACT_INBOX_FROM_GUEST,
   CONTACT_INBOX_FROM_READER,
   CONTACT_INBOX_HANDLED,
   CONTACT_INBOX_SCENARIO,
 } from "../src/scenarios/contact-inbox";
+import { SEED_ADMIN } from "../src/scenarios/seed-users";
 
 /** Search the inbox for `reference`, spelled as staff typed it. */
 const findByReference = async (page: Page, reference: string) => {

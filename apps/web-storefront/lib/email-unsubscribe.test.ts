@@ -1,6 +1,6 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { NotificationEmailCategory } from "@publira/api-client/public/notification";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   unsubscribeNotificationEmail,
@@ -25,10 +25,6 @@ vi.mock("./api-client", () => ({
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJyZWFkZXIifQ.c2lnbmF0dXJl";
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("unsubscribeTokenSearchParamSchema", () => {
   it("keeps a token the server could have written into a mail", () => {

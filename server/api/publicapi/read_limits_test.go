@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -89,7 +90,7 @@ func TestReadLimitsAdmitTheLargestDocumentedWebhook(t *testing.T) {
 	for procedure, req := range webhooks {
 		t.Run(procedure, func(t *testing.T) {
 			handler, mock := newReadLimitHandler(t)
-			mock.ExpectQuery("FROM tenants").WillReturnRows(sqlmock.NewRows(nil))
+			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByID)).WillReturnRows(sqlmock.NewRows(nil))
 			if got := testutil.RequestCode(t, handler, procedure, req); got != connect.CodeNotFound {
 				t.Errorf("a webhook of %d bytes: %v, want not_found", proto.Size(req), got)
 			}

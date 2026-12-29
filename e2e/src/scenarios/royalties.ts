@@ -8,8 +8,6 @@ export const ROYALTIES_SCENARIO = "260_royalties";
 
 /** Tenant whose console the royalties suite signs in on. */
 export const ROYALTIES_TENANT = {
-  adminDomain: "admin.royalty.localhost",
-  domain: "royalty.localhost",
   name: "Royalty Tenant",
   publicId: "RoyaTNNTAAA1",
 } as const;

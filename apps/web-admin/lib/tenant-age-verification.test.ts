@@ -36,7 +36,6 @@ vi.mock("./api-client", () => ({
 
 describe("tenant-age-verification", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

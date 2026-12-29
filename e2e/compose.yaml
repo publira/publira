@@ -1,9 +1,8 @@
 # Ephemeral dependency stack for E2E (project name: publira-e2e).
-# Apps (publira server, web-storefront) run on the host; only data stores are
-# containerized.
-#
-# The exceptions are traefik, the edge in front of those host processes, and
-# the browser the screenshot projects render in.
+# What a run needs around the apps: the data stores, the mail sink, the edge, and
+# the browser the screenshot projects render in. The apps are not services here:
+# scripts/start-apps.sh starts them as host processes, except `publira server`,
+# which scripts/server.sh runs in a container of its own on the host's network.
 #
 # Host ports are offset from each service's default (5432 / 6379 / 9000 / 1025
 # / 8025 / 9200) so they clear other local stacks. Override the variables the
@@ -165,7 +164,7 @@ services:
   # so without something joining web-storefront and publira server's image
   # routes under one host and port the browser cannot reach a page at all.
   #
-  # `network_mode: host` because every backend is a host process on loopback,
+  # `network_mode: host` because every backend listens on the host's loopback,
   # which a bridged container has no route to.
   #
   # The routing is the repository's own: infra/proxy/traefik/dynamic is mounted
@@ -188,123 +187,12 @@ services:
       - "--entrypoints.web.transport.respondingTimeouts.readTimeout=300s"
       - "--providers.file.directory=/etc/traefik/dynamic"
       - "--providers.file.watch=true"
-    # Every host the suite opens, since routes.yaml routes no other: the
-    # development seed's tenant, each scenario tenant under db/seeds/scenarios,
-    # and the Platform Console. A scenario that adds a tenant adds its two
-    # hosts here. `unknown-tenant.localhost` is a site host no tenant holds,
-    # for the spec that asserts web-storefront's own answer to one. A spec that
-    # needs a host made up during the run reaches the app on its own port
-    # instead.
-    # Each list is folded, one host per line, which the formatter would join
-    # into a single line.
-    # prettier-ignore
+    # Every host the suite opens, since routes.yaml routes no other: the tenants'
+    # in src/tenant-hosts.ts, which up.sh hands over whenever it starts the edge,
+    # and the Platform Console's.
     environment:
-      PUBLIRA_EDGE_SITE_HOSTS: >-
-        localhost
-        age.localhost
-        agree.localhost
-        analytics.localhost
-        announce.localhost
-        app-links.localhost
-        audience.localhost
-        aset.localhost
-        banner.localhost
-        bilingual.localhost
-        closed.localhost
-        coin-settings.localhost
-        coins-off.localhost
-        coins.localhost
-        comment.localhost
-        consent.localhost
-        console-sign-in.localhost
-        crawlers.localhost
-        desk.localhost
-        google-tag.localhost
-        langs.localhost
-        lifecycle.localhost
-        locale.localhost
-        measure.localhost
-        mobile-push.localhost
-        moderate.localhost
-        notify.localhost
-        other.localhost
-        paidy.localhost
-        payjp.localhost
-        payment.localhost
-        paypay.localhost
-        plans.localhost
-        policy.localhost
-        promo.localhost
-        purchases.localhost
-        reject.localhost
-        rentals.localhost
-        review.localhost
-        royalty.localhost
-        shared-consent.localhost
-        sign-in.localhost
-        social-consent.localhost
-        social.localhost
-        stores.localhost
-        subs.localhost
-        tag-docs.localhost
-        targeted.localhost
-        team.localhost
-        verify.localhost
-        waitfree.localhost
-        unknown-tenant.localhost
-      PUBLIRA_EDGE_ADMIN_HOSTS: >-
-        admin.localhost
-        admin.age.localhost
-        admin.agree.localhost
-        admin.analytics.localhost
-        admin.announce.localhost
-        admin.app-links.localhost
-        admin.audience.localhost
-        admin.aset.localhost
-        admin.banner.localhost
-        admin.bilingual.localhost
-        admin.closed.localhost
-        admin.coin-settings.localhost
-        admin.coins.localhost
-        admin.comment.localhost
-        admin.consent.localhost
-        admin.console-sign-in.localhost
-        admin.crawlers.localhost
-        admin.desk.localhost
-        admin.google-tag.localhost
-        admin.hook-docs.localhost
-        admin.langs.localhost
-        admin.lifecycle.localhost
-        admin.locale.localhost
-        admin.measure.localhost
-        admin.mobile-push.localhost
-        admin.moderate.localhost
-        admin.notify.localhost
-        admin.other.localhost
-        admin.paidy.localhost
-        admin.payjp.localhost
-        admin.payment.localhost
-        admin.paypay.localhost
-        admin.plans.localhost
-        admin.policy.localhost
-        admin.promo.localhost
-        admin.purchases.localhost
-        admin.reject.localhost
-        admin.rentals.localhost
-        admin.review.localhost
-        admin.royalty.localhost
-        admin.shared-consent.localhost
-        admin.sign-in.localhost
-        admin.social-consent.localhost
-        admin.social.localhost
-        admin.stores.localhost
-        admin.subs.localhost
-        admin.tag-docs.localhost
-        admin.tax.localhost
-        admin.team.localhost
-        admin.verify.localhost
-        admin.waitfree.localhost
-        admin.webhooks.localhost
+      PUBLIRA_EDGE_SITE_HOSTS: ${PUBLIRA_E2E_EDGE_SITE_HOSTS:-}
+      PUBLIRA_EDGE_ADMIN_HOSTS: ${PUBLIRA_E2E_EDGE_ADMIN_HOSTS:-}
       PUBLIRA_EDGE_PLATFORM_HOSTS: platform.localhost
       # The suite stands in for a hop in front of the edge that looks up the
       # reader's region: loopback, which every spec connects from, is trusted
@@ -326,8 +214,8 @@ services:
   # pixel by pixel, so it comes out of a pinned image instead
   # (`browser/Dockerfile` says what the pinning buys).
   #
-  # `network_mode: host` for traefik's reason: every app under test is a host
-  # process on loopback, and a `*.localhost` name has to reach the same
+  # `network_mode: host` for traefik's reason: every app under test listens on
+  # the host's loopback, and a `*.localhost` name has to reach the same
   # loopback from inside the browser as from outside it.
   browser:
     build:

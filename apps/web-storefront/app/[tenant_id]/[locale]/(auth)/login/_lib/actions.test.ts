@@ -94,7 +94,6 @@ const redirectedNotice = async (): Promise<string | null> => {
 
 describe("loginAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadLoginDeviceToken.mockResolvedValue("device-old");
   });
@@ -254,7 +253,6 @@ const passkeyFormData = (credential = '{"id":"cred"}'): FormData => {
 
 describe("beginPasskeyLoginAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -304,7 +302,6 @@ describe("beginPasskeyLoginAction", () => {
 
 describe("finishPasskeyLoginAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -376,7 +373,6 @@ describe("finishPasskeyLoginAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

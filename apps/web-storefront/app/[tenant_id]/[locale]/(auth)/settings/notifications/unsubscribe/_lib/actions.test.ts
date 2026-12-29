@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { EmailUnsubscribeResult } from "#lib/email-unsubscribe";
 
@@ -46,10 +46,6 @@ const unsubscribeForm = (submittedToken = token): FormData => {
 };
 
 describe("unsubscribeNotificationEmailAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("names the mail it turned off in place of the token", async () => {
     mockUnsubscribe.mockResolvedValueOnce({
       category: "followed_episodes",

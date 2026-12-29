@@ -83,7 +83,6 @@ const serverStream = (
 
 describe("GET /api/v1/my/data-export", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetTenantDefaultLocale.mockResolvedValue("en");
     mockGetTenantSupportedLocales.mockResolvedValue(["en", "ja"]);
     mockResolveAccessToken.mockResolvedValue("session-token");

@@ -30,9 +30,11 @@ func newCommentChangeAuditFixture(t *testing.T) *commentChangeAuditFixture {
 	f.approved = f.seedComment(t, "CAUAPPROVE01", "pending")
 	f.hidden = f.seedComment(t, "CAUHIDE00001", "published")
 	f.restored = f.seedComment(t, "CAURESTORE01", "published")
+	reporter := f.seedReporter(t, "CAUREPORTER1", "reporter@comment-audit.example.com", "Reporter")
+	f.seedReport(t, f.restored.ID, reporter, "abuse", "")
 	f.hideCommentAutomatically(t, f.restored.ID)
 	f.reported = f.seedComment(t, "CAUREPORTED1", "published")
-	f.report = f.seedReport(t, f.reported.ID, f.seedReporter(t, "CAUREPORTER1", "reporter@comment-audit.example.com", "Reporter"), "spoiler", "")
+	f.report = f.seedReport(t, f.reported.ID, reporter, "spoiler", "")
 	return f
 }
 

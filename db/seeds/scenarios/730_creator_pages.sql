@@ -46,7 +46,7 @@ INSERT INTO creator_accounts (tenant_id, creator_id, user_id)
 SELECT c.tenant_id, c.id, u.id
 FROM creators c
 JOIN users u ON u.tenant_id = c.tenant_id AND u.public_id = 'CrdrMMBRAAA1'
-WHERE c.public_id = 'SeedAUTHAAA2'
+WHERE c.public_id = 'SeedCRTRAAA2'
 ON CONFLICT (creator_id, user_id) DO NOTHING;
 
 INSERT INTO royalty_statements (
@@ -134,12 +134,12 @@ SELECT
     line.source
 FROM (
     VALUES
-        ('018f1740-0001-7000-8000-000000000001'::uuid, 1, 'SeedAUTHAAA1', 'SeedEPSDAA1A', 4, 2000, 5000, 1000, NULL::uuid, NULL::integer, 'sale'),
-        ('018f1740-0001-7000-8000-000000000002'::uuid, 1, 'SeedAUTHAAA1', 'SeedEPSDAA1A', 6, 3000, 5000, 1500, NULL, NULL, 'sale'),
-        ('018f1740-0001-7000-8000-000000000002'::uuid, 2, 'SeedAUTHAAA2', 'SeedEPSDAA11', 2, 1000, 4000, 400, NULL, NULL, 'sale'),
-        ('018f1740-0001-7000-8000-000000000002'::uuid, 3, 'SeedAUTHAAA3', 'SeedEPSDAA21', 3, 1500, 3000, 450, NULL, NULL, 'sale'),
-        ('018f1740-0001-7000-8000-000000000002'::uuid, 4, 'SeedAUTHAAA1', 'SeedEPSDAA1A', 2, 300, 5000, 150, NULL, NULL, 'tip'),
-        ('018f1740-0001-7000-8000-000000000002'::uuid, 5, 'SeedAUTHAAA1', 'SeedEPSDAA1A', -1, -500, 5000, -250, '018f1740-0001-7000-8000-000000000001'::uuid, 1, 'sale')
+        ('018f1740-0001-7000-8000-000000000001'::uuid, 1, 'SeedCRTRAAA1', 'SeedEPSDAA1A', 4, 2000, 5000, 1000, NULL::uuid, NULL::integer, 'sale'),
+        ('018f1740-0001-7000-8000-000000000002'::uuid, 1, 'SeedCRTRAAA1', 'SeedEPSDAA1A', 6, 3000, 5000, 1500, NULL, NULL, 'sale'),
+        ('018f1740-0001-7000-8000-000000000002'::uuid, 2, 'SeedCRTRAAA2', 'SeedEPSDAA11', 2, 1000, 4000, 400, NULL, NULL, 'sale'),
+        ('018f1740-0001-7000-8000-000000000002'::uuid, 3, 'SeedCRTRAAA3', 'SeedEPSDAA21', 3, 1500, 3000, 450, NULL, NULL, 'sale'),
+        ('018f1740-0001-7000-8000-000000000002'::uuid, 4, 'SeedCRTRAAA1', 'SeedEPSDAA1A', 2, 300, 5000, 150, NULL, NULL, 'tip'),
+        ('018f1740-0001-7000-8000-000000000002'::uuid, 5, 'SeedCRTRAAA1', 'SeedEPSDAA1A', -1, -500, 5000, -250, '018f1740-0001-7000-8000-000000000001'::uuid, 1, 'sale')
 ) AS line (
     statement_id,
     line_number,

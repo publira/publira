@@ -8,8 +8,6 @@ export const APP_LINKS_SCENARIO = "280_app_links";
 
 /** Tenant whose console the app links suite signs in on. */
 export const APP_LINKS_TENANT = {
-  adminDomain: "admin.app-links.localhost",
-  domain: "app-links.localhost",
   name: "App Links Tenant",
   publicId: "ApnkTNNTAAA1",
 } as const;

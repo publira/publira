@@ -36,6 +36,10 @@ export default defineConfig({
   ],
   ssr: { noExternal: ["@publira/intl", "server-only"] },
   test: {
+    // Both run before a test's own `beforeEach` hooks. An environment variable
+    // stubbed in `beforeAll` is therefore already gone in the first test.
+    clearMocks: true,
+    unstubEnvs: true,
     maxWorkers: 1,
     // Vitest renders Server Components outside Next.js, which recognizes this
     // marker at compile time.

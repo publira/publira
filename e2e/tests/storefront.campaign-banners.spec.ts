@@ -76,15 +76,23 @@ test.describe("web-storefront campaign banners", () => {
 
     // The buttons are a Client Component the server already drew, so a press
     // that lands before hydration is dropped; a visible button cannot tell.
-    // oxlint-disable-next-line sonarjs/no-networkidle-wait
-    await page.waitForLoadState("networkidle");
-    await previous.click();
-    await expect(campaigns.getByText("3 / 3")).toBeVisible();
+    // It is pressed again only while the strip is still short of the last
+    // banner, so a retry never moves on from a press that did land.
+    const lastBanner = campaigns.getByText("3 / 3");
+
+    await expect(async () => {
+      if (!(await lastBanner.isVisible())) {
+        await previous.click();
+      }
+
+      await expect(lastBanner).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+
     await next.click();
     await expect(campaigns.getByText("1 / 3")).toBeVisible();
     await next.click();
     await next.click();
-    await expect(campaigns.getByText("3 / 3")).toBeVisible();
+    await expect(lastBanner).toBeVisible();
     await next.click();
     await expect(campaigns.getByText("1 / 3")).toBeVisible();
 

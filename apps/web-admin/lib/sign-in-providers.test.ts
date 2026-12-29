@@ -1,6 +1,6 @@
 import { IdentityProvider } from "@publira/api-client/admin/auth";
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { getSignInClients, getSignInOptions } from "./sign-in-providers";
 
@@ -23,10 +23,6 @@ vi.mock("./api-client", () => ({
 
 /** What a failed read answers. */
 const PASSWORD_ONLY = { clients: [], passwordSignInDisabled: false };
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("getSignInOptions", () => {
   it("lists the providers the tenant has a client for, and says the password sign-in is off", async () => {

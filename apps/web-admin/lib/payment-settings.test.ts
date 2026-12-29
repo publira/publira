@@ -164,7 +164,6 @@ const leakedWebhookSecret = "leak-webhook-secret-value";
 
 describe("payment-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

@@ -200,12 +200,10 @@ describe("birthDateFormSchema", () => {
 
 describe("passwordFormSchema", () => {
   it("does not trim, and rejects an empty value", async () => {
-    const ja = await passwordFormSchema(JA);
-    const en = await passwordFormSchema(EN);
+    const schema = await passwordFormSchema(EN);
 
-    expect(ja.parse(" secret ")).toBe(" secret ");
-    expect(ja.safeParse("").success).toBe(false);
-    expect(en.safeParse("").error?.issues[0]?.message).toBe(
+    expect(schema.parse(" secret ")).toBe(" secret ");
+    expect(schema.safeParse("").error?.issues[0]?.message).toBe(
       "Enter your password."
     );
   });

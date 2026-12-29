@@ -1,14 +1,12 @@
 /**
- * Records created by `db/seeds/scenarios/800_paidy_checkout.sql`. Re-applying
+ * Records created by `db/seeds/scenarios/950_paidy_checkout.sql`. Re-applying
  * it deletes the tenant and writes it again, which takes the payment settings
  * the suite stores and every sale with it.
  */
 
-export const PAIDY_CHECKOUT_SCENARIO = "800_paidy_checkout";
+export const PAIDY_CHECKOUT_SCENARIO = "950_paidy_checkout";
 
 export const PAIDY_CHECKOUT_TENANT = {
-  adminDomain: "admin.paidy.localhost",
-  domain: "paidy.localhost",
   name: "Paidy Tenant",
   publicId: "PidyTNNTAAA1",
 } as const;

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const {
   mockGetTenantLinkDefaultLocale,
@@ -27,10 +27,6 @@ vi.mock("./tenant", () => ({
 const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 describe("getLocale", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("returns the locale the URL names", async () => {
     mockRootLocale.mockResolvedValue("en");
     const { getLocale } = await import("./locale");
@@ -57,10 +53,6 @@ describe("getLocale", () => {
 });
 
 describe("localePath", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("prefixes the href with a locale other than the tenant's stored default", async () => {
     mockRootLocale.mockResolvedValue("en");
     mockTenantId.mockResolvedValue(TENANT_ID);

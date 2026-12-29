@@ -4,7 +4,6 @@ import { expect, test } from "@playwright/test";
 import { formMessage, signInAsAnnouncementDeliveryAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { fillField } from "../src/forms";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   ANNOUNCEMENT_DELIVERY_ADMIN,
   ANNOUNCEMENT_DELIVERY_MEMBER,
@@ -17,6 +16,7 @@ import {
   signInAsAnnouncementDeliveryMember,
   signInAsSeedMember,
 } from "../src/storefront";
+import { uniqueSuffix } from "../src/unique-suffix";
 import {
   storefrontPath,
   WEB_STOREFRONT_ANNOUNCEMENT_DELIVERY_BASE_URL,
@@ -32,7 +32,7 @@ const queuedAnnouncementEvents = (): number =>
       SELECT COUNT(*)
       FROM outbox_events e
       JOIN tenants t ON t.id = e.tenant_id
-      WHERE t.public_id = '${ANNOUNCEMENT_DELIVERY_TENANT.publicId}'
+      WHERE t.public_id = ${quoteSqlLiteral(ANNOUNCEMENT_DELIVERY_TENANT.publicId)}
         AND e.event_type = 'announcement_notification'
         AND e.status IN ('pending', 'processing');
     `)
@@ -192,11 +192,11 @@ test.describe("admin announcement delivery", () => {
       DELETE FROM notifications n
       USING tenants t
       WHERE n.tenant_id = t.id
-        AND t.public_id = '${ANNOUNCEMENT_DELIVERY_TENANT.publicId}';
+        AND t.public_id = ${quoteSqlLiteral(ANNOUNCEMENT_DELIVERY_TENANT.publicId)};
       DELETE FROM announcements a
       USING tenants t
       WHERE a.tenant_id = t.id
-        AND t.public_id = '${ANNOUNCEMENT_DELIVERY_TENANT.publicId}';
+        AND t.public_id = ${quoteSqlLiteral(ANNOUNCEMENT_DELIVERY_TENANT.publicId)};
     `);
   });
 
@@ -362,7 +362,7 @@ test.describe("admin announcement delivery", () => {
         SELECT COUNT(*)
         FROM announcements a
         JOIN tenants t ON t.id = a.tenant_id
-        WHERE t.public_id = '${ANNOUNCEMENT_DELIVERY_TENANT.publicId}';
+        WHERE t.public_id = ${quoteSqlLiteral(ANNOUNCEMENT_DELIVERY_TENANT.publicId)};
       `)
     ).toBe("1");
     // One notification per reader, whichever translation each is told.
@@ -373,7 +373,7 @@ test.describe("admin announcement delivery", () => {
             SELECT COUNT(*)
             FROM notifications n
             JOIN tenants t ON t.id = n.tenant_id
-            WHERE t.public_id = '${ANNOUNCEMENT_DELIVERY_TENANT.publicId}';
+            WHERE t.public_id = ${quoteSqlLiteral(ANNOUNCEMENT_DELIVERY_TENANT.publicId)};
           `),
         { timeout: 30_000 }
       )

@@ -7,8 +7,6 @@ export const MOBILE_PUSH_SCENARIO = "270_mobile_push";
 
 /** Tenant whose console the mobile push suite signs in on. */
 export const MOBILE_PUSH_TENANT = {
-  adminDomain: "admin.mobile-push.localhost",
-  domain: "mobile-push.localhost",
   name: "Mobile Push Tenant",
   publicId: "MpshTNNTAAA1",
 } as const;

@@ -141,7 +141,7 @@ func enrollMfaConfirmed(t *testing.T, env *adminDBEnv, tenant adminDBTenant, con
 	return secret, confirmed.RecoveryCodes
 }
 
-func TestAdminLoginIssuesASessionWhenNoFactorIsEnrolled(t *testing.T) {
+func TestDBAdminLoginIssuesASessionWhenNoFactorIsEnrolled(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -156,7 +156,7 @@ func TestAdminLoginIssuesASessionWhenNoFactorIsEnrolled(t *testing.T) {
 	}
 }
 
-func TestAdminMfaEnrollmentStoresTheSecretEncrypted(t *testing.T) {
+func TestDBAdminMfaEnrollmentStoresTheSecretEncrypted(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -178,7 +178,7 @@ func TestAdminMfaEnrollmentStoresTheSecretEncrypted(t *testing.T) {
 	}
 }
 
-func TestAdminMfaRecoveryCodesAreStoredHashed(t *testing.T) {
+func TestDBAdminMfaRecoveryCodesAreStoredHashed(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -196,7 +196,7 @@ func TestAdminMfaRecoveryCodesAreStoredHashed(t *testing.T) {
 	}
 }
 
-func TestAdminLoginStopsAtAVerifyChallengeOnceTheFactorIsEnrolled(t *testing.T) {
+func TestDBAdminLoginStopsAtAVerifyChallengeOnceTheFactorIsEnrolled(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -244,7 +244,7 @@ func TestAdminLoginStopsAtAVerifyChallengeOnceTheFactorIsEnrolled(t *testing.T) 
 
 // A challenge stands for half a login. Nothing that authorizes on a session
 // may accept it, or the second factor would be optional in practice.
-func TestAdminMfaChallengeTokenIsNotASession(t *testing.T) {
+func TestDBAdminMfaChallengeTokenIsNotASession(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -264,7 +264,7 @@ func TestAdminMfaChallengeTokenIsNotASession(t *testing.T) {
 
 // The verify and enroll challenges are separate audiences, so the token that
 // may only finish an enrollment cannot answer a verification challenge.
-func TestAdminMfaVerifyChallengeCannotStartAnEnrollment(t *testing.T) {
+func TestDBAdminMfaVerifyChallengeCannotStartAnEnrollment(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -290,7 +290,7 @@ func TestAdminMfaVerifyChallengeCannotStartAnEnrollment(t *testing.T) {
 // role cannot still be turned into a session, and neither can a challenge
 // taken to another tenant's console. Each case changes one thing about an
 // account of its own and leaves the rest as the challenge found it.
-func TestAdminMfaChallengeRefusals(t *testing.T) {
+func TestDBAdminMfaChallengeRefusals(t *testing.T) {
 	// Not parallel: the refusal is recorded through the slog default, which
 	// the test replaces to read it.
 	audit := testutil.CaptureAuthAudit(t)
@@ -387,7 +387,7 @@ func TestAdminMfaChallengeRefusals(t *testing.T) {
 	}
 }
 
-func TestAdminMfaVerifySpendsARecoveryCodeOnce(t *testing.T) {
+func TestDBAdminMfaVerifySpendsARecoveryCodeOnce(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -424,7 +424,7 @@ func TestAdminMfaVerifySpendsARecoveryCodeOnce(t *testing.T) {
 
 // The acceptance window is wider than one period, so a code seen over a
 // shoulder is still current for a while after it was used.
-func TestAdminMfaVerifyRefusesAReplayedCode(t *testing.T) {
+func TestDBAdminMfaVerifyRefusesAReplayedCode(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -456,7 +456,7 @@ func TestAdminMfaVerifyRefusesAReplayedCode(t *testing.T) {
 // exchanged. The spent jti recorded in user_mfa_used_challenges is what makes
 // one login one session: the second exchange is refused even though the code
 // it presents is a good one the account has not spent.
-func TestAdminMfaVerifyRefusesAReusedChallenge(t *testing.T) {
+func TestDBAdminMfaVerifyRefusesAReusedChallenge(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -521,7 +521,7 @@ func TestAdminMfaVerifyRefusesAReusedChallenge(t *testing.T) {
 // Two requests carrying the same code both read the step before either
 // writes, so the claim on it has to be the UPDATE rather than a comparison in
 // Go. Exactly one of them may end up with a session.
-func TestAdminMfaVerifyAcceptsAConcurrentlyPresentedCodeOnce(t *testing.T) {
+func TestDBAdminMfaVerifyAcceptsAConcurrentlyPresentedCodeOnce(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -563,7 +563,7 @@ func TestAdminMfaVerifyAcceptsAConcurrentlyPresentedCodeOnce(t *testing.T) {
 	}
 }
 
-func TestAdminMfaVerifyLocksTheAccountAfterRepeatedFailures(t *testing.T) {
+func TestDBAdminMfaVerifyLocksTheAccountAfterRepeatedFailures(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -608,7 +608,7 @@ func TestAdminMfaVerifyLocksTheAccountAfterRepeatedFailures(t *testing.T) {
 // Wrong codes sent at once are counted as they arrive, not once each has been
 // checked, so no more of them are checked than the limit allows: the ones
 // past it are refused with the lock, however many read the account unlocked.
-func TestAdminMfaVerifyChecksNoMoreConcurrentCodesThanTheLimit(t *testing.T) {
+func TestDBAdminMfaVerifyChecksNoMoreConcurrentCodesThanTheLimit(t *testing.T) {
 	t.Parallel()
 
 	// Not a multiple of the limit, so that attempts past it which were
@@ -670,7 +670,7 @@ func TestAdminMfaVerifyChecksNoMoreConcurrentCodesThanTheLimit(t *testing.T) {
 	}
 }
 
-func TestAdminMfaRegenerateReplacesEveryRecoveryCode(t *testing.T) {
+func TestDBAdminMfaRegenerateReplacesEveryRecoveryCode(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -704,7 +704,7 @@ func TestAdminMfaRegenerateReplacesEveryRecoveryCode(t *testing.T) {
 
 // Only the authenticator can mint a new batch: a leaked recovery code that
 // could mint ten more would never expire.
-func TestAdminMfaRegenerateRefusesARecoveryCode(t *testing.T) {
+func TestDBAdminMfaRegenerateRefusesARecoveryCode(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -723,7 +723,7 @@ func TestAdminMfaRegenerateRefusesARecoveryCode(t *testing.T) {
 	}
 }
 
-func TestAdminMfaDisableRemovesTheFactorAndItsRecoveryCodes(t *testing.T) {
+func TestDBAdminMfaDisableRemovesTheFactorAndItsRecoveryCodes(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -755,7 +755,7 @@ func TestAdminMfaDisableRemovesTheFactorAndItsRecoveryCodes(t *testing.T) {
 
 // An account whose authenticator is gone gets itself back with a recovery
 // code rather than waiting for an operator.
-func TestAdminMfaDisableAcceptsARecoveryCode(t *testing.T) {
+func TestDBAdminMfaDisableAcceptsARecoveryCode(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -773,7 +773,7 @@ func TestAdminMfaDisableAcceptsARecoveryCode(t *testing.T) {
 	}
 }
 
-func TestAdminMfaStartRefusesToReplaceAConfirmedFactor(t *testing.T) {
+func TestDBAdminMfaStartRefusesToReplaceAConfirmedFactor(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -788,7 +788,7 @@ func TestAdminMfaStartRefusesToReplaceAConfirmedFactor(t *testing.T) {
 	}
 }
 
-func TestAdminMfaStatusReportsTheEnrollmentAndWhatIsLeft(t *testing.T) {
+func TestDBAdminMfaStatusReportsTheEnrollmentAndWhatIsLeft(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -831,7 +831,7 @@ func TestAdminMfaStatusReportsTheEnrollmentAndWhatIsLeft(t *testing.T) {
 // With the factor required, a tenant admin that has not enrolled gets no
 // session at all: the only thing its challenge can complete is the
 // enrollment, and doing so finishes the login.
-func TestAdminLoginForcesEnrollmentWhenTheFactorIsRequired(t *testing.T) {
+func TestDBAdminLoginForcesEnrollmentWhenTheFactorIsRequired(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -878,7 +878,7 @@ func TestAdminLoginForcesEnrollmentWhenTheFactorIsRequired(t *testing.T) {
 // different codes of the window would otherwise both enable the factor and
 // both sign in, and a challenge kept after its enrollment could enroll an
 // authenticator of its holder's own once the factor is taken off.
-func TestAdminMfaEnrollChallengeBuysOneSession(t *testing.T) {
+func TestDBAdminMfaEnrollChallengeBuysOneSession(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -953,7 +953,7 @@ func TestAdminMfaEnrollChallengeBuysOneSession(t *testing.T) {
 // codes. Were both let through, the later commit would replace the codes the
 // earlier response handed out, and the account would hold ten that no longer
 // work.
-func TestAdminMfaConfirmsAConcurrentEnrollmentOnce(t *testing.T) {
+func TestDBAdminMfaConfirmsAConcurrentEnrollmentOnce(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -1016,7 +1016,7 @@ func TestAdminMfaConfirmsAConcurrentEnrollmentOnce(t *testing.T) {
 
 // Only tenant_admin is held back. An editor may enroll, and is never stopped
 // from signing in for not having.
-func TestAdminLoginDoesNotForceEnrollmentOnAnEditor(t *testing.T) {
+func TestDBAdminLoginDoesNotForceEnrollmentOnAnEditor(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -1035,7 +1035,7 @@ func TestAdminLoginDoesNotForceEnrollmentOnAnEditor(t *testing.T) {
 
 // The requirement covers tenant_admin alone, so an editor keeps the choice to
 // turn the authenticator off.
-func TestAdminMfaDisableLeavesAnEditorFree(t *testing.T) {
+func TestDBAdminMfaDisableLeavesAnEditorFree(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -1052,7 +1052,7 @@ func TestAdminMfaDisableLeavesAnEditorFree(t *testing.T) {
 	}
 }
 
-func TestAdminMfaWritesTheAuditTrail(t *testing.T) {
+func TestDBAdminMfaWritesTheAuditTrail(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -1127,7 +1127,7 @@ func resetMfaAsOperator(t *testing.T, env *adminDBEnv, tenant adminDBTenant) {
 
 // An account that lost its authenticator and every recovery code signs in with
 // its password alone once the operator has removed the factor.
-func TestAdminLoginTakesThePasswordAloneOnceAnOperatorResetsTheFactor(t *testing.T) {
+func TestDBAdminLoginTakesThePasswordAloneOnceAnOperatorResetsTheFactor(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)
@@ -1150,7 +1150,7 @@ func TestAdminLoginTakesThePasswordAloneOnceAnOperatorResetsTheFactor(t *testing
 
 // Where the platform requires the factor of a tenant admin, the account the
 // operator reset is asked to enroll again rather than let in.
-func TestAdminLoginAsksForAnEnrollmentOnceAnOperatorResetsARequiredFactor(t *testing.T) {
+func TestDBAdminLoginAsksForAnEnrollmentOnceAnOperatorResetsARequiredFactor(t *testing.T) {
 	t.Parallel()
 
 	env := newAdminDBEnv(t)

@@ -1,8 +1,8 @@
 /**
  * Fail on a page under `docs/<locale>/` that breaks the contract the website
  * reads it by, on a translated tree that has fallen out of step with
- * `docs/en/`, or on a link in the repository's Markdown that leads to no file
- * or no heading.
+ * `docs/en/`, on a link in the repository's Markdown that leads to no file or
+ * no heading, or on a scenario seed its README does not list.
  *
  *     pnpm docs:check
  *
@@ -33,6 +33,10 @@
  * between a `# quoted by <page>` comment and `# end of quote`, and the block
  * has to read the same as those lines, so a change to either is a change to
  * both.
+ *
+ * `db/seeds/scenarios/README.md` is where a contributor looks up which suite a
+ * scenario seed belongs to, so it has a row for every file beside it, and each
+ * file a number of its own.
  *
  * CI runs this in `Check`, which a path filter of its own starts for a change
  * to Markdown or under `docs/` alone, and for a deletion or a rename anywhere,
@@ -1788,10 +1792,86 @@ const checkQuotes = async (
   return inScripts.flat();
 };
 
+/** The directory the scenario seeds sit in, beside the README that lists them. */
+const SCENARIOS = "db/seeds/scenarios";
+
+const SCENARIO_ROW = /^\| `(?<name>[^`]+\.sql)` \|/u;
+
+/**
+ * The findings for a scenario seed that {@link SCENARIOS}' README has no row
+ * for, a row whose seed is gone, and a number a seed before it already has.
+ */
+const checkScenarios = async (repository: string): Promise<Finding[]> => {
+  const directory = path.join(repository, SCENARIOS);
+
+  if ((await kind(directory)) !== "directory") {
+    return [];
+  }
+
+  const readme = `${SCENARIOS}/README.md`;
+  const entries = await readdir(directory);
+  const seeds = entries.filter((name) => name.endsWith(".sql")).toSorted();
+  const source = await readFile(path.join(repository, readme), "utf-8");
+
+  const rows = new Map(
+    source.split("\n").flatMap((text, index) => {
+      const name = SCENARIO_ROW.exec(text)?.groups?.name;
+
+      return name === undefined ? [] : [[name, index + 1] as const];
+    })
+  );
+
+  const unlisted = seeds.flatMap((name) =>
+    rows.has(name)
+      ? []
+      : [
+          {
+            file: `${SCENARIOS}/${name}`,
+            message: `\`${readme}\` has no row for this seed.`,
+          },
+        ]
+  );
+
+  const gone = [...rows].flatMap(([name, line]) =>
+    seeds.includes(name)
+      ? []
+      : [
+          {
+            line,
+            file: readme,
+            message: `\`${name}\` is not a file in \`${SCENARIOS}/\`.`,
+          },
+        ]
+  );
+
+  const numbered = new Map<string, string>();
+  const shared: Finding[] = [];
+
+  for (const name of seeds) {
+    const number = /^\d+(?=_)/u.exec(name)?.[0];
+
+    if (number !== undefined) {
+      const first = numbered.get(number);
+
+      if (first === undefined) {
+        numbered.set(number, name);
+      } else {
+        shared.push({
+          file: `${SCENARIOS}/${name}`,
+          message: `\`${first}\` has the number ${number} already.`,
+        });
+      }
+    }
+  }
+
+  return [...unlisted, ...gone, ...shared];
+};
+
 /**
  * Every finding in each locale's tree under `docs/`, every way a translated
  * tree is out of step with `docs/en/`, every quote a script holds that its
- * page does not show, and every link that leads nowhere from the Markdown
+ * page does not show, every scenario seed out of step with its README, and
+ * every link that leads nowhere from the Markdown
  * {@link listMarkdown} names, relative to `repository`, as are the files the
  * findings name, in the order of those files and lines.
  */
@@ -1822,12 +1902,14 @@ export const scan = async (repository = process.cwd()): Promise<Finding[]> => {
   );
 
   const quotes = await checkQuotes(repository, SOURCE);
+  const scenarios = await checkScenarios(repository);
 
   return [
     ...locales,
     ...checked.flatMap((tree) => tree.findings),
     ...translations,
     ...quotes,
+    ...scenarios,
     ...inMarkdown.flat(),
   ].toSorted(
     (a, b) =>
@@ -1860,7 +1942,7 @@ const main = async (): Promise<void> => {
   }
 
   console.log(
-    `${DOCS}: every page follows the contract in docs/README.md, every translation is in step with ${SOURCE}/, and every link in the repository's Markdown resolves.`
+    `${DOCS}: every page follows the contract in docs/README.md, every translation is in step with ${SOURCE}/, every link in the repository's Markdown resolves, and ${SCENARIOS}/ lists every seed.`
   );
 };
 

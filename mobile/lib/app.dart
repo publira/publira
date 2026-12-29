@@ -37,6 +37,7 @@ import 'package:publira/creator/creator_repository.dart';
 import 'package:publira/creator/http_creator_repository.dart';
 import 'package:publira/follow/follow_repository.dart';
 import 'package:publira/follow/http_follow_repository.dart';
+import 'package:publira/hdr/hdr_images.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/l10n/locale_negotiation.dart';
 import 'package:publira/l10n/localizations.dart';
@@ -134,6 +135,7 @@ class PubliraApp extends StatefulWidget {
     this.tenantAvailability,
     this.appSupport,
     this.screenCaptures,
+    this.hdrDisplay,
   });
 
   /// Wires the app to the public API described by [config].
@@ -168,6 +170,9 @@ class PubliraApp extends StatefulWidget {
   /// [messaging] is the device's notification service, which `main` resolves
   /// before the first frame because initializing Firebase is asynchronous. It
   /// is `null` for a build carrying no Firebase project, and push is off then.
+  ///
+  /// [hdrDisplay] says whether the screen shows HDR, which `main` reads before
+  /// the first frame too. Images are asked for in SDR when it is left out.
   factory PubliraApp.fromConfig({
     Key? key,
     AppConfig? config,
@@ -191,6 +196,7 @@ class PubliraApp extends StatefulWidget {
     ProviderSignIn? providerSignIn,
     PasskeyAuthenticator? passkeyAuthenticator,
     AccountIconPicker? iconPicker,
+    HdrDisplay? hdrDisplay,
   }) {
     final resolved = config ?? AppConfig.fromEnvironment();
     final library =
@@ -320,6 +326,7 @@ class PubliraApp extends StatefulWidget {
         catalog: catalog,
         library: library,
         readerId: () => auth.session?.userPublicId ?? '',
+        hdrDisplay: hdrDisplay,
       ),
       progress: catalog.outbox,
       push: PushController(
@@ -357,6 +364,7 @@ class PubliraApp extends StatefulWidget {
               PackageInfo.fromPlatform().then((info) => info.packageName),
         ),
       ),
+      hdrDisplay: hdrDisplay,
       // Only the app's own Android and iOS sources report a screenshot.
       screenCaptures:
           !kIsWeb &&
@@ -616,6 +624,10 @@ class PubliraApp extends StatefulWidget {
   /// nullable for the direct constructor, which a widget test uses to build
   /// the app with no captures, or to inject a stream it writes itself.
   final ScreenCaptureNotices? screenCaptures;
+
+  /// Whether the screen shows HDR, by which images are asked for. They are asked
+  /// for in SDR when it is `null`.
+  final HdrDisplay? hdrDisplay;
 
   @override
   State<PubliraApp> createState() => _PubliraAppState();
@@ -1161,7 +1173,7 @@ class _PubliraAppState extends State<PubliraApp> with WidgetsBindingObserver {
         ),
         share: widget.share,
         browser: widget.browser,
-        child: app,
+        child: HdrScope(display: widget.hdrDisplay, child: app),
       );
     }
     return TenantBrandScope(

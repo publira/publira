@@ -5,7 +5,7 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EpisodeReactionControl } from "./episode-reaction-control";
 
@@ -74,10 +74,6 @@ const signedInRating = {
 } as const;
 
 describe("EpisodeReactionControl", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("offers the reaction to a reader who is not the episode's author", async () => {
     mockGetMyEpisodeRating.mockResolvedValueOnce(signedInRating);
 

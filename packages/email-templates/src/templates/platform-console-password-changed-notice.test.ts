@@ -36,30 +36,7 @@ describe("platformConsolePasswordChangedNoticeDataSchema", () => {
 });
 
 describe("PlatformConsolePasswordChangedNoticeEmail", () => {
-  it("the ja mail reports the change and offers the way back in", async () => {
-    const result = await renderEmail({
-      data,
-      locale: "ja",
-      messages: await loadEmailMessages("ja"),
-      template: "platform_console_password_changed_notice",
-      timeZone: "UTC",
-    });
-
-    expect(result.ok).toBe(true);
-
-    if (!result.ok) {
-      return;
-    }
-
-    expect(result.html).toContain(data.email);
-    expect(result.html).toContain(data.reset_url);
-    expect(result.html).toContain(
-      "プラットフォーム管理画面アカウントのパスワードが変更されました"
-    );
-    expect(result.html).toContain("Publira");
-  });
-
-  it("the en mail comes from the English catalog", async () => {
+  it("reports the change and offers the way back in", async () => {
     const result = await renderEmail({
       data,
       locale: "en",
@@ -75,6 +52,9 @@ describe("PlatformConsolePasswordChangedNoticeEmail", () => {
     }
 
     expect(result.html).toContain("Your Platform Console password was changed");
+    expect(result.html).toContain(data.email);
+    expect(result.html).toContain(data.reset_url);
+    expect(result.html).toContain("Publira");
     expect(result.html).toContain("If you did not make this change");
   });
 

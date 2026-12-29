@@ -68,7 +68,6 @@ beforeAll(async () => {
 
 describe("notification actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     // `withAdminSessionReauth` resolves the session before the mutation runs;
     // without a token every Action under test would redirect to /login.
@@ -174,7 +173,6 @@ const expectNothingSent = () => {
 
 describe("a write the request may not make", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

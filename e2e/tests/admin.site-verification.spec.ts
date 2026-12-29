@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import { revalidateStorefrontTags } from "../src/revalidate";
 import {
@@ -65,7 +65,7 @@ const storedCodes = (): string =>
     SELECT coalesce(s.google_site_verification, '') || '|' ||
       coalesce(s.bing_site_verification, '')
     FROM tenant_site_verification s
-    WHERE s.tenant_id = '${SITE_VERIFICATION_TENANT.id}';
+    WHERE s.tenant_id = ${quoteSqlLiteral(SITE_VERIFICATION_TENANT.id)};
   `);
 
 const openSettings = (

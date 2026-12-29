@@ -16,7 +16,7 @@ const locales = [
 
 const catalogs = (ja: CatalogTree, en: CatalogTree): Map<string, CatalogTree> =>
   new Map<string, CatalogTree>([
-    ["ja", { errors: { validation: "確認してください。" }, mobile: ja }],
+    ["ja", { errors: { validation: "Review your input." }, mobile: ja }],
     ["en", { errors: { validation: "Check your input." }, mobile: en }],
   ]);
 
@@ -93,7 +93,7 @@ describe("dartStringLiteral", () => {
 
 describe("renderDartMessages", () => {
   const ja = {
-    series: { episode_count: "{$count} 話", title: "シリーズ" },
+    series: { episode_count: "{$count} chapters", title: "Serial" },
     viewer: { page_status: "{$page} / {$total}" },
   };
 
@@ -142,7 +142,7 @@ describe("renderDartMessages", () => {
     );
     assert.ok(
       output.includes(
-        "const _jaSources = <String, String>{\n  'errors.validation': '確認してください。',\n  'mobile.series.episode_count': '{\\$count} 話',"
+        "const _jaSources = <String, String>{\n  'errors.validation': 'Review your input.',\n  'mobile.series.episode_count': '{\\$count} chapters',"
       )
     );
     assert.ok(
@@ -157,7 +157,7 @@ describe("renderDartMessages", () => {
     const output = renderDartMessages(
       locales,
       catalogs(
-        { a: { count: "{$count} 話", title: "{$title :string}" } },
+        { a: { count: "{$count} chapters", title: "{$title :string}" } },
         { a: { count, title: "{$title}" } }
       )
     );
@@ -280,7 +280,7 @@ describe("renderDartMessages", () => {
   it("gives a method the union of the placeholders its locales use", () => {
     const output = renderDartMessages(
       locales,
-      catalogs({ a: { m: "{$name} さん" } }, { a: { m: "Hello" } })
+      catalogs({ a: { m: "Hello, {$name}" } }, { a: { m: "Hello" } })
     );
 
     assert.ok(

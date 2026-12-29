@@ -72,7 +72,6 @@ const fieldViolation = (field: string) =>
 
 describe("tenant-crawler-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

@@ -74,7 +74,6 @@ const reasonError = (code: Code, reason: string): ConnectError =>
   ]);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockResolveAccessToken.mockResolvedValue("session-token");
 });

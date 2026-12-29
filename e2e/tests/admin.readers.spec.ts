@@ -4,7 +4,6 @@ import { expect, test } from "@playwright/test";
 import { selectOption, signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField, statusMessage } from "../src/forms";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import {
   READER_MODERATION_DELETE,
   READER_MODERATION_ICON,
@@ -12,6 +11,7 @@ import {
   READER_MODERATION_SCENARIO,
   READER_MODERATION_SUSPEND,
 } from "../src/scenarios/reader-moderation";
+import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   expectLoginPage,
   expectSessionRevokedFlash,
@@ -20,15 +20,6 @@ import {
 } from "../src/session";
 import { signInAsMember } from "../src/storefront";
 import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
-
-const SEED_READER = {
-  email: "member@example.com",
-  name: "Sample Member",
-  publicId: "SeedMMBRAAA1",
-} as const;
-
-/** The seed tenant administrator every test here signs in as. */
-const SEED_ADMIN_PUBLIC_ID = "SeedADMNAAA1";
 
 const storefrontUrl = (pathname: string): string =>
   `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
@@ -87,7 +78,7 @@ test.describe("web-admin readers", () => {
 
     await fillField(
       page.getByRole("searchbox", { name: "Name or email" }),
-      SEED_READER.email
+      SEED_MEMBER.email
     );
     await page.getByRole("button", { name: "Apply" }).click();
 
@@ -97,16 +88,16 @@ test.describe("web-admin readers", () => {
     // add to this tenant (`settings-member@example.com` and the like) match it
     // too, so the row is picked by an exact email cell.
     const row = page.getByRole("row").filter({
-      has: page.getByRole("cell", { exact: true, name: SEED_READER.email }),
+      has: page.getByRole("cell", { exact: true, name: SEED_MEMBER.email }),
     });
 
     await expect(row).toHaveCount(1);
     await expect(row.getByText("Active")).toBeVisible();
     await expect(
-      row.getByRole("link", { name: SEED_READER.name })
+      row.getByRole("link", { name: SEED_MEMBER.name })
     ).toHaveAttribute(
       "href",
-      new RegExp(`/readers/${SEED_READER.publicId}$`, "u")
+      new RegExp(`/readers/${SEED_MEMBER.publicId}$`, "u")
     );
 
     // The search box keeps what was typed, so narrowing by state keeps it too.
@@ -121,7 +112,7 @@ test.describe("web-admin readers", () => {
     await expect(page.getByText("There are no readers to show.")).toBeVisible();
     await expect(
       page.getByRole("searchbox", { name: "Name or email" })
-    ).toHaveValue(SEED_READER.email);
+    ).toHaveValue(SEED_MEMBER.email);
 
     await page.getByRole("link", { name: "Reset" }).click();
     await expect(page).toHaveURL(/\/readers$/u);
@@ -133,26 +124,26 @@ test.describe("web-admin readers", () => {
   test("staff open a reader from the list and see the account", async ({
     page,
   }) => {
-    await signInAsSeedAdmin(page, `/readers?q=${SEED_READER.email}`);
+    await signInAsSeedAdmin(page, `/readers?q=${SEED_MEMBER.email}`);
 
     await page
       .getByRole("row")
       .filter({
-        has: page.getByRole("cell", { exact: true, name: SEED_READER.email }),
+        has: page.getByRole("cell", { exact: true, name: SEED_MEMBER.email }),
       })
-      .getByRole("link", { name: SEED_READER.name })
+      .getByRole("link", { name: SEED_MEMBER.name })
       .click();
 
     await expect(page).toHaveURL(
-      new RegExp(`/readers/${SEED_READER.publicId}$`, "u")
+      new RegExp(`/readers/${SEED_MEMBER.publicId}$`, "u")
     );
     await expect(
       page.getByRole("heading", { level: 1, name: "Reader" })
     ).toBeVisible();
     const account = page.getByRole("definition");
-    await expect(account.getByText(SEED_READER.name)).toBeVisible();
-    await expect(account.getByText(SEED_READER.email)).toBeVisible();
-    await expect(account.getByText(SEED_READER.publicId)).toBeVisible();
+    await expect(account.getByText(SEED_MEMBER.name)).toBeVisible();
+    await expect(account.getByText(SEED_MEMBER.email)).toBeVisible();
+    await expect(account.getByText(SEED_MEMBER.publicId)).toBeVisible();
     await expect(account.getByText("Active")).toBeVisible();
     await expect(
       page.getByRole("heading", { exact: true, level: 2, name: "Comments" })
@@ -177,13 +168,13 @@ test.describe("web-admin readers", () => {
 
     await fillField(
       page.getByRole("searchbox", { name: "Name or email" }),
-      SEED_READER.email
+      SEED_MEMBER.email
     );
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(page).toHaveURL(/[?&]q=member%40example\.com/u);
 
     const readerRow = page.getByRole("row").filter({
-      has: page.getByRole("cell", { exact: true, name: SEED_READER.email }),
+      has: page.getByRole("cell", { exact: true, name: SEED_MEMBER.email }),
     });
 
     await expect(readerRow).toHaveCount(1);
@@ -207,7 +198,7 @@ test.describe("web-admin readers", () => {
       .click();
 
     await expect(page).toHaveURL(
-      new RegExp(`/readers/${SEED_ADMIN_PUBLIC_ID}$`, "u")
+      new RegExp(`/readers/${SEED_ADMIN.publicId}$`, "u")
     );
     const account = page.getByRole("definition");
     // The seed administrator is named "Tenant Admin", so only an exact match

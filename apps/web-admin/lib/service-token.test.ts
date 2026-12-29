@@ -2,13 +2,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { resolveWebServiceToken } from "./service-token";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe("resolveWebServiceToken", () => {
   it("answers the configured token", () => {

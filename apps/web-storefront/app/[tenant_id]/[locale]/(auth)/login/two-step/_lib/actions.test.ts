@@ -84,7 +84,6 @@ const redirectedTo = async (formData = codeFormData()): Promise<URL> => {
 
 describe("verifyMfaAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadMfaChallenge.mockResolvedValue(CHALLENGE);
   });

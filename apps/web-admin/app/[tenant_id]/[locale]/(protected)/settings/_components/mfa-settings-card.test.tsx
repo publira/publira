@@ -315,7 +315,6 @@ const confirmWithPasskey = () => {
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 describe("MfaSettingsCard", { timeout: caseTimeout }, () => {

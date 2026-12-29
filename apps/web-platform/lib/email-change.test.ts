@@ -25,7 +25,6 @@ vi.mock("./session", () => ({
 }));
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockBuildClientAddressHeaders.mockResolvedValue({});
 });
 

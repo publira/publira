@@ -241,11 +241,11 @@ void main() {
           description: 'synopsis',
           creators: [
             SeriesCreator(
-              id: 'SeedAUTHAAA1',
+              id: 'SeedCRTRAAA1',
               name: 'Seed Author 001',
               roleName: 'Story',
             ),
-            SeriesCreator(id: 'SeedAUTHAAA2', name: 'Seed Author 002'),
+            SeriesCreator(id: 'SeedCRTRAAA2', name: 'Seed Author 002'),
           ],
         ),
       ],
@@ -258,7 +258,7 @@ void main() {
       'Seed Author 001',
       'Seed Author 002',
     ]);
-    expect(creators.first.id, 'SeedAUTHAAA1');
+    expect(creators.first.id, 'SeedCRTRAAA1');
     expect(creators.map((creator) => creator.roleName), ['Story', '']);
   });
 
@@ -491,7 +491,7 @@ void main() {
             images: [],
             creators: [
               SeriesCreator(
-                id: 'SeedAUTHAAA4',
+                id: 'SeedCRTRAAA4',
                 name: 'Guest Artist',
                 roleName: 'Art',
               ),
@@ -504,7 +504,7 @@ void main() {
     final decoded = OfflineIndex.fromJson(written);
 
     final creator = decoded!.episodes.values.single.detail.creators.single;
-    expect(creator.id, 'SeedAUTHAAA4');
+    expect(creator.id, 'SeedCRTRAAA4');
     expect(creator.name, 'Guest Artist');
     expect(creator.roleName, 'Art');
   });
@@ -574,7 +574,7 @@ void main() {
             'title': 'Seed Series 001',
             'description': 'synopsis',
             'creators': [
-              {'id': 'SeedAUTHAAA1', 'name': 'Seed Author 001'},
+              {'id': 'SeedCRTRAAA1', 'name': 'Seed Author 001'},
             ],
           },
         ],

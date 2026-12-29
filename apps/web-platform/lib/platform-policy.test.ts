@@ -94,7 +94,6 @@ const serviceHeaders = { headers: { Authorization: "Bearer service-token" } };
 const droppedEntry = { expire: 0, revalidate: 0, stale: 0 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetLocale.mockResolvedValue("en");
   mockVerifyPlatformSession.mockResolvedValue({
     name: "Admin",

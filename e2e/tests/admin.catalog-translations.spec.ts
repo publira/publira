@@ -10,7 +10,7 @@ import {
 } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
 import { fillField } from "../src/forms";
-import { uniqueSuffix } from "../src/scenarios/admin-publish";
+import { uniqueSuffix } from "../src/unique-suffix";
 
 /** The language tabs of the screen in front of the user. */
 const languageTabs = (page: Page): Locator =>

@@ -103,7 +103,6 @@ const endpointInput = {
 
 describe("webhooks", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

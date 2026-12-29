@@ -62,7 +62,6 @@ const subscriptionInput = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockResolveAccessToken.mockResolvedValue("access-token");
 });
 

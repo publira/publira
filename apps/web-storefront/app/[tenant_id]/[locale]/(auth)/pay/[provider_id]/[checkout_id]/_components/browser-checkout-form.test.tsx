@@ -10,7 +10,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { Suspense } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StorefrontCatalogProvider } from "#components/storefront-messages-context";
 import { loadStorefrontClientMessages } from "#lib/messages";
@@ -129,10 +129,6 @@ const handedOver = () =>
   }));
 
 describe("BrowserCheckoutForm", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   afterEach(() => {
     cleanup();
     delete window.Paidy;

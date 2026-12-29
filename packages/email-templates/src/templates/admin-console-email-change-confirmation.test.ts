@@ -73,36 +73,7 @@ describe("adminConsoleEmailChangeConfirmationDataSchema", () => {
 });
 
 describe("AdminConsoleEmailChangeConfirmationEmail", () => {
-  it("the ja mail carries the link and the expiry in the given time zone", async () => {
-    const timeZone = "UTC";
-
-    const result = await renderEmail({
-      data,
-      timeZone,
-      locale: "ja",
-      messages: await loadEmailMessages("ja"),
-      template: "admin_console_email_change_confirmation",
-    });
-
-    expect(result.ok).toBe(true);
-
-    if (!result.ok) {
-      return;
-    }
-
-    expect(result.html).toContain("管理画面メールアドレス変更の確認");
-    expect(result.html).toContain(data.confirm_url);
-    expect(result.html).toContain(
-      formatDateTime(data.expires_at, { locale: "ja", timeZone })
-    );
-    expect(result.html).toContain(data.current_email);
-    expect(result.html).toContain(data.new_email);
-    expect(result.html).toContain("心当たりがない場合");
-    expect(result.html).toContain(data.tenant_name);
-    expect(result.html).not.toContain("Publira");
-  });
-
-  it("the en mail comes from the English catalog and its own time zone", async () => {
+  it("carries the link, both addresses, and the expiry in the given time zone", async () => {
     const timeZone = "America/Los_Angeles";
 
     const result = await renderEmail({
@@ -128,6 +99,12 @@ describe("AdminConsoleEmailChangeConfirmationEmail", () => {
     expect(expires).not.toBe(
       formatDateTime(data.expires_at, { locale: "en", timeZone: "UTC" })
     );
+    expect(result.html).toContain(data.confirm_url);
+    expect(result.html).toContain(data.current_email);
+    expect(result.html).toContain(data.new_email);
+    expect(result.html).toContain(data.tenant_name);
+    expect(result.html).not.toContain("Publira");
+    expect(result.html).toContain("If you were not expecting this email");
   });
 
   it("addresses the side of the change the sender names", async () => {

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   SIGN_UP_SETTINGS_ADMIN,
@@ -52,7 +52,7 @@ const storedSetting = (): string =>
     SELECT s.sign_up_open::text || '|' || s.closed_message
     FROM tenant_sign_up_settings s
     JOIN tenants t ON t.id = s.tenant_id
-    WHERE t.public_id = '${SIGN_UP_SETTINGS_TENANT}';
+    WHERE t.public_id = ${quoteSqlLiteral(SIGN_UP_SETTINGS_TENANT)};
   `);
 
 const openSettings = (

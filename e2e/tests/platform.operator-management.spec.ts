@@ -5,6 +5,7 @@ import {
   applyScenarioSql,
   deletePlatformOperatorsByEmails,
   querySql,
+  quoteSqlLiteral,
 } from "../src/db";
 import { fillField, statusMessage } from "../src/forms";
 import { tokenFromLink, waitForMessageTo } from "../src/mail";
@@ -22,9 +23,6 @@ import {
   platformOperatorsTag,
   revalidatePlatformTags,
 } from "../src/revalidate";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
-import { SEED_MEMBER_PUBLIC_ID } from "../src/scenarios/auth";
-import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
   NOTIFICATION_INBOX_MEMBER,
@@ -35,8 +33,8 @@ import {
   PLATFORM_OPERATORS_SCENARIO,
   SCENARIO_DEACTIVATED_OPERATOR,
   SCENARIO_ROLE_CHANGE_OPERATOR,
-  uniqueSuffix,
 } from "../src/scenarios/platform-tenants";
+import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   expectSessionRevokedFlash,
   fillLoginForm,
@@ -44,6 +42,7 @@ import {
   PLATFORM_SESSION_COOKIE_NAME,
   sessionCookieValue,
 } from "../src/session";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 const platformUrl = (pathname: string): string =>
@@ -157,7 +156,7 @@ const currentRoleValue = (page: Page): Locator =>
 /** The internal UUID an operator's audit rows carry as `target_id`. */
 const operatorRowId = (email: string): string =>
   querySql(
-    `SELECT id::text FROM platform_users WHERE email = '${email}' LIMIT 1`
+    `SELECT id::text FROM platform_users WHERE email = ${quoteSqlLiteral(email)} LIMIT 1`
   );
 
 /**
@@ -173,8 +172,8 @@ const auditActionCount = (operatorId: string, action: string): string =>
     SELECT COUNT(*)::text
     FROM platform_audit_logs
     WHERE target_type = 'operator'
-      AND target_id = '${operatorId}'
-      AND action = '${action}'
+      AND target_id = ${quoteSqlLiteral(operatorId)}
+      AND action = ${quoteSqlLiteral(action)}
       AND outcome = 'success'
   `);
 
@@ -552,7 +551,7 @@ test.describe("platform operator management", () => {
     ).toBeVisible();
     await expect(onlyVisible(page.getByText(SEED_MEMBER.email))).toBeVisible();
     await expect(
-      onlyVisible(page.getByText(SEED_MEMBER_PUBLIC_ID))
+      onlyVisible(page.getByText(SEED_MEMBER.publicId))
     ).toBeVisible();
     await expect(
       onlyVisible(

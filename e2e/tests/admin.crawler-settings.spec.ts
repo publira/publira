@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   CRAWLER_SETTINGS_ADMIN,
@@ -47,7 +47,7 @@ const storedSetting = (): string =>
       array_to_string(s.excluded_paths, ',')
     FROM tenant_crawler_settings s
     JOIN tenants t ON t.id = s.tenant_id
-    WHERE t.public_id = '${CRAWLER_SETTINGS_TENANT}';
+    WHERE t.public_id = ${quoteSqlLiteral(CRAWLER_SETTINGS_TENANT)};
   `);
 
 const openSettings = (

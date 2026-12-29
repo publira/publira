@@ -92,7 +92,6 @@ const CLIENT_ADDRESS_OPTIONS = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetAccessToken.mockResolvedValue("valid-token");
 });
 

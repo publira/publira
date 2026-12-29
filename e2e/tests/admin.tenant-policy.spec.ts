@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   TENANT_POLICY_ADMIN,
@@ -52,7 +52,7 @@ const savedWithdrawnCommentDays = (): string =>
       FROM tenant_retention_settings
       WHERE tenant_id = (
         SELECT id FROM tenants
-        WHERE public_id = '${TENANT_POLICY_TENANT.publicId}'
+        WHERE public_id = ${quoteSqlLiteral(TENANT_POLICY_TENANT.publicId)}
       )
     ), 'none');
   `);
@@ -64,7 +64,7 @@ const savedCommentPostPerDay = (): string =>
       FROM tenant_community_limit_overrides
       WHERE tenant_id = (
         SELECT id FROM tenants
-        WHERE public_id = '${TENANT_POLICY_TENANT.publicId}'
+        WHERE public_id = ${quoteSqlLiteral(TENANT_POLICY_TENANT.publicId)}
       )
     ), 'none');
   `);

@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockGetAssociation } = vi.hoisted(() => ({
   mockGetAssociation: vi.fn(),
@@ -54,10 +54,6 @@ describe("POST /api/v1/auth/apple/callback/android", () => {
         sha256CertFingerprints: [],
       },
     });
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("hands Apple's answer to the tenant's app as the intent sign_in_with_apple waits for", async () => {

@@ -77,7 +77,6 @@ const updateInput = (enabled: boolean) => ({
 
 describe("coins", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

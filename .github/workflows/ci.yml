@@ -274,6 +274,9 @@ jobs:
               - 'crates/image-codec/fixtures/**'
               # The console's upload limit, held to the server's by a test.
               - 'apps/web-admin/lib/episode-pages-upload.ts'
+              # The key the seeds' secrets are sealed with, which a test opens
+              # them with.
+              - 'e2e/scripts/lib.sh'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
@@ -301,6 +304,10 @@ jobs:
               - 'infra/proxy/traefik/traefik.yaml'
               - '.devcontainer/compose.yaml'
               - '**/compose*.yaml'
+              # Read by scripts/checks/e2e-tenant-hosts.test.ts, which holds the
+              # hosts the E2E suite opens to the ones the scenarios store.
+              - 'db/seeds/scenarios/*.sql'
+              - 'e2e/src/tenant-hosts.ts'
               # Read by apps/web-storefront/lib/mobile-app-association.test.ts,
               # which holds the paths iOS opens in the app to Android's.
               - 'mobile/android/app/src/main/AndroidManifest.xml'
@@ -507,6 +514,7 @@ jobs:
               - 'e2e/server/**'
               - 'e2e/scripts/**'
               - 'e2e/playwright.config.ts'
+              - 'e2e/src/tenant-hosts.ts'
               - 'e2e/tests/*.restore.spec.ts'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'

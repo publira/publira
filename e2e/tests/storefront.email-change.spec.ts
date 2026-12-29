@@ -1,7 +1,7 @@
 import type { Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { statusMessage } from "../src/forms";
 import { clearMessagesTo, tokenFromLink, waitForMessageTo } from "../src/mail";
 import {
@@ -41,7 +41,7 @@ const memberEmail = (): string =>
   querySql(`
     SELECT email
     FROM users
-    WHERE public_id = '${EMAIL_CHANGE_MEMBER.publicId}';
+    WHERE public_id = ${quoteSqlLiteral(EMAIL_CHANGE_MEMBER.publicId)};
   `);
 
 /** Sign in and ask `/settings/security` to move the account to `newEmail`. */
@@ -147,7 +147,7 @@ test.describe("web-storefront email address change", () => {
     runSql(`
       UPDATE user_email_change_tokens
       SET expires_at = NOW() - INTERVAL '1 hour'
-      WHERE new_email = '${EMAIL_CHANGE_EXPIRED_EMAIL}';
+      WHERE new_email = ${quoteSqlLiteral(EMAIL_CHANGE_EXPIRED_EMAIL)};
     `);
 
     await confirmFromLink(page, token);

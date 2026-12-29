@@ -178,7 +178,7 @@ Enforced in part: `TestRunGroupHelpNamesTheVariableLastAsTheFallback` holds `pub
 
 `readreplica.Pools.CaughtUp` keeps the lag out of the rows the same way `Acquire` does for the storefront, with a wait sized for work nobody waits on. A rebuild is not given a rule of its own for a day that has ended: a late projection, a hidden comment, and a deleted account all change a past day, and a replica that has not replayed them would rebuild it without them.
 
-`TestRebuildsOnAReplicaWriteThePrimarysRows` runs the rebuilds against a standby that catches up during the wait and one that does not, and fails when either writes rows other than the primary's, or when the reads of `content_events` land on the wrong server.
+`TestDBRebuildsOnAReplicaWriteThePrimarysRows` runs the rebuilds against a standby that catches up during the wait and one that does not, and fails when either writes rows other than the primary's, or when the reads of `content_events` land on the wrong server.
 
 ## Stored objects must be named by a row the sweep knows
 
@@ -188,7 +188,7 @@ So a new kind of stored object either records its key in one of the existing `*_
 
 An aggregate that carries an image in that shape — the owner, `<owner>_images`, `<owner>_image_variants` — stores, replaces, and reads it through `internal/ownerimages`, contributing an `ownerimages.Owner` over its own generated queries rather than another copy of the upload sequence. The package keeps the object key layout the sweep and the image routes rely on, so a new owner gets it without spelling it out.
 
-`TestTheOrphanImageSweepReadsEveryTableWithAnObjectKey` in `internal/db` fails on a table with an `object_key` column that `ListReferencedObjectKeysAcrossTenants` does not read. Nothing catches a key kept in a column of another name, or in no row at all. A new image table also gets a live and a replaced image in `TestReclaimerRunIntegration`. The reclamation logic is `internal/orphanimages`, documented in [`cmd/publiractl/README.md`](cmd/publiractl/README.md).
+`TestTheOrphanImageSweepReadsEveryTableWithAnObjectKey` in `internal/db` fails on a table with an `object_key` column that `ListReferencedObjectKeysAcrossTenants` does not read. Nothing catches a key kept in a column of another name, or in no row at all. A new image table also gets a live and a replaced image in `TestDBReclaimerRun`. The reclamation logic is `internal/orphanimages`, documented in [`cmd/publiractl/README.md`](cmd/publiractl/README.md).
 
 ## A reader-writable RPC charges the shared flood control
 
@@ -385,8 +385,9 @@ go test ./api/adminapi/ -count=1
 ## Testing notes
 
 - **Unit tests**: prefer `sqlmock` for DB-facing logic when a real Postgres is unnecessary.
-- **sqlmock expectations use sqlc's exported query constants**: `mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByID))`, never copied SQL or a fragment of it.
+- **sqlmock expectations use sqlc's exported query constants**: `mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByID))`, never copied SQL or a fragment of it. A statement sqlc does not generate is a constant exported by the package that sends it, such as `tenantconn.SetUserSQL`, and is expected the same way; only the savepoints of `internal/publicid` are written out, matched whole with `^…$`.
 - **Integration tests**: use `internal/testutil` (Testcontainers PostgreSQL). They skip when Docker is unavailable or when `-short` is set.
+- **A test that starts PostgreSQL is named for it**: the function is `TestDB…`, its file ends in `_db_integration_test.go`, and a helper that several files of the package share for such tests is in `db_testhelpers_test.go`. `go test -run '^TestDB' ./<pkg>/...` from `server/` therefore runs those tests alone, and `*_db_integration_test.go` finds them. No other test is named `TestDB…`; a test that needs a container but no database, such as an object store's, is in a file ending in `_integration_test.go`, and helpers no database is behind are in `testhelpers_test.go`. The functions of `internal/testutil` that start PostgreSQL fail a test whose name or file breaks this, under `-short` as well; nothing checks the helper files, or a `TestDB…` that starts no database.
 - **A database test runs in parallel on a database of its own**: it calls `t.Parallel()` first, then takes one from `testutil.StartIsolatedPostgres`, so that the database is created while other tests run. It stays serial only when it uses something the whole process or the whole cluster shares: a role it changes, an environment variable it sets (`t.Setenv` refuses to run in a parallel test), a search engine container, or a timing it measures, which the other tests' load would skew. A serial test adds its whole duration to its package's run, and the slowest package sets how long `Test / Go` takes.
 - Prefer adding focused package tests next to the code under test (`*_test.go` in the same package or `_test` package as existing files do).
 - Do not rely on a shared long-lived local DB for default unit tests; use mocks or Testcontainers helpers.

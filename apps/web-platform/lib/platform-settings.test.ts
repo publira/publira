@@ -65,13 +65,11 @@ vi.mock("./session", () => ({
 }));
 
 /**
- * `revision` is an int64, so the generated client hands it over as a `bigint`.
- * A save states the revision its read answered, and the write moves the row on
- * to the next one. (`BigInt(...)` rather than `3n`: the app's TypeScript target
- * is ES2017, which has no bigint literal.)
+ * `revision` is an int64, so it arrives as a `bigint`. A save states the
+ * revision its read answered, and the write moves the row on to the next one.
  */
-const storedRevision = 3;
-const savedRevision = 4;
+const storedRevision = 3n;
+const savedRevision = 4n;
 
 /** A stored settings row in USD, locked or not. */
 const stored = (defaultCurrencyLocked: boolean) => ({
@@ -80,13 +78,12 @@ const stored = (defaultCurrencyLocked: boolean) => ({
     defaultCurrency: "USD",
     defaultLocale: "ja",
     defaultTimezone: "Asia/Tokyo",
-    revision: BigInt(storedRevision),
+    revision: storedRevision,
   },
 });
 
 describe("platform-settings", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockResolveAccessToken.mockResolvedValue("session-token");
     mockGetLocale.mockResolvedValue("en");
@@ -301,7 +298,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "en",
         defaultTimezone: "UTC",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockResolvedValueOnce({
@@ -309,7 +306,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "en",
         defaultTimezone: "Europe/Paris",
-        revision: BigInt(savedRevision),
+        revision: savedRevision,
       },
     });
 
@@ -328,7 +325,7 @@ describe("platform-settings", () => {
       {
         defaultLocale: "en",
         defaultTimezone: "Europe/Paris",
-        expectedRevision: BigInt(storedRevision),
+        expectedRevision: storedRevision,
       },
       { headers: { Authorization: "Bearer session-token" } }
     );
@@ -340,7 +337,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "en",
         defaultTimezone: "UTC",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
@@ -382,7 +379,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "ja",
         defaultTimezone: "UTC",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
@@ -402,10 +399,10 @@ describe("platform-settings", () => {
     const { updatePlatformDefaultTimezone } =
       await import("./platform-settings");
 
-    const result = await updatePlatformDefaultTimezone("Asia/Nowhere", "ja");
+    const result = await updatePlatformDefaultTimezone("Asia/Nowhere", "en");
 
     expect(result).toEqual({
-      message: "有効なタイムゾーンを選択してください。",
+      message: "Select a valid time zone.",
       ok: false,
     });
   });
@@ -416,7 +413,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "ja",
         defaultTimezone: "UTC",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
@@ -436,7 +433,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "ja",
         defaultTimezone: "Europe/Paris",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockResolvedValueOnce({
@@ -444,7 +441,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "en",
         defaultTimezone: "Europe/Paris",
-        revision: BigInt(savedRevision),
+        revision: savedRevision,
       },
     });
 
@@ -461,7 +458,7 @@ describe("platform-settings", () => {
       {
         defaultLocale: "en",
         defaultTimezone: "Europe/Paris",
-        expectedRevision: BigInt(storedRevision),
+        expectedRevision: storedRevision,
       },
       { headers: { Authorization: "Bearer session-token" } }
     );
@@ -473,7 +470,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "ja",
         defaultTimezone: "Europe/Paris",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
@@ -513,7 +510,7 @@ describe("platform-settings", () => {
         defaultCurrency: "USD",
         defaultLocale: "ja",
         defaultTimezone: "UTC",
-        revision: BigInt(storedRevision),
+        revision: storedRevision,
       },
     });
     mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
@@ -532,10 +529,10 @@ describe("platform-settings", () => {
 
     const { updatePlatformDefaultLocale } = await import("./platform-settings");
 
-    const result = await updatePlatformDefaultLocale("en", "ja");
+    const result = await updatePlatformDefaultLocale("en", "en");
 
     expect(result).toEqual({
-      message: "言語を選択してください。",
+      message: "Select a language.",
       ok: false,
     });
   });
@@ -562,7 +559,7 @@ describe("platform-settings", () => {
           defaultCurrency: "JPY",
           defaultLocale: "ja",
           defaultTimezone: "Asia/Tokyo",
-          revision: BigInt(savedRevision),
+          revision: savedRevision,
         },
       });
 
@@ -577,7 +574,7 @@ describe("platform-settings", () => {
           defaultCurrency: "JPY",
           defaultLocale: "ja",
           defaultTimezone: "Asia/Tokyo",
-          expectedRevision: BigInt(storedRevision),
+          expectedRevision: storedRevision,
         },
         { headers: { Authorization: "Bearer session-token" } }
       );
@@ -642,16 +639,16 @@ describe("platform-settings", () => {
       const { updatePlatformDefaultCurrency } =
         await import("./platform-settings");
 
-      const result = await updatePlatformDefaultCurrency("JPY", "ja");
+      const result = await updatePlatformDefaultCurrency("JPY", "en");
 
       expect(result).toEqual({
         message:
-          "この通貨で販売するテナントに購入があるため、既定通貨は変更できません。そのテナントの価格と売上はすべてこの通貨の金額です。",
+          "The default currency cannot change now that a tenant that sells in it has a purchase, since every price and sale of that tenant is an amount in it.",
         ok: false,
       });
     });
 
-    it("words a code the server does not know in the operator's language", async () => {
+    it("words a code the server does not know from the catalog", async () => {
       mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(false));
       mockUpdatePlatformSettingsApi.mockRejectedValueOnce(
         new ConnectError(
@@ -670,10 +667,11 @@ describe("platform-settings", () => {
       const { updatePlatformDefaultCurrency } =
         await import("./platform-settings");
 
-      const result = await updatePlatformDefaultCurrency("VES", "ja");
+      const result = await updatePlatformDefaultCurrency("VES", "en");
 
       expect(result).toEqual({
-        message: "APIがこの通貨を認識できません。別の通貨を選択してください。",
+        message:
+          "The API does not recognize this currency. Choose another one.",
         ok: false,
       });
     });
@@ -781,7 +779,7 @@ describe("platform-settings", () => {
           defaultLocale: "ja",
           defaultTimezone: "Asia/Tokyo",
           helpLinkPolicy: { customBaseUrl: "/help", mode: HelpLinkMode.CUSTOM },
-          revision: BigInt(savedRevision),
+          revision: savedRevision,
         },
       });
 
@@ -802,7 +800,7 @@ describe("platform-settings", () => {
         {
           defaultLocale: "ja",
           defaultTimezone: "Asia/Tokyo",
-          expectedRevision: BigInt(storedRevision),
+          expectedRevision: storedRevision,
           helpLinkPolicy: {
             customBaseUrl: "/help",
             mode: HelpLinkMode.CUSTOM,
@@ -847,7 +845,7 @@ describe("platform-settings", () => {
           defaultCurrency: "USD",
           defaultLocale: "ja",
           defaultTimezone: "Asia/Tokyo",
-          revision: BigInt(savedRevision),
+          revision: savedRevision,
         },
       });
 

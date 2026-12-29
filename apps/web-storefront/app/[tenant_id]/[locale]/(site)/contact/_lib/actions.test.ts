@@ -42,7 +42,6 @@ const formData = (values: Record<string, string>): FormData => {
 
 describe("submitContactMessageAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 
@@ -161,7 +160,6 @@ describe("submitContactMessageAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
   });
 

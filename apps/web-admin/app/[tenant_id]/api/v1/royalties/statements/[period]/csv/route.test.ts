@@ -79,7 +79,6 @@ const download = (overrides?: { period?: string; tenantId?: string }) =>
 
 describe("GET /api/v1/royalties/statements/[period]/csv", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockApi.auth.getTenant.mockResolvedValue({
       tenant: { name: "Royalty Press", publicId: "RoyaTNNTAAA1" },

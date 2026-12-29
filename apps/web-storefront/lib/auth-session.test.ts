@@ -4,7 +4,7 @@ import {
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { verifySessionRejection } from "@publira/web-session";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PUBLIC_SESSION_COOKIE_NAME } from "./auth-shared";
 
@@ -51,14 +51,9 @@ const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 describe("web-storefront auth-session", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetTenantDefaultLocale.mockResolvedValue("ja");
     mockResolveAccessToken.mockResolvedValue("session-token");
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("redirectToLogin proves the rejection of the cookie the request came with", async () => {

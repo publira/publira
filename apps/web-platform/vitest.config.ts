@@ -17,7 +17,6 @@ export default defineConfig({
          */
         resolve: { dedupe: ["next"] },
         test: {
-          clearMocks: true,
           environment: "node",
           setupFiles: ["./vitest.setup.ts"],
           name,

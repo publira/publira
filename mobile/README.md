@@ -258,6 +258,7 @@ mobile/
 │   ├── csv/                      # The CSV the app exports: its encoding, line endings, and quoting
 │   ├── follow/                   # FollowRepository and the control a series or an author is followed with
 │   ├── forms/                    # Input shapes the forms share, such as what an email address looks like
+│   ├── hdr/                      # Images in HDR: whether the device shows them, asking for one, and the platform view that draws it
 │   ├── l10n/                     # Locale resolution, delegates, and the catalog compiled into gen/
 │   ├── layout/                   # The window width a tablet layout starts at, and the QR code
 │   ├── library/                  # The library's lists: continue reading, follows, and downloads
@@ -283,6 +284,7 @@ mobile/
 ├── ios/                          # iOS-specific files
 ├── linux/                        # Linux desktop runner, for the integration tests where no emulator boots
 ├── web/                          # Web-specific files
+├── licenses/                     # Licenses of the native libraries no package carries, which a build lists too
 ├── LICENSE                       # Link to the repository's license, which a build lists in the app with its packages'
 ├── pubspec.yaml
 └── analysis_options.yaml

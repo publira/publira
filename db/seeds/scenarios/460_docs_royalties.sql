@@ -89,8 +89,8 @@ SELECT
     4000 * line.share_bps / 10000
 FROM (
     VALUES
-        (1, 'RoyaAUTHAAA1', 'Artist', 3000),
-        (2, 'RoyaAUTHAAA2', 'Original Author', 2000)
+        (1, 'RoyaCRTRAAA1', 'Artist', 3000),
+        (2, 'RoyaCRTRAAA2', 'Original Author', 2000)
 ) AS line (line_number, creator_public_id, role_name, share_bps)
 JOIN episodes e ON e.public_id = 'RoyaEPSDAAA1'
 CROSS JOIN LATERAL episode_translation_for(e.id, '') et

@@ -1,8 +1,8 @@
 import { expect } from "@playwright/test";
 
 import { test } from "../src/console-sessions";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import { SEED_ADMIN } from "../src/scenarios/seed-users";
 import { expectScreenshot, SCREENSHOT_VIEWPORTS } from "../src/screenshots";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 

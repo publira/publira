@@ -100,7 +100,6 @@ const storedMark = (
 
 describe("brand-marks", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetSessionId.mockResolvedValue("session-token");
   });

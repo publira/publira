@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/api/episode_page_store.dart';
+import 'package:publira/hdr/hdr_images.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/typography/autospaced_text.dart';
@@ -153,6 +154,7 @@ class _EpisodeReaderState extends State<EpisodeReader> {
         EpisodeImageClient(
           pages: widget.pageStore,
           credentialOrigin: widget.imageOrigin,
+          hdr: HdrScope.read(context),
         );
   }
 

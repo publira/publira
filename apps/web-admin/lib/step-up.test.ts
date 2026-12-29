@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const { mockDeleteCookie, mockGetCookie, mockSetCookie } = vi.hoisted(() => ({
   mockDeleteCookie: vi.fn(),
@@ -15,10 +15,6 @@ vi.mock("next/headers", () => ({
     }),
   headers: () => Promise.resolve(new Headers()),
 }));
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("stepUpCallOptions", () => {
   it("sends the step-up token this browser holds beside the session", async () => {

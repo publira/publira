@@ -14,12 +14,12 @@ import {
 import {
   publishedAtOneHourAgo,
   scheduleAtFiveMinutesFromNow,
-  uniqueSuffix,
 } from "../src/scenarios/admin-publish";
 import {
   BILINGUAL_TENANT,
   LOCALE_SWITCHING_SCENARIO,
 } from "../src/scenarios/locale-switching";
+import { uniqueSuffix } from "../src/unique-suffix";
 import {
   tenantHost,
   WEB_STOREFRONT_BASE_URL,

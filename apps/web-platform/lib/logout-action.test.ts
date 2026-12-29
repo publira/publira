@@ -42,7 +42,6 @@ vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 describe("logoutAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockResolveAccessToken.mockResolvedValue("tok_abc");
   });

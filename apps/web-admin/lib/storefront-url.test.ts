@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   appleAndroidCallbackUrl,
@@ -6,10 +6,6 @@ import {
   storefrontOrigin,
   tenantWebhookUrl,
 } from "./storefront-url";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe("storefrontOrigin", () => {
   it("defaults to https with no port", () => {

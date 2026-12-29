@@ -116,7 +116,6 @@ const mappedComment = {
 
 describe("comment lib", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });

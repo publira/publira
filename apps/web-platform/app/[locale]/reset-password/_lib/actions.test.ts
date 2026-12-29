@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const {
   mockAssertSameOrigin,
@@ -38,10 +38,6 @@ const resetFormData = (email: string): FormData => {
 };
 
 describe("requestPasswordResetAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("requests the reset and hands the address to the confirmation screen outside the URL", async () => {
     mockRequestPasswordReset.mockResolvedValueOnce({
       ok: true,
@@ -88,6 +84,8 @@ describe("requestPasswordResetAction", () => {
       requestPasswordResetAction(null, resetFormData("not-an-address"))
     ).resolves.toMatchObject({ ok: false });
     expect(mockRequestPasswordReset).not.toHaveBeenCalled();
+    expect(mockWriteRequestedEmail).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 
   it("refuses a cross-origin submission before requesting a reset", async () => {

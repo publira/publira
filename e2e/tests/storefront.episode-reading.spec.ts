@@ -1,14 +1,13 @@
 import type { Locator, Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import {
   revalidateStorefrontTags,
   tenantSeriesDetailTag,
   tenantSeriesTag,
 } from "../src/revalidate";
-import { SEED_MEMBER_PUBLIC_ID, SEED_TENANT_ID } from "../src/scenarios/auth";
-import { SEED_MEMBER } from "../src/scenarios/member-announcements";
+import { SEED_TENANT_ID } from "../src/scenarios/auth";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
   FINISHED_FREE_EPISODE,
@@ -17,6 +16,7 @@ import {
   NEXT_FREE_EPISODE_SERIES,
   PAID_NEXT_EPISODE,
 } from "../src/scenarios/next-free-episode";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   FREE_LAST_EPISODE_PATH,
   FREE_LAST_EPISODE_SERIES_TITLE,
@@ -52,8 +52,8 @@ const READ_STATE_SCOPE = `
   FROM episode_reads r
       JOIN users u ON u.id = r.user_id
       JOIN episodes e ON e.id = r.episode_id
-  WHERE u.public_id = '${SEED_MEMBER_PUBLIC_ID}'
-      AND e.public_id = '${VIEWER_EPISODE_ID}'
+  WHERE u.public_id = ${quoteSqlLiteral(SEED_MEMBER.publicId)}
+      AND e.public_id = ${quoteSqlLiteral(VIEWER_EPISODE_ID)}
 `;
 
 /** `read_at` of that read, or an empty string when there is none. */
@@ -81,8 +81,8 @@ const REACTION_SCOPE = `
   FROM episode_ratings r
       JOIN users u ON u.id = r.user_id
       JOIN episodes e ON e.id = r.episode_id
-  WHERE u.public_id = '${SEED_MEMBER_PUBLIC_ID}'
-      AND e.public_id = '${VIEWER_EPISODE_ID}'
+  WHERE u.public_id = ${quoteSqlLiteral(SEED_MEMBER.publicId)}
+      AND e.public_id = ${quoteSqlLiteral(VIEWER_EPISODE_ID)}
 `;
 
 /**
@@ -102,10 +102,10 @@ const clearEpisodeReaction = async (): Promise<void> => {
     DELETE FROM content_events ce
     WHERE ce.event_type = 'rating'
         AND ce.user_id IN (
-            SELECT u.id FROM users u WHERE u.public_id = '${SEED_MEMBER_PUBLIC_ID}'
+            SELECT u.id FROM users u WHERE u.public_id = ${quoteSqlLiteral(SEED_MEMBER.publicId)}
         )
         AND ce.episode_id IN (
-            SELECT e.id FROM episodes e WHERE e.public_id = '${VIEWER_EPISODE_ID}'
+            SELECT e.id FROM episodes e WHERE e.public_id = ${quoteSqlLiteral(VIEWER_EPISODE_ID)}
         );
     DELETE FROM episode_ratings
     WHERE (tenant_id, user_id, episode_id) IN (
@@ -143,8 +143,8 @@ const READING_POSITION_SCOPE = `
   FROM episode_reading_positions p
       JOIN users u ON u.id = p.user_id
       JOIN episodes e ON e.id = p.episode_id
-  WHERE u.public_id = '${SEED_MEMBER_PUBLIC_ID}'
-      AND e.public_id = '${VIEWER_EPISODE_ID}'
+  WHERE u.public_id = ${quoteSqlLiteral(SEED_MEMBER.publicId)}
+      AND e.public_id = ${quoteSqlLiteral(VIEWER_EPISODE_ID)}
 `;
 
 /**

@@ -69,7 +69,6 @@ beforeAll(async () => {
 
 describe("loginAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockReadLoginDeviceToken.mockResolvedValue("device-old");
   });
 

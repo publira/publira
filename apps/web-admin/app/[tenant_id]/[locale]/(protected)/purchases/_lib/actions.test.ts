@@ -78,7 +78,6 @@ beforeAll(async () => {
 
 describe("refundPurchaseAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -270,7 +269,6 @@ describe("refundPurchaseAction", () => {
 
 describe("a request from another origin", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockAssertSameOrigin.mockRejectedValue(new Error("cross-origin request"));

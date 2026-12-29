@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { brandMarkForm, uploadPlaceholderMark } from "../src/brand-marks";
-import { applyScenarioSql, querySql } from "../src/db";
+import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
 import {
   SIGN_IN_PROVIDERS_ADMIN,
@@ -45,7 +45,7 @@ const APPLE_KEY = generateKeyPairSync("ec", {
 
 const tenantRow = `(
   SELECT id FROM tenants
-  WHERE public_id = '${SIGN_IN_PROVIDERS_TENANT.publicId}'
+  WHERE public_id = ${quoteSqlLiteral(SIGN_IN_PROVIDERS_TENANT.publicId)}
 )`;
 
 // Scalar subqueries, so a tenant with no row still answers `none`.

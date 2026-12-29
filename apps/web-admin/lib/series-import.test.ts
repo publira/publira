@@ -87,7 +87,6 @@ const run = async (plan: SeriesImportPlan) => {
 
 describe("startSeriesImport", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mockCreateSeries.mockResolvedValue({
       ok: true,
       series: { id: "series-id", publicId: "SERIES001", readingPeriodHours: 0 },

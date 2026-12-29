@@ -142,7 +142,6 @@ const usernameWithoutEncryptionMessage =
   "To authenticate with a username, choose TLS or STARTTLS: with None, the password would be sent unencrypted. To send without authenticating, clear the username.";
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockGetAccessToken.mockResolvedValue("sess_abc");
 });
 

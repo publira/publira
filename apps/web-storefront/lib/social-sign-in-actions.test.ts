@@ -37,7 +37,6 @@ const form = (values: Record<string, string> = {}): FormData => {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockRequirePublicSession.mockResolvedValue("session-token");
   mockSendToProvider.mockResolvedValue(undefined);
 });

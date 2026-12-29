@@ -70,7 +70,6 @@ const billingForm = (): FormData => {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockRequirePublicSession.mockResolvedValue("session-token");
 });
 

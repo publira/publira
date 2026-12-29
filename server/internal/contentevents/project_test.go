@@ -2,12 +2,14 @@ package contentevents
 
 import (
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/dbroles"
 )
 
 func TestProjectorRequiresDatabase(t *testing.T) {
@@ -45,7 +47,7 @@ func bypassRLSProjector(t *testing.T, queries projectionQuerier) *Projector {
 		t.Fatalf("sqlmock: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	mock.ExpectQuery("pg_roles").
+	mock.ExpectQuery(regexp.QuoteMeta(dbroles.ReachesEveryTenantSQL)).
 		WillReturnRows(sqlmock.NewRows([]string{"bypasses"}).AddRow(true))
 	return &Projector{db: db, queries: queries}
 }

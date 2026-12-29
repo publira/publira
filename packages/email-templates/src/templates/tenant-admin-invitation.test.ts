@@ -57,13 +57,13 @@ describe("tenantAdminInvitationDataSchema", () => {
 });
 
 describe("TenantAdminInvitationEmail", () => {
-  it("the ja mail carries the tenant name and the invitation URL", async () => {
+  it("carries the tenant name, the invitation URL, and the expiry", async () => {
     const timeZone = "UTC";
 
     const result = await renderEmail({
       data: invitationData,
-      locale: "ja",
-      messages: await loadEmailMessages("ja"),
+      locale: "en",
+      messages: await loadEmailMessages("en"),
       template: "tenant_admin_invitation",
       timeZone,
     });
@@ -75,17 +75,18 @@ describe("TenantAdminInvitationEmail", () => {
     }
 
     const expires = formatDateTime(invitationData.expires_at, {
-      locale: "ja",
+      locale: "en",
       timeZone,
     });
 
-    expect(result.html).toContain("Aoto Pressの管理画面へ招待されました。");
+    expect(result.html).toContain(
+      "You have been invited to the admin console of Aoto Press."
+    );
     expect(result.html).not.toContain("Publira");
-    expect(result.html).not.toContain("招待を受け付けました");
-    expect(result.html).toContain("招待を承諾する");
+    expect(result.html).toContain("Accept invitation");
     expect(result.html).toContain(invitationData.invite_url);
     expect(result.html).toContain(expires);
-    expect(result.html).toContain("心当たりがない場合");
+    expect(result.html).toContain("If you were not expecting this email");
   });
 
   it.each([

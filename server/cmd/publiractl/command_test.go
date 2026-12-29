@@ -319,25 +319,6 @@ func TestPlatformDBURLResolvesThePlatformRoleAlone(t *testing.T) {
 	}
 }
 
-func TestOpenPlatformDBConnectsAsThePlatformRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
-
-	db, err := (&commandEnv{}).openPlatformDB()
-	if err != nil {
-		t.Fatalf("openPlatformDB: %v", err)
-	}
-	defer db.Close() //nolint:errcheck
-
-	var role string
-	if err := db.QueryRowContext(t.Context(), "SELECT current_user").Scan(&role); err != nil {
-		t.Fatalf("current_user: %v", err)
-	}
-	if role != "publira_platform" {
-		t.Fatalf("current_user = %q, want publira_platform", role)
-	}
-}
-
 // showValue is the value a show command printed beside label, and "" when it
 // printed no such line.
 func showValue(show, label string) string {

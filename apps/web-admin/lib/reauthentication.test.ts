@@ -73,7 +73,6 @@ const refused = (code: Code, reason: string) =>
   ]);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.resetModules();
   mockGetAccessToken.mockResolvedValue("session-token");
   mockGetMyIdentities.mockResolvedValue({

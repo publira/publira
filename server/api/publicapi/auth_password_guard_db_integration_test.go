@@ -125,7 +125,7 @@ func TestDBStepUpPasswordRefusalVerifiesNothingAndWritesNothing(t *testing.T) {
 	if after.credentialsVersion != before.credentialsVersion {
 		t.Fatalf("credentials_version = %d, want %d — a refused request must end no session", after.credentialsVersion, before.credentialsVersion)
 	}
-	if notices := countRows(t, env, `
+	if notices := env.countRows(t, `
 		SELECT count(*) FROM outbox_events WHERE event_type = 'reader_password_changed_notice_email'
 	`); notices != 0 {
 		t.Fatalf("queued notices after a refused request = %d, want none", notices)

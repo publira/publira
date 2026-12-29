@@ -35,5 +35,5 @@ SELECT
     c.id
 FROM scope
 JOIN creators c ON c.tenant_id = scope.tenant_id
-    AND c.public_id IN ('SeedAUTHAA11', 'SeedAUTHAA7A')
+    AND c.public_id IN ('SeedCRTRAA11', 'SeedCRTRAA7A')
 ON CONFLICT (tenant_id, user_id, creator_id) DO NOTHING;

@@ -1,21 +1,13 @@
 /**
  * Constants for the admin publish-flow E2E.
  *
- * Credentials match `db/seeds/README.md` / `db/seeds/dev/001_tenant_users.sql`.
  * Label / creator public_ids match `db/seeds/dev/010_catalog.sql`.
  */
-
-/** Dev seed tenant admin (Host `admin.localhost`). */
-export const SEED_ADMIN = {
-  email: "admin@example.com",
-  name: "Tenant Admin",
-  password: "adminpass",
-} as const;
 
 /** Existing catalog rows the series form can attach without creating them. */
 export const SEED_CATALOG = {
   creatorName: "Seed Author 001",
-  creatorPublicId: "SeedAUTHAAA1",
+  creatorPublicId: "SeedCRTRAAA1",
   labelName: "Seed Label 01",
   labelPublicId: "SeedLABLAAA1",
 } as const;
@@ -51,7 +43,3 @@ export const publishedAtOneHourAgo = (): Temporal.Instant =>
  */
 export const scheduleAtFiveMinutesFromNow = (): Temporal.Instant =>
   Temporal.Now.instant().add({ minutes: 5 });
-
-/** Unique run suffix so re-runs do not collide with leftover titles. */
-export const uniqueSuffix = (): string =>
-  crypto.randomUUID().replaceAll("-", "").slice(0, 12);

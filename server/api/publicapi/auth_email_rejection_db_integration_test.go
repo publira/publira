@@ -112,14 +112,14 @@ func TestDBCreateUserRefusesAnAddressOrDomainTheTenantLists(t *testing.T) {
 	}
 	env.processReaderAuthRequests(t)
 
-	if count := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); count != len(accepted) {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1`, tenant.ID); count != len(accepted) {
 		t.Fatalf("accounts = %d, want only the %d accepted sign-ups", count, len(accepted))
 	}
 	// The address is stored as typed, tag and all.
-	if count := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1 AND email = $2`, tenant.ID, "jane+news@example.com"); count != 1 {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1 AND email = $2`, tenant.ID, "jane+news@example.com"); count != 1 {
 		t.Fatalf("accounts stored as jane+news@example.com = %d, want 1", count)
 	}
-	if count := countRows(t, env, `SELECT count(*) FROM users WHERE tenant_id = $1 AND email = $2`, other.ID, "john@example.com"); count != 1 {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1 AND email = $2`, other.ID, "john@example.com"); count != 1 {
 		t.Fatalf("accounts at the other tenant = %d, want 1", count)
 	}
 }
@@ -202,7 +202,7 @@ func TestDBRequestEmailChangeRefusesAnAddressTheTenantRefuses(t *testing.T) {
 
 	assertEmailRefused(t, requestChange("moved@blocked.example"), "new_email", rpcerrors.FieldReasonEmailRefused)
 	assertEmailRefused(t, requestChange("john+moved@example.com"), "new_email", rpcerrors.FieldReasonEmailRefused)
-	if count := countRows(t, env, `SELECT count(*) FROM user_email_change_tokens WHERE user_id = $1`, member.ID); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM user_email_change_tokens WHERE user_id = $1`, member.ID); count != 0 {
 		t.Fatalf("email change requests after the refusals = %d, want 0", count)
 	}
 
@@ -246,10 +246,10 @@ func TestDBLoginWithIdTokenOpensNoAccountForAnAddressTheTenantRefuses(t *testing
 			assertEmailRefused(t, err, "id_token", rpcerrors.FieldReasonEmailRefused)
 		})
 	}
-	if count := countRows(t, env.publicDBEnv, `SELECT count(*) FROM users WHERE tenant_id = $1`, env.tenant.ID); count != 2 {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1`, env.tenant.ID); count != 2 {
 		t.Fatalf("accounts = %d, want only the linked reader and the member", count)
 	}
-	if count := countRows(t, env.publicDBEnv, `SELECT count(*) FROM user_identities WHERE tenant_id = $1`, env.tenant.ID); count != 1 {
+	if count := env.countRows(t, `SELECT count(*) FROM user_identities WHERE tenant_id = $1`, env.tenant.ID); count != 1 {
 		t.Fatalf("linked provider accounts = %d, want only the one linked before the refusal", count)
 	}
 
@@ -281,7 +281,7 @@ func TestDBLoginWithIdTokenOpensNoAccountOnADisposableDomain(t *testing.T) {
 	_, err := env.signIn(publirav1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE,
 		env.googleToken(t, "throwaway-subject", "reader@throwaway.example", "nonce-throwaway"), "nonce-throwaway")
 	assertEmailRefused(t, err, "id_token", rpcerrors.FieldReasonEmailDisposableDomain)
-	if count := countRows(t, env.publicDBEnv, `SELECT count(*) FROM users WHERE tenant_id = $1`, env.tenant.ID); count != 0 {
+	if count := env.countRows(t, `SELECT count(*) FROM users WHERE tenant_id = $1`, env.tenant.ID); count != 0 {
 		t.Fatalf("accounts = %d, want 0", count)
 	}
 

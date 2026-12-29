@@ -66,7 +66,6 @@ beforeAll(async () => {
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 const noSave = () => Promise.resolve(null);

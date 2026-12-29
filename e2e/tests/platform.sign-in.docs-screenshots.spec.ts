@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "../src/console-sessions";
 import {
+  quoteSqlLiteral,
   restorePlatformSettingsRow,
   runSql,
   snapshotPlatformSettingsRow,
@@ -83,9 +84,9 @@ const registerClients = async (): Promise<void> => {
       google_client_id, microsoft_client_id, microsoft_directory_id
     )
     VALUES (
-      '${PLATFORM_GOOGLE_CLIENT_ID}',
-      '${PLATFORM_MICROSOFT_CLIENT_ID}',
-      '${PLATFORM_MICROSOFT_DIRECTORY_ID}'
+      ${quoteSqlLiteral(PLATFORM_GOOGLE_CLIENT_ID)},
+      ${quoteSqlLiteral(PLATFORM_MICROSOFT_CLIENT_ID)},
+      ${quoteSqlLiteral(PLATFORM_MICROSOFT_DIRECTORY_ID)}
     );
   `);
   await revalidatePlatformTags([platformSignInProvidersTag]);

@@ -82,7 +82,6 @@ const formWith = (fields: Record<string, string>): FormData => {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockUpdateSettings.mockResolvedValue({});
 });
 

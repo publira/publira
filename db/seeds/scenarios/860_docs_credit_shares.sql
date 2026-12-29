@@ -16,8 +16,8 @@
 -- times.
 --
 --   editor  RoyaEDTRAAA1 (royalty-editor@example.com / adminpass)
---   series  RoyaSERSAAA1 credits RoyaAUTHAAA2 (Original Author, 0%) and
---           RoyaAUTHAAA1 (Artist, 30%)
+--   series  RoyaSERSAAA1 credits RoyaCRTRAAA2 (Original Author, 0%) and
+--           RoyaCRTRAAA1 (Artist, 30%)
 
 BEGIN;
 
@@ -77,8 +77,8 @@ SELECT
     credit.share_bps
 FROM series s
 CROSS JOIN (
-    VALUES ('RoyaAUTHAAA2', 'Original Author', 1, 0),
-        ('RoyaAUTHAAA1', 'Artist', 1, 3000)
+    VALUES ('RoyaCRTRAAA2', 'Original Author', 1, 0),
+        ('RoyaCRTRAAA1', 'Artist', 1, 3000)
 ) AS credit(creator_public_id, role_name, display_order, share_bps)
 JOIN creators c ON c.public_id = credit.creator_public_id
 JOIN creator_roles r ON r.tenant_id = s.tenant_id AND r.name = credit.role_name

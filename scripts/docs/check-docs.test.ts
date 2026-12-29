@@ -1115,6 +1115,49 @@ describe("scan", () => {
       "scripts/restore.sh:7",
     ]);
   });
+
+  const listScenarios = (...names: string[]): Promise<void> =>
+    write(
+      "db/seeds/scenarios/README.md",
+      [
+        "# Scenarios",
+        "",
+        "| File | Description |",
+        "| --- | --- |",
+        ...names.map((name) => `| \`${name}\` | A tenant |`),
+        "",
+      ].join("\n")
+    );
+
+  it("passes scenario seeds that each have a row and a number of their own", async () => {
+    await write("db/seeds/scenarios/010_multi_tenant.sql", "");
+    await write("db/seeds/scenarios/011_other_tenant.sql", "");
+    await write("db/seeds/scenarios/unnumbered.sql", "");
+    await listScenarios(
+      "010_multi_tenant.sql",
+      "011_other_tenant.sql",
+      "unnumbered.sql"
+    );
+
+    assert.deepEqual(await findings(), []);
+  });
+
+  it("reports a scenario seed without a row, a row without a seed, and a number two seeds share", async () => {
+    await write("db/seeds/scenarios/010_multi_tenant.sql", "");
+    await write("db/seeds/scenarios/010_other_tenant.sql", "");
+    await write("db/seeds/scenarios/020_unlisted.sql", "");
+    await listScenarios(
+      "010_multi_tenant.sql",
+      "010_other_tenant.sql",
+      "030_gone.sql"
+    );
+
+    assert.deepEqual(await findings(), [
+      "db/seeds/scenarios/010_other_tenant.sql",
+      "db/seeds/scenarios/020_unlisted.sql",
+      "db/seeds/scenarios/README.md:7",
+    ]);
+  });
 });
 
 describe("collectQuotes", () => {

@@ -170,7 +170,6 @@ beforeAll(async () => {
 
 describe("series actions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("Asia/Seoul");
     // `withAdminSessionReauth` resolves the session before the mutation runs;
@@ -1358,7 +1357,6 @@ describe("updateSeriesWaitFreeSettingsAction", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1508,7 +1506,6 @@ describe("updateSeriesFreeAfterSettingsAction", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -1673,7 +1670,6 @@ describe("a series' title and synopsis per language", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("Asia/Seoul");
     mockGetAccessToken.mockResolvedValue("session-token");
@@ -1845,7 +1841,6 @@ describe("deleteSeriesAction", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetSeriesForTenant.mockResolvedValue({
@@ -1991,7 +1986,6 @@ describe("deleteSeriesAction", () => {
 
 describe("uploadSeriesEyeCatchAspectImageAction", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
@@ -2099,7 +2093,6 @@ const inTheMessage = (message: string) => ({ message, ok: false });
 
 describe("the series cover upload", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("Asia/Seoul");
     mockGetAccessToken.mockResolvedValue("session-token");
@@ -2239,7 +2232,6 @@ describe("a write the request may not make", () => {
   };
 
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.resetModules();
     mockReadTenantTimeZone.mockResolvedValue("Asia/Seoul");
     mockGetAccessToken.mockResolvedValue("session-token");

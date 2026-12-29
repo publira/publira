@@ -4,8 +4,8 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { recordIssuedSessionCookies } from "./known-secrets";
 import { ANNOUNCEMENT_BANNER_MEMBER } from "./scenarios/announcement-banner";
 import { ANNOUNCEMENT_DELIVERY_MEMBER } from "./scenarios/announcement-delivery";
-import { SEED_MEMBER } from "./scenarios/member-announcements";
 import { NOTIFICATION_INBOX_MEMBER } from "./scenarios/notification-inbox";
+import { SEED_MEMBER } from "./scenarios/seed-users";
 import { fillLoginForm, openAccountMenu } from "./session";
 import {
   storefrontPath,

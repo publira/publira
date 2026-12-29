@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { takePaymentsThroughStripe } from "../src/coins";
 import { applyScenarioSql } from "../src/db";
 import {
   DOCS_LOCALES,
@@ -10,7 +9,10 @@ import {
   expectDocsScreenshot,
 } from "../src/docs-screenshots";
 import { uploadEpisodePages } from "../src/episode-pages";
-import { takePaymentsThroughPayjpFirst } from "../src/payment-providers";
+import {
+  takePaymentsThroughPayjpFirst,
+  takePaymentsThroughStripe,
+} from "../src/payment-providers";
 import {
   EPISODE_RENTALS_ADMIN,
   EPISODE_RENTALS_EPISODE,
@@ -71,11 +73,9 @@ test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage();
 
   try {
-    await takePaymentsThroughStripe(
-      page,
-      EPISODE_RENTALS_ADMIN,
-      WEB_ADMIN_RENTALS_BASE_URL
-    );
+    await takePaymentsThroughStripe(page, WEB_ADMIN_RENTALS_BASE_URL, {
+      admin: EPISODE_RENTALS_ADMIN,
+    });
   } finally {
     await page.close();
   }

@@ -8,8 +8,7 @@
 -- The first tenant offers every provider and holds a member with a password,
 -- whose address a Google account links to. The second offers Google and names
 -- a terms page, so a first sign-in there asks for consent before the account
--- is created. Apple's key is never used: the suite signs in with Google and
--- Microsoft, and an Apple sign-in without an authorization code exchanges nothing.
+-- is created.
 --
 -- Applying it is also how the suite starts over: the tenants are deleted and
 -- written again, which takes the accounts and the links the suite created.
@@ -59,6 +58,11 @@ VALUES
         ARRAY['ja', 'en', 'ko', 'zh-Hans', 'zh-Hant']
     );
 
+\set seed_tenant SosnTNNTAAA1
+\ir ../creator_roles.sql
+\set seed_tenant SosnTNNTAAA2
+\ir ../creator_roles.sql
+
 INSERT INTO tenant_google_sign_in_config (tenant_id, enabled, web_client_id)
 SELECT t.id, TRUE, '123456789012-e2esocial.apps.googleusercontent.com'
 FROM tenants t
@@ -69,6 +73,10 @@ SELECT t.id, TRUE, '5f3c1a52-7d0e-4b7a-9c55-2e8f6d1b0a94'
 FROM tenants t
 WHERE t.public_id = 'SosnTNNTAAA1';
 
+-- The key decrypts to a P-256 private key in PKCS #8 PEM, generated for this
+-- seed and registered with no Apple account, and the hint is its fingerprint. It
+-- is sealed with the E2E stack's secret encryption key
+-- (PUBLIRA_SECRET_ENCRYPTION_KEYS in e2e/scripts/lib.sh) for this tenant.
 INSERT INTO tenant_apple_sign_in_config (
     tenant_id,
     enabled,
@@ -84,8 +92,8 @@ SELECT
     'com.example.social.web',
     'ABCDE12345',
     'KEYID12345',
-    'enc:unused-in-e2e',
-    '••••'
+    'enc:v2:e2e:aaMM7jhqvfa21CYd:gxUd88dOyg2g6afk7E7HSI1Q2JuROUY0ZUr0gYF-Zz3T5UO8SvawfJiTXZyxSfujjlAOpsHRH-mK7CNr8biALKj5wYkbVMVCQjIgZCdNDRdGg95zERxsHS_XbWSRhEN7iRf55JjH-NKOBSATDSdIS9CgsqS2jCcydbZ16PL0r9Tm96XNw8H6oJr_HcCLkO_whKvgfsppYDlXoWqFsgXT2G79t2j5VilcNO-W0AhybT-jcgxobJK-3NSM8BtvUA7-mbN35OPP-enYotQjWwO6UXZtlDJiCNjjjHwaQ9IKwyY7cQONvCuIIKMb3ndW3148a52ZkUgnnEw_ixxEfxgJnJE',
+    'SHA256:QSyt7sxF0z88MmsVsJr4oO8At9dkF6NCOlF1s6ZrJEc'
 FROM tenants t
 WHERE t.public_id = 'SosnTNNTAAA1';
 

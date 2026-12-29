@@ -66,7 +66,6 @@ vi.mock("@simplewebauthn/browser", () => ({
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
 

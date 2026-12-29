@@ -4,10 +4,8 @@ import type { Locator, Page } from "@playwright/test";
 import { createSeriesViaUi, signInAsSeedAdmin } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
 import { fillField } from "../src/forms";
-import {
-  publishedAtOneHourAgo,
-  uniqueSuffix,
-} from "../src/scenarios/admin-publish";
+import { publishedAtOneHourAgo } from "../src/scenarios/admin-publish";
+import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
 const adminUrl = (pathname: string): string =>
