@@ -82,6 +82,12 @@ describe("freeWindowEpisodes", () => {
         target: "first",
       })
     ).toEqual({ ok: false, reason: "too-many" });
+    expect(
+      freeWindowEpisodes(many, {
+        episodeIds: many.map((episode) => episode.id),
+        target: "selected",
+      })
+    ).toEqual({ ok: false, reason: "too-many" });
     expect(freeWindowEpisodes(many, { target: "all" })).toMatchObject({
       count: MAX_SERIES_FREE_WINDOW_EPISODES + 1,
       ok: true,

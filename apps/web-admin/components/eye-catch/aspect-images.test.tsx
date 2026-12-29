@@ -290,6 +290,23 @@ it("shows the size of the image a ratio currently holds", () => {
   expect(screen.getByText("1600×900")).toBeTruthy();
 });
 
+it("shows the widest of the images a ratio holds, whatever their order", () => {
+  const { container } = renderImages({
+    variants: [
+      variant("portrait", 600, 800),
+      variant("portrait", 1200, 1600),
+      variant("portrait", 900, 1200),
+    ],
+  });
+
+  const slot = within(slotForm(container, "portrait"));
+
+  expect(slot.getByAltText("Portrait (3:4) image").getAttribute("src")).toBe(
+    "/images/series/img/portrait/1200"
+  );
+  expect(slot.getByText("1200×1600")).toBeTruthy();
+});
+
 it("marks a ratio the eye-catch holds no image for", () => {
   renderImages({ variants: [variant("portrait", 1200, 1600)] });
 

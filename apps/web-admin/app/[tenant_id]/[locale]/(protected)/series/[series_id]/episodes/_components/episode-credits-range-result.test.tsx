@@ -64,6 +64,27 @@ describe("EpisodeCreditsRangeResult", () => {
     expect(screen.getByText("Episode 9 — Already credited")).toBeDefined();
   });
 
+  it("says only that an episode is unchanged for a reason it does not know", () => {
+    render({
+      changedEpisodeIds: ["EP01-ID"],
+      ok: true,
+      unchangedEpisodes: [{ episodeId: "EP07-ID", reason: "unspecified" }],
+    });
+
+    expect(screen.getByText("Episode 7 — Unchanged")).toBeDefined();
+  });
+
+  it("shows the ID of an episode missing from the list", () => {
+    render({
+      changedEpisodeIds: ["EP98-ID"],
+      ok: true,
+      unchangedEpisodes: [{ episodeId: "EP99-ID", reason: "not_credited" }],
+    });
+
+    expect(screen.getByText("EP98-ID")).toBeDefined();
+    expect(screen.getByText("EP99-ID — Not credited")).toBeDefined();
+  });
+
   it("says nothing changed when every selected episode was skipped", () => {
     render({
       changedEpisodeIds: [],
