@@ -294,6 +294,71 @@ void main() {
       ]);
     });
 
+    testWidgets('a form whose pages could not be read asks for the consent '
+        'before anything is sent', (tester) async {
+      repository.birthDateFailure = const AuthFailure(AuthFailureKind.network);
+      await pumpApp(tester);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('sign-up-submit')),
+      );
+      expect(repository.signUpRequirementsLocales, ['en']);
+      expect(find.byKey(const ValueKey('sign-up-consent')), findsNothing);
+
+      repository.birthDateFailure = null;
+      await fillSignUpForm(tester);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('sign-up-consent-changed')),
+      );
+
+      expect(repository.lastSignUp, isNull);
+      final consent = find.byKey(const ValueKey('sign-up-consent'));
+      expect(tester.widget<CheckboxListTile>(consent).value, isFalse);
+
+      await tester.ensureVisible(consent);
+      await tester.tap(consent);
+      final submit = find.byKey(const ValueKey('sign-up-submit'));
+      await tester.ensureVisible(submit);
+      await tester.pump();
+      await tester.tap(submit);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('sign-up-pending')),
+      );
+
+      expect(repository.lastSignUp!.agreedPageVersionIds, [
+        'terms-v2',
+        'privacy-v1',
+      ]);
+    });
+
+    testWidgets('a sign-up whose pages cannot be read again is not sent', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      final consent = find.byKey(const ValueKey('sign-up-consent'));
+      await pumpUntilFound(tester, consent);
+      await tester.ensureVisible(consent);
+      await tester.tap(consent);
+
+      repository.birthDateFailure = const AuthFailure(AuthFailureKind.network);
+      await fillSignUpForm(tester);
+      final error = find.byKey(const ValueKey('sign-up-error'));
+      await pumpUntilFound(tester, error);
+
+      expect(
+        find.descendant(
+          of: error,
+          matching: find.text(
+            'Could not connect to the server. Please try again later.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(repository.lastSignUp, isNull);
+    });
+
     testWidgets('a page opens in the app and leads back to the form', (
       tester,
     ) async {
