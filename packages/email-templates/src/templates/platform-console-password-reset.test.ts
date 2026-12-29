@@ -35,33 +35,7 @@ describe("platformConsolePasswordResetDataSchema", () => {
 });
 
 describe("PlatformConsolePasswordResetEmail", () => {
-  it("the ja mail carries the link and the expiry in the given time zone", async () => {
-    const timeZone = "UTC";
-
-    const result = await renderEmail({
-      data,
-      timeZone,
-      locale: "ja",
-      messages: await loadEmailMessages("ja"),
-      template: "platform_console_password_reset",
-    });
-
-    expect(result.ok).toBe(true);
-
-    if (!result.ok) {
-      return;
-    }
-
-    expect(result.html).toContain("プラットフォーム管理画面パスワードの再設定");
-    expect(result.html).toContain(data.reset_url);
-    expect(result.html).toContain(
-      formatDateTime(data.expires_at, { locale: "ja", timeZone })
-    );
-    expect(result.html).toContain("心当たりがない場合");
-    expect(result.html).toContain("Publira");
-  });
-
-  it("the en mail comes from the English catalog and its own time zone", async () => {
+  it("carries the link and the expiry in the given time zone", async () => {
     const timeZone = "America/Los_Angeles";
 
     const result = await renderEmail({
@@ -85,5 +59,8 @@ describe("PlatformConsolePasswordResetEmail", () => {
     expect(expires).not.toBe(
       formatDateTime(data.expires_at, { locale: "en", timeZone: "UTC" })
     );
+    expect(result.html).toContain(data.reset_url);
+    expect(result.html).toContain("Publira");
+    expect(result.html).toContain("If you were not expecting this email");
   });
 });

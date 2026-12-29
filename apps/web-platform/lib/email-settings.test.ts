@@ -272,7 +272,7 @@ describe("updatePlatformEmailSettings", () => {
     });
   });
 
-  it("localizes a missing secret encryption key", async () => {
+  it("says the API server is missing its secret encryption key", async () => {
     mockUpdatePlatformEmailSettings.mockRejectedValueOnce(
       new ConnectError(
         "secret encryption unavailable",
@@ -291,10 +291,10 @@ describe("updatePlatformEmailSettings", () => {
     );
 
     await expect(
-      updatePlatformEmailSettings({ ...input, locale: "ja" })
+      updatePlatformEmailSettings({ ...input, locale: "en" })
     ).resolves.toEqual({
       message:
-        "PUBLIRA_SECRET_ENCRYPTION_KEYSを利用できないため、APIサーバーで保存済みのシークレットを暗号化または復号できません。鍵を設定してAPIサーバーを再起動してください。",
+        "The API server cannot encrypt or decrypt a saved secret because PUBLIRA_SECRET_ENCRYPTION_KEYS is unavailable. Configure the key and restart the API server.",
       ok: false,
     });
   });

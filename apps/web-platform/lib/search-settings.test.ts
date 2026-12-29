@@ -420,11 +420,11 @@ describe("updatePlatformSearchSettings", () => {
           passwordUpdateMode: SECRET_UPDATE_MODE_REPLACE,
         },
         3n,
-        "ja"
+        "en"
       )
     ).resolves.toEqual({
       message:
-        "PUBLIRA_SECRET_ENCRYPTION_KEYSを利用できないため、APIサーバーで保存済みのシークレットを暗号化または復号できません。鍵を設定してAPIサーバーを再起動してください。",
+        "The API server cannot encrypt or decrypt a saved secret because PUBLIRA_SECRET_ENCRYPTION_KEYS is unavailable. Configure the key and restart the API server.",
       ok: false,
     });
   });

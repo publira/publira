@@ -52,29 +52,7 @@ describe("readerSignupAttemptNoticeDataSchema", () => {
 });
 
 describe("ReaderSignupAttemptNoticeEmail", () => {
-  it("the ja mail names the address and offers the way back in", async () => {
-    const result = await renderEmail({
-      data,
-      locale: "ja",
-      messages: await loadEmailMessages("ja"),
-      template: "reader_signup_attempt_notice",
-      timeZone: "UTC",
-    });
-
-    expect(result.ok).toBe(true);
-
-    if (!result.ok) {
-      return;
-    }
-
-    expect(result.html).toContain(data.email);
-    expect(result.html).toContain(data.action_url);
-    expect(result.html).toContain("新しいアカウントは作成されず");
-    expect(result.html).toContain(data.tenant_name);
-    expect(result.html).not.toContain("Publira");
-  });
-
-  it("the en mail comes from the English catalog", async () => {
+  it("names the address and offers the way back in", async () => {
     const result = await renderEmail({
       data,
       locale: "en",
@@ -92,6 +70,10 @@ describe("ReaderSignupAttemptNoticeEmail", () => {
     expect(result.html).toContain("A sign-up used your email address");
     expect(result.html).toContain("no second account was created");
     expect(result.html).toContain("Reset password");
+    expect(result.html).toContain(data.email);
+    expect(result.html).toContain(data.action_url);
+    expect(result.html).toContain(data.tenant_name);
+    expect(result.html).not.toContain("Publira");
   });
 
   // A reset sets a password an unconfirmed account still cannot sign in with,

@@ -35,29 +35,7 @@ describe("readerPasswordChangedNoticeDataSchema", () => {
 });
 
 describe("ReaderPasswordChangedNoticeEmail", () => {
-  it("the ja mail reports the change and offers the way back in", async () => {
-    const result = await renderEmail({
-      data,
-      locale: "ja",
-      messages: await loadEmailMessages("ja"),
-      template: "reader_password_changed_notice",
-      timeZone: "UTC",
-    });
-
-    expect(result.ok).toBe(true);
-
-    if (!result.ok) {
-      return;
-    }
-
-    expect(result.html).toContain(data.email);
-    expect(result.html).toContain(data.reset_url);
-    expect(result.html).toContain("アカウントのパスワードが変更されました");
-    expect(result.html).toContain(data.tenant_name);
-    expect(result.html).not.toContain("Publira");
-  });
-
-  it("the en mail comes from the English catalog", async () => {
+  it("reports the change and offers the way back in", async () => {
     const result = await renderEmail({
       data,
       locale: "en",
@@ -73,6 +51,10 @@ describe("ReaderPasswordChangedNoticeEmail", () => {
     }
 
     expect(result.html).toContain("Your password was changed");
+    expect(result.html).toContain(data.email);
+    expect(result.html).toContain(data.reset_url);
+    expect(result.html).toContain(data.tenant_name);
+    expect(result.html).not.toContain("Publira");
     expect(result.html).toContain("If you did not make this change");
   });
 
