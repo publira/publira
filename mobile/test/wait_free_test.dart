@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
+import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/l10n/localizations.dart';
@@ -36,11 +37,19 @@ void main() {
   final buy = find.byKey(ValueKey('episode-buy-$paidEpisodeId'));
   final ready = find.text('Your free ticket opens this episode');
   final recharging = find.byKey(const ValueKey('wait-free-recharging'));
+  final guest = find.byKey(const ValueKey('wait-free-guest'));
+
+  /// The snack bar on screen, when it says [text].
+  Finder snackBarSaying(String text) =>
+      find.descendant(of: find.byType(SnackBar), matching: find.text(text));
 
   late FakeCatalogRepository catalog;
   late FakeWaitFreeRepository waitFree;
   late FakePurchaseRepository purchases;
   late FakeIncomingLinks incoming;
+
+  /// The session of the app [pumpApp] built.
+  late AuthController auth;
 
   /// The fixture series offering wait-for-free, with [excluded] kept off it.
   void offerWaitFree({Set<String> excluded = const {}}) {
@@ -84,11 +93,12 @@ void main() {
       ..physicalSize = const Size(400, 2400)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    auth = fakeAuthController(session: session);
     await tester.pumpWidget(
       PubliraApp(
         router: createAppRouter(initialLocation: location ?? viewerPath),
         catalog: catalog,
-        auth: fakeAuthController(session: session),
+        auth: auth,
         purchases: purchases,
         checkoutLauncher: FakeCheckoutLauncher(),
         waitFree: waitFree,
@@ -197,10 +207,7 @@ void main() {
     testWidgets('asks a guest to sign in for a ticket', (tester) async {
       offerWaitFree();
       await pumpApp(tester);
-      await pumpUntilFound(
-        tester,
-        find.byKey(const ValueKey('wait-free-guest')),
-      );
+      await pumpUntilFound(tester, guest);
 
       expect(use, findsNothing);
       expect(waitFree.stateReads, isEmpty);
@@ -223,6 +230,47 @@ void main() {
       expect(buy, findsOneWidget);
     });
 
+    for (final kind in [
+      WaitFreeFailureKind.notOffered,
+      WaitFreeFailureKind.gone,
+    ]) {
+      testWidgets('says nothing of tickets when the reader\'s is answered '
+          '${kind.name}', (tester) async {
+        offerWaitFree();
+        waitFree.stateFailure = WaitFreeFailure(kind);
+        await pumpApp(tester, session: fakeSession);
+        await pumpUntilFound(tester, buy);
+
+        expect(waitFree.stateReads, [series.internalId]);
+        expect(find.byType(WaitFreeNotice), findsNothing);
+        expect(use, findsNothing);
+        expect(find.text('This episode is paid'), findsOneWidget);
+      });
+    }
+
+    testWidgets('asks the reader to sign in when their session turns out to '
+        'have ended as their ticket is read', (tester) async {
+      offerWaitFree();
+      // The API client reports the refused token before the read fails.
+      waitFree
+        ..onStateRead = (() => auth.reportRefusedToken(fakeSession.accessToken))
+        ..stateFailure = const WaitFreeFailure(
+          WaitFreeFailureKind.sessionExpired,
+        );
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(tester, guest);
+
+      expect(waitFree.stateReads, hasLength(1));
+      expect(find.byKey(const ValueKey('wait-free-unavailable')), findsNothing);
+      expect(
+        snackBarSaying(
+          'Your session is no longer valid. Please sign in again.',
+        ),
+        findsOneWidget,
+      );
+      expect(snackBarSaying('Sign in'), findsOneWidget);
+    });
+
     testWidgets('reads the reader\'s standing again after a refusal', (
       tester,
     ) async {
@@ -241,6 +289,94 @@ void main() {
 
       expect(waitFree.stateReads, hasLength(2));
       expect(use, findsNothing);
+    });
+
+    for (final kind in [
+      WaitFreeFailureKind.excluded,
+      WaitFreeFailureKind.notOffered,
+      WaitFreeFailureKind.gone,
+    ]) {
+      testWidgets('reads the gate again when the ticket is refused as '
+          '${kind.name}', (tester) async {
+        offerWaitFree();
+        await pumpApp(tester, session: fakeSession);
+        await pumpUntilFound(tester, use);
+
+        waitFree.useFailure = WaitFreeFailure(kind);
+        await tester.tap(use);
+        await pumpUntilTrue(tester, () => waitFree.stateReads.length == 2);
+
+        expect(find.byType(SnackBar), findsNothing);
+      });
+    }
+
+    for (final (kind, access) in [
+      (WaitFreeFailureKind.alreadyOpen, EpisodeAccess.entitled),
+      (WaitFreeFailureKind.episodeFree, EpisodeAccess.free),
+    ]) {
+      testWidgets('opens the episode when the ticket is refused as '
+          '${kind.name}', (tester) async {
+        offerWaitFree();
+        await pumpApp(tester, session: fakeSession);
+        await pumpUntilFound(tester, use);
+
+        // The episode opened by other means since the gate was drawn.
+        waitFree.useFailure = WaitFreeFailure(kind);
+        catalog.episodes = fixtureEpisodes(access: access);
+        await tester.tap(use);
+        await pumpUntilFound(tester, pages);
+
+        expect(waitFree.used, isEmpty);
+        expect(locked, findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+      });
+    }
+
+    testWidgets('leaves a session that ended as the ticket was used to the '
+        'app, which asks the reader to sign in', (tester) async {
+      offerWaitFree();
+      waitFree
+        ..useGate = Completer<void>()
+        ..useFailure = const WaitFreeFailure(
+          WaitFreeFailureKind.sessionExpired,
+        );
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(tester, use);
+
+      await tester.tap(use);
+      await tester.pump();
+      // The API client reports the refused token before the call fails.
+      auth.reportRefusedToken(fakeSession.accessToken);
+      waitFree.useGate!.complete();
+      await pumpUntilFound(tester, guest);
+
+      expect(
+        snackBarSaying(
+          'Your session is no longer valid. Please sign in again.',
+        ),
+        findsOneWidget,
+      );
+      expect(snackBarSaying('Sign in'), findsOneWidget);
+      expect(use, findsNothing);
+    });
+
+    testWidgets('says the server could not be reached when using a ticket '
+        'loses the connection', (tester) async {
+      offerWaitFree();
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(tester, use);
+
+      waitFree.useFailure = const WaitFreeFailure(WaitFreeFailureKind.network);
+      await tester.tap(use);
+      await pumpUntilFound(
+        tester,
+        snackBarSaying(
+          'Could not connect to the server. Please try again later.',
+        ),
+      );
+
+      expect(use, findsOneWidget);
+      expect(locked, findsOneWidget);
     });
 
     testWidgets('says so when a ticket could not be used', (tester) async {
