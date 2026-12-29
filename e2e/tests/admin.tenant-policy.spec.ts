@@ -78,78 +78,82 @@ test.afterAll(() => {
 });
 
 test.describe("tenant policy settings", () => {
-  test("saves a retention period and reads it back as the tenant's own", async ({
-    page,
-  }) => {
-    await signIn(page);
-    await openPolicySettings(page);
+  test.describe("retention periods", () => {
+    // Returning to the default is what the tenant does to a period they already
+    // chose, so the second test starts from the one the first saved.
+    test.describe.configure({ mode: "serial" });
 
-    const withdrawn = group(page, "Withdrawn comments");
+    test("saves a retention period and reads it back as the tenant's own", async ({
+      page,
+    }) => {
+      await signIn(page);
+      await openPolicySettings(page);
 
-    // The scenario left nothing saved, so this period follows the platform.
-    await expect(usePlatformDefault(withdrawn)).toHaveAttribute(
-      "aria-checked",
-      "true"
-    );
-    await expect(
-      withdrawn.getByText("Platform default: 180 days")
-    ).toBeVisible();
+      const withdrawn = group(page, "Withdrawn comments");
 
-    await usePlatformDefault(withdrawn).click();
-    await fillField(
-      withdrawn.getByRole("spinbutton", { name: "Days kept" }),
-      "30"
-    );
-    await page
-      .getByRole("button", { name: "Save the retention periods" })
-      .click();
-    // Shorter than the platform's period, so the next purge deletes more.
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Save and delete" })
-      .click();
-    await expect(page.getByText(RETENTION_SAVED)).toBeVisible();
+      // The scenario left nothing saved, so this period follows the platform.
+      await expect(usePlatformDefault(withdrawn)).toHaveAttribute(
+        "aria-checked",
+        "true"
+      );
+      await expect(
+        withdrawn.getByText("Platform default: 180 days")
+      ).toBeVisible();
 
-    expect(savedWithdrawnCommentDays()).toBe("30");
+      await usePlatformDefault(withdrawn).click();
+      await fillField(
+        withdrawn.getByRole("spinbutton", { name: "Days kept" }),
+        "30"
+      );
+      await page
+        .getByRole("button", { name: "Save the retention periods" })
+        .click();
+      // Shorter than the platform's period, so the next purge deletes more.
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Save and delete" })
+        .click();
+      await expect(page.getByText(RETENTION_SAVED)).toBeVisible();
 
-    await openPolicySettings(page);
+      expect(savedWithdrawnCommentDays()).toBe("30");
 
-    const saved = group(page, "Withdrawn comments");
-    await expect(usePlatformDefault(saved)).toHaveAttribute(
-      "aria-checked",
-      "false"
-    );
-    await expect(
-      saved.getByRole("spinbutton", { name: "Days kept" })
-    ).toHaveValue("30");
-  });
+      await openPolicySettings(page);
 
-  // Runs on the period the test above saved: returning to the default is what
-  // the tenant does to the value they already chose.
-  test("returns a retention period to the platform default", async ({
-    page,
-  }) => {
-    await signIn(page);
-    await openPolicySettings(page);
+      const saved = group(page, "Withdrawn comments");
+      await expect(usePlatformDefault(saved)).toHaveAttribute(
+        "aria-checked",
+        "false"
+      );
+      await expect(
+        saved.getByRole("spinbutton", { name: "Days kept" })
+      ).toHaveValue("30");
+    });
 
-    const withdrawn = group(page, "Withdrawn comments");
-    await expect(usePlatformDefault(withdrawn)).toHaveAttribute(
-      "aria-checked",
-      "false"
-    );
+    test("returns a retention period to the platform default", async ({
+      page,
+    }) => {
+      await signIn(page);
+      await openPolicySettings(page);
 
-    await usePlatformDefault(withdrawn).click();
-    await page
-      .getByRole("button", { name: "Save the retention periods" })
-      .click();
-    await expect(page.getByText(RETENTION_SAVED)).toBeVisible();
+      const withdrawn = group(page, "Withdrawn comments");
+      await expect(usePlatformDefault(withdrawn)).toHaveAttribute(
+        "aria-checked",
+        "false"
+      );
 
-    expect(savedWithdrawnCommentDays()).toBe("none");
+      await usePlatformDefault(withdrawn).click();
+      await page
+        .getByRole("button", { name: "Save the retention periods" })
+        .click();
+      await expect(page.getByText(RETENTION_SAVED)).toBeVisible();
 
-    await openPolicySettings(page);
-    await expect(
-      usePlatformDefault(group(page, "Withdrawn comments"))
-    ).toHaveAttribute("aria-checked", "true");
+      expect(savedWithdrawnCommentDays()).toBe("none");
+
+      await openPolicySettings(page);
+      await expect(
+        usePlatformDefault(group(page, "Withdrawn comments"))
+      ).toHaveAttribute("aria-checked", "true");
+    });
   });
 
   // The tenant may only tighten, so the console names the row it refused.
