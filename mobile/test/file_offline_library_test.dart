@@ -430,6 +430,65 @@ void main() {
     expect(await reopened.readPage(episodePageKey(_pageUrl('EP1', 1))), isNull);
   });
 
+  test(
+    'an index cut short is refused and its saved pages are cleared',
+    () async {
+      final key = episodePageKey(_pageUrl('EP1', 1));
+      final library = open();
+      await library.writeEpisode(_episode('EP1'));
+      await library.writePage(key, _bytes(64, 3));
+      final file = File('${root.path}/index.json');
+      final onDisk = await file.readAsBytes();
+      await file.writeAsBytes(onDisk.sublist(0, offlineNonceLength - 1));
+
+      final reopened = open();
+      expect(await reopened.readEpisode(_seriesId, 'EP1'), isNull);
+      expect(await reopened.readPage(key), isNull);
+
+      await reopened.writeEpisode(_episode('EP2'));
+      expect(await open().readEpisode(_seriesId, 'EP2'), isNotNull);
+    },
+  );
+
+  test('an episode whose index write fails is not answered', () async {
+    final library = open();
+    await library.writeEpisode(_episode('EP1'));
+    // A directory where the index is staged refuses the write and leaves the
+    // index already on the disk whole, as a full device does.
+    final blocker = await Directory('${root.path}/index.json.writing').create();
+
+    await library.writeEpisode(_episode('EP2'));
+
+    for (final reader in [library, open()]) {
+      expect(await reader.readEpisode(_seriesId, 'EP2'), isNull);
+      expect(await reader.readEpisode(_seriesId, 'EP1'), isNotNull);
+    }
+
+    await blocker.delete();
+    await library.writeEpisode(_episode('EP2'));
+    expect(await open().readEpisode(_seriesId, 'EP2'), isNotNull);
+  });
+
+  test('an episode whose page write fails is not readable', () async {
+    final key = episodePageKey(_pageUrl('EP1', 1));
+    final library = open();
+    await library.writeEpisode(_episode('EP1'));
+    final blocker = await Directory(
+      '${root.path}/pages/$key.bin.writing',
+    ).create();
+
+    await library.writePage(key, _bytes(64, 3));
+
+    for (final reader in [library, open()]) {
+      expect(await reader.readPage(key), isNull);
+      expect(await reader.readableEpisodeIds(_seriesId, readerId: ''), isEmpty);
+    }
+
+    await blocker.delete();
+    await library.writePage(key, _bytes(64, 3));
+    expect(await library.readableEpisodeIds(_seriesId, readerId: ''), {'EP1'});
+  });
+
   test('a reading position is read back by the next launch', () async {
     await open().writeReadingPosition(
       _seriesId,
