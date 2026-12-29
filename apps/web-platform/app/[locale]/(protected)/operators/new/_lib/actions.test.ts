@@ -126,6 +126,75 @@ describe("createOperatorAction", () => {
     ]);
   });
 
+  it.each(["platform_auditor", "platform_operator", "platform_super_admin"])(
+    "creates a %s with the submitted email, name, and role",
+    async (role) => {
+      mockCreatePlatformOperator.mockResolvedValueOnce({ ok: true });
+      const formData = operatorFormData();
+      formData.set("operator_role", role);
+
+      const { createOperatorAction } = await import("./actions");
+
+      await expect(createOperatorAction(null, formData)).rejects.toThrow(
+        "NEXT_REDIRECT:/operators"
+      );
+      expect(mockCreatePlatformOperator).toHaveBeenCalledExactlyOnceWith({
+        email: "new.operator@example.com",
+        locale: "en",
+        name: "Jordan Lee",
+        role,
+      });
+    }
+  );
+
+  it.each([
+    {
+      field: "operator_role",
+      message: "Name, email, and role are all required.",
+      submitted: "a role the platform does not have",
+      value: "tenant_admin",
+    },
+    {
+      field: "operator_role",
+      message: "Name, email, and role are all required.",
+      submitted: "an empty role",
+      value: "",
+    },
+    {
+      field: "operator_name",
+      message: "Name, email, and role are all required.",
+      submitted: "no name",
+      value: null,
+    },
+    {
+      field: "operator_email",
+      message: "Enter your email address.",
+      submitted: "no email",
+      value: null,
+    },
+  ])(
+    "refuses a form with $submitted without calling the API",
+    async ({ field, message, value }) => {
+      const formData = operatorFormData();
+
+      if (value === null) {
+        formData.delete(field);
+      } else {
+        formData.set(field, value);
+      }
+
+      const { createOperatorAction } = await import("./actions");
+
+      await expect(createOperatorAction(null, formData)).resolves.toEqual({
+        message,
+        ok: false,
+      });
+      expect(mockCreatePlatformOperator).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
+
   it("clears nothing and stays on the form when the creation fails", async () => {
     mockCreatePlatformOperator.mockResolvedValueOnce({
       message: "Could not create the operator.",
