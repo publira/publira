@@ -48,7 +48,6 @@ const stubReplace = (body: EpisodePagesUploadResponse, status = 200) => {
   return fetch;
 };
 
-/** Opens the dialog for page 3 and answers its file input. */
 /** The form `input` belongs to, failing the test when it is outside one. */
 const formOf = (input: HTMLInputElement): HTMLFormElement => {
   if (!input.form) {
@@ -58,6 +57,7 @@ const formOf = (input: HTMLInputElement): HTMLFormElement => {
   return input.form;
 };
 
+/** Opens the dialog for page 3 and returns its file input. */
 const openDialog = () => {
   render(
     <AdminLocaleTestProvider locale="en">
