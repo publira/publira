@@ -3,25 +3,31 @@ import { readFile } from "node:fs/promises";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { signInAsSeedAdmin } from "../src/admin";
+import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
+import {
+  BRAND_SETTINGS_ADMIN,
+  BRAND_SETTINGS_SCENARIO,
+  BRAND_SETTINGS_TENANT_NAME,
+} from "../src/scenarios/brand-settings";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
 import { MULTI_TENANT_SCENARIO } from "../src/scenarios/multi-tenant";
 import { SEED_DARK_THEME } from "../src/scenarios/seed-dark-theme";
 import { serverActionAnswered } from "../src/server-action";
+import { requestTenantUrl } from "../src/tenant-request";
 import {
   storefrontPath,
-  WEB_ADMIN_BASE_URL,
-  WEB_STOREFRONT_BASE_URL,
+  WEB_ADMIN_BRAND_SETTINGS_BASE_URL,
+  WEB_STOREFRONT_BRAND_SETTINGS_BASE_URL,
   WEB_STOREFRONT_OTHER_TENANT_BASE_URL,
 } from "../src/urls";
 
 const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+  `${WEB_ADMIN_BRAND_SETTINGS_BASE_URL}${pathname}`;
 
 const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
+  `${WEB_STOREFRONT_BRAND_SETTINGS_BASE_URL}${storefrontPath(pathname)}`;
 
 const otherStorefrontUrl = (pathname: string): string =>
   `${WEB_STOREFRONT_OTHER_TENANT_BASE_URL}${storefrontPath(pathname)}`;
@@ -38,8 +44,7 @@ const DEFAULT_BACKGROUND_COLOR = "#f5f5f2";
 /** A passing contrast pair against the default primary text color `#ffffff`. */
 const SAVED_PRIMARY_COLOR = "#1d4ed8";
 
-const SEED_TENANT_NAME = "Seed Tenant";
-const SEED_TENANT_LOGO_ALT = `${SEED_TENANT_NAME} logo`;
+const TENANT_LOGO_ALT = `${BRAND_SETTINGS_TENANT_NAME} logo`;
 
 const BRANDING_FIXTURE = EYE_CATCH_ASPECT_FIXTURES.square;
 
@@ -132,24 +137,29 @@ const openThemeSettings = async (page: Page): Promise<void> => {
   await expect(primaryColorField(page)).toBeVisible({ timeout: 30_000 });
 };
 
+const openBrandingAsAdmin = async (page: Page): Promise<void> => {
+  await signInAsAdmin(
+    page,
+    BRAND_SETTINGS_ADMIN,
+    "/branding",
+    WEB_ADMIN_BRAND_SETTINGS_BASE_URL
+  );
+  await expect(primaryColorField(page)).toBeVisible({ timeout: 30_000 });
+};
+
 /**
  * `GET /theme.css` through the Node-side request fixture, with cache-busting
  * headers so the 30s `Cache-Control` is not what we are waiting on. The
  * `"use cache"` entry is a different store: revalidation marks it stale rather
  * than dropping it, so the caller still has to poll.
  */
-const fetchThemeCss = async (
-  request: APIRequestContext,
-  origin = WEB_STOREFRONT_BASE_URL
-): Promise<string> => {
-  const url = new URL(THEME_CSS_PATH, `${origin}/`);
+const fetchThemeCss = async (request: APIRequestContext): Promise<string> => {
+  const url = new URL(storefrontUrl(THEME_CSS_PATH));
   url.searchParams.set("e2e", crypto.randomUUID());
 
-  const response = await request.get(url.toString(), {
-    headers: {
-      "Cache-Control": "no-cache",
-      Pragma: "no-cache",
-    },
+  const response = await requestTenantUrl(request, url, {
+    "Cache-Control": "no-cache",
+    Pragma: "no-cache",
   });
 
   expect(response.status(), await response.text()).toBe(200);
@@ -166,12 +176,11 @@ const themePrimaryDeclaration = (css: string): string => {
 
 const expectThemeCssToContain = async (
   request: APIRequestContext,
-  snippet: string,
-  origin = WEB_STOREFRONT_BASE_URL
+  snippet: string
 ): Promise<void> => {
   await expect
-    .poll(async () => await fetchThemeCss(request, origin), {
-      message: `${origin}${THEME_CSS_PATH} never contained ${snippet}`,
+    .poll(async () => await fetchThemeCss(request), {
+      message: `${THEME_CSS_PATH} never contained ${snippet}`,
       timeout: 30_000,
     })
     .toContain(snippet);
@@ -298,8 +307,7 @@ const openDarkTab = async (page: Page): Promise<void> => {
 
 /**
  * The Dark tab's Delete, offered only while a dark palette is saved. The panel
- * scopes it: a brand mark another suite uploaded puts a Delete of its own on
- * the screen.
+ * scopes it: an image form offers a Delete of its own while its image is set.
  */
 const darkPaletteDeleteButton = (page: Page): Locator =>
   page
@@ -323,16 +331,17 @@ const deleteDarkPaletteIfSet = async (page: Page): Promise<void> => {
 };
 
 /**
- * Save the seed tenant's dark palette back, as `pnpm setup:e2e:db` left it, so the
- * suites after this one still find the storefront's Theme control.
+ * Save the tenant's dark palette back, as the scenario seeded it, so the tests
+ * after this one still find the storefront's Theme control.
  */
 const restoreSeedDarkPalette = async (page: Page): Promise<void> => {
   await openDarkTab(page);
-  await Promise.all(
-    Object.entries(SEED_DARK_THEME).map(([name, color]) =>
-      fillField(page.locator(`input[name="${name}"]`), color)
-    )
-  );
+
+  for (const [name, color] of Object.entries(SEED_DARK_THEME)) {
+    // oxlint-disable-next-line no-await-in-loop -- `fill` types into the focused field, so two at once put a color in the other's field
+    await fillField(page.locator(`input[name="${name}"]`), color);
+  }
+
   const saved = serverActionAnswered(page);
   await page.getByRole("button", { name: "Save the dark palette" }).click();
   await saved;
@@ -395,13 +404,13 @@ const fetchOtherTenantThemeCss = async (page: Page): Promise<string> => {
 };
 
 const toStorefrontAssetUrl = (src: string): string =>
-  new URL(src, WEB_STOREFRONT_BASE_URL).toString();
+  new URL(src, WEB_STOREFRONT_BRAND_SETTINGS_BASE_URL).toString();
 
 const expectDeliveredImage = async (
   request: APIRequestContext,
   src: string
 ): Promise<void> => {
-  const response = await request.get(toStorefrontAssetUrl(src));
+  const response = await requestTenantUrl(request, toStorefrontAssetUrl(src));
   expect(response.status(), src).toBe(200);
   expect(response.headers()["content-type"]).toMatch(/^image\//u);
 };
@@ -410,7 +419,7 @@ const headerBrand = (page: Page): Locator =>
   page.locator("header").getByRole("link").first();
 
 const headerLogo = (page: Page): Locator =>
-  headerBrand(page).getByRole("img", { name: SEED_TENANT_LOGO_ALT });
+  headerBrand(page).getByRole("img", { name: TENANT_LOGO_ALT });
 
 /**
  * The preview the sign-in image card draws, and the path of the stored image
@@ -467,9 +476,10 @@ const declaredIconHref = async (page: Page): Promise<string> => {
  * followed as far as the console's own card, which is where it is read back.
  *
  * `packages/utils` covers generation and the contrast check in isolation;
- * this is the end-to-end counterpart. The suite writes the seed tenant's
- * brand and puts it back in `afterEach`, so a run against a long-lived stack
- * leaves the defaults in place.
+ * this is the end-to-end counterpart. The suite writes the brand of a tenant of
+ * its own (`960_brand_settings.sql`), because a logo or a colour shows on every
+ * page of the site, and puts it back in `afterEach`, so each test starts from
+ * the defaults.
  */
 test.describe("admin brand settings", () => {
   test.describe.configure({ mode: "serial" });
@@ -481,6 +491,7 @@ test.describe("admin brand settings", () => {
   let restoreSignInImage = false;
 
   test.beforeAll(() => {
+    applyScenarioSql(BRAND_SETTINGS_SCENARIO);
     applyScenarioSql(MULTI_TENANT_SCENARIO);
   });
 
@@ -490,8 +501,7 @@ test.describe("admin brand settings", () => {
     restoreLogo = false;
     restoreIcon = false;
     restoreSignInImage = false;
-    await signInAsSeedAdmin(page, "/branding");
-    await expect(primaryColorField(page)).toBeVisible({ timeout: 30_000 });
+    await openBrandingAsAdmin(page);
     await deleteBrandingIfSet(page, "logo", "The logo was deleted.");
     await deleteBrandingIfSet(page, "icon", "The icon was deleted.");
     await deleteBrandingIfSet(
@@ -513,8 +523,7 @@ test.describe("admin brand settings", () => {
       return;
     }
 
-    await signInAsSeedAdmin(page, "/branding");
-    await expect(primaryColorField(page)).toBeVisible({ timeout: 30_000 });
+    await openBrandingAsAdmin(page);
 
     if (restoreLogo) {
       await deleteBrandingIfSet(page, "logo", "The logo was deleted.");
@@ -557,9 +566,7 @@ test.describe("admin brand settings", () => {
 
     await disableThemeCssHttpCache(page);
     await pollStorefrontPage(page, storefrontUrl("/"), async () => {
-      await expect(
-        page.getByRole("heading", { exact: true, name: "New episodes" })
-      ).toBeVisible({ timeout: 5000 });
+      await expect(headerBrand(page)).toBeVisible({ timeout: 5000 });
 
       return await primaryCustomProperty(page);
     }).toBe(SAVED_PRIMARY_COLOR);
@@ -580,9 +587,7 @@ test.describe("admin brand settings", () => {
 
     await disableThemeCssHttpCache(page);
     await pollStorefrontPage(page, storefrontUrl("/"), async () => {
-      await expect(
-        page.getByRole("heading", { exact: true, name: "New episodes" })
-      ).toBeVisible({ timeout: 5000 });
+      await expect(headerBrand(page)).toBeVisible({ timeout: 5000 });
 
       return await storefrontSansFontFamily(page);
     }).toBe("Arial, sans-serif");
@@ -734,7 +739,7 @@ test.describe("admin brand settings", () => {
 
     await pollStorefrontPage(page, storefrontUrl("/"), () =>
       headerBrandMark(page)
-    ).toBe(SEED_TENANT_NAME);
+    ).toBe(BRAND_SETTINGS_TENANT_NAME);
     await expect(headerLogo(page)).toHaveCount(0);
   });
 

@@ -121,7 +121,7 @@ An image is `/images/...` on the origin of the page that renders it, and only th
 
 This runs the same routing contract as the Dev Container but does not verify it; [`infra/proxy/README.md`](../infra/proxy/README.md) states the contract and [`routing/`](./routing/README.md) is what checks it.
 
-Host-based URL constants are in `src/urls.ts`, which takes a scenario tenant's hosts from `src/tenant-hosts.ts`. web-storefront resolves the tenant through `Host` / `x-forwarded-host`, port included, and `tenantHost` gives the stored host for a name on the edge; Chromium resolves `*.localhost` to loopback under RFC 6761, so neither DNS registration nor a hosts-file entry is needed. Use non-`localhost` hosts only through the browser (`page.goto`), because Node's `request` fixture uses OS name resolution.
+Host-based URL constants are in `src/urls.ts`, which takes a scenario tenant's hosts from `src/tenant-hosts.ts`. web-storefront resolves the tenant through `Host` / `x-forwarded-host`, port included, and `tenantHost` gives the stored host for a name on the edge; Chromium resolves `*.localhost` to loopback under RFC 6761, so neither DNS registration nor a hosts-file entry is needed. Use non-`localhost` hosts only through the browser (`page.goto`), because Node's `request` fixture uses OS name resolution, and reach a scenario tenant from the fixture with `requestTenantUrl()` from `src/tenant-request.ts`, which connects to `localhost` and names the tenant in the `Host` header.
 
 ## Parallelism and isolation
 

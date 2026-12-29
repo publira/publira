@@ -23,6 +23,7 @@ export const SCENARIO_TENANTS = [
   "banner",
   "bilingual",
   "bounced",
+  "brand",
   "closed",
   "coin-settings",
   "coins",

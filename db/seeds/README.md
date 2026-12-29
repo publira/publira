@@ -28,6 +28,7 @@ The files themselves are rendered from the vector sources under [`assets/`](../.
 - `baseline/`: Minimal files shared between environments (referenced by both prod and dev). `publiractl db roles` applies the same files without `psql`, so they hold no `psql` meta-command, and `prod.sql` includes every one of them in name order
 - `creator_roles.sql`: The creator-role vocabulary a tenant starts with, for the tenant a seed created (included with `\ir` from every seed that inserts a tenant, after `\set seed_tenant <public_id>`)
 - `episode_creators.sql`: The credits of the episodes a seed wrote, copied from their series (included the same way from every seed that inserts an episode)
+- `tenant_theme_dark.sql`: A dark palette for the tenant a seed created, the dark counterpart of the default light one, so the storefront header offers the Theme control (included the same way from `dev.sql` and from the scenario of the brand settings suite). The tenant keeps no light theme row, so its light palette is the defaults. Colors are in `e2e/src/scenarios/seed-dark-theme.ts`
 - `dev/`: Data used only in development (referenced only by dev.sql)
   - `000_role_passwords.sql`: The development passwords of the login users `baseline/` creates without one
   - `001_tenant_users.sql`: Tenants, users, and roles
@@ -41,7 +42,6 @@ The files themselves are rendered from the vector sources under [`assets/`](../.
   - `080_purchases.sql`: The member's purchases of the priced episode, one readable and one expired, which fill the purchase library
   - `090_reading_signals.sql`: The member's views of two series over the last fortnight, and the `user_recommend_features` row the recommendation batch builds from them, so the member's Recommended shelf — on My Page, and on the storefront of a tenant with no ranking yet — opens on `Seed Series 090` instead of the order a guest gets. The views are dated relative to the tenant's own day when the file is applied, inside the batch's 28-day window, and the shelf's first row is all-ages. Constants are in `e2e/src/scenarios/reading-signals.ts`
   - `100_campaign_banners.sql`: Three published campaign banners, opened a day before the file is applied and closed ten years after, so the top page opens on the banner strip; each has an alternative text of its own, naming where it links, and is stored in the landscape ratio only, the one the site's band and the console's list draw
-  - `110_tenant_theme_dark.sql`: A dark palette for the seed tenant, the dark counterpart of the default light one, so the storefront header offers the Theme control. The tenant keeps no light theme row, so its light palette is the defaults. Colors are in `e2e/src/scenarios/seed-dark-theme.ts`
 - `objects/`: The image files `pnpm seed:storage` uploads, laid out as the keys `dev/060_images.sql` and `dev/100_campaign_banners.sql` name
 - `scenarios/`: Scenario-specific data (run as needed) — [scenarios/README.md](./scenarios/README.md)
 

@@ -1,7 +1,10 @@
--- A dark palette for the development seed tenant, so its storefront offers the
+-- A dark palette for the tenant a seed created, so its storefront offers the
 -- header's Theme control and the console's Branding screen opens with one
 -- saved. The storefront offers that control only to a tenant that has saved a
 -- dark palette.
+--
+-- Included with `\ir` from every seed that wants one, after
+-- `\set seed_tenant <public_id>`.
 --
 -- The tenant keeps no `tenant_themes` row: the light palette stays the column
 -- defaults, and this one is their dark counterpart. Each color keeps the hue
@@ -72,7 +75,7 @@ SELECT
     '#84acd8',
     '#0b1a2b'
 FROM tenants t
-WHERE t.public_id = 'SeedTNNTAAA1'
+WHERE t.public_id = :'seed_tenant'
 ON CONFLICT (tenant_id) DO UPDATE
 SET background_color = EXCLUDED.background_color,
     foreground_color = EXCLUDED.foreground_color,

@@ -763,6 +763,18 @@ export const WEB_STOREFRONT_WAIT_FREE_BASE_URL = siteBaseUrl("waitfree");
 export const WEB_ADMIN_EPISODE_REVIEW_BASE_URL = adminBaseUrl("review");
 
 /**
+ * Public site of the brand settings tenant from the scenario seed
+ * `db/seeds/scenarios/960_brand_settings.sql`.
+ *
+ * A logo, a theme color, or a font shows on every page of the site, so the
+ * suite that saves them cannot share a tenant with the suites that read one.
+ */
+export const WEB_STOREFRONT_BRAND_SETTINGS_BASE_URL = siteBaseUrl("brand");
+
+/** Admin console of the same brand settings tenant. */
+export const WEB_ADMIN_BRAND_SETTINGS_BASE_URL = adminBaseUrl("brand");
+
+/**
  * A public ID no record has and no run has requested, so no `"use cache"` entry
  * can answer it and the render has to reach the API. It is twelve Base58
  * characters because the storefront answers any other shape with 404 without
