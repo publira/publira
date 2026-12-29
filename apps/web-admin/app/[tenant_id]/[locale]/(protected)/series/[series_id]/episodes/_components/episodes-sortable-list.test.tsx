@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render, screen } from "@testing-library/react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import { dropOver, useSortable } from "#components/sortable-list.testing";
 import type { EpisodeItem } from "#lib/episode";
 
 import type { EpisodeReorderResult } from "../episode-types";
@@ -21,50 +22,12 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-/** A drop, as much of it as `move` reads. */
-interface DropEvent {
-  operation: {
-    canceled: boolean;
-    source: { id: string };
-    target: { id: string };
-  };
-}
+vi.mock("@dnd-kit/react", () => import("#components/sortable-list.testing"));
 
-interface DropHandoff {
-  drop: ((event: DropEvent) => void) | null;
-}
-
-const dnd = vi.hoisted(() => {
-  const handoff: DropHandoff = { drop: null };
-
-  return handoff;
-});
-
-// dnd-kit measures the rows it sorts, which jsdom cannot do, so the provider
-// hands the drop to the test. Dragging itself is covered by the e2e suite.
-vi.mock("@dnd-kit/react", () => ({
-  DragDropProvider: ({
-    children,
-    onDragEnd,
-  }: {
-    children: ReactNode;
-    onDragEnd: (event: DropEvent) => void;
-  }) => {
-    dnd.drop = onDragEnd;
-
-    return children;
-  },
-}));
-
-const useSortable = vi.hoisted(() =>
-  vi.fn(() => ({
-    handleRef: vi.fn(),
-    isDragging: false,
-    ref: vi.fn(),
-  }))
+vi.mock(
+  "@dnd-kit/react/sortable",
+  () => import("#components/sortable-list.testing")
 );
-
-vi.mock("@dnd-kit/react/sortable", () => ({ useSortable }));
 
 const firstEpisode: EpisodeItem = {
   availability: "",
@@ -112,22 +75,8 @@ const renderList = (
     </AdminLocaleTestProvider>
   );
 
-/** Drop the row `sourceId` names over the one `targetId` names. */
-const dropOver = async (sourceId: string, targetId: string) => {
-  await act(() => {
-    dnd.drop?.({
-      operation: {
-        canceled: false,
-        source: { id: sourceId },
-        target: { id: targetId },
-      },
-    });
-  });
-};
-
 afterEach(() => {
   cleanup();
-  useSortable.mockClear();
   reorder.mockReset();
 });
 
@@ -259,6 +208,25 @@ describe("EpisodesSortableList", () => {
       JSON.stringify(["EPISODE002-ID", "EPISODE001-ID"])
     );
     expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("numbers a later page's episodes with that page's own positions while a drop is saved", async () => {
+    const { promise, resolve } = Promise.withResolvers<EpisodeReorderResult>();
+    reorder.mockReturnValueOnce(promise);
+    renderList(true, [
+      { ...firstEpisode, orderIndex: 51, title: "Episode 51" },
+      { ...secondEpisode, orderIndex: 53, title: "Episode 53" },
+    ]);
+
+    await dropOver("EPISODE002-ID", "EPISODE001-ID");
+
+    expect(
+      screen.getAllByText(/^\d+\. /u).map((title) => title.textContent)
+    ).toEqual(["51. Episode 53", "53. Episode 51"]);
+
+    await act(() => {
+      resolve({ ok: true });
+    });
   });
 
   it("puts a refused order back and says why above the list, until one is saved", async () => {

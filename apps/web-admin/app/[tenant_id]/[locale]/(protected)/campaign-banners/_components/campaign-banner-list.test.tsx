@@ -6,14 +6,18 @@ import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import * as Toast from "@publira/ui-components/toast";
 import { cleanup, render, screen } from "@testing-library/react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import { dropOver } from "#components/sortable-list.testing";
 import { renderServerComponent } from "#lib/render-server-component";
+import type { ReorderResult } from "#lib/reorder-form";
 
 import type { CampaignBannerListItem } from "../campaign-banner-types";
 import { CampaignBannerList } from "./campaign-banner-list";
+
+const reorder = vi.fn<(formData: FormData) => Promise<ReorderResult>>();
 
 vi.mock("#components/message", () => ({
   Message: ({
@@ -40,20 +44,15 @@ vi.mock("next/link", () => ({
 // evaluated here at all.
 vi.mock("../_lib/actions", () => ({
   deleteCampaignBannerAction: vi.fn(),
-  reorderCampaignBannersAction: vi.fn(),
+  reorderCampaignBannersAction: (formData: FormData) => reorder(formData),
 }));
 
-vi.mock("@dnd-kit/react", () => ({
-  DragDropProvider: ({ children }: { children: ReactNode }) => children,
-}));
+vi.mock("@dnd-kit/react", () => import("#components/sortable-list.testing"));
 
-vi.mock("@dnd-kit/react/sortable", () => ({
-  useSortable: () => ({
-    handleRef: vi.fn(),
-    isDragging: false,
-    ref: vi.fn(),
-  }),
-}));
+vi.mock(
+  "@dnd-kit/react/sortable",
+  () => import("#components/sortable-list.testing")
+);
 
 const banners: CampaignBannerListItem[] = [
   {
@@ -203,6 +202,20 @@ describe("CampaignBannerList", () => {
       ]);
     }
   );
+
+  it("posts the order a drop leaves the banners in beside the one it was showing", async () => {
+    reorder.mockResolvedValueOnce({ ok: true });
+    renderList(true);
+    const [first, second] = banners.map((banner) => banner.id);
+
+    await dropOver(second, first);
+
+    expect(reorder).toHaveBeenCalledOnce();
+    const formData = reorder.mock.calls[0]?.[0];
+    expect(formData?.get("tenant_id")).toBe("TENANT001");
+    expect(formData?.get("ids")).toBe(JSON.stringify([second, first]));
+    expect(formData?.get("expected_ids")).toBe(JSON.stringify([first, second]));
+  });
 
   it("offers an auditor only to view each banner", () => {
     renderList(false);

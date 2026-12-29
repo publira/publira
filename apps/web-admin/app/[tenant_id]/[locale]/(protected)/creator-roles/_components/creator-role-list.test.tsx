@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import { dropOver } from "#components/sortable-list.testing";
 import type { ReorderResult } from "#lib/reorder-form";
 
 import type { CreatorRoleListItem } from "../creator-role-types";
@@ -17,54 +18,12 @@ import { CreatorRoleList } from "./creator-role-list";
 
 const reorder = vi.fn<(formData: FormData) => Promise<ReorderResult>>();
 
-/**
- * The shape of a drop, as much of it as `move` reads: which row was picked up
- * and which one it was let go over.
- */
-interface DropEvent {
-  operation: {
-    canceled: boolean;
-    source: { id: string };
-    target: { id: string };
-  };
-}
+vi.mock("@dnd-kit/react", () => import("#components/sortable-list.testing"));
 
-/**
- * dnd-kit measures the rows it sorts, which jsdom cannot do, so the provider
- * stands in and hands the drop back to the test instead. Dragging itself is an
- * e2e concern; what belongs here is what the list does with a drop.
- */
-interface DropHandoff {
-  drop: ((event: DropEvent) => void) | null;
-}
-
-const dnd = vi.hoisted(() => {
-  const handoff: DropHandoff = { drop: null };
-
-  return handoff;
-});
-
-vi.mock("@dnd-kit/react", () => ({
-  DragDropProvider: ({
-    children,
-    onDragEnd,
-  }: {
-    children: ReactNode;
-    onDragEnd: (event: DropEvent) => void;
-  }) => {
-    dnd.drop = onDragEnd;
-
-    return children;
-  },
-}));
-
-vi.mock("@dnd-kit/react/sortable", () => ({
-  useSortable: () => ({
-    handleRef: vi.fn(),
-    isDragging: false,
-    ref: vi.fn(),
-  }),
-}));
+vi.mock(
+  "@dnd-kit/react/sortable",
+  () => import("#components/sortable-list.testing")
+);
 
 // The Actions are `"use server"`, so the module they live in cannot be
 // evaluated here at all. What the list is responsible for is the payload it
@@ -105,25 +64,6 @@ const renderList = async (ui: ReactNode) => {
   await screen.findByRole("button", { name: "Reorder Artist" });
 };
 
-/** Drop the row `sourceId` names over the row `targetId` names. */
-const dropOver = async (sourceId: string, targetId: string) => {
-  const { drop } = dnd;
-
-  if (!drop) {
-    throw new Error("the list was never rendered");
-  }
-
-  await act(() => {
-    drop({
-      operation: {
-        canceled: false,
-        source: { id: sourceId },
-        target: { id: targetId },
-      },
-    });
-  });
-};
-
 /** The role names in the order the rows are on screen. */
 const namesOnScreen = () =>
   screen.getAllByRole<HTMLInputElement>("textbox").map((input) => input.value);
@@ -140,7 +80,6 @@ const submittedOrder = (field: string): string[] => {
 };
 
 beforeEach(() => {
-  dnd.drop = null;
   reorder.mockResolvedValue({ ok: true });
 });
 

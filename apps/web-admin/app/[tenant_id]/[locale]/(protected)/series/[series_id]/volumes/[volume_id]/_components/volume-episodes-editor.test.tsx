@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import { dropOver } from "#components/sortable-list.testing";
 
 import type { VolumeEpisodeOption } from "../../volume-types";
 import { VolumeEpisodesEditor } from "./volume-episodes-editor";
@@ -69,20 +70,12 @@ vi.mock("@publira/ui-components/combobox", async () => {
   };
 });
 
-// dnd-kit measures the elements it sorts, which jsdom cannot do. Dragging is
-// covered by the e2e suite; here the provider and the handle only have to
-// render, so the list around them can be asserted on.
-vi.mock("@dnd-kit/react", () => ({
-  DragDropProvider: ({ children }: { children: ReactNode }) => children,
-}));
+vi.mock("@dnd-kit/react", () => import("#components/sortable-list.testing"));
 
-vi.mock("@dnd-kit/react/sortable", () => ({
-  useSortable: () => ({
-    handleRef: vi.fn(),
-    isDragging: false,
-    ref: vi.fn(),
-  }),
-}));
+vi.mock(
+  "@dnd-kit/react/sortable",
+  () => import("#components/sortable-list.testing")
+);
 
 const episodes: VolumeEpisodeOption[] = [
   { id: "EPISODE001", position: 1, title: "The beginning" },
@@ -147,6 +140,18 @@ describe("VolumeEpisodesEditor", () => {
     expect(
       screen.getByRole("button", { name: "Reorder The middle" })
     ).toBeTruthy();
+  });
+
+  it("posts the episodes in the order a drop leaves them", async () => {
+    render({ initialEpisodeIds: ["EPISODE001", "EPISODE002", "EPISODE003"] });
+
+    await dropOver("EPISODE003", "EPISODE001");
+
+    expect(postedEpisodeIds()).toEqual([
+      "EPISODE003",
+      "EPISODE001",
+      "EPISODE002",
+    ]);
   });
 
   it("offers only the episodes neither this volume nor another holds", () => {
