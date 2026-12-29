@@ -1,8 +1,6 @@
-import { inflateSync } from "node:zlib";
-
-const WOFF_SIGNATURE = 0x77_4f_46_46;
-const WOFF_HEADER_LENGTH = 44;
-const WOFF_TABLE_ENTRY_LENGTH = 20;
+const TTF_SIGNATURE = 0x00_01_00_00;
+const TTF_HEADER_LENGTH = 12;
+const TTF_TABLE_ENTRY_LENGTH = 16;
 const CMAP_TAG = 0x63_6d_61_70;
 
 /** Inclusive `[first, last]` code points. */
@@ -60,42 +58,33 @@ const format12Segments = (table: DataView, at: number): Segment[] => {
 };
 
 /**
- * The code points a WOFF font has a glyph for, from its `cmap` table.
- *
- * What a font covers has to be read from the font. Fontsource's `unicode.json`
- * gives each file the `unicode-range` Google Fonts cut it with, which is
- * shared by every family split the same way: a Traditional Chinese file is
- * listed for Simplified characters it does not draw. Formats 4 and 12 are the
- * subtables a Noto file maps characters with; format 14 maps variation
- * sequences, which a card never asks for.
+ * Read actual glyph coverage from the decoded Noto font. A CSS unicode-range
+ * can include characters the subset lacks, especially across CJK families.
+ * Formats 4 and 12 map individual characters. Format 14 maps variation sequences.
  */
-export const woffCodePoints = (woff: Uint8Array): ReadonlySet<number> => {
-  const file = new DataView(woff.buffer, woff.byteOffset, woff.byteLength);
+export const ttfCodePoints = (bytes: Uint8Array): ReadonlySet<number> => {
+  const file = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
-  if (file.getUint32(0) !== WOFF_SIGNATURE) {
-    throw new Error("not a WOFF font");
+  if (file.getUint32(0) !== TTF_SIGNATURE) {
+    throw new Error("not a TrueType font");
   }
 
   const codePoints = new Set<number>();
-  const tableCount = file.getUint16(12);
+  const tableCount = file.getUint16(4);
 
   for (let entry = 0; entry < tableCount; entry += 1) {
-    const entryAt = WOFF_HEADER_LENGTH + entry * WOFF_TABLE_ENTRY_LENGTH;
+    const entryAt = TTF_HEADER_LENGTH + entry * TTF_TABLE_ENTRY_LENGTH;
 
     if (file.getUint32(entryAt) !== CMAP_TAG) {
       continue;
     }
 
-    const offset = file.getUint32(entryAt + 4);
-    const compressedLength = file.getUint32(entryAt + 8);
-    const length = file.getUint32(entryAt + 12);
-    const stored = woff.subarray(offset, offset + compressedLength);
-    const bytes = compressedLength < length ? inflateSync(stored) : stored;
+    const offset = file.getUint32(entryAt + 8);
 
     const table = new DataView(
       bytes.buffer,
-      bytes.byteOffset,
-      bytes.byteLength
+      bytes.byteOffset + offset,
+      file.getUint32(entryAt + 12)
     );
 
     const subtableCount = table.getUint16(2);

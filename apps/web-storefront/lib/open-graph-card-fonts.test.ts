@@ -57,9 +57,7 @@ describe("loadOpenGraphCardFonts", () => {
     ).toBe(true);
   });
 
-  it("passes over a face whose table lists a character it does not draw", async () => {
-    // Noto Sans TC's `unicode.json` files 简 under a subset that has no glyph
-    // for it; Noto Sans SC draws it.
+  it("falls back to Simplified Chinese for a missing Traditional Chinese glyph", async () => {
     const names = await fontNames("zh-Hant", "简");
 
     expect(names).toHaveLength(1);

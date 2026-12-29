@@ -1,12 +1,7 @@
-import notoSansJpUnicode from "@fontsource/noto-sans-jp/unicode.json" with { type: "json" };
-import notoSansKrUnicode from "@fontsource/noto-sans-kr/unicode.json" with { type: "json" };
-import notoSansScUnicode from "@fontsource/noto-sans-sc/unicode.json" with { type: "json" };
-import notoSansTcUnicode from "@fontsource/noto-sans-tc/unicode.json" with { type: "json" };
-import notoSansUnicode from "@fontsource/noto-sans/unicode.json" with { type: "json" };
 import type { Locale } from "@publira/i18n";
 import type { ImageResponse } from "next/og";
 
-import { woffCodePoints } from "./woff-character-map";
+import { ttfCodePoints } from "./ttf-character-map";
 
 /** One face handed to `ImageResponse`, in the shape its `fonts` option takes. */
 export type OpenGraphCardFont = NonNullable<
@@ -74,21 +69,19 @@ const FAMILIES_BY_LOCALE: Record<Locale, readonly FontFamily[]> = {
  */
 const FONT_WEIGHT = 700;
 
-/**
- * The subsets each family is split into, as its package states them:
- * `"[57]"` is `noto-sans-jp-57-700-normal.woff`, and `"latin"` is
- * `noto-sans-jp-latin-700-normal.woff`. A range says which file to look in for
- * a character, not that the file draws it (`woffCodePoints`).
- */
-const UNICODE_RANGES: Record<FontFamily, Record<string, string>> = {
-  "noto-sans": notoSansUnicode,
-  "noto-sans-jp": notoSansJpUnicode,
-  "noto-sans-kr": notoSansKrUnicode,
-  "noto-sans-sc": notoSansScUnicode,
-  "noto-sans-tc": notoSansTcUnicode,
-};
+// Fontsource v6 describes each subset in the weight's stylesheet.
+const STYLESHEETS = import.meta.glob<{ default: string }>(
+  [
+    "../node_modules/@fontsource/noto-sans/700.css",
+    "../node_modules/@fontsource/noto-sans-jp/700.css",
+    "../node_modules/@fontsource/noto-sans-kr/700.css",
+    "../node_modules/@fontsource/noto-sans-sc/700.css",
+    "../node_modules/@fontsource/noto-sans-tc/700.css",
+  ],
+  { eager: true, query: "?raw" }
+);
 
-/** A face file, as the `?bytes` rule makes a module of it. */
+/** A decoded TrueType subset from the `?ttf` loader. */
 interface FaceModule {
   default: Uint8Array;
 }
@@ -98,7 +91,7 @@ interface FaceModule {
  * bytes the first time a card needs it. They are part of the build rather than
  * files read from `node_modules`: the standalone output keeps the files a read
  * of that directory traces but not the pnpm links the path runs through, so the
- * path names nothing there. `?bytes` is the rule that makes a face a
+ * path names nothing there. `?ttf` is the rule that makes a face a
  * `Uint8Array`, in `next.config.ts` and again in `vitest.config.ts`.
  *
  * `import.meta.glob` takes literals only, so the weight is written out here.
@@ -107,25 +100,25 @@ const FACE_IMPORTS: Record<
   FontFamily,
   Partial<Record<string, () => Promise<FaceModule>>>
 > = {
-  "noto-sans": import.meta.glob<FaceModule>("./*-700-normal.woff", {
+  "noto-sans": import.meta.glob<FaceModule>("./*-700-normal*.woff2", {
     base: "../node_modules/@fontsource/noto-sans/files",
-    query: "?bytes",
+    query: "?ttf",
   }),
-  "noto-sans-jp": import.meta.glob<FaceModule>("./*-700-normal.woff", {
+  "noto-sans-jp": import.meta.glob<FaceModule>("./*-700-normal*.woff2", {
     base: "../node_modules/@fontsource/noto-sans-jp/files",
-    query: "?bytes",
+    query: "?ttf",
   }),
-  "noto-sans-kr": import.meta.glob<FaceModule>("./*-700-normal.woff", {
+  "noto-sans-kr": import.meta.glob<FaceModule>("./*-700-normal*.woff2", {
     base: "../node_modules/@fontsource/noto-sans-kr/files",
-    query: "?bytes",
+    query: "?ttf",
   }),
-  "noto-sans-sc": import.meta.glob<FaceModule>("./*-700-normal.woff", {
+  "noto-sans-sc": import.meta.glob<FaceModule>("./*-700-normal*.woff2", {
     base: "../node_modules/@fontsource/noto-sans-sc/files",
-    query: "?bytes",
+    query: "?ttf",
   }),
-  "noto-sans-tc": import.meta.glob<FaceModule>("./*-700-normal.woff", {
+  "noto-sans-tc": import.meta.glob<FaceModule>("./*-700-normal*.woff2", {
     base: "../node_modules/@fontsource/noto-sans-tc/files",
-    query: "?bytes",
+    query: "?ttf",
   }),
 };
 
@@ -161,34 +154,54 @@ const inRanges = (ranges: CodePointRanges, codePoint: number): boolean =>
 
 const subsetsByFamily = new Map<FontFamily, FontSubset[]>();
 
-/**
- * A family's subsets with their ranges parsed, once per process. A subset the
- * table names without a file of this weight is left out.
- */
+/** Read the file and unicode-range from the same @font-face declaration. */
 const familySubsets = (family: FontFamily): FontSubset[] => {
-  let subsets = subsetsByFamily.get(family);
+  const cached = subsetsByFamily.get(family);
 
-  if (!subsets) {
-    subsets = Object.entries(UNICODE_RANGES[family]).flatMap(([key, range]) => {
-      const subset = key.replaceAll(/^\[|\]$/gu, "");
-
-      const face =
-        FACE_IMPORTS[family][
-          `./${family}-${subset}-${FONT_WEIGHT}-normal.woff`
-        ];
-
-      return face
-        ? [
-            {
-              face,
-              name: `${family}-${subset}`,
-              ranges: parseUnicodeRange(range),
-            },
-          ]
-        : [];
-    });
-    subsetsByFamily.set(family, subsets);
+  if (cached) {
+    return cached;
   }
+
+  const css =
+    STYLESHEETS[`../node_modules/@fontsource/${family}/700.css`]?.default;
+
+  if (!css) {
+    throw new Error(`Missing stylesheet for ${family}`);
+  }
+
+  const subsets: FontSubset[] = [];
+
+  for (const block of css.split("@font-face").slice(1)) {
+    const file = /url\(\.\/files\/(?<file>[\w-]+\.woff2)\)/u.exec(block)?.groups
+      ?.file;
+
+    const range = /unicode-range:\s*(?<range>[^;]+)/u.exec(block)?.groups
+      ?.range;
+
+    const face = file && FACE_IMPORTS[family][`./${file}`];
+
+    if (!(file && range && face)) {
+      throw new Error(`Missing font subset or range for ${family}: ${file}`);
+    }
+
+    const name = file.replace("-700-normal", "").replace(".woff2", "");
+
+    // Spaces and punctuation appear in several subsets. Prefer Latin so
+    // an English title needs only one face.
+    const subset = { face, name, ranges: parseUnicodeRange(range) };
+
+    if (name === `${family}-latin`) {
+      subsets.unshift(subset);
+    } else {
+      subsets.push(subset);
+    }
+  }
+
+  if (subsets.length === 0) {
+    throw new Error(`Missing @font-face declarations for ${family}`);
+  }
+
+  subsetsByFamily.set(family, subsets);
 
   return subsets;
 };
@@ -210,7 +223,7 @@ const loadFace = ({ face, name }: FontSubset): Promise<LoadedFace> => {
 
   if (!loaded) {
     loaded = face().then(({ default: bytes }) => ({
-      codePoints: woffCodePoints(bytes),
+      codePoints: ttfCodePoints(bytes),
       data: new Uint8Array(bytes).buffer,
     }));
     loadedFaces.set(name, loaded);
@@ -234,7 +247,7 @@ export interface OpenGraphCardFonts {
 /**
  * The faces a card in `locale` needs for `texts`, and nothing more. Each
  * character is drawn from the first family in the locale's order that has a
- * glyph for it: the subset `unicode.json` files it under is read, and its own
+ * glyph for it: the subset its stylesheet lists it under is read, and its own
  * character map says whether that glyph is there.
  */
 export const loadOpenGraphCardFonts = async (
