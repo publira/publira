@@ -1,6 +1,6 @@
 {
   "name": "@publira/scripts-release",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "private": true,
   "description": "Sets the release version, writes the upgrade notes, and lists the fixed advisories",
   "type": "module",
