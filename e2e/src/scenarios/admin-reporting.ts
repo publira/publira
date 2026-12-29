@@ -1,39 +1,37 @@
+import { SCENARIO_AUTH_EDITOR } from "./auth";
+
 /**
  * Records created by `db/seeds/scenarios/120_admin_reporting.sql`.
  *
- * The file builds on `010_multi_tenant.sql`: the Boundary Tenant it gives
- * audit entries to, and the admin who made them, come from there, so apply
- * that one first.
+ * The file builds on two others, so apply them first: the Boundary Tenant it
+ * gives audit entries to, and the admin who made them, come from
+ * `010_multi_tenant.sql`, and the editor whose entries failed comes from
+ * `040_auth_e2e.sql`.
  */
 export const ADMIN_REPORTING_SCENARIO = "120_admin_reporting";
 
 /**
- * The development seed tenant's audit entries, `rpt-audit-001` through
- * `rpt-audit-045`, dated 2026-01-05 through 2026-01-13 at five per day.
+ * The development seed tenant's 45 audit entries, dated 2026-01-05 through
+ * 2026-01-13 at five per day. An entry of the admin's names `rpt-audit-NNN`, its
+ * number in the order they were made, as its target. Every ninth entry, from the
+ * eighth on, is the editor's: a failure that names the editor's own account.
  */
 export const REPORTING_AUDIT = {
   count: 45,
+  editorCount: 5,
   /** `from` / `to` values that select every entry and nothing else. */
   from: "2026-01-05",
-  labelUpdatedCount: 9,
-  /** Every ninth entry was the member's, and failed. */
-  memberTargetIds: [
-    "rpt-audit-045",
-    "rpt-audit-036",
-    "rpt-audit-027",
-    "rpt-audit-018",
-    "rpt-audit-009",
-  ] as const,
+  labelUpdatedCount: 8,
   newestTargetId: "rpt-audit-045",
   oldestTargetId: "rpt-audit-001",
   /** A single day inside the range and the entries dated on it. */
   singleDay: "2026-01-10",
-  /** That day's entries the admin made: all but the member's `rpt-audit-027`. */
+  /** That day's entries the admin made: all but the editor's one. */
   singleDayAdminTargetIds: [
     "rpt-audit-030",
     "rpt-audit-029",
     "rpt-audit-028",
-    "rpt-audit-026",
+    "rpt-audit-027",
   ] as const,
   /** The one `label_updated` entry on that day. */
   singleDayLabelUpdatedTargetId: "rpt-audit-028",
@@ -42,7 +40,7 @@ export const REPORTING_AUDIT = {
     "rpt-audit-029",
     "rpt-audit-028",
     "rpt-audit-027",
-    "rpt-audit-026",
+    SCENARIO_AUTH_EDITOR.publicId,
   ] as const,
   to: "2026-01-13",
 } as const;

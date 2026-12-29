@@ -10,13 +10,15 @@
 -- the development seed's entries (dated relative to seed time) and from what
 -- the parallel specs write while the suite runs. 03:00 UTC is the same calendar
 -- day in every tenant time zone, so the filter reads them as the day named
--- here. `target_id` is `rpt-audit-NNN`, and NNN is also the order they list in,
--- newest first.
---   actor    admin@example.com, except every ninth row (n % 9 = 0, five rows),
---            which member@example.com performed and which failed
---   action   cycles series_created, episode_created, label_updated,
+-- here. NNN, the row's number, is also the order they list in, newest first.
+--   made     by admin@example.com, 40 rows: `target_id` is `rpt-audit-NNN`, and
+--            the action cycles series_created, episode_created, label_updated,
 --            creator_updated, series_updated (n % 5 = 1, 2, 3, 4, 0), so
---            `label_updated` selects nine rows
+--            `label_updated` selects eight rows
+--   refused  to auth-editor@example.com (public_id ScenEDTRAAA1, a
+--            tenant_editor seeded by 040_auth_e2e.sql), five rows (n = 8, 17,
+--            26, 35, 44): the editor mistyped the code that confirms an
+--            authenticator, which the log files under the editor's own account
 --
 -- Audit log, Boundary Tenant (`other.localhost`, 010_multi_tenant.sql): three
 -- entries its tenant admin, boundary-admin@example.com (public_id
@@ -53,10 +55,10 @@ admin_user AS (
     FROM users u
     WHERE u.public_id = 'SeedADMNAAA1'
 ),
-member_user AS (
-    SELECT u.id AS user_id
+editor_user AS (
+    SELECT u.id AS user_id, u.public_id
     FROM users u
-    WHERE u.public_id = 'SeedMMBRAAA1'
+    WHERE u.public_id = 'ScenEDTRAAA1'
 ),
 audit_seed AS (
     SELECT
@@ -67,7 +69,7 @@ audit_seed AS (
             || '-7000-8000-'
             || LPAD(TO_HEX(gs.n), 12, '0')
         )::uuid AS id,
-        (gs.n % 9 = 0) AS by_member,
+        (gs.n % 9 = 8) AS refused,
         CASE gs.n % 5
             WHEN 1 THEN 'series_created'
             WHEN 2 THEN 'episode_created'
@@ -97,24 +99,29 @@ INSERT INTO audit_logs (
     target_type,
     target_id,
     outcome,
+    reason,
     client_ip,
     created_at
 )
 SELECT
     a.id,
     ts.tenant_id,
-    CASE WHEN a.by_member THEN mu.user_id ELSE au.user_id END,
-    CASE WHEN a.by_member THEN 'tenant_auditor' ELSE 'tenant_admin' END,
-    a.action,
-    a.target_type,
-    FORMAT('rpt-audit-%s', LPAD(a.n::text, 3, '0')),
-    CASE WHEN a.by_member THEN 'failure' ELSE 'success' END,
+    CASE WHEN a.refused THEN eu.user_id ELSE au.user_id END,
+    CASE WHEN a.refused THEN 'tenant_editor' ELSE 'tenant_admin' END,
+    CASE WHEN a.refused THEN 'admin_mfa_enrolled' ELSE a.action END,
+    CASE WHEN a.refused THEN 'user' ELSE a.target_type END,
+    CASE
+        WHEN a.refused THEN eu.public_id
+        ELSE FORMAT('rpt-audit-%s', LPAD(a.n::text, 3, '0'))
+    END,
+    CASE WHEN a.refused THEN 'failure' ELSE 'success' END,
+    CASE WHEN a.refused THEN 'invalid_code' END,
     '192.0.2.10',
     a.created_at
 FROM audit_seed a
 CROSS JOIN tenant_scope ts
 CROSS JOIN admin_user au
-CROSS JOIN member_user mu
+CROSS JOIN editor_user eu
 ON CONFLICT (id) DO UPDATE
 SET tenant_id = EXCLUDED.tenant_id,
     actor_user_id = EXCLUDED.actor_user_id,
@@ -123,6 +130,7 @@ SET tenant_id = EXCLUDED.tenant_id,
     target_type = EXCLUDED.target_type,
     target_id = EXCLUDED.target_id,
     outcome = EXCLUDED.outcome,
+    reason = EXCLUDED.reason,
     client_ip = EXCLUDED.client_ip,
     created_at = EXCLUDED.created_at;
 
