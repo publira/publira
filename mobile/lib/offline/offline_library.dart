@@ -243,6 +243,10 @@ String savedEpisodeKey(String seriesPublicId, String episodePublicId) =>
 /// the API last confirmed it.
 /// Either closes at [SavedEpisode.expiresAt] when the grant named an end.
 ///
+/// A body whose access is neither free nor entitled opens for nobody. This
+/// build saves none, so one on the device was written by a build that knows an
+/// access this one does not, and may close it by a rule this one lacks.
+///
 /// The window is measured against the device's own clock, which the reader
 /// controls. A confirmation dated after [now] is refused rather than trusted,
 /// so a clock pushed forward and back cannot mint one; a clock simply held
@@ -255,6 +259,10 @@ bool isReadableOffline(
   required DateTime now,
   Duration grace = offlineGracePeriod,
 }) {
+  final access = episode.detail.access;
+  if (access != EpisodeAccess.free && access != EpisodeAccess.entitled) {
+    return false;
+  }
   final expiresAt = episode.expiresAt;
   if (expiresAt != null && !now.isBefore(expiresAt)) {
     return false;

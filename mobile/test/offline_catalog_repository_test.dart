@@ -864,6 +864,33 @@ void main() {
     },
   );
 
+  for (final access in [
+    EpisodeAccess.locked,
+    EpisodeAccess.ageRestricted,
+    EpisodeAccess.unknown,
+  ]) {
+    test('a saved body whose access is ${access.name} stays closed to its own '
+        'reader and is dropped', () async {
+      readerId = _reader;
+      await library.writeEpisode(
+        SavedEpisode(
+          detail: _detail(access: access, headers: const {}),
+          ownerId: _reader,
+          checkedAt: _checkedAt,
+        ),
+      );
+      origin.episodeError = _network;
+
+      expect(
+        await failureOf(
+          () => build().getEpisode(_seriesId, _episodeId, locale: 'en'),
+        ),
+        CatalogFailureKind.saveExpired,
+      );
+      expect(library.episodes, isEmpty);
+    });
+  }
+
   test(
     'a saved body outliving its offline window is reported and dropped',
     () async {
