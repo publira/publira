@@ -5,7 +5,7 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EpisodeAccessGate } from "./episode-access-gate";
 
@@ -42,7 +42,16 @@ vi.mock("#components/locale-field", () => ({
   LocaleField: () => null,
 }));
 
-afterEach(cleanup);
+const NOW = Temporal.Instant.from("2026-10-05T12:00:00Z");
+
+beforeEach(() => {
+  vi.spyOn(Temporal.Now, "instant").mockReturnValue(NOW);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const ticketButton = () =>
   screen.queryByRole("button", {
@@ -788,9 +797,7 @@ describe("EpisodeAccessGate", () => {
           waitFree={{
             accessHours: 72,
             kind: "recharging",
-            nextAvailableAt: Temporal.Now.instant()
-              .add({ hours: 5 })
-              .toString(),
+            nextAvailableAt: NOW.add({ hours: 5 }).toString(),
           }}
         />
       );
@@ -809,9 +816,7 @@ describe("EpisodeAccessGate", () => {
           waitFree={{
             accessHours: 72,
             kind: "recharging",
-            nextAvailableAt: Temporal.Now.instant()
-              .add({ hours: 5 })
-              .toString(),
+            nextAvailableAt: NOW.add({ hours: 5 }).toString(),
           }}
         />
       );
@@ -835,9 +840,7 @@ describe("EpisodeAccessGate", () => {
           waitFree={{
             accessHours: 72,
             kind: "recharging",
-            nextAvailableAt: Temporal.Now.instant()
-              .subtract({ minutes: 1 })
-              .toString(),
+            nextAvailableAt: NOW.subtract({ minutes: 1 }).toString(),
           }}
         />
       );
