@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 
+import { setImmediate } from "node:timers/promises";
+
 import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import {
+  act,
   cleanup,
   fireEvent,
   render as renderBase,
@@ -345,7 +348,17 @@ describe("EpisodePagesForm", () => {
   });
 
   it("does not send an upload again once the connection drops under it, and shows what landed", async () => {
-    const fetch = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    onTestFinished(() => {
+      onLine.mockRestore();
+    });
+
+    const fetch = vi.fn(() => {
+      onLine.mockReturnValue(false);
+
+      return Promise.reject(new TypeError("Failed to fetch"));
+    });
+
     vi.stubGlobal("fetch", fetch);
     await renderForm();
 
@@ -356,7 +369,12 @@ describe("EpisodePagesForm", () => {
         /The connection was lost while the pages were being sent/u
       )
     ).toBeTruthy();
+
+    onLine.mockReturnValue(true);
     window.dispatchEvent(new Event("online"));
+    // A send held by `untilOnline()` goes out after the event, not during it.
+    await act(() => setImmediate());
+
     expect(fetch).toHaveBeenCalledOnce();
     expect(mockRefresh).toHaveBeenCalledOnce();
   });
