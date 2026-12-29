@@ -33,6 +33,12 @@ vi.mock("@publira/api-client/public/client", () => ({
 
 const tenantId = "018f0e6a-1000-7000-8000-000000000001";
 
+// The module keeps the last locale it confirmed for each tenant, which would
+// otherwise carry over from one test to the next.
+beforeEach(() => {
+  vi.resetModules();
+});
+
 describe("getTenantName", () => {
   beforeEach(() => {
     mockCacheLife.mockReset();
@@ -141,9 +147,9 @@ describe("getTenantDisplayLocale", () => {
 
     const { getTenantDisplayLocale } = await import("./public-api");
 
-    await expect(
-      getTenantDisplayLocale("018f0e6a-1000-7000-8000-00000000ffff")
-    ).rejects.toThrow("tenant default locale is unavailable");
+    await expect(getTenantDisplayLocale(tenantId)).rejects.toThrow(
+      "tenant default locale is unavailable"
+    );
   });
 });
 
@@ -222,7 +228,6 @@ describe("tenantSiteCacheTag", () => {
 describe("publicApiClient", () => {
   beforeEach(() => {
     mockCreatePublicApiClient.mockReset();
-    vi.resetModules();
   });
 
   it("calls the server PUBLIRA_PUBLIC_GRPC_URL names", async () => {
