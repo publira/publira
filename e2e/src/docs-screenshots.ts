@@ -11,9 +11,9 @@ import {
 } from "./screenshots";
 
 /**
- * The user documentation, one tree per locale (`docs/en/`, `docs/ja/`), whose pages show
- * the screenshots the `docs-screenshots` project takes. `docs/README.md` is
- * the contract the tree follows.
+ * The user documentation, one tree per locale, whose pages show the screenshots
+ * the `docs-screenshots` project takes. `docs/README.md` is the contract the
+ * trees follow.
  */
 export const DOCS_ROOT = path.resolve(import.meta.dirname, "../../docs");
 
@@ -21,10 +21,10 @@ export const DOCS_ROOT = path.resolve(import.meta.dirname, "../../docs");
  * Every locale the documentation has a tree for, which is every locale the
  * shots are taken in.
  *
- * Read from the tree rather than listed, so a translation that adds
- * `docs/ja/` gets its screenshots from the same specs: a shot in that tree has
- * to show the console in that language, and nothing else decides which
- * languages those are.
+ * Read from the tree rather than listed, so a translation gets its screenshots
+ * from the same specs as soon as its tree exists: a shot in a tree has to show
+ * the console in that tree's language, and nothing else decides which languages
+ * those are.
  */
 export const DOCS_LOCALES: readonly string[] = readdirSync(DOCS_ROOT, {
   withFileTypes: true,
@@ -81,11 +81,11 @@ const catalogMessage = (locale: string, key: string): string => {
  *
  * A shot finds the region it takes by the copy on screen, and that copy is in
  * the language of the tree the image goes in: a spec naming an English
- * heading would find nothing on the screen `docs/ja/` is photographed from. So
- * a spec names the catalog key the console renders the heading from, and the
- * same spec photographs every locale. Only plain text is returned; a message
- * with a placeholder is refused, since the text on screen depends on a value
- * the spec does not know. {@link docsTextPattern} matches one of those.
+ * heading would find nothing on the screen a translated tree is photographed
+ * from. So a spec names the catalog key the console renders the heading from,
+ * and the same spec photographs every locale. Only plain text is returned; a
+ * message with a placeholder is refused, since the text on screen depends on a
+ * value the spec does not know. {@link docsTextPattern} matches one of those.
  */
 export const docsText = (locale: string, key: string): string => {
   const message = catalogMessage(locale, key);

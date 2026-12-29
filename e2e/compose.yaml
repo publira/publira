@@ -1,9 +1,8 @@
 # Ephemeral dependency stack for E2E (project name: publira-e2e).
-# Apps (publira server, web-storefront) run on the host; only data stores are
-# containerized.
-#
-# The exceptions are traefik, the edge in front of those host processes, and
-# the browser the screenshot projects render in.
+# What a run needs around the apps: the data stores, the mail sink, the edge, and
+# the browser the screenshot projects render in. The apps are not services here:
+# scripts/start-apps.sh starts them as host processes, except `publira server`,
+# which scripts/server.sh runs in a container of its own on the host's network.
 #
 # Host ports are offset from each service's default (5432 / 6379 / 9000 / 1025
 # / 8025 / 9200) so they clear other local stacks. Override the variables the
@@ -165,7 +164,7 @@ services:
   # so without something joining web-storefront and publira server's image
   # routes under one host and port the browser cannot reach a page at all.
   #
-  # `network_mode: host` because every backend is a host process on loopback,
+  # `network_mode: host` because every backend listens on the host's loopback,
   # which a bridged container has no route to.
   #
   # The routing is the repository's own: infra/proxy/traefik/dynamic is mounted
@@ -215,8 +214,8 @@ services:
   # pixel by pixel, so it comes out of a pinned image instead
   # (`browser/Dockerfile` says what the pinning buys).
   #
-  # `network_mode: host` for traefik's reason: every app under test is a host
-  # process on loopback, and a `*.localhost` name has to reach the same
+  # `network_mode: host` for traefik's reason: every app under test listens on
+  # the host's loopback, and a `*.localhost` name has to reach the same
   # loopback from inside the browser as from outside it.
   browser:
     build:
