@@ -251,6 +251,7 @@ var (
 // depth, its color space, its range, and its transparency, and every other
 // reader in sRGB, as other implementations render it.
 func TestDBImageProcessorDeliversAnHDRPageInHDRAndInSDR(t *testing.T) {
+	t.Parallel()
 	pipeline := startImagePipeline(t, imageprocessortest.Start(t))
 	for i, tc := range []struct {
 		upload, contentType string
@@ -330,6 +331,7 @@ func TestDBImageProcessorDeliversAnHDRPageInHDRAndInSDR(t *testing.T) {
 // A page with nothing beyond sRGB has no HDR rendition, and one whose gain map is
 // lost is the SDR image the map belonged to, in the wide gamut that image has.
 func TestDBImageProcessorDeliversAPageWithoutHDRInSDR(t *testing.T) {
+	t.Parallel()
 	pipeline := startImagePipeline(t, imageprocessortest.Start(t))
 	gainMap := imageFixture(t, "hdr/gain-map.jpg")
 	// The gain map is a JPEG of its own behind the image.
@@ -369,6 +371,7 @@ func TestDBImageProcessorDeliversAPageWithoutHDRInSDR(t *testing.T) {
 // An upload that cannot be read, that needs a feature the service does not have,
 // or that is past a limit is refused before it costs memory, and stores nothing.
 func TestDBImageProcessorRefusesAnImageItCannotKeep(t *testing.T) {
+	t.Parallel()
 	service := imageprocessortest.StartService(t, "PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY=1")
 	pipeline := startImagePipeline(t, service.URL)
 	half := func(name string) []byte {
@@ -414,7 +417,11 @@ func TestDBImageProcessorRefusesAnImageItCannotKeep(t *testing.T) {
 }
 
 // The service holds no more memory than its README states for one conversion at a
-// time, and spends no more of a CPU than an image is allowed.
+// time, and spends no more of a CPU than an image is allowed. On a runner of CI,
+// the page of 24 million pixels took 1.2 GiB and 13 seconds of a CPU, and the one
+// of 40 million 0.9 GiB and 15 seconds. It is not run in parallel: under the load
+// of the other tests an HDR rendition may miss the 15 seconds it has, and the
+// answer is then the SDR one.
 func TestDBImageProcessorHoldsItsBoundsOnTheLargestHDRPage(t *testing.T) {
 	const (
 		maxMemory = 1536<<20 + 168<<20
