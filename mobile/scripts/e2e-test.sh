@@ -19,6 +19,15 @@ mkdir -p "${ART_DIR}"
 
 export PUBLIRA_LIVE_API="${PUBLIRA_LIVE_API:-true}"
 
+# How long `flutter test` may print nothing before its run is ended; the
+# integration tests have no timeout of their own. A build is silent for as long
+# as Gradle downloads and compiles, 211 seconds at most in 90 of CI's passing
+# runs. After the build, those runs were never silent for more than 17 seconds.
+readonly BUILD_STALL_SECONDS=1200
+readonly TEST_STALL_SECONDS="${PUBLIRA_E2E_MOBILE_STALL_SECONDS:-300}"
+# Collecting the artifacts asks the same adb that may be what hangs.
+readonly COLLECT_SECONDS=180
+
 device="${PUBLIRA_E2E_MOBILE_DEVICE:-}"
 if [[ -z "${device}" ]]; then
   if ! command -v jq > /dev/null 2>&1; then
@@ -49,8 +58,9 @@ readonly EMULATOR_TIMEOUT_MULTIPLIER=6
 # The debug build's cold start can keep the main thread busy past Android's
 # usual 5 seconds on a loaded runner, and hide_emulator_error_dialogs has an app
 # past the limit killed. The limit is raised rather than lifted, with
-# `am set-debug-app`, because the integration tests have no timeout of their
-# own: Android killing an app that really hangs is what ends its run.
+# `am set-debug-app`, because Android writes the traces of an app that stopped
+# responding only once it is past the limit. Not every app that hangs is taken
+# for one that did: wait_for_flutter_test ends the run of the others.
 #
 # Android reads the multiplier only as its framework starts, so the framework is
 # restarted once per boot of the emulator.
@@ -136,13 +146,7 @@ e2e_log "flutter test integration_test -d ${device} (server=${PUBLIRA_BASE_URL} 
 
 collect_failure_artifacts() {
   e2e_err "collecting mobile E2E artifacts under ${ART_DIR}"
-  {
-    echo "=== flutter devices ==="
-    (cd "${MOBILE_DIR}" && flutter devices) || true
-    echo "=== adb devices ==="
-    adb devices -l || true
-  } > "${ART_DIR}/devices.txt" 2>&1 || true
-  local on_adb=false
+  local on_adb=false app_pid
   if mobile_adb_device "${device}"; then
     on_adb=true
     adb -s "${device}" logcat -d > "${ART_DIR}/logcat.txt" 2> /dev/null || true
@@ -153,6 +157,14 @@ collect_failure_artifacts() {
     # reads them.
     adb -s "${device}" shell -T su 0 tar -c -C /data anr > "${ART_DIR}/anr.tar" 2> /dev/null ||
       rm -f "${ART_DIR}/anr.tar"
+    # An app still running is one Android wrote no traces of.
+    app_pid="$(adb -s "${device}" shell pidof "$(mobile_dev_application_id)")" || true
+    if [[ -n "${app_pid}" ]]; then
+      {
+        adb -s "${device}" shell su 0 debuggerd -j "${app_pid}" || true
+        adb -s "${device}" shell su 0 debuggerd -b "${app_pid}" || true
+      } > "${ART_DIR}/app-stacks.txt" 2>&1
+    fi
   fi
   if [[ -n "${linux_tmp}" ]]; then
     cp -R "${linux_tmp}/publira-integration" "${ART_DIR}/screenshots" 2> /dev/null || true
@@ -177,24 +189,69 @@ collect_failure_artifacts() {
       adb -s "${device}" shell dumpsys connectivity || true
     fi
   } > "${ART_DIR}/network.txt" 2>&1 || true
+  {
+    echo "=== flutter devices ==="
+    (cd "${MOBILE_DIR}" && flutter devices) || true
+    echo "=== adb devices ==="
+    adb devices -l || true
+  } > "${ART_DIR}/devices.txt" 2>&1 || true
 }
 
 # Publira's own identity, whatever another manifest generated before.
 (cd "${MOBILE_DIR}" && dart run scripts/app_manifest.dart --generate)
 
+# Runs a function in the background, in a process group of its own, so that
+# end_group reaches everything it started.
+start_group() {
+  set -m
+  "$@" < /dev/null &
+  set +m
+}
+
+end_group() {
+  local group="$1" waited
+  kill -TERM -- "-${group}" 2> /dev/null || return 0
+  for ((waited = 0; waited < 10; waited++)); do
+    kill -0 -- "-${group}" 2> /dev/null || return 0
+    sleep 1
+  done
+  kill -KILL -- "-${group}" 2> /dev/null || true
+}
+
 # The desktop build has no display or desktop session here, and writes its
 # failure screenshots under the system temp directory, which is this run's own.
 runner=()
 linux_tmp=''
+test_group=''
+collect_group=''
+cleanup() {
+  if [[ -n "${collect_group}" ]]; then
+    end_group "${collect_group}"
+  fi
+  if [[ -n "${test_group}" ]]; then
+    end_group "${test_group}"
+  fi
+  if [[ -n "${linux_tmp}" ]]; then
+    rm -rf "${linux_tmp}"
+  fi
+}
+trap cleanup EXIT
 if [[ "${device}" == linux ]]; then
   linux_tmp="$(mktemp -d)"
-  trap 'rm -rf "${linux_tmp}"' EXIT
   export TMPDIR="${linux_tmp}"
   runner=(bash "${MOBILE_DIR}/scripts/linux-session.sh")
 fi
 
-set +e
-(
+flutter_log="${ART_DIR}/flutter-test.log"
+
+# Outlives the signal that ends the group, so that `flutter test` can still
+# print while it shuts down.
+keep_flutter_log() {
+  trap '' TERM
+  tee "${flutter_log}"
+}
+
+run_flutter_test() {
   cd "${MOBILE_DIR}"
   "${runner[@]}" flutter test integration_test \
     -d "${device}" \
@@ -202,12 +259,48 @@ set +e
     --dart-define="PUBLIRA_LIVE_API=${PUBLIRA_LIVE_API}" \
     --dart-define="PUBLIRA_BASE_URL=${PUBLIRA_BASE_URL}" \
     --dart-define="PUBLIRA_TENANT_HOST=${PUBLIRA_TENANT_HOST}" \
-    "$@"
-)
-status=$?
-set -e
+    "$@" | keep_flutter_log
+}
+
+# Waits for `flutter test` and answers with its status, or fails while it still
+# runs once it has printed nothing for too long.
+wait_for_flutter_test() {
+  local printed=0 size last_output="${SECONDS}" limit status=0
+  while kill -0 "${test_group}" 2> /dev/null; do
+    sleep 1
+    size="$(wc -c < "${flutter_log}")"
+    if [[ "${size}" -ne "${printed}" ]]; then
+      printed="${size}"
+      last_output="${SECONDS}"
+      continue
+    fi
+    limit="${BUILD_STALL_SECONDS}"
+    if grep -q ' Built build/' "${flutter_log}"; then
+      limit="${TEST_STALL_SECONDS}"
+    fi
+    if ((SECONDS - last_output >= limit)); then
+      e2e_err "flutter test has printed nothing for ${limit}s; ending the run"
+      return 1
+    fi
+  done
+  wait "${test_group}" || status=$?
+  test_group=''
+  return "${status}"
+}
+
+: > "${flutter_log}"
+start_group run_flutter_test "$@"
+test_group=$!
+status=0
+wait_for_flutter_test || status=$?
 
 if [[ "${status}" -ne 0 ]]; then
-  collect_failure_artifacts
+  # A stalled run is ended only on exit, because ending it stops the app.
+  start_group collect_failure_artifacts
+  collect_group=$!
+  for ((waited = 0; waited < COLLECT_SECONDS; waited++)); do
+    kill -0 "${collect_group}" 2> /dev/null || break
+    sleep 1
+  done
 fi
 exit "${status}"

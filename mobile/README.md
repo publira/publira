@@ -442,11 +442,13 @@ pnpm test:mobile:integration
 # The JDK an Android install an earlier run left is attached with (no device)
 pnpm test:mobile:android-install
 
-# The address, port forwarding, and settings each kind of device is given, and what a failing run collects from it (no device)
+# The address, port forwarding, and settings each kind of device is given, what a failing run collects from it, and that a stalled run is ended (no device)
 pnpm test:mobile:device-ports
 ```
 
-On failure, logcat, screenshots, and Android's traces of any package that stopped responding (`anr.tar`) are left in `mobile/.run/artifacts/`.
+On failure, logcat, screenshots, what `flutter test` printed (`flutter-test.log`), and Android's traces of any package that stopped responding (`anr.tar`) are left in `mobile/.run/artifacts/`.
+
+A run fails when `flutter test` prints nothing for 20 minutes while the app is built, or for 5 minutes after that. `PUBLIRA_E2E_MOBILE_STALL_SECONDS` replaces the 5 minutes, for a device slow enough to need longer. The app is still running then, so the stacks of its threads are collected as well (`app-stacks.txt`), on an emulator with root access.
 
 On an emulator, the first run after a boot restarts Android's framework, which takes some ten seconds, to have it wait six times as long as usual before it takes a package for one that stopped responding. The longer wait lasts until the emulator shuts down.
 

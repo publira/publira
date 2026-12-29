@@ -2,7 +2,8 @@
 # Runs e2e-test.sh against stubbed `adb`, `flutter`, and `dart`, and checks
 # which address each kind of device is given, whether the E2E stack's port
 # is reversed onto it, whether its response limit is raised and its error
-# dialogs are hidden, and which artifacts a failing run collects from it.
+# dialogs are hidden, which artifacts a failing run collects from it, and that a
+# run whose app never reports a test is ended.
 # CI's mobile E2E only ever runs on an emulator, so the physical-device and
 # Linux desktop paths are exercised here and nowhere else.
 set -euo pipefail
@@ -37,6 +38,7 @@ esac
 [[ "$3" == shell ]] || exit 0
 case "$*" in
   '-s emulator-5556 shell '*'su 0 '*) exit 1 ;;
+  *' pidof dev.publira.app.dev') [[ -z "${PUBLIRA_STUB_STALL:-}" ]] || echo 4242 ;;
   *' getprop sys.boot_completed') echo 1 ;;
   *' getprop ro.hw_timeout_multiplier') cat "${PUBLIRA_STUB_LOG}.multiplier" 2> /dev/null ;;
   *' setprop ro.hw_timeout_multiplier '*)
@@ -46,12 +48,23 @@ case "$*" in
 esac
 exit 0
 EOF
-# `flutter test` exits with PUBLIRA_STUB_TEST_STATUS, and a failure leaves a
-# screenshot where the Linux desktop build writes them.
+# `flutter test` builds in silence for PUBLIRA_STUB_BUILD_SECONDS and exits with
+# PUBLIRA_STUB_TEST_STATUS, and a failure leaves a screenshot where the Linux
+# desktop build writes them. With PUBLIRA_STUB_STALL it hangs once the app is
+# built, in a process of its own, until it is told to end.
 cat > "${stub_bin}/flutter" << 'EOF'
 #!/usr/bin/env bash
 printf 'flutter %s\n' "$*" >> "${PUBLIRA_STUB_LOG}"
-if [[ "$1" == test && "${PUBLIRA_STUB_TEST_STATUS}" -ne 0 ]]; then
+[[ "$1" == test ]] || exit 0
+sleep "${PUBLIRA_STUB_BUILD_SECONDS:-0}"
+echo '✓ Built build/app/outputs/flutter-apk/app-dev-debug.apk'
+if [[ -n "${PUBLIRA_STUB_STALL:-}" ]]; then
+  trap 'echo "flutter ended" >> "${PUBLIRA_STUB_LOG}"; exit 143' TERM
+  sleep 300 &
+  echo $! > "${PUBLIRA_STUB_LOG}.stalled"
+  wait
+fi
+if [[ "${PUBLIRA_STUB_TEST_STATUS}" -ne 0 ]]; then
   mkdir -p "${TMPDIR}/publira-integration"
   : > "${TMPDIR}/publira-integration/failure.png"
   exit "${PUBLIRA_STUB_TEST_STATUS}"
@@ -87,6 +100,10 @@ chmod +x "${stub_bin}"/*
 
 port=18123
 
+# What the stubbed `dart` leaves ungenerated.
+mkdir -p "${test_dir}/generated"
+echo 'publira.applicationId=dev.publira.app' > "${test_dir}/generated/app.properties"
+
 # Runs e2e-test.sh on device $1 with `flutter test` exiting with $2 (0 when
 # omitted), checks the script exits with the same status, and leaves the
 # stubs' calls in ${log} and the run's artifacts under ${artifacts}.
@@ -103,6 +120,8 @@ run_on() {
     PUBLIRA_E2E_MOBILE_DEVICE="$1" \
     PUBLIRA_E2E_PUBLIC_API_PORT="${port}" \
     PUBLIRA_LIVE_API=true \
+    PUBLIRA_MOBILE_GENERATED_DIR="${test_dir}/generated" \
+    PUBLIRA_E2E_MOBILE_STALL_SECONDS=2 \
     bash "${MOBILE_SCRIPTS_DIR}/e2e-test.sh" > /dev/null 2>&1 || status=$?
   if [[ "${status}" -ne "${expected}" ]]; then
     fail "e2e-test.sh on $1 exited with ${status}, not ${expected}"
@@ -205,6 +224,25 @@ if grep -q '^adb -s emulator-5554 shell .*su 0 tar .*anr$' "${log}" && [[ -f "${
   pass "a failing run on an emulator collects the traces of what stopped responding"
 else
   fail "a failing run on an emulator did not collect the traces: $(cat "${log}")"
+fi
+
+PUBLIRA_STUB_STALL=1 run_on emulator-5554 1
+if [[ "$(grep -oE '(logcat -d|debuggerd -[jb] 4242|flutter ended)$' "${log}")" == $'logcat -d\ndebuggerd -j 4242\ndebuggerd -b 4242\nflutter ended' ]]; then
+  pass "a run whose app never reports a test is ended after its logcat and stacks are collected"
+else
+  fail "a run whose app never reports a test was not collected from, then ended: $(cat "${log}")"
+fi
+if kill -0 "$(cat "${log}.stalled")" 2> /dev/null; then
+  fail "a run that was ended left a process of flutter test behind"
+else
+  pass "a run that was ended leaves no process of flutter test behind"
+fi
+
+PUBLIRA_STUB_BUILD_SECONDS=4 run_on emulator-5554
+if grep -q ' logcat ' "${log}"; then
+  fail "a build silent for longer than the tests may be was ended: $(cat "${log}")"
+else
+  pass "a build silent for longer than the tests may be still finishes"
 fi
 
 [[ "${failures}" -eq 0 ]]
