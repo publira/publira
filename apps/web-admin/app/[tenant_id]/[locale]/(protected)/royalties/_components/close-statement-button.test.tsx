@@ -77,8 +77,13 @@ const openConfirmation = async () => {
   return dialog;
 };
 
+const answer = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  answer.current.resolve(null);
+  answer.current = Promise.withResolvers<ActionForm.State>();
   close.mockReset();
 });
 
@@ -122,11 +127,7 @@ describe("CloseStatementButton", () => {
   });
 
   it("cannot be pressed again while the close is in flight", async () => {
-    // React entangles pending async actions across roots, so the close is
-    // settled before the test ends rather than left running into the next.
-    const { promise, resolve } = Promise.withResolvers<ActionForm.State>();
-
-    close.mockReturnValue(promise);
+    close.mockReturnValue(answer.current.promise);
 
     await renderButton();
     const dialog = await openConfirmation();
@@ -135,10 +136,6 @@ describe("CloseStatementButton", () => {
     const pending = await screen.findByRole("button", { name: "Closing…" });
     expect(pending.matches(":disabled")).toBe(true);
     expect(close).toHaveBeenCalledTimes(1);
-
-    await act(() => {
-      resolve(null);
-    });
   });
 
   it("shows why the API refused a second close of the same month", async () => {

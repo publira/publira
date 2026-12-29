@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -75,8 +75,13 @@ const renderList = (
     </AdminLocaleTestProvider>
   );
 
+const answer = { current: Promise.withResolvers<EpisodeReorderResult>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  answer.current.resolve({ ok: true });
+  answer.current = Promise.withResolvers<EpisodeReorderResult>();
   reorder.mockReset();
 });
 
@@ -211,8 +216,7 @@ describe("EpisodesSortableList", () => {
   });
 
   it("numbers a later page's episodes with that page's own positions while a drop is saved", async () => {
-    const { promise, resolve } = Promise.withResolvers<EpisodeReorderResult>();
-    reorder.mockReturnValueOnce(promise);
+    reorder.mockReturnValueOnce(answer.current.promise);
     renderList(true, [
       { ...firstEpisode, orderIndex: 51, title: "Episode 51" },
       { ...secondEpisode, orderIndex: 53, title: "Episode 53" },
@@ -223,10 +227,6 @@ describe("EpisodesSortableList", () => {
     expect(
       screen.getAllByText(/^\d+\. /u).map((title) => title.textContent)
     ).toEqual(["51. Episode 53", "53. Episode 51"]);
-
-    await act(() => {
-      resolve({ ok: true });
-    });
   });
 
   it("puts a refused order back and says why above the list, until one is saved", async () => {

@@ -65,8 +65,13 @@ const renderBothForms = async () => {
   );
 };
 
+const save = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<ActionForm.State>();
 });
 
 it("keeps the ids unique when it is mounted twice", async () => {
@@ -119,12 +124,9 @@ it("shows each refusal beside the field it is about", async () => {
 });
 
 it("closes the fields while the save is in flight", async () => {
-  // Never resolved: the assertions are about the window the save is open in.
-  const save = Promise.withResolvers<ActionForm.State>();
-
   const pendingAction = vi.fn<
     (state: ActionForm.State, formData: FormData) => Promise<ActionForm.State>
-  >(() => save.promise);
+  >(() => save.current.promise);
 
   render(
     await LabelForm({

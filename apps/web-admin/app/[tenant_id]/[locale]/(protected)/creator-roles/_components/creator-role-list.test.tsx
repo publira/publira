@@ -83,8 +83,13 @@ beforeEach(() => {
   reorder.mockResolvedValue({ ok: true });
 });
 
+const answer = { current: Promise.withResolvers<ReorderResult>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  answer.current.resolve({ ok: true });
+  answer.current = Promise.withResolvers<ReorderResult>();
 });
 
 describe("CreatorRoleList", () => {
@@ -181,9 +186,7 @@ describe("CreatorRoleList", () => {
   });
 
   it("moves the row as soon as the drop lands", async () => {
-    // Never resolved: the assertion is about the window the write is open in.
-    const pending = Promise.withResolvers<ReorderResult>();
-    reorder.mockReturnValue(pending.promise);
+    reorder.mockReturnValue(answer.current.promise);
 
     await renderList(
       <CreatorRoleList

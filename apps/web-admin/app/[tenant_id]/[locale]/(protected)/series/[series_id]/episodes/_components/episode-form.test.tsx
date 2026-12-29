@@ -85,8 +85,13 @@ const renderBothForms = async () => {
   );
 };
 
+const save = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<ActionForm.State>();
 });
 
 it("keeps the ids unique when it is mounted twice", async () => {
@@ -248,8 +253,7 @@ const submittedControls = () => [
 // The Action carries what the fields held when the form was submitted, so a
 // change made while it is in flight would not be the episode that gets created.
 it("closes every field while the save is in flight", async () => {
-  const save = Promise.withResolvers<ActionForm.State>();
-  const pendingAction = vi.fn(() => save.promise);
+  const pendingAction = vi.fn(() => save.current.promise);
 
   await renderForm({
     action: pendingAction,
@@ -277,9 +281,7 @@ it("closes every field while the save is in flight", async () => {
     }
   });
 
-  // React entangles every async transition in flight, so a save left pending
-  // would hold the next test's submission open too.
-  save.resolve(null);
+  save.current.resolve(null);
   await waitFor(() => {
     for (const control of submittedControls()) {
       expect(control.matches(":disabled")).toBe(false);

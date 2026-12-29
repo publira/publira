@@ -55,6 +55,8 @@ vi.mock("#components/message", () => ({
 
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
   save.current = Promise.withResolvers<ActionForm.State>();
   save.formData = undefined;
 });

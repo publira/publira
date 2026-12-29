@@ -52,8 +52,13 @@ const episode = {
   id: "episode-1",
 };
 
+const save = { current: Promise.withResolvers<EpisodeEditActionState>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<EpisodeEditActionState>();
 });
 
 const submittedControls = () => [
@@ -89,15 +94,12 @@ describe("EpisodeEyeCatchForm", () => {
   // The Action carries the image and the delete flag the form held when it was
   // submitted, so a change made while it is in flight would not be saved.
   it("closes the image controls while the save is in flight", async () => {
-    // Never resolved: the assertions are about the window the save is open in.
-    const save = Promise.withResolvers<EpisodeEditActionState>();
-
     const pendingAction = vi.fn<
       (
         state: EpisodeEditActionState,
         formData: FormData
       ) => Promise<EpisodeEditActionState>
-    >(() => save.promise);
+    >(() => save.current.promise);
 
     await act(() => {
       render(
@@ -132,14 +134,12 @@ describe("EpisodeEyeCatchForm", () => {
   });
 
   it("sends the delete toggle when the editor removes the eye-catch", async () => {
-    const save = Promise.withResolvers<EpisodeEditActionState>();
-
     const pendingAction = vi.fn<
       (
         state: EpisodeEditActionState,
         formData: FormData
       ) => Promise<EpisodeEditActionState>
-    >(() => save.promise);
+    >(() => save.current.promise);
 
     await act(() => {
       render(

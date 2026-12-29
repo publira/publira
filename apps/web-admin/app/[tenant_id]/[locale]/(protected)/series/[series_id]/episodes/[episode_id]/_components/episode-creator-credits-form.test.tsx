@@ -165,7 +165,14 @@ const removeButton = (position: number) =>
 const saveButton = () =>
   screen.getByRole<HTMLButtonElement>("button", { name: "Save authors" });
 
-afterEach(cleanup);
+const save = { current: Promise.withResolvers<EpisodeEditActionState>() };
+
+afterEach(() => {
+  cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<EpisodeEditActionState>();
+});
 
 // A control its `<fieldset>` closes keeps `disabled` false and matches
 // `:disabled` instead.
@@ -228,9 +235,7 @@ describe("EpisodeCreatorCreditsForm", () => {
   // The Action carries the credits the form held when it was submitted, so a
   // change made while it is in flight would sit in the list unsaved.
   it("closes the credits while the save is in flight", async () => {
-    // Never resolved: the assertions are about the window the save is open in.
-    const save = Promise.withResolvers<EpisodeEditActionState>();
-    renderForm([guestCredit], () => save.promise);
+    renderForm([guestCredit], () => save.current.promise);
 
     for (const control of submittedControls()) {
       expect(control.matches(":disabled")).toBe(false);

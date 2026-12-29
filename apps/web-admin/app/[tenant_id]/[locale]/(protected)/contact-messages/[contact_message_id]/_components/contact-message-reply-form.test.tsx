@@ -6,7 +6,6 @@ import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import {
-  act,
   cleanup,
   fireEvent,
   render,
@@ -59,8 +58,13 @@ const send = () => {
   fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
 };
 
+const answer = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  answer.current.resolve(null);
+  answer.current = Promise.withResolvers<ActionForm.State>();
   reply.mockReset();
 });
 
@@ -176,10 +180,7 @@ describe("ContactMessageReplyForm", () => {
   // edit made while it is in flight would be lost, and a second press would
   // send the answer twice.
   it("closes the field and the button while the answer is being sent", async () => {
-    // React entangles pending async actions across roots, so the send is
-    // settled before the test ends rather than left running into the next.
-    const { promise, resolve } = Promise.withResolvers<ActionForm.State>();
-    reply.mockReturnValue(promise);
+    reply.mockReturnValue(answer.current.promise);
     render(
       <ContactMessageReplyForm
         contactMessage={contactMessage}
@@ -196,10 +197,6 @@ describe("ContactMessageReplyForm", () => {
     });
     const button = screen.getByRole("button", { name: "Sending…" });
     expect(button.matches(":disabled")).toBe(true);
-
-    await act(() => {
-      resolve(null);
-    });
   });
 
   it("shows a refusal and keeps what was typed", async () => {

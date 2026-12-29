@@ -90,6 +90,7 @@ const uploadButton = () =>
 
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
   remove.current.resolve(null);
   remove.current = Promise.withResolvers<ActionForm.State>();
   remove.formData = undefined;

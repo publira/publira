@@ -158,9 +158,14 @@ const posted = (name: string) =>
     ),
   ].map((input) => input.value);
 
+const answer = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   mockLocale.current = "en";
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  answer.current.resolve(null);
+  answer.current = Promise.withResolvers<ActionForm.State>();
 });
 
 it("keeps the ids unique when it is mounted twice", () => {
@@ -861,9 +866,7 @@ it("shows what was refused of every field the form posts", async () => {
 });
 
 it("closes every field while the save is in flight", async () => {
-  // Never resolved: the assertions are about the window the save is open in.
-  const save = Promise.withResolvers<ActionForm.State>();
-  const pendingAction = vi.fn(() => save.promise);
+  const pendingAction = vi.fn(() => answer.current.promise);
 
   render(
     <SeriesForm

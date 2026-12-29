@@ -148,7 +148,16 @@ const creatorPickers = () =>
 
 const applyButton = () => screen.getByRole("button", { name: "Apply" });
 
-afterEach(cleanup);
+const edit = {
+  current: Promise.withResolvers<BulkEditEpisodeCreditsActionState>(),
+};
+
+afterEach(() => {
+  cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  edit.current.resolve(null);
+  edit.current = Promise.withResolvers<BulkEditEpisodeCreditsActionState>();
+});
 
 /**
  * Whether a control refuses input. A native control its `<fieldset>`
@@ -532,9 +541,10 @@ describe("EpisodeCreditsRangeForm", () => {
   });
 
   it("closes the operation, the credit, and the selection while the edit is in flight", async () => {
-    // Never resolved: the assertions are about the window the edit is open in.
-    const edit = Promise.withResolvers<BulkEditEpisodeCreditsActionState>();
-    render({ action: () => edit.promise, initialSelectedIds: ["EP01-ID"] });
+    render({
+      action: () => edit.current.promise,
+      initialSelectedIds: ["EP01-ID"],
+    });
 
     const [creator] = creatorPickers();
 

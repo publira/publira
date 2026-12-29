@@ -6,7 +6,6 @@ import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import {
-  act,
   cleanup,
   fireEvent,
   render,
@@ -70,8 +69,13 @@ const submitRow = (id: string) => {
   fireEvent.click(within(screen.getByTestId(id)).getByRole("button"));
 };
 
+const answer = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  answer.current.resolve(null);
+  answer.current = Promise.withResolvers<ActionForm.State>();
   rename.mockReset();
 });
 
@@ -97,10 +101,7 @@ describe("CreatorRoleRenameForm", () => {
   // The Action carries the name typed when the form was submitted, so an edit
   // made while it is in flight would sit in the field unsaved.
   it("closes the name field while the rename is in flight", async () => {
-    // React entangles pending async actions across roots, so the rename is
-    // settled before the test ends rather than left running into the next.
-    const { promise, resolve } = Promise.withResolvers<ActionForm.State>();
-    rename.mockReturnValue(promise);
+    rename.mockReturnValue(answer.current.promise);
     renderRows();
     const field = nameField("Illustrator");
 
@@ -110,10 +111,6 @@ describe("CreatorRoleRenameForm", () => {
 
     await waitFor(() => {
       expect(field.matches(":disabled")).toBe(true);
-    });
-
-    await act(() => {
-      resolve(null);
     });
   });
 

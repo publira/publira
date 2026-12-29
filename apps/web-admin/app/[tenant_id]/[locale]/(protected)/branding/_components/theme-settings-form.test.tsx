@@ -199,8 +199,13 @@ const onScreen = { timeout: 5000 };
  */
 const caseTimeout = 2 * onScreen.timeout;
 
+const answer = { current: Promise.withResolvers<ThemeSettingsActionState>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  answer.current.resolve(null);
+  answer.current = Promise.withResolvers<ThemeSettingsActionState>();
   document.documentElement.removeAttribute("style");
 });
 
@@ -257,10 +262,7 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
   // The Action carries the palette the form held when it was submitted, so a
   // change made while it is in flight would show in the preview unsaved.
   it("closes every field while the save is in flight", async () => {
-    // Never resolved: the assertions are about the window the save is open in.
-    const container = await renderForm(
-      () => Promise.withResolvers<never>().promise
-    );
+    const container = await renderForm(() => answer.current.promise);
 
     // A control its `<fieldset>` closes keeps `disabled` false and matches
     // `:disabled` instead.

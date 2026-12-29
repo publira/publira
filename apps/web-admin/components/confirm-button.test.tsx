@@ -24,8 +24,13 @@ const action =
     ) => Promise<ActionForm.State>
   >();
 
+const answer = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  answer.current.resolve(null);
+  answer.current = Promise.withResolvers<ActionForm.State>();
   action.mockReset();
 });
 
@@ -141,10 +146,7 @@ describe("ConfirmButton", () => {
   });
 
   it("cannot be opened or confirmed again while it is submitting", async () => {
-    // React entangles pending async actions across roots, so the submission is
-    // settled before the test ends rather than left running into the next.
-    const { promise, resolve } = Promise.withResolvers<ActionForm.State>();
-    action.mockReturnValue(promise);
+    action.mockReturnValue(answer.current.promise);
     renderButton();
     await confirm();
 
@@ -152,7 +154,7 @@ describe("ConfirmButton", () => {
     expect(pending.matches(":disabled")).toBe(true);
 
     await act(() => {
-      resolve({ message: "A series carries it.", ok: false });
+      answer.current.resolve({ message: "A series carries it.", ok: false });
     });
     const settled = await screen.findByRole("button", { name: "Delete" });
     expect(settled.matches(":disabled")).toBe(false);

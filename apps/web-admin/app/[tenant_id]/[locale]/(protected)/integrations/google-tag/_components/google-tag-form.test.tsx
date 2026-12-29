@@ -23,9 +23,8 @@ import { GoogleTagForm } from "./google-tag-form";
 
 const { save } = vi.hoisted(() => ({
   save: {
-    current: vi.fn(
-      (_state: ActionForm.State, _formData: FormData) =>
-        Promise.withResolvers<ActionForm.State>().promise
+    current: vi.fn((_state: ActionForm.State, _formData: FormData) =>
+      Promise.resolve<ActionForm.State>(null)
     ),
   },
 }));
@@ -96,9 +95,8 @@ const savedSettings = (
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  save.current = vi.fn(
-    (_state: ActionForm.State, _formData: FormData) =>
-      Promise.withResolvers<ActionForm.State>().promise
+  save.current = vi.fn((_state: ActionForm.State, _formData: FormData) =>
+    Promise.resolve<ActionForm.State>(null)
   );
 });
 

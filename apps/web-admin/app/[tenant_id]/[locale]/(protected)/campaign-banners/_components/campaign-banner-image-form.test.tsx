@@ -70,8 +70,13 @@ const banner: CampaignBannerListItem = {
   startsAt: "2000-01-01T00:00:00Z",
 };
 
+const save = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<ActionForm.State>();
 });
 
 describe("CampaignBannerImageForm", () => {
@@ -93,9 +98,7 @@ describe("CampaignBannerImageForm", () => {
   // The Action reads them as the API holds them when it saves, so values this
   // form was rendered with cannot undo a change saved since.
   it("posts the banner to replace and none of its details", async () => {
-    // Never resolved: the assertions are about what the save was sent with.
-    const save = Promise.withResolvers<ActionForm.State>();
-    mockUpdateCampaignBannerImageAction.mockReturnValue(save.promise);
+    mockUpdateCampaignBannerImageAction.mockReturnValue(save.current.promise);
 
     await act(() => {
       render(<CampaignBannerImageForm banner={banner} tenantId="TENANT001" />, {

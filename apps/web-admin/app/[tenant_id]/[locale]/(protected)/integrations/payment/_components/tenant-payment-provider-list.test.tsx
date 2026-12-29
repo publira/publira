@@ -236,8 +236,15 @@ const submittedControls = () => [
 
 const addForm = () => screen.getByRole("region", { name: "Add a provider" });
 
+const save = {
+  current: Promise.withResolvers<TenantPaymentSettingsFormState>(),
+};
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<TenantPaymentSettingsFormState>();
   vi.unstubAllGlobals();
   actions.add.mockReset();
   actions.remove.mockReset();
@@ -993,10 +1000,7 @@ describe("TenantPaymentProviderList", () => {
   // The Action carries what the form held when it was submitted, so a change
   // made while it is in flight would sit in the form unsaved.
   it("closes the fields while the save is in flight", async () => {
-    // Never resolved: the assertions are about the window the save is open in.
-    actions.save.mockReturnValue(
-      Promise.withResolvers<TenantPaymentSettingsFormState>().promise
-    );
+    actions.save.mockReturnValue(save.current.promise);
 
     render(
       <TenantPaymentProviderList

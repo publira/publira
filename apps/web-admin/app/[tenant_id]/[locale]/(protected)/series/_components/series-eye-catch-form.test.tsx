@@ -79,8 +79,13 @@ const series: SeriesListItem = {
   title: "Existing Series",
 };
 
+const save = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<ActionForm.State>();
 });
 
 const submittedControls = () => [
@@ -97,13 +102,10 @@ describe("SeriesEyeCatchForm", () => {
   // The Action carries the image and the delete flag the form held when it was
   // submitted, so a change made while it is in flight would not be saved.
   it("closes the image controls while the save is in flight", async () => {
-    // Never resolved: the assertions are about the window the save is open in.
-    const save = Promise.withResolvers<ActionForm.State>();
-
     await act(() => {
       render(
         <SeriesEyeCatchForm
-          action={() => save.promise}
+          action={() => save.current.promise}
           series={series}
           tenantId="TENANT001"
         />,

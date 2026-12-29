@@ -92,8 +92,13 @@ const renderBothForms = async () => {
   );
 };
 
+const save = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<ActionForm.State>();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -207,10 +212,8 @@ const submittedControls = () => [
 // The Action carries what the fields held when the form was submitted, so a
 // change made while it is in flight would sit in the form unsaved.
 it("closes every field while the save is in flight", async () => {
-  // Never resolved: the assertions are about the window the save is open in.
-  const save = Promise.withResolvers<ActionForm.State>();
   await renderForm({
-    action: () => save.promise,
+    action: () => save.current.promise,
     initialCreator: {
       ...creator,
       iconImageUpdatedAt: "2030-01-01T00:00:00Z",

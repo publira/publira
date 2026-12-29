@@ -75,8 +75,13 @@ const isClosed = (element: HTMLElement) =>
   element.getAttribute("aria-disabled") === "true" ||
   Object.hasOwn(element.dataset, "disabled");
 
+const save = { current: Promise.withResolvers<ActionForm.State>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  save.current.resolve(null);
+  save.current = Promise.withResolvers<ActionForm.State>();
 });
 
 describe("EpisodeAvailabilityForm", () => {
@@ -127,10 +132,9 @@ describe("EpisodeAvailabilityForm", () => {
   // The Action carries what the form held when it was submitted, so a change
   // made while it is in flight would sit under the success message unsaved.
   it("closes the field while the save is in flight", async () => {
-    const save = Promise.withResolvers<ActionForm.State>();
     render(
       <EpisodeAvailabilityForm
-        action={() => save.promise}
+        action={() => save.current.promise}
         initialAvailability="app"
         seriesAvailability="all"
         target={target}
@@ -148,7 +152,7 @@ describe("EpisodeAvailabilityForm", () => {
       expect(isClosed(field)).toBe(true);
     });
 
-    save.resolve(null);
+    save.current.resolve(null);
     await waitFor(() => {
       expect(isClosed(field)).toBe(false);
     });

@@ -120,8 +120,15 @@ beforeEach(() => {
   mockCountAudience.mockResolvedValue({ ok: true, readerCount: 3 });
 });
 
+const answer = {
+  current: Promise.withResolvers<CreateAnnouncementActionState>(),
+};
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  answer.current.resolve(null);
+  answer.current = Promise.withResolvers<CreateAnnouncementActionState>();
 });
 
 const submittedControls = () => [
@@ -228,9 +235,7 @@ describe("AnnouncementForm", () => {
   // The Action carries what the form held when it was submitted, so a change
   // made while it is in flight would not be the announcement that goes out.
   it("closes every field while the delivery is in flight", async () => {
-    // Never resolved: the assertions are about the window the save is open in.
-    const delivery = Promise.withResolvers<CreateAnnouncementActionState>();
-    const pendingAction = vi.fn(() => delivery.promise);
+    const pendingAction = vi.fn(() => answer.current.promise);
 
     await renderForm({ action: pendingAction, tenantLocales: null });
     fillIn();

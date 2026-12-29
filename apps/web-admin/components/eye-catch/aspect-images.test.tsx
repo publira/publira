@@ -157,8 +157,13 @@ const stubObjectUrls = () => {
   });
 };
 
+const upload = { current: Promise.withResolvers<EyeCatchAspectActionState>() };
+
 afterEach(() => {
   cleanup();
+  // A submission left in flight would hold back the next test's transitions.
+  upload.current.resolve(null);
+  upload.current = Promise.withResolvers<EyeCatchAspectActionState>();
   vi.unstubAllGlobals();
 });
 
@@ -323,10 +328,9 @@ it("asks for a cover image before opening the ratio slots", () => {
 
 it("shows what is stored once the upload is on its way", async () => {
   stubObjectUrls();
-  const upload = Promise.withResolvers<EyeCatchAspectActionState>();
 
   const { container } = renderImages({
-    uploadAction: () => upload.promise,
+    uploadAction: () => upload.current.promise,
     variants: [variant("landscape", 1600, 900)],
   });
 
@@ -351,8 +355,8 @@ it("shows what is stored once the upload is on its way", async () => {
   });
 
   await act(async () => {
-    upload.resolve({ message: "Could not upload.", ok: false });
-    await upload.promise;
+    upload.current.resolve({ message: "Could not upload.", ok: false });
+    await upload.current.promise;
   });
 
   // A refused upload leaves the stored image showing too, since nothing
@@ -478,8 +482,7 @@ it("previews the framed region rather than the whole picked file", () => {
 // `:disabled` instead.
 it("closes the slot's picker while its upload is in flight", async () => {
   const { container } = renderImages({
-    // Never resolved: the assertions are about the window the upload is open in.
-    uploadAction: () => Promise.withResolvers<never>().promise,
+    uploadAction: () => upload.current.promise,
     variants: [variant("landscape", 1600, 900)],
   });
 
