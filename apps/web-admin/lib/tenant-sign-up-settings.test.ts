@@ -1,6 +1,8 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { settingsFieldViolation } from "./settings-error.test-helpers";
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -153,6 +155,67 @@ describe("tenant-sign-up-settings", () => {
       "en"
     );
 
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({
+      message:
+        "You do not have permission to perform this action. Go back or use an account that does.",
+      ok: false,
+    });
+  });
+
+  it("words a refused closed message for its field", async () => {
+    mockUpdateTenantSignUpSettingsApi.mockRejectedValueOnce(
+      settingsFieldViolation("settings.closed_message")
+    );
+
+    const { updateTenantSignUpSettings } =
+      await import("./tenant-sign-up-settings");
+
+    const message = "Keep the message to 1,000 characters or fewer.";
+
+    await expect(
+      updateTenantSignUpSettings(
+        {
+          closedMessage: "Back in spring.",
+          signUpOpen: false,
+          tenantId: "TENANT001",
+        },
+        "en"
+      )
+    ).resolves.toEqual({ message, closedMessageError: message, ok: false });
+  });
+
+  it("reports a save answered without settings as failed", async () => {
+    mockUpdateTenantSignUpSettingsApi.mockResolvedValueOnce({});
+
+    const { updateTenantSignUpSettings } =
+      await import("./tenant-sign-up-settings");
+
+    await expect(
+      updateTenantSignUpSettings(
+        { closedMessage: "", signUpOpen: true, tenantId: "TENANT001" },
+        "en"
+      )
+    ).resolves.toEqual({
+      message: "Could not save the sign-up settings. Please try again later.",
+      ok: false,
+    });
+  });
+
+  it("refuses a save without a session before calling the API", async () => {
+    mockGetAccessToken.mockResolvedValue("");
+
+    const { updateTenantSignUpSettings } =
+      await import("./tenant-sign-up-settings");
+
+    await expect(
+      updateTenantSignUpSettings(
+        { closedMessage: "", signUpOpen: true, tenantId: "TENANT001" },
+        "en"
+      )
+    ).resolves.toEqual({
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+    });
+    expect(mockUpdateTenantSignUpSettingsApi).not.toHaveBeenCalled();
   });
 });

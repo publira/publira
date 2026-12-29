@@ -309,4 +309,22 @@ describe("tenant-mobile-app-association", () => {
       ok: false,
     });
   });
+
+  it("refuses a save without a session before calling the API", async () => {
+    mockGetAccessToken.mockResolvedValueOnce("");
+
+    const { updateTenantMobileAppAssociation } =
+      await import("./tenant-mobile-app-association");
+
+    const result = await updateTenantMobileAppAssociation(
+      { association: {}, tenantId: "TENANT001" },
+      "en"
+    );
+
+    expect(result).toEqual({
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+    });
+    expect(mockUpdateTenantMobileAppAssociationApi).not.toHaveBeenCalled();
+  });
 });

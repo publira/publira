@@ -152,6 +152,10 @@ describe("tenant-episode-review-settings", () => {
       "en"
     );
 
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({
+      message:
+        "You do not have permission to perform this action. Go back or use an account that does.",
+      ok: false,
+    });
   });
 });

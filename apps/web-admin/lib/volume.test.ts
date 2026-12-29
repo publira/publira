@@ -289,6 +289,29 @@ describe("createVolume", () => {
       ok: false,
     });
   });
+
+  it("reports a save answered without a volume as failed", async () => {
+    mockCreateVolume.mockResolvedValueOnce({});
+
+    const { createVolume } = await import("./volume");
+
+    await expect(createVolume(input, "en")).resolves.toEqual({
+      message: "Could not save the volume. Please try again later.",
+      ok: false,
+    });
+  });
+
+  it("refuses a save without a session before calling the API", async () => {
+    mockGetAccessToken.mockResolvedValue("");
+
+    const { createVolume } = await import("./volume");
+
+    await expect(createVolume(input, "en")).resolves.toEqual({
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+    });
+    expect(mockCreateVolume).not.toHaveBeenCalled();
+  });
 });
 
 describe("publishVolume", () => {
@@ -470,6 +493,24 @@ describe("reorderVolumes", () => {
         "The volume order changed somewhere else, so your new order was not saved. The list now shows the current order.",
       ok: false,
     });
+  });
+
+  it("refuses a new order without a session before calling the API", async () => {
+    mockGetAccessToken.mockResolvedValue("");
+
+    const { reorderVolumes } = await import("./volume");
+
+    await expect(
+      reorderVolumes(
+        { ...series, expectedIds: ["A", "B"], ids: ["B", "A"] },
+        "en"
+      )
+    ).resolves.toEqual({
+      conflict: false,
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+    });
+    expect(mockReorderVolumes).not.toHaveBeenCalled();
   });
 });
 
