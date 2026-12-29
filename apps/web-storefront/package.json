@@ -22,10 +22,11 @@
     ]
   },
   "scripts": {
-    "build": "node prepare-card-fonts.mjs && next build",
-    "dev": "node prepare-card-fonts.mjs && PNCH_CACHE_APP=web-storefront next dev --port ${PORT:-3000}",
+    "build": "next build",
+    "dev": "PNCH_CACHE_APP=web-storefront next dev --port ${PORT:-3000}",
+    "fonts": "node prepare-card-fonts.mjs",
     "start": "PNCH_CACHE_APP=web-storefront next start",
-    "test": "node prepare-card-fonts.mjs && vitest --run",
+    "test": "vitest --run",
     "typecheck": "tsc --noEmit",
     "typegen": "next typegen"
   },

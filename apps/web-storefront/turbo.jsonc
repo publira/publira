@@ -2,7 +2,22 @@
   "$schema": "../../node_modules/turbo/schema.json",
   "extends": ["//"],
   "tasks": {
+    "fonts": {
+      "inputs": [
+        "prepare-card-fonts.mjs",
+        "lib/ttf-character-map.ts",
+        "package.json",
+      ],
+      "outputs": ["card-fonts/**"],
+    },
+    "build": {
+      "dependsOn": ["$TURBO_EXTENDS$", "fonts"],
+    },
+    "dev": {
+      "dependsOn": ["$TURBO_EXTENDS$", "fonts"],
+    },
     "test": {
+      "dependsOn": ["$TURBO_EXTENDS$", "fonts"],
       // `lib/mobile-app-association.test.ts` compares the paths the site claims
       // for the app on iOS with the ones this manifest claims on Android.
       "inputs": [
