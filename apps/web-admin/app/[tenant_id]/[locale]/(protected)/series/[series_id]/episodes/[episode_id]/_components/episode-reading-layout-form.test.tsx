@@ -72,6 +72,18 @@ const layoutFields = () => [
   screen.getByRole("spinbutton", { name: /Spreads start at page/u }),
 ];
 
+const setForThisEpisode = async () => {
+  fireEvent.click(screen.getByRole("combobox", { name: "Spreads start" }));
+  fireEvent.keyDown(
+    await screen.findByRole("option", { name: "Set for this episode" }),
+    { key: "Enter" }
+  );
+
+  return await screen.findByRole<HTMLInputElement>("spinbutton", {
+    name: /Spreads start at page/u,
+  });
+};
+
 afterEach(() => {
   cleanup();
 });
@@ -144,6 +156,62 @@ describe("EpisodeReadingLayoutForm", () => {
         "Add page images before setting where this episode's spreads start."
       )
     ).toBeDefined();
+  });
+
+  it.each([
+    { expected: "2", name: "the series' start page", pageCount: 24 },
+    {
+      expected: "2",
+      name: "the series' start page when it is the episode's last page",
+      pageCount: 2,
+    },
+    {
+      expected: "1",
+      name: "page 1 when the series' start page is past the last page",
+      pageCount: 1,
+    },
+  ])(
+    "opens the page field on $name once the episode sets its own",
+    async ({ expected, pageCount }) => {
+      renderForm({
+        pageCount,
+        initialLayout: { readingDirection: "" },
+        seriesLayout: { readingDirection: "ltr", spreadStartIndex: 1 },
+      });
+
+      const page = await setForThisEpisode();
+
+      expect(posted("spread_start_source")).toEqual(["episode"]);
+      expect(page.value).toBe(expected);
+      expect(page.max).toBe(String(pageCount));
+      expect(
+        screen.getByText(new RegExp(`A page from 1 to ${pageCount}\\.`, "u"))
+      ).toBeDefined();
+    }
+  );
+
+  it("opens the page field on page 1 when the series could not be read", async () => {
+    renderForm({ initialLayout: { readingDirection: "" }, pageCount: 24 });
+
+    const page = await setForThisEpisode();
+
+    expect(page.value).toBe("1");
+  });
+
+  // A page list that could not be read is not an episode with no pages: the
+  // choice stays open, and the server is what refuses a page past the last.
+  it("leaves the page field unbounded when the page count is unknown", async () => {
+    renderForm({
+      initialLayout: { readingDirection: "" },
+      seriesLayout: { readingDirection: "ltr", spreadStartIndex: 1 },
+    });
+
+    const page = await setForThisEpisode();
+
+    expect(page.value).toBe("2");
+    expect(page.hasAttribute("max")).toBe(false);
+    expect(screen.queryByText(/A page from 1 to/u)).toBeNull();
+    expect(screen.queryByText(/Add page images before setting/u)).toBeNull();
   });
 
   // The Action carries what the form held when it was submitted, so a change
