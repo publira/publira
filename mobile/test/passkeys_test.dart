@@ -398,6 +398,32 @@ void main() {
       expect(repository.passkeys, hasLength(1));
     });
 
+    testWidgets('keeps a passkey whose name could not be saved, and says '
+        'so', (tester) async {
+      repository.renamePasskeyFailure = const AuthFailure(
+        AuthFailureKind.network,
+      );
+      await pumpApp(tester, initialLocation: AppRoutes.accountPasskeys);
+      await pumpUntilFound(tester, addButton);
+
+      await tapVisible(tester, addButton);
+      await confirmWithPassword(tester);
+      await pumpUntilFound(tester, find.byKey(const ValueKey('passkey-name')));
+      await tester.enterText(
+        find.byKey(const ValueKey('passkey-name')),
+        'Pixel 9',
+      );
+      await tester.tap(find.byKey(const ValueKey('passkey-name-save')));
+      await pumpUntilFound(
+        tester,
+        find.text('Could not save the name. Try again later.'),
+      );
+      await pumpUntilFound(tester, find.text('Unnamed passkey'));
+
+      expect(repository.passkeyRenames, [('passkey-1', 'Pixel 9')]);
+      expect(find.byKey(const ValueKey('passkey-passkey-1')), findsOneWidget);
+    });
+
     testWidgets('refuses a name longer than the API keeps', (tester) async {
       await pumpApp(tester, initialLocation: AppRoutes.accountPasskeys);
       await pumpUntilFound(tester, addButton);
@@ -469,6 +495,25 @@ void main() {
       );
     });
 
+    testWidgets('a passkey the API refuses as already registered says so and '
+        'asks for no name', (tester) async {
+      repository.passkeyRegistrationFailure = const AuthFailure(
+        AuthFailureKind.passkeyAlreadyRegistered,
+      );
+      await pumpApp(tester, initialLocation: AppRoutes.accountPasskeys);
+      await pumpUntilFound(tester, addButton);
+
+      await tapVisible(tester, addButton);
+      await confirmWithPassword(tester);
+      await pumpUntilFound(
+        tester,
+        find.text('This passkey is already registered to your account.'),
+      );
+
+      expect(repository.passkeyCredentials, hasLength(1));
+      expect(find.byKey(const ValueKey('passkey-name')), findsNothing);
+    });
+
     testWidgets('offers no way to add one where the device does not use the '
         "site's, and still lists them", (tester) async {
       passkeys.available = false;
@@ -507,6 +552,46 @@ void main() {
 
       expect(find.text("The passkey's name has been saved."), findsOneWidget);
     });
+
+    for (final (description, kind, copy) in [
+      (
+        'a passkey removed elsewhere',
+        AuthFailureKind.passkeyNotFound,
+        'That passkey is no longer registered to your account.',
+      ),
+      (
+        'a name the API finds too long',
+        AuthFailureKind.invalidInput,
+        'Use 64 characters or fewer for the name.',
+      ),
+    ]) {
+      testWidgets('a rename refused for $description says so and renames '
+          'nothing', (tester) async {
+        repository
+          ..passkeys = [iphone]
+          ..renamePasskeyFailure = AuthFailure(kind);
+        await pumpApp(tester, initialLocation: AppRoutes.accountPasskeys);
+        await pumpUntilFound(
+          tester,
+          find.byKey(const ValueKey('passkey-passkey-iphone')),
+        );
+
+        await openActions(tester, iphone);
+        await tester.tap(
+          find.byKey(const ValueKey('passkey-rename-passkey-iphone')),
+        );
+        final name = find.byKey(const ValueKey('passkey-name'));
+        await pumpUntilFound(tester, name);
+        await tester.enterText(name, 'Work iPhone');
+        await tester.tap(find.byKey(const ValueKey('passkey-name-save')));
+        await pumpUntilGone(tester, name);
+        await pumpUntilFound(tester, find.text(copy));
+
+        expect(repository.passkeyRenames, [('passkey-iphone', 'Work iPhone')]);
+        expect(find.text('iPhone'), findsOneWidget);
+        expect(find.text('Work iPhone'), findsNothing);
+      });
+    }
 
     testWidgets('removes a passkey', (tester) async {
       repository.passkeys = [iphone, unnamed];
@@ -576,6 +661,48 @@ void main() {
         find.byKey(const ValueKey('passkey-remove-passkey-iphone')),
       );
       expect(remove.onPressed, isNull);
+    });
+
+    testWidgets('a removal the API refuses because the passkey became the '
+        'last way to sign in says so and keeps it', (tester) async {
+      repository
+        ..hasPassword = false
+        ..passkeys = [iphone, unnamed];
+      await pumpApp(tester, initialLocation: AppRoutes.accountPasskeys);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('passkey-passkey-iphone')),
+      );
+      expect(find.byKey(const ValueKey('passkeys-last')), findsNothing);
+
+      // Another device removes the other passkey after this list was read.
+      repository.passkeys = [iphone];
+      await openActions(tester, iphone);
+      await tester.tap(
+        find.byKey(const ValueKey('passkey-remove-passkey-iphone')),
+      );
+      final withPasskey = find.byKey(
+        const ValueKey('step-confirmation-with-passkey'),
+      );
+      await pumpUntilFound(tester, withPasskey);
+      await tester.tap(withPasskey);
+      await pumpUntilFound(
+        tester,
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(
+            'Your account has no password or linked account, so its last '
+            'passkey stays registered.',
+          ),
+        ),
+      );
+      await pumpUntilFound(tester, find.byKey(const ValueKey('passkeys-last')));
+
+      expect(repository.stepConfirmations.single, isA<ConfirmedByPasskey>());
+      expect(
+        find.byKey(const ValueKey('passkey-passkey-iphone')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a list that could not be read offers a retry', (tester) async {
