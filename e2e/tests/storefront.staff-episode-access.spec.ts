@@ -58,6 +58,9 @@ test.describe("web-storefront staff episode access", () => {
     );
 
     await expect(paidFirstPage(page)).toBeVisible();
+    // The page says why the episode is open in one place, which streams in
+    // apart from the viewer. Once it says how long, it has given its answer.
+    await expect(page.getByText("Readable with no expiry")).toBeVisible();
     await expect(page.getByText(STAFF_ACCESS)).toHaveCount(0);
   });
 
@@ -68,6 +71,10 @@ test.describe("web-storefront staff episode access", () => {
       paidEpisodePath,
       WEB_STOREFRONT_BASE_URL
     );
+    // Nothing takes the staff notice's place for this reader, so no element
+    // says its boundary has resolved. A document's `load` event does: it waits
+    // for the whole streamed response, which a navigation in the app does not.
+    await page.reload();
 
     await expect(lockedMessage(page)).toBeVisible();
     await expect(paidFirstPage(page)).toHaveCount(0);

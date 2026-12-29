@@ -28,7 +28,7 @@ import {
   storefrontPath,
   WEB_STOREFRONT_EPISODE_COMMENTS_BASE_URL,
 } from "../src/urls";
-import { lockedMessage } from "../src/viewer";
+import { episodePageCanvas, lockedMessage } from "../src/viewer";
 
 /**
  * Commenting on a published episode, from both sides of the one rule that
@@ -155,6 +155,11 @@ test.describe("web-storefront episode comments", () => {
     page,
   }) => {
     await page.goto(episodeUrl);
+    // The viewer draws its pages in the browser, so a drawn first page is what
+    // says it has rendered and the missing control is an answer.
+    await expect(
+      episodePageCanvas(page, EPISODE_COMMENTS_EPISODE.title, 1)
+    ).toHaveAttribute("data-page-status", "loaded");
 
     // A comment is about the ending, so nothing on the way to it may carry one.
     await expect(commentsTrigger(page)).toHaveCount(0);
