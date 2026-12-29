@@ -228,7 +228,7 @@ describe("CommentManager", () => {
   it("counts the days a withdrawn comment has left in the tenant time zone", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(
-      Temporal.Instant.from("2026-06-01T20:00:00Z").epochMilliseconds
+      Temporal.Instant.from("2026-06-01T09:00:00Z").epochMilliseconds
     );
 
     try {
@@ -238,20 +238,20 @@ describe("CommentManager", () => {
           canViewReaders: true,
           comments: [
             comment("withdrawn", {
-              // 2026-06-08 in UTC, where 2026-06-01T20:00Z is already
-              // the 2nd — six days, not seven.
+              // Midnight on the 8th in Tokyo, where the clock reads the 1st:
+              // seven days. In UTC it is still the 7th, which would be six.
               purgeDueAt: "2026-06-07T15:00:00Z",
-              withdrawnAt: "2026-06-01T09:00:00Z",
+              withdrawnAt: "2026-05-08T15:00:00Z",
             }),
           ],
           locale: "en",
           pageSize: 20,
           tenantId: "TENANT001",
-          timeZone: "UTC",
+          timeZone: "Asia/Tokyo",
         })
       );
 
-      expect(screen.getByText(/Purged for good in 6 days/u)).toBeTruthy();
+      expect(screen.getByText(/Purged for good in 7 days/u)).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }

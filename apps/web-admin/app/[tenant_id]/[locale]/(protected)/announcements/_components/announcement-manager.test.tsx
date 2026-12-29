@@ -130,7 +130,7 @@ describe("AnnouncementManager", () => {
     );
 
     expect(screen.getByText("Scheduled maintenance")).toBeDefined();
-    // 2026-06-01T00:00:00Z is 09:00 the same calendar day in UTC.
+    // The tenant's zone is UTC, so 2026-06-01T00:00:00Z is shown as midnight.
     expect(screen.getByText("Jun 1, 2026, 12:00 AM")).toBeDefined();
     expect(
       screen.getByRole("link", { name: "Previous" }).getAttribute("href")
