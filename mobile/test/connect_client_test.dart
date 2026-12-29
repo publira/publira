@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fixnum/fixnum.dart';
@@ -762,6 +763,124 @@ void main() {
         ),
       );
     });
+
+    test('refuses a compressed message', () async {
+      final client = _streamingClient(
+        Stream.value(
+          _envelope(
+            1,
+            pb.DownloadMyDataExportResponse(data: [1, 2, 3]).writeToBuffer(),
+          ),
+        ),
+      );
+
+      await expectLater(
+        _download(client).toList(),
+        throwsA(
+          isA<ConnectException>()
+              .having((error) => error.code, 'code', 'internal')
+              .having(
+                (error) => error.message,
+                'message',
+                'the stream sent a compressed message',
+              ),
+        ),
+      );
+    });
+
+    test('refuses an end of the stream that is not JSON', () async {
+      final client = _streamingClient(
+        Stream.value(_envelope(2, utf8.encode('not json'))),
+      );
+
+      await expectLater(
+        _download(client).toList(),
+        throwsA(
+          isA<ConnectException>()
+              .having((error) => error.code, 'code', 'internal')
+              .having(
+                (error) => error.message,
+                'message',
+                'the end-of-stream message is not a JSON object',
+              ),
+        ),
+      );
+    });
+
+    test(
+      'takes the code of a refusal it cannot read from the status',
+      () async {
+        final client = ConnectClient(
+          baseUrl: 'https://example.test',
+          httpClient: MockClient.streaming(
+            (_, _) async => http.StreamedResponse(
+              Stream.error(const SocketException('connection reset')),
+              429,
+              headers: {'retry-after': '5'},
+            ),
+          ),
+        );
+
+        await expectLater(
+          _download(client).toList(),
+          throwsA(
+            isA<ConnectException>()
+                .having((error) => error.code, 'code', 'resource_exhausted')
+                .having((error) => error.message, 'message', 'HTTP 429')
+                .having(
+                  (error) => error.retryAfter,
+                  'retryAfter',
+                  const Duration(seconds: 5),
+                ),
+          ),
+        );
+      },
+    );
+
+    for (final (name, failure) in [
+      ('a socket error', const SocketException('connection reset')),
+      ('an HTTP client error', http.ClientException('connection reset')),
+    ]) {
+      test('reads $name between messages as unavailable', () async {
+        final client = _streamingClient(() async* {
+          yield _envelope(
+            0,
+            pb.DownloadMyDataExportResponse(data: [1, 2, 3]).writeToBuffer(),
+          );
+          throw failure;
+        }());
+        final pieces = <List<int>>[];
+
+        await expectLater(
+          _download(client).map((piece) => piece.data).forEach(pieces.add),
+          throwsA(
+            isA<ConnectException>()
+                .having((error) => error.code, 'code', 'unavailable')
+                .having(
+                  (error) => error.message,
+                  'message',
+                  contains('connection reset'),
+                ),
+          ),
+        );
+        expect(pieces, [
+          [1, 2, 3],
+        ]);
+      });
+    }
+
+    test('reports the tenant served when the stream ends without an error or '
+        'a message', () async {
+      final availability = TenantAvailability(check: () async {})
+        ..reportSuspended();
+      final client = _streamingClient(
+        Stream.value(_envelope(2, utf8.encode('{}'))),
+        availability: availability,
+      );
+
+      expect(await _download(client).toList(), isEmpty);
+      expect(availability.suspended, isFalse);
+    });
   });
 
   group('errorReasonsOf', () {
@@ -1110,6 +1229,22 @@ Stream<pb.DownloadMyDataExportResponse> _download(
   'DownloadMyDataExport',
   pb.DownloadMyDataExportRequest(),
   pb.DownloadMyDataExportResponse.new,
+);
+
+/// A client whose every call is answered with the enveloped stream [body].
+ConnectClient _streamingClient(
+  Stream<List<int>> body, {
+  TenantAvailability? availability,
+}) => ConnectClient(
+  baseUrl: 'https://example.test',
+  availability: availability,
+  httpClient: MockClient.streaming(
+    (_, _) async => http.StreamedResponse(
+      body,
+      200,
+      headers: {'content-type': 'application/connect+proto'},
+    ),
+  ),
 );
 
 /// [payload] enveloped under [flags], as the Connect protocol's streaming
