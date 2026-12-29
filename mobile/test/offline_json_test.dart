@@ -206,12 +206,14 @@ void main() {
     expect(detail.entitlementSource, EpisodeEntitlementSource.unspecified);
   });
 
-  test('a record with an access this build cannot read is dropped', () {
+  test('a record with an access this build cannot read is unknown', () {
     final decoded = OfflineIndex.fromJson(
-      _index(_episode(access: 'EPISODE_ACCESS_SOMETHING_NEW', ownerId: null)),
+      _index(_episode(access: 'EPISODE_ACCESS_SOMETHING_NEW')),
     );
 
-    expect(decoded!.episodes, isEmpty);
+    final saved = decoded!.episodes.values.single;
+    expect(saved.ownerId, 'SeedMMBRAAA1');
+    expect(saved.detail.access, EpisodeAccess.unknown);
   });
 
   test('a cover rendition this build cannot address is dropped', () {
@@ -796,5 +798,64 @@ void main() {
     expect(decoded!.episodes, hasLength(1));
     expect(decoded.positions, isEmpty);
     expect(positions, isEmpty);
+  });
+
+  group('unsent progress', () {
+    const sendable = <String, Object?>{
+      'readerId': 'SeedMMBRAAA1',
+      'episodeId': 'SeedEPSDAAA1',
+      'episodeInternalId': 'internal-SeedEPSDAAA1',
+      'seriesId': 'SeedSERSAAA1',
+      'pageIndex': 3,
+      'finished': false,
+    };
+
+    Map<String, UnsentProgress> read(List<Object?> rows) =>
+        OfflineIndex.fromJson({
+          'version': offlineIndexVersion,
+          'unsent': rows,
+        })!.unsent;
+
+    for (final (name, row) in <(String, Object?)>[
+      ('that is not an object', 'SeedMMBRAAA1/SeedEPSDAAA1'),
+      ('naming no reader', {...sendable, 'readerId': ''}),
+      ('naming no episode', {...sendable, 'episodeId': ''}),
+      ('naming no internal episode id', {...sendable, 'episodeInternalId': ''}),
+      ('with a page but no series', {...sendable, 'seriesId': ''}),
+      ('with neither a page nor a finish', {...sendable, 'pageIndex': null}),
+      ('with only a negative page', {...sendable, 'pageIndex': -1}),
+      (
+        'with only a page that is not a number',
+        {...sendable, 'pageIndex': '3'},
+      ),
+    ]) {
+      test('a row $name is dropped, and the row after it is kept', () {
+        final unsent = read([
+          row,
+          {...sendable, 'episodeId': 'SeedEPSDAAA2'},
+        ]);
+
+        expect(unsent.keys, ['SeedMMBRAAA1/SeedEPSDAAA2']);
+        expect(unsent.values.single.pageIndex, 3);
+      });
+    }
+
+    test('a finish beside a negative page is kept without the page', () {
+      final progress = read([
+        {...sendable, 'pageIndex': -1, 'finished': true},
+      ]).values.single;
+
+      expect(progress.pageIndex, isNull);
+      expect(progress.finished, isTrue);
+    });
+
+    test('a finish needs no series', () {
+      final progress = read([
+        {...sendable, 'seriesId': '', 'pageIndex': null, 'finished': true},
+      ]).values.single;
+
+      expect(progress.seriesId, isEmpty);
+      expect(progress.finished, isTrue);
+    });
   });
 }
