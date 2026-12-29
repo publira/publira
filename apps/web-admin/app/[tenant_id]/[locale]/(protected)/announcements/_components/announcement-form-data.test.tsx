@@ -11,12 +11,15 @@ import type { AnnouncementItem } from "#lib/announcement-shared";
 
 import { AnnouncementFormData } from "./announcement-form-data";
 
-const { mockFindTenantLocales, mockListSubscriptionPlanNames } = vi.hoisted(
-  () => ({
-    mockFindTenantLocales: vi.fn(),
-    mockListSubscriptionPlanNames: vi.fn(),
-  })
-);
+const {
+  mockFindTenantLocales,
+  mockListAllSeries,
+  mockListSubscriptionPlanNames,
+} = vi.hoisted(() => ({
+  mockFindTenantLocales: vi.fn(),
+  mockListAllSeries: vi.fn(),
+  mockListSubscriptionPlanNames: vi.fn(),
+}));
 
 vi.mock("#lib/tenant-locales", () => ({
   findTenantLocales: mockFindTenantLocales,
@@ -27,7 +30,7 @@ vi.mock("#lib/tenant-timezone", () => ({
 }));
 
 vi.mock("#lib/series", () => ({
-  listAllSeries: () => Promise.resolve({ ok: true, series: [] }),
+  listAllSeries: mockListAllSeries,
 }));
 
 vi.mock("#lib/subscription-plan", () => ({
@@ -42,21 +45,27 @@ vi.mock("#components/message", () => ({
 }));
 
 // The form itself is the subject of its own tests; here it only says it was
-// rendered, for which announcement, and with which plans.
+// rendered, for which announcement, and with which plans and series.
 vi.mock("./announcement-form", () => ({
   AnnouncementForm: ({
     announcement,
     plans,
     plansErrorMessage,
+    series,
+    seriesErrorMessage,
   }: {
     announcement?: { id: string };
     plans: readonly { name: string }[];
     plansErrorMessage?: string;
+    series: readonly { title: string }[];
+    seriesErrorMessage?: string;
   }) => (
     <>
       <p>Form for {announcement?.id ?? "a new announcement"}</p>
       <p>Plans: {plans.map(({ name }) => name).join(", ")}</p>
       {plansErrorMessage ? <p>{plansErrorMessage}</p> : null}
+      <p>Series: {series.map(({ title }) => title).join(", ")}</p>
+      {seriesErrorMessage ? <p>{seriesErrorMessage}</p> : null}
     </>
   ),
 }));
@@ -91,6 +100,7 @@ const scheduled: AnnouncementItem = {
 };
 
 beforeEach(() => {
+  mockListAllSeries.mockResolvedValue({ ok: true, series: [] });
   mockListSubscriptionPlanNames.mockResolvedValue({ ok: true, plans: [] });
   mockFindTenantLocales.mockResolvedValue({
     defaultLocale: "en",
@@ -182,5 +192,36 @@ describe("AnnouncementFormData", () => {
     expect(
       screen.getByText("Could not load the subscription plans.")
     ).toBeDefined();
+  });
+
+  it("offers the series condition every series of the tenant", async () => {
+    mockListAllSeries.mockResolvedValue({
+      ok: true,
+      series: [{ title: "Harbor Lights" }, { title: "Night Ferry" }],
+    });
+
+    render(
+      await AnnouncementFormData({ action: vi.fn(), tenantId: "TENANT001" })
+    );
+
+    expect(
+      screen.getByText("Series: Harbor Lights, Night Ferry")
+    ).toBeDefined();
+  });
+
+  it("leaves the series picker empty with the reason beside it when the series cannot be read", async () => {
+    mockListAllSeries.mockResolvedValue({
+      message: "Could not load the series.",
+      ok: false,
+      series: [],
+    });
+
+    render(
+      await AnnouncementFormData({ action: vi.fn(), tenantId: "TENANT001" })
+    );
+
+    expect(screen.getByText("Form for a new announcement")).toBeDefined();
+    expect(screen.getByText("Series:")).toBeDefined();
+    expect(screen.getByText("Could not load the series.")).toBeDefined();
   });
 });
