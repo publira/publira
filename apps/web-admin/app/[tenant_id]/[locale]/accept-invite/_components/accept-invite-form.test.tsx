@@ -16,12 +16,29 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AcceptInviteForm } from "./accept-invite-form";
 
-const { save } = vi.hoisted(() => ({
-  save: { current: Promise.withResolvers<ActionForm.State>() },
-}));
+/** The answer the mocked Action gives, and the form it was submitted. */
+interface PendingSubmission {
+  current: PromiseWithResolvers<ActionForm.State>;
+  formData?: FormData;
+}
+
+const { save } = vi.hoisted(() => {
+  const submission: PendingSubmission = {
+    current: Promise.withResolvers<ActionForm.State>(),
+  };
+
+  return { save: submission };
+});
 
 vi.mock("../_lib/actions", () => ({
-  acceptInviteAction: () => save.current.promise,
+  acceptInviteAction: (
+    _previousState: ActionForm.State,
+    formData: FormData
+  ) => {
+    save.formData = formData;
+
+    return save.current.promise;
+  },
 }));
 
 vi.mock("#components/message", () => ({
@@ -61,6 +78,7 @@ const fields = () => [
 afterEach(() => {
   cleanup();
   save.current = Promise.withResolvers<ActionForm.State>();
+  save.formData = undefined;
 });
 
 describe("AcceptInviteForm", () => {
@@ -96,5 +114,33 @@ describe("AcceptInviteForm", () => {
     await waitFor(() => {
       expect(fields()[0].matches(":disabled")).toBe(false);
     });
+  });
+
+  it("asks an existing account for no name or password, and posts that the account exists", async () => {
+    render(
+      <AcceptInviteForm accountExists tenantId="TENANT001" token="TOKEN001" />
+    );
+
+    expect(
+      screen.getByText(
+        "Accept as an existing account. You can sign in with this email address after accepting."
+      )
+    ).toBeDefined();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByLabelText(/Password/u)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Accept invitation" }));
+
+    await waitFor(() => {
+      expect(save.formData).toBeDefined();
+    });
+    expect(Object.fromEntries(save.formData ?? [])).toEqual({
+      account_exists: "true",
+      tenant_id: "TENANT001",
+      token: "TOKEN001",
+    });
+
+    save.current.resolve({ message: "Could not accept.", ok: false });
+    expect(await screen.findByText("Could not accept.")).toBeDefined();
   });
 });

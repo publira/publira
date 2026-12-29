@@ -98,6 +98,57 @@ describe("ChangeBirthDateButton", () => {
     });
   });
 
+  it("posts an empty date when the field is cleared", async () => {
+    render(
+      <ChangeBirthDateButton
+        birthDate="2000-01-01"
+        name="Ada Lovelace"
+        publicId="READER001"
+        readerId="01920000-0000-7000-8000-000000000001"
+        tenantId="TENANT001"
+      />,
+      { wrapper: AdminPageTestProvider }
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.change(await screen.findByLabelText("Birth date"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(save.formData).toBeDefined();
+    });
+    expect(save.formData?.get("birth_date")).toBe("");
+
+    save.current.resolve({ message: "Could not save.", ok: false });
+    expect(await screen.findByText("Could not save.")).toBeDefined();
+  });
+
+  it("posts nothing when the dialog is cancelled", async () => {
+    render(
+      <ChangeBirthDateButton
+        birthDate="2000-01-01"
+        name="Ada Lovelace"
+        publicId="READER001"
+        readerId="01920000-0000-7000-8000-000000000001"
+        tenantId="TENANT001"
+      />,
+      { wrapper: AdminPageTestProvider }
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.change(await screen.findByLabelText("Birth date"), {
+      target: { value: "2010-05-05" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+    expect(save.formData).toBeUndefined();
+  });
+
   // Enter in the date field submits the form without closing the dialog, so
   // the field and its Save button stay in front of the operator. A second Save
   // would post without the closed field, which clears the date.
