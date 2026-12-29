@@ -105,7 +105,7 @@ func (p *identityProof) Verify(ctx context.Context, store credentialflow.Store, 
 }
 
 func (p *identityProof) Spend(ctx context.Context, q dbmodels.Querier) (string, error) {
-	if err := p.s.spendConfirmationNonce(ctx, q, p.tenantID, p.nonce, p.claims); err != nil {
+	if err := p.s.spendConfirmationNonce(ctx, q, p.tenantID, p.claims); err != nil {
 		return "invalid_identity_confirmation", err
 	}
 	return "", nil

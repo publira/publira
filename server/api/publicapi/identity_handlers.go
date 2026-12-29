@@ -105,19 +105,22 @@ func (s *apiServer) verifyIDToken(ctx context.Context, tenantID uuid.UUID, provi
 	return claims, nil
 }
 
-// spendNonce records the sign-in's nonce as used, in the transaction that
-// acts on its token, and refuses one that was used already.
-func spendNonce(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, nonce string, claims signin.Claims) error {
-	spent, err := queries.SpendSignInNonce(ctx, dbmodels.SpendSignInNonceParams{
-		TenantID:  tenantID,
-		NonceHash: signin.HashNonce(nonce),
-		ExpiresAt: claims.AcceptedUntil,
-	})
-	if err != nil {
-		return err
-	}
-	if spent == 0 {
-		return errNonceReplayed
+// spendNonce records the nonce of a verified token as used, in the transaction
+// that acts on the token, and refuses one that was used already, whichever
+// form of it the request carried.
+func spendNonce(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, claims signin.Claims) error {
+	for _, hash := range claims.SpentNonceHashes() {
+		spent, err := queries.SpendSignInNonce(ctx, dbmodels.SpendSignInNonceParams{
+			TenantID:  tenantID,
+			NonceHash: hash,
+			ExpiresAt: claims.AcceptedUntil,
+		})
+		if err != nil {
+			return err
+		}
+		if spent == 0 {
+			return errNonceReplayed
+		}
 	}
 	return nil
 }
@@ -189,7 +192,7 @@ func (s *apiServer) LoginWithIdToken(
 
 	// Spent after every refusal above, so a reader asked for a consent they had
 	// not given can send the same token again.
-	if err := spendNonce(ctx, txq, tenant.ID, nonce, claims); err != nil {
+	if err := spendNonce(ctx, txq, tenant.ID, claims); err != nil {
 		if errors.Is(err, errNonceReplayed) {
 			return fail(user.PublicID, "nonce_replayed", err)
 		}
@@ -728,7 +731,7 @@ func (s *apiServer) LinkIdentity(
 	}
 
 	// Spent after every refusal above, as a sign-in spends it.
-	if err := spendNonce(ctx, txq, tenant.ID, nonce, claims); err != nil {
+	if err := spendNonce(ctx, txq, tenant.ID, claims); err != nil {
 		if errors.Is(err, errNonceReplayed) {
 			return fail("nonce_replayed", confirmationNonceReplayedError())
 		}
@@ -789,7 +792,7 @@ func (s *apiServer) confirmWithIdentity(
 	if err != nil {
 		return err
 	}
-	return s.spendConfirmationNonce(ctx, queries, tenantID, nonce, claims)
+	return s.spendConfirmationNonce(ctx, queries, tenantID, claims)
 }
 
 // verifyIdentityConfirmation checks that a fresh sign-in is of a provider
@@ -834,15 +837,17 @@ func (s *apiServer) verifyIdentityConfirmation(
 	}
 	// spendConfirmationNonce stays the check that closes the race; this one
 	// refuses a replay before the caller charges anything for it.
-	spent, err := queries.SignInNonceIsSpent(ctx, dbmodels.SignInNonceIsSpentParams{
-		TenantID:  tenantID,
-		NonceHash: signin.HashNonce(nonce),
-	})
-	if err != nil {
-		return signin.Claims{}, s.internalDBError(ctx, "failed to read the sign-in nonce", err, "tenant_id", tenantID.String())
-	}
-	if spent {
-		return signin.Claims{}, confirmationNonceReplayedError()
+	for _, hash := range claims.SpentNonceHashes() {
+		spent, err := queries.SignInNonceIsSpent(ctx, dbmodels.SignInNonceIsSpentParams{
+			TenantID:  tenantID,
+			NonceHash: hash,
+		})
+		if err != nil {
+			return signin.Claims{}, s.internalDBError(ctx, "failed to read the sign-in nonce", err, "tenant_id", tenantID.String())
+		}
+		if spent {
+			return signin.Claims{}, confirmationNonceReplayedError()
+		}
 	}
 	return claims, nil
 }
@@ -853,8 +858,8 @@ func confirmationNonceReplayedError() error {
 
 // spendConfirmationNonce spends the nonce of a sign-in
 // verifyIdentityConfirmation accepted, so the same sign-in confirms one step.
-func (s *apiServer) spendConfirmationNonce(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, nonce string, claims signin.Claims) error {
-	if err := spendNonce(ctx, queries, tenantID, nonce, claims); err != nil {
+func (s *apiServer) spendConfirmationNonce(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, claims signin.Claims) error {
+	if err := spendNonce(ctx, queries, tenantID, claims); err != nil {
 		if errors.Is(err, errNonceReplayed) {
 			return confirmationNonceReplayedError()
 		}

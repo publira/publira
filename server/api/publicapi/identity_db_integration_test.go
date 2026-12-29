@@ -229,6 +229,105 @@ func TestDBLoginWithIdTokenRefusesAReplayedNonce(t *testing.T) {
 	}
 }
 
+// A token that carries the hash of the nonce is accepted with the nonce or with
+// the hash, and spending it with one spends it for the other, in a sign-in, a
+// link, and an account confirmation alike.
+func TestDBASpentNonceIsSpentInBothItsForms(t *testing.T) {
+	t.Parallel()
+
+	google, apple := publirav1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE, publirav1.IdentityProvider_IDENTITY_PROVIDER_APPLE
+	const email = "reader@example.com"
+
+	for _, tc := range []struct {
+		name string
+		// forms answers the nonce as it is sent first and as it is sent again.
+		forms func(nonce string) (first, again string)
+	}{
+		{"the nonce first", func(nonce string) (string, string) { return nonce, signin.HashNonce(nonce) }},
+		{"its hash first", func(nonce string) (string, string) { return signin.HashNonce(nonce), nonce }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := newIdentityDBEnv(t)
+			env.enableProviders(t)
+
+			first, again := tc.forms("sign-in")
+			token := env.googleToken(t, "google-subject", email, signin.HashNonce("sign-in"))
+			session := env.mustSignIn(t, google, token, first).AccessToken.Token
+			if _, err := env.signIn(google, token, again); connect.CodeOf(err) != connect.CodeUnauthenticated {
+				t.Errorf("second sign-in code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
+			}
+
+			first, again = tc.forms("link")
+			env.mustSignIn(t, google, env.googleToken(t, "google-subject", email, signin.HashNonce("link")), first)
+			_, err := env.link(session, apple, env.appleToken(t, "apple-subject", email, signin.HashNonce("link")), again)
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("link with the nonce of a sign-in code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+			}
+			assertPublicBadRequestField(t, err, "nonce")
+
+			first, again = tc.forms("confirmation")
+			token = env.googleToken(t, "google-subject", email, signin.HashNonce("confirmation"))
+			confirm := func(nonce string) error {
+				_, err := env.authClient().RequestEmailChange(testutil.WithBearer(context.Background(), session), &publirav1.RequestEmailChangeRequest{
+					Tenant:       tenantContext(env.tenant),
+					CurrentEmail: email,
+					NewEmail:     "moved@example.com",
+					Provider:     google,
+					IdToken:      token,
+					Nonce:        nonce,
+				})
+				return err
+			}
+			if err := confirm(first); err != nil {
+				t.Fatalf("RequestEmailChange confirmed by a fresh sign-in: %v", err)
+			}
+			err = confirm(again)
+			if connect.CodeOf(err) != connect.CodeInvalidArgument {
+				t.Fatalf("second confirmation code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+			}
+			assertPublicBadRequestField(t, err, "nonce")
+		})
+	}
+}
+
+// A server of v0.10.1 records the form of the nonce it was sent alone, and one
+// may still run beside this one while an install is upgraded.
+func TestDBLoginWithIdTokenRefusesANonceThePreviousReleaseSpent(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityDBEnv(t)
+	env.enableProviders(t)
+	for _, tc := range []struct {
+		name string
+		// form answers the nonce as the previous release was sent it.
+		form func(nonce string) string
+	}{
+		{"sent as the nonce", func(nonce string) string { return nonce }},
+		{"sent as its hash", signin.HashNonce},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			nonce := tc.name
+			if _, err := env.PG.DB.ExecContext(context.Background(), `
+				INSERT INTO sign_in_nonces (tenant_id, nonce_hash, expires_at)
+				VALUES ($1, $2, NOW() + INTERVAL '1 hour')
+			`, env.tenant.ID, signin.HashNonce(tc.form(nonce))); err != nil {
+				t.Fatalf("record the nonce as the previous release does: %v", err)
+			}
+			token := env.googleToken(t, "google-subject", "reader@example.com", signin.HashNonce(nonce))
+			for _, sent := range []string{nonce, signin.HashNonce(nonce)} {
+				_, err := env.signIn(publirav1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE, token, sent)
+				if connect.CodeOf(err) != connect.CodeUnauthenticated {
+					t.Errorf("sign-in with %q code = %v, want unauthenticated (err=%v)", sent, connect.CodeOf(err), err)
+				}
+			}
+		})
+	}
+}
+
 // A token past its expiry is still accepted for the verifier's clock leeway,
 // so its nonce has to outlive the prune another sign-in commits meanwhile.
 func TestDBLoginWithIdTokenRefusesAReplayWithinTheClockLeeway(t *testing.T) {

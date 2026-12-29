@@ -95,9 +95,11 @@ type Claims struct {
 }
 
 // SpentNonceHashes are the values the token's nonce is recorded as once it is
-// spent. A client may send the nonce the token carries or the one that is the
-// hash of, and a site records the one it was sent, so a tenant's console, which
-// may sign in with the site's client, records both.
+// spent; a token is refused when any of them is recorded already. A client may
+// send the nonce the token carries or the one that is the hash of, so they are
+// read from the token, where both are one nonce. The site's API up to v0.10.1
+// records and looks up only the form it was sent, and either form is one of
+// these.
 func (c Claims) SpentNonceHashes() []string {
 	hashes := []string{HashNonce(c.Nonce)}
 	if hashedNoncePattern.MatchString(c.Nonce) {
