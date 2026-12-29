@@ -22,10 +22,10 @@
     ]
   },
   "scripts": {
-    "build": "next build",
-    "dev": "PNCH_CACHE_APP=web-storefront next dev --port ${PORT:-3000}",
+    "build": "node prepare-card-fonts.mjs && next build",
+    "dev": "node prepare-card-fonts.mjs && PNCH_CACHE_APP=web-storefront next dev --port ${PORT:-3000}",
     "start": "PNCH_CACHE_APP=web-storefront next start",
-    "test": "vitest --run",
+    "test": "node prepare-card-fonts.mjs && vitest --run",
     "typecheck": "tsc --noEmit",
     "typegen": "next typegen"
   },
@@ -76,6 +76,7 @@
     "jsdom": "catalog:",
     "schema-dts": "2.1.0",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "woff2-encoder": "2.0.0"
   }
 }
