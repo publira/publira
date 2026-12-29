@@ -15,6 +15,9 @@ import 'package:publira/models/my_purchase.dart';
 import 'support/connect_fixture_server.dart';
 import 'support/rate_limit.dart';
 
+/// `CoinTransaction.kind`.
+const _transactionKindField = 2;
+
 void main() {
   final episodeInternalId = ConnectFixtureServer.internalIdOf(
     ConnectFixtureServer.paidEpisodeId,
@@ -97,6 +100,40 @@ void main() {
     expect(
       server.requestsOf(pb.GetCoinSettingsRequest.new).single.locale,
       'ja',
+    );
+  });
+
+  test('a pack with no id or no coins is not offered', () async {
+    server.coinSettings!.packs
+      ..clear()
+      ..addAll([
+        pb.CoinPack(coins: 100),
+        pb.CoinPack(id: ' ', coins: 100),
+        pb.CoinPack(id: 'no-coins', bonusCoins: 10),
+        pb.CoinPack(id: 'negative-coins', coins: -100),
+        pb.CoinPack(id: 'sold', coins: 100),
+      ]);
+
+    final settings = await repository().settings(locale: 'en');
+
+    expect(settings.packs.map((pack) => pack.id), ['sold']);
+  });
+
+  test('an answer that does not name the coins is refused', () async {
+    server.coinSettings!.coinName = ' ';
+    server.coinBalance.coinName = ' ';
+
+    await expectLater(
+      repository().settings(locale: 'en'),
+      failsWith(CoinFailureKind.unexpected),
+    );
+    await expectLater(
+      repository().balance(locale: 'en'),
+      failsWith(CoinFailureKind.unexpected),
+    );
+    await expectLater(
+      repository().transactions(locale: 'en'),
+      failsWith(CoinFailureKind.unexpected),
     );
   });
 
@@ -195,6 +232,77 @@ void main() {
     );
     expect(requests.last.token, '2');
   });
+
+  for (final (name, unusable) in [
+    (
+      'of a kind this build does not know',
+      pb.CoinTransaction(
+        id: 'unusable',
+        coins: 10,
+        createdAt: '2026-10-25T00:00:00Z',
+      )..unknownFields.mergeVarintField(_transactionKindField, Int64(999)),
+    ),
+    (
+      'with an unreadable date',
+      pb.CoinTransaction(
+        id: 'unusable',
+        kind: pb.CoinTransactionKind.COIN_TRANSACTION_KIND_GRANT,
+        coins: 10,
+        createdAt: 'yesterday',
+      ),
+    ),
+  ]) {
+    test('the history drops an entry $name', () async {
+      server.coinTransactions = [
+        unusable,
+        pb.CoinTransaction(
+          id: 'grant-1',
+          kind: pb.CoinTransactionKind.COIN_TRANSACTION_KIND_GRANT,
+          coins: 170,
+          createdAt: '2026-10-24T00:00:00Z',
+        ),
+      ];
+
+      final page = await repository().transactions(locale: 'en');
+
+      expect(page.transactions.map((entry) => entry.id), ['grant-1']);
+    });
+  }
+
+  final hiddenEpisode = pb.Episode(
+    publicId: 'EPSD0001',
+    title: 'Episode 3',
+    locale: 'en',
+  );
+  final hiddenSeries = pb.Series(publicId: 'SERS0001', title: 'Series');
+  for (final (name, episode, series) in [
+    ('neither its episode nor its series', null, null),
+    ('its episode without the series', hiddenEpisode, null),
+    ('its series without the episode', null, hiddenSeries),
+  ]) {
+    test('a spend that names $name shows no title', () async {
+      server.coinTransactions = [
+        pb.CoinTransaction(
+          id: 'spend-1',
+          kind: pb.CoinTransactionKind.COIN_TRANSACTION_KIND_SPEND,
+          coins: 50,
+          createdAt: '2026-10-25T00:00:00Z',
+          purchaseId: 'purchase-1',
+          episode: episode,
+          series: series,
+        ),
+      ];
+
+      final page = await repository().transactions(locale: 'en');
+
+      final spend = page.transactions.single;
+      expect(spend.coins, 50);
+      expect(spend.seriesId, isEmpty);
+      expect(spend.episodeId, isEmpty);
+      expect(spend.episodeTitle, isEmpty);
+      expect(spend.episodeLocale, isEmpty);
+    });
+  }
 
   test('a payment spends the price shown under the key it was given', () async {
     final balance = await repository().payEpisode(

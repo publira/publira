@@ -573,6 +573,23 @@ void main() {
       expect(server.requestsTo('ListRecommendedSeries'), hasLength(1));
     });
 
+    test('listMyRecommendedSeries fails rather than reading the tenant order '
+        'when the API is unavailable', () async {
+      server.myRecommendedStatus = HttpStatus.serviceUnavailable;
+
+      await expectLater(
+        signedIn.listMyRecommendedSeries(limit: 10, locale: 'en'),
+        throwsA(
+          isA<CatalogFailure>().having(
+            (error) => error.kind,
+            'kind',
+            CatalogFailureKind.network,
+          ),
+        ),
+      );
+      expect(server.requestsTo('ListRecommendedSeries'), isEmpty);
+    });
+
     test('an empty catalog reads as an empty order', () async {
       server.recommendedSeries = const [];
 
@@ -1181,6 +1198,23 @@ void main() {
 
   test('getCreator returns null for an author nothing publishes', () async {
     expect(await catalog.getCreator('ZZZZZZZZZZZZ'), isNull);
+  });
+
+  test('getCreator refuses an answer without an author', () async {
+    server.creatorResponse = pb.GetPublishedCreatorDetailResponse(
+      series: ConnectFixtureServer.populatedSeries(),
+    );
+
+    await expectLater(
+      catalog.getCreator('SeedCRTRAAA1'),
+      throwsA(
+        isA<CatalogFailure>().having(
+          (error) => error.kind,
+          'kind',
+          CatalogFailureKind.unexpected,
+        ),
+      ),
+    );
   });
 
   test(
@@ -2443,6 +2477,20 @@ void main() {
     },
   );
 
+  test('getEpisode offers no tip of nothing or less', () async {
+    server.episodes[ConnectFixtureServer.paidEpisodeId]!.tipAmounts
+      ..clear()
+      ..addAll([0, 100, -100, 500]);
+
+    final detail = await catalog.getEpisode(
+      ConnectFixtureServer.seedSeriesId,
+      ConnectFixtureServer.paidEpisodeId,
+      locale: 'en',
+    );
+
+    expect(detail!.tipAmounts, [100, 500]);
+  });
+
   test('getEpisode reports a locked paid body with no pages', () async {
     final detail = await catalog.getEpisode(
       ConnectFixtureServer.seedSeriesId,
@@ -3410,6 +3458,22 @@ void main() {
         expect(staff.ratingCount, 3);
       },
     );
+
+    test('getEpisodeReaction keeps a score within the scale', () async {
+      final internalId = ConnectFixtureServer.internalIdOf(
+        ConnectFixtureServer.seedEpisodeId,
+      );
+      for (final (answered, read) in [(-1, 0), (0, 0), (5, 5), (9, 5)]) {
+        server.episodeRatingResponse = pb.GetMyEpisodeRatingResponse(
+          score: answered,
+          ratingCount: Int64(3),
+        );
+
+        final reaction = await signedIn.getEpisodeReaction(internalId);
+
+        expect(reaction!.score, read, reason: 'a score of $answered');
+      }
+    });
 
     test('reactToEpisode carries the reason the press was refused', () async {
       server.rateEpisodeError = (

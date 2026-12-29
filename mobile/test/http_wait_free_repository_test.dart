@@ -84,6 +84,49 @@ void main() {
     expect(state.expiryOf('internal-another'), isNull);
   });
 
+  test('an open ticket nothing could be timed against is dropped', () async {
+    final expiresAt = now.add(const Duration(hours: 1)).toIso8601String();
+    server.ticketState = pb.GetMyTicketStateResponse(
+      openTickets: [
+        pb.WaitFreeTicket(expiresAt: expiresAt),
+        pb.WaitFreeTicket(episodeId: ' ', expiresAt: expiresAt),
+        pb.WaitFreeTicket(episodeId: 'no-expiry'),
+        pb.WaitFreeTicket(episodeId: 'unreadable-expiry', expiresAt: 'soon'),
+        pb.WaitFreeTicket(episodeId: episodeInternalId, expiresAt: expiresAt),
+      ],
+    );
+
+    final state = await repository().ticketState(seriesInternalId);
+
+    expect(state.openTickets.map((ticket) => ticket.episodeId), [
+      episodeInternalId,
+    ]);
+  });
+
+  test('a spent ticket nothing could be timed against is unexpected', () async {
+    final expiresAt = now.add(const Duration(hours: 72)).toIso8601String();
+    for (final (name, response) in [
+      ('no ticket', pb.UseTicketResponse()),
+      (
+        'no episode',
+        pb.UseTicketResponse(ticket: pb.WaitFreeTicket(expiresAt: expiresAt)),
+      ),
+      (
+        'no expiry',
+        pb.UseTicketResponse(
+          ticket: pb.WaitFreeTicket(episodeId: episodeInternalId),
+        ),
+      ),
+    ]) {
+      server.useTicketResponse = response;
+      await expectLater(
+        repository().useTicket(episodeInternalId),
+        failsWith(WaitFreeFailureKind.unexpected),
+        reason: name,
+      );
+    }
+  });
+
   test('an episode the reader can already open is refused as open', () async {
     await repository().useTicket(episodeInternalId);
 

@@ -91,6 +91,23 @@ void main() {
     );
   });
 
+  test('get refuses an answer without a page', () async {
+    server.pageResponse = pb.GetPublishedPageResponse(
+      version: pb.PageVersion(contentMarkdown: '## Terms'),
+    );
+
+    await expectLater(
+      repository().get('/legal/terms', locale: 'en'),
+      throwsA(
+        isA<PageFailure>().having(
+          (failure) => failure.kind,
+          'kind',
+          PageFailureKind.unexpected,
+        ),
+      ),
+    );
+  });
+
   test('get maps an unreachable API to network', () async {
     server.pageStatus = HttpStatus.serviceUnavailable;
 
@@ -125,6 +142,22 @@ void main() {
       );
     },
   );
+
+  test('list drops a page with no slug to open or no title', () async {
+    server.publishedPages = {
+      ' ': (title: 'No slug', contentMarkdown: '', locale: 'en'),
+      '/no-title': (title: ' ', contentMarkdown: '', locale: 'en'),
+      '/legal/terms': (
+        title: 'Terms of service',
+        contentMarkdown: '## Terms',
+        locale: 'en',
+      ),
+    };
+
+    expect(await repository().list(locale: 'en'), const [
+      PublishedPageLink(slug: '/legal/terms', title: 'Terms of service'),
+    ]);
+  });
 
   test('list maps an unreachable API to network', () async {
     server.pageStatus = HttpStatus.serviceUnavailable;
