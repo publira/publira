@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -90,5 +91,69 @@ describe("ConfirmDialog", () => {
     expect(screen.getByRole("button", { name: "Cancel" }).className).toContain(
       "w-20"
     );
+  });
+});
+
+/** Opens a dialog beside a form it is portaled out of, and finds its action. */
+const openAction = (props: ComponentProps<typeof ConfirmDialog.Action>) => {
+  const onSubmit = vi.fn<(formId: string) => void>();
+  render(
+    <form
+      id="delete-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit(event.currentTarget.id);
+      }}
+    >
+      <ConfirmDialog.Root>
+        <ConfirmDialog.Trigger>Delete</ConfirmDialog.Trigger>
+        <ConfirmDialog.Content>
+          <ConfirmDialog.Title>Delete this item?</ConfirmDialog.Title>
+          <ConfirmDialog.Action {...props}>Delete it</ConfirmDialog.Action>
+        </ConfirmDialog.Content>
+      </ConfirmDialog.Root>
+    </form>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+  return {
+    action: screen.getByRole<HTMLButtonElement>("button", {
+      name: "Delete it",
+    }),
+    onSubmit,
+  };
+};
+
+describe("ConfirmDialog.Action", () => {
+  it("submits the form it names", () => {
+    const { action, onSubmit } = openAction({ form: "delete-form" });
+    expect(action.type).toBe("submit");
+
+    fireEvent.click(action);
+
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith("delete-form");
+  });
+
+  it("submits nothing when it names no form", () => {
+    const onClick = vi.fn();
+    const { action, onSubmit } = openAction({ onClick });
+    expect(action.type).toBe("button");
+
+    fireEvent.click(action);
+
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("does nothing while it is disabled, and leaves the dialog open", () => {
+    const { action, onSubmit } = openAction({
+      disabled: true,
+      form: "delete-form",
+    });
+
+    fireEvent.click(action);
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog")).toBeDefined();
   });
 });
