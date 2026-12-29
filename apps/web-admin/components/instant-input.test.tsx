@@ -51,6 +51,50 @@ describe("InstantInput", () => {
     expect(posted(form, "publish_at")).toBe("2099-06-01T17:00:00Z");
   });
 
+  it.each([
+    // 02:30 does not exist on the 8th: the clocks go from 02:00 to 03:00.
+    [
+      "an hour later for a wall clock the clocks skip",
+      "2026-03-08T02:30",
+      "2026-03-08T07:30:00Z",
+    ],
+    // 01:30 comes twice on the 1st, at UTC-4 and again at UTC-5.
+    [
+      "the first of the two a repeated wall clock names",
+      "2026-11-01T01:30",
+      "2026-11-01T05:30:00Z",
+    ],
+  ])("posts %s", (_name, value, instant) => {
+    const { container } = render(
+      <form>
+        <InstantInput name="publish_at" timeZone="America/New_York" />
+      </form>
+    );
+
+    const form = formIn(container);
+
+    fireEvent.change(wallClock(form), { target: { value } });
+
+    expect(posted(form, "publish_at")).toBe(instant);
+  });
+
+  it("keeps a stored instant that is the second of a repeated wall clock while it is untouched", () => {
+    const { container } = render(
+      <form>
+        <InstantInput
+          initialValue="2026-11-01T06:30:00Z"
+          name="publish_at"
+          timeZone="America/New_York"
+        />
+      </form>
+    );
+
+    const form = formIn(container);
+
+    expect(posted(form, "publish_at_local")).toBe("2026-11-01T01:30");
+    expect(posted(form, "publish_at")).toBe("2026-11-01T06:30:00Z");
+  });
+
   it("opens on the stored instant as a wall clock in that zone", () => {
     const { container } = render(
       <form>

@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resolveExportPeriod } from "./export-period";
 
 const today = Temporal.PlainDate.from("2026-10-27");
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("resolveExportPeriod", () => {
   it("covers the days the filters name", () => {
@@ -28,6 +32,22 @@ describe("resolveExportPeriod", () => {
       resolveExportPeriod({ from: "2026-04-01", to: "" }, "UTC", today)
     ).toEqual({ end: "2026-10-27", ok: true, start: "2026-04-01" });
   });
+
+  it.each([
+    ["Asia/Tokyo", "2026-10-27T15:00:00Z", "2026-10-28"],
+    // The clocks went back on the 1st: at UTC-5, 04:30Z is 23:30 that day.
+    ["America/New_York", "2026-11-02T04:30:00Z", "2026-11-01"],
+  ])(
+    "takes today from the clock in %s when none is given",
+    (timeZone, now, end) => {
+      vi.useFakeTimers({ toFake: ["Date", "Temporal"] });
+      vi.setSystemTime(Temporal.Instant.from(now).epochMilliseconds);
+
+      expect(
+        resolveExportPeriod({ from: "2026-04-01", to: "" }, timeZone)
+      ).toEqual({ end, ok: true, start: "2026-04-01" });
+    }
+  );
 
   it("ends on a start named after today rather than before it", () => {
     expect(
