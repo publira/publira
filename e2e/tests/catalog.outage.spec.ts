@@ -1,7 +1,11 @@
+import { randomUUID } from "node:crypto";
+
 import { expect, test } from "@playwright/test";
 
+import { SEED_TENANT_ID } from "../src/scenarios/auth";
 import { startServer, stopServer } from "../src/server";
 import {
+  PUBLIC_API_BASE_URL,
   storefrontPath,
   uncachedPublicId,
   uncachedTenantBaseUrl,
@@ -14,6 +18,47 @@ import {
  * reusing a fixed id would make the outage assertion pass only on a cold stack.
  */
 const uncachedSeriesId = uncachedPublicId();
+
+/** The row id a series list cursor ends in, once decoded. */
+const CURSOR_ROW_ID = /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/u;
+
+/**
+ * The series list at a cursor no run has ever requested, for the reason
+ * {@link uncachedSeriesId} is unique, that a healthy API answers with rows.
+ *
+ * The cursor is the one the API issues for the second page with the boundary
+ * row's id replaced: the id only breaks a tie between rows published at the
+ * same time, so any id is a place in the list. It is read from the
+ * API rather than from the list page, which would fill the storefront's cache.
+ */
+const uncachedSeriesListPath = async (): Promise<string> => {
+  const response = await fetch(
+    `${PUBLIC_API_BASE_URL}/publira.v1.CatalogService/ListPublishedSeries`,
+    {
+      body: JSON.stringify({
+        limit: 24,
+        surface: "CLIENT_SURFACE_WEB",
+        tenant: { tenantId: SEED_TENANT_ID },
+      }),
+      headers: { "content-type": "application/json" },
+      method: "POST",
+    }
+  );
+
+  expect(response.ok, await response.clone().text()).toBe(true);
+
+  // SAFETY: the JSON the Connect handler for
+  // CatalogService.ListPublishedSeries returns.
+  const { nextToken = "" } = (await response.json()) as { nextToken?: string };
+  const cursor = Buffer.from(nextToken, "base64url").toString();
+  expect(cursor).toMatch(CURSOR_ROW_ID);
+
+  const token = Buffer.from(
+    cursor.replace(CURSOR_ROW_ID, randomUUID())
+  ).toString("base64url");
+
+  return storefrontPath(`/series?token=${token}`);
+};
 
 /**
  * Public API outage. Tenant resolution is the first backend call every request
@@ -85,6 +130,8 @@ test.describe("web-storefront public API outage", () => {
       page.getByRole("heading", { level: 1, name: "Page not found" })
     ).toBeVisible();
 
+    const seriesListPath = await uncachedSeriesListPath();
+
     try {
       stopServer();
 
@@ -104,12 +151,8 @@ test.describe("web-storefront public API outage", () => {
       ).toBeVisible();
 
       // A list page degrades per section instead: the page heading and the site
-      // chrome stay, and only the section that could not load is replaced. The
-      // cursor token is base64url-shaped (so it survives `cursorTokenSchema`)
-      // and is requested by no other spec, which keeps this list read cold — a
-      // page whose entry is already cached would rightly answer from the cache
-      // and prove nothing.
-      await page.goto(storefrontPath("/series?token=OUTAGE00"));
+      // chrome stay, and only the section that could not load is replaced.
+      await page.goto(seriesListPath);
       await expect(
         page.getByRole("heading", { level: 1, name: "Series" })
       ).toBeVisible();
@@ -154,16 +197,29 @@ test.describe("web-storefront public API outage", () => {
     ).toBeVisible();
     await expect(page.getByText("Could not show this page")).toHaveCount(0);
 
-    // The list is checked without the token: a healthy API rejects
-    // `OUTAGE00` as a malformed cursor, so that URL shows a section failure by
-    // design and says nothing about caching.
-    await page.goto(storefrontPath("/series"));
+    // "Previous page" is offered only by a list that was read at the cursor, so
+    // it tells the real answer from both the failure and the first page.
+    await page.goto(seriesListPath);
+    await expect(
+      page
+        .getByRole("navigation", { name: "Series list pagination" })
+        .getByRole("link", { name: "Previous page" })
+    ).toBeVisible();
     await expect(page.getByText("Could not show the series list")).toHaveCount(
       0
     );
+
+    await page.goto(storefrontPath("/announcements"));
+    // Rows only when another suite of this run has sent some: the seed has none.
     await expect(
-      page.getByRole("heading", { level: 1, name: "Series" })
+      page
+        .locator("article h3")
+        .first()
+        .or(page.getByText("There are no announcements to show."))
     ).toBeVisible();
+    await expect(
+      page.getByText("Could not display the announcements")
+    ).toHaveCount(0);
   });
 
   test("the same paths answer normally after recovery", async ({ page }) => {
