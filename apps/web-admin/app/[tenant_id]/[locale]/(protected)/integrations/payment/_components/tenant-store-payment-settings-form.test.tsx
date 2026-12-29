@@ -23,13 +23,18 @@ import { TenantStorePaymentSettingsForm } from "./tenant-store-payment-settings-
 
 const { action } = vi.hoisted(() => ({
   action: {
-    current: (): Promise<TenantStorePaymentSettingsFormState> =>
-      Promise.resolve(null),
+    current: (
+      _state: TenantStorePaymentSettingsFormState,
+      _formData: FormData
+    ): Promise<TenantStorePaymentSettingsFormState> => Promise.resolve(null),
   },
 }));
 
 vi.mock("../_lib/actions", () => ({
-  updateTenantStorePaymentSettingsAction: () => action.current(),
+  updateTenantStorePaymentSettingsAction: (
+    state: TenantStorePaymentSettingsFormState,
+    formData: FormData
+  ) => action.current(state, formData),
 }));
 
 vi.mock("#components/message", () => ({
@@ -262,6 +267,33 @@ describe("TenantStorePaymentSettingsForm", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Keep the key" }));
     expect(posted("private_key_mode")).toBe("keep");
+  });
+
+  it("submits the removal of the Google Play key and keeps the App Store one", async () => {
+    const submit = vi.fn<typeof action.current>().mockResolvedValue(null);
+    action.current = submit;
+    await renderForm(
+      <TenantStorePaymentSettingsForm
+        tenantId="TENANT001"
+        initialSettings={readySettings}
+      />
+    );
+
+    const [, removeGooglePlayKey] = screen.getAllByRole("button", {
+      name: "Remove",
+    });
+
+    fireEvent.click(removeGooglePlayKey);
+    await act(() => {
+      fireEvent.click(submitButton());
+    });
+
+    await waitFor(() => {
+      expect(submit).toHaveBeenCalledTimes(1);
+    });
+    const formData = submit.mock.calls[0]?.[1];
+    expect(formData?.get("service_account_key_mode")).toBe("clear");
+    expect(formData?.get("private_key_mode")).toBe("keep");
   });
 
   it("posts each store's switch as the operator leaves it", async () => {

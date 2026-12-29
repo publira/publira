@@ -419,6 +419,40 @@ describe("TenantInboundEmailSettingsForm", () => {
     ).toBeDefined();
   });
 
+  it("submits the provider switched to and no credential of the stored one", async () => {
+    const submit = vi.fn<typeof action.current>().mockResolvedValue(null);
+    action.current = submit;
+
+    render(
+      <TenantInboundEmailSettingsForm
+        initialSettings={readySettings}
+        providers={providers}
+        tenantId="TENANT001"
+      />
+    );
+
+    await chooseProvider("SendGrid");
+    fireEvent.change(await screen.findByLabelText(/^Webhook token/u), {
+      target: { value: "token_new" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(submit).toHaveBeenCalledTimes(1);
+    });
+    const submitted = [...(submit.mock.calls[0]?.[1] ?? [])];
+    expect(submitted).toContainEqual(["provider", "sendgrid"]);
+    expect(
+      Object.fromEntries(
+        submitted.filter(([name]) => name.startsWith("credential_"))
+      )
+    ).toEqual({
+      credential_webhook_token: "token_new",
+      credential_webhook_token_configured: "0",
+      credential_webhook_token_mode: "replace",
+    });
+  });
+
   it("renders every field another provider declares under its declared name", () => {
     render(
       <TenantInboundEmailSettingsForm

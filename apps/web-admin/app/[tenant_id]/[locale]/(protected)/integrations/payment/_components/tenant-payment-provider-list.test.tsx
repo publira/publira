@@ -563,6 +563,37 @@ describe("TenantPaymentProviderList", () => {
     expect(actions.remove.mock.calls[0]?.[1].get("retired")).toBe("1");
   });
 
+  it("adds a removed provider back by saving it with the credentials it kept", async () => {
+    actions.save.mockResolvedValue({
+      message: "The PAY.JP settings were saved.",
+      ok: true,
+    });
+
+    render(
+      <TenantPaymentProviderList
+        held={holding([readyStripe, { ...disabledPayjp, retired: true }])}
+        locale="en"
+        providers={registered}
+        tenantId="TENANT001"
+      />
+    );
+
+    fireEvent.click(
+      within(card("PAY.JP")).getByRole("button", { name: "Add back" })
+    );
+
+    await waitFor(() => {
+      expect(actions.save).toHaveBeenCalledTimes(1);
+    });
+    const formData = actions.save.mock.calls[0]?.[1];
+    expect(formData?.get("tenant_id")).toBe("TENANT001");
+    expect(formData?.get("provider")).toBe("payjp");
+    expect(formData?.get("credential_secret_key_mode")).toBe("keep");
+    expect(formData?.get("credential_webhook_token_mode")).toBe("keep");
+    expect(formData?.get("retired")).toBeNull();
+    expect(actions.remove).not.toHaveBeenCalled();
+  });
+
   it("lists a provider this build no longer registers, by its ID, and removes it", async () => {
     actions.remove.mockResolvedValue({
       message:
