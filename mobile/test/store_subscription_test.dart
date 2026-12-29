@@ -9,6 +9,7 @@ import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
 import 'package:publira/auth/auth_controller.dart';
+import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/auth/sign_up_requirements.dart';
 import 'package:publira/links/app_link.dart';
@@ -923,6 +924,24 @@ void main() {
       expect(termsLink, findsNothing);
       expect(privacyLink, findsNothing);
       expect(find.text(renewal), findsOneWidget);
+    });
+
+    testWidgets('sells the plans without the links when the legal pages cannot '
+        'be read', (tester) async {
+      final auth = FakeAuthRepository()
+        ..termsPage = terms
+        ..privacyPage = privacy
+        ..tenantLegalPagesFailure = const AuthFailure(AuthFailureKind.network);
+      await pumpLocked(tester, authRepository: auth, pages: legalPages());
+
+      await openPlans(tester);
+      await pumpUntilFound(tester, legal);
+
+      expect(auth.tenantLegalPagesLocales, ['en']);
+      expect(termsLink, findsNothing);
+      expect(privacyLink, findsNothing);
+      expect(find.text(renewal), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(subscribe).onPressed, isNotNull);
     });
 
     testWidgets('offers no plan the app does not sell in this store', (
