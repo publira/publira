@@ -9,15 +9,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getTenantConsoleSignInSettings,
   saveTenantConsoleSignInSettings,
+  tenantConsoleSignInSettingsCacheTag,
 } from "./tenant-console-sign-in-settings";
 
-const { mockGet, mockGetAccessToken, mockUpdate } = vi.hoisted(() => ({
-  mockGet: vi.fn(),
-  mockGetAccessToken: vi.fn(),
-  mockUpdate: vi.fn(),
-}));
+const { mockCacheTag, mockGet, mockGetAccessToken, mockUpdate } = vi.hoisted(
+  () => ({
+    mockCacheTag: vi.fn(),
+    mockGet: vi.fn(),
+    mockGetAccessToken: vi.fn(),
+    mockUpdate: vi.fn(),
+  })
+);
 
-vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: mockCacheTag }));
 
 vi.mock("./api-client", () => ({
   apiClient: {
@@ -72,6 +76,9 @@ describe("getTenantConsoleSignInSettings", () => {
     expect(mockGet).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
       { headers: { Authorization: "Bearer operator-token" } }
+    );
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      tenantConsoleSignInSettingsCacheTag("TENANT001")
     );
   });
 

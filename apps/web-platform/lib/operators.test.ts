@@ -418,6 +418,16 @@ describe("operator status changes", () => {
 });
 
 describe("operator cache tags", () => {
+  it("files the walk of every operator under the operators tag", async () => {
+    mockListOperators.mockResolvedValueOnce(createListOperatorsResponse({}));
+
+    await listAllPlatformOperators();
+
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      platformOperatorsCacheTag
+    );
+  });
+
   it("files the operator list and an operator's detail under the operators tag", async () => {
     mockListOperators.mockResolvedValueOnce(createListOperatorsResponse({}));
     mockGetOperator.mockResolvedValueOnce(createGetOperatorResponse());

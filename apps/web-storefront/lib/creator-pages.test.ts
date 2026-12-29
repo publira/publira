@@ -257,6 +257,9 @@ describe("getMyCreatorStats", () => {
     // A job aggregates the figures without this storefront, so a browser asks
     // again once its copy is a minute old.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      creatorPagesCacheTag(TENANT_ID)
+    );
   });
 
   it("answers missing for an Author the account is not linked to", async () => {
@@ -492,6 +495,9 @@ describe("getMyCreatorStatement", () => {
     // A job closes the month without this storefront, so a browser asks again
     // once its copy is a minute old.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      creatorPagesCacheTag(TENANT_ID)
+    );
   });
 
   it("answers missing while the tenant hides its Authors' sales", async () => {

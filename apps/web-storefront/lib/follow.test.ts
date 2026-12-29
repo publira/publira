@@ -4,6 +4,7 @@ import { ClientSurface } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  followsCacheTag,
   followTarget,
   getMyFollowStatus,
   toFollowTargetKind,
@@ -13,12 +14,14 @@ import {
 
 const {
   mockCacheLife,
+  mockCacheTag,
   mockFollow,
   mockGetMyFollowStatus,
   mockResolveAccessToken,
   mockUnfollow,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
   mockFollow: vi.fn(),
   mockGetMyFollowStatus: vi.fn(),
   mockResolveAccessToken: vi.fn(),
@@ -44,7 +47,7 @@ vi.mock("./session", () => ({
 
 vi.mock("next/cache", () => ({
   cacheLife: mockCacheLife,
-  cacheTag: vi.fn(),
+  cacheTag: mockCacheTag,
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -117,6 +120,9 @@ describe("getMyFollowStatus", () => {
     // The mobile app follows without this storefront, so a browser asks again
     // once its copy is a minute old.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      followsCacheTag(tenantId)
+    );
   });
 
   it("Treat expired sessions as non-logged-in sessions and do not reveal their existence", async () => {

@@ -1,16 +1,19 @@
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ADMIN_SESSION_COOKIE_NAME } from "./auth-shared";
+import {
+  ADMIN_SESSION_CACHE_TAG,
+  ADMIN_SESSION_COOKIE_NAME,
+} from "./auth-shared";
 import { getAccessToken } from "./session";
 
-const { mockCacheLife, mockCookies, mockResolveTenantRouting } = vi.hoisted(
-  () => ({
+const { mockCacheLife, mockCacheTag, mockCookies, mockResolveTenantRouting } =
+  vi.hoisted(() => ({
     mockCacheLife: vi.fn(),
+    mockCacheTag: vi.fn(),
     mockCookies: vi.fn(),
     mockResolveTenantRouting: vi.fn(),
-  })
-);
+  }));
 
 vi.mock("./tenant", () => ({
   SUSPENDED_TENANT: "suspended",
@@ -26,7 +29,7 @@ const ADMIN_SESSION = {
 
 vi.mock("next/cache", () => ({
   cacheLife: mockCacheLife,
-  cacheTag: vi.fn(),
+  cacheTag: mockCacheTag,
   io: () => Promise.resolve(),
 }));
 
@@ -68,6 +71,9 @@ describe("getAccessToken", () => {
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({
       stale: Number.POSITIVE_INFINITY,
     });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      ADMIN_SESSION_CACHE_TAG
+    );
   });
 
   it.each([

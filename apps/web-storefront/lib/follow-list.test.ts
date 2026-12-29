@@ -3,16 +3,19 @@ import { FollowTargetType } from "@publira/api-client/public/catalog";
 import { ClientSurface } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { followsCacheTag } from "./follow";
 import type { FollowListEntry } from "./follow-list";
 
 const {
   mockCacheLife,
+  mockCacheTag,
   mockGetPublishedCreatorDetail,
   mockGetSeriesDetail,
   mockListMyFollows,
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
   mockGetPublishedCreatorDetail: vi.fn(),
   mockGetSeriesDetail: vi.fn(),
   mockListMyFollows: vi.fn(),
@@ -36,7 +39,7 @@ vi.mock("./session", () => ({
 
 vi.mock("next/cache", () => ({
   cacheLife: mockCacheLife,
-  cacheTag: vi.fn(),
+  cacheTag: mockCacheTag,
 }));
 
 vi.mock("./creators", () => ({
@@ -102,6 +105,9 @@ describe("listMyFollows", () => {
     // The mobile app follows without this storefront, so a browser asks again
     // once its copy is a minute old.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      followsCacheTag(tenantId)
+    );
   });
 
   it("Get the first page with an empty token and default limit", async () => {

@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   applyReactionPress,
+  episodeRatingsCacheTag,
   getMyEpisodeRating,
   rateEpisode,
   reactionFillRatio,
@@ -17,11 +18,13 @@ import {
 
 const {
   mockCacheLife,
+  mockCacheTag,
   mockGetMyEpisodeRating,
   mockRateEpisode,
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
   mockGetMyEpisodeRating: vi.fn(),
   mockRateEpisode: vi.fn(),
   mockResolveAccessToken: vi.fn(),
@@ -29,7 +32,7 @@ const {
 
 vi.mock("next/cache", () => ({
   cacheLife: mockCacheLife,
-  cacheTag: vi.fn(),
+  cacheTag: mockCacheTag,
 }));
 
 vi.mock("./api-client", () => ({
@@ -174,6 +177,9 @@ describe("getMyEpisodeRating", () => {
     // The mobile app rates without this storefront, so a browser asks again
     // once its copy is a minute old.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      episodeRatingsCacheTag(tenantId)
+    );
   });
 
   it("reports a reader credited on the episode so the control is withheld", async () => {

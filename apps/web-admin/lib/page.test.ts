@@ -103,7 +103,7 @@ describe("listPages", () => {
       previousToken: "previous-page",
     });
 
-    const { listPages } = await import("./page");
+    const { listPages, pagesCacheTag } = await import("./page");
 
     const result = await listPages("TENANT001", "en", {
       limit: 20,
@@ -124,6 +124,9 @@ describe("listPages", () => {
       previousToken: "previous-page",
     });
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      pagesCacheTag("TENANT001")
+    );
   });
 
   it("fetches the first page with an empty token", async () => {
@@ -251,7 +254,7 @@ describe("listPublishedPages", () => {
         pages: [{ ...page("p3", "Privacy"), publishedVersionId: "v3" }],
       });
 
-    const { listPublishedPages } = await import("./page");
+    const { listPublishedPages, pagesCacheTag } = await import("./page");
     const result = await listPublishedPages("TENANT001", "en");
 
     expect(mockListPages).toHaveBeenNthCalledWith(
@@ -267,6 +270,9 @@ describe("listPublishedPages", () => {
       ],
     });
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      pagesCacheTag("TENANT001")
+    );
   });
 
   // A partial list would read as "these are all the published pages" and hide
@@ -632,7 +638,7 @@ describe("getPage", () => {
   it("returns the page without dropping the cache entry", async () => {
     mockGetPage.mockResolvedValue({ page: page("PAGE001", "Privacy") });
 
-    const { getPage } = await import("./page");
+    const { getPage, pageCacheTag, pagesCacheTag } = await import("./page");
 
     const result = await getPage(
       { pageId: "PAGE001", tenantId: "TENANT001" },
@@ -641,6 +647,10 @@ describe("getPage", () => {
 
     expect(result).toMatchObject({ ok: true, page: { id: "PAGE001" } });
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockCacheTag.mock.calls).toEqual([
+      [pagesCacheTag("TENANT001")],
+      [pageCacheTag("TENANT001", "PAGE001")],
+    ]);
   });
 
   it("asks for a sign-in without calling the RPC when there is no session", async () => {
@@ -759,7 +769,7 @@ describe("listPageVersions", () => {
       ],
     });
 
-    const { listPageVersions } = await import("./page");
+    const { listPageVersions, pageCacheTag } = await import("./page");
 
     const result = await listPageVersions(
       {
@@ -790,6 +800,9 @@ describe("listPageVersions", () => {
     });
     expect(result.versions[0]).not.toHaveProperty("contentMarkdown");
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      pageCacheTag("TENANT001", "PAGE001")
+    );
   });
 
   // The server of the release before ignores the limit and the token.
@@ -895,7 +908,7 @@ describe("getLatestPageVersion", () => {
       ],
     });
 
-    const { getLatestPageVersion } = await import("./page");
+    const { getLatestPageVersion, pageCacheTag } = await import("./page");
 
     const result = await getLatestPageVersion(
       { pageId: "PAGE001", tenantId: "TENANT001", translationLocale: "en" },
@@ -915,6 +928,9 @@ describe("getLatestPageVersion", () => {
       ok: true,
       version: { contentMarkdown: "# Two", id: "VERSION002" },
     });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      pageCacheTag("TENANT001", "PAGE001")
+    );
   });
 
   it("takes the first of every version from the server of the release before", async () => {

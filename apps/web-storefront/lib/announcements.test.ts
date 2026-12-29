@@ -6,7 +6,10 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { announcementsCacheTag } from "./announcements";
+import {
+  announcementsCacheTag,
+  pinnedAnnouncementCacheTag,
+} from "./announcements";
 
 const {
   mockGetAnnouncement,
@@ -110,6 +113,9 @@ describe("web-storefront announcements", () => {
     // The tenant console publishes announcements without this storefront, so
     // a browser asks again once its copy is a minute old.
     expect(vi.mocked(cacheLife)).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
+    expect(vi.mocked(cacheTag)).toHaveBeenCalledExactlyOnceWith(
+      announcementsCacheTag("TENANT001")
+    );
   });
 
   it("listMyAnnouncements: drops a link that would leave the site, and keeps a path and an http(s) URL", async () => {
@@ -771,6 +777,9 @@ describe("web-storefront pinned announcement", () => {
       tenant: { tenantId },
     });
     expect(mockResolveAccessToken).not.toHaveBeenCalled();
+    expect(vi.mocked(cacheTag)).toHaveBeenCalledExactlyOnceWith(
+      pinnedAnnouncementCacheTag(tenantId)
+    );
   });
 
   it("answers nothing when the tenant has nothing pinned", async () => {

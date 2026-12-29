@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockCacheLife,
+  mockCacheTag,
   mockCountUnreadNotificationsApi,
   mockListNotificationsApi,
   mockMarkAllNotificationsAsReadApi,
@@ -10,6 +11,7 @@ const {
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
   mockCountUnreadNotificationsApi: vi.fn(),
   mockListNotificationsApi: vi.fn(),
   mockMarkAllNotificationsAsReadApi: vi.fn(),
@@ -37,7 +39,7 @@ vi.mock("./session", () => ({
 
 vi.mock("next/cache", () => ({
   cacheLife: mockCacheLife,
-  cacheTag: vi.fn(),
+  cacheTag: mockCacheTag,
 }));
 
 vi.mock("./tenant", () => ({
@@ -71,7 +73,8 @@ describe("notification lib", () => {
       previousToken: "previous-page",
     });
 
-    const { listNotifications } = await import("./notification");
+    const { listNotifications, notificationsCacheTag } =
+      await import("./notification");
 
     const result = await listNotifications("TENANT001", {
       limit: 20,
@@ -95,6 +98,9 @@ describe("notification lib", () => {
     // The server adds notifications without this storefront, so a browser
     // asks again once its copy is a minute old; nothing drops the entry.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      notificationsCacheTag("TENANT001")
+    );
   });
 
   it("Get the first page with an empty token and default limit", async () => {
@@ -274,7 +280,9 @@ describe("notification lib", () => {
   it("Return number of unread items", async () => {
     mockCountUnreadNotificationsApi.mockResolvedValue({ unreadCount: 3 });
 
-    const { countUnreadNotifications } = await import("./notification");
+    const { countUnreadNotifications, notificationsCacheTag } =
+      await import("./notification");
+
     const result = await countUnreadNotifications("TENANT001", "en");
 
     expect(mockCountUnreadNotificationsApi).toHaveBeenCalledWith(
@@ -285,6 +293,9 @@ describe("notification lib", () => {
     // The server adds notifications without this storefront, so a browser
     // asks again once its copy is a minute old; nothing drops the entry.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      notificationsCacheTag("TENANT001")
+    );
   });
 
   it("If the number of unread items fails to be retrieved, an empty bell is returned.", async () => {

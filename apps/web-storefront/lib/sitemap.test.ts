@@ -576,9 +576,13 @@ describe("getSitemapFileTokens", () => {
       [{ entriesPerFile: PER_FILE, tenant: { tenantId: TENANT_ID } }],
     ]);
     expect(mockListSitemapEntries).not.toHaveBeenCalled();
-    expect(mockCacheTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:series:detail`
-    );
+    expect(mockCacheTag.mock.calls.map(([tag]) => tag)).toStrictEqual([
+      `tenant:${TENANT_ID}:series:list`,
+      `tenant:${TENANT_ID}:series:detail`,
+      `tenant:${TENANT_ID}:labels`,
+      `tenant:${TENANT_ID}:creators`,
+      `tenant:${TENANT_ID}:pages`,
+    ]);
   });
 
   it("sizes the files by the locales the tenant offers", async () => {

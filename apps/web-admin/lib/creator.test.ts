@@ -209,7 +209,8 @@ describe("getCreator", () => {
       },
     });
 
-    const { getCreator } = await import("./creator");
+    const { creatorCacheTag, creatorsCacheTag, getCreator } =
+      await import("./creator");
 
     const result = await getCreator(
       {
@@ -240,6 +241,10 @@ describe("getCreator", () => {
       ok: true,
     });
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockCacheTag.mock.calls).toEqual([
+      [creatorsCacheTag("TENANT001")],
+      [creatorCacheTag("TENANT001", "CREATOR101")],
+    ]);
   });
 
   it("carries the reader accounts linked to the creator", async () => {
