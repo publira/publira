@@ -2,14 +2,12 @@ import { expect } from "@playwright/test";
 import type { APIRequestContext, Page } from "@playwright/test";
 
 import { recordIssuedSessionCookies } from "./known-secrets";
-import { ANNOUNCEMENT_BANNER_MEMBER } from "./scenarios/announcement-banner";
 import { ANNOUNCEMENT_DELIVERY_MEMBER } from "./scenarios/announcement-delivery";
 import { NOTIFICATION_INBOX_MEMBER } from "./scenarios/notification-inbox";
 import { SEED_MEMBER } from "./scenarios/seed-users";
 import { fillLoginForm, openAccountMenu } from "./session";
 import {
   storefrontPath,
-  WEB_STOREFRONT_ANNOUNCEMENT_BANNER_BASE_URL,
   WEB_STOREFRONT_ANNOUNCEMENT_DELIVERY_BASE_URL,
   WEB_STOREFRONT_BASE_URL,
   WEB_STOREFRONT_NOTIFICATION_INBOX_BASE_URL,
@@ -97,19 +95,6 @@ export const signInAsNotificationInboxMember = async (
     NOTIFICATION_INBOX_MEMBER,
     returnTo,
     WEB_STOREFRONT_NOTIFICATION_INBOX_BASE_URL
-  );
-};
-
-/** Sign in as the banner tenant's reader, on that tenant's own public site. */
-export const signInAsAnnouncementBannerMember = async (
-  page: Page,
-  returnTo = "/my"
-): Promise<void> => {
-  await signInAsMember(
-    page,
-    ANNOUNCEMENT_BANNER_MEMBER,
-    returnTo,
-    WEB_STOREFRONT_ANNOUNCEMENT_BANNER_BASE_URL
   );
 };
 

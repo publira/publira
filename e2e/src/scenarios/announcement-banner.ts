@@ -8,23 +8,9 @@
 
 export const ANNOUNCEMENT_BANNER_SCENARIO = "200_announcement_banner";
 
-/** The tenant every announcement this suite pins belongs to. */
-export const ANNOUNCEMENT_BANNER_TENANT = {
-  name: "Banner Tenant",
-  publicId: "BnnrTNNTAAA1",
-} as const;
-
 /** Tenant admin that pins and unpins. Password hash is `adminpass`. */
 export const ANNOUNCEMENT_BANNER_ADMIN = {
   email: "banner-admin@example.com",
   password: "adminpass",
   publicId: "BnnrADMNAAA1",
-} as const;
-
-/** Reader of the same tenant. Password hash is `memberpass`. */
-export const ANNOUNCEMENT_BANNER_MEMBER = {
-  email: "banner-member@example.com",
-  name: "Banner E2E Member",
-  password: "memberpass",
-  publicId: "BnnrMMBRAAA1",
 } as const;

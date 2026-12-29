@@ -6,12 +6,6 @@
 
 export const WEBHOOKS_SCENARIO = "800_webhooks";
 
-/** Tenant whose console the API keys and webhooks suite signs in on. */
-export const WEBHOOKS_TENANT = {
-  name: "Webhooks Tenant",
-  publicId: "WhokTNNTAAA1",
-} as const;
-
 /** Tenant admin of that tenant. Password hash is the same as `adminpass`. */
 export const WEBHOOKS_ADMIN = {
   email: "webhooks-admin@example.com",

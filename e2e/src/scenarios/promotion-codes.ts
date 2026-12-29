@@ -5,12 +5,6 @@
 
 export const PROMOTION_CODES_SCENARIO = "790_promotion_codes";
 
-/** Tenant whose console the promotion codes suite signs in on. */
-export const PROMOTION_CODES_TENANT = {
-  name: "Promotion Codes Tenant",
-  publicId: "PrmoTNNTAAA1",
-} as const;
-
 /** Tenant admin of that tenant. Password hash is the same as `adminpass`. */
 export const PROMOTION_CODES_ADMIN = {
   email: "promo-admin@example.com",

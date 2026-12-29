@@ -6,12 +6,6 @@
 
 export const DOCS_GOOGLE_TAG_SCENARIO = "600_docs_google_tag";
 
-/** Tenant whose Google tag the documentation photographs. */
-export const DOCS_GOOGLE_TAG_TENANT = {
-  name: "Tag Docs Tenant",
-  publicId: "DtagTNNTAAA1",
-} as const;
-
 /** Tenant admin of that tenant. Password hash is the same as `adminpass`. */
 export const DOCS_GOOGLE_TAG_ADMIN = {
   email: "tag-docs-admin@example.com",

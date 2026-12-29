@@ -6,11 +6,6 @@
 
 export const PAYJP_CHECKOUT_SCENARIO = "880_payjp_checkout";
 
-export const PAYJP_CHECKOUT_TENANT = {
-  name: "PAY.JP Tenant",
-  publicId: "PyjpTNNTAAA1",
-} as const;
-
 /** Tenant admin of that tenant. Password hash is the same as `adminpass`. */
 export const PAYJP_CHECKOUT_ADMIN = {
   email: "payjp-admin@example.com",
