@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1480,7 +1481,8 @@ void fixturePublicApi() {
       offerWaitFree();
       // Spent on the site, which the API answers the app with as well.
       server.ticketState = pb.GetMyTicketStateResponse(
-        nextAvailableAt: DateTime.now()
+        nextAvailableAt: clock
+            .now()
             .toUtc()
             .add(const Duration(hours: 5))
             .toIso8601String(),

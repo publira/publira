@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -194,7 +195,7 @@ void main() {
           access: EpisodeAccess.locked,
           campaign: EpisodeCampaign(
             price: 300,
-            endsAt: DateTime.now().add(const Duration(hours: 1)),
+            endsAt: clock.now().add(const Duration(hours: 1)),
           ),
         ),
       );

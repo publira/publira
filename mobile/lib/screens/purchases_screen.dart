@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
@@ -504,7 +505,7 @@ class _RentalTimeLeftState extends State<_RentalTimeLeft> {
 
   @override
   Widget build(BuildContext context) {
-    final left = widget.expiresAt.difference(DateTime.now());
+    final left = widget.expiresAt.difference(clock.now());
     if (left <= Duration.zero) {
       return const SizedBox.shrink();
     }

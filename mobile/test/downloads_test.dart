@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -286,7 +287,7 @@ void main() {
         SavedEpisode(
           detail: episode,
           ownerId: ownerId,
-          checkedAt: checkedAt ?? DateTime.now(),
+          checkedAt: checkedAt ?? clock.now(),
         ),
       );
       for (final (index, image)
@@ -507,7 +508,7 @@ void main() {
       tester,
       body(_secondEpisode.id),
       ownerId: fakeSession.userPublicId,
-      checkedAt: DateTime.now().subtract(const Duration(days: 8)),
+      checkedAt: clock.now().subtract(const Duration(days: 8)),
     );
 
     await pumpApp(tester, initialLocation: AppRoutes.library);

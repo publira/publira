@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
@@ -87,7 +88,7 @@ void main() {
   testWidgets('an episode row says until when a window keeps it free', (
     tester,
   ) async {
-    final freeUntil = DateTime.now().add(const Duration(days: 3));
+    final freeUntil = clock.now().add(const Duration(days: 3));
     catalog.details[series.id] = windowed(freeUntil);
     await pumpApp(tester, AppRoutes.seriesDetailPath(series.id));
     await pumpUntilFound(tester, rowBadge);
@@ -121,19 +122,13 @@ void main() {
   testWidgets('a window that closes while the screen is open prices the row', (
     tester,
   ) async {
-    final freeUntil = DateTime.now().add(const Duration(seconds: 2));
-    catalog.details[series.id] = windowed(freeUntil);
+    catalog.details[series.id] = windowed(
+      clock.now().add(const Duration(hours: 1)),
+    );
     await pumpApp(tester, AppRoutes.seriesDetailPath(series.id));
     await pumpUntilFound(tester, rowBadge);
 
-    // The rows are drawn against the wall clock, so it has to pass the close
-    // too, not only the test's timers.
-    await tester.runAsync(
-      () => Future<void>.delayed(
-        freeUntil.difference(DateTime.now()) + const Duration(milliseconds: 50),
-      ),
-    );
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(hours: 1));
 
     expect(rowBadge, findsNothing);
     expect(find.text('¥500'), findsOneWidget);
@@ -157,7 +152,7 @@ void main() {
     tester,
   ) async {
     catalog.details[series.id] = windowed(
-      DateTime.now().add(const Duration(days: 60)),
+      clock.now().add(const Duration(days: 60)),
     );
     final delays = <Duration>[];
     await recordingTimers(delays, () async {
@@ -183,7 +178,7 @@ void main() {
 
   testWidgets('a window that has closed leaves the row priced', (tester) async {
     catalog.details[series.id] = windowed(
-      DateTime.now().subtract(const Duration(minutes: 1)),
+      clock.now().subtract(const Duration(minutes: 1)),
     );
     await pumpApp(tester, AppRoutes.seriesDetailPath(series.id));
     await pumpUntilFound(tester, find.text('¥500'));
@@ -219,7 +214,7 @@ void main() {
   testWidgets('the age gate tells a guest the episode is free for now', (
     tester,
   ) async {
-    await pumpAgeGate(tester, DateTime.now().add(const Duration(days: 3)));
+    await pumpAgeGate(tester, clock.now().add(const Duration(days: 3)));
 
     expect(
       find.descendant(

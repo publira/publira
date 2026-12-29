@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -584,7 +585,7 @@ void main() {
           purchase(
             'purchase-rental',
             kind: PurchaseKind.rental,
-            expiresAt: DateTime.now().add(
+            expiresAt: clock.now().add(
               const Duration(hours: 47, minutes: 29, seconds: 30),
             ),
           ),
@@ -601,6 +602,11 @@ void main() {
       );
       expect(
         find.descendant(of: rental, matching: find.text('47 hr 30 min left')),
+        findsOne,
+      );
+      await tester.pump(const Duration(minutes: 1));
+      expect(
+        find.descendant(of: rental, matching: find.text('47 hr 29 min left')),
         findsOne,
       );
       final copy = find.byKey(const ValueKey('purchase-row-purchase-copy'));

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
@@ -13,6 +14,9 @@ import 'package:publira/offline/offline_library.dart';
 import 'package:publira/offline/progress_outbox.dart';
 import 'package:publira/wait_free/wait_free_failure.dart';
 import 'package:publira/wait_free/wait_free_repository.dart';
+
+/// Looks [clock] up on every call, as the zone of a widget test replaces it.
+DateTime _clockNow() => clock.now();
 
 /// Reads the public catalog, and keeps what it read so the same screens open
 /// again without a network.
@@ -28,7 +32,7 @@ class OfflineCatalogRepository implements CatalogRepository {
     required this.library,
     required this._readerId,
     required this.imageRequestHeaders,
-    this._clock = DateTime.now,
+    this._now = _clockNow,
     this.grace = offlineGracePeriod,
     this._waitFree,
   });
@@ -59,7 +63,7 @@ class OfflineCatalogRepository implements CatalogRepository {
   final Map<String, String> imageRequestHeaders;
 
   final ReaderIdReader _readerId;
-  final DateTime Function() _clock;
+  final DateTime Function() _now;
 
   /// The reading progress the API could not take when it was made.
   ///
@@ -619,7 +623,7 @@ class OfflineCatalogRepository implements CatalogRepository {
       );
     }
     final reader = _readerId();
-    final now = _clock();
+    final now = _now();
     if (isReadableOffline(saved, readerId: reader, now: now, grace: grace)) {
       return saved.detail;
     }
@@ -695,7 +699,7 @@ class OfflineCatalogRepository implements CatalogRepository {
       SavedEpisode(
         detail: _forStorage(detail),
         ownerId: owned ? reader : '',
-        checkedAt: _clock(),
+        checkedAt: _now(),
         expiresAt: grant?.end,
       ),
     );

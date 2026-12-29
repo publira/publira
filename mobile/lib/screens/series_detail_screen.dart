@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_controller.dart';
@@ -109,7 +110,7 @@ class _SeriesDetailScreenState extends State<SeriesDetailScreen> {
       final age = await auth.readReaderAge();
       return _OpenSeries(
         detail: detail,
-        provenRating: age.provenAgeRating(DateTime.now()),
+        provenRating: age.provenAgeRating(clock.now()),
       );
     } on AuthFailure {
       return _OpenSeries(detail: detail);
@@ -350,7 +351,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   /// candidate.
   void _scheduleWindowClose() {
     _windowClose?.cancel();
-    final now = DateTime.now();
+    final now = clock.now();
     DateTime? soonest;
     for (final episode in widget.detail.episodes) {
       for (final end in [
@@ -491,7 +492,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     if (!mounted || read != _purchaseReads || readerId != _readerId) {
       return;
     }
-    final now = DateTime.now();
+    final now = clock.now();
     final storePrices = terms.acceptsPayments && terms.sellsInStore
         ? PurchaseScope.maybeOf(context)?.storePurchaser?.prices({
             for (final episode in widget.detail.episodes)

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
@@ -136,7 +137,7 @@ void main() {
     ) async {
       final campaign = EpisodeCampaign(
         price: 300,
-        endsAt: DateTime.now().add(const Duration(days: 3)),
+        endsAt: clock.now().add(const Duration(days: 3)),
       );
       catalog.episodes = fixtureEpisodes(
         access: EpisodeAccess.locked,

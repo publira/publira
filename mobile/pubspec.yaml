@@ -14,6 +14,8 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # The time the screens read, which a widget test's `pump` advances.
+  clock: 1.1.3
   # HMAC-SHA256 for the page stream the image routes send
   # (see lib/api/image_cipher.dart).
   crypto: 3.0.8

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
@@ -65,7 +66,6 @@ Future<WaitFreeOffer?> readWaitFreeOffer({
   required EpisodeDetail detail,
   required bool signedIn,
   required String locale,
-  DateTime Function() now = DateTime.now,
 }) async {
   if (detail.access != EpisodeAccess.locked) {
     return null;
@@ -89,7 +89,7 @@ Future<WaitFreeOffer?> readWaitFreeOffer({
   try {
     final state = await waitFree.ticketState(series.series.internalId);
     final nextAvailableAt = state.nextAvailableAt;
-    return nextAvailableAt == null || state.isReadyAt(now())
+    return nextAvailableAt == null || state.isReadyAt(clock.now())
         ? WaitFreeReady(accessHours: rule.accessHours)
         : WaitFreeRecharging(nextAvailableAt: nextAvailableAt);
   } on WaitFreeFailure catch (failure) {
@@ -134,14 +134,10 @@ class WaitFreeNotice extends StatefulWidget {
     super.key,
     required this.offer,
     required this.onRecharged,
-    this.now = DateTime.now,
   });
 
   final WaitFreeOffer offer;
   final VoidCallback onRecharged;
-
-  /// The clock the countdown reads, which a test replaces.
-  final DateTime Function() now;
 
   @override
   State<WaitFreeNotice> createState() => _WaitFreeNoticeState();
@@ -179,7 +175,7 @@ class _WaitFreeNoticeState extends State<WaitFreeNotice> {
       return;
     }
     _ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!offer.nextAvailableAt.isAfter(widget.now())) {
+      if (!offer.nextAvailableAt.isAfter(clock.now())) {
         timer.cancel();
         widget.onRecharged();
         return;
@@ -199,12 +195,12 @@ class _WaitFreeNoticeState extends State<WaitFreeNotice> {
       WaitFreeGuest() => ('wait-free-guest', messages.viewerWaitFreeGuest),
       final WaitFreeReady offer => (
         'wait-free-ready',
-        waitFreeReadyMessage(messages, offer, widget.now()),
+        waitFreeReadyMessage(messages, offer, clock.now()),
       ),
       WaitFreeRecharging(:final nextAvailableAt) => (
         'wait-free-recharging',
         messages.viewerWaitFreeRecharging(
-          time: formatCountdown(nextAvailableAt.difference(widget.now())),
+          time: formatCountdown(nextAvailableAt.difference(clock.now())),
         ),
       ),
       WaitFreeUnavailable() => (

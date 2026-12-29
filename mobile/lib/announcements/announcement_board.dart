@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:publira/announcements/announcement_failure.dart';
 import 'package:publira/announcements/announcement_repository.dart';
@@ -12,13 +13,10 @@ class AnnouncementBoard extends ChangeNotifier {
   AnnouncementBoard({
     required this._repository,
     DismissedAnnouncementStore? dismissed,
-    DateTime Function()? now,
-  }) : _dismissed = dismissed ?? MemoryDismissedAnnouncementStore(),
-       _now = now ?? DateTime.now;
+  }) : _dismissed = dismissed ?? MemoryDismissedAnnouncementStore();
 
   final AnnouncementRepository _repository;
   final DismissedAnnouncementStore _dismissed;
-  final DateTime Function() _now;
 
   Announcement? _pinned;
   var _dismissedId = '';
@@ -36,7 +34,7 @@ class AnnouncementBoard extends ChangeNotifier {
     final pinned = _pinned;
     if (pinned == null ||
         pinned.id == _dismissedId ||
-        !pinned.isPinnedAt(_now())) {
+        !pinned.isPinnedAt(clock.now())) {
       return null;
     }
     return pinned;
@@ -108,7 +106,7 @@ class AnnouncementBoard extends ChangeNotifier {
     if (until == null) {
       return;
     }
-    final remaining = until.difference(_now());
+    final remaining = until.difference(clock.now());
     if (remaining.isNegative) {
       return;
     }

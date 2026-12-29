@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
@@ -37,7 +38,7 @@ void main() {
   late FakeIncomingLinks incoming;
 
   EpisodeCampaign campaignFor(Duration left) =>
-      EpisodeCampaign(price: 300, endsAt: DateTime.now().add(left));
+      EpisodeCampaign(price: 300, endsAt: clock.now().add(left));
 
   /// Opens [campaign] on the paid episode, on the series page and on the
   /// episode alike.
@@ -206,7 +207,7 @@ void main() {
                     title: episode.title,
                     orderIndex: episode.orderIndex,
                     price: episode.price,
-                    freeUntil: DateTime.now().add(const Duration(days: 1)),
+                    freeUntil: clock.now().add(const Duration(days: 1)),
                     campaign: campaign,
                   )
                 : episode,
@@ -241,20 +242,11 @@ void main() {
 
     testWidgets('prices the row again once the campaign ends', (tester) async {
       purchases.payments = false;
-      final campaign = campaignFor(const Duration(seconds: 2));
-      discount(campaign);
+      discount(campaignFor(const Duration(hours: 1)));
       await pumpApp(tester, seriesPath);
       await pumpUntilFound(tester, rowCampaign);
 
-      // The rows are drawn against the wall clock, so it has to pass the end
-      // too, not only the test's timers.
-      await tester.runAsync(
-        () => Future<void>.delayed(
-          campaign.endsAt.difference(DateTime.now()) +
-              const Duration(milliseconds: 50),
-        ),
-      );
-      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(hours: 1));
 
       expect(rowCampaign, findsNothing);
       expect(find.descendant(of: row, matching: find.text('¥500')), findsOne);
@@ -337,20 +329,11 @@ void main() {
     testWidgets('names the regular price once the campaign ends', (
       tester,
     ) async {
-      final campaign = campaignFor(const Duration(seconds: 2));
-      discount(campaign);
+      discount(campaignFor(const Duration(hours: 1)));
       await pumpApp(tester, viewerPath, session: fakeSession);
       await pumpUntilFound(tester, gateCampaign);
 
-      // The gate is drawn against the wall clock, so it has to pass the end
-      // too, not only the test's timers.
-      await tester.runAsync(
-        () => Future<void>.delayed(
-          campaign.endsAt.difference(DateTime.now()) +
-              const Duration(milliseconds: 50),
-        ),
-      );
-      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(hours: 1));
 
       expect(gateCampaign, findsNothing);
       expect(

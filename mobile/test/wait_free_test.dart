@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
@@ -160,7 +161,7 @@ void main() {
     testWidgets('counts down to the reader\'s next ticket', (tester) async {
       offerWaitFree();
       waitFree.state = WaitFreeTicketState(
-        nextAvailableAt: DateTime.now().add(
+        nextAvailableAt: clock.now().add(
           const Duration(hours: 5, minutes: 3, seconds: 30),
         ),
       );
@@ -168,7 +169,7 @@ void main() {
       await pumpUntilFound(tester, recharging);
 
       expect(
-        find.textContaining('Your next free ticket is ready in 5:0'),
+        find.textContaining('Your next free ticket is ready in 5:03:'),
         findsOneWidget,
       );
       // No ticket opens it yet, so the gate still says why it is closed.
@@ -233,7 +234,7 @@ void main() {
       waitFree
         ..useFailure = const WaitFreeFailure(WaitFreeFailureKind.notRecharged)
         ..state = WaitFreeTicketState(
-          nextAvailableAt: DateTime.now().add(const Duration(hours: 22)),
+          nextAvailableAt: clock.now().add(const Duration(hours: 22)),
         );
       await tester.tap(use);
       await pumpUntilFound(tester, recharging);
@@ -345,7 +346,6 @@ void main() {
   testWidgets('the countdown reads the clock and hands over once ready', (
     tester,
   ) async {
-    var now = DateTime.utc(2026, 10, 5, 12);
     var recharged = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -354,10 +354,9 @@ void main() {
         home: Scaffold(
           body: WaitFreeNotice(
             offer: WaitFreeRecharging(
-              nextAvailableAt: DateTime.utc(2026, 10, 5, 12, 0, 2),
+              nextAvailableAt: clock.now().add(const Duration(seconds: 2)),
             ),
             onRecharged: () => recharged++,
-            now: () => now,
           ),
         ),
       ),
@@ -365,12 +364,10 @@ void main() {
     await tester.pump();
     expect(find.textContaining('0:00:02'), findsOneWidget);
 
-    now = now.add(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.textContaining('0:00:01'), findsOneWidget);
     expect(recharged, 0);
 
-    now = now.add(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 3));
     expect(recharged, 1);

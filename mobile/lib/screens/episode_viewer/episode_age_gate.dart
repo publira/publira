@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/free_until_badge.dart';
@@ -58,7 +59,7 @@ class EpisodeAgeGate extends StatelessWidget {
     // A reader who can still prove their age is told the episode is free
     // for now, since proving it in time is what reads it for nothing. One the
     // rule stops for good is not offered what they cannot take.
-    final freeUntil = detail.episode.isFreeAt(DateTime.now())
+    final freeUntil = detail.episode.isFreeAt(clock.now())
         ? detail.episode.freeUntil
         : null;
     return EpisodeGate(

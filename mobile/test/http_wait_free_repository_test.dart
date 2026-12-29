@@ -16,6 +16,9 @@ void main() {
   );
   final episodeInternalId = ConnectFixtureServer.internalIdOf(paidEpisodeId);
 
+  /// What the server reads as the current time.
+  final now = DateTime.utc(2026, 11, 28, 12);
+
   late ConnectFixtureServer server;
   late String accessToken;
 
@@ -39,7 +42,7 @@ void main() {
     server = ConnectFixtureServer(
       details: ConnectFixtureServer.populatedDetails(),
       episodes: ConnectFixtureServer.populatedEpisodes(),
-    );
+    )..clock = () => now;
     await server.start();
   });
 
@@ -52,7 +55,7 @@ void main() {
 
     expect(state.nextAvailableAt, isNull);
     expect(state.openTickets, isEmpty);
-    expect(state.isReadyAt(DateTime.now()), isTrue);
+    expect(state.isReadyAt(now), isTrue);
     final call = server.requestsTo('GetMyTicketState').single;
     final request = call.decode(pb.GetMyTicketStateRequest());
     expect(request.seriesId, seriesInternalId);
@@ -61,13 +64,11 @@ void main() {
   });
 
   test('a ticket spent opens its episode until it expires', () async {
-    final before = DateTime.now();
-
     final ticket = await repository().useTicket(episodeInternalId);
 
     expect(ticket.episodeId, episodeInternalId);
     expect(
-      ticket.expiresAt.isAfter(before.add(const Duration(hours: 71))),
+      ticket.expiresAt.isAtSameMomentAs(now.add(const Duration(hours: 72))),
       isTrue,
     );
     expect(server.ticketsUsed, [paidEpisodeId]);
@@ -77,7 +78,8 @@ void main() {
     );
 
     final state = await repository().ticketState(seriesInternalId);
-    expect(state.isReadyAt(DateTime.now()), isFalse);
+    expect(state.isReadyAt(now), isFalse);
+    expect(state.isReadyAt(now.add(const Duration(hours: 23))), isTrue);
     expect(state.expiryOf(episodeInternalId), ticket.expiresAt);
     expect(state.expiryOf('internal-another'), isNull);
   });

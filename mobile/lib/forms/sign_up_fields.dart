@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/sign_up_requirements.dart';
 import 'package:publira/l10n/formatting.dart';
@@ -18,7 +19,7 @@ const oldestPlausibleAge = 130;
 /// the reader picked none.
 Future<DateTime?> pickBirthDate(BuildContext context) async {
   final messages = AppMessages.of(context);
-  final now = DateTime.now();
+  final now = clock.now();
   final picked = await showDatePicker(
     context: context,
     initialEntryMode: DatePickerEntryMode.input,
