@@ -36,9 +36,11 @@ const prepareFamily = async (family) => {
   // Several subsets include spaces and punctuation. Prefer the small Latin
   // subset so an ASCII title needs only one face.
   const latin = `${family}-latin-700-normal.woff2`;
+
   const ordered = files.toSorted(
     (a, b) => Number(b === latin) - Number(a === latin)
   );
+
   const coverage = [];
 
   for (const file of ordered) {
