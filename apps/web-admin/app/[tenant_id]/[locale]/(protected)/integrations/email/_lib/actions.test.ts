@@ -9,7 +9,10 @@ import {
   endSessionOnce,
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
-import { TEST_EMAIL_RECIPIENT_TYPE_CUSTOM } from "#lib/email-settings-shared";
+import {
+  TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
+  TEST_EMAIL_RECIPIENT_TYPE_SELF,
+} from "#lib/email-settings-shared";
 
 const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
 
@@ -141,6 +144,41 @@ describe("updateTenantEmailSettingsAction", () => {
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
       `tenant:${TENANT_ID}:email-settings`
+    );
+  });
+
+  it("sends each field of the form under its own name", async () => {
+    mockUpdateTenantEmailSettings.mockResolvedValueOnce({
+      ok: true,
+      settings: savedSmtpSettings,
+    });
+
+    const { updateTenantEmailSettingsAction } = await import("./actions");
+    const formData = smtpFormData();
+    formData.set("reply_to", "support@example.com");
+
+    await updateTenantEmailSettingsAction(null, formData);
+
+    expect(mockUpdateTenantEmailSettings).toHaveBeenCalledWith(
+      {
+        encryption: "starttls",
+        expectedRevision: 4n,
+        fromAddress: "noreply@example.com",
+        fromName: "Publira",
+        host: "smtp.example.com",
+        password: "",
+        passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
+        port: 587,
+        // A save parses the same form as the connection test, whose recipient
+        // it does not post.
+        recipientEmail: "",
+        recipientType: TEST_EMAIL_RECIPIENT_TYPE_SELF,
+        replyTo: "support@example.com",
+        smtpOverrideEnabled: true,
+        tenantId: TENANT_ID,
+        username: "mailer",
+      },
+      "en"
     );
   });
 
