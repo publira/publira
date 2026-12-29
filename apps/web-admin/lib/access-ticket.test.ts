@@ -7,11 +7,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockCacheLife,
+  mockCacheTag,
   mockGetAccessToken,
   mockIssueAccessTicket,
   mockListAccessTickets,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockIssueAccessTicket: vi.fn(),
   mockListAccessTickets: vi.fn(),
@@ -35,7 +37,7 @@ vi.mock("./api-client", () => ({
 
 vi.mock("next/cache", () => ({
   cacheLife: mockCacheLife,
-  cacheTag: vi.fn(),
+  cacheTag: mockCacheTag,
 }));
 
 const ticket = (publicId: string, createdAt: string) => ({
@@ -67,7 +69,8 @@ describe("listAccessTickets", () => {
       tickets: [],
     });
 
-    const { listAccessTickets } = await import("./access-ticket");
+    const { accessTicketsCacheTag, listAccessTickets } =
+      await import("./access-ticket");
 
     const result = await listAccessTickets("TENANT001", "en", {
       limit: 20,
@@ -91,6 +94,9 @@ describe("listAccessTickets", () => {
       previousToken: "previous-page",
     });
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      accessTicketsCacheTag("TENANT001")
+    );
   });
 
   it("fetches the first page with an empty token", async () => {

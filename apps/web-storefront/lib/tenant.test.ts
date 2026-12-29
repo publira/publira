@@ -27,6 +27,7 @@ import {
   readConsentPageVersionIds,
   tenantSales,
 } from "./tenant";
+import { tenantSiteCacheTag } from "./tenant-resolution";
 
 const { mockCacheLife, mockCacheTag, mockGetTenant, mockGetTenantLegalPages } =
   vi.hoisted(() => ({
@@ -140,6 +141,9 @@ describe("tenant", () => {
     });
     expect(info?.timeZone).toBe("America/Los_Angeles");
     expect(info?.acceptsPayments).toBe(true);
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      tenantSiteCacheTag("TENANT_001")
+    );
   });
 
   it("Carry the currency the tenant sells in", async () => {
@@ -282,6 +286,9 @@ describe("tenant", () => {
       locale: "ja",
       tenant: { tenantId: "TENANT_001" },
     });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      tenantSiteCacheTag("TENANT_001")
+    );
   });
 
   it("Treat a role the tenant names no page for as absent", async () => {

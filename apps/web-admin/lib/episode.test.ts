@@ -321,6 +321,20 @@ describe("listAllEpisodes", () => {
     expect(result.episodes.at(-1)?.publicId).toBe("EPISODE101");
   });
 
+  it("files the walk under the episode list tag and the publication tag", async () => {
+    mockListEpisodes.mockResolvedValue({ episodes: [] });
+
+    const { episodePublicationCacheTag, episodesCacheTag, listAllEpisodes } =
+      await import("./episode");
+
+    await listAllEpisodes({ seriesId: "SERIES001" });
+
+    expect(mockCacheTag.mock.calls).toEqual([
+      [episodesCacheTag("TENANT001")],
+      [episodePublicationCacheTag("TENANT001")],
+    ]);
+  });
+
   it("returns no partial result when nextToken repeats itself", async () => {
     mockListEpisodes
       .mockResolvedValueOnce({
@@ -619,7 +633,7 @@ describe("listEpisodeImages", () => {
       ],
     });
 
-    const { listEpisodeImages } = await import("./episode");
+    const { episodeCacheTag, listEpisodeImages } = await import("./episode");
 
     const result = await listEpisodeImages(
       { episodeId: "EPISODE001-ID", tenantId: "TENANT001" },
@@ -645,6 +659,9 @@ describe("listEpisodeImages", () => {
       ok: true,
     });
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      episodeCacheTag("TENANT001", "EPISODE001-ID")
+    );
   });
 
   it("asks for a fresh login and drops the cache entry when there is no session", async () => {

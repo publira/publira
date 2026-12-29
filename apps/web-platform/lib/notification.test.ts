@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockCacheLife,
+  mockCacheTag,
   mockCountUnreadNotificationsApi,
   mockListNotificationsApi,
   mockMarkAllNotificationsAsReadApi,
@@ -10,6 +11,7 @@ const {
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
   mockCountUnreadNotificationsApi: vi.fn(),
   mockListNotificationsApi: vi.fn(),
   mockMarkAllNotificationsAsReadApi: vi.fn(),
@@ -37,7 +39,7 @@ vi.mock("./session", () => ({
 
 vi.mock("next/cache", () => ({
   cacheLife: mockCacheLife,
-  cacheTag: vi.fn(),
+  cacheTag: mockCacheTag,
 }));
 
 const notification = (id: string, createdAt: string) => ({
@@ -69,7 +71,8 @@ describe("notification lib", () => {
       previousToken: "previous-page",
     });
 
-    const { listNotifications } = await import("./notification");
+    const { listNotifications, notificationsCacheTag } =
+      await import("./notification");
 
     const result = await listNotifications("en", {
       limit: 20,
@@ -91,6 +94,7 @@ describe("notification lib", () => {
     // The server adds notifications without this console, so a browser asks
     // again once its copy is a minute old; nothing drops the entry.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(notificationsCacheTag);
   });
 
   it("fetches the first page with an empty token", async () => {
@@ -197,6 +201,11 @@ describe("notification lib", () => {
       previousToken: "",
       requiresSignIn: false,
     });
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
   });
 
   it("does not throw unclassified errors from the cached function and rethrows them in the caller", async () => {
@@ -231,7 +240,9 @@ describe("notification lib", () => {
   it("returns the unread count", async () => {
     mockCountUnreadNotificationsApi.mockResolvedValue({ unreadCount: 3 });
 
-    const { countUnreadNotifications } = await import("./notification");
+    const { countUnreadNotifications, notificationsCacheTag } =
+      await import("./notification");
+
     const result = await countUnreadNotifications("en");
 
     expect(mockCountUnreadNotificationsApi).toHaveBeenCalledWith(
@@ -242,6 +253,7 @@ describe("notification lib", () => {
     // The server adds notifications without this console, so a browser asks
     // again once its copy is a minute old; nothing drops the entry.
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(notificationsCacheTag);
   });
 
   it("returns an empty bell when loading the unread count fails", async () => {
@@ -257,6 +269,11 @@ describe("notification lib", () => {
       ok: false,
       requiresSignIn: false,
       unreadCount: 0,
+    });
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 

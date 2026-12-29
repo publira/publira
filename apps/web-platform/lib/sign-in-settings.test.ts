@@ -3,16 +3,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   getPlatformSignInSettings,
+  platformSignInSettingsCacheTag,
   savePlatformSignInSettings,
 } from "./sign-in-settings";
 
-const { mockGet, mockResolveAccessToken, mockUpdate } = vi.hoisted(() => ({
-  mockGet: vi.fn(),
-  mockResolveAccessToken: vi.fn(),
-  mockUpdate: vi.fn(),
-}));
+const { mockCacheTag, mockGet, mockResolveAccessToken, mockUpdate } =
+  vi.hoisted(() => ({
+    mockCacheTag: vi.fn(),
+    mockGet: vi.fn(),
+    mockResolveAccessToken: vi.fn(),
+    mockUpdate: vi.fn(),
+  }));
 
-vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: mockCacheTag }));
 
 vi.mock("./api-client", () => ({
   apiClient: {
@@ -67,6 +70,9 @@ describe("getPlatformSignInSettings", () => {
     expect(mockGet).toHaveBeenCalledWith(
       {},
       { headers: { Authorization: "Bearer operator-token" } }
+    );
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      platformSignInSettingsCacheTag
     );
   });
 

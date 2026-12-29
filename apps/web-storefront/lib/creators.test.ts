@@ -2,6 +2,7 @@ import { Code, ConnectError } from "@publira/api-client/errors";
 import { ClientSurface } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { creatorsCacheTag } from "./catalog";
 import {
   getPublishedCreatorDetail,
   listPublishedCreators,
@@ -196,6 +197,9 @@ describe("getPublishedCreatorDetail", () => {
       tenant: { tenantId: "TENANT_1" },
       token: "",
     });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      creatorsCacheTag("TENANT_1")
+    );
     expect(result).toEqual({
       ok: true,
       value: {

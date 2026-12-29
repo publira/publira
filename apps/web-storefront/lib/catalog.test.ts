@@ -17,11 +17,13 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  creatorsCacheTag,
   findPublishedTagBySlug,
   getEpisodeDetail,
   getEpisodeViewer,
   getSeriesDetail,
   isPublicEpisodeBody,
+  labelsCacheTag,
   listPublishedGenres,
   listPublishedLabels,
   listMyRecommendedSeries,
@@ -29,12 +31,18 @@ import {
   listPublishedSeries,
   listRankedSeries,
   listReaderRankedSeries,
+  listRecommendedSeries,
   listRelatedSeries,
+  readerAccessCacheTag,
   renewEpisodeImageUrls,
+  searchPublishedLabels,
+  seriesCacheTag,
+  seriesDetailCacheTag,
   toEpisodeAccessState,
   toEpisodeEntitlementSource,
   toEpisodePurchaseSurface,
 } from "./catalog";
+import { seriesListCacheTag } from "./published-tag-table";
 import type * as PublishedTagTableModule from "./published-tag-table";
 
 const { mockCacheLife, mockCacheTag } = vi.hoisted(() => ({
@@ -57,7 +65,9 @@ const {
   mockListPublishedSeries,
   mockListPublishedTags,
   mockListRankedSeries,
+  mockListRecommendedSeries,
   mockListRelatedSeries,
+  mockSearchPublishedLabels,
 } = vi.hoisted(() => ({
   mockGetEpisodeDetail: vi.fn(),
   mockGetSeriesDetail: vi.fn(),
@@ -68,7 +78,9 @@ const {
   mockListPublishedSeries: vi.fn(),
   mockListPublishedTags: vi.fn(),
   mockListRankedSeries: vi.fn(),
+  mockListRecommendedSeries: vi.fn(),
   mockListRelatedSeries: vi.fn(),
+  mockSearchPublishedLabels: vi.fn(),
 }));
 
 vi.mock("./api-client", () => ({
@@ -83,7 +95,9 @@ vi.mock("./api-client", () => ({
       listPublishedSeries: mockListPublishedSeries,
       listPublishedTags: mockListPublishedTags,
       listRankedSeries: mockListRankedSeries,
+      listRecommendedSeries: mockListRecommendedSeries,
       listRelatedSeries: mockListRelatedSeries,
+      searchPublishedLabels: mockSearchPublishedLabels,
     },
   },
   buildSessionHeaders: (accessToken: string) => ({
@@ -1256,14 +1270,16 @@ describe("catalog.getEpisodeViewer", () => {
     expect(mockGetEpisodeDetail).not.toHaveBeenCalled();
   });
 
-  it("Carries the tag the wait-for-free Action drops", async () => {
+  it("Carries the tags of its series and the one the wait-for-free Action drops", async () => {
     mockCacheTag.mockReset();
 
     await getEpisodeViewer("TENANT_001", "SERIES_001", "EP_010", "", "en");
 
-    expect(mockCacheTag.mock.calls.map((call) => call[0])).toContain(
-      "tenant:TENANT_001:reader-access"
-    );
+    expect(mockCacheTag.mock.calls).toEqual([
+      [seriesDetailCacheTag("TENANT_001")],
+      [seriesCacheTag("TENANT_001", "SERIES_001")],
+      [readerAccessCacheTag("TENANT_001")],
+    ]);
   });
 
   it("Valid ticket returns entitled image with session", async () => {
@@ -2436,6 +2452,9 @@ describe("catalog.findPublishedTagBySlug", () => {
     ]);
     // Two pages, read once: one vocabulary read, not one per slug.
     expect(mockListPublishedTags).toHaveBeenCalledTimes(2);
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      seriesListCacheTag("TENANT_001")
+    );
 
     mockListPublishedTags.mockResolvedValueOnce({ nextToken: "", tags: [] });
 
@@ -2935,6 +2954,113 @@ describe("catalog cache lifetimes", () => {
     });
 
     await expect(read()).rejects.toThrow("no cache scope");
+  });
+});
+
+describe("catalog cache tags", () => {
+  const catalogueTags = [
+    seriesListCacheTag("TENANT_001"),
+    creatorsCacheTag("TENANT_001"),
+  ];
+
+  const labelTags = [
+    labelsCacheTag("TENANT_001"),
+    seriesListCacheTag("TENANT_001"),
+  ];
+
+  const seriesTags = [
+    seriesDetailCacheTag("TENANT_001"),
+    seriesCacheTag("TENANT_001", "SERIES_001"),
+  ];
+
+  beforeEach(() => {
+    for (const rpc of [
+      mockGetEpisodeDetail,
+      mockGetSeriesDetail,
+      mockListPublishedGenres,
+      mockListPublishedLabels,
+      mockListPublishedSeries,
+      mockListRankedSeries,
+      mockListRecommendedSeries,
+      mockListRelatedSeries,
+      mockSearchPublishedLabels,
+    ]) {
+      rpc.mockReset();
+      rpc.mockResolvedValue({});
+    }
+  });
+
+  it.each([
+    {
+      name: "listPublishedSeries",
+      read: () => listPublishedSeries("TENANT_001", { locale: "en" }),
+      tags: catalogueTags,
+    },
+    {
+      name: "listPublishedGenres",
+      read: () => listPublishedGenres("TENANT_001", "en"),
+      tags: [seriesListCacheTag("TENANT_001")],
+    },
+    {
+      name: "listRecommendedSeries",
+      read: () => listRecommendedSeries("TENANT_001", { locale: "en" }),
+      tags: catalogueTags,
+    },
+    {
+      name: "listRelatedSeries",
+      read: () =>
+        listRelatedSeries("TENANT_001", {
+          locale: "en",
+          seriesId: "SERIES_ID_001",
+          seriesPublicId: "SERIES_001",
+        }),
+      tags: [...catalogueTags, seriesCacheTag("TENANT_001", "SERIES_001")],
+    },
+    {
+      name: "listRankedSeries",
+      read: () =>
+        listRankedSeries("TENANT_001", {
+          ageRating: "all",
+          locale: "en",
+          period: "daily",
+        }),
+      tags: catalogueTags,
+    },
+    {
+      name: "listReaderRankedSeries",
+      read: () =>
+        listReaderRankedSeries("TENANT_001", "SESSION_1", {
+          ageRating: "r18",
+          locale: "en",
+          period: "daily",
+        }),
+      tags: catalogueTags,
+    },
+    {
+      name: "listPublishedLabels",
+      read: () => listPublishedLabels("TENANT_001", { locale: "en" }),
+      tags: labelTags,
+    },
+    {
+      name: "searchPublishedLabels",
+      read: () =>
+        searchPublishedLabels("TENANT_001", { locale: "en", query: "Label" }),
+      tags: labelTags,
+    },
+    {
+      name: "getSeriesDetail",
+      read: () => getSeriesDetail("TENANT_001", "SERIES_001", "en"),
+      tags: seriesTags,
+    },
+    {
+      name: "getEpisodeDetail",
+      read: () => getEpisodeDetail("TENANT_001", "SERIES_001", "EP_001", "en"),
+      tags: seriesTags,
+    },
+  ])("$name carries its own", async ({ read, tags }) => {
+    await expect(read()).resolves.toMatchObject({ ok: true });
+
+    expect(mockCacheTag.mock.calls.flat()).toEqual(tags);
   });
 });
 

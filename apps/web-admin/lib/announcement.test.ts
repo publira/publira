@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockCacheLife,
+  mockCacheTag,
   mockCountAnnouncementAudienceApi,
   mockDeleteAnnouncementApi,
   mockGetAnnouncementApi,
@@ -16,6 +17,7 @@ const {
   mockUpdateAnnouncementApi,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
   mockCountAnnouncementAudienceApi: vi.fn(),
   mockCreateAnnouncementsApi: vi.fn(),
   mockDeleteAnnouncementApi: vi.fn(),
@@ -47,7 +49,7 @@ vi.mock("./api-client", () => ({
 
 vi.mock("next/cache", () => ({
   cacheLife: mockCacheLife,
-  cacheTag: vi.fn(),
+  cacheTag: mockCacheTag,
 }));
 
 const announcement = (id: string, createdAt: string) => ({
@@ -71,7 +73,8 @@ describe("announcement lib", () => {
       previousToken: "previous-page",
     });
 
-    const { listAnnouncements } = await import("./announcement");
+    const { announcementsCacheTag, listAnnouncements } =
+      await import("./announcement");
 
     const result = await listAnnouncements("TENANT001", "en", {
       limit: 20,
@@ -92,6 +95,9 @@ describe("announcement lib", () => {
       previousToken: "previous-page",
     });
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      announcementsCacheTag("TENANT001")
+    );
   });
 
   it("fetches the first page with an empty token and the default limit", async () => {
@@ -452,7 +458,8 @@ describe("announcement lib", () => {
       announcement: announcement("n2", "2026-05-01T00:00:00Z"),
     });
 
-    const { getAnnouncement } = await import("./announcement");
+    const { announcementsCacheTag, getAnnouncement } =
+      await import("./announcement");
 
     await expect(
       getAnnouncement({ announcementId: "n2", tenantId: "TENANT001" }, "en")
@@ -462,6 +469,9 @@ describe("announcement lib", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockListAnnouncementsApi).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      announcementsCacheTag("TENANT001")
+    );
   });
 
   it.each([

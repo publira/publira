@@ -1,17 +1,21 @@
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PLATFORM_SESSION_COOKIE_NAME } from "./auth-shared";
+import {
+  PLATFORM_SESSION_CACHE_TAG,
+  PLATFORM_SESSION_COOKIE_NAME,
+} from "./auth-shared";
 import { resolveAccessToken } from "./session";
 
-const { mockCacheLife, mockCookies } = vi.hoisted(() => ({
+const { mockCacheLife, mockCacheTag, mockCookies } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
   mockCookies: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
   cacheLife: mockCacheLife,
-  cacheTag: vi.fn(),
+  cacheTag: mockCacheTag,
   io: () => Promise.resolve(),
 }));
 
@@ -47,6 +51,9 @@ describe("resolveAccessToken", () => {
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({
       stale: Number.POSITIVE_INFINITY,
     });
+    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
+      PLATFORM_SESSION_CACHE_TAG
+    );
   });
 
   it("answers no token without a session cookie", async () => {
