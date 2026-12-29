@@ -602,12 +602,8 @@ void main() {
     );
   });
 
-  testWidgets('a reader reports somebody else with a reason', (tester) async {
-    comments.pages = {
-      '': EpisodeCommentPage(comments: [otherReader()]),
-    };
-    await pumpComments(tester, session: fakeSession);
-
+  /// Opens the report dialog of [otherReader]'s comment.
+  Future<void> openReportDialog(WidgetTester tester) async {
     final report = find.byKey(const ValueKey('comment-report-comment-other'));
     await pumpUntilRouteSettled(tester, report);
     await tester.tap(report);
@@ -615,6 +611,14 @@ void main() {
       tester,
       find.byKey(const ValueKey('comment-report-dialog')),
     );
+  }
+
+  testWidgets('a reader reports somebody else with a reason', (tester) async {
+    comments.pages = {
+      '': EpisodeCommentPage(comments: [otherReader()]),
+    };
+    await pumpComments(tester, session: fakeSession);
+    await openReportDialog(tester);
 
     await tester.tap(
       find.byKey(const ValueKey('comment-report-reason-spoiler')),
@@ -633,6 +637,94 @@ void main() {
     expect(sent.commentId, 'comment-other');
     expect(sent.reason, CommentReportReason.spoiler);
     expect(sent.note, 'It gives the ending away.');
+  });
+
+  for (final (kind, copy) in [
+    (CommentFailureKind.rateLimited, rateLimitCopy),
+    (
+      CommentFailureKind.notAllowed,
+      'You do not have permission to perform this action. Go back or use an '
+          'account that does.',
+    ),
+    (
+      CommentFailureKind.gone,
+      'The requested item could not be found. Go back and open it from the '
+          'list.',
+    ),
+    (
+      CommentFailureKind.sessionExpired,
+      'Your session is no longer valid. Please sign in again.',
+    ),
+  ]) {
+    testWidgets('a report refused as ${kind.name} says why on the row', (
+      tester,
+    ) async {
+      comments
+        ..reportFailure = CommentFailure(kind)
+        ..pages = {
+          '': EpisodeCommentPage(
+            comments: [
+              otherReader(),
+              otherReader(id: 'comment-older', body: 'An older one.'),
+            ],
+          ),
+        };
+      await pumpComments(tester, session: fakeSession);
+      await openReportDialog(tester);
+
+      await tester.tap(find.byKey(const ValueKey('comment-report-confirm')));
+      await pumpUntilFound(
+        tester,
+        find.descendant(
+          of: find.byKey(const ValueKey('comment-tile-comment-other')),
+          matching: find.text(copy),
+        ),
+      );
+
+      // On the reported row alone, which can be reported again.
+      expect(find.text(copy), findsOneWidget);
+      expect(
+        tester
+            .widget<TextButton>(
+              find.byKey(const ValueKey('comment-report-comment-other')),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    });
+  }
+
+  testWidgets('a report note is measured in code points, up to the limit', (
+    tester,
+  ) async {
+    comments.pages = {
+      '': EpisodeCommentPage(comments: [otherReader()]),
+    };
+    await pumpComments(tester, session: fakeSession);
+    await openReportDialog(tester);
+
+    final note = find.byKey(const ValueKey('comment-report-note'));
+    final confirm = find.byKey(const ValueKey('comment-report-confirm'));
+    const tooLong = 'A note can be at most 1,000 characters.';
+
+    await tester.enterText(note, '😀${'a' * 1000}');
+    await tester.tap(confirm);
+    await pumpUntilFound(tester, find.text(tooLong));
+
+    expect(find.byKey(const ValueKey('comment-report-dialog')), findsOneWidget);
+    expect(comments.reports, isEmpty);
+
+    // 1000 code points, which UTF-16 counts as 1001.
+    final longest = '😀${'a' * 999}';
+    await tester.enterText(note, longest);
+    await tester.tap(confirm);
+    await pumpUntilTrue(
+      tester,
+      () => comments.reports.isNotEmpty,
+      description: 'the report to be sent',
+    );
+
+    expect(comments.reports.single.note, longest);
   });
 
   testWidgets('a reader cannot report their own comment', (tester) async {

@@ -320,6 +320,58 @@ void main() {
     expect(request.note, 'It gives the ending away.');
   });
 
+  test('reporting without a session fails before the request', () async {
+    await expectLater(
+      repository().report(
+        commentId: 'SeedCMNTAAA1',
+        reason: CommentReportReason.spam,
+      ),
+      throwsA(
+        isA<CommentFailure>().having(
+          (failure) => failure.kind,
+          'kind',
+          CommentFailureKind.sessionExpired,
+        ),
+      ),
+    );
+    expect(server.requestsTo('ReportEpisodeComment'), isEmpty);
+  });
+
+  for (final (code, status, kind) in [
+    // The reader's own comment.
+    (
+      'failed_precondition',
+      HttpStatus.badRequest,
+      CommentFailureKind.notAllowed,
+    ),
+    // A comment the reader can no longer see.
+    ('not_found', HttpStatus.notFound, CommentFailureKind.gone),
+    (
+      'resource_exhausted',
+      HttpStatus.tooManyRequests,
+      CommentFailureKind.rateLimited,
+    ),
+  ]) {
+    test('a report refused as $code fails as ${kind.name}', () async {
+      final client = refusingClient(code, status);
+      final refused = HttpCommentRepository(
+        client: client,
+        config: AppConfig(baseUrl: server.baseUrl, tenantHost: 'localhost'),
+        tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+      );
+
+      await expectLater(
+        refused.report(
+          commentId: 'SeedCMNTAAA1',
+          reason: CommentReportReason.spam,
+        ),
+        throwsA(
+          isA<CommentFailure>().having((failure) => failure.kind, 'kind', kind),
+        ),
+      );
+    });
+  }
+
   test(
     'every call that names an episode or its comment names the app',
     () async {
