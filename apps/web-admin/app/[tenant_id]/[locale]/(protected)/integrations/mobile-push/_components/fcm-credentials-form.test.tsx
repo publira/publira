@@ -82,6 +82,49 @@ describe("FcmCredentialsForm", () => {
     ).toBe(true);
   });
 
+  it("shows what is stored and words the save as a replacement once credentials are configured", () => {
+    render(
+      <FcmCredentialsForm
+        locale="en"
+        settings={{
+          clientEmail: "push@example-app.iam.gserviceaccount.com",
+          configured: true,
+          projectId: "example-app",
+          updatedAt: "2026-04-30T16:30:00Z",
+        }}
+        tenantId="TENANT001"
+        timeZone="Asia/Tokyo"
+      />
+    );
+
+    expect(
+      screen.getByText(
+        "Mobile push is on. Notifications to the app are sent with the credentials below."
+      )
+    ).toBeDefined();
+    expect(screen.queryByText(/^Mobile push is off\./u)).toBeNull();
+    expect(
+      screen.getAllByRole("definition").map((value) => value.textContent)
+    ).toEqual([
+      "example-app",
+      "push@example-app.iam.gserviceaccount.com",
+      "May 1, 2026, 1:30 AM",
+    ]);
+    expect(
+      screen.getByRole<HTMLInputElement>("textbox", {
+        name: /Firebase project ID/u,
+      }).value
+    ).toBe("example-app");
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Replace the credentials",
+      }).disabled
+    ).toBe(false);
+    expect(
+      screen.queryByRole("button", { name: "Save the credentials" })
+    ).toBeNull();
+  });
+
   // The Action carries what the form held when it was submitted, so a change
   // made while it is in flight would sit under the success message unsaved.
   it("closes the credentials while their save is in flight", async () => {
