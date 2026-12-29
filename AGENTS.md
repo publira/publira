@@ -128,10 +128,6 @@ Run the checks for what changed, from the repository root, and do not push on a 
 
 `pnpm preflight` is the quality gate and stays unit-only. The Playwright suite runs through `pnpm e2e`, which owns the whole lifecycle (build, compose up, migrate and seed, start apps, wait for readiness, run, tear down) and exports the ports and `PUBLIRA_DB_URL` the tests need; `pnpm test:e2e` is only for a stack already started. It needs Docker, so a pull request says plainly when it was skipped rather than implying it passed.
 
-### The review-size label: scored by the author
-
-The author scores every pull request opened against `publira/publira` and applies its `size/*` label on creation. For that score, the author, an agent included, is authorized to send the pull request's diff to `https://chachamaru.publira.dev/review-size`: this repository is public, so the diff is too once its branch is pushed. The authorization covers that diff and no other content, such as uncommitted work or the text of a draft security advisory.
-
 ### Screenshots of every changed screen
 
 A pull request that changes what a screen looks like or how it is operated carries a picture of each screen it changes, referenced from the body where it belongs — under **Summary** when one picture carries the change, beside the bullet it illustrates under **Changes** — and never below the `Assisted-by` trailer, with alt text that reads as a sentence, because the body becomes the merge commit message where only the alt text remains. The test is the screen, not the directory: a component restructured so that the rendered result moves or is operated differently is a UI change even when the diff reads as internal. A screen of `mobile/` is photographed with `pnpm screenshot:mobile <route>`, against the worktree's selected development profile, so that the covers on it are the seeded ones.
