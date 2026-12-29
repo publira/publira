@@ -386,10 +386,38 @@ void main() {
       expect(router.state.uri.path, AppRoutes.accountContact);
     });
 
-    testWidgets('a refusal for too many attempts says to wait', (tester) async {
-      repository.providerSignInFailures.add(
-        const AuthFailure(AuthFailureKind.rateLimited),
-      );
+    for (final (kind, copy) in const [
+      (
+        AuthFailureKind.rateLimited,
+        'Too many requests in a short time. Please wait a moment and try '
+            'again.',
+      ),
+      (
+        AuthFailureKind.network,
+        'Could not connect to the server. Please try again later.',
+      ),
+    ]) {
+      testWidgets('a sign-in that fails as ${kind.name} says why', (
+        tester,
+      ) async {
+        repository.providerSignInFailures.add(AuthFailure(kind));
+        await pumpApp(tester);
+        await pumpUntilFound(tester, googleButton);
+
+        await tapVisible(tester, googleButton);
+        await pumpUntilFound(
+          tester,
+          find.byKey(const ValueKey('provider-sign-in-error')),
+        );
+
+        expect(find.text(copy), findsOneWidget);
+        expect(auth.isSignedIn, isFalse);
+      });
+    }
+
+    testWidgets('a provider that fails on the device says it is not available '
+        'and sends nothing', (tester) async {
+      providerSignIn.failure = const ProviderSignInFailure('no token');
       await pumpApp(tester);
       await pumpUntilFound(tester, googleButton);
 
@@ -400,11 +428,10 @@ void main() {
       );
 
       expect(
-        find.text(
-          'Too many requests in a short time. Please wait a moment and try again.',
-        ),
+        find.text('This sign-in method is not available right now.'),
         findsOneWidget,
       );
+      expect(repository.providerSignIns, isEmpty);
       expect(auth.isSignedIn, isFalse);
     });
   });
@@ -775,34 +802,72 @@ void main() {
       );
     });
 
-    testWidgets('an unlink refused for too many attempts says to wait', (
-      tester,
-    ) async {
+    testWidgets('a list that could not be read offers a retry', (tester) async {
       repository
         ..identities = [google]
-        ..unlinkFailure = const AuthFailure(AuthFailureKind.rateLimited);
+        ..identitiesFailure = const AuthFailure(AuthFailureKind.network);
       await pumpApp(tester, initialLocation: AppRoutes.accountLinkedAccounts);
       await pumpUntilFound(
         tester,
-        find.byKey(const ValueKey('linked-account-unlink-google')),
+        find.byKey(const ValueKey('linked-accounts-error')),
       );
 
-      await tester.tap(
-        find.byKey(const ValueKey('linked-account-unlink-google')),
-      );
-      final password = find.byKey(const ValueKey('step-confirmation-password'));
-      await pumpUntilFound(tester, password);
-      await tester.enterText(password, 'memberpass');
-      await tester.tap(find.byKey(const ValueKey('step-confirmation-submit')));
+      expect(find.text('Could not load your linked accounts.'), findsOneWidget);
+
+      repository.identitiesFailure = null;
+      await tester.tap(find.byKey(const ValueKey('linked-accounts-retry')));
       await pumpUntilFound(
         tester,
-        find.text(
-          'Too many requests in a short time. Please wait a moment and try again.',
-        ),
+        find.byKey(const ValueKey('linked-account-unlink-google')),
       );
 
-      expect(repository.identities, [google]);
+      expect(find.byKey(const ValueKey('linked-accounts-error')), findsNothing);
     });
+
+    for (final (kind, copy) in const [
+      (
+        AuthFailureKind.rateLimited,
+        'Too many requests in a short time. Please wait a moment and try '
+            'again.',
+      ),
+      (
+        AuthFailureKind.network,
+        'Could not connect to the server. Please try again later.',
+      ),
+      (
+        AuthFailureKind.lastSignInMethod,
+        'Your account has no password or passkey, so the last linked account '
+            'stays linked.',
+      ),
+    ]) {
+      testWidgets('an unlink that fails as ${kind.name} says why', (
+        tester,
+      ) async {
+        repository
+          ..identities = [google]
+          ..unlinkFailure = AuthFailure(kind);
+        await pumpApp(tester, initialLocation: AppRoutes.accountLinkedAccounts);
+        await pumpUntilFound(
+          tester,
+          find.byKey(const ValueKey('linked-account-unlink-google')),
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey('linked-account-unlink-google')),
+        );
+        final password = find.byKey(
+          const ValueKey('step-confirmation-password'),
+        );
+        await pumpUntilFound(tester, password);
+        await tester.enterText(password, 'memberpass');
+        await tester.tap(
+          find.byKey(const ValueKey('step-confirmation-submit')),
+        );
+        await pumpUntilFound(tester, find.text(copy));
+
+        expect(repository.identities, [google]);
+      });
+    }
 
     testWidgets('offers to link each provider the device offers that the '
         'account has none of', (tester) async {
@@ -952,8 +1017,17 @@ void main() {
         AuthFailureKind.providerRefused,
         'This sign-in method is not available right now.',
       ),
+      (
+        AuthFailureKind.rateLimited,
+        'Too many requests in a short time. Please wait a moment and try '
+            'again.',
+      ),
+      (
+        AuthFailureKind.network,
+        'Could not connect to the server. Please try again later.',
+      ),
     ]) {
-      testWidgets('a link refused as ${kind.name} says why', (tester) async {
+      testWidgets('a link that fails as ${kind.name} says why', (tester) async {
         repository.linkFailure = AuthFailure(kind);
         await pumpApp(tester, initialLocation: AppRoutes.accountLinkedAccounts);
         await pumpUntilFound(
@@ -973,6 +1047,26 @@ void main() {
         );
       });
     }
+
+    testWidgets('a provider that fails on the device links nothing and says it '
+        'is not available', (tester) async {
+      providerSignIn.failure = const ProviderSignInFailure('no token');
+      await pumpApp(tester, initialLocation: AppRoutes.accountLinkedAccounts);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('linked-account-link-google')),
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey('linked-account-link-google')),
+      );
+      await pumpUntilFound(
+        tester,
+        find.text('This sign-in method is not available right now.'),
+      );
+
+      expect(repository.linkCredentials, isEmpty);
+    });
 
     testWidgets('keeps the last one of an account without a password', (
       tester,

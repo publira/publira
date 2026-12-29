@@ -190,6 +190,37 @@ void main() {
       expect(auth.isSignedIn, isFalse);
     });
 
+    for (final (kind, copy) in const [
+      (
+        AuthFailureKind.emailNotVerified,
+        'Your email address has not been confirmed yet. Open the link in the '
+            'confirmation email.',
+      ),
+      (
+        AuthFailureKind.rateLimited,
+        'Too many requests in a short time. Please wait a moment and try '
+            'again.',
+      ),
+      (
+        AuthFailureKind.network,
+        'Could not connect to the server. Please try again later.',
+      ),
+    ]) {
+      testWidgets('a passkey sign-in that fails as ${kind.name} says why', (
+        tester,
+      ) async {
+        repository.passkeySignInFailure = AuthFailure(kind);
+        await pumpApp(tester);
+        await pumpUntilFound(tester, passkeyButton);
+
+        await tapVisible(tester, passkeyButton);
+        await pumpUntilFound(tester, signInError);
+
+        expect(find.text(copy), findsOneWidget);
+        expect(auth.isSignedIn, isFalse);
+      });
+    }
+
     testWidgets('a suspended account is led to the contact form', (
       tester,
     ) async {

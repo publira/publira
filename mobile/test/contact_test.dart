@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
+import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/contact/contact_failure.dart';
 import 'package:publira/router.dart';
@@ -225,6 +226,41 @@ void main() {
     expect(sent, findsOneWidget);
   });
 
+  for (final (kind, copy) in const [
+    (
+      ContactFailureKind.invalid,
+      'The submitted values are invalid. Check them and try again.',
+    ),
+    (
+      ContactFailureKind.network,
+      'Could not connect to the server. Please try again later.',
+    ),
+    (
+      ContactFailureKind.unexpected,
+      'Could not send your message. Please try again.',
+    ),
+  ]) {
+    testWidgets('a message that fails as ${kind.name} says why and is kept', (
+      tester,
+    ) async {
+      contact.failure = ContactFailure(kind);
+      await pumpApp(tester);
+      await pumpUntilFound(tester, contactRow);
+      await tester.tap(contactRow);
+      await pumpUntilFound(tester, submit);
+
+      await tester.enterText(emailField, 'guest@example.com');
+      await tester.enterText(bodyField, 'I cannot sign in.');
+      await tester.tap(submit);
+      await pumpUntilFound(tester, error);
+
+      expect(find.text(copy), findsOneWidget);
+      expect(sent, findsNothing);
+      expect(textOf(tester, emailField), 'guest@example.com');
+      expect(textOf(tester, bodyField), 'I cannot sign in.');
+    });
+  }
+
   testWidgets('a repeated message says it has already been sent', (
     tester,
   ) async {
@@ -320,6 +356,25 @@ void main() {
     await pumpUntilFound(tester, sent);
 
     expect(contact.sent.single.body, longest);
+  });
+
+  testWidgets('an address that could not be read is left for the reader to '
+      'type', (tester) async {
+    auth.emailFailure = const AuthFailure(AuthFailureKind.network);
+    await pumpApp(tester, session: fakeSession);
+    await pumpUntilFound(tester, contactRow);
+    await tester.tap(contactRow);
+    await pumpUntilRouteSettled(tester, submit);
+
+    expect(textOf(tester, emailField), isEmpty);
+    expect(error, findsNothing);
+
+    await tester.enterText(emailField, 'other@example.com');
+    await tester.enterText(bodyField, 'A question.');
+    await tester.tap(submit);
+    await pumpUntilFound(tester, sent);
+
+    expect(contact.sent.single.replyToEmail, 'other@example.com');
   });
 
   testWidgets('an address the reader started typing is not replaced', (

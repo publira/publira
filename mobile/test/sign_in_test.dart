@@ -168,22 +168,30 @@ void main() {
     });
   });
 
-  testWidgets('a refusal for too many attempts says to wait', (tester) async {
-    repository.signInFailure = const AuthFailure(AuthFailureKind.rateLimited);
-    await pumpApp(tester, initialLocation: AppRoutes.signIn);
+  for (final (kind, copy) in const [
+    (
+      AuthFailureKind.rateLimited,
+      'Too many requests in a short time. Please wait a moment and try '
+          'again.',
+    ),
+    (
+      AuthFailureKind.network,
+      'Could not connect to the server. Please try again later.',
+    ),
+  ]) {
+    testWidgets('a sign-in that fails as ${kind.name} stays on the form and '
+        'says why', (tester) async {
+      repository.signInFailure = AuthFailure(kind);
+      await pumpApp(tester, initialLocation: AppRoutes.signIn);
 
-    await submitCredentials(tester, password: 'wrong');
-    await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-error')));
+      await submitCredentials(tester);
+      await pumpUntilFound(tester, find.byKey(const ValueKey('sign-in-error')));
 
-    expect(
-      find.text(
-        'Too many requests in a short time. Please wait a moment and try again.',
-      ),
-      findsOneWidget,
-    );
-    expect(auth.isSignedIn, isFalse);
-    expect(find.byKey(const ValueKey('sign-in-submit')), findsOneWidget);
-  });
+      expect(find.text(copy), findsOneWidget);
+      expect(auth.isSignedIn, isFalse);
+      expect(find.byKey(const ValueKey('sign-in-submit')), findsOneWidget);
+    });
+  }
 
   testWidgets('a store that refuses the session still signs the reader in', (
     tester,
