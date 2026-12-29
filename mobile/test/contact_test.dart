@@ -13,6 +13,7 @@ import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_contact_repository.dart';
 import 'support/pump_until.dart';
+import 'support/tap.dart';
 
 void main() {
   late GoRouter router;
@@ -274,6 +275,51 @@ void main() {
       findsOneWidget,
     );
     expect(contact.sent, isEmpty);
+  });
+
+  testWidgets('a subject is measured in code points, up to the limit', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await pumpUntilFound(tester, contactRow);
+    await tester.tap(contactRow);
+    await pumpUntilRouteSettled(tester, submit);
+
+    await tester.enterText(emailField, 'guest@example.com');
+    await tester.enterText(bodyField, 'I cannot sign in.');
+    await tester.enterText(subjectField, 's' * 201);
+    await tester.tap(submit);
+    await pumpUntilFound(
+      tester,
+      find.text('Keep the subject to 200 characters or fewer.'),
+    );
+
+    expect(contact.sent, isEmpty);
+
+    // 200 code points, which UTF-16 counts as 201.
+    final longest = '😀${'s' * 199}';
+    await tester.enterText(subjectField, longest);
+    await tester.tap(submit);
+    await pumpUntilFound(tester, sent);
+
+    expect(contact.sent.single.subject, longest);
+  });
+
+  testWidgets('a message as long as the limit is sent', (tester) async {
+    await pumpApp(tester);
+    await pumpUntilFound(tester, contactRow);
+    await tester.tap(contactRow);
+    await pumpUntilRouteSettled(tester, submit);
+
+    // 4000 code points, which UTF-16 counts as 4001.
+    final longest = '😀${'x' * 3999}';
+    await tester.enterText(emailField, 'guest@example.com');
+    await tester.enterText(bodyField, longest);
+    // The field grows with the message and pushes the button off the screen.
+    await tapVisible(tester, submit);
+    await pumpUntilFound(tester, sent);
+
+    expect(contact.sent.single.body, longest);
   });
 
   testWidgets('an address the reader started typing is not replaced', (

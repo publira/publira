@@ -490,6 +490,68 @@ void main() {
     },
   );
 
+  for (final (kind, copy) in [
+    (CommentFailureKind.rateLimited, rateLimitCopy),
+    (
+      CommentFailureKind.rejected,
+      'The submitted values are invalid. Check them and try again.',
+    ),
+    (
+      CommentFailureKind.notAllowed,
+      'You do not have permission to perform this action. Go back or use an '
+          'account that does.',
+    ),
+  ]) {
+    testWidgets('a comment refused as ${kind.name} says why and is kept', (
+      tester,
+    ) async {
+      comments.postFailure = CommentFailure(kind);
+      await pumpComments(tester, session: fakeSession);
+      await pumpUntilRouteSettled(tester, submit);
+
+      final body = find.byKey(const ValueKey('comment-body'));
+      await tester.enterText(body, 'What an episode.');
+      await tester.tap(submit);
+      await pumpUntilFound(
+        tester,
+        find.descendant(of: formMessage, matching: find.text(copy)),
+      );
+
+      expect(
+        tester.widget<TextField>(body).controller?.text,
+        'What an episode.',
+      );
+    });
+  }
+
+  testWidgets('a comment is measured in code points, up to the limit', (
+    tester,
+  ) async {
+    await pumpComments(tester, session: fakeSession);
+    await pumpUntilRouteSettled(tester, submit);
+
+    final body = find.byKey(const ValueKey('comment-body'));
+    await tester.enterText(body, '😀${'a' * 1000}');
+    await tester.tap(submit);
+    await pumpUntilFound(
+      tester,
+      find.descendant(
+        of: formMessage,
+        matching: find.text('A comment can be at most 1,000 characters.'),
+      ),
+    );
+
+    expect(comments.posted, isEmpty);
+
+    // 1000 code points, which UTF-16 counts as 1001.
+    final longest = '😀${'a' * 999}';
+    await tester.enterText(body, longest);
+    await tester.tap(submit);
+    await pumpUntilFound(tester, find.text('Your comment has been posted.'));
+
+    expect(comments.posted, [longest]);
+  });
+
   testWidgets('comments that cannot be reached offer a retry', (tester) async {
     comments.listFailure = const CommentFailure(CommentFailureKind.network);
     await pumpComments(tester);
@@ -577,6 +639,32 @@ void main() {
     expect(find.text('Still waiting.'), findsOneWidget);
     // The row is the reader's own, so it carries the name the API leaves out.
     expect(find.text(fakeSession.userName), findsOneWidget);
+  });
+
+  testWidgets('a comment posted under approval is said to await it', (
+    tester,
+  ) async {
+    comments.mode = CommentMode.approvalRequired;
+    await pumpComments(tester, session: fakeSession);
+    await pumpUntilRouteSettled(tester, submit);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('comment-body')),
+      'What an episode.',
+    );
+    await tester.tap(submit);
+    await pumpUntilFound(
+      tester,
+      find.descendant(
+        of: formMessage,
+        matching: find.text(
+          'Your comment has been sent for approval. It appears here once a '
+          'moderator approves it.',
+        ),
+      ),
+    );
+
+    expect(comments.posted, ['What an episode.']);
   });
 
   testWidgets('a reader takes their own comment down', (tester) async {
