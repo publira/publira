@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { expectDocumentLocale } from "../src/locale";
 import { storefrontPath } from "../src/urls";
 
 /**
@@ -33,5 +34,7 @@ test.describe("web-storefront catalog top", () => {
 
     expect(response?.status(), content).toBe(200);
     await expect(page).toHaveURL(/\/series$/u);
+    // The seed tenant's default (db/seeds/dev/001_tenant_users.sql → "en").
+    await expectDocumentLocale(page, "English");
   });
 });
