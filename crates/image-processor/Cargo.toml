@@ -11,7 +11,7 @@ version.workspace = true
 workspace = true
 
 [dependencies]
-async-trait = "=0.1.94"
+async-trait = "=0.1.95"
 axum = { version = "=0.8.9", default-features = false, features = [
   "http1",
   "tokio",
