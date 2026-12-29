@@ -52,6 +52,11 @@ class CatalogPager<T, H, F extends Object> extends ChangeNotifier {
   H? _header;
 
   /// Whether the API answered that what the list belongs to does not exist.
+  ///
+  /// A later page says so as well when, for one, an author is made private
+  /// while the reader scrolls. A screen then shows it in place of [items] and
+  /// not as a footer under them: the rows were listed for something the reader
+  /// can no longer open, and a retry would be answered the same.
   bool get notFound => _notFound;
   var _notFound = false;
 
