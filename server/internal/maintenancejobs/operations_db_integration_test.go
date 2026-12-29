@@ -121,11 +121,11 @@ func TestDBTwoWorkersRunOneMaintenancePassAtATime(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatalf("waiting for the orphan image sweep to start: %v", ctx.Err())
 	}
-	var sweepStarted time.Time
-	if err := pg.DB.QueryRowContext(ctx,
-		"SELECT attempted_at FROM river_job WHERE kind = 'maintenance.purge_orphan_images' AND state = 'running'",
-	).Scan(&sweepStarted); err != nil {
-		t.Fatalf("read the running sweep: %v", err)
+	// The sweep's own attempted_at is stamped when it is fetched, before it takes
+	// the turn, so another pass can still start after that and finish first.
+	var sweepHoldsTurn time.Time
+	if err := pg.DB.QueryRowContext(ctx, "SELECT now()").Scan(&sweepHoldsTurn); err != nil {
+		t.Fatalf("read the database's time: %v", err)
 	}
 
 	inserter, err := river.NewClient(riverdatabasesql.New(pg.DB), &river.Config{
@@ -155,7 +155,7 @@ func TestDBTwoWorkersRunOneMaintenancePassAtATime(t *testing.T) {
 		SELECT count(*) FROM river_job
 		WHERE queue = 'maintenance' AND kind <> 'maintenance.purge_orphan_images'
 			AND state = 'completed' AND attempted_at > $1
-	`, sweepStarted).Scan(&ranBeside); err != nil {
+	`, sweepHoldsTurn).Scan(&ranBeside); err != nil {
 		t.Fatalf("count passes that ran beside the sweep: %v", err)
 	}
 	if ranBeside != 0 {
