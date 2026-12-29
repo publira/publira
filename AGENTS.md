@@ -121,18 +121,6 @@ Run the checks for what changed, from the repository root, and do not push on a 
 
 `pnpm preflight` is the quality gate and stays unit-only. The Playwright suite runs through `pnpm e2e`, which owns the whole lifecycle (build, compose up, migrate and seed, start apps, wait for readiness, run, tear down) and exports the ports and `PUBLIRA_DB_URL` the tests need; `pnpm test:e2e` is only for a stack already started. It needs Docker, so a pull request says plainly when it was skipped rather than implying it passed.
 
-### The review-size label: scored by the author
-
-Every pull request carries one `size/*` label saying how much review it is expected to take, and the author sets it on creation from the diff about to be opened:
-
-```bash
-git diff origin/main...HEAD | curl -sS --fail-with-body --data-binary @- "https://chachamaru.publira.dev/review-size?repository=publira/publira"
-```
-
-The maintenance bot in publira/agents answers with a weighted score, the label it falls into (`size/xs` to `size/xl`), and what each file adds to the score. The score is the sum over the changed files of the significant lines times the file's weight; the weights are in [`.chachamaru/review-size.yml`](.chachamaru/review-size.yml), which the bot reads from `main`. Raise the bucket by one, and say why in the Summary, when the change is harder to review than its line count admits — concurrency, authentication, a data migration, a subtle invariant. Never lower it: an agent does not get to talk down the review its own work needs.
-
-Enforced as a backstop by the same bot, which scores a pull request that asks for review without a `size/*` label and leaves an author's label alone.
-
 ### Screenshots of every changed screen
 
 A pull request that changes what a screen looks like or how it is operated carries a picture of each screen it changes, referenced from the body where it belongs — under **Summary** when one picture carries the change, beside the bullet it illustrates under **Changes** — and never below the `Assisted-by` trailer, with alt text that reads as a sentence, because the body becomes the merge commit message where only the alt text remains. The test is the screen, not the directory: a component restructured so that the rendered result moves or is operated differently is a UI change even when the diff reads as internal. A screen of `mobile/` is photographed with `pnpm screenshot:mobile <route>`, against the worktree's selected development profile, so that the covers on it are the seeded ones.
