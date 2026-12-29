@@ -336,8 +336,6 @@ describe("SeriesManager", () => {
     expect(screen.queryByRole("link", { name: "Edit" })).toBeNull();
   });
 
-  // The site hides a series until its publication time passes, so a time still
-  // ahead must not read as live on the list.
   it("narrows the list by the tenant's labels", async () => {
     await renderServerComponent(
       await SeriesManager({
@@ -455,6 +453,8 @@ describe("SeriesManager", () => {
     expect(cell.textContent).not.toContain("\uFFFD");
   });
 
+  // The site hides a series until its publication time passes, so a time still
+  // ahead must not read as live on the list.
   it.each([
     { expected: "Draft", isPublished: false, publishedAt: "" },
     {
@@ -465,11 +465,17 @@ describe("SeriesManager", () => {
     {
       expected: "Published",
       isPublished: true,
+      publishedAt: now.toString(),
+    },
+    {
+      expected: "Published",
+      isPublished: true,
       publishedAt: "2026-10-01T01:00:00Z",
     },
+    { expected: "Published", isPublished: true, publishedAt: "" },
     { expected: "Published", isPublished: true, publishedAt: "not-a-time" },
   ])(
-    "shows a series published at $publishedAt as $expected",
+    'shows a series published at "$publishedAt" as $expected',
     async ({ expected, isPublished, publishedAt }) => {
       await renderServerComponent(
         await SeriesManager({
