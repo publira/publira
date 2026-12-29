@@ -19,6 +19,44 @@ export const nudgeScheduledEpisodeReady = (episodePublicId: string): void => {
 };
 
 /**
+ * Wait until a ticker.publish_episodes pass that started after this call has
+ * completed, so an episode that was due before the call and is still not
+ * published was left out by the job rather than not reached yet.
+ */
+export const waitForPublishEpisodesPass = async (): Promise<void> => {
+  const since = querySql("SELECT clock_timestamp()");
+
+  await expect
+    .poll(
+      () =>
+        querySql(`
+          SELECT EXISTS (
+            SELECT 1
+            FROM river_job
+            WHERE kind = 'ticker.publish_episodes'
+              AND state = 'completed'
+              AND attempted_at > ${quoteSqlLiteral(since)}::timestamptz
+          )
+        `),
+      {
+        message: "the worker completed no pass of ticker.publish_episodes",
+        timeout: 30_000,
+      }
+    )
+    .toBe("t");
+};
+
+/** The listing status of one episode, as the publish job reads it. */
+export const episodeStatusInDb = (episodePublicId: string): string =>
+  querySql(`
+    SELECT el.status
+    FROM episodes e
+    JOIN episode_listings el ON el.episode_id = e.id
+    WHERE e.public_id = ${quoteSqlLiteral(episodePublicId)}
+    LIMIT 1
+  `);
+
+/**
  * Wait until the ticker.publish_episodes job has promoted the listing. Poll via
  * SQL (not web-storefront): a premature storefront request would cache the 404
  * under `"use cache"` and keep failing after the worker succeeds.
@@ -27,19 +65,9 @@ export const waitUntilEpisodePublishedInDb = async (
   episodePublicId: string
 ): Promise<void> => {
   await expect
-    .poll(
-      () =>
-        querySql(`
-          SELECT el.status
-          FROM episodes e
-          JOIN episode_listings el ON el.episode_id = e.id
-          WHERE e.public_id = ${quoteSqlLiteral(episodePublicId)}
-          LIMIT 1
-        `),
-      {
-        message: `episode ${episodePublicId} was not published by the worker`,
-        timeout: 30_000,
-      }
-    )
+    .poll(() => episodeStatusInDb(episodePublicId), {
+      message: `episode ${episodePublicId} was not published by the worker`,
+      timeout: 30_000,
+    })
     .toBe("published");
 };

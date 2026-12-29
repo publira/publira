@@ -1,9 +1,19 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { fillPublishAt, signInAsAdmin } from "../src/admin";
+import {
+  addEpisodePageViaUi,
+  fillPublishAt,
+  signInAsAdmin,
+} from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
+import {
+  episodeStatusInDb,
+  nudgeScheduledEpisodeReady,
+  waitForPublishEpisodesPass,
+  waitUntilEpisodePublishedInDb,
+} from "../src/publish";
 import { SEED_TENANT_TIME_ZONE } from "../src/scenarios/admin-publish";
 import {
   EPISODE_REVIEW_ADMIN,
@@ -51,6 +61,26 @@ const openEpisode = async (page: Page): Promise<void> => {
   await expect(
     page.getByRole("button", { name: "Update publication date and time" })
   ).toBeVisible();
+};
+
+/** Saves a publication time from the episode's Publishing settings. */
+const schedule = async (
+  page: Page,
+  publishAt: Temporal.Instant
+): Promise<void> => {
+  await fillPublishAt(page, publishAt);
+  await page
+    .getByRole("button", { name: "Update publication date and time" })
+    .click();
+  await expect(
+    page.getByText("Publication date and time updated.")
+  ).toBeVisible();
+};
+
+/** Approves the episode the page is on, with no comment. */
+const approve = async (page: Page): Promise<void> => {
+  await page.getByRole("button", { exact: true, name: "Approve" }).click();
+  await expect(page.getByText("Episode approved.")).toBeVisible();
 };
 
 /**
@@ -129,13 +159,7 @@ test.describe("episode review in the console", () => {
       editor.getByText(/This tenant requires review/u)
     ).toBeVisible();
     const publishAt = Temporal.Now.instant().add({ hours: 24 * 30 });
-    await fillPublishAt(editor, publishAt);
-    await editor
-      .getByRole("button", { name: "Update publication date and time" })
-      .click();
-    await expect(
-      editor.getByText("Publication date and time updated.")
-    ).toBeVisible();
+    await schedule(editor, publishAt);
     await expect(
       reviewSection(editor).getByText(/^Submitted by Review Editor on /u)
     ).toBeVisible();
@@ -214,8 +238,7 @@ test.describe("episode review in the console", () => {
 
     // The tenant admin approves it, with no comment.
     await openEpisode(admin);
-    await admin.getByRole("button", { exact: true, name: "Approve" }).click();
-    await expect(admin.getByText("Episode approved.")).toBeVisible();
+    await approve(admin);
     await expect(
       reviewSection(admin).getByText(/^Approved by Review Admin on /u)
     ).toBeVisible();
@@ -245,6 +268,61 @@ test.describe("episode review in the console", () => {
     await Promise.all(
       [admin, editor, auditor].map((page) => page.context().close())
     );
+  });
+});
+
+/**
+ * What the review gate is for: the publish job leaves out an episode in review
+ * whose time has passed, and publishes an approved one when its time passes.
+ */
+test.describe("publication of a reviewed episode", () => {
+  test.beforeAll(() => {
+    applyScenarioSql(EPISODE_REVIEW_SCENARIO);
+  });
+
+  test("holds an episode in review past its time and publishes it at its time once approved", async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+
+    const admin = await signedInPage(browser, EPISODE_REVIEW_ADMIN);
+    const editor = await signedInPage(browser, EPISODE_REVIEW_EDITOR);
+    const { episodePublicId, seriesPublicId } = EPISODE_REVIEW_CATALOG;
+    const publishAt = Temporal.Now.instant().add({ hours: 24 * 30 });
+
+    await turnReviewOn(admin);
+
+    // The job leaves out an episode with no pages whatever its review says, so
+    // without one the episode would be held for the wrong reason.
+    await addEpisodePageViaUi(
+      editor,
+      seriesPublicId,
+      episodePublicId,
+      WEB_ADMIN_EPISODE_REVIEW_BASE_URL
+    );
+    await openEpisode(editor);
+    await schedule(editor, publishAt);
+    await expect(
+      reviewSection(editor).getByText("Waiting for a Tenant admin's decision.")
+    ).toBeVisible();
+
+    nudgeScheduledEpisodeReady(episodePublicId);
+    await waitForPublishEpisodesPass();
+    expect(episodeStatusInDb(episodePublicId)).toBe("scheduled");
+
+    // Approving an episode whose time has passed publishes it there and then,
+    // without the job, so the editor moves the time ahead first.
+    await openEpisode(editor);
+    await schedule(editor, publishAt.add({ hours: 24 }));
+
+    await openEpisode(admin);
+    await approve(admin);
+    expect(episodeStatusInDb(episodePublicId)).toBe("scheduled");
+
+    nudgeScheduledEpisodeReady(episodePublicId);
+    await waitUntilEpisodePublishedInDb(episodePublicId);
+
+    await Promise.all([admin, editor].map((page) => page.context().close()));
   });
 });
 
