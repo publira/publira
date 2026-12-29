@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -94,18 +95,55 @@ const expectToast = async (page: Page, text: string): Promise<void> => {
  */
 type SavedAnswer = "message" | "toast";
 
+type InputFiles = Parameters<Locator["setInputFiles"]>[0];
+
+/** Send one file as the whole eye-catch, whatever the console answers. */
+const submitEyeCatchSource = async (
+  page: Page,
+  file: InputFiles
+): Promise<void> => {
+  await page.locator('input[name="eye_catch_image"]').setInputFiles(file);
+  await page.getByRole("button", { name: "Update cover image" }).click();
+};
+
 /** Upload one image as the whole eye-catch, filling every ratio at once. */
 const uploadEyeCatchSource = async (
   page: Page,
   answer: SavedAnswer
 ): Promise<void> => {
-  await page
-    .locator('input[name="eye_catch_image"]')
-    .setInputFiles(EYE_CATCH_SOURCE_FIXTURE);
-  await page.getByRole("button", { name: "Update cover image" }).click();
+  await submitEyeCatchSource(page, EYE_CATCH_SOURCE_FIXTURE);
   await (answer === "toast"
     ? expectToast(page, "Cover image updated.")
     : expectMessage(page, "Cover image updated."));
+};
+
+/** `IMAGE_UPLOAD_MAX_BYTES` in the console's `lib/image-upload.ts`. */
+const IMAGE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Text under a PNG's name and type. The console's Action reads the type alone,
+ * so it is the server, which reads the bytes, that refuses this one.
+ */
+const TEXT_NAMED_AS_PNG = {
+  buffer: Buffer.from("This file is text, not an image.\n"),
+  mimeType: "image/png",
+  name: "text.png",
+};
+
+/**
+ * {@link EYE_CATCH_SOURCE_FIXTURE} grown to one byte over the limit. A decoder
+ * stops at the end-of-image marker the padding follows, so the size is all
+ * there is to refuse.
+ */
+const oversizedEyeCatchSource = async (): Promise<InputFiles> => {
+  const fixture = await readFile(EYE_CATCH_SOURCE_FIXTURE);
+  const padding = Buffer.alloc(IMAGE_UPLOAD_MAX_BYTES + 1 - fixture.length);
+
+  return {
+    buffer: Buffer.concat([fixture, padding]),
+    mimeType: "image/jpeg",
+    name: "oversized.jpg",
+  };
 };
 
 /**
@@ -434,6 +472,50 @@ test.describe("admin eye-catch upload", () => {
 
     expect(await aspectSources(page)).toEqual(beforeSources);
     expect(await displayedEyeCatch(page)).toEqual(before);
+  });
+
+  /**
+   * Send `file` over an eye-catch already saved, and read the page again after
+   * the refusal: the form keeps showing what it was rendered with, so only a
+   * fresh read says what is stored.
+   */
+  const expectEyeCatchSourceRefused = async (
+    page: Page,
+    file: InputFiles,
+    refusal: string
+  ): Promise<void> => {
+    await openSeriesEyeCatchTab(page);
+    await uploadEyeCatchSource(page, "toast");
+
+    const beforeSources = await aspectSources(page);
+    const before = await displayedEyeCatch(page);
+
+    await submitEyeCatchSource(page, file);
+    await expectMessage(page, refusal);
+    await page.reload();
+
+    expect(await aspectSources(page)).toEqual(beforeSources);
+    expect(await displayedEyeCatch(page)).toEqual(before);
+  };
+
+  test("a file that is not an image is refused and changes nothing", async ({
+    page,
+  }) => {
+    await expectEyeCatchSourceRefused(
+      page,
+      TEXT_NAMED_AS_PNG,
+      "Check the image settings. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px, then try again."
+    );
+  });
+
+  test("an image over 10 MiB is refused and changes nothing", async ({
+    page,
+  }) => {
+    await expectEyeCatchSourceRefused(
+      page,
+      await oversizedEyeCatchSource(),
+      "The image must be 10MB or smaller."
+    );
   });
 
   test("a frame nobody touched cuts where the cover image already did", async ({
