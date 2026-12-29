@@ -1335,6 +1335,8 @@ describe("every write", () => {
     name: string,
     rpc: Mock,
     write: (lib: typeof PageModule) => Promise<{ ok: boolean }>,
+    /** The answer to a response without the record; absent where none is read. */
+    failure?: string,
   ][] = [
     [
       "createPage",
@@ -1344,6 +1346,7 @@ describe("every write", () => {
           { slug: "help", tenantId: "TENANT001", title: "Help" },
           "en"
         ),
+      "Could not save the page. Please try again later.",
     ],
     [
       "createPageTranslation",
@@ -1358,6 +1361,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not add the translation. Please try again later.",
     ],
     [
       "createPageVersion",
@@ -1371,6 +1375,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not save the page. Please try again later.",
     ],
     [
       "deletePage",
@@ -1395,6 +1400,7 @@ describe("every write", () => {
           { pageId: "PAGE001", tenantId: "TENANT001", versionId: "VERSION001" },
           "en"
         ),
+      "Could not save the page. Please try again later.",
     ],
     [
       "rollbackPageVersion",
@@ -1404,12 +1410,14 @@ describe("every write", () => {
           { pageId: "PAGE001", tenantId: "TENANT001", versionId: "VERSION001" },
           "en"
         ),
+      "Could not save the page. Please try again later.",
     ],
     [
       "unpublishPage",
       mockUnpublishPage,
       (lib) =>
         lib.unpublishPage({ pageId: "PAGE001", tenantId: "TENANT001" }, "en"),
+      "Could not save the page. Please try again later.",
     ],
     [
       "updatePage",
@@ -1419,6 +1427,7 @@ describe("every write", () => {
           { pageId: "PAGE001", tenantId: "TENANT001", title: "Help" },
           "en"
         ),
+      "Could not save the page. Please try again later.",
     ],
   ];
 
@@ -1459,6 +1468,18 @@ describe("every write", () => {
       rpc.mockRejectedValueOnce(error);
 
       await expect(write(await import("./page"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes.filter((row) => row[3] !== undefined))(
+    "%s reports the failure when the API answers no page, version, or translation",
+    async (_, rpc, write, failure) => {
+      rpc.mockResolvedValueOnce({});
+
+      await expect(write(await import("./page"))).resolves.toEqual({
+        message: failure,
+        ok: false,
+      });
     }
   );
 });

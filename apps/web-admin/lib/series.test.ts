@@ -1221,6 +1221,105 @@ describe("getSeries", () => {
   });
 });
 
+describe("createSeries", () => {
+  const input: Parameters<typeof SeriesModule.createSeries>[0] = {
+    ageRating: "r15",
+    availability: "app",
+    bundleDiscountPercent: 10,
+    commentMode: "approval_required",
+    creatorCredits: [
+      { creatorId: "CREATOR001", roleId: "ROLE001", shareBps: 2500 },
+    ],
+    eyeCatchImageContentType: "image/png",
+    eyeCatchImageData: new Uint8Array([1, 2, 3]),
+    genreIds: ["GENRE001"],
+    isPublished: true,
+    labelId: "LABEL001",
+    publishedAt: "2030-01-01T01:00:00Z",
+    purchaseAvailability: "web",
+    readingDirection: "ltr",
+    readingPeriodHours: 72,
+    rentalPeriodHours: 48,
+    scheduleWeekdays: [1, 4],
+    spreadStartIndex: 2,
+    status: "completed",
+    synopsis: "A print shop by the sea.",
+    tagNames: ["sea"],
+    tenantId: "TENANT001",
+    title: "Sea Breeze",
+    translationLocale: "ko",
+  };
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockCreateSeries.mockResolvedValue({
+      series: {
+        id: "SERIES001-ID",
+        publicId: "SERIES001",
+        synopsis: "A print shop by the sea.",
+        title: "Sea Breeze",
+      },
+    });
+  });
+
+  it("sends every field the form states", async () => {
+    const { createSeries } = await import("./series");
+    const result = await createSeries(input, "en");
+
+    expect(mockCreateSeries).toHaveBeenCalledExactlyOnceWith(
+      {
+        ageRating: SeriesAgeRating.R15,
+        availability: SurfaceAvailability.APP,
+        bundleDiscountPercent: 10,
+        commentMode: CommentMode.APPROVAL_REQUIRED,
+        creatorCredits: [
+          { creatorId: "CREATOR001", roleId: "ROLE001", shareBps: 2500 },
+        ],
+        eyeCatchImageContentType: "image/png",
+        eyeCatchImageData: new Uint8Array([1, 2, 3]),
+        genreIds: ["GENRE001"],
+        isPublished: true,
+        labelId: "LABEL001",
+        locale: "ko",
+        publishedAt: "2030-01-01T01:00:00Z",
+        purchaseAvailability: SurfaceAvailability.WEB,
+        readingDirection: ReadingDirection.LEFT_TO_RIGHT,
+        readingPeriodHours: 72,
+        rentalPeriodHours: 48,
+        scheduleWeekdays: [1, 4],
+        spreadStartIndex: 2,
+        status: SeriesStatus.COMPLETED,
+        synopsis: "A print shop by the sea.",
+        tagNames: ["sea"],
+        tenant: { tenantId: "TENANT001" },
+        title: "Sea Breeze",
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      series: { isPublished: true, publicId: "SERIES001", title: "Sea Breeze" },
+    });
+  });
+
+  it("sends unspecified for what follows the tenant", async () => {
+    const { createSeries } = await import("./series");
+    await createSeries(
+      { ...input, commentMode: "", purchaseAvailability: "" },
+      "en"
+    );
+
+    expect(mockCreateSeries).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        commentMode: CommentMode.UNSPECIFIED,
+        purchaseAvailability: SurfaceAvailability.UNSPECIFIED,
+      }),
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+});
+
 describe("a series' translations", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -1783,6 +1882,37 @@ describe("a series' cover image saved on its own", () => {
     expect(result.ok).toBe(true);
   });
 
+  it.each([
+    ["the read of the label", {}, saved],
+    ["the save", saved, {}],
+  ])(
+    "reports the failure when %s through UpdateSeries answers no series",
+    async (_label, read, update) => {
+      mockUploadSeriesEyeCatchImage.mockRejectedValue(
+        new ConnectError("not implemented", Code.Unimplemented)
+      );
+      mockGetSeries.mockResolvedValue(read);
+      mockUpdateSeries.mockResolvedValue(update);
+
+      const { saveSeriesEyeCatchImage } = await import("./series");
+
+      const result = await saveSeriesEyeCatchImage(
+        {
+          image,
+          id: "SERIES001-ID",
+          publicId: "SERIES001",
+          tenantId: "TENANT001",
+        },
+        "en"
+      );
+
+      expect(result).toEqual({
+        message: "Could not save the series. Please try again later.",
+        ok: false,
+      });
+    }
+  );
+
   it("words an image the API refuses as the image's requirements", async () => {
     mockUploadSeriesEyeCatchImage.mockRejectedValue(
       new ConnectError("image is too small", Code.InvalidArgument, undefined, [
@@ -1871,6 +2001,8 @@ describe("every write", () => {
     name: string,
     rpc: Mock,
     write: (lib: typeof SeriesModule) => Promise<{ ok: boolean }>,
+    /** The answer to a response without the record; absent where none is read. */
+    failure?: string,
   ][] = [
     [
       "createSeries",
@@ -1900,6 +2032,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not save the series. Please try again later.",
     ],
     [
       "deleteSeries",
@@ -1933,6 +2066,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not save the series. Please try again later.",
     ],
     [
       "updateSeries",
@@ -1951,6 +2085,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not save the series. Please try again later.",
     ],
     [
       "uploadSeriesEyeCatchAspectImage",
@@ -1965,6 +2100,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not save the series. Please try again later.",
     ],
   ];
 
@@ -2005,6 +2141,18 @@ describe("every write", () => {
       rpc.mockRejectedValueOnce(error);
 
       await expect(write(await import("./series"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes.filter((row) => row[3] !== undefined))(
+    "%s reports the failure when the API answers no series",
+    async (_, rpc, write, failure) => {
+      rpc.mockResolvedValueOnce({});
+
+      await expect(write(await import("./series"))).resolves.toEqual({
+        message: failure,
+        ok: false,
+      });
     }
   );
 

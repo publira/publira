@@ -581,6 +581,33 @@ describe("getEpisode", () => {
     });
   });
 
+  it.each([
+    ["no episode", {}],
+    ["an episode with an empty public id", { episode: episode("", 0) }],
+  ])(
+    "fails and drops the cache entry when the API answers %s",
+    async (_label, response) => {
+      mockGetEpisode.mockResolvedValue(response);
+
+      const { getEpisode } = await import("./episode");
+
+      const result = await getEpisode({
+        publicId: "EPISODE001",
+        seriesPublicId: "SERIES001",
+      });
+
+      expect(result).toEqual({
+        message: "Could not load the episode. Please try again later.",
+        ok: false,
+      });
+      expect(mockCacheLife).toHaveBeenCalledWith({
+        expire: 0,
+        revalidate: 0,
+        stale: 0,
+      });
+    }
+  );
+
   it("files the episode under the episode tags and the publication tag", async () => {
     mockGetEpisode.mockResolvedValue({
       episode: episode("EPISODE001", 1),
@@ -1118,6 +1145,62 @@ describe("where an episode may be bought", () => {
   });
 });
 
+describe("createEpisode", () => {
+  it("sends every field, with the scheduled time and the language of the title", async () => {
+    mockCreateEpisode.mockResolvedValue({
+      episode: {
+        ...episode("EPISODE001", 1),
+        scheduledAt: "2030-01-01T01:00:00Z",
+        status: "scheduled",
+      },
+    });
+
+    const { createEpisode } = await import("./episode");
+
+    const result = await createEpisode(
+      {
+        availability: "app",
+        currency: "JPY",
+        previewPageCount: 3,
+        price: 100,
+        publishAt: "2030-01-01T01:00:00Z",
+        purchaseAvailability: "web",
+        readingPeriodHours: 72,
+        rentalPeriodHours: 48,
+        rentalPrice: 50,
+        seriesId: "SERIES001-ID",
+        tenantId: "TENANT001",
+        title: "Chapter One",
+        translationLocale: "ko",
+      },
+      "en"
+    );
+
+    expect(mockCreateEpisode).toHaveBeenCalledExactlyOnceWith(
+      {
+        availability: SurfaceAvailability.APP,
+        currency: "JPY",
+        locale: "ko",
+        previewPageCount: 3,
+        price: 100,
+        purchaseAvailability: SurfaceAvailability.WEB,
+        readingPeriodHours: 72,
+        rentalPeriodHours: 48,
+        rentalPrice: 50,
+        scheduledAt: "2030-01-01T01:00:00Z",
+        seriesId: "SERIES001-ID",
+        tenant: { tenantId: "TENANT001" },
+        title: "Chapter One",
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result).toMatchObject({
+      episode: { publicId: "EPISODE001", status: "scheduled" },
+      ok: true,
+    });
+  });
+});
+
 describe("updateEpisodeLayout", () => {
   it("sends the overrides and reads back what was stored", async () => {
     mockUpdateEpisodeLayout.mockResolvedValue({
@@ -1245,22 +1328,6 @@ describe("updateEpisodeTitle", () => {
     expect(result).toMatchObject({
       episode: { publicId: "EPISODE001", title: "Episode 1 — Morning" },
       ok: true,
-    });
-  });
-
-  it("reports the failure when the API answers no episode", async () => {
-    mockUpdateEpisodeTitle.mockResolvedValue({});
-
-    const { updateEpisodeTitle } = await import("./episode");
-
-    const result = await updateEpisodeTitle(
-      { episodeId: "EPISODE001-ID", tenantId: "TENANT001", title: "Episode 1" },
-      "en"
-    );
-
-    expect(result).toEqual({
-      message: "Could not update the title. Please try again later.",
-      ok: false,
     });
   });
 
@@ -1465,32 +1532,6 @@ describe("updateEpisodePricing", () => {
     expect(result).toEqual({
       message:
         "The tenant's currency changed after this form was opened. Reload the page and enter the price again.",
-      ok: false,
-    });
-  });
-
-  it("reports the failure when the API answers no episode", async () => {
-    mockUpdateEpisodePricing.mockResolvedValue({});
-
-    const { updateEpisodePricing } = await import("./episode");
-
-    const result = await updateEpisodePricing(
-      {
-        currency: "JPY",
-        episodeId: "EPISODE001-ID",
-        previewPageCount: 0,
-        price: 0,
-        readingPeriodHours: 0,
-        rentalPeriodHours: 0,
-        rentalPrice: 0,
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
-
-    expect(result).toEqual({
-      message:
-        "Could not update the price and reading period. Please try again later.",
       ok: false,
     });
   });
@@ -2705,6 +2746,8 @@ describe("every write", () => {
     name: string,
     rpc: Mock,
     write: (lib: typeof EpisodeModule) => Promise<{ ok: boolean }>,
+    /** The answer to a response without the record; absent where none is read. */
+    failure?: string,
   ][] = [
     [
       "bulkEditEpisodeCredits",
@@ -2744,6 +2787,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not create the episode. Please try again later.",
     ],
     [
       "deleteEpisode",
@@ -2762,6 +2806,7 @@ describe("every write", () => {
           { episodeId: "EPISODE001-ID", tenantId: "TENANT001" },
           "en"
         ),
+      "Could not save the cover image. Please try again later.",
     ],
     [
       "deleteEpisodeImage",
@@ -2886,6 +2931,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not update the price and reading period. Please try again later.",
     ],
     [
       "updateEpisodePublishSchedule",
@@ -2895,6 +2941,7 @@ describe("every write", () => {
           { episodeId: "EPISODE001-ID", tenantId: "TENANT001", publishAt: "" },
           "en"
         ),
+      "Could not update the publishing settings. Please try again later.",
     ],
     [
       "updateEpisodePurchaseAvailability",
@@ -2921,6 +2968,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not update the title. Please try again later.",
     ],
     [
       "uploadEpisodeEyeCatchAspectImage",
@@ -2935,6 +2983,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not save the cover image. Please try again later.",
     ],
     [
       "uploadEpisodeEyeCatchImage",
@@ -2948,6 +2997,7 @@ describe("every write", () => {
           },
           "en"
         ),
+      "Could not save the cover image. Please try again later.",
     ],
     [
       "uploadEpisodePages",
@@ -3001,6 +3051,18 @@ describe("every write", () => {
       rpc.mockRejectedValueOnce(error);
 
       await expect(write(await import("./episode"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes.filter((row) => row[3] !== undefined))(
+    "%s reports the failure when the API answers no episode",
+    async (_, rpc, write, failure) => {
+      rpc.mockResolvedValueOnce({});
+
+      await expect(write(await import("./episode"))).resolves.toEqual({
+        message: failure,
+        ok: false,
+      });
     }
   );
 

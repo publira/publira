@@ -1,5 +1,8 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as NotificationModule from "./notification";
 
 const {
   mockCacheLife,
@@ -341,5 +344,71 @@ describe("notification lib", () => {
     const result = await markAllNotificationsAsRead("TENANT001", "en");
 
     expect(result).toEqual({ markedCount: 4, ok: true });
+  });
+
+  describe("a mark that cannot be saved", () => {
+    const marks: [
+      name: string,
+      rpc: Mock,
+      mark: (lib: typeof NotificationModule) => Promise<{ ok: boolean }>,
+      failure: string,
+    ][] = [
+      [
+        "markNotificationAsRead",
+        mockMarkNotificationAsReadApi,
+        (lib) =>
+          lib.markNotificationAsRead(
+            {
+              notificationId: "11111111-1111-4111-8111-111111111111",
+              tenantId: "TENANT001",
+            },
+            "en"
+          ),
+        "Could not mark the notification as read. Please try again later.",
+      ],
+      [
+        "markAllNotificationsAsRead",
+        mockMarkAllNotificationsAsReadApi,
+        (lib) => lib.markAllNotificationsAsRead("TENANT001", "en"),
+        "Could not mark every notification as read. Please try again later.",
+      ],
+    ];
+
+    it.each(marks)(
+      "%s answers a missing session without calling the API",
+      async (_, rpc, mark) => {
+        mockGetSessionId.mockResolvedValue("");
+
+        await expect(mark(await import("./notification"))).resolves.toEqual({
+          message: "Your session is no longer valid. Please sign in again.",
+          ok: false,
+        });
+        expect(rpc).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(marks)(
+      "%s rethrows a session the API rejects",
+      async (_, rpc, mark) => {
+        const error = new ConnectError("session expired", Code.Unauthenticated);
+        rpc.mockRejectedValueOnce(error);
+
+        await expect(mark(await import("./notification"))).rejects.toBe(error);
+      }
+    );
+
+    it.each(marks)(
+      "%s words a refusal as its own failure",
+      async (_, rpc, mark, failure) => {
+        rpc.mockRejectedValueOnce(
+          new ConnectError("refused", Code.FailedPrecondition)
+        );
+
+        await expect(mark(await import("./notification"))).resolves.toEqual({
+          message: failure,
+          ok: false,
+        });
+      }
+    );
   });
 });

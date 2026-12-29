@@ -9,6 +9,9 @@ import {
   ConnectError,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as PurchaseModule from "./purchase";
 
 const {
   mockCacheLife,
@@ -584,4 +587,65 @@ describe("refundPurchaseInPart", () => {
       ok: false,
     });
   });
+});
+
+describe("a refund that cannot be made", () => {
+  const refunds: [
+    name: string,
+    rpc: Mock,
+    refund: (lib: typeof PurchaseModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "refundPurchase",
+      mockRefundPurchase,
+      (lib) =>
+        lib.refundPurchase(
+          {
+            purchaseId: PURCHASE_ID,
+            reason: "Asked by the reader.",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "refundPurchaseInPart",
+      mockRefundPurchaseInPart,
+      (lib) =>
+        lib.refundPurchaseInPart(
+          {
+            amount: 200n,
+            purchaseId: PURCHASE_ID,
+            reason: "Asked by the reader.",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+  ];
+
+  it.each(refunds)(
+    "%s answers a missing session without calling the API",
+    async (_, rpc, refund) => {
+      mockGetAccessToken.mockResolvedValue("");
+
+      await expect(refund(await import("./purchase"))).resolves.toEqual({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(refunds)(
+    "%s reports the failure when the API answers no purchase",
+    async (_, rpc, refund) => {
+      rpc.mockResolvedValueOnce({});
+
+      await expect(refund(await import("./purchase"))).resolves.toEqual({
+        message: "Could not refund the purchase. Please try again later.",
+        ok: false,
+      });
+    }
+  );
 });
