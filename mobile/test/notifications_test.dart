@@ -314,6 +314,33 @@ void main() {
       );
     });
 
+    testWidgets('keeps the rows unread when marking everything read fails', (
+      tester,
+    ) async {
+      await openInbox(tester);
+      repository.markFailure = const NotificationFailure(
+        NotificationFailureKind.unexpected,
+      );
+      final mark = repository.markGate = Completer<void>();
+      final button = find.byKey(const ValueKey('notifications-mark-all-read'));
+
+      await tester.tap(button);
+      await tester.pump();
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+
+      mark.complete();
+      await pumpUntilFound(
+        tester,
+        find.text('Could not mark everything as read. Please try again later.'),
+      );
+
+      expect(repository.markAllCalls, 1);
+      expect(unreadDot('n-1'), findsOneWidget);
+      expect(unreadDot('n-2'), findsOneWidget);
+      expect(inbox.unreadCount, 2);
+      expect(tester.widget<IconButton>(button).onPressed, isNotNull);
+    });
+
     testWidgets('a mark landing while the inbox is read again stays marked', (
       tester,
     ) async {
