@@ -161,4 +161,22 @@ describe("tenant-locales", () => {
 
     expect(result.ok).toBe(false);
   });
+
+  it("rethrows an error it cannot classify", async () => {
+    const error = new ConnectError("boom", Code.Internal);
+    mockUpdateTenantDefaultLocaleApi.mockRejectedValueOnce(error);
+
+    const { updateTenantLocales } = await import("./tenant-locales");
+
+    await expect(
+      updateTenantLocales(
+        {
+          defaultLocale: "en",
+          supportedLocales: ["en"],
+          tenantId: "TENANT001",
+        },
+        "en"
+      )
+    ).rejects.toBe(error);
+  });
 });

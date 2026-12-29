@@ -4,6 +4,9 @@ import {
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as ReaderModule from "./reader";
 
 const {
   mockDeleteReader,
@@ -615,5 +618,76 @@ describe("reader lib", () => {
 
     expect(result.ok).toBe(false);
     expect(mockResetReaderMfa).not.toHaveBeenCalled();
+  });
+});
+
+describe("a failure no copy describes", () => {
+  const calls: [
+    name: string,
+    rpc: Mock,
+    call: (lib: typeof ReaderModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "getReader",
+      mockGetReader,
+      (lib) => lib.getReader("TENANT001", "en", "READER00001"),
+    ],
+    [
+      "listReaders",
+      mockListReaders,
+      (lib) => lib.listReaders("TENANT001", "en"),
+    ],
+    [
+      "moderateReader",
+      mockSuspendReader,
+      (lib) =>
+        lib.moderateReader(
+          { action: "suspend", readerId: READER_ID, tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "removeReaderIcon",
+      mockRemoveReaderIcon,
+      (lib) =>
+        lib.removeReaderIcon(
+          { readerId: READER_ID, tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "resetReaderMfa",
+      mockResetReaderMfa,
+      (lib) =>
+        lib.resetReaderMfa(
+          { readerId: READER_ID, tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "setReaderBirthDate",
+      mockSetReaderBirthDate,
+      (lib) =>
+        lib.setReaderBirthDate(
+          {
+            birthDate: "1995-03-04",
+            readerId: READER_ID,
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(calls)("%s rethrows it", async (_, rpc, call) => {
+    const error = new ConnectError("boom", Code.Internal);
+    rpc.mockRejectedValueOnce(error);
+
+    await expect(call(await import("./reader"))).rejects.toBe(error);
   });
 });

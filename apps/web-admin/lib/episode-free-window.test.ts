@@ -328,7 +328,7 @@ describe("deleteEpisodeFreeWindow", () => {
   });
 });
 
-describe("the session a write needs", () => {
+describe("every write", () => {
   const writes: [
     name: string,
     rpc: Mock,
@@ -397,6 +397,18 @@ describe("the session a write needs", () => {
     "%s rethrows a session the API rejects",
     async (_, rpc, write) => {
       const error = new ConnectError("session expired", Code.Unauthenticated);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./episode-free-window"))).rejects.toBe(
+        error
+      );
+    }
+  );
+
+  it.each(writes)(
+    "%s rethrows an error it cannot classify",
+    async (_, rpc, write) => {
+      const error = new ConnectError("boom", Code.Internal);
       rpc.mockRejectedValueOnce(error);
 
       await expect(write(await import("./episode-free-window"))).rejects.toBe(

@@ -310,6 +310,15 @@ describe("updatePlatformStorageSettings", () => {
       ok: false,
     });
   });
+
+  it("rethrows an error it cannot classify", async () => {
+    const error = new ConnectError("boom", Code.Internal);
+    mockUpdatePlatformStorageSettings.mockRejectedValueOnce(error);
+
+    await expect(updatePlatformStorageSettings(input, 3n, "en")).rejects.toBe(
+      error
+    );
+  });
 });
 
 describe("testPlatformStorageConnection", () => {
@@ -404,6 +413,15 @@ describe("testPlatformStorageConnection", () => {
 
     expect(result.ok && result.checks[0]?.detail).toBe(
       "The storage refused for a reason Publira doesn't recognize. Check the storage provider's logs."
+    );
+  });
+
+  it("rethrows an error it cannot classify", async () => {
+    const error = new ConnectError("boom", Code.Internal);
+    mockTestPlatformStorageConnection.mockRejectedValueOnce(error);
+
+    await expect(testPlatformStorageConnection(input, "en")).rejects.toBe(
+      error
     );
   });
 });

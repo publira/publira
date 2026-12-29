@@ -1837,7 +1837,7 @@ describe("a series' cover image saved on its own", () => {
   });
 });
 
-describe("the session a write needs", () => {
+describe("every write", () => {
   const writes: [
     name: string,
     rpc: Mock,
@@ -1969,8 +1969,40 @@ describe("the session a write needs", () => {
     }
   );
 
+  it.each(writes)(
+    "%s rethrows an error it cannot classify",
+    async (_, rpc, write) => {
+      const error = new ConnectError("boom", Code.Internal);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./series"))).rejects.toBe(error);
+    }
+  );
+
   it("rethrows a session rejected while saving a cover through UpdateSeries", async () => {
     const error = new ConnectError("session expired", Code.Unauthenticated);
+    mockUploadSeriesEyeCatchImage.mockRejectedValueOnce(
+      new ConnectError("not implemented", Code.Unimplemented)
+    );
+    mockGetSeries.mockRejectedValueOnce(error);
+
+    const { saveSeriesEyeCatchImage } = await import("./series");
+
+    await expect(
+      saveSeriesEyeCatchImage(
+        {
+          id: "SERIES001-ID",
+          image: { data: new Uint8Array([1]) },
+          publicId: "SERIES001",
+          tenantId: "TENANT001",
+        },
+        "en"
+      )
+    ).rejects.toBe(error);
+  });
+
+  it("rethrows an error it cannot classify while saving a cover through UpdateSeries", async () => {
+    const error = new ConnectError("boom", Code.Internal);
     mockUploadSeriesEyeCatchImage.mockRejectedValueOnce(
       new ConnectError("not implemented", Code.Unimplemented)
     );

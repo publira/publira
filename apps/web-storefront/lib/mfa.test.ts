@@ -218,4 +218,56 @@ describe("changes to the reader's authenticator", () => {
       SESSION
     );
   });
+
+  it.each([
+    {
+      change: "starting an enrollment",
+      rpc: mockStartMfaEnrollment,
+      run: async () => {
+        const { startMyMfaEnrollment } = await import("./mfa");
+
+        return startMyMfaEnrollment("TENANT001", "sid_001");
+      },
+    },
+    {
+      change: "confirming an enrollment",
+      rpc: mockConfirmMfaEnrollment,
+      run: async () => {
+        const { confirmMyMfaEnrollment } = await import("./mfa");
+
+        return confirmMyMfaEnrollment("TENANT001", "123456", "sid_001");
+      },
+    },
+    {
+      change: "regenerating the recovery codes",
+      rpc: mockRegenerateMfaRecoveryCodes,
+      run: async () => {
+        const { regenerateMyMfaRecoveryCodes } = await import("./mfa");
+
+        return regenerateMyMfaRecoveryCodes("TENANT001", "123456", "sid_001");
+      },
+    },
+    {
+      change: "turning it off",
+      rpc: mockDisableMfa,
+      run: async () => {
+        const { disableMyMfa } = await import("./mfa");
+
+        return disableMyMfa(
+          "TENANT001",
+          "123456",
+          { password: "pw" },
+          "sid_001"
+        );
+      },
+    },
+  ])(
+    "throws an error it cannot classify when $change",
+    async ({ rpc, run }) => {
+      const failure = new ConnectError("boom", Code.Internal);
+      rpc.mockRejectedValueOnce(failure);
+
+      await expect(run()).rejects.toBe(failure);
+    }
+  );
 });

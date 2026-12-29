@@ -1,4 +1,5 @@
 import { StatsExportKind } from "@publira/api-client/admin/engagement";
+import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockApi, mockGetAccessToken } = vi.hoisted(() => ({
@@ -70,6 +71,15 @@ describe("GET /api/v1/analytics/audience/csv", () => {
     expect(mockApi.engagement.exportStats).toHaveBeenCalledWith(
       expect.objectContaining({ kind: StatsExportKind.AUDIENCE_BY_DAY }),
       SESSION
+    );
+  });
+
+  it("throws an export failure it cannot classify instead of answering not found", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockApi.engagement.exportStats.mockRejectedValueOnce(failure);
+
+    await expect(download("?from=2025-03-03&to=2025-03-09")).rejects.toBe(
+      failure
     );
   });
 });

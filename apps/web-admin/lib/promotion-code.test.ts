@@ -10,27 +10,34 @@ import {
   ConnectError,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as PromotionCodeModule from "./promotion-code";
 
 const {
   mockCacheLife,
   mockCacheTag,
   mockCreatePromotionCode,
+  mockDeletePromotionCode,
   mockGetAccessToken,
   mockGetPromotionCode,
   mockListPromotionCodeRedemptions,
   mockListPromotionCodes,
   mockPausePromotionCode,
   mockResumePromotionCode,
+  mockUpdatePromotionCode,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockCreatePromotionCode: vi.fn(),
+  mockDeletePromotionCode: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetPromotionCode: vi.fn(),
   mockListPromotionCodeRedemptions: vi.fn(),
   mockListPromotionCodes: vi.fn(),
   mockPausePromotionCode: vi.fn(),
   mockResumePromotionCode: vi.fn(),
+  mockUpdatePromotionCode: vi.fn(),
 }));
 
 vi.mock("./session", () => ({
@@ -41,11 +48,13 @@ vi.mock("./api-client", () => ({
   apiClient: {
     promotionCodes: {
       createPromotionCode: mockCreatePromotionCode,
+      deletePromotionCode: mockDeletePromotionCode,
       getPromotionCode: mockGetPromotionCode,
       listPromotionCodeRedemptions: mockListPromotionCodeRedemptions,
       listPromotionCodes: mockListPromotionCodes,
       pausePromotionCode: mockPausePromotionCode,
       resumePromotionCode: mockResumePromotionCode,
+      updatePromotionCode: mockUpdatePromotionCode,
     },
   },
   withSessionHeaders: (sessionId: string) => ({
@@ -176,6 +185,21 @@ describe("listPromotionCodes", () => {
     expect(result).toMatchObject({ ok: false, requiresSignIn: true });
     expect(mockListPromotionCodes).not.toHaveBeenCalled();
   });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListPromotionCodes.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listPromotionCodes } = await import("./promotion-code");
+
+    await expect(listPromotionCodes("TENANT001", "en")).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
 });
 
 describe("getPromotionCode", () => {
@@ -192,6 +216,23 @@ describe("getPromotionCode", () => {
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:promotion-codes"
     );
+  });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockGetPromotionCode.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { getPromotionCode } = await import("./promotion-code");
+
+    await expect(getPromotionCode("TENANT001", CODE_ID, "en")).rejects.toThrow(
+      Error
+    );
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
   });
 });
 
@@ -271,6 +312,23 @@ describe("listPromotionCodeRedemptions", () => {
     expect(result.redemptions[0]).toMatchObject({
       listPrice: 300n,
       price: 270n,
+    });
+  });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListPromotionCodeRedemptions.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listPromotionCodeRedemptions } = await import("./promotion-code");
+
+    await expect(
+      listPromotionCodeRedemptions("TENANT001", CODE_ID, "en")
+    ).rejects.toThrow(Error);
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 });
@@ -362,5 +420,55 @@ describe("setPromotionCodePaused", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(result.ok).toBe(true);
+  });
+});
+
+describe("a failure no copy describes", () => {
+  const calls: [
+    name: string,
+    rpc: Mock,
+    call: (lib: typeof PromotionCodeModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "createPromotionCode",
+      mockCreatePromotionCode,
+      (lib) => lib.createPromotionCode(createInput, "en"),
+    ],
+    [
+      "deletePromotionCode",
+      mockDeletePromotionCode,
+      (lib) =>
+        lib.deletePromotionCode({ id: CODE_ID, tenantId: "TENANT001" }, "en"),
+    ],
+    [
+      "setPromotionCodePaused",
+      mockPausePromotionCode,
+      (lib) =>
+        lib.setPromotionCodePaused(
+          { id: CODE_ID, paused: true, tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "updatePromotionCode",
+      mockUpdatePromotionCode,
+      (lib) =>
+        lib.updatePromotionCode(
+          { id: CODE_ID, limits: createInput.limits, tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(calls)("%s rethrows it", async (_, rpc, call) => {
+    const error = new ConnectError("boom", Code.Internal);
+    rpc.mockRejectedValueOnce(error);
+
+    await expect(call(await import("./promotion-code"))).rejects.toBe(error);
   });
 });

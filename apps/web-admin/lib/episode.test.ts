@@ -2588,7 +2588,7 @@ describe("the operator check before a shared read", () => {
   );
 });
 
-describe("the session a write needs", () => {
+describe("every write", () => {
   const writes: [
     name: string,
     rpc: Mock,
@@ -2882,6 +2882,16 @@ describe("the session a write needs", () => {
     }
   );
 
+  it.each(writes)(
+    "%s rethrows an error it cannot classify",
+    async (_, rpc, write) => {
+      const error = new ConnectError("boom", Code.Internal);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./episode"))).rejects.toBe(error);
+    }
+  );
+
   // Reordering a page reads the series before it writes, and reads the token
   // again for the write.
   describe("reorderEpisodePage, once the series has been read", () => {
@@ -2915,6 +2925,15 @@ describe("the session a write needs", () => {
 
     it("rethrows a session the API rejects on the write", async () => {
       const error = new ConnectError("session expired", Code.Unauthenticated);
+      mockReorderEpisodes.mockRejectedValueOnce(error);
+
+      const { reorderEpisodePage } = await import("./episode");
+
+      await expect(reorderEpisodePage(input, "en")).rejects.toBe(error);
+    });
+
+    it("rethrows an error it cannot classify on the write", async () => {
+      const error = new ConnectError("boom", Code.Internal);
       mockReorderEpisodes.mockRejectedValueOnce(error);
 
       const { reorderEpisodePage } = await import("./episode");

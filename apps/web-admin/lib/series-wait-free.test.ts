@@ -231,4 +231,13 @@ describe("updateSeriesWaitFreeSettings", () => {
     expect(mockUpdateSeriesWaitFreeSettings).not.toHaveBeenCalled();
     expect(result.ok).toBe(false);
   });
+
+  it("rethrows an error it cannot classify", async () => {
+    const error = new ConnectError("boom", Code.Internal);
+    mockUpdateSeriesWaitFreeSettings.mockRejectedValueOnce(error);
+
+    const { updateSeriesWaitFreeSettings } = await import("./series-wait-free");
+
+    await expect(updateSeriesWaitFreeSettings(input, "en")).rejects.toBe(error);
+  });
 });

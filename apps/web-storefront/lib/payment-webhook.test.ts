@@ -213,6 +213,17 @@ describe("forwardAppStoreNotification", () => {
 
     expect(response.status).toBe(status);
   });
+
+  it("rethrows a failure the API server did not classify", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockProcessAppStoreNotification.mockRejectedValueOnce(failure);
+
+    await expect(
+      forwardAppStoreNotification(appStoreNotification(), {
+        tenantId: TENANT_ID,
+      })
+    ).rejects.toBe(failure);
+  });
 });
 
 const PUSH_BODY =
@@ -278,6 +289,17 @@ describe("forwardGooglePlayNotification", () => {
     );
 
     expect(response.status).toBe(status);
+  });
+
+  it("rethrows a failure the API server did not classify", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockProcessGooglePlayNotification.mockRejectedValueOnce(failure);
+
+    await expect(
+      forwardGooglePlayNotification(googlePlayNotification(), {
+        tenantId: TENANT_ID,
+      })
+    ).rejects.toBe(failure);
   });
 });
 

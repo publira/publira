@@ -8,6 +8,7 @@ import {
 import type { PlatformApiClient } from "@publira/api-client/platform/client";
 import type { Tenant } from "@publira/api-client/platform/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
 
 import {
   addPlatformTenantMember,
@@ -1151,5 +1152,105 @@ describe("tenant cache tags", () => {
 
     expect(mockCacheTag).not.toHaveBeenCalled();
     expect(mockCacheLife).not.toHaveBeenCalled();
+  });
+});
+
+describe("a failure no copy describes", () => {
+  const calls: [
+    name: string,
+    rpc: Mock,
+    call: () => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "addPlatformTenantMember",
+      mockAddTenantMember,
+      () =>
+        addPlatformTenantMember({
+          email: "editor@example.com",
+          locale: "en",
+          role: "tenant_editor",
+          tenantId,
+        }),
+    ],
+    [
+      "cancelPlatformTenantAdminInvitation",
+      mockCancelTenantAdminInvitation,
+      () => cancelPlatformTenantAdminInvitation(tenantId, "inv_001", "en"),
+    ],
+    [
+      "createPlatformTenant",
+      mockCreateTenant,
+      () =>
+        createPlatformTenant({
+          defaultLocale: "ja",
+          domain: "example.com",
+          locale: "en",
+          name: "New Publishing",
+          supportedLocales: ["ja", "en"],
+        }),
+    ],
+    [
+      "createPlatformTenantAdminInvitation",
+      mockCreateTenantAdminInvitation,
+      () =>
+        createPlatformTenantAdminInvitation(
+          tenantId,
+          "admin@example.com",
+          "en"
+        ),
+    ],
+    [
+      "deletePlatformTenant",
+      mockDeleteTenant,
+      () => deletePlatformTenant(tenantId, "Blue Maple", "en"),
+    ],
+    [
+      "listPlatformTenantMembers",
+      mockListTenantMembers,
+      () => listPlatformTenantMembers({ tenantId }),
+    ],
+    [
+      "removePlatformTenantMember",
+      mockRemoveTenantMember,
+      () => removePlatformTenantMember(tenantId, "usr_001", "en"),
+    ],
+    [
+      "resendPlatformTenantAdminInvitation",
+      mockResendTenantAdminInvitation,
+      () => resendPlatformTenantAdminInvitation(tenantId, "inv_001", "en"),
+    ],
+    [
+      "resumePlatformTenant",
+      mockResumeTenant,
+      () => resumePlatformTenant(tenantId, "en"),
+    ],
+    [
+      "suspendPlatformTenant",
+      mockSuspendTenant,
+      () => suspendPlatformTenant(tenantId, "en"),
+    ],
+    [
+      "updatePlatformTenant",
+      mockUpdateTenant,
+      () => updatePlatformTenant(tenantId, { name: "Blue Maple" }, "en"),
+    ],
+    [
+      "updatePlatformTenantMemberRole",
+      mockUpdateTenantMemberRole,
+      () =>
+        updatePlatformTenantMemberRole(
+          tenantId,
+          "usr_001",
+          "tenant_editor",
+          "en"
+        ),
+    ],
+  ];
+
+  it.each(calls)("%s rethrows it", async (_, rpc, call) => {
+    const error = new ConnectError("boom", Code.Internal);
+    rpc.mockRejectedValueOnce(error);
+
+    await expect(call()).rejects.toBe(error);
   });
 });

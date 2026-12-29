@@ -4,6 +4,9 @@ import {
   ConnectError,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as VolumeModule from "./volume";
 
 const {
   mockCacheLife,
@@ -171,6 +174,21 @@ describe("listVolumes", () => {
       ok: false,
       volumes: [],
     });
+    expect(mockCacheLife).toHaveBeenCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+
+  it("throws an error it cannot classify only outside the cache scope", async () => {
+    mockListVolumes.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    const { listVolumes } = await import("./volume");
+
+    await expect(listVolumes(series, "en")).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -500,5 +518,44 @@ describe("deleteVolumeCoverImage", () => {
       { tenant: { tenantId: "TENANT001" }, volumeId: rawVolume.id },
       { headers: { Authorization: "Bearer session-token" } }
     );
+  });
+});
+
+describe("a failure no copy describes", () => {
+  const calls: [
+    name: string,
+    rpc: Mock,
+    call: (lib: typeof VolumeModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "deleteVolumeCoverImage",
+      mockDeleteVolumeCoverImage,
+      (lib) =>
+        lib.deleteVolumeCoverImage(
+          { id: rawVolume.id, tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "reorderVolumes",
+      mockReorderVolumes,
+      (lib) =>
+        lib.reorderVolumes(
+          { ...series, expectedIds: ["A", "B"], ids: ["B", "A"] },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(calls)("%s rethrows it", async (_, rpc, call) => {
+    const error = new ConnectError("boom", Code.Internal);
+    rpc.mockRejectedValueOnce(error);
+
+    await expect(call(await import("./volume"))).rejects.toBe(error);
   });
 });

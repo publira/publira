@@ -190,4 +190,13 @@ describe("GET /api/v1/analytics/revenue/csv", () => {
       "/analytics/revenue?from=2025-03-03&group=episode&to=2025-03-09&export_too_large=100000"
     );
   });
+
+  it("throws an export failure it cannot classify instead of answering not found", async () => {
+    const failure = new ConnectError("boom", Code.Internal);
+    mockApi.engagement.exportStats.mockRejectedValueOnce(failure);
+
+    await expect(download("?from=2025-03-03&to=2025-03-09")).rejects.toBe(
+      failure
+    );
+  });
 });
