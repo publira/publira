@@ -55,7 +55,11 @@ void main() {
     browser = FakeExternalBrowser();
   });
 
-  Future<void> openPage(WidgetTester tester, String slug) async {
+  Future<void> openPage(
+    WidgetTester tester,
+    String slug, {
+    PublicSite? site = const PublicSite(host: 'shop.example'),
+  }) async {
     router = createAppRouter(
       initialLocation: AppRoutes.publishedPagePath(slug),
     );
@@ -69,7 +73,7 @@ void main() {
         ),
         auth: fakeAuthController(),
         pages: pages,
-        site: const PublicSite(host: 'shop.example'),
+        site: site,
         browser: browser,
       ),
     );
@@ -259,22 +263,71 @@ void main() {
     });
   });
 
-  testWidgets('fetches an image only from an https address', (tester) async {
-    pages.pages = const [
-      PublishedPage(
-        slug: '/images',
-        title: 'Images',
-        contentMarkdown:
-            '![local](file:///etc/hosts)\n\n![asset](resource:icon.png)',
-        locale: 'en',
-      ),
-    ];
-    await openPage(tester, '/images');
-    await pumpUntilFound(tester, find.byKey(const ValueKey('page-body')));
+  group('an image in the body', () {
+    /// Opens a page that embeds each of [images], keyed by its alt text.
+    Future<void> openPageWithImages(
+      WidgetTester tester,
+      Map<String, String> images, {
+      PublicSite? site = const PublicSite(host: 'shop.example'),
+    }) async {
+      pages.pages = [
+        PublishedPage(
+          slug: '/images',
+          title: 'Images',
+          contentMarkdown: [
+            for (final MapEntry(key: alt, value: address) in images.entries)
+              '![$alt]($address)',
+          ].join('\n\n'),
+          locale: 'en',
+        ),
+      ];
+      await openPage(tester, '/images', site: site);
+      await pumpUntilFound(tester, find.byKey(const ValueKey('page-body')));
+    }
 
-    expect(find.byType(Image), findsNothing);
-    expect(find.text('local'), findsOneWidget);
-    expect(find.text('asset'), findsOneWidget);
+    /// The addresses the page fetches its images from, by alt text.
+    Map<String?, String> fetched(WidgetTester tester) => {
+      for (final image in tester.widgetList<Image>(find.byType(Image)))
+        image.semanticLabel: (image.image as NetworkImage).url,
+    };
+
+    testWidgets('is fetched from an https address or a path on the site', (
+      tester,
+    ) async {
+      await openPageWithImages(tester, {
+        'absolute': 'https://cdn.example/a.png',
+        'path': '/images/a.png',
+      });
+
+      expect(fetched(tester), {
+        'absolute': 'https://cdn.example/a.png',
+        'path': 'https://shop.example/images/a.png',
+      });
+    });
+
+    testWidgets('is its alt text at any other address', (tester) async {
+      const refused = {
+        'local': 'file:///etc/hosts',
+        'asset': 'resource:icon.png',
+        'insecure': 'http://shop.example/a.png',
+        'protocol-relative': '//evil.example/a.png',
+      };
+      await openPageWithImages(tester, refused);
+
+      expect(find.byType(Image), findsNothing);
+      for (final alt in refused.keys) {
+        expect(find.text(alt), findsOneWidget);
+      }
+    });
+
+    testWidgets('is its alt text at a path when the app has no site', (
+      tester,
+    ) async {
+      await openPageWithImages(tester, {'path': '/images/a.png'}, site: null);
+
+      expect(find.byType(Image), findsNothing);
+      expect(find.text('path'), findsOneWidget);
+    });
   });
 
   group('a Japanese page', () {
