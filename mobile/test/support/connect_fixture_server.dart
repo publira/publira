@@ -765,6 +765,10 @@ class ConnectFixtureServer {
   /// refused `unauthenticated`, as the API refuses one.
   List<pb.Series> myRecommendedSeries;
 
+  /// What `ListMyRecommendedSeries` answers with, so a test can act out an API
+  /// that cannot be reached.
+  int myRecommendedStatus = HttpStatus.ok;
+
   /// The progress `GetMySeriesProgress` answers a signed-in member with,
   /// keyed by series public id. A series missing here is one they have opened
   /// nothing of. The finished episodes beside it are the series' episodes
@@ -1318,6 +1322,16 @@ class ConnectFixtureServer {
   /// is.
   Object? episodeRatingResponse;
 
+  /// Replaces the whole `GetPublishedCreatorDetail` body. Raw, as
+  /// [listResponse] is.
+  Object? creatorResponse;
+
+  /// Replaces the whole `GetPublishedPage` body. Raw, as [listResponse] is.
+  Object? pageResponse;
+
+  /// Replaces the whole `UseTicket` body. Raw, as [listResponse] is.
+  Object? useTicketResponse;
+
   /// Answer each page of `ListPublishedGenres` and `ListPublishedTags` from
   /// the token it was asked with, in place of the stored lists, so a test can
   /// hand out page tokens that never let the walk end.
@@ -1705,6 +1719,10 @@ class ConnectFixtureServer {
 
     if (path.endsWith('/ListMyRecommendedSeries')) {
       final body = recorded.decode(pb.ListMyRecommendedSeriesRequest());
+      if (myRecommendedStatus != HttpStatus.ok) {
+        await _writeUnavailable(request, myRecommendedStatus);
+        return;
+      }
       if (_isSignedUpSession(request)) {
         await _writeMessage(request, pb.ListMyRecommendedSeriesResponse());
         return;
@@ -1857,6 +1875,8 @@ class ConnectFixtureServer {
       final page = publishedPages[slug];
       if (pageStatus != HttpStatus.ok) {
         await _writeUnavailable(request, pageStatus);
+      } else if (pageResponse case final response?) {
+        await _writeRaw(request, HttpStatus.ok, response);
       } else if (page == null) {
         await _writeError(
           request,
@@ -2979,6 +2999,10 @@ class ConnectFixtureServer {
 
     if (path.endsWith('/GetPublishedCreatorDetail')) {
       final body = recorded.decode(pb.GetPublishedCreatorDetailRequest());
+      if (creatorResponse case final response?) {
+        await _writeRaw(request, HttpStatus.ok, response);
+        return;
+      }
       final publicId = body.publicId;
       final shown = _seriesShownTo(body.surface);
       final target = _publishedCreators(
@@ -3337,6 +3361,10 @@ class ConnectFixtureServer {
     }
     if (use == null) {
       await _writeMessage(request, ticketState);
+      return;
+    }
+    if (useTicketResponse case final response?) {
+      await _writeRaw(request, HttpStatus.ok, response);
       return;
     }
     final episodeId = publicIdOf(use.episodeId);
