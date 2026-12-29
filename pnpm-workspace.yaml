@@ -71,7 +71,7 @@ overrides:
   # minimatch ^10, and the globparts amplification in GHSA-g3hv-75wg-m249 is fixed
   # only in 11.0.1. Both call only minimatch() and Minimatch#match, which 11.0
   # keeps. Drop this once both accept ^11.
-  minimatch@10: 11.0.23
+  minimatch@10: 11.0.27
 
 # experimental.externalBrowserRuntime has React write its runtime as an async
 # script after the app's own, so hydration can start before the runtime has put
