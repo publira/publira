@@ -36,9 +36,6 @@ const COLLEAGUE_NOTE = "Asked the reader which device the episode stops on.";
 
 const WALKED_MESSAGE_PATH = `/contact-messages/${CONTACT_WORKFLOW_UNHANDLED.publicId}`;
 
-const signIn = (page: Page, staff: Staff, nextPath: string): Promise<void> =>
-  signInAsAdmin(page, staff, nextPath, WEB_ADMIN_CONTACT_WORKFLOW_BASE_URL);
-
 /**
  * Run `steps` as `staff` in a browser of their own, so two members of staff are
  * signed in at once the way they would be working the same inbox.
@@ -53,7 +50,12 @@ const asStaff = async (
 
   try {
     const page = await context.newPage();
-    await signIn(page, staff, nextPath);
+    await signInAsAdmin(
+      page,
+      staff,
+      nextPath,
+      WEB_ADMIN_CONTACT_WORKFLOW_BASE_URL
+    );
     await steps(page);
   } finally {
     await context.close();
@@ -215,7 +217,12 @@ test.describe("web-admin contact-message workflow between staff", () => {
   test("the inbox names each message's assignee and filters by each of the three states", async ({
     page,
   }) => {
-    await signIn(page, CONTACT_WORKFLOW_ADMIN, "/contact-messages");
+    await signInAsAdmin(
+      page,
+      CONTACT_WORKFLOW_ADMIN,
+      "/contact-messages",
+      WEB_ADMIN_CONTACT_WORKFLOW_BASE_URL
+    );
 
     const unhandled = inboxRow(page, CONTACT_WORKFLOW_UNHANDLED.subject);
     await expect(
@@ -274,7 +281,12 @@ test.describe("web-admin contact-message workflow between staff", () => {
     browser,
     page,
   }) => {
-    await signIn(page, CONTACT_WORKFLOW_ADMIN, WALKED_MESSAGE_PATH);
+    await signInAsAdmin(
+      page,
+      CONTACT_WORKFLOW_ADMIN,
+      WALKED_MESSAGE_PATH,
+      WEB_ADMIN_CONTACT_WORKFLOW_BASE_URL
+    );
     await expectDetail(page, { assignee: "Unassigned", status: "Unhandled" });
 
     // Every tenant admin can be given the message; the editor cannot open the
@@ -362,7 +374,12 @@ test.describe("web-admin contact-message workflow between staff", () => {
   test("taking a message over, handling it, and reopening it keep the assignee, and clearing it leaves the message unhandled", async ({
     page,
   }) => {
-    await signIn(page, CONTACT_WORKFLOW_ADMIN, WALKED_MESSAGE_PATH);
+    await signInAsAdmin(
+      page,
+      CONTACT_WORKFLOW_ADMIN,
+      WALKED_MESSAGE_PATH,
+      WEB_ADMIN_CONTACT_WORKFLOW_BASE_URL
+    );
 
     await page
       .getByRole("button", { exact: true, name: "Assign to me" })
@@ -421,7 +438,12 @@ test.describe("web-admin contact-message workflow between staff", () => {
     const edited =
       "The reader is on an older tablet. Sent the support article.";
 
-    await signIn(page, CONTACT_WORKFLOW_ADMIN, WALKED_MESSAGE_PATH);
+    await signInAsAdmin(
+      page,
+      CONTACT_WORKFLOW_ADMIN,
+      WALKED_MESSAGE_PATH,
+      WEB_ADMIN_CONTACT_WORKFLOW_BASE_URL
+    );
 
     await saveStaffNote(page, edited);
     await expect(
@@ -453,10 +475,11 @@ test.describe("web-admin contact-message workflow between staff", () => {
     page,
   }) => {
     // The note is stored on the reader's earlier message, where staff read it.
-    await signIn(
+    await signInAsAdmin(
       page,
       CONTACT_WORKFLOW_ADMIN,
-      `/contact-messages/${CONTACT_WORKFLOW_IN_PROGRESS.publicId}`
+      `/contact-messages/${CONTACT_WORKFLOW_IN_PROGRESS.publicId}`,
+      WEB_ADMIN_CONTACT_WORKFLOW_BASE_URL
     );
     await expect(staffNote(page)).toHaveValue(
       CONTACT_WORKFLOW_IN_PROGRESS.staffNote

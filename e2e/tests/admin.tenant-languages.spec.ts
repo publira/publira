@@ -10,7 +10,7 @@ import {
   TENANT_LANGUAGES_SCENARIO,
   TENANT_LANGUAGES_SERIES,
 } from "../src/scenarios/tenant-languages";
-import { WEB_ADMIN_TENANT_LANGUAGES_BASE_URL } from "../src/urls";
+import { adminUrl, WEB_ADMIN_TENANT_LANGUAGES_BASE_URL } from "../src/urls";
 
 /**
  * A Tenant admin chooses the languages the site offers under Settings, and the
@@ -19,9 +19,6 @@ import { WEB_ADMIN_TENANT_LANGUAGES_BASE_URL } from "../src/urls";
  * switched on again; and a series is listed under its title in whichever
  * language is the default.
  */
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_TENANT_LANGUAGES_BASE_URL}${pathname}`;
 
 const pagePath = `/pages/${TENANT_LANGUAGES_PAGE.id}`;
 
@@ -94,7 +91,7 @@ test.describe("admin tenant languages", () => {
     await expect(languageBox(page, "日本語")).not.toBeChecked();
     await saveLanguages(page);
 
-    await page.goto(adminUrl(pagePath));
+    await page.goto(adminUrl(pagePath, WEB_ADMIN_TENANT_LANGUAGES_BASE_URL));
     await expect(
       languageTabs(page).getByRole("link", { exact: true, name: "English" })
     ).toHaveAttribute("aria-current", "page");
@@ -103,16 +100,18 @@ test.describe("admin tenant languages", () => {
     ).toHaveCount(0);
 
     // A URL that still names the language opens the default translation.
-    await page.goto(adminUrl(`${pagePath}?locale=ja`));
+    await page.goto(
+      adminUrl(`${pagePath}?locale=ja`, WEB_ADMIN_TENANT_LANGUAGES_BASE_URL)
+    );
     await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue(
       TENANT_LANGUAGES_PAGE.englishTitle
     );
 
-    await page.goto(adminUrl("/settings"));
+    await page.goto(adminUrl("/settings", WEB_ADMIN_TENANT_LANGUAGES_BASE_URL));
     await languageBox(page, "日本語").click();
     await saveLanguages(page);
 
-    await page.goto(adminUrl(pagePath));
+    await page.goto(adminUrl(pagePath, WEB_ADMIN_TENANT_LANGUAGES_BASE_URL));
     await languageTabs(page)
       .getByRole("link", { exact: true, name: "日本語" })
       .click();
@@ -129,25 +128,25 @@ test.describe("admin tenant languages", () => {
 
     // Each list is read once before the default moves, so a list kept from
     // the previous default would be what the next visit shows.
-    await page.goto(adminUrl("/series"));
+    await page.goto(adminUrl("/series", WEB_ADMIN_TENANT_LANGUAGES_BASE_URL));
     await expect(
       seriesTitle(TENANT_LANGUAGES_SERIES.englishTitle)
     ).toBeVisible();
 
-    await page.goto(adminUrl("/settings"));
+    await page.goto(adminUrl("/settings", WEB_ADMIN_TENANT_LANGUAGES_BASE_URL));
     await chooseDefaultLanguage(page, "日本語");
     await saveLanguages(page);
 
-    await page.goto(adminUrl("/series"));
+    await page.goto(adminUrl("/series", WEB_ADMIN_TENANT_LANGUAGES_BASE_URL));
     await expect(
       seriesTitle(TENANT_LANGUAGES_SERIES.japaneseTitle)
     ).toBeVisible();
 
-    await page.goto(adminUrl("/settings"));
+    await page.goto(adminUrl("/settings", WEB_ADMIN_TENANT_LANGUAGES_BASE_URL));
     await chooseDefaultLanguage(page, "English");
     await saveLanguages(page);
 
-    await page.goto(adminUrl("/series"));
+    await page.goto(adminUrl("/series", WEB_ADMIN_TENANT_LANGUAGES_BASE_URL));
     await expect(
       seriesTitle(TENANT_LANGUAGES_SERIES.englishTitle)
     ).toBeVisible();
@@ -160,7 +159,7 @@ test.describe("admin tenant languages", () => {
     page,
   }) => {
     await page.context().clearCookies({ name: "publira_locale" });
-    await page.goto(adminUrl("/settings"));
+    await page.goto(adminUrl("/settings", WEB_ADMIN_TENANT_LANGUAGES_BASE_URL));
     await expect(
       page.getByRole("heading", { level: 1, name: "Settings" })
     ).toBeVisible();

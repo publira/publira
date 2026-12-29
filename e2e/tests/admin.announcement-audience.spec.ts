@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
-import { fillField } from "../src/forms";
+import { fillField, fillInstantInput } from "../src/forms";
 import { outboxCheckpoint, waitForWorker } from "../src/outbox";
 import { toSeedTenantDateTimeLocal } from "../src/scenarios/admin-publish";
 import {
@@ -72,14 +72,6 @@ const storedSchedule = (
   return { deliverAt, deliveredAt };
 };
 
-const signInAsEditor = (page: Page, nextPath: string) =>
-  signInAsAdmin(
-    page,
-    ANNOUNCEMENT_AUDIENCE_EDITOR,
-    nextPath,
-    WEB_ADMIN_ANNOUNCEMENT_AUDIENCE_BASE_URL
-  );
-
 /** Fill in the title and the body of the default language. */
 const fillAnnouncement = async (page: Page, title: string) => {
   await expect(
@@ -111,22 +103,12 @@ const addCondition = async (page: Page, name: string) => {
 };
 
 /**
- * Fills a `datetime-local` field until it holds the value. The field is
- * controlled, so a fill that lands before the page hydrates is reset by the
- * first render, and the form would post no instant for it.
+ * The delivery time on the screen in front of the user. The router keeps a
+ * screen it has left in the document, hidden, so a second visit to the edit
+ * screen finds the first one's field as well.
  */
-const fillDeliverAt = async (page: Page, value: string) => {
-  // The router keeps a screen it has left in the document, hidden, so a second
-  // visit to the edit screen finds the first one's field as well.
-  const field = page
-    .getByLabel("Deliver at", { exact: true })
-    .filter({ visible: true });
-
-  await expect(async () => {
-    await field.fill(value);
-    await expect(field).toHaveValue(value, { timeout: 1000 });
-  }).toPass();
-};
+const deliverAtField = (page: Page): Locator =>
+  page.getByLabel("Deliver at", { exact: true }).filter({ visible: true });
 
 const announcementRow = (page: Page, title: string): Locator =>
   page.getByRole("row").filter({
@@ -228,7 +210,12 @@ test.describe("admin announcement audience and schedule", () => {
   }) => {
     const title = `E2E audience ${uniqueSuffix()}`;
 
-    await signInAsEditor(page, "/announcements/new");
+    await signInAsAdmin(
+      page,
+      ANNOUNCEMENT_AUDIENCE_EDITOR,
+      "/announcements/new",
+      WEB_ADMIN_ANNOUNCEMENT_AUDIENCE_BASE_URL
+    );
     await fillAnnouncement(page, title);
 
     const sendToEveryone = page.getByRole("checkbox", {
@@ -297,7 +284,12 @@ test.describe("admin announcement audience and schedule", () => {
   }) => {
     const title = `E2E plan audience ${uniqueSuffix()}`;
 
-    await signInAsEditor(page, "/announcements/new");
+    await signInAsAdmin(
+      page,
+      ANNOUNCEMENT_AUDIENCE_EDITOR,
+      "/announcements/new",
+      WEB_ADMIN_ANNOUNCEMENT_AUDIENCE_BASE_URL
+    );
     await fillAnnouncement(page, title);
     await page
       .getByRole("radio", { name: "Readers who match all of these conditions" })
@@ -327,7 +319,12 @@ test.describe("admin announcement audience and schedule", () => {
   test("removing every condition opens Send to everyone and the banner again", async ({
     page,
   }) => {
-    await signInAsEditor(page, "/announcements/new");
+    await signInAsAdmin(
+      page,
+      ANNOUNCEMENT_AUDIENCE_EDITOR,
+      "/announcements/new",
+      WEB_ADMIN_ANNOUNCEMENT_AUDIENCE_BASE_URL
+    );
 
     const sendToEveryone = page.getByRole("checkbox", {
       name: "Send to everyone",
@@ -362,9 +359,14 @@ test.describe("admin announcement audience and schedule", () => {
       Temporal.Now.instant().add({ hours: 48 })
     );
 
-    await signInAsEditor(page, "/announcements/new");
+    await signInAsAdmin(
+      page,
+      ANNOUNCEMENT_AUDIENCE_EDITOR,
+      "/announcements/new",
+      WEB_ADMIN_ANNOUNCEMENT_AUDIENCE_BASE_URL
+    );
     await fillAnnouncement(page, title);
-    await fillDeliverAt(page, tomorrow);
+    await fillInstantInput(deliverAtField(page), tomorrow);
     const checkpoint = outboxCheckpoint(ANNOUNCEMENT_AUDIENCE_TENANT.publicId);
     await page
       .getByRole("button", { name: "Schedule the announcement" })
@@ -388,7 +390,7 @@ test.describe("admin announcement audience and schedule", () => {
     await expect(page.getByRole("textbox", { name: /Title/u })).toHaveValue(
       title
     );
-    await fillDeliverAt(page, dayAfter);
+    await fillInstantInput(deliverAtField(page), dayAfter);
     await page.getByRole("button", { exact: true, name: "Save" }).click();
     await expect(page).toHaveURL(/\/announcements\/?$/u);
     await expect(row.getByText(/^Scheduled for /u)).toBeVisible();
@@ -402,7 +404,7 @@ test.describe("admin announcement audience and schedule", () => {
     expect(notifiedUserPublicIds(title)).toEqual([]);
 
     await row.getByRole("link", { name: "Edit" }).click();
-    await fillDeliverAt(page, "");
+    await fillInstantInput(deliverAtField(page), "");
     // Cleared, the time no longer saves a schedule: the button says that it
     // delivers the announcement now.
     await expect(
@@ -427,10 +429,15 @@ test.describe("admin announcement audience and schedule", () => {
   }) => {
     const title = `E2E deleted ${uniqueSuffix()}`;
 
-    await signInAsEditor(page, "/announcements/new");
-    await fillAnnouncement(page, title);
-    await fillDeliverAt(
+    await signInAsAdmin(
       page,
+      ANNOUNCEMENT_AUDIENCE_EDITOR,
+      "/announcements/new",
+      WEB_ADMIN_ANNOUNCEMENT_AUDIENCE_BASE_URL
+    );
+    await fillAnnouncement(page, title);
+    await fillInstantInput(
+      deliverAtField(page),
       toSeedTenantDateTimeLocal(Temporal.Now.instant().add({ hours: 24 }))
     );
     await page
@@ -457,10 +464,15 @@ test.describe("admin announcement audience and schedule", () => {
   }) => {
     const title = `E2E past ${uniqueSuffix()}`;
 
-    await signInAsEditor(page, "/announcements/new");
-    await fillAnnouncement(page, title);
-    await fillDeliverAt(
+    await signInAsAdmin(
       page,
+      ANNOUNCEMENT_AUDIENCE_EDITOR,
+      "/announcements/new",
+      WEB_ADMIN_ANNOUNCEMENT_AUDIENCE_BASE_URL
+    );
+    await fillAnnouncement(page, title);
+    await fillInstantInput(
+      deliverAtField(page),
       toSeedTenantDateTimeLocal(Temporal.Now.instant().subtract({ hours: 1 }))
     );
     await page

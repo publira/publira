@@ -10,10 +10,7 @@ import {
   SEED_PLATFORM_SUPER_ADMIN,
 } from "./scenarios/platform-tenants";
 import { fillLoginForm, openAccountMenu } from "./session";
-import { WEB_PLATFORM_BASE_URL } from "./urls";
-
-const platformUrl = (pathname: string): string =>
-  `${WEB_PLATFORM_BASE_URL}${pathname}`;
+import { platformUrl } from "./urls";
 
 export const signInAsPlatformOperator = async (
   page: Page,

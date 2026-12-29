@@ -31,10 +31,7 @@ import {
   LOGIN_FAILED_MESSAGE,
 } from "../src/session";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL}${pathname}`;
+import { adminUrl, WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL } from "../src/urls";
 
 const CONFIRM_EMAIL_PATH = "/confirm-email";
 
@@ -139,14 +136,6 @@ const MAIL_EVENT_PROVIDERS: readonly MailEventProviderCase[] = [
     url: /^http:\/\/events:<token>@aset\.localhost(?::\d+)?\/api\/v1\/webhook\/mail-events\/ses$/u,
   },
 ];
-
-const signIn = (page: Page, nextPath: string): Promise<void> =>
-  signInAsAdmin(
-    page,
-    ADMIN_OPERATOR_SETTINGS_ADMIN,
-    nextPath,
-    WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
-  );
 
 const adminEmail = (): string =>
   querySql(`
@@ -304,7 +293,9 @@ const mailgunBounce = (
 
 /** Post an announcement every reader of this tenant is mailed. */
 const announceToEveryone = async (page: Page, title: string): Promise<void> => {
-  await page.goto(adminUrl("/announcements/new"));
+  await page.goto(
+    adminUrl("/announcements/new", WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL)
+  );
   await fillField(page.getByRole("textbox", { name: /Title/u }), title);
   await fillField(
     page.getByRole("textbox", { name: /Body/u }),
@@ -366,7 +357,12 @@ const requestEmailChange = async (
   newEmail: string,
   currentPassword: string = ADMIN_OPERATOR_SETTINGS_ADMIN.password
 ): Promise<void> => {
-  await signIn(page, "/settings/account");
+  await signInAsAdmin(
+    page,
+    ADMIN_OPERATOR_SETTINGS_ADMIN,
+    "/settings/account",
+    WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
+  );
 
   const section = settingsSection(page, "Change the email address");
   await fillField(section.getByLabel("Current email address"), currentEmail);
@@ -438,7 +434,9 @@ test.describe("web-admin operator settings", () => {
     test(`${settingsPath} redirects to login while signed out`, async ({
       page,
     }) => {
-      await page.goto(adminUrl(settingsPath));
+      await page.goto(
+        adminUrl(settingsPath, WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL)
+      );
 
       await expect(page).toHaveURL(/\/login\?next=/u);
       await expect(page).toHaveURL(
@@ -450,7 +448,12 @@ test.describe("web-admin operator settings", () => {
   test("the account screen names the signed-in administrator in the header", async ({
     page,
   }) => {
-    await signIn(page, "/settings/account");
+    await signInAsAdmin(
+      page,
+      ADMIN_OPERATOR_SETTINGS_ADMIN,
+      "/settings/account",
+      WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
+    );
 
     await expect(
       page.getByRole("heading", { level: 1, name: "Account settings" })
@@ -568,7 +571,12 @@ test.describe("web-admin operator settings", () => {
   test("the new address signs in afterwards and the previous one does not", async ({
     page,
   }) => {
-    await page.goto(adminUrl("/login?next=%2Fsettings%2Faccount"));
+    await page.goto(
+      adminUrl(
+        "/login?next=%2Fsettings%2Faccount",
+        WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
+      )
+    );
     await fillLoginForm(page, ADMIN_OPERATOR_SETTINGS_ADMIN);
 
     await expectLoginPage(page);
@@ -670,7 +678,9 @@ test.describe("web-admin operator settings", () => {
     expect(smtpOverrideEnabled()).toBe(true);
     expect(smtpCredentials()).toBe("|");
 
-    await page.goto(adminUrl("/integrations/email"));
+    await page.goto(
+      adminUrl("/integrations/email", WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL)
+    );
     await expect(page.getByLabel("Sender name (optional)")).toHaveValue(
       ADMIN_OPERATOR_SETTINGS_FROM_NAME
     );
@@ -715,7 +725,10 @@ test.describe("web-admin operator settings", () => {
       await expect(events.getByText("Ready", { exact: true })).toBeVisible();
       expect(mailEventSettings()).toBe(`${id}|true`);
 
-      const reloaded = await page.goto(adminUrl("/integrations/email"));
+      const reloaded = await page.goto(
+        adminUrl("/integrations/email", WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL)
+      );
+
       const html = (await reloaded?.text()) ?? "";
       await expect(events.getByText("Ready", { exact: true })).toBeVisible();
 
@@ -932,7 +945,12 @@ test.describe("web-admin operator settings", () => {
     );
 
     // The way a password manager opens the form.
-    await page.goto(adminUrl("/.well-known/change-password"));
+    await page.goto(
+      adminUrl(
+        "/.well-known/change-password",
+        WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
+      )
+    );
     await expect(page).toHaveURL(/\/settings\/account#password$/u);
 
     const section = settingsSection(page, "Change password");

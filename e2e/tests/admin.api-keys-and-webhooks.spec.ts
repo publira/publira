@@ -22,7 +22,11 @@ import {
 } from "../src/scenarios/webhooks";
 import { serverActionAnswered } from "../src/server-action";
 import { mintAccessToken } from "../src/session";
-import { PUBLIC_API_BASE_URL, WEB_ADMIN_WEBHOOKS_BASE_URL } from "../src/urls";
+import {
+  adminUrl,
+  PUBLIC_API_BASE_URL,
+  WEB_ADMIN_WEBHOOKS_BASE_URL,
+} from "../src/urls";
 import {
   setWebhookReceiverSecret,
   webhookReceiverDeliveries,
@@ -51,9 +55,6 @@ const ENDPOINT_URL = "https://127.0.0.2:9/publira-e2e";
 const RECEIVER_NAME = randomUUID();
 const RECEIVER_URL = webhookReceiverEndpoint(RECEIVER_NAME);
 
-const adminUrl = (pathname: string): string =>
-  new URL(pathname, WEB_ADMIN_WEBHOOKS_BASE_URL).toString();
-
 const KEY_PATTERN = /^pbk_[a-z2-7]{12}_\S+$/u;
 
 /** More keys than the console asks for in one page. */
@@ -61,7 +62,7 @@ const OLDER_KEY_COUNT = 21;
 const SECRET_PATTERN = /^whsec_[a-z2-7]+$/u;
 
 const openPage = async (page: Page): Promise<void> => {
-  await page.goto(adminUrl(PAGE_PATH));
+  await page.goto(adminUrl(PAGE_PATH, WEB_ADMIN_WEBHOOKS_BASE_URL));
   await expect(
     page.getByRole("heading", { exact: true, level: 1, name: TITLE })
   ).toBeVisible();
@@ -203,7 +204,7 @@ const expectAuditEntry = async (page: Page, action: string): Promise<void> => {
 
   // The entry is written by the audit log's asynchronous recorder.
   await expect(async () => {
-    await page.goto(adminUrl("/audit-logs"));
+    await page.goto(adminUrl("/audit-logs", WEB_ADMIN_WEBHOOKS_BASE_URL));
     await expect(entry.first()).toBeVisible({ timeout: 5000 });
   }).toPass({ timeout: 30_000 });
   await expect(entry.first()).toContainText(WEBHOOKS_ADMIN.name);
@@ -230,7 +231,7 @@ test.describe("API keys and webhooks", () => {
       WEB_ADMIN_WEBHOOKS_BASE_URL
     );
 
-    await page.goto(adminUrl(PAGE_PATH));
+    await page.goto(adminUrl(PAGE_PATH, WEB_ADMIN_WEBHOOKS_BASE_URL));
     await expect(
       page.getByRole("heading", { name: "Page not found" })
     ).toBeVisible();
@@ -356,7 +357,7 @@ test.describe("API keys and webhooks", () => {
 
       // The entry is written by the audit log's asynchronous recorder.
       await expect(async () => {
-        await page.goto(adminUrl("/audit-logs"));
+        await page.goto(adminUrl("/audit-logs", WEB_ADMIN_WEBHOOKS_BASE_URL));
         await expect(entry.first()).toBeVisible({ timeout: 5000 });
       }).toPass({ timeout: 30_000 });
       await expect(entry.first()).toContainText(`${prefix} / API key`);
@@ -447,7 +448,9 @@ test.describe("API keys and webhooks", () => {
         .filter({ hasText: "Test event" });
 
       await expect(async () => {
-        await page.goto(adminUrl(`${PAGE_PATH}?status=dead`));
+        await page.goto(
+          adminUrl(`${PAGE_PATH}?status=dead`, WEB_ADMIN_WEBHOOKS_BASE_URL)
+        );
         await expect(testDelivery).toHaveCount(1, { timeout: 3000 });
       }).toPass({ timeout: 60_000 });
       await expect(
@@ -874,7 +877,7 @@ test.describe("API keys and webhooks", () => {
 
       // The comment waiting for approval is owed nothing until a moderator
       // approves it under Comments.
-      await page.goto(adminUrl("/comments"));
+      await page.goto(adminUrl("/comments", WEB_ADMIN_WEBHOOKS_BASE_URL));
       await page
         .getByRole("row")
         .filter({ hasText: approvedBody })

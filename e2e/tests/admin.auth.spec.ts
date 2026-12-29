@@ -19,6 +19,7 @@ import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   ADMIN_SESSION_COOKIE_NAME,
   bumpUserCredentialsVersion,
+  currentSession,
   expectLoginPage,
   expectSameOriginPath,
   expectSessionRevokedFlash,
@@ -27,26 +28,12 @@ import {
   plantExpiredAccessTokenCookie,
   plantExpiredSessionCookie,
   plantSessionCookie,
-  sessionCookieValue,
 } from "../src/session";
 import {
+  adminUrl,
   WEB_ADMIN_BASE_URL,
   WEB_ADMIN_OTHER_TENANT_BASE_URL,
 } from "../src/urls";
-
-const adminUrl = (
-  pathname: string,
-  baseUrl: string = WEB_ADMIN_BASE_URL
-): string => `${baseUrl}${pathname}`;
-
-/** The session cookie of the seed tenant's console, whatever other hosts hold. */
-const currentSession = async (
-  page: Parameters<typeof signInAsSeedAdmin>[0]
-): Promise<string | undefined> =>
-  sessionCookieValue(
-    await page.context().cookies(WEB_ADMIN_BASE_URL),
-    ADMIN_SESSION_COOKIE_NAME
-  );
 
 /**
  * Login / logout / session rejection for web-admin.
@@ -65,7 +52,7 @@ test.describe("web-admin auth", () => {
     await expect(
       page.getByRole("heading", { exact: true, name: "Series" }).first()
     ).toBeVisible();
-    expect(await currentSession(page)).toBeTruthy();
+    expect(await currentSession(page, ADMIN_SESSION_COOKIE_NAME)).toBeTruthy();
   });
 
   test("a wrong password neither signs in nor issues a cookie, and keeps the address entered", async ({
@@ -82,7 +69,9 @@ test.describe("web-admin auth", () => {
     await expect(page.getByLabel(/Email address/u)).toHaveValue(
       SEED_ADMIN.email
     );
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, ADMIN_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("a reader is refused like a wrong password", async ({ page }) => {
@@ -91,7 +80,9 @@ test.describe("web-admin auth", () => {
 
     await expectLoginPage(page);
     await expect(statusMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, ADMIN_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("an unauthenticated /series redirects to login with next and comes back after signing in", async ({
@@ -129,12 +120,14 @@ test.describe("web-admin auth", () => {
     page,
   }) => {
     await signInAsSeedAdmin(page, "/series");
-    expect(await currentSession(page)).toBeTruthy();
+    expect(await currentSession(page, ADMIN_SESSION_COOKIE_NAME)).toBeTruthy();
 
     await signOutAdmin(page);
 
     await expectLoginPage(page);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, ADMIN_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
 
     await page.goto(adminUrl("/series"));
     await expect(page).toHaveURL(/\/login\?next=/u);
@@ -165,7 +158,9 @@ test.describe("web-admin auth", () => {
     await page.goto(adminUrl("/series"));
     await expectLoginPage(page);
     await expect(page).not.toHaveURL(/reason=session_revoked/u);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, ADMIN_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("an expired JWT shows the sign-in-again notice", async ({ page }) => {
@@ -184,7 +179,9 @@ test.describe("web-admin auth", () => {
 
     await page.goto(adminUrl("/series"));
     await expectSessionRevokedFlash(page);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, ADMIN_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("a credentials_version revocation shows the sign-in-again notice", async ({
@@ -202,7 +199,9 @@ test.describe("web-admin auth", () => {
     // cannot serve the pre-bump GetTenant / ListSeries result.
     await page.goto(adminUrl("/series"));
     await expectSessionRevokedFlash(page);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, ADMIN_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("an editor can enter the console but not the administrator's integrations", async ({
@@ -258,7 +257,9 @@ test.describe("web-admin auth across tenants", () => {
 
     await expectLoginPage(page);
     await expect(statusMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, ADMIN_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("another tenant's session sends a protected page to sign-in and shows none of this tenant's data", async ({
@@ -315,7 +316,7 @@ test.describe("admin GET /logout", () => {
   }) => {
     await signInAsSeedAdmin(page, "/series");
 
-    const before = await currentSession(page);
+    const before = await currentSession(page, ADMIN_SESSION_COOKIE_NAME);
     expect(before).toBeTruthy();
 
     const response = await page.request.get(adminUrl("/logout"));
@@ -324,7 +325,7 @@ test.describe("admin GET /logout", () => {
       ADMIN_SESSION_COOKIE_NAME
     );
 
-    expect(await currentSession(page)).toBe(before);
+    expect(await currentSession(page, ADMIN_SESSION_COOKIE_NAME)).toBe(before);
 
     await page.goto(adminUrl("/series"));
     await expect(

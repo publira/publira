@@ -19,17 +19,7 @@ import {
   OTHER_TENANT,
 } from "../src/scenarios/multi-tenant";
 import { uniqueSuffix } from "../src/unique-suffix";
-import {
-  storefrontPath,
-  WEB_ADMIN_BASE_URL,
-  WEB_STOREFRONT_BASE_URL,
-} from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
-
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
+import { adminUrl, storefrontUrl } from "../src/urls";
 
 /**
  * One row of the workspace's version table, picked by its version cell so

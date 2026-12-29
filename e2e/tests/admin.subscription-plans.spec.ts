@@ -12,7 +12,7 @@ import {
   SUBSCRIPTION_PLANS_SEEDED_PLAN,
 } from "../src/scenarios/subscription-plans";
 import { createStripePrice } from "../src/stripe";
-import { WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL } from "../src/urls";
+import { adminUrl, WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL } from "../src/urls";
 
 /**
  * A tenant administrator creating a subscription plan at
@@ -24,17 +24,6 @@ import { WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL } from "../src/urls";
  */
 
 const PLANS_PATH = "/subscription-plans";
-
-const adminUrl = (path: string) =>
-  new URL(path, WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL).toString();
-
-const signIn = (page: Page, path = PLANS_PATH) =>
-  signInAsAdmin(
-    page,
-    SUBSCRIPTION_PLANS_ADMIN,
-    path,
-    WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL
-  );
 
 const planRow = (page: Page, name: string) =>
   page.getByRole("row").filter({
@@ -89,7 +78,12 @@ test.describe("Subscription plans", () => {
   test("lists a plan with its subscribers and keeps it from being deleted", async ({
     page,
   }) => {
-    await signIn(page);
+    await signInAsAdmin(
+      page,
+      SUBSCRIPTION_PLANS_ADMIN,
+      PLANS_PATH,
+      WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL
+    );
     await expect(
       page.getByRole("heading", { exact: true, name: "Subscription plans" })
     ).toBeVisible();
@@ -124,7 +118,12 @@ test.describe("Subscription plans", () => {
     page,
   }) => {
     const name = "Label pass";
-    await signIn(page, `${PLANS_PATH}/new`);
+    await signInAsAdmin(
+      page,
+      SUBSCRIPTION_PLANS_ADMIN,
+      `${PLANS_PATH}/new`,
+      WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL
+    );
 
     // While the tenant takes no payments through Stripe, there is no account
     // to read a Price from.
@@ -151,7 +150,9 @@ test.describe("Subscription plans", () => {
     });
 
     // A Price the account does not hold is named as the field to correct.
-    await page.goto(adminUrl(`${PLANS_PATH}/new`));
+    await page.goto(
+      adminUrl(`${PLANS_PATH}/new`, WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL)
+    );
     await fillLabelPlan(page, { name, priceId: "price_unknown" });
     await page
       .getByRole("button", { exact: true, name: "Create plan" })
@@ -162,7 +163,9 @@ test.describe("Subscription plans", () => {
       )
     ).toBeVisible();
 
-    await page.goto(adminUrl(`${PLANS_PATH}/new`));
+    await page.goto(
+      adminUrl(`${PLANS_PATH}/new`, WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL)
+    );
     await fillLabelPlan(page, {
       appStoreProductId: "label_pass",
       googlePlayProductId: "label.pass",
@@ -199,7 +202,9 @@ test.describe("Subscription plans", () => {
       .click();
     await expect(page.getByText("Subscription plan updated.")).toBeVisible();
 
-    await page.goto(adminUrl(PLANS_PATH));
+    await page.goto(
+      adminUrl(PLANS_PATH, WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL)
+    );
     const created = planRow(page, name);
     await expect(created).toContainText("¥1,200 a month");
     await expect(created).toContainText("1 label");
@@ -211,7 +216,9 @@ test.describe("Subscription plans", () => {
     await expect(created).toContainText("Google Play");
 
     // Store products names the subscription to create in each store.
-    await page.goto(adminUrl("/integrations/payment"));
+    await page.goto(
+      adminUrl("/integrations/payment", WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL)
+    );
     await expect(
       page.getByRole("heading", { exact: true, name: "Subscription plans" })
     ).toBeVisible();
@@ -228,7 +235,9 @@ test.describe("Subscription plans", () => {
       interval: "month",
     });
 
-    await page.goto(adminUrl(`${PLANS_PATH}/new`));
+    await page.goto(
+      adminUrl(`${PLANS_PATH}/new`, WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL)
+    );
     await fillLabelPlan(page, {
       appStoreProductId: "label_pass",
       name: "Second label pass",
@@ -246,7 +255,9 @@ test.describe("Subscription plans", () => {
       page.getByText("Please check the information you entered.")
     ).toBeVisible();
 
-    await page.goto(adminUrl(PLANS_PATH));
+    await page.goto(
+      adminUrl(PLANS_PATH, WEB_ADMIN_SUBSCRIPTION_PLANS_BASE_URL)
+    );
     await expect(planRow(page, "Second label pass")).toHaveCount(0);
 
     // Nobody has subscribed to it, so it can go.

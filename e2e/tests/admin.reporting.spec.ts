@@ -33,6 +33,7 @@ import {
 import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
 import { uniqueSuffix } from "../src/unique-suffix";
 import {
+  adminUrl,
   WEB_ADMIN_BASE_URL,
   WEB_ADMIN_OTHER_TENANT_BASE_URL,
 } from "../src/urls";
@@ -49,9 +50,6 @@ const READ_THROUGH_PAGE_SIZE = 20;
  * `server/api/adminapi/engagement_handlers.go`.
  */
 const READ_THROUGH_WINDOW_DAYS = 28;
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
 
 const auditLogsUrl = (params: Record<string, string> = {}): string => {
   const query = new URLSearchParams(params).toString();

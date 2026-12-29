@@ -6,10 +6,7 @@ import { deleteSeriesByPublicIds } from "../src/db";
 import { fillField } from "../src/forms";
 import { publishedAtOneHourAgo } from "../src/scenarios/admin-publish";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+import { adminUrl } from "../src/urls";
 
 /**
  * The free-if-you-wait section of a series screen. The page body is a

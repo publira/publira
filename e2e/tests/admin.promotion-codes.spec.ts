@@ -13,7 +13,7 @@ import {
   PROMOTION_CODES_SCENARIO,
   PROMOTION_CODES_SERIES,
 } from "../src/scenarios/promotion-codes";
-import { WEB_ADMIN_PROMOTION_CODES_BASE_URL } from "../src/urls";
+import { adminUrl, WEB_ADMIN_PROMOTION_CODES_BASE_URL } from "../src/urls";
 
 /**
  * A Tenant admin issuing a promotion code at `/promotion-codes`: creating one
@@ -26,15 +26,6 @@ import { WEB_ADMIN_PROMOTION_CODES_BASE_URL } from "../src/urls";
  */
 
 const PROMOTION_CODES_PATH = "/promotion-codes";
-
-const adminUrl = (path: string) =>
-  new URL(path, WEB_ADMIN_PROMOTION_CODES_BASE_URL).toString();
-
-const signIn = (
-  page: Page,
-  path = PROMOTION_CODES_PATH,
-  credentials: { email: string; password: string } = PROMOTION_CODES_ADMIN
-) => signInAsAdmin(page, credentials, path, WEB_ADMIN_PROMOTION_CODES_BASE_URL);
 
 const drawer = (page: Page, name: string) =>
   page.getByRole("dialog", { exact: true, name });
@@ -51,7 +42,12 @@ const expectAuditEntry = async (
 ) => {
   const entry = page.getByRole("row").filter({ hasText: codeId });
   await expect(async () => {
-    await page.goto(adminUrl(`/audit-logs?action=${action}`));
+    await page.goto(
+      adminUrl(
+        `/audit-logs?action=${action}`,
+        WEB_ADMIN_PROMOTION_CODES_BASE_URL
+      )
+    );
     await expect(entry.first()).toBeVisible({ timeout: 5000 });
   }).toPass({ timeout: 30_000 });
   await expect(entry.first()).toContainText(label);
@@ -72,7 +68,12 @@ test.describe("Promotion codes", () => {
   test("creates a code, edits its limits, pauses, resumes, and deletes it", async ({
     page,
   }) => {
-    await signIn(page);
+    await signInAsAdmin(
+      page,
+      PROMOTION_CODES_ADMIN,
+      PROMOTION_CODES_PATH,
+      WEB_ADMIN_PROMOTION_CODES_BASE_URL
+    );
     await expect(
       page.getByRole("heading", { exact: true, name: "Promotion codes" })
     ).toBeVisible();
@@ -192,7 +193,12 @@ test.describe("Promotion codes", () => {
   test("refuses a code spelled like one in use on its field", async ({
     page,
   }) => {
-    await signIn(page, `${PROMOTION_CODES_PATH}/new`);
+    await signInAsAdmin(
+      page,
+      PROMOTION_CODES_ADMIN,
+      `${PROMOTION_CODES_PATH}/new`,
+      WEB_ADMIN_PROMOTION_CODES_BASE_URL
+    );
 
     await fillField(
       page.getByRole("textbox", { name: /^Code/u }),
@@ -214,7 +220,12 @@ test.describe("Promotion codes", () => {
   test("lists the purchases a code discounted and opens each one", async ({
     page,
   }) => {
-    await signIn(page);
+    await signInAsAdmin(
+      page,
+      PROMOTION_CODES_ADMIN,
+      PROMOTION_CODES_PATH,
+      WEB_ADMIN_PROMOTION_CODES_BASE_URL
+    );
 
     await page
       .getByRole("link", {
@@ -248,14 +259,21 @@ test.describe("Promotion codes", () => {
   });
 
   test("offers an editor no promotion codes", async ({ page }) => {
-    await signIn(page, "/", PROMOTION_CODES_EDITOR);
+    await signInAsAdmin(
+      page,
+      PROMOTION_CODES_EDITOR,
+      "/",
+      WEB_ADMIN_PROMOTION_CODES_BASE_URL
+    );
 
     await expect(page.getByRole("navigation").first()).toBeVisible();
     await expect(
       page.getByRole("link", { exact: true, name: "Promotion codes" })
     ).toHaveCount(0);
 
-    await page.goto(adminUrl(PROMOTION_CODES_PATH));
+    await page.goto(
+      adminUrl(PROMOTION_CODES_PATH, WEB_ADMIN_PROMOTION_CODES_BASE_URL)
+    );
     await expect(
       page.getByRole("heading", { exact: true, name: "Promotion codes" })
     ).toHaveCount(0);

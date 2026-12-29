@@ -29,10 +29,7 @@ import {
   fillLoginForm,
   LOGIN_FAILED_MESSAGE,
 } from "../src/session";
-import { WEB_PLATFORM_BASE_URL } from "../src/urls";
-
-const platformUrl = (pathname: string): string =>
-  `${WEB_PLATFORM_BASE_URL}${pathname}`;
+import { platformUrl } from "../src/urls";
 
 const CONFIRM_EMAIL_PATH = "/confirm-email";
 

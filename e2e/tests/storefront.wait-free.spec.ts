@@ -11,11 +11,11 @@ import {
   waitFreeEpisodePath,
 } from "../src/scenarios/wait-free";
 import { signInAsMember } from "../src/storefront";
-import { WEB_STOREFRONT_WAIT_FREE_BASE_URL } from "../src/urls";
+import { storefrontUrl, WEB_STOREFRONT_WAIT_FREE_BASE_URL } from "../src/urls";
 import { episodeBody, episodePageCanvas, lockedMessage } from "../src/viewer";
 
 const waitFreeUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_WAIT_FREE_BASE_URL}${pathname}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_WAIT_FREE_BASE_URL);
 
 const ticketButton = (page: Page) =>
   page.getByRole("button", { name: "Read free with a ticket" });

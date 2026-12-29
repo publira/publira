@@ -8,8 +8,8 @@ import {
   STOREFRONT_PASSKEY_READER,
   STOREFRONT_PASSKEY_SCENARIO,
 } from "../src/scenarios/storefront-passkey";
-import { HOST_SESSION_COOKIE_NAME, sessionCookieValue } from "../src/session";
-import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
+import { currentSession, HOST_SESSION_COOKIE_NAME } from "../src/session";
+import { storefrontUrl } from "../src/urls";
 import {
   addVirtualAuthenticator,
   withoutPasskeyAutofill,
@@ -53,9 +53,6 @@ interface BeginPasskeyRegistrationAnswer {
 interface FinishPasskeyRegistrationAnswer {
   passkey?: { id: string };
 }
-
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
 
 const passkeyButton = (page: Page) =>
   page.getByRole("button", { name: "Sign in with a passkey" });
@@ -125,9 +122,6 @@ const registerPasskey = async (page: Page): Promise<void> => {
   expect(registered).toBe(true);
 };
 
-const currentSession = async (page: Page): Promise<string | undefined> =>
-  sessionCookieValue(await page.context().cookies(), HOST_SESSION_COOKIE_NAME);
-
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(() => {
@@ -151,7 +145,9 @@ test.describe("web-storefront passkey sign-in", () => {
       "Try again, or sign in with your email address and password."
     );
     await expect(page).toHaveURL(/\/login\?returnTo=/u);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, HOST_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
     await expect(
       page.getByRole("button", { exact: true, name: "Sign in" })
     ).toBeEnabled();
@@ -163,7 +159,9 @@ test.describe("web-storefront passkey sign-in", () => {
     await withoutPasskeyAutofill(page);
     await addVirtualAuthenticator(page);
     await registerPasskey(page);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, HOST_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
 
     await page.goto(storefrontUrl("/login?returnTo=%2Fmy"));
     await passkeyButton(page).click();
@@ -172,7 +170,7 @@ test.describe("web-storefront passkey sign-in", () => {
     await expect(
       page.getByRole("heading", { name: "Reading history" })
     ).toBeVisible();
-    expect(await currentSession(page)).toBeTruthy();
+    expect(await currentSession(page, HOST_SESSION_COOKIE_NAME)).toBeTruthy();
   });
 
   test("a reader with a passkey signs in from the email field's autofill and lands where they were going", async ({
@@ -187,7 +185,9 @@ test.describe("web-storefront passkey sign-in", () => {
       "username webauthn"
     );
     await registerPasskey(page);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, HOST_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
 
     // The virtual authenticator picks the passkey from the autofill itself,
     // standing in for the reader choosing it there.
@@ -197,6 +197,6 @@ test.describe("web-storefront passkey sign-in", () => {
     await expect(
       page.getByRole("heading", { name: "Reading history" })
     ).toBeVisible();
-    expect(await currentSession(page)).toBeTruthy();
+    expect(await currentSession(page, HOST_SESSION_COOKIE_NAME)).toBeTruthy();
   });
 });

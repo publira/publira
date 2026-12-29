@@ -20,14 +20,12 @@ import { NOTIFICATION_INBOX_ADMIN } from "./scenarios/notification-inbox";
 import { SEED_ADMIN } from "./scenarios/seed-users";
 import { fillLoginForm, openAccountMenu } from "./session";
 import {
+  adminUrl,
   WEB_ADMIN_ANNOUNCEMENT_BANNER_BASE_URL,
   WEB_ADMIN_ANNOUNCEMENT_DELIVERY_BASE_URL,
   WEB_ADMIN_BASE_URL,
   WEB_ADMIN_NOTIFICATION_INBOX_BASE_URL,
 } from "./urls";
-
-const adminUrl = (pathname: string, baseUrl = WEB_ADMIN_BASE_URL): string =>
-  `${baseUrl}${pathname}`;
 
 export const signInAsAdmin = async (
   page: Page,

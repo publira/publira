@@ -38,38 +38,14 @@ import {
   OTHER_TENANT,
 } from "../src/scenarios/multi-tenant";
 import { serverActionAnswered } from "../src/server-action";
+import { pollStorefrontPage } from "../src/storefront";
 import { uniqueSuffix } from "../src/unique-suffix";
 import {
-  storefrontPath,
+  adminUrl,
+  storefrontUrl,
   WEB_ADMIN_BASE_URL,
   WEB_STOREFRONT_BASE_URL,
 } from "../src/urls";
-
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
-
-/**
- * Read a web-storefront page again and again until it reports what the console
- * just saved. Revalidation marks a cached entry stale rather than dropping it,
- * so the request right after the write is still answered from the stale copy,
- * and a single navigation would wait on a copy that never changes.
- */
-const pollStorefrontPage = <T>(
-  page: Page,
-  url: string,
-  read: () => Promise<T>
-) =>
-  expect.poll(
-    async () => {
-      await page.goto(url);
-
-      return await read();
-    },
-    { message: `${url} never caught up with the console`, timeout: 30_000 }
-  );
 
 /** Text of the page heading, once the section behind Suspense has resolved. */
 const mainHeadingText = async (page: Page): Promise<string> => {

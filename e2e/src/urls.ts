@@ -150,6 +150,29 @@ export const WEB_PLATFORM_INTERNAL_URL = envUrl(
   WEB_PLATFORM_BASE_URL
 );
 
+/**
+ * `pathname` on the tenant console at `baseUrl`, the seed tenant's unless a
+ * spec names another tenant's.
+ */
+export const adminUrl = (
+  pathname: string,
+  baseUrl: string = WEB_ADMIN_BASE_URL
+): string => new URL(pathname, baseUrl).toString();
+
+/**
+ * `pathname` on the public site at `baseUrl`, the seed tenant's unless a spec
+ * names another tenant's, under that tenant's default locale. Another locale's
+ * page is `storefrontUrl(localeStorefrontPath(locale, pathname))`.
+ */
+export const storefrontUrl = (
+  pathname: string,
+  baseUrl: string = WEB_STOREFRONT_BASE_URL
+): string => new URL(storefrontPath(pathname), baseUrl).toString();
+
+/** `pathname` on the Platform Console, which has one host for the install. */
+export const platformUrl = (pathname: string): string =>
+  new URL(pathname, WEB_PLATFORM_BASE_URL).toString();
+
 /** Public site of a scenario tenant. */
 const siteBaseUrl = (tenant: ScenarioTenant): string =>
   withHostname(WEB_STOREFRONT_BASE_URL, siteHostname(tenant));

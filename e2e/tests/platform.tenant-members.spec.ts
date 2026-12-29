@@ -22,13 +22,10 @@ import {
 import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import { serverActionAnswered } from "../src/server-action";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_PLATFORM_BASE_URL } from "../src/urls";
+import { platformUrl } from "../src/urls";
 
 /** The tenant console screen an invitation is accepted on. */
 const ACCEPT_INVITE_PATH = "/accept-invite";
-
-const platformUrl = (pathname: string): string =>
-  `${WEB_PLATFORM_BASE_URL}${pathname}`;
 
 /**
  * A confirmed user of the tenant who holds no console role yet, with a password

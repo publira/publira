@@ -22,6 +22,7 @@ import {
 import { signInAsMember } from "../src/storefront";
 import {
   GOOGLE_TAG_GATEWAY_BASE_URL,
+  storefrontUrl,
   WEB_STOREFRONT_GOOGLE_TAG_BASE_URL,
 } from "../src/urls";
 
@@ -38,7 +39,7 @@ import {
  */
 
 const siteUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_GOOGLE_TAG_BASE_URL}${pathname}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_GOOGLE_TAG_BASE_URL);
 
 const MEASUREMENT_ID = "G-E2EMEASURE1";
 const CONTAINER_ID = "GTM-E2EMSRD";

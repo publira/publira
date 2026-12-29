@@ -93,6 +93,16 @@ export const sessionCookieValue = (
 ): string | undefined =>
   cookies.find((cookie) => cookie.name === cookieName)?.value;
 
+/**
+ * The value of the session cookie `cookieName` the page's browser holds,
+ * whichever tenant's host set it, or `undefined` when it holds none.
+ */
+export const currentSession = async (
+  page: Page,
+  cookieName: string
+): Promise<string | undefined> =>
+  sessionCookieValue(await page.context().cookies(), cookieName);
+
 export const fillLoginForm = async (
   page: Page,
   credentials: { email: string; password: string }

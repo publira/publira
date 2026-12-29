@@ -19,10 +19,7 @@ import {
   SETUP_TIMEZONE,
 } from "../src/scenarios/platform-setup";
 import { fillLoginForm } from "../src/session";
-import { WEB_PLATFORM_BASE_URL } from "../src/urls";
-
-const platformUrl = (pathname: string): string =>
-  `${WEB_PLATFORM_BASE_URL}${pathname}`;
+import { platformUrl } from "../src/urls";
 
 /**
  * `Password` told apart from `Password (confirm)`: both labels start the same

@@ -18,12 +18,12 @@ import {
 } from "../src/storefront";
 import { uniqueSuffix } from "../src/unique-suffix";
 import {
-  storefrontPath,
+  storefrontUrl,
   WEB_STOREFRONT_ANNOUNCEMENT_DELIVERY_BASE_URL,
 } from "../src/urls";
 
 const deliveryStorefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_ANNOUNCEMENT_DELIVERY_BASE_URL}${storefrontPath(pathname)}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_ANNOUNCEMENT_DELIVERY_BASE_URL);
 
 /** This tenant's announcement events the worker has still to drain. */
 const queuedAnnouncementEvents = (): number =>

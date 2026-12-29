@@ -2,10 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
-import { WEB_PLATFORM_BASE_URL } from "../src/urls";
-
-const platformUrl = (pathname: string): string =>
-  `${WEB_PLATFORM_BASE_URL}${pathname}`;
+import { platformUrl } from "../src/urls";
 
 const sidebarLink = (page: Page, name: string) =>
   page.getByRole("navigation").getByRole("link", { exact: true, name });

@@ -14,6 +14,7 @@ import {
 } from "../src/scenarios/auth";
 import {
   bumpPlatformUserCredentialsVersion,
+  currentSession,
   expectLoginPage,
   expectSameOriginPath,
   expectSessionRevokedFlash,
@@ -22,20 +23,8 @@ import {
   plantExpiredAccessTokenCookie,
   plantExpiredSessionCookie,
   PLATFORM_SESSION_COOKIE_NAME,
-  sessionCookieValue,
 } from "../src/session";
-import { WEB_PLATFORM_BASE_URL } from "../src/urls";
-
-const platformUrl = (pathname: string): string =>
-  `${WEB_PLATFORM_BASE_URL}${pathname}`;
-
-const currentSession = async (
-  page: Parameters<typeof signInAsSeedPlatformSuperAdmin>[0]
-): Promise<string | undefined> =>
-  sessionCookieValue(
-    await page.context().cookies(),
-    PLATFORM_SESSION_COOKIE_NAME
-  );
+import { platformUrl, WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 /**
  * Login / logout / session rejection for web-platform.
@@ -52,7 +41,9 @@ test.describe("web-platform auth", () => {
     await expect(
       page.getByRole("heading", { exact: true, name: "Tenants" }).first()
     ).toBeVisible();
-    expect(await currentSession(page)).toBeTruthy();
+    expect(
+      await currentSession(page, PLATFORM_SESSION_COOKIE_NAME)
+    ).toBeTruthy();
   });
 
   test("a wrong password neither signs in nor issues a cookie", async ({
@@ -66,7 +57,9 @@ test.describe("web-platform auth", () => {
 
     await expectLoginPage(page);
     await expect(statusMessage(page)).toContainText(LOGIN_FAILED_MESSAGE);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, PLATFORM_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("an unauthenticated /tenants redirects to login with next and comes back after signing in", async ({
@@ -104,12 +97,16 @@ test.describe("web-platform auth", () => {
     page,
   }) => {
     await signInAsSeedPlatformSuperAdmin(page, "/tenants");
-    expect(await currentSession(page)).toBeTruthy();
+    expect(
+      await currentSession(page, PLATFORM_SESSION_COOKIE_NAME)
+    ).toBeTruthy();
 
     await signOutPlatform(page);
 
     await expectLoginPage(page);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, PLATFORM_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
 
     await page.goto(platformUrl("/tenants"));
     await expect(page).toHaveURL(/\/login\?next=/u);
@@ -139,7 +136,9 @@ test.describe("web-platform auth", () => {
     await page.goto(platformUrl("/tenants"));
     await expectLoginPage(page);
     await expect(page).not.toHaveURL(/reason=session_revoked/u);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, PLATFORM_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("an expired JWT shows the sign-in-again notice", async ({ page }) => {
@@ -157,7 +156,9 @@ test.describe("web-platform auth", () => {
 
     await page.goto(platformUrl("/audit-logs"));
     await expectSessionRevokedFlash(page);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, PLATFORM_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("a credentials_version revocation shows the sign-in-again notice", async ({
@@ -173,6 +174,8 @@ test.describe("web-platform auth", () => {
 
     await page.goto(platformUrl("/audit-logs"));
     await expectSessionRevokedFlash(page);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, PLATFORM_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 });

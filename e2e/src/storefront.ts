@@ -7,16 +7,11 @@ import { NOTIFICATION_INBOX_MEMBER } from "./scenarios/notification-inbox";
 import { SEED_MEMBER } from "./scenarios/seed-users";
 import { fillLoginForm, openAccountMenu } from "./session";
 import {
-  storefrontPath,
+  storefrontUrl,
   WEB_STOREFRONT_ANNOUNCEMENT_DELIVERY_BASE_URL,
   WEB_STOREFRONT_BASE_URL,
   WEB_STOREFRONT_NOTIFICATION_INBOX_BASE_URL,
 } from "./urls";
-
-const storefrontUrl = (
-  pathname: string,
-  baseUrl = WEB_STOREFRONT_BASE_URL
-): string => `${baseUrl}${storefrontPath(pathname)}`;
 
 /**
  * The whole document the server sends for `pathname`, fetched with no cookie:
@@ -64,6 +59,30 @@ export const holdStorefrontHydration = async (
 
   return () => release(true);
 };
+
+/**
+ * Open `url` on the public site again and again until `read` reports what the
+ * console just saved. Revalidation marks a cached entry stale rather than
+ * dropping it, so the request right after the write is still answered from the
+ * stale copy, and a single navigation would wait on a copy that never changes.
+ *
+ * `read` has to answer "not yet" rather than wait for what is missing: a read
+ * that blocks spends the whole budget on one load, because `expect.poll` never
+ * aborts its callback.
+ */
+export const pollStorefrontPage = <T>(
+  page: Page,
+  url: string,
+  read: () => Promise<T>
+) =>
+  expect.poll(
+    async () => {
+      await page.goto(url);
+
+      return await read();
+    },
+    { message: `${url} never caught up with the console`, timeout: 30_000 }
+  );
 
 export const signInAsMember = async (
   page: Page,

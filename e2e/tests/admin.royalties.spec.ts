@@ -22,9 +22,6 @@ import { WEB_ADMIN_ROYALTIES_BASE_URL } from "../src/urls";
 
 const openMonthPath = (period: string): string => `/royalties?period=${period}`;
 
-const signIn = (page: Page, nextPath: string): Promise<void> =>
-  signInAsAdmin(page, ROYALTIES_ADMIN, nextPath, WEB_ADMIN_ROYALTIES_BASE_URL);
-
 /**
  * Every body row of the lines table, author headings and subtotals included,
  * read once each of the scenario's two subtotal labels has streamed in.
@@ -48,9 +45,11 @@ test.describe("royalties", () => {
   test("counts a subscription payment on Revenue on the day it was paid", async ({
     page,
   }) => {
-    await signIn(
+    await signInAsAdmin(
       page,
-      `/analytics/revenue?from=${ROYALTIES_SUBSCRIPTION.paidOn}&to=${ROYALTIES_SUBSCRIPTION.periodEnd}`
+      ROYALTIES_ADMIN,
+      `/analytics/revenue?from=${ROYALTIES_SUBSCRIPTION.paidOn}&to=${ROYALTIES_SUBSCRIPTION.periodEnd}`,
+      WEB_ADMIN_ROYALTIES_BASE_URL
     );
 
     const summary = (label: string) =>
@@ -100,7 +99,12 @@ test.describe("royalties", () => {
   test("leaves a month open when its payout moved after the confirmation was shown", async ({
     page,
   }) => {
-    await signIn(page, openMonthPath(ROYALTIES_SALES.period));
+    await signInAsAdmin(
+      page,
+      ROYALTIES_ADMIN,
+      openMonthPath(ROYALTIES_SALES.period),
+      WEB_ADMIN_ROYALTIES_BASE_URL
+    );
 
     await page.getByRole("button", { name: "Close month" }).click();
     const dialog = page.getByRole("alertdialog");
@@ -156,7 +160,12 @@ test.describe("royalties", () => {
   test("closes a month into a statement that holds the lines it previewed", async ({
     page,
   }) => {
-    await signIn(page, openMonthPath(ROYALTIES_SALES.period));
+    await signInAsAdmin(
+      page,
+      ROYALTIES_ADMIN,
+      openMonthPath(ROYALTIES_SALES.period),
+      WEB_ADMIN_ROYALTIES_BASE_URL
+    );
 
     await expect(
       page.getByText(`Open month: ${ROYALTIES_SALES.periodLabel}`)
@@ -275,7 +284,12 @@ test.describe("royalties", () => {
   test("switches to automatic closing from the settings and leaves earlier months manual", async ({
     page,
   }) => {
-    await signIn(page, "/royalties");
+    await signInAsAdmin(
+      page,
+      ROYALTIES_ADMIN,
+      "/royalties",
+      WEB_ADMIN_ROYALTIES_BASE_URL
+    );
     await page.getByRole("link", { name: "Closing settings" }).click();
     await expect(page).toHaveURL(/\/royalties\/settings$/u);
 
@@ -359,7 +373,12 @@ test.describe("royalties", () => {
           automatic_since = EXCLUDED.automatic_since;
     `);
 
-    await signIn(page, openMonthPath("2026-02"));
+    await signInAsAdmin(
+      page,
+      ROYALTIES_ADMIN,
+      openMonthPath("2026-02"),
+      WEB_ADMIN_ROYALTIES_BASE_URL
+    );
 
     await expect(page.getByText("Open month: February 2026")).toBeVisible();
     await expect(

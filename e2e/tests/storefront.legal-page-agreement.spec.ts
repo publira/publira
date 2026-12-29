@@ -13,7 +13,7 @@ import {
 } from "../src/scenarios/legal-page-agreement";
 import { signInAsMember } from "../src/storefront";
 import {
-  storefrontPath,
+  storefrontUrl,
   WEB_ADMIN_LEGAL_PAGE_AGREEMENT_BASE_URL,
   WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL,
 } from "../src/urls";
@@ -26,9 +26,6 @@ import {
  * about, and is returned where they were once they agree, after which the site
  * does not ask again.
  */
-
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL}${storefrontPath(pathname)}`;
 
 const CONSENT_LABEL = "I have read and agree to the following.";
 
@@ -81,7 +78,9 @@ test.describe("web-storefront agreement to revised terms", () => {
       "/my",
       WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL
     );
-    await expect(page).toHaveURL(storefrontUrl("/my"));
+    await expect(page).toHaveURL(
+      storefrontUrl("/my", WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL)
+    );
 
     const adminContext = await browser.newContext();
 
@@ -143,7 +142,12 @@ test.describe("web-storefront agreement to revised terms", () => {
     ).toHaveCount(0);
 
     // The page the reader is asked about stays open to them.
-    await page.goto(storefrontUrl(LEGAL_PAGE_AGREEMENT_TERMS_PAGE.path));
+    await page.goto(
+      storefrontUrl(
+        LEGAL_PAGE_AGREEMENT_TERMS_PAGE.path,
+        WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL
+      )
+    );
     await expect(
       page.getByRole("heading", {
         level: 1,
@@ -151,11 +155,16 @@ test.describe("web-storefront agreement to revised terms", () => {
       })
     ).toBeVisible();
     await expect(page).toHaveURL(
-      storefrontUrl(LEGAL_PAGE_AGREEMENT_TERMS_PAGE.path)
+      storefrontUrl(
+        LEGAL_PAGE_AGREEMENT_TERMS_PAGE.path,
+        WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL
+      )
     );
 
     // Any other page sends them back to agree, remembering where they were.
-    await page.goto(storefrontUrl("/series"));
+    await page.goto(
+      storefrontUrl("/series", WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL)
+    );
     await expect(page).toHaveURL(agreementUrl("/series"));
     expect(readerAgreedToRevision()).toBe("0");
   });
@@ -174,12 +183,22 @@ test.describe("web-storefront agreement to revised terms", () => {
     await page.getByRole("checkbox", { name: CONSENT_LABEL }).check();
     await page.getByRole("button", { name: "Agree and continue" }).click();
 
-    await expect(page).toHaveURL(storefrontUrl("/my"));
+    await expect(page).toHaveURL(
+      storefrontUrl("/my", WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL)
+    );
     expect(readerAgreedToRevision()).toBe("1");
 
-    await page.goto(storefrontUrl("/series"));
-    await expect(page).toHaveURL(storefrontUrl("/series"));
-    await page.goto(storefrontUrl("/my"));
-    await expect(page).toHaveURL(storefrontUrl("/my"));
+    await page.goto(
+      storefrontUrl("/series", WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL)
+    );
+    await expect(page).toHaveURL(
+      storefrontUrl("/series", WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL)
+    );
+    await page.goto(
+      storefrontUrl("/my", WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL)
+    );
+    await expect(page).toHaveURL(
+      storefrontUrl("/my", WEB_STOREFRONT_LEGAL_PAGE_AGREEMENT_BASE_URL)
+    );
   });
 });

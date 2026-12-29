@@ -17,6 +17,7 @@ import {
 import { signInAsMember } from "../src/storefront";
 import { changeStripeSubscription, createStripePrice } from "../src/stripe";
 import {
+  storefrontUrl,
   STRIPE_BASE_URL,
   WEB_ADMIN_SUBSCRIPTION_LIFECYCLE_BASE_URL,
   WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL,
@@ -38,9 +39,6 @@ type Reader =
   (typeof SUBSCRIPTION_LIFECYCLE_READERS)[keyof typeof SUBSCRIPTION_LIFECYCLE_READERS];
 
 const episodePath = `/series/${SUBSCRIPTION_LIFECYCLE_EPISODE.seriesPublicId}/episodes/${SUBSCRIPTION_LIFECYCLE_EPISODE.publicId}`;
-
-const storefrontUrl = (path: string) =>
-  new URL(path, WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL).toString();
 
 /** Whether `url` is the tenant's site at `path`. */
 const onSite = (url: URL, path: string) =>
@@ -109,7 +107,9 @@ const subscribe = async (page: Page, reader: Reader): Promise<string> => {
 };
 
 const expectEpisodeOpen = async (page: Page) => {
-  await page.goto(storefrontUrl(episodePath));
+  await page.goto(
+    storefrontUrl(episodePath, WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL)
+  );
   await expect(
     episodePageCanvas(page, SUBSCRIPTION_LIFECYCLE_EPISODE.title, 1)
   ).toBeVisible();
@@ -117,7 +117,9 @@ const expectEpisodeOpen = async (page: Page) => {
 };
 
 const expectEpisodeClosed = async (page: Page) => {
-  await page.goto(storefrontUrl(episodePath));
+  await page.goto(
+    storefrontUrl(episodePath, WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL)
+  );
   await expect(lockedMessage(page)).toBeVisible();
   // The plan that ended is offered again, beside the purchase.
   await expect(
@@ -150,7 +152,9 @@ const expectPlanEnded = async (page: Page, message: Message) => {
     planCard(page).getByRole("button", { name: "Subscribe" })
   ).toBeVisible();
 
-  await page.goto(storefrontUrl("/my"));
+  await page.goto(
+    storefrontUrl("/my", WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL)
+  );
   await expect(
     planSection(page).getByText(SUBSCRIPTION_LIFECYCLE_PLAN.name)
   ).toBeVisible();

@@ -14,7 +14,7 @@ import {
 } from "../src/scenarios/storefront-reader-mfa";
 import { signInAsMember } from "../src/storefront";
 import { totpCode } from "../src/totp";
-import { localeStorefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
+import { localeStorefrontPath, storefrontUrl } from "../src/urls";
 
 /**
  * A reader's two-step verification on the site, as
@@ -27,9 +27,6 @@ import { localeStorefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
  * the documentation, the same account in every locale, so every locale's copy
  * of the test runs in order on one worker rather than beside the others.
  */
-
-const storefrontUrl = (locale: string, pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${localeStorefrontPath(locale, pathname)}`;
 
 test.describe("web-storefront two-step verification documentation screenshots", () => {
   test.describe.configure({ mode: "default" });
@@ -52,7 +49,9 @@ test.describe("web-storefront two-step verification documentation screenshots", 
       // Where a sign-in returns to carries no locale, so the language is the
       // address opened afterwards.
       await signInAsMember(page, READER_MFA_DOCS_READER, "/settings/security");
-      await page.goto(storefrontUrl(locale, "/settings/security"));
+      await page.goto(
+        storefrontUrl(localeStorefrontPath(locale, "/settings/security"))
+      );
       const section = docsSection(page, t("storefront.settings.mfa_heading"));
 
       await section
@@ -126,7 +125,9 @@ test.describe("web-storefront two-step verification documentation screenshots", 
       await page.context().clearCookies();
       await signInAsMember(page, READER_MFA_DOCS_READER, "/");
       await expect(page).toHaveURL(/\/login\/two-step$/u);
-      await page.goto(storefrontUrl(locale, "/login/two-step"));
+      await page.goto(
+        storefrontUrl(localeStorefrontPath(locale, "/login/two-step"))
+      );
 
       await expectDocsScreenshot(page, {
         locale,

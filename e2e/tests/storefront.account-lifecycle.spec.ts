@@ -31,10 +31,7 @@ import {
   sessionCookieValue,
 } from "../src/session";
 import { openStorefrontUserMenu, signInAsMember } from "../src/storefront";
-import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
-
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
+import { storefrontUrl } from "../src/urls";
 
 /** The paths the mailed links point at, on the tenant's own domain. */
 const VERIFY_PATH = "/verify";

@@ -21,7 +21,7 @@ import {
   registerStripePaymentIntent,
   reportStripeRefunds,
 } from "../src/stripe";
-import { WEB_ADMIN_PURCHASES_BASE_URL } from "../src/urls";
+import { adminUrl, WEB_ADMIN_PURCHASES_BASE_URL } from "../src/urls";
 
 /**
  * A tenant administrator finding a reader's purchase at `/purchases`, reading
@@ -34,9 +34,6 @@ import { WEB_ADMIN_PURCHASES_BASE_URL } from "../src/urls";
 
 const PURCHASES_PATH = "/purchases";
 const RECONCILIATION_PATH = "/reconciliation";
-
-const signIn = (page: Page, path = PURCHASES_PATH) =>
-  signInAsAdmin(page, PURCHASES_ADMIN, path, WEB_ADMIN_PURCHASES_BASE_URL);
 
 const rows = (page: Page) => page.getByRole("table").getByRole("row");
 
@@ -63,9 +60,6 @@ const takeSeededPaymentThroughStripe = async (page: Page): Promise<string> => {
 const PURCHASES_CSV_HEADER =
   "\uFEFFrow_type,purchase_id,occurred_at,purchased_at,amount,currency,kind,item_type,item_id,provider,provider_checkout_id,provider_payment_id,store,store_transaction_id,test";
 
-const adminUrl = (path: string) =>
-  new URL(path, WEB_ADMIN_PURCHASES_BASE_URL).toString();
-
 /** Opens the purchase paid through Stripe in the drawer. */
 const openStripePurchase = (page: Page) =>
   page.goto(
@@ -89,7 +83,12 @@ test.describe("Purchases", () => {
   test("lists the tenant's purchases newest first and narrows them", async ({
     page,
   }) => {
-    await signIn(page);
+    await signInAsAdmin(
+      page,
+      PURCHASES_ADMIN,
+      PURCHASES_PATH,
+      WEB_ADMIN_PURCHASES_BASE_URL
+    );
     await expect(
       page.getByRole("heading", { exact: true, name: "Purchases" })
     ).toBeVisible();
@@ -169,7 +168,12 @@ test.describe("Purchases", () => {
   test("opens a purchase in the drawer and closes it back to the list", async ({
     page,
   }) => {
-    await signIn(page);
+    await signInAsAdmin(
+      page,
+      PURCHASES_ADMIN,
+      PURCHASES_PATH,
+      WEB_ADMIN_PURCHASES_BASE_URL
+    );
 
     await page
       .getByRole("link", {
@@ -215,7 +219,12 @@ test.describe("Purchases", () => {
     const from = PURCHASES.googlePlay.purchasedOn;
     const to = PURCHASES.stripe.purchasedOn;
 
-    await signIn(page, `${PURCHASES_PATH}?from=${from}&to=${to}`);
+    await signInAsAdmin(
+      page,
+      PURCHASES_ADMIN,
+      `${PURCHASES_PATH}?from=${from}&to=${to}`,
+      WEB_ADMIN_PURCHASES_BASE_URL
+    );
     await expect(rows(page)).toHaveCount(3);
 
     const downloading = page.waitForEvent("download");
@@ -245,7 +254,12 @@ test.describe("Purchases", () => {
     const period = `${from}/${to}`;
     const entry = page.getByRole("row").filter({ hasText: period });
     await expect(async () => {
-      await page.goto(adminUrl("/audit-logs?action=purchases_exported"));
+      await page.goto(
+        adminUrl(
+          "/audit-logs?action=purchases_exported",
+          WEB_ADMIN_PURCHASES_BASE_URL
+        )
+      );
       await expect(entry.first()).toBeVisible({ timeout: 5000 });
     }).toPass({ timeout: 30_000 });
     await expect(entry.first()).toContainText("Purchases CSV downloaded");
@@ -255,9 +269,11 @@ test.describe("Purchases", () => {
   test("Download CSV is offered only for a period one file can cover", async ({
     page,
   }) => {
-    await signIn(
+    await signInAsAdmin(
       page,
-      `${PURCHASES_PATH}?from=2024-01-01&to=${PURCHASES.stripe.purchasedOn}`
+      PURCHASES_ADMIN,
+      `${PURCHASES_PATH}?from=2024-01-01&to=${PURCHASES.stripe.purchasedOn}`,
+      WEB_ADMIN_PURCHASES_BASE_URL
     );
 
     await expect(
@@ -273,7 +289,8 @@ test.describe("Purchases", () => {
     // applied to it, and the form says so.
     await page.goto(
       adminUrl(
-        `${PURCHASES_PATH}?email=${encodeURIComponent(PURCHASES_READERS.two.email)}&from=${PURCHASES.googlePlay.purchasedOn}&to=${PURCHASES.stripe.purchasedOn}`
+        `${PURCHASES_PATH}?email=${encodeURIComponent(PURCHASES_READERS.two.email)}&from=${PURCHASES.googlePlay.purchasedOn}&to=${PURCHASES.stripe.purchasedOn}`,
+        WEB_ADMIN_PURCHASES_BASE_URL
       )
     );
     await expect(
@@ -292,7 +309,12 @@ test.describe("Purchases", () => {
   test("refunds part of a purchase through Stripe, then the rest once Stripe reports it", async ({
     page,
   }) => {
-    await signIn(page, "/integrations/payment");
+    await signInAsAdmin(
+      page,
+      PURCHASES_ADMIN,
+      "/integrations/payment",
+      WEB_ADMIN_PURCHASES_BASE_URL
+    );
 
     // While the tenant takes no payments through Stripe, a Stripe purchase
     // cannot be refunded from the console.
@@ -434,7 +456,12 @@ test.describe("Reconciliation", () => {
     // The refunds above changed the purchase this compares, so the tenant
     // starts over, without payment settings, and is signed in again.
     applyScenarioSql(PURCHASES_SCENARIO);
-    await signIn(page, "/integrations/payment");
+    await signInAsAdmin(
+      page,
+      PURCHASES_ADMIN,
+      "/integrations/payment",
+      WEB_ADMIN_PURCHASES_BASE_URL
+    );
 
     const secretKey = await takeSeededPaymentThroughStripe(page);
     await registerStripePaymentIntent(
@@ -446,7 +473,9 @@ test.describe("Reconciliation", () => {
       PURCHASES_RECONCILIATION.unrecorded
     );
 
-    await page.goto(adminUrl(RECONCILIATION_PATH));
+    await page.goto(
+      adminUrl(RECONCILIATION_PATH, WEB_ADMIN_PURCHASES_BASE_URL)
+    );
     await expect(
       page.getByRole("heading", { exact: true, name: "Reconciliation" })
     ).toBeVisible();

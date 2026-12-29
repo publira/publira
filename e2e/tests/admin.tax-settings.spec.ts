@@ -13,7 +13,7 @@ import {
   TAX_SETTINGS_SCENARIO,
   TAX_SETTINGS_TENANT,
 } from "../src/scenarios/tax-settings";
-import { WEB_ADMIN_TAX_BASE_URL } from "../src/urls";
+import { adminUrl, WEB_ADMIN_TAX_BASE_URL } from "../src/urls";
 
 /**
  * A tenant admin states the tenant's withholding rate and invoice details on
@@ -29,15 +29,6 @@ const ADMIN_ONLY =
 
 const LEGAL_NAME = "Tax Tenant Publishing Inc.";
 const REGISTRATION_NUMBER = "T1234567890123";
-
-const adminUrl = (pathname: string): string =>
-  new URL(pathname, WEB_ADMIN_TAX_BASE_URL).toString();
-
-const signIn = (
-  page: Page,
-  nextPath: string,
-  account: { email: string; password: string } = TAX_SETTINGS_ADMIN
-) => signInAsAdmin(page, account, nextPath, WEB_ADMIN_TAX_BASE_URL);
 
 /** The card's form, which holds its fields, its notices, and its button. */
 const card = (page: Page) =>
@@ -84,7 +75,12 @@ test.describe("tax and invoices", () => {
   test("an administrator saves the withholding rate and the invoice details, and the save is in Audit logs", async ({
     page,
   }) => {
-    await signIn(page, "/settings");
+    await signInAsAdmin(
+      page,
+      TAX_SETTINGS_ADMIN,
+      "/settings",
+      WEB_ADMIN_TAX_BASE_URL
+    );
 
     await expect(field(page, "Tax rate (%)")).toHaveValue("10");
     await expect(card(page)).toContainText(
@@ -119,7 +115,7 @@ test.describe("tax and invoices", () => {
       .filter({ hasText: "Tax and invoices updated" });
 
     await expect(async () => {
-      await page.goto(adminUrl("/audit-logs"));
+      await page.goto(adminUrl("/audit-logs", WEB_ADMIN_TAX_BASE_URL));
       await expect(entry.first()).toBeVisible({ timeout: 5000 });
     }).toPass({ timeout: 30_000 });
     await expect(entry.first()).toContainText(TAX_SETTINGS_ADMIN.name);
@@ -128,7 +124,12 @@ test.describe("tax and invoices", () => {
   test("a registration number with a space is refused on the form", async ({
     page,
   }) => {
-    await signIn(page, "/settings");
+    await signInAsAdmin(
+      page,
+      TAX_SETTINGS_ADMIN,
+      "/settings",
+      WEB_ADMIN_TAX_BASE_URL
+    );
 
     await fillField(field(page, "Registration number"), "T123 456");
     await card(page).getByRole("button", { name: SAVE }).click();
@@ -147,7 +148,12 @@ test.describe("tax and invoices", () => {
   // What a role is refused when it sends a write it is not offered is
   // `admin.tenant-roles.spec.ts`.
   test("an editor sees the saved settings read-only", async ({ page }) => {
-    await signIn(page, "/settings", TAX_SETTINGS_EDITOR);
+    await signInAsAdmin(
+      page,
+      TAX_SETTINGS_EDITOR,
+      "/settings",
+      WEB_ADMIN_TAX_BASE_URL
+    );
 
     await expect(card(page).getByText(ADMIN_ONLY)).toBeVisible();
     await expect(card(page).getByRole("button", { name: SAVE })).toBeDisabled();
@@ -160,18 +166,29 @@ test.describe("tax and invoices", () => {
   test("a purchase made after the rate applies shows its tax, and one made before shows none", async ({
     page,
   }) => {
-    await signIn(page, "/purchases");
+    await signInAsAdmin(
+      page,
+      TAX_SETTINGS_ADMIN,
+      "/purchases",
+      WEB_ADMIN_TAX_BASE_URL
+    );
 
     await expect(page.getByText("Includes ¥100 tax")).toHaveCount(2);
 
     await page.goto(
-      adminUrl(`/purchases?purchase=${TAX_SETTINGS_SALES.taxedPurchaseIds[0]}`)
+      adminUrl(
+        `/purchases?purchase=${TAX_SETTINGS_SALES.taxedPurchaseIds[0]}`,
+        WEB_ADMIN_TAX_BASE_URL
+      )
     );
     await expect(drawer(page)).toContainText("Tax included");
     await expect(drawer(page)).toContainText("¥100 (10%)");
 
     await page.goto(
-      adminUrl(`/purchases?purchase=${TAX_SETTINGS_SALES.untaxedPurchaseId}`)
+      adminUrl(
+        `/purchases?purchase=${TAX_SETTINGS_SALES.untaxedPurchaseId}`,
+        WEB_ADMIN_TAX_BASE_URL
+      )
     );
     await expect(drawer(page)).toContainText(
       TAX_SETTINGS_SALES.untaxedPurchaseId
@@ -180,7 +197,12 @@ test.describe("tax and invoices", () => {
   });
 
   test("Revenue states the tax its net sales include", async ({ page }) => {
-    await signIn(page, "/analytics/revenue?from=2026-01-01&to=2026-01-31");
+    await signInAsAdmin(
+      page,
+      TAX_SETTINGS_ADMIN,
+      "/analytics/revenue?from=2026-01-01&to=2026-01-31",
+      WEB_ADMIN_TAX_BASE_URL
+    );
 
     await expect(figure(page, "Net sales")).toHaveText("¥4,400");
     await expect(figure(page, "Tax")).toHaveText("¥200");
@@ -189,7 +211,12 @@ test.describe("tax and invoices", () => {
   test("a month whose rate changed closes into a statement with a line per rate, its tax, and each Author's withholding", async ({
     page,
   }) => {
-    await signIn(page, `/royalties?period=${TAX_SETTINGS_SALES.period}`);
+    await signInAsAdmin(
+      page,
+      TAX_SETTINGS_ADMIN,
+      `/royalties?period=${TAX_SETTINGS_SALES.period}`,
+      WEB_ADMIN_TAX_BASE_URL
+    );
 
     await expect(figure(page, "Payout to authors")).toHaveText("¥2,200");
     await expect(figure(page, "Tax in payouts")).toHaveText("¥100");
@@ -250,7 +277,7 @@ test.describe("tax and invoices", () => {
     expect(subtotals).toHaveLength(1);
     expect(subtotals[0]).toMatch(/,100,214$/u);
 
-    await page.goto(adminUrl("/royalties/statements"));
+    await page.goto(adminUrl("/royalties/statements", WEB_ADMIN_TAX_BASE_URL));
 
     const statement = page
       .getByRole("row")

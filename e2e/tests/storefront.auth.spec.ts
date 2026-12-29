@@ -16,6 +16,7 @@ import {
 import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   bumpUserCredentialsVersion,
+  currentSession,
   expectLoginPage,
   expectSameOriginPath,
   expectSessionRevokedFlash,
@@ -25,7 +26,6 @@ import {
   plantExpiredAccessTokenCookie,
   plantExpiredSessionCookie,
   plantSessionCookie,
-  sessionCookieValue,
 } from "../src/session";
 import {
   holdStorefrontHydration,
@@ -35,23 +35,10 @@ import {
 } from "../src/storefront";
 import {
   storefrontPath,
+  storefrontUrl,
   WEB_STOREFRONT_BASE_URL,
   WEB_STOREFRONT_OTHER_TENANT_BASE_URL,
 } from "../src/urls";
-
-const storefrontUrl = (
-  pathname: string,
-  baseUrl: string = WEB_STOREFRONT_BASE_URL
-): string => `${baseUrl}${storefrontPath(pathname)}`;
-
-/** The session cookie of the seed tenant's site, whatever other hosts hold. */
-const currentSession = async (
-  page: Parameters<typeof signInAsSeedMember>[0]
-): Promise<string | undefined> =>
-  sessionCookieValue(
-    await page.context().cookies(WEB_STOREFRONT_BASE_URL),
-    HOST_SESSION_COOKIE_NAME
-  );
 
 /**
  * Login / logout / member-guard / session rejection for web-storefront.
@@ -71,7 +58,7 @@ test.describe("web-storefront auth", () => {
     await expect(
       page.getByRole("heading", { name: "Reading history" })
     ).toBeVisible();
-    expect(await currentSession(page)).toBeTruthy();
+    expect(await currentSession(page, HOST_SESSION_COOKIE_NAME)).toBeTruthy();
   });
 
   // The passkey control appears as the page hydrates, and must not move the
@@ -95,7 +82,7 @@ test.describe("web-storefront auth", () => {
     await page.mouse.up();
 
     await page.waitForURL(storefrontUrl("/"));
-    expect(await currentSession(page)).toBeDefined();
+    expect(await currentSession(page, HOST_SESSION_COOKIE_NAME)).toBeDefined();
   });
 
   test("a wrong password neither signs in nor issues a cookie", async ({
@@ -109,7 +96,9 @@ test.describe("web-storefront auth", () => {
 
     await expectLoginPage(page);
     await expect(statusMessage(page)).toContainText(HOST_LOGIN_FAILED_MESSAGE);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, HOST_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("an unauthenticated member page redirects to login with returnTo and comes back after signing in", async ({
@@ -136,7 +125,9 @@ test.describe("web-storefront auth", () => {
 
     await expect(page).not.toHaveURL(/\/login/u);
     await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, HOST_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("an external returnTo is dropped and the site top is served", async ({
@@ -167,12 +158,14 @@ test.describe("web-storefront auth", () => {
     page,
   }) => {
     await signInAsSeedMember(page, "/my");
-    expect(await currentSession(page)).toBeTruthy();
+    expect(await currentSession(page, HOST_SESSION_COOKIE_NAME)).toBeTruthy();
 
     await signOutStorefront(page);
 
     await expectLoginPage(page);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, HOST_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
 
     await page.goto(storefrontUrl("/notifications"));
     await expect(page).toHaveURL(/\/login\?returnTo=/u);
@@ -203,7 +196,9 @@ test.describe("web-storefront auth", () => {
     await page.goto(storefrontUrl("/my"));
     await expectLoginPage(page);
     await expect(page).not.toHaveURL(/reason=session_revoked/u);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, HOST_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   // `/settings` reaches login through `withPublicSessionReauth` around GetMe;
@@ -227,7 +222,9 @@ test.describe("web-storefront auth", () => {
 
       await page.goto(storefrontUrl(pathname));
       await expectSessionRevokedFlash(page);
-      expect(await currentSession(page)).toBeUndefined();
+      expect(
+        await currentSession(page, HOST_SESSION_COOKIE_NAME)
+      ).toBeUndefined();
     });
 
     test(`a credentials_version revocation on ${pathname} shows the sign-in-again notice`, async ({
@@ -243,7 +240,9 @@ test.describe("web-storefront auth", () => {
 
       await page.goto(storefrontUrl(pathname));
       await expectSessionRevokedFlash(page);
-      expect(await currentSession(page)).toBeUndefined();
+      expect(
+        await currentSession(page, HOST_SESSION_COOKIE_NAME)
+      ).toBeUndefined();
     });
   }
 
@@ -252,14 +251,14 @@ test.describe("web-storefront auth", () => {
   }) => {
     await signInAsSeedMember(page, "/my");
 
-    const before = await currentSession(page);
+    const before = await currentSession(page, HOST_SESSION_COOKIE_NAME);
     expect(before).toBeTruthy();
 
     const response = await page.request.get(storefrontUrl("/logout"));
     expect(response.headers()["set-cookie"] ?? "").not.toContain(
       HOST_SESSION_COOKIE_NAME
     );
-    expect(await currentSession(page)).toBe(before);
+    expect(await currentSession(page, HOST_SESSION_COOKIE_NAME)).toBe(before);
 
     await page.goto(storefrontUrl("/my"));
     await expect(
@@ -295,7 +294,9 @@ test.describe("web-storefront auth across tenants", () => {
 
     await expectLoginPage(page);
     await expect(statusMessage(page)).toContainText(HOST_LOGIN_FAILED_MESSAGE);
-    expect(await currentSession(page)).toBeUndefined();
+    expect(
+      await currentSession(page, HOST_SESSION_COOKIE_NAME)
+    ).toBeUndefined();
   });
 
   test("another tenant's session sends a member page to sign-in and shows none of the reader's data", async ({

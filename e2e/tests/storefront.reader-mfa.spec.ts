@@ -8,7 +8,7 @@ import {
 } from "../src/scenarios/storefront-reader-mfa";
 import { fillLoginForm } from "../src/session";
 import { totpCode } from "../src/totp";
-import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
+import { storefrontUrl } from "../src/urls";
 
 /**
  * A reader turning two-step verification on from **Settings** › **Security**,
@@ -16,9 +16,6 @@ import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
  * and replacing the recovery codes. Most steps depend on the one before them,
  * so the tests run in order on one account.
  */
-
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
 
 const RETURN_TO = "/my/library";
 
