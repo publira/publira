@@ -87,10 +87,11 @@ describe("EpisodeReviewDecisionForm", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Return" }));
 
-    expect(
-      await screen.findAllByText(
-        "Write what to fix before returning the episode."
-      )
-    ).not.toHaveLength(0);
+    const comment = await screen.findByRole("textbox", {
+      description: /Write what to fix before returning the episode\./u,
+      name: "Comment",
+    });
+
+    expect(comment.getAttribute("aria-invalid")).toBe("true");
   });
 });
