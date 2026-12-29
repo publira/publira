@@ -19,6 +19,7 @@ const _network = CatalogFailure(CatalogFailureKind.network);
 const _unexpected = CatalogFailure(CatalogFailureKind.unexpected);
 const _refused = CatalogFailure(CatalogFailureKind.unexpected, refused: true);
 const _sessionExpired = CatalogFailure(CatalogFailureKind.sessionExpired);
+const _rateLimited = CatalogFailure(CatalogFailureKind.rateLimited);
 const _tenantSuspended = CatalogFailure(
   CatalogFailureKind.unexpected,
   reasons: [tenantSuspendedReason],
@@ -166,6 +167,30 @@ void main() {
       );
     }
 
+    /// The episodes [_reader] has progress queued for, in the order queued.
+    Future<List<String>> queuedEpisodes() async {
+      final unsent = await library.readUnsentProgress(readerId: _reader);
+      return [for (final progress in unsent) progress.episodeId];
+    }
+
+    /// Queues page 1 of [_episodeId], then page 2 of [_otherEpisodeId].
+    Future<void> queueTwoPages(OfflineCatalogRepository catalog) async {
+      origin.readingPositionError = _network;
+      await catalog.saveReadingPosition(
+        _seriesId,
+        _episodeId,
+        1,
+        episodeInternalId: 'internal-$_episodeId',
+      );
+      await catalog.saveReadingPosition(
+        _seriesId,
+        _otherEpisodeId,
+        2,
+        episodeInternalId: 'internal-$_otherEpisodeId',
+      );
+      origin.readingPositionError = null;
+    }
+
     test('a finish made with the API gone is kept, not reported', () async {
       origin.markReadError = _network;
 
@@ -234,31 +259,49 @@ void main() {
       expect(origin.markedRead, [_episodeId, _episodeId]);
     });
 
-    test('a flush that cannot reach the API keeps the queue', () async {
+    for (final (reason, failure) in [
+      ('a lost connection', _network),
+      ('an ended session', _sessionExpired),
+      ('a rate limit', _rateLimited),
+    ]) {
+      test('$reason ends the flush and keeps every entry', () async {
+        final catalog = build();
+        origin.markReadError = _network;
+        await catalog.markEpisodeAsRead(
+          _episodeId,
+          episodeInternalId: 'internal-$_episodeId',
+        );
+        await catalog.markEpisodeAsRead(
+          _otherEpisodeId,
+          episodeInternalId: 'internal-$_otherEpisodeId',
+        );
+        origin.markedRead.clear();
+
+        // The second entry would go through, so only the flush ending can
+        // keep it queued.
+        origin
+          ..markReadError = failure
+          ..markReadFailsFor = {_episodeId};
+        await catalog.outbox.flush();
+
+        expect(origin.markedRead, [_episodeId]);
+        expect(await queuedEpisodes(), [_episodeId, _otherEpisodeId]);
+      });
+    }
+
+    test('an error that is no API failure ends the flush', () async {
       final catalog = build();
-      origin.markReadError = _network;
-      await catalog.markEpisodeAsRead(
-        _episodeId,
-        episodeInternalId: 'internal-$_episodeId',
-      );
+      await queueTwoPages(catalog);
 
-      await catalog.outbox.flush();
+      final gate = origin.positionGate = Completer<void>();
+      origin.gatedPage = 1;
+      final flushed = catalog.outbox.flush();
+      await pumpEventQueue();
+      gate.completeError(StateError('broken'));
+      await flushed;
 
-      expect(await library.readUnsentProgress(readerId: _reader), hasLength(1));
-    });
-
-    test('a session the API refused keeps the queue', () async {
-      final catalog = build();
-      origin.markReadError = _network;
-      await catalog.markEpisodeAsRead(
-        _episodeId,
-        episodeInternalId: 'internal-$_episodeId',
-      );
-
-      origin.markReadError = _sessionExpired;
-      await catalog.outbox.flush();
-
-      expect(await library.readUnsentProgress(readerId: _reader), hasLength(1));
+      expect(origin.pagesSent, isEmpty);
+      expect(await queuedEpisodes(), [_episodeId, _otherEpisodeId]);
     });
 
     test('a suspended tenant keeps the queue until it is resumed', () async {
@@ -472,6 +515,25 @@ void main() {
       expect(origin.markedRead, [_episodeId]);
       expect(await library.readUnsentProgress(readerId: _reader), hasLength(1));
     });
+
+    test(
+      'a reader who changes mid-flush ends it before the next send',
+      () async {
+        final catalog = build();
+        await queueTwoPages(catalog);
+
+        final gate = origin.positionGate = Completer<void>();
+        origin.gatedPage = 1;
+        final flushed = catalog.outbox.flush();
+        await pumpEventQueue();
+        readerId = _otherReader;
+        gate.complete();
+        await flushed;
+
+        expect(origin.pagesSent, [1]);
+        expect(await queuedEpisodes(), [_otherEpisodeId]);
+      },
+    );
 
     test('signing out drops only that reader\'s queue', () async {
       final catalog = build();
