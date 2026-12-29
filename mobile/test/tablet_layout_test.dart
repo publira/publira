@@ -27,6 +27,11 @@ const phoneLandscape = Size(800, 400);
 const tabletPortrait = Size(800, 1280);
 const tabletLandscape = Size(1280, 800);
 
+/// The narrowest window laid out for a tablet, and the narrowest that holds
+/// three columns of a list.
+const breakpointWindow = Size(600, 960);
+const threeColumnWindow = Size(1440, 900);
+
 /// More series than one screen holds, so the catalog has somewhere to scroll.
 final _longCatalog = [
   for (var index = 1; index <= 120; index++)
@@ -262,6 +267,43 @@ void main() {
         tester.getTopLeft(label(seriesId)).dx,
         closeTo(tester.getTopLeft(title(seriesId)).dx, 1),
       );
+    });
+
+    testWidgets('starts at the breakpoint, with the rail and two columns', (
+      tester,
+    ) async {
+      await pumpApp(tester, size: breakpointWindow);
+      await pumpUntilFound(tester, tile(fixtureSeries[1].id));
+
+      expect(rail, findsOneWidget);
+      expect(bar, findsNothing);
+      final body = tester.getRect(find.byType(CatalogScreen));
+      final first = tester.getRect(tile(fixtureSeries.first.id));
+      final second = tester.getRect(tile(fixtureSeries[1].id));
+      expect(second.top, first.top);
+      expect(first.width, closeTo(body.width / 2, 1));
+      expect(second.left, closeTo(first.right, 1));
+      expect(second.width, closeTo(body.width / 2, 1));
+    });
+
+    testWidgets('lists three even columns and leaves a short last row open', (
+      tester,
+    ) async {
+      catalog.series = fixtureCatalog(5);
+      await pumpApp(tester, size: threeColumnWindow);
+      await pumpUntilFound(tester, tile('catalog-series-5'));
+
+      final body = tester.getRect(find.byType(CatalogScreen));
+      final column = body.width / 3;
+      final tiles = [
+        for (var n = 1; n <= 5; n++) tester.getRect(tile('catalog-series-$n')),
+      ];
+      for (final (index, rect) in tiles.indexed) {
+        expect(rect.left, closeTo(body.left + index % 3 * column, 1));
+        expect(rect.width, closeTo(column, 1));
+        expect(rect.top, tiles[index - index % 3].top);
+      }
+      expect(tiles[3].top, greaterThan(tiles[0].bottom - 1));
     });
 
     testWidgets('lists search results two series to a row', (tester) async {
