@@ -34,13 +34,16 @@ describe("consoleRequestLocale", () => {
     expect(consoleRequestLocale(request("en"), "ja")).toBe("en");
   });
 
+  it("trims a supported cookie before comparing it", () => {
+    expect(consoleRequestLocale(request("  en  "), "ja")).toBe("en");
+  });
+
   it("uses the stored default when the cookie is missing", () => {
     expect(consoleRequestLocale(request(), "ja")).toBe("ja");
   });
 
   it("uses the stored default when the cookie is not a locale", () => {
     expect(consoleRequestLocale(request("fr"), "ja")).toBe("ja");
-    expect(consoleRequestLocale(request("  en  "), "ja")).toBe("en");
   });
 
   it("returns null when neither the cookie nor the stored default names a locale", () => {
