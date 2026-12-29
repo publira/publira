@@ -21,7 +21,7 @@ const useRateLimitIds = (part: string): RateLimitIds => {
 };
 
 /** The rows of one group, divided by a rule. */
-export const RateLimitList = ({ children }: { children: ReactNode }) => (
+const RateLimitList = ({ children }: { children: ReactNode }) => (
   <div className="grid divide-y divide-border">{children}</div>
 );
 
@@ -35,7 +35,7 @@ export const RateLimitList = ({ children }: { children: ReactNode }) => (
  * title and the counts share a line, so a short and a daily count read as one
  * limit.
  */
-export const RateLimitRoot = ({ children }: { children: ReactNode }) => {
+const RateLimitRoot = ({ children }: { children: ReactNode }) => {
   const id = useId();
 
   const ids = useMemo(
@@ -56,13 +56,13 @@ export const RateLimitRoot = ({ children }: { children: ReactNode }) => {
   );
 };
 
-export const RateLimitHeading = ({ children }: { children: ReactNode }) => (
+const RateLimitHeading = ({ children }: { children: ReactNode }) => (
   <div className="col-span-2 grid content-start gap-1 md:col-span-1">
     {children}
   </div>
 );
 
-export const RateLimitTitle = ({ children }: { children: ReactNode }) => (
+const RateLimitTitle = ({ children }: { children: ReactNode }) => (
   <span
     className="text-sm font-medium text-foreground"
     id={useRateLimitIds("Title").title}
@@ -72,7 +72,7 @@ export const RateLimitTitle = ({ children }: { children: ReactNode }) => (
 );
 
 /** Who or what the operation is counted for: a reader, a client address, a key. */
-export const RateLimitScope = ({ children }: { children: ReactNode }) => (
+const RateLimitScope = ({ children }: { children: ReactNode }) => (
   <span
     className="text-xs text-muted-foreground"
     id={useRateLimitIds("Scope").scope}

@@ -11,7 +11,7 @@ import { updatePlatformRateLimitsAction } from "../../_lib/actions";
  * {@link RateLimitsFormSaveBar} rather than after the last field, so the
  * answer to a save shows beside the button wherever the page is scrolled.
  */
-export const RateLimitsFormRoot = ({ children }: { children: ReactNode }) => (
+const RateLimitsFormRoot = ({ children }: { children: ReactNode }) => (
   <ActionForm.Root
     action={updatePlatformRateLimitsAction}
     className="grid gap-10 md:max-w-4xl"
@@ -26,11 +26,7 @@ export const RateLimitsFormRoot = ({ children }: { children: ReactNode }) => (
  * the limit being changed. Below `md` it leaves the right edge to the
  * console's menu button, which floats over the bottom right corner.
  */
-export const RateLimitsFormSaveBar = ({
-  children,
-}: {
-  children: ReactNode;
-}) => {
+const RateLimitsFormSaveBar = ({ children }: { children: ReactNode }) => {
   const state = ActionForm.useState();
 
   return (

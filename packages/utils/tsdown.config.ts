@@ -9,6 +9,7 @@ export default defineConfig({
     "src/cached-read.ts",
     "src/client-address.ts",
     "src/cn.ts",
+    "src/component-namespaces.ts",
     "src/content-security-policy.ts",
     "src/enum-table.ts",
     "src/field-errors.ts",
