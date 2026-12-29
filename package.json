@@ -115,6 +115,7 @@
     "test:mobile:device-ports": "cd mobile && bash scripts/device-ports_test.sh",
     "test:mobile:integration": "cd mobile && bash scripts/e2e-test.sh",
     "test:mobile:ios-build": "cd mobile && bash scripts/ios-build-test.sh",
+    "test:proto:check": "bash scripts/check-proto-compat_test.sh",
     "test:routing": "bash e2e/routing/scripts/test.sh",
     "test:server": "cd server && go test ./...",
     "test:server:short": "cd server && go test -short ./...",
