@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { signInAsSeedAdmin } from "../src/admin";
+import { expectDocumentLocale } from "../src/locale";
 import { startServer, stopServer } from "../src/server";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 
@@ -27,10 +28,10 @@ test.describe("web-admin console error boundary", () => {
   // that stop the API: one process serves all three namespaces.
   test.describe.configure({ mode: "serial" });
 
-  // The browser asks for English for this whole file. The console screens are
-  // asserted in English, because that is the language this tenant saved
-  // (`db/seeds/dev/001_tenant_users.sql`) and none of them may swap it for the
-  // visitor's.
+  // The browser asks for Japanese for this whole file, while the screens are
+  // asserted in English, the language this tenant saved
+  // (`db/seeds/dev/001_tenant_users.sql`). The two differ so that a screen
+  // rendered from `Accept-Language` instead of the saved language fails here.
   //
   // The error screen reads `AdminLocaleProvider`. The provider follows the
   // `[locale]` segment `proxy.ts` rewrote the request onto, and that read needs
@@ -38,7 +39,7 @@ test.describe("web-admin console error boundary", () => {
   // browser does not fetch one. While the API is down the proxy keeps the
   // language it already resolved for the tenant, which is the language the
   // screen renders in.
-  test.use({ locale: "en-US" });
+  test.use({ locale: "ja-JP" });
 
   test.afterAll(() => {
     startServer();
@@ -56,7 +57,7 @@ test.describe("web-admin console error boundary", () => {
 
     // This operator has chosen no display language, so the document names one
     // only because the proxy published what the tenant saved.
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expectDocumentLocale(page, "English");
 
     try {
       stopServer();
@@ -73,6 +74,7 @@ test.describe("web-admin console error boundary", () => {
           name: "Could not display the admin console",
         })
       ).toBeVisible();
+      await expectDocumentLocale(page, "English");
     } finally {
       // Restore the API even if an assertion above threw, so the rest of the
       // suite does not inherit the outage.
