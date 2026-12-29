@@ -462,6 +462,10 @@ class FakeAuthRepository implements AuthRepository {
   AuthFailure? mfaStatusFailure;
   AuthFailure? mfaStartFailure;
 
+  /// Thrown by every step that takes a code before the code is checked,
+  /// standing in for an API that cannot be reached or refuses.
+  AuthFailure? mfaCodeFailure;
+
   /// The confirmations the disables were sent: the password, or the
   /// provider's or the passkey's credential, with the code.
   final mfaDisables = <({Object confirmation, String code})>[];
@@ -516,6 +520,10 @@ class FakeAuthRepository implements AuthRepository {
   /// Takes [code] as the API does: the authenticator's, or one of the
   /// recovery codes where [recovery] allows it, which it spends.
   void _checkMfaCode(String code, {required bool recovery}) {
+    final failure = mfaCodeFailure;
+    if (failure != null) {
+      throw failure;
+    }
     if (mfaWrongCodes >= mfaLockAfter) {
       throw const AuthFailure(AuthFailureKind.mfaLocked);
     }
