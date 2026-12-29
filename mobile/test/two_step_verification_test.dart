@@ -17,6 +17,12 @@ import 'support/fake_links.dart';
 import 'support/pump_until.dart';
 import 'support/tap.dart';
 
+const _networkCopy = 'Could not connect to the server. Please try again later.';
+const _rateLimitedCopy =
+    'Too many requests in a short time. Please wait a moment and try again.';
+const _lockedCopy =
+    'Too many incorrect codes. Wait a while before trying again.';
+
 void main() {
   late FakeAuthRepository repository;
   late AuthController auth;
@@ -166,10 +172,56 @@ void main() {
       await tapKey(tester, 'two-step-submit');
 
       expect(
+        find.descendant(of: error, matching: find.text(_lockedCopy)),
+        findsOneWidget,
+      );
+      expect(auth.isSignedIn, isFalse);
+    });
+
+    for (final (kind, copy) in const [
+      (AuthFailureKind.network, _networkCopy),
+      (AuthFailureKind.rateLimited, _rateLimitedCopy),
+      (AuthFailureKind.unexpected, 'Could not sign in.'),
+    ]) {
+      testWidgets('keeps the reader on the form and words the ${kind.name} '
+          'failure', (tester) async {
+        repository.mfaCodeFailure = AuthFailure(kind);
+        await pumpApp(tester, initialLocation: AppRoutes.signIn);
+        await signInWithPassword(tester);
+        await pumpUntilFound(tester, codeStep);
+
+        await enterText(tester, 'two-step-code', FakeAuthRepository.mfaCode);
+        await tapKey(tester, 'two-step-submit');
+
+        expect(
+          find.descendant(of: error, matching: find.text(copy)),
+          findsOneWidget,
+        );
+        expect(auth.isSignedIn, isFalse);
+
+        repository.mfaCodeFailure = null;
+        await tapKey(tester, 'two-step-submit');
+
+        expect(auth.isSignedIn, isTrue);
+      });
+    }
+
+    testWidgets('names the recovery code when the one entered is wrong', (
+      tester,
+    ) async {
+      await pumpApp(tester, initialLocation: AppRoutes.signIn);
+      await signInWithPassword(tester);
+      await pumpUntilFound(tester, codeStep);
+      await tapKey(tester, 'two-step-switch-method');
+
+      await enterText(tester, 'two-step-code', 'spent-0000');
+      await tapKey(tester, 'two-step-submit');
+
+      expect(
         find.descendant(
           of: error,
           matching: find.text(
-            'Too many incorrect codes. Wait a while before trying again.',
+            'The recovery code is incorrect or has already been used.',
           ),
         ),
         findsOneWidget,
@@ -514,6 +566,123 @@ void main() {
         findsNothing,
       );
     });
+
+    for (final (kind, copy) in const [
+      (AuthFailureKind.network, _networkCopy),
+      (AuthFailureKind.rateLimited, _rateLimitedCopy),
+      (AuthFailureKind.mfaLocked, _lockedCopy),
+      (
+        AuthFailureKind.unexpected,
+        'Could not turn on two-step verification. Please try again later.',
+      ),
+    ]) {
+      testWidgets('stays off and words the ${kind.name} failure of the code '
+          'that turns it on', (tester) async {
+        repository.mfaCodeFailure = AuthFailure(kind);
+        await pumpApp(
+          tester,
+          initialLocation: AppRoutes.accountTwoStepVerification,
+        );
+        await pumpUntilFound(tester, status);
+
+        await turnOn(tester);
+
+        expect(
+          find.descendant(of: error, matching: find.text(copy)),
+          findsOneWidget,
+        );
+        expect(repository.mfaEnabled, isFalse);
+      });
+    }
+
+    for (final (kind, copy) in const [
+      (AuthFailureKind.network, _networkCopy),
+      (AuthFailureKind.rateLimited, _rateLimitedCopy),
+      (AuthFailureKind.mfaLocked, _lockedCopy),
+      (
+        AuthFailureKind.unexpected,
+        'Could not regenerate the recovery codes. Please try again later.',
+      ),
+    ]) {
+      testWidgets('keeps the recovery codes and words the ${kind.name} failure '
+          'of regenerating them', (tester) async {
+        final codes = FakeAuthRepository.fakeRecoveryCodes('kept');
+        repository
+          ..mfaEnabled = true
+          ..mfaRecoveryCodes = codes
+          ..mfaCodeFailure = AuthFailure(kind);
+        await pumpApp(
+          tester,
+          initialLocation: AppRoutes.accountTwoStepVerification,
+        );
+        await pumpUntilFound(tester, status);
+
+        await tapKey(tester, 'two-step-verification-regenerate');
+        await enterText(
+          tester,
+          'two-step-verification-code',
+          FakeAuthRepository.mfaCode,
+        );
+        await tapKey(tester, 'two-step-verification-regenerate-submit');
+
+        expect(
+          find.descendant(of: error, matching: find.text(copy)),
+          findsOneWidget,
+        );
+        expect(repository.mfaRecoveryCodes, codes);
+      });
+    }
+
+    for (final (kind, copy) in const [
+      (AuthFailureKind.network, _networkCopy),
+      (AuthFailureKind.rateLimited, _rateLimitedCopy),
+      (AuthFailureKind.mfaLocked, _lockedCopy),
+      (
+        AuthFailureKind.mfaInvalidCode,
+        'The code is incorrect. Enter the current code from your '
+            'authenticator app or an unused recovery code.',
+      ),
+      (
+        AuthFailureKind.invalidInput,
+        'Your sign-in could not be confirmed. Try again.',
+      ),
+      (
+        AuthFailureKind.unexpected,
+        'Could not turn off two-step verification. Please try again later.',
+      ),
+    ]) {
+      testWidgets('stays on and words the ${kind.name} failure of turning it '
+          'off', (tester) async {
+        repository
+          ..mfaEnabled = true
+          ..mfaRecoveryCodes = FakeAuthRepository.fakeRecoveryCodes('kept')
+          ..mfaCodeFailure = AuthFailure(kind);
+        await pumpApp(
+          tester,
+          initialLocation: AppRoutes.accountTwoStepVerification,
+        );
+        await pumpUntilFound(tester, status);
+
+        await tapKey(tester, 'two-step-verification-disable');
+        await enterText(
+          tester,
+          'two-step-verification-password',
+          repository.password,
+        );
+        await enterText(
+          tester,
+          'two-step-verification-code',
+          FakeAuthRepository.mfaCode,
+        );
+        await tapKey(tester, 'two-step-verification-disable-submit');
+
+        expect(
+          find.descendant(of: error, matching: find.text(copy)),
+          findsOneWidget,
+        );
+        expect(repository.mfaEnabled, isTrue);
+      });
+    }
 
     testWidgets('offers a retry when the settings cannot be read', (
       tester,
