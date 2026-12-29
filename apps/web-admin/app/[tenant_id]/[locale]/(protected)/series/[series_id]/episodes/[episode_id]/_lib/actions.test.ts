@@ -676,6 +676,27 @@ describe("episode actions", () => {
     );
   });
 
+  it("updating the publish schedule stays on the form and clears no tag when the API refuses it", async () => {
+    mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({
+      message: "The schedule was refused.",
+      ok: false,
+    });
+
+    const { updateEpisodeScheduleAction } = await import("./schedule-actions");
+
+    const result = await updateEpisodeScheduleAction(
+      null,
+      layoutFormData({ publish_at: "2099-06-01T10:00:00Z" })
+    );
+
+    expect(result).toEqual({
+      message: "The schedule was refused.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
   it("updating the publish schedule reads the datetime-local wall clock in the tenant time zone", async () => {
     mockReadTenantTimeZone.mockResolvedValue("America/Los_Angeles");
     mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({ ok: true });

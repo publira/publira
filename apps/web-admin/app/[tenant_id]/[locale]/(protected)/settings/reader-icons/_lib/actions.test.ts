@@ -218,6 +218,25 @@ describe("reader icon settings actions", () => {
       });
       expect(mockUploadReaderIconPreset).not.toHaveBeenCalled();
     });
+
+    it("passes on what the API refused and keeps the cache", async () => {
+      mockUploadReaderIconPreset.mockResolvedValueOnce({
+        message: "The preset icon was refused.",
+        ok: false,
+      });
+      const { uploadReaderIconPresetAction } = await import("./actions");
+
+      const result = await uploadReaderIconPresetAction(
+        null,
+        formDataOf({ icon: imageFile(), tenant_id: TENANT_ID })
+      );
+
+      expect(result).toEqual({
+        message: "The preset icon was refused.",
+        ok: false,
+      });
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    });
   });
 
   describe("deleteReaderIconPresetAction", () => {
@@ -257,6 +276,25 @@ describe("reader icon settings actions", () => {
         ok: false,
       });
       expect(mockDeleteReaderIconPreset).not.toHaveBeenCalled();
+    });
+
+    it("passes on what the API refused and keeps the cache", async () => {
+      mockDeleteReaderIconPreset.mockResolvedValueOnce({
+        message: "The delete was refused.",
+        ok: false,
+      });
+      const { deleteReaderIconPresetAction } = await import("./actions");
+
+      const result = await deleteReaderIconPresetAction(
+        null,
+        formDataOf({ preset_id: PRESET_ID, tenant_id: TENANT_ID })
+      );
+
+      expect(result).toEqual({
+        message: "The delete was refused.",
+        ok: false,
+      });
+      expect(mockUpdateTag).not.toHaveBeenCalled();
     });
   });
 

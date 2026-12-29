@@ -335,6 +335,48 @@ describe("updateSubscriptionPlanAction", () => {
     });
     expect(mockUpdateSubscriptionPlan).not.toHaveBeenCalled();
   });
+
+  it("reports what the API refused and clears no tag", async () => {
+    mockUpdateSubscriptionPlan.mockResolvedValueOnce({
+      message: "Another plan already bills this Price.",
+      ok: false,
+    });
+
+    const { updateSubscriptionPlanAction } = await import("./actions");
+
+    await expect(
+      updateSubscriptionPlanAction(null, updateFormData())
+    ).resolves.toEqual({
+      message: "Another plan already bills this Price.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("hands a refused store product ID back to its field", async () => {
+    const refused = {
+      fieldErrors: {
+        googlePlayProductId:
+          "Another plan is already sold as this Google Play product.",
+      },
+      message: "Please check the information you entered.",
+      ok: false,
+    };
+
+    mockUpdateSubscriptionPlan.mockResolvedValueOnce(refused);
+
+    const { updateSubscriptionPlanAction } = await import("./actions");
+
+    await expect(
+      updateSubscriptionPlanAction(null, updateFormData())
+    ).resolves.toEqual({
+      ...refused,
+      fieldErrors: {
+        google_play_product_id: refused.fieldErrors.googlePlayProductId,
+      },
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 describe("deleteSubscriptionPlanAction", () => {

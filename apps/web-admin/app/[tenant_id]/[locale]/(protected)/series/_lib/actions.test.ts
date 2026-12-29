@@ -354,6 +354,23 @@ describe("series actions", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
+  it("updating the basics stays on the form and clears no tag when the API refuses the save", async () => {
+    mockUpdateSeries.mockResolvedValueOnce({
+      message: "Could not save the series. Please try again later.",
+      ok: false,
+    });
+
+    const { updateSeriesAction } = await import("./actions");
+    const result = await updateSeriesAction(null, basicsFormAt("3"));
+
+    expect(result).toEqual({
+      message: "Could not save the series. Please try again later.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
   // A form rendered from a series the previous release's server answered
   // holds no revision, and a save from it states none.
   it("a basics save without a revision states none", async () => {
@@ -598,6 +615,23 @@ describe("series actions", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:dashboard`);
     expect(mockRedirect).toHaveBeenCalledWith("/series/SeedSERSAAA1?created=1");
+  });
+
+  it("creating a series stays on the form and clears no tag when the API refuses it", async () => {
+    mockCreateSeries.mockResolvedValueOnce({
+      message: "Could not save the series. Please try again later.",
+      ok: false,
+    });
+
+    const { createSeriesAction } = await import("./actions");
+    const result = await createSeriesAction(null, basicsFormAt(""));
+
+    expect(result).toEqual({
+      message: "Could not save the series. Please try again later.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 
   it("sends the classification the form posted", async () => {
@@ -926,6 +960,32 @@ describe("series actions", () => {
     );
     expect(mockUpdateSeries).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["uploading", { eye_catch_image: imageFile() }],
+    ["removing", { clear_eye_catch_image: "1" }],
+  ])(
+    "%s the cover image passes on the API's refusal and clears no tag",
+    async (_, fields) => {
+      mockSaveSeriesEyeCatchImage.mockResolvedValueOnce({
+        message: "Could not save the series. Please try again later.",
+        ok: false,
+      });
+
+      const { updateSeriesEyeCatchAction } = await import("./actions");
+
+      const result = await updateSeriesEyeCatchAction(
+        null,
+        eyeCatchFormData(fields)
+      );
+
+      expect(result).toEqual({
+        message: "Could not save the series. Please try again later.",
+        ok: false,
+      });
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
 
   it("removing the cover image sends the ids and no image", async () => {
     mockSaveSeriesEyeCatchImage.mockResolvedValueOnce({
