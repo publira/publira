@@ -1,5 +1,4 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { endOfDayIsoString, startOfDayIsoString } from "@publira/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -179,6 +178,41 @@ describe("audit lib", () => {
     });
   });
 
+  it.each([
+    {
+      code: Code.Unauthenticated,
+      name: "a session the API rejects",
+      refusal: {
+        message: "Your session is no longer valid. Please sign in again.",
+        requiresSignIn: true,
+      },
+    },
+    {
+      code: Code.PermissionDenied,
+      name: "a role the API refuses",
+      refusal: {
+        message:
+          "You do not have permission to perform this action. Go back or use an account that does.",
+        requiresSignIn: false,
+      },
+    },
+  ])("answers no entries for $name", async ({ code, refusal }) => {
+    mockListAuditLogs.mockRejectedValueOnce(new ConnectError("refused", code));
+
+    const { listAuditLogs } = await import("./audit");
+
+    await expect(
+      listAuditLogs("TENANT001", "en", { token: "page-2" })
+    ).resolves.toEqual({
+      auditLogs: [],
+      nextToken: "",
+      ok: false,
+      previousToken: "",
+      rejectedToken: false,
+      ...refusal,
+    });
+  });
+
   it("reads the day boundary of the date filter in the tenant time zone", async () => {
     mockGetTenantDisplayTimeZone.mockResolvedValue("America/Los_Angeles");
     mockListAuditLogs.mockResolvedValue({
@@ -198,8 +232,8 @@ describe("audit lib", () => {
       {
         action: "",
         actorUserId: "",
-        createdFrom: startOfDayIsoString("2026-08-10", "America/Los_Angeles"),
-        createdTo: endOfDayIsoString("2026-08-10", "America/Los_Angeles"),
+        createdFrom: "2026-08-10T07:00:00Z",
+        createdTo: "2026-08-11T06:59:59.999999999Z",
         limit: 20,
         tenant: { tenantId: "TENANT001" },
         token: "",
@@ -338,6 +372,124 @@ describe("exportAuditLogs", () => {
     await expect(exportAuditLogs("TENANT001", january)).rejects.toThrow(
       "database down"
     );
+  });
+});
+
+describe("listAuditActorCandidates", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("answers the members the trimmed query finds, with only what the filter shows", async () => {
+    mockListTenantUsers.mockResolvedValueOnce({
+      users: [
+        {
+          email: "member-one@example.com",
+          id: ADMIN_ID,
+          name: "Member One",
+          publicId: "USER001",
+          role: "tenant_admin",
+        },
+        {
+          email: "member-two@example.com",
+          id: "018f0e6d-1000-7000-8000-000000000002",
+          name: "Member Two",
+          publicId: "USER002",
+          role: "tenant_editor",
+        },
+      ],
+    });
+
+    const { listAuditActorCandidates } = await import("./audit");
+
+    await expect(
+      listAuditActorCandidates("TENANT001", "en", {
+        limit: 20,
+        query: " member ",
+      })
+    ).resolves.toEqual({
+      actors: [
+        {
+          id: ADMIN_ID,
+          name: "Member One",
+          publicId: "USER001",
+          role: "tenant_admin",
+        },
+        {
+          id: "018f0e6d-1000-7000-8000-000000000002",
+          name: "Member Two",
+          publicId: "USER002",
+          role: "tenant_editor",
+        },
+      ],
+      ok: true,
+    });
+    expect(mockListTenantUsers).toHaveBeenCalledWith(
+      { limit: 20, query: "member", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("asks for the first 100 members when given neither a limit nor a query", async () => {
+    mockListTenantUsers.mockResolvedValueOnce({ users: [] });
+
+    const { listAuditActorCandidates } = await import("./audit");
+
+    await expect(listAuditActorCandidates("TENANT001", "en")).resolves.toEqual({
+      actors: [],
+      ok: true,
+    });
+    expect(mockListTenantUsers).toHaveBeenCalledWith(
+      { limit: 100, query: "", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("requires a sign-in without a session, and asks the API nothing", async () => {
+    mockGetAccessToken.mockResolvedValueOnce(null);
+
+    const { listAuditActorCandidates } = await import("./audit");
+
+    await expect(listAuditActorCandidates("TENANT001", "en")).resolves.toEqual({
+      actors: [],
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+      requiresSignIn: true,
+    });
+    expect(mockListTenantUsers).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      code: Code.Unauthenticated,
+      name: "a session the API rejects",
+      refusal: {
+        message: "Your session is no longer valid. Please sign in again.",
+        requiresSignIn: true,
+      },
+    },
+    {
+      code: Code.PermissionDenied,
+      name: "a role the API refuses",
+      refusal: {
+        message:
+          "You do not have permission to perform this action. Go back or use an account that does.",
+        requiresSignIn: false,
+      },
+    },
+  ])("answers no members for $name", async ({ code, refusal }) => {
+    mockListTenantUsers.mockRejectedValueOnce(
+      new ConnectError("refused", code)
+    );
+
+    const { listAuditActorCandidates } = await import("./audit");
+
+    await expect(listAuditActorCandidates("TENANT001", "en")).resolves.toEqual({
+      actors: [],
+      ok: false,
+      ...refusal,
+    });
   });
 });
 
