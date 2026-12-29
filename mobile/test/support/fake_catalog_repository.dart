@@ -128,6 +128,11 @@ class FakeCatalogRepository implements CatalogRepository {
   /// screen is about which rows arrive for a keyword, not about matching.
   List<SeriesItem> searchResults;
 
+  /// Held open by a test that types past a keyword still being answered:
+  /// [searchSeries] takes its rows when it is called, and returns them once
+  /// the gate it was called under completes.
+  Completer<void>? searchSeriesGate;
+
   /// What [searchCreators] pages over, whatever keyword it is asked for.
   List<PublishedCreator> creatorSearchResults;
 
@@ -433,10 +438,12 @@ class FakeCatalogRepository implements CatalogRepository {
     }
     final start = token.isEmpty ? 0 : int.parse(token);
     final end = min(start + searchPageSize, searchResults.length);
-    return SeriesPage(
+    final page = SeriesPage(
       series: List<SeriesItem>.from(searchResults.sublist(start, end)),
       nextToken: end < searchResults.length ? '$end' : '',
     );
+    await searchSeriesGate?.future;
+    return page;
   }
 
   @override

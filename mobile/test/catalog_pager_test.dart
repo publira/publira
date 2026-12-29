@@ -51,6 +51,86 @@ void main() {
     });
   });
 
+  group('a read the pager has moved past', () {
+    test('does not answer the list restarted since', () async {
+      final first = Completer<CatalogPageRead<int, Null>?>();
+      final second = Completer<CatalogPageRead<int, Null>?>();
+      final pager = CatalogPager<int, Null, CatalogFailure>(
+        (token) => first.future,
+      );
+      addTearDown(pager.dispose);
+      pager
+        ..restart()
+        ..restart((token) => second.future);
+
+      second.complete(const CatalogPageRead(items: [2]));
+      await pumpEventQueue();
+      expect(pager.items, [2]);
+
+      first.complete(const CatalogPageRead(items: [1], nextToken: 'b'));
+      await pumpEventQueue();
+      expect(pager.items, [2]);
+      expect(pager.nextToken, isEmpty);
+    });
+
+    test('does not fail the list restarted since', () async {
+      final first = Completer<CatalogPageRead<int, Null>?>();
+      final pager = CatalogPager<int, Null, CatalogFailure>(
+        (token) => first.future,
+      );
+      addTearDown(pager.dispose);
+      pager
+        ..restart()
+        ..restart((token) async => const CatalogPageRead(items: [2]));
+      await pumpEventQueue();
+
+      first.completeError(const CatalogFailure(CatalogFailureKind.network));
+      await pumpEventQueue();
+
+      expect(pager.failure, isNull);
+      expect(pager.items, [2]);
+    });
+
+    test('does not put a later page into a cleared list', () async {
+      final more = Completer<CatalogPageRead<int, Null>?>();
+      final pager = CatalogPager<int, Null, CatalogFailure>(
+        (token) => token.isEmpty
+            ? Future.value(const CatalogPageRead(items: [1], nextToken: 'b'))
+            : more.future,
+      );
+      addTearDown(pager.dispose);
+      await pager.refresh();
+
+      pager
+        ..readMore()
+        ..clear();
+      more.complete(const CatalogPageRead(items: [2], nextToken: 'c'));
+      await pumpEventQueue();
+
+      expect(pager.items, isNull);
+      expect(pager.nextToken, isEmpty);
+    });
+
+    test('does not put a reread into the list restarted since', () async {
+      final reread = Completer<CatalogPageRead<int, Null>?>();
+      var answer = Future<CatalogPageRead<int, Null>?>.value(
+        const CatalogPageRead(items: [1]),
+      );
+      final pager = CatalogPager<int, Null, CatalogFailure>((token) => answer);
+      addTearDown(pager.dispose);
+      await pager.refresh();
+
+      answer = reread.future;
+      unawaited(pager.reread());
+      pager.restart((token) async => const CatalogPageRead(items: [2]));
+      await pumpEventQueue();
+      reread.complete(const CatalogPageRead(items: [3]));
+      await pumpEventQueue();
+
+      expect(pager.items, [2]);
+    });
+  });
+
   group('notFound', () {
     test('is what a first page of nothing the API knows answers', () async {
       final pager = CatalogPager<int, Null, CatalogFailure>(
