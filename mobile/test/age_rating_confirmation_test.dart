@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +144,25 @@ void main() {
       );
     },
   );
+
+  for (final (description, stored) in [
+    ('a rating it does not know', utf8.encode('{"confirmed":"r21"}')),
+    ('JSON that is not an object', utf8.encode('[]')),
+    ('JSON cut off partway', utf8.encode('{"confirmed":"r18"')),
+    ('an unknown flag other than true', utf8.encode('{"unknown":"yes"}')),
+    ('bytes that are not UTF-8', [0xff, 0xfe]),
+  ]) {
+    test('a file store reads $description as nothing confirmed', () async {
+      final root = await Directory.systemTemp.createTemp('publira-age-rating-');
+      addTearDown(() => root.delete(recursive: true));
+      await File(
+        '${root.path}/age-rating-confirmation.json',
+      ).writeAsBytes(stored);
+      final store = FileAgeRatingConfirmationStore(root: () async => root);
+
+      expect(await store.read(), AgeRatingConfirmation.empty);
+    });
+  }
 
   test('a read that fails restores the app unconfirmed', () async {
     final store = MemoryAgeRatingConfirmationStore(
