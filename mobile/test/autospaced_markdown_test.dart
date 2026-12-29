@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/typography/autospaced_markdown.dart';
 
+import 'support/pump_until.dart';
+
 Future<void> _pump(
   WidgetTester tester,
   String markdown, {
@@ -163,7 +165,7 @@ void main() {
     await tester.pump();
 
     await tester.longPress(find.text('Privacy', findRichText: true));
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.text('Copy'));
     await tester.tap(find.text('Copy'));
     await tester.pump();
 

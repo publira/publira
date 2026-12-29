@@ -115,6 +115,16 @@ void main() {
     await tester.pump();
   }
 
+  /// Waits for the change just tapped to be saved, which every switch holds
+  /// still for.
+  Future<void> pumpUntilSaved(WidgetTester tester) => pumpUntilTrue(
+    tester,
+    () => tester
+        .widgetList<SwitchListTile>(find.byType(SwitchListTile))
+        .every((tile) => tile.onChanged != null),
+    description: 'the change to be saved',
+  );
+
   /// The cells each request wrote, in order.
   List<Map<NotificationCell, bool>> updatedCells() => [
     for (final update in repository.notificationSettingsUpdates) update.cells,
@@ -167,7 +177,7 @@ void main() {
       await showRow(tester, cellSwitch(announcementsMobilePush));
 
       await tester.tap(cellSwitch(announcementsMobilePush));
-      await tester.pumpAndSettle();
+      await pumpUntilSaved(tester);
 
       expect(updatedCells(), [
         {announcementsMobilePush: true},
@@ -209,7 +219,7 @@ void main() {
       await showRow(tester, cellSwitch(creatorsWebPush));
 
       await tester.tap(cellSwitch(creatorsWebPush));
-      await tester.pumpAndSettle();
+      await pumpUntilSaved(tester);
 
       expect(updatedCells(), [
         {creatorsWebPush: false},
@@ -247,7 +257,7 @@ void main() {
       );
 
       await tester.tap(title);
-      await tester.pumpAndSettle();
+      await pumpUntilSaved(tester);
 
       expect(
         categoryValue(tester, NotificationCategory.followedCreators),
@@ -260,7 +270,7 @@ void main() {
       }
 
       await tester.tap(title);
-      await tester.pumpAndSettle();
+      await pumpUntilSaved(tester);
 
       expect(
         categoryValue(tester, NotificationCategory.followedCreators),
@@ -298,7 +308,7 @@ void main() {
       await showRow(tester, heading);
 
       await tester.tap(heading);
-      await tester.pumpAndSettle();
+      await pumpUntilSaved(tester);
 
       final inbox = cellsOfChannel(NotificationChannel.inbox);
       expect(repository.notificationSettingsUpdates.single.cells, {
@@ -306,7 +316,7 @@ void main() {
       });
 
       await tester.tap(heading);
-      await tester.pumpAndSettle();
+      await pumpUntilSaved(tester);
 
       expect(repository.notificationSettingsUpdates.last.cells, {
         for (final cell in inbox) cell: false,
@@ -331,7 +341,7 @@ void main() {
       await showRow(tester, cellSwitch(commentsInbox));
 
       await tester.tap(cellSwitch(commentsInbox));
-      await tester.pumpAndSettle();
+      await pumpUntilFound(tester, preferencesFailure);
 
       expect(cellValue(tester, commentsInbox), isTrue);
       expect(
@@ -355,7 +365,7 @@ void main() {
       await showRow(tester, cellSwitch(commentsInbox));
 
       await tester.tap(cellSwitch(commentsInbox));
-      await tester.pumpAndSettle();
+      await pumpUntilFound(tester, preferencesFailure);
 
       expect(cellValue(tester, commentsInbox), isTrue);
       expect(
@@ -377,7 +387,7 @@ void main() {
       await showRow(tester, cellSwitch(commentsInbox));
 
       await tester.tap(cellSwitch(commentsInbox));
-      await tester.pumpAndSettle();
+      await pumpUntilFound(tester, preferencesFailure);
 
       expect(cellValue(tester, commentsInbox), isTrue);
       expect(
@@ -398,7 +408,7 @@ void main() {
       await showRow(tester, cellSwitch(creatorsInbox));
 
       await tester.tap(cellSwitch(creatorsInbox));
-      await tester.pumpAndSettle();
+      await pumpUntilSaved(tester);
 
       final current = repository.notificationSettingsUpdates.single.current;
       expect(current.isEnabled(commentsEmail), isFalse);
@@ -430,7 +440,7 @@ void main() {
       await showRow(tester, cellSwitch(commentsEmail));
 
       await tester.tap(cellSwitch(commentsEmail));
-      await tester.pumpAndSettle();
+      await pumpUntilSaved(tester);
 
       expect(updatedCells(), [
         {commentsEmail: false},
@@ -487,7 +497,7 @@ void main() {
       await showRow(tester, heading);
 
       await tester.tap(heading);
-      await tester.pumpAndSettle();
+      await pumpUntilSaved(tester);
 
       expect(updatedCells(), [
         {for (final cell in email) cell: true},
@@ -536,7 +546,7 @@ void main() {
     await auth.signIn(email: 'other@example.com', password: 'password');
     // The screen is shorter while the new account loads, so the list springs
     // back from where it was left before it can be scrolled again.
-    await tester.pumpAndSettle();
+    await pumpUntilNoPendingFrameCallbacks(tester);
     await showRow(tester, cellSwitch(commentsEmail));
 
     expect(cellValue(tester, commentsInbox), isTrue);
@@ -574,7 +584,7 @@ void main() {
     );
 
     gate.complete();
-    await tester.pumpAndSettle();
+    await pumpUntilSaved(tester);
 
     expect(
       tester.widget<SwitchListTile>(cellSwitch(commentsEmail)).onChanged,

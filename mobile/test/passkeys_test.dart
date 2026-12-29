@@ -253,7 +253,10 @@ void main() {
         tester,
         find.byKey(ValueKey('passkey-actions-${passkey.id}')),
       );
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(ValueKey('passkey-remove-${passkey.id}')),
+      );
     }
 
     /// What scrolls the account screen, whose lower rows sit below the test
@@ -372,7 +375,7 @@ void main() {
       final cancel = find.byKey(const ValueKey('step-confirmation-cancel'));
       await pumpUntilFound(tester, cancel);
       await tester.tap(cancel);
-      await tester.pumpAndSettle();
+      await pumpUntilGone(tester, cancel);
 
       expect(repository.stepConfirmations, isEmpty);
       expect(passkeys.registered, isEmpty);

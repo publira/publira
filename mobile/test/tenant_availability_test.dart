@@ -19,6 +19,7 @@ import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_offline_library.dart';
 import 'support/proto_response.dart';
+import 'support/pump_until.dart';
 
 const _tenantId = '018f0e6a-1000-7000-8000-000000000001';
 
@@ -131,17 +132,20 @@ void main() {
           tenantAvailability: availability,
         ),
       );
-      await tester.pumpAndSettle();
     }
 
     testWidgets('says it is unavailable in place of every screen while the '
         'tenant is suspended', (tester) async {
       final availability = TenantAvailability(check: () async {});
       await pumpApp(tester, availability);
+      await pumpUntilFound(tester, find.byType(AppBar));
       expect(find.byKey(const ValueKey('tenant-unavailable')), findsNothing);
 
       availability.reportSuspended();
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('tenant-unavailable')),
+      );
 
       expect(find.byKey(const ValueKey('tenant-unavailable')), findsOneWidget);
       expect(find.text('This app is unavailable right now'), findsOneWidget);
@@ -159,7 +163,10 @@ void main() {
         },
       )..reportSuspended();
       await pumpApp(tester, availability);
-      expect(find.byKey(const ValueKey('tenant-unavailable')), findsOneWidget);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('tenant-unavailable')),
+      );
 
       await tester.tap(find.byKey(const ValueKey('tenant-unavailable-retry')));
       await tester.pump();
@@ -173,7 +180,10 @@ void main() {
       );
 
       answered.complete();
-      await tester.pumpAndSettle();
+      await pumpUntilGone(
+        tester,
+        find.byKey(const ValueKey('tenant-unavailable')),
+      );
 
       expect(find.byKey(const ValueKey('tenant-unavailable')), findsNothing);
       expect(find.byType(AppBar), findsWidgets);

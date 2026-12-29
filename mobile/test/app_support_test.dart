@@ -10,6 +10,7 @@ import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_links.dart';
 import 'support/fake_offline_library.dart';
+import 'support/pump_until.dart';
 
 /// [AppSupportRepository] that answers with [releases], or throws [failure]
 /// in its place.
@@ -154,7 +155,6 @@ void main() {
           appSupport: support,
         ),
       );
-      await tester.pumpAndSettle();
       return browser;
     }
 
@@ -174,12 +174,16 @@ void main() {
         ),
       );
 
-      expect(find.byKey(const ValueKey('app-update')), findsOneWidget);
+      await pumpUntilFound(tester, find.byKey(const ValueKey('app-update')));
       expect(find.text('Update the app'), findsOneWidget);
       expect(find.byType(AppBar), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('app-update-open-store')));
-      await tester.pumpAndSettle();
+      await pumpUntilTrue(
+        tester,
+        () => browser.opened.isNotEmpty,
+        description: 'the store listing to open',
+      );
 
       expect(browser.opened, [_listing]);
     });
@@ -197,9 +201,13 @@ void main() {
         ),
       );
       browser.succeeds = false;
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('app-update-open-store')),
+      );
 
       await tester.tap(find.byKey(const ValueKey('app-update-open-store')));
-      await tester.pumpAndSettle();
+      await pumpUntilFound(tester, find.text('Could not open the link.'));
 
       expect(find.text('Could not open the link.'), findsOneWidget);
     });
@@ -217,7 +225,7 @@ void main() {
         ),
       );
 
-      expect(find.byKey(const ValueKey('app-update')), findsOneWidget);
+      await pumpUntilFound(tester, find.byKey(const ValueKey('app-update')));
       expect(find.byKey(const ValueKey('app-update-open-store')), findsNothing);
     });
 
@@ -238,9 +246,9 @@ void main() {
           AppSupport(release: '0.9.2', repository: repository),
         );
 
+        await pumpUntilFound(tester, find.byType(AppBar));
         expect(repository.reads, 1);
         expect(find.byKey(const ValueKey('app-update')), findsNothing);
-        expect(find.byType(AppBar), findsWidgets);
       });
     }
 
@@ -254,6 +262,7 @@ void main() {
         tester,
         AppSupport(release: '0.9.2', repository: repository),
       );
+      await pumpUntilFound(tester, find.byType(AppBar));
       expect(find.byKey(const ValueKey('app-update')), findsNothing);
 
       // The install was upgraded two releases past the app while it was in
@@ -264,7 +273,7 @@ void main() {
       );
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
+      await pumpUntilFound(tester, find.byKey(const ValueKey('app-update')));
 
       expect(repository.reads, 2);
       expect(find.byKey(const ValueKey('app-update')), findsOneWidget);

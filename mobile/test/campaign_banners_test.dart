@@ -160,11 +160,11 @@ void main() {
     expect(find.bySemanticsLabel('Campaign banner 2 of 3'), findsOneWidget);
 
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
-    await tester.pumpAndSettle();
+    await pumpUntilNoPendingFrameCallbacks(tester);
     expect(tester.getCenter(_bannerOf('banner-1')).dx, screenCenter);
 
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
-    await tester.pumpAndSettle();
+    await pumpUntilNoPendingFrameCallbacks(tester);
     expect(tester.getCenter(_bannerOf('banner-3')).dx, screenCenter);
   });
 
@@ -202,7 +202,7 @@ void main() {
       expect(find.bySemanticsLabel('Campaign banner 1 of 3'), findsNothing);
 
       await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
-      await tester.pumpAndSettle();
+      await pumpUntilNoPendingFrameCallbacks(tester);
       expect(find.bySemanticsLabel('New serialization'), findsOneWidget);
     },
   );

@@ -188,11 +188,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   }
 
-  /// The account screen once every row it reads has answered.
-  Future<void> pumpAccount(WidgetTester tester) async {
+  /// The account screen once the row of the Author pages has drawn what its
+  /// reads answered, [lastRead] being the last of them.
+  Future<void> pumpAccount(
+    WidgetTester tester, {
+    String lastRead = 'listMyCreators',
+  }) async {
     await pumpApp(tester, AppRoutes.account);
-    await pumpUntilFound(tester, find.byKey(const ValueKey('account-list')));
-    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => creators.calls.contains(lastRead),
+      description: '$lastRead to be read',
+    );
+    await tester.pump();
   }
 
   String textIn(Finder finder) => find
@@ -231,7 +239,7 @@ void main() {
 
     testWidgets('asks nothing of a tenant with the pages off', (tester) async {
       creators.enabled = false;
-      await pumpAccount(tester);
+      await pumpAccount(tester, lastRead: 'pagesEnabled');
 
       expect(creators.calls, ['pagesEnabled']);
       expect(entry, findsNothing);
@@ -355,7 +363,6 @@ void main() {
         tester,
         find.byKey(const ValueKey('creator-pages-stats')),
       );
-      await tester.pumpAndSettle();
 
       expect(
         find.byKey(const ValueKey('creator-pages-episode-EPISODE00001')),
@@ -387,7 +394,6 @@ void main() {
         tester,
         find.byKey(const ValueKey('creator-pages-stats')),
       );
-      await tester.pumpAndSettle();
 
       expect(
         textIn(find.byKey(const ValueKey('creator-pages-followers'))),
@@ -395,7 +401,10 @@ void main() {
       );
 
       await tester.tap(find.byKey(ValueKey('creator-pages-tab-${ferry.id}')));
-      await tester.pumpAndSettle();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('creator-pages-episode-EPISODE00003')),
+      );
 
       expect(
         find.byKey(const ValueKey('creator-pages-episode-EPISODE00003')),
@@ -586,7 +595,7 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(
         textIn(find.byKey(const ValueKey('creator-statement-tip-9'))),
         'Tip',

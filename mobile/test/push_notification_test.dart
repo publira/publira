@@ -100,7 +100,11 @@ void main() {
         push: pushController(),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => repository.registered.isNotEmpty,
+      description: 'the device to be registered',
+    );
 
     expect(repository.registered, [
       const PushToken.installationId('device-token'),
@@ -124,7 +128,11 @@ void main() {
         push: pushController(),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => repository.registered.isNotEmpty,
+      description: 'the device to be registered',
+    );
 
     expect(auth.isSignedIn, isTrue);
     expect(repository.registered, [
@@ -224,7 +232,11 @@ void main() {
     );
 
     await tester.tap(find.byKey(const ValueKey('account-notifications')));
-    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => repository.unregistered.isNotEmpty,
+      description: 'the device to be unregistered',
+    );
 
     expect(repository.unregistered, ['device-token']);
   });
@@ -234,7 +246,11 @@ void main() {
     await showSwitch(tester);
 
     await tester.tap(find.byKey(const ValueKey('account-notifications')));
-    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => repository.registered.isNotEmpty,
+      description: 'the device to be registered',
+    );
 
     expect(repository.registered, [
       const PushToken.installationId('device-token'),
@@ -255,7 +271,10 @@ void main() {
     await showSwitch(tester);
 
     await tester.tap(find.byKey(const ValueKey('account-notifications')));
-    await tester.pumpAndSettle();
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('account-notifications-failure')),
+    );
 
     expect(repository.registered, isEmpty);
     expect(
@@ -285,7 +304,7 @@ void main() {
         matching: find.byType(Scrollable),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.byKey(const ValueKey('account-sign-in')));
 
     expect(repository.unregistered, ['device-token']);
     expect(repository.unregisteredWith, [fakeSession.accessToken]);
@@ -305,10 +324,14 @@ void main() {
         push: pushController(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     auth.reportRefusedToken(fakeSession.accessToken);
-    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => repository.unregistered.isNotEmpty,
+      description: 'the device to be unregistered',
+    );
 
     expect(auth.isSignedIn, isFalse);
     expect(repository.unregistered, ['device-token']);
@@ -333,10 +356,14 @@ void main() {
         push: pushController(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     await tester.pump(const Duration(minutes: 6));
-    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => repository.unregistered.isNotEmpty,
+      description: 'the device to be unregistered',
+    );
 
     expect(auth.isSignedIn, isFalse);
     expect(repository.unregisteredWith, ['expiring-access-token']);
@@ -358,13 +385,17 @@ void main() {
         push: pushController(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     await auth.confirmPasswordReset(
       token: 'reset-token',
       newPassword: 'new-password',
     );
-    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => repository.unregistered.isNotEmpty,
+      description: 'the device to be unregistered',
+    );
 
     expect(auth.isSignedIn, isFalse);
     expect(repository.unregistered, ['device-token']);
@@ -383,18 +414,26 @@ void main() {
         push: pushController(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
     repository.unregisterFailure = Exception('unauthenticated');
     messaging.deleteTokenError = Exception('offline');
 
     auth.reportRefusedToken(fakeSession.accessToken);
-    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => store.stranded.isNotEmpty,
+      description: 'the registration to be left stranded',
+    );
 
     expect(store.stranded, [const PushToken.installationId('device-token')]);
 
     repository.unregisterFailure = null;
     await auth.signIn(email: 'member@example.com', password: 'memberpass');
-    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => repository.registered.isNotEmpty,
+      description: 'the device to be registered',
+    );
 
     expect(repository.registered, [
       const PushToken.installationId('device-token'),
@@ -406,6 +445,12 @@ void main() {
   testWidgets('a build with no messaging service shows no switch', (
     tester,
   ) async {
+    // Tall enough to build the whole account screen, whose list would otherwise
+    // leave a switch below the fold unbuilt.
+    tester.view
+      ..physicalSize = const Size(1000, 4000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       PubliraApp(
         router: router,
@@ -420,7 +465,7 @@ void main() {
       ),
     );
     router.go(AppRoutes.account);
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.byKey(const ValueKey('account-list')));
 
     expect(find.byKey(const ValueKey('account-notifications')), findsNothing);
   });

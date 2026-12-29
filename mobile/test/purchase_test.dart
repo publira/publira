@@ -292,8 +292,7 @@ void main() {
     Future<void> openSheet(WidgetTester tester) async {
       await pumpUntilFound(tester, buy);
       await tester.tap(buy);
-      await pumpUntilFound(tester, sheet);
-      await tester.pumpAndSettle();
+      await pumpUntilRouteSettled(tester, sheet);
     }
 
     RadioListTile<String> tile(WidgetTester tester, Finder finder) =>
@@ -376,7 +375,7 @@ void main() {
       await openSheet(tester);
 
       await tester.tapAt(const Offset(200, 20));
-      await tester.pumpAndSettle();
+      await pumpUntilGone(tester, sheet);
 
       expect(sheet, findsNothing);
       expect(purchases.checkouts, isEmpty);
@@ -406,7 +405,7 @@ void main() {
       await pumpUntilFound(tester, buy);
 
       await tester.tap(buy);
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       expect(sheet, findsNothing);
       expect(purchases.checkouts, isEmpty);

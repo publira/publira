@@ -6,6 +6,8 @@ import 'package:publira/catalog/one_off_read.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/l10n/localizations.dart';
 
+import 'support/pump_until.dart';
+
 void main() {
   /// Draws [future] the way a screen does, and hands the retry to [onRetry].
   Future<void> pumpRead(
@@ -119,8 +121,7 @@ void main() {
       expect(loading, findsNothing);
 
       again.complete('The work, translated');
-      await tester.pumpAndSettle();
-      expect(find.text('The work, translated'), findsOneWidget);
+      await pumpUntilFound(tester, find.text('The work, translated'));
     });
   });
 }

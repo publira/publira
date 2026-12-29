@@ -1083,8 +1083,7 @@ void fixturePublicApi() {
 
         await tapReachable(tester, buy);
         final payjp = find.byKey(const ValueKey('payment-provider-payjp'));
-        await pumpUntilFound(tester, payjp);
-        await tester.pumpAndSettle();
+        await pumpUntilRouteSettled(tester, payjp);
         await tester.tap(payjp);
         await tester.pump();
         await tester.tap(
@@ -1236,8 +1235,7 @@ void fixturePublicApi() {
 
         await tapReachable(tester, tip);
         final amount = find.byKey(const ValueKey('tip-amount-300'));
-        await pumpUntilFound(tester, amount);
-        await tester.pumpAndSettle();
+        await pumpUntilRouteSettled(tester, amount);
         await tapReachable(tester, amount);
         await pumpUntilFound(
           tester,
