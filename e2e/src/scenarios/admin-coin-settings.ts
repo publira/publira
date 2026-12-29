@@ -1,8 +1,8 @@
 /**
  * Records created by `db/seeds/scenarios/710_admin_coin_settings.sql`, and the
- * grant `711_admin_coin_settings_holder.sql` adds to them. Re-applying the
- * first deletes the tenant and writes it again, which takes its payment
- * settings, its coin settings, its packs, and the grant with it.
+ * pack purchase `711_admin_coin_settings_holder.sql` adds to them. Re-applying
+ * the first deletes the tenant and writes it again, which takes its payment
+ * settings, its coin settings, its packs, and the purchase with it.
  */
 
 export const ADMIN_COIN_SETTINGS_SCENARIO = "710_admin_coin_settings";
@@ -28,7 +28,7 @@ export const ADMIN_COIN_SETTINGS_AUDITOR = {
   password: "adminpass",
 } as const;
 
-/** The reader the holder scenario grants 40 coins. Password hash is `memberpass`. */
+/** The reader the holder scenario has buy the 50-coin pack. Password hash is `memberpass`. */
 export const ADMIN_COIN_SETTINGS_READER = {
   email: "coin-settings-reader@example.com",
   password: "memberpass",

@@ -20,12 +20,13 @@
 --            coins are Points in `en` and ポイント in `ja`, worth 10 yen each,
 --            spendable for 180 days
 --   admin    CoinADMNAAA1 (coins-admin@example.com)
---   readers  CoinMMBRAAA1 (Coin Holder), who holds 100 Points, and
---            CoinMMBRAAA2 (Coin Buyer), who holds none
+--   readers  CoinMMBRAAA1 (Coin Holder), who holds the 100 Points of
+--            CoinPACKAAA4, and CoinMMBRAAA2 (Coin Buyer), who holds none
 --   series   CoinSERSAAA1, with CoinEPSDAAA1 and CoinEPSDAAA2 at 300 yen
 --            (30 Points) each
 --   packs    CoinPACKAAA1 (20 Points, 200 yen), CoinPACKAAA2 (50 Points,
---            500 yen), CoinPACKAAA3 (100 Points and 20 bonus, 1,000 yen)
+--            500 yen), CoinPACKAAA3 (100 Points and 20 bonus, 1,000 yen), and
+--            CoinPACKAAA4 (100 Points, 1,000 yen), retired
 --   tenant   CoffTNNTAAA1 (coins-off.localhost, Quiet Press), whose coin
 --            settings are saved and off
 --   reader   CoffMMBRAAA1 (Coinless Reader)
@@ -383,12 +384,79 @@ FROM (
 CROSS JOIN tenants t
 WHERE t.public_id = 'CoinTNNTAAA1';
 
--- The holder's 100 Points, granted by staff.
+-- The holder's 100 Points, bought with a pack retired since. The three on sale
+-- stay unsold, because the console no longer offers the terms of a sold pack as
+-- fields, which the documentation's screenshot of the packs shows.
+INSERT INTO tenant_coin_packs (
+    id,
+    tenant_id,
+    public_id,
+    coins,
+    bonus_coins,
+    price,
+    sort_order,
+    on_sale,
+    first_sold_at,
+    retired_at
+)
+SELECT
+    '018f1710-000b-7000-8000-000000000004'::uuid,
+    t.id,
+    'CoinPACKAAA4',
+    100,
+    0,
+    1000,
+    3,
+    false,
+    NOW(),
+    NOW()
+FROM tenants t
+WHERE t.public_id = 'CoinTNNTAAA1';
+
+INSERT INTO purchases (
+    id,
+    tenant_id,
+    user_id,
+    coin_pack_id,
+    price_at_purchase,
+    currency,
+    purchased_at,
+    provider,
+    provider_checkout_id,
+    provider_payment_id
+)
+SELECT
+    '018f1710-000e-7000-8000-000000000001'::uuid,
+    u.tenant_id,
+    u.id,
+    cp.id,
+    cp.price,
+    'JPY',
+    cp.first_sold_at,
+    'stripe',
+    'cs_coins_e2e_1',
+    'pi_coins_e2e_1'
+FROM users u
+JOIN tenant_coin_packs cp ON cp.tenant_id = u.tenant_id
+WHERE u.public_id = 'CoinMMBRAAA1'
+  AND cp.public_id = 'CoinPACKAAA4';
+
+INSERT INTO coin_pack_purchases (tenant_id, purchase_id, coins, bonus_coins)
+SELECT
+    p.tenant_id,
+    p.id,
+    cp.coins,
+    cp.bonus_coins
+FROM purchases p
+JOIN tenant_coin_packs cp ON cp.tenant_id = p.tenant_id AND cp.id = p.coin_pack_id
+WHERE p.id = '018f1710-000e-7000-8000-000000000001'::uuid;
+
 INSERT INTO coin_grants (
     id,
     tenant_id,
     user_id,
     source,
+    purchase_id,
     coins,
     remaining_coins,
     expires_at,
@@ -396,15 +464,18 @@ INSERT INTO coin_grants (
 )
 SELECT
     '018f1710-000c-7000-8000-000000000001'::uuid,
-    u.tenant_id,
-    u.id,
-    'staff',
-    100,
-    100,
-    '2036-03-30T15:00:00Z'::timestamptz,
-    '2026-10-01T00:00:00Z'::timestamptz
-FROM users u
-WHERE u.public_id = 'CoinMMBRAAA1';
+    p.tenant_id,
+    p.user_id,
+    'pack_purchase',
+    p.id,
+    cpp.coins + cpp.bonus_coins,
+    cpp.coins + cpp.bonus_coins,
+    p.purchased_at + make_interval(days => tcc.expiry_days),
+    p.purchased_at
+FROM purchases p
+JOIN coin_pack_purchases cpp ON cpp.tenant_id = p.tenant_id AND cpp.purchase_id = p.id
+JOIN tenant_coin_config tcc ON tcc.tenant_id = p.tenant_id
+WHERE p.id = '018f1710-000e-7000-8000-000000000001'::uuid;
 
 INSERT INTO coin_transactions (id, tenant_id, user_id, kind, coins, grant_id, created_at)
 SELECT
