@@ -323,14 +323,16 @@ describe("TenantCrawlerSettingsForm", () => {
       "CCBot can no longer be excluded. Reload the page and choose again.";
 
     save.current.resolve({
-      fieldErrors: { excludedUserAgents: refusal },
+      fieldErrors: { excluded_user_agents: refusal },
       message: refusal,
       ok: false,
     });
 
-    await waitFor(() => {
-      expect(screen.getAllByText(refusal).length).toBeGreaterThan(0);
-    });
+    expect(
+      await within(purposeGroup("Crawlers kept off the whole site")).findByText(
+        refusal
+      )
+    ).toBeTruthy();
     expect(crawlerBox("CCBot").getAttribute("aria-checked")).toBe("true");
     expect(pathValues()).toEqual(["/drafts", "/members"]);
   });

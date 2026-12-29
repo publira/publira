@@ -10,6 +10,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -417,9 +418,11 @@ describe("TenantEmailRejectionForm", () => {
       ok: false,
     });
 
-    await waitFor(() => {
-      expect(screen.getAllByText(refusal).length).toBeGreaterThan(0);
-    });
+    expect(
+      await within(
+        screen.getByRole("group", { name: "Addresses and domains to refuse" })
+      ).findByText(refusal)
+    ).toBeTruthy();
     expect(entryValues()).toEqual(["refused.example", "someone@example.com"]);
   });
 });

@@ -190,18 +190,17 @@ describe("TenantSignUpSettingsForm", () => {
     fireEvent.click(submitButton());
     save.current.resolve({
       fieldErrors: {
-        closedMessage: "Keep the message to 1,000 characters or fewer.",
+        closed_message: "Keep the message to 1,000 characters or fewer.",
       },
       message: "Keep the message to 1,000 characters or fewer.",
       ok: false,
     });
 
-    await waitFor(() => {
-      expect(
-        screen.getAllByText("Keep the message to 1,000 characters or fewer.")
-          .length
-      ).toBeGreaterThan(0);
+    await screen.findByRole("textbox", {
+      description: /Keep the message to 1,000 characters or fewer\./u,
+      name: "Message while sign-up is closed",
     });
+    expect(messageField().getAttribute("aria-invalid")).toBe("true");
     expect(messageField().value).toBe(tooLong);
   });
 
