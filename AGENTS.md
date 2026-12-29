@@ -92,7 +92,7 @@ No check enforces the comment or the draft advisory: nothing can tell which pull
 
 ### A change spanning the backend and the web apps: one stacked PR per layer
 
-A change that touches both the backend (`proto/`, `db/`, `server/`) and the web apps (`apps/`, `packages/`) is split into one pull request per layer, the backend at the bottom and the frontend stacked on it with `gh stack`, and each layer's pull request closes its own Issue.
+A change that touches both the backend (`proto/`, `db/`, `server/`) and the web apps (`apps/`, `packages/`) is split into one pull request per layer, the backend at the bottom and the frontend stacked on it with `gh stack`, and each layer's pull request closes its own Issue. `main` is behind a merge queue, which every pull request merges through, stacked or not.
 
 A web edit that only follows from the backend change and has no screen of its own is not a layer, and rides in the backend pull request:
 
@@ -104,13 +104,6 @@ A web edit that only follows from the backend change and has no screen of its ow
 The code `pnpm generate` writes into `packages/api-client/src/gen/` travels with the `proto/` change it comes from in the same way. Splitting any of these out leaves the backend layer recording something the console cannot name, or failing to compile on its own, and stacks a frontend pull request with no screen behind it. Anything a user sees or operates as new — a screen, a form, a control, a flow that calls the new RPC — is the frontend layer, however small its diff.
 
 No check enforces this; whether a cross-cutting change had to stay atomic, and whether a web edit has a screen of its own, is a review judgement.
-
-The stack is built with `gh stack` (`gh extension install github/gh-stack`, with `git config rerere.enabled true` so a conflict resolved in one layer replays in the layers above): `gh stack init <backend-branch>` adopts the bottom layer, `gh stack add <frontend-branch>` branches the top from it, and `gh stack rebase` and `gh stack push` take the place of `git rebase origin/main` and `git push --force-with-lease`, layer by layer. Stage by path as everywhere else; `gh stack add -Am` stages the whole tree. Where the vendored `gh-stack` skill and this section disagree, this section wins:
-
-- Open each layer with `gh pr create --base <lower-branch>`, not `gh stack submit --auto`, whose drafts take their title and body from a commit or a branch name rather than from the template. Score each layer's diff on its own (`git diff origin/main...<backend-branch>`, `git diff <backend-branch>...<frontend-branch>`).
-- `gh stack link <backend-pr> <frontend-pr>` is not optional: a base branch alone does not make the upper pull request part of a stack, and its `CI` run does not start until it is linked. Confirm with `gh stack view --json`.
-- A fix belongs to the layer that owns it: check that layer out (`gh stack down`, `gh stack checkout <branch>`), commit there, replay the layers above with `gh stack rebase --upstack`, return with `gh stack top`, push with `gh stack push`.
-- Never `gh stack merge` or `gh pr merge`: `main` is merged through its queue, and a linked stack enters it through its top pull request, which merges every layer beneath it. Queueing the bottom first only adds a wait and a second `CI` run, so never suggest it. When a lower layer has landed on its own, `gh stack sync` rebases the rest onto `main` without replaying the merged commits.
 
 ### Verification before a push
 
