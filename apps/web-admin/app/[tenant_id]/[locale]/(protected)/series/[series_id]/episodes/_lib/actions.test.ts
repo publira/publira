@@ -562,6 +562,18 @@ const fortyEpisodes = Array.from({ length: 40 }, (_, index) => ({
   title: `Episode ${index + 1}`,
 }));
 
+/** One episode more than a bulk action on the series may cover. */
+const manyEpisodes = Array.from({ length: 1001 }, (_, index) => ({
+  id: `018f0e6a-4000-7000-8000-${String(index + 1).padStart(12, "0")}`,
+  publicId: `EP${String(index + 1)}`,
+  status: "scheduled",
+  title: `Episode ${index + 1}`,
+}));
+
+/** The `episode_ids` field posted with the first `count` of `manyEpisodes` checked. */
+const manyEpisodeIds = (count: number): string =>
+  JSON.stringify(manyEpisodes.slice(0, count).map((episode) => episode.id));
+
 const bulkCreditFormData = (): FormData => {
   const formData = new FormData();
   formData.set("tenant_id", TENANT_ID);
@@ -913,20 +925,6 @@ describe("bulkEditEpisodeCreditsAction", () => {
   });
 
   describe("at the most episodes one edit may cover", () => {
-    const manyEpisodes = Array.from({ length: 1001 }, (_, index) => ({
-      id: `018f0e6a-4000-7000-8000-${String(index + 1).padStart(12, "0")}`,
-      publicId: `EP${String(index + 1)}`,
-      status: "scheduled",
-      title: `Episode ${index + 1}`,
-    }));
-
-    const selectionFormData = (count: number) =>
-      creditOperationFormData({
-        episode_ids: JSON.stringify(
-          manyEpisodes.slice(0, count).map((episode) => episode.id)
-        ),
-      });
-
     beforeEach(() => {
       mockListAllEpisodes.mockResolvedValue({
         episodes: manyEpisodes,
@@ -945,7 +943,7 @@ describe("bulkEditEpisodeCreditsAction", () => {
 
       const result = await bulkEditEpisodeCreditsAction(
         null,
-        selectionFormData(1000)
+        creditOperationFormData({ episode_ids: manyEpisodeIds(1000) })
       );
 
       expect(result).toMatchObject({ ok: true });
@@ -957,7 +955,7 @@ describe("bulkEditEpisodeCreditsAction", () => {
 
       const result = await bulkEditEpisodeCreditsAction(
         null,
-        selectionFormData(1001)
+        creditOperationFormData({ episode_ids: manyEpisodeIds(1001) })
       );
 
       expect(result).toEqual({
@@ -1451,6 +1449,68 @@ describe("createSeriesFreeWindowsAction", () => {
     expect(mockCreateSeriesFreeWindows).not.toHaveBeenCalled();
   });
 
+  it("sends nothing when the series' episodes cannot be read", async () => {
+    mockListAllEpisodes.mockResolvedValueOnce({
+      message: "The episodes could not be read.",
+      ok: false,
+    });
+
+    const { createSeriesFreeWindowsAction } = await import("./actions");
+
+    const result = await createSeriesFreeWindowsAction(
+      null,
+      bulkFormData({ target: "all" })
+    );
+
+    expect(result).toEqual({
+      message: "The episodes could not be read.",
+      ok: false,
+    });
+    expect(mockCreateSeriesFreeWindows).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  describe("at the most episodes one free window may cover", () => {
+    beforeEach(() => {
+      mockListAllEpisodes.mockResolvedValue({
+        episodes: manyEpisodes,
+        ok: true,
+      });
+    });
+
+    it("sends a selection of 1000 episodes", async () => {
+      const { createSeriesFreeWindowsAction } = await import("./actions");
+
+      const result = await createSeriesFreeWindowsAction(
+        null,
+        bulkFormData({ episode_ids: manyEpisodeIds(1000), target: "selected" })
+      );
+
+      expect(result).toEqual({
+        message: "Added a free reading period to 1,000 episodes.",
+        ok: true,
+      });
+      expect(mockCreateSeriesFreeWindows).toHaveBeenCalledOnce();
+    });
+
+    it("refuses a selection of 1001 episodes", async () => {
+      const { createSeriesFreeWindowsAction } = await import("./actions");
+
+      const result = await createSeriesFreeWindowsAction(
+        null,
+        bulkFormData({ episode_ids: manyEpisodeIds(1001), target: "selected" })
+      );
+
+      expect(result).toEqual({
+        message:
+          "A free reading period can cover at most 1,000 episodes at once.",
+        ok: false,
+      });
+      expect(mockCreateSeriesFreeWindows).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    });
+  });
+
   it("leaves the tag alone when the API refuses the campaign", async () => {
     mockCreateSeriesFreeWindows.mockResolvedValueOnce({
       message: "overlaps",
@@ -1643,6 +1703,67 @@ describe("createSeriesCampaignPricesAction", () => {
       ok: false,
     });
     expect(mockCreateSeriesCampaignPrices).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when the series' episodes cannot be read", async () => {
+    mockListAllEpisodes.mockResolvedValueOnce({
+      message: "The episodes could not be read.",
+      ok: false,
+    });
+
+    const { createSeriesCampaignPricesAction } = await import("./actions");
+
+    const result = await createSeriesCampaignPricesAction(
+      null,
+      bulkFormData({})
+    );
+
+    expect(result).toEqual({
+      message: "The episodes could not be read.",
+      ok: false,
+    });
+    expect(mockCreateSeriesCampaignPrices).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  describe("at the most episodes one campaign price may cover", () => {
+    beforeEach(() => {
+      mockListAllEpisodes.mockResolvedValue({
+        episodes: manyEpisodes,
+        ok: true,
+      });
+    });
+
+    it("sends a selection of 1000 episodes", async () => {
+      const { createSeriesCampaignPricesAction } = await import("./actions");
+
+      const result = await createSeriesCampaignPricesAction(
+        null,
+        bulkFormData({ episode_ids: manyEpisodeIds(1000) })
+      );
+
+      expect(result).toEqual({
+        message: "Added a campaign price to 1,000 episodes.",
+        ok: true,
+      });
+      expect(mockCreateSeriesCampaignPrices).toHaveBeenCalledOnce();
+    });
+
+    it("refuses a selection of 1001 episodes", async () => {
+      const { createSeriesCampaignPricesAction } = await import("./actions");
+
+      const result = await createSeriesCampaignPricesAction(
+        null,
+        bulkFormData({ episode_ids: manyEpisodeIds(1001) })
+      );
+
+      expect(result).toEqual({
+        message: "A campaign price can cover at most 1,000 episodes at once.",
+        ok: false,
+      });
+      expect(mockCreateSeriesCampaignPrices).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    });
   });
 
   it("leaves the tag alone when the API refuses the campaign", async () => {
