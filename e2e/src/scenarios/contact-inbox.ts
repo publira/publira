@@ -6,6 +6,8 @@
  * starts from.
  */
 
+import { SEED_MEMBER } from "./seed-users";
+
 export const CONTACT_INBOX_SCENARIO = "220_contact_inbox";
 
 /** The message a signed-in reader sent, which the suite opens and marks. */
@@ -13,8 +15,8 @@ export const CONTACT_INBOX_FROM_READER = {
   publicId: "CtctMSGAAAA1",
   reference: "7K3MA-9QXTB",
   replyToEmail: "contact-inbox-reader@example.com",
-  senderName: "Sample Member",
-  senderPublicId: "SeedMMBRAAA1",
+  senderName: SEED_MEMBER.name,
+  senderPublicId: SEED_MEMBER.publicId,
   subject: "Cannot open an episode",
 } as const;
 

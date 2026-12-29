@@ -25,6 +25,7 @@ import {
   COMMENT_MODERATION_SCENARIO,
   COMMENT_MODERATION_TENANT,
 } from "../src/scenarios/comment-moderation";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import { signInAsMember } from "../src/storefront";
 import {
   storefrontPath,
@@ -543,10 +544,10 @@ test.describe("web-admin comment moderation", () => {
       // The dev seed's member belongs to the `localhost` tenant, so this
       // console has no reader by that id.
       await consolePage.goto(
-        `${WEB_ADMIN_COMMENT_MODERATION_BASE_URL}/readers/SeedMMBRAAA1`
+        `${WEB_ADMIN_COMMENT_MODERATION_BASE_URL}/readers/${SEED_MEMBER.publicId}`
       );
       await expect(consolePage.getByText("Page not found")).toBeVisible();
-      await expect(consolePage.getByText("member@example.com")).toHaveCount(0);
+      await expect(consolePage.getByText(SEED_MEMBER.email)).toHaveCount(0);
     } finally {
       await consoleContext.close();
     }

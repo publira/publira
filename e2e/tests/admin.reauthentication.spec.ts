@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { fillField } from "../src/forms";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
+import { SEED_ADMIN } from "../src/scenarios/seed-users";
 import { fillLoginForm } from "../src/session";
 import { WEB_ADMIN_BASE_URL } from "../src/urls";
 

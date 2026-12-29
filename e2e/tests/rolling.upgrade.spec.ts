@@ -3,12 +3,12 @@ import type { APIRequestContext } from "@playwright/test";
 
 import { signInAsSeedAdmin } from "../src/admin";
 import { SEED_TENANT_ID } from "../src/scenarios/auth";
-import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import {
   BOUNDARY_READER,
   OTHER_TENANT,
   SEED_TENANT,
 } from "../src/scenarios/multi-tenant";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import { VIEWER_EPISODE_PATH } from "../src/scenarios/viewer-pages";
 import { signInAsSeedMember } from "../src/storefront";
 import {

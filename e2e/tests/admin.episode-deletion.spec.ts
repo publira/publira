@@ -13,6 +13,7 @@ import {
   runSql,
 } from "../src/db";
 import { fillField } from "../src/forms";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   TENANT_ROLES_EDITOR,
   TENANT_ROLES_SCENARIO,
@@ -34,7 +35,7 @@ const issueTicketToSeedMember = (episodePublicId: string): void => {
     SELECT gen_random_uuid(), e.tenant_id, ${quoteSqlLiteral(uniqueSuffix())}, e.id, u.id, 'Episode deletion E2E'
     FROM episodes e
     JOIN tenants t ON t.id = e.tenant_id AND t.public_id = 'SeedTNNTAAA1'
-    JOIN users u ON u.tenant_id = e.tenant_id AND u.email = 'member@example.com'
+    JOIN users u ON u.tenant_id = e.tenant_id AND u.email = ${quoteSqlLiteral(SEED_MEMBER.email)}
     WHERE e.public_id = ${quoteSqlLiteral(episodePublicId)};
   `);
 };

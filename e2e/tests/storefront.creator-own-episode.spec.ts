@@ -6,8 +6,8 @@ import {
   CREATOR_READER,
   CREATOR_READER_SCENARIO,
 } from "../src/scenarios/creator-reader";
-import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import { VIEWER_EPISODE_PATH } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";

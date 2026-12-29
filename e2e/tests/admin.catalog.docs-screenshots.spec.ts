@@ -15,13 +15,14 @@ import {
   setDocsLocale,
 } from "../src/docs-screenshots";
 import { fillField } from "../src/forms";
-import { SEED_ADMIN, SEED_CATALOG } from "../src/scenarios/admin-publish";
+import { SEED_CATALOG } from "../src/scenarios/admin-publish";
 import {
   COMMENT_MODERATION_ADMIN,
   COMMENT_MODERATION_EPISODE,
 } from "../src/scenarios/comment-moderation";
 import { EYE_CATCH_SOURCE_FIXTURE } from "../src/scenarios/eye-catch";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import { SEED_ADMIN } from "../src/scenarios/seed-users";
 import {
   WEB_ADMIN_BASE_URL,
   WEB_ADMIN_COMMENT_MODERATION_BASE_URL,

@@ -15,11 +15,11 @@ import {
   signInAsPlatformOperator,
   signInAsSeedPlatformSuperAdmin,
 } from "../src/platform";
-import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import {
   PLATFORM_TENANT_MEMBERS_AUDITOR,
   PLATFORM_TENANT_MEMBERS_SCENARIO,
 } from "../src/scenarios/platform-tenant-members";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import { serverActionAnswered } from "../src/server-action";
 import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";

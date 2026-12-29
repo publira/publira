@@ -3,9 +3,8 @@ import { expect, test } from "@playwright/test";
 
 import { quoteSqlLiteral, runSql } from "../src/db";
 import { openStorefrontLocaleMenu } from "../src/locale";
-import { SEED_MEMBER_PUBLIC_ID } from "../src/scenarios/auth";
-import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   showsLastPage,
   VIEWER_PROGRESS_LABEL,
@@ -31,7 +30,7 @@ const clearReadingPosition = (): void => {
     USING users u, episodes e
     WHERE u.id = p.user_id
         AND e.id = p.episode_id
-        AND u.public_id = ${quoteSqlLiteral(SEED_MEMBER_PUBLIC_ID)}
+        AND u.public_id = ${quoteSqlLiteral(SEED_MEMBER.publicId)}
         AND e.public_id = ${quoteSqlLiteral(EPISODE_ID)};
   `);
 };

@@ -22,7 +22,6 @@ import {
   ANALYTICS_TENANT,
   ANALYTICS_WEEK,
 } from "../src/scenarios/admin-analytics";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import { COMMENT_MODERATION_ADMIN } from "../src/scenarios/comment-moderation";
 import { DOCS_SUBSCRIPTION_PLANS } from "../src/scenarios/docs-subscription-plans";
 import {
@@ -36,6 +35,7 @@ import {
   ROYALTIES_EDITOR,
   ROYALTIES_SALES,
 } from "../src/scenarios/royalties";
+import { SEED_ADMIN } from "../src/scenarios/seed-users";
 import { STOREFRONT_SUBSCRIPTIONS_ADMIN } from "../src/scenarios/storefront-subscriptions";
 import {
   WEB_ADMIN_ANALYTICS_BASE_URL,

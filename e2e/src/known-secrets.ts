@@ -7,9 +7,7 @@ import {
   ACCOUNT_LIFECYCLE_RESET_PASSWORD,
   ACCOUNT_LIFECYCLE_SIGNUP,
 } from "./scenarios/account-lifecycle";
-import { SEED_ADMIN } from "./scenarios/admin-publish";
 import { EMAIL_REJECTION_READER } from "./scenarios/email-rejection";
-import { SEED_MEMBER } from "./scenarios/member-announcements";
 import { MEMBER_SETTINGS_NEW_PASSWORD } from "./scenarios/member-settings";
 import {
   ADMIN_OPERATOR_SETTINGS_MAILGUN_SIGNING_KEY,
@@ -21,6 +19,7 @@ import {
 } from "./scenarios/platform-mail-events";
 import { SETUP_OPERATOR } from "./scenarios/platform-setup";
 import { SEED_PLATFORM_SUPER_ADMIN } from "./scenarios/platform-tenants";
+import { SEED_ADMIN, SEED_MEMBER } from "./scenarios/seed-users";
 import { SIGNUP_CONSENT_READER } from "./scenarios/signup-consent";
 import { TENANT_MEMBERS_INVITEE } from "./scenarios/tenant-members";
 import { e2eRunDir } from "./server-log";

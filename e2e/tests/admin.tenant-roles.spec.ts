@@ -9,8 +9,8 @@ import {
   openClosedForm,
   statusMessage,
 } from "../src/forms";
-import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
+import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
 import {
   TENANT_ROLES_AUDITOR,
   TENANT_ROLES_EDITOR,
@@ -332,7 +332,7 @@ test.describe("tenant roles in the console", () => {
     await expectNotFound(page, "/audit-logs");
     // Nor a reader's page, where an administrator suspends a reader or removes
     // their two-step verification.
-    await expectNotFound(page, "/readers/SeedMMBRAAA1");
+    await expectNotFound(page, `/readers/${SEED_MEMBER.publicId}`);
     await expectNotFound(page, "/integrations/sign-in");
     await expectNotFound(page, "/integrations/google-tag");
     await expectNotFound(page, "/integrations/api-keys-and-webhooks");

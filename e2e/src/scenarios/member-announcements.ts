@@ -6,13 +6,6 @@
  */
 export const MEMBER_ANNOUNCEMENTS_SCENARIO = "020_member_announcements";
 
-/** Dev seed member on Host `localhost` (db/seeds/README.md). */
-export const SEED_MEMBER = {
-  email: "member@example.com",
-  name: "Sample Member",
-  password: "memberpass",
-} as const;
-
 export const MEMBER_ANNOUNCEMENTS = {
   /** Total rows the scenario seeds, i.e. three pages of 20 / 20 / 5. */
   count: 45,
