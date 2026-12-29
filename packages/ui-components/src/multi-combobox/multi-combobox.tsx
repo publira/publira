@@ -25,9 +25,10 @@ export interface MultiComboboxProps {
   items: readonly MultiComboboxItem[];
   /**
    * Called with the text the user types, for a caller that fetches `items`
-   * matching it; selecting an item does not call it. The caller's items are
-   * then shown as they are rather than narrowed to the typed text again,
-   * because what the caller's search matches need not be in a label.
+   * matching it, and with an empty string when selecting an item clears that
+   * text. The caller's items are then shown as they are rather than narrowed
+   * to the typed text again, because what the caller's search matches need not
+   * be in a label.
    */
   onSearch?: (query: string) => void;
   onValueChange: (nextValue: string[]) => void;

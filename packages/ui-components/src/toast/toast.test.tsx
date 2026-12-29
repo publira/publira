@@ -1,21 +1,31 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as Toast from ".";
 
-const RaiseButton = ({ type }: { type?: string }) => {
+const RaiseButton = ({
+  description,
+  type,
+}: {
+  description?: string;
+  type?: string;
+}) => {
   const { add } = Toast.useManager();
 
   return (
-    <button onClick={() => add({ title: "Saved", type })} type="button">
+    <button
+      onClick={() => add({ description, type, title: "Saved" })}
+      type="button"
+    >
       Save
     </button>
   );
@@ -45,7 +55,10 @@ const backgroundOf = async (type?: string): Promise<string[]> => {
   return background;
 };
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("Toast", () => {
   it("names the region the toasts are announced in with the label the stack was given", async () => {
@@ -106,5 +119,44 @@ describe("Toast", () => {
     expect(await backgroundOf("destructive")).toEqual([
       "bg-[color-mix(in_oklab,var(--color-destructive)_10%,var(--color-popover))]",
     ]);
+  });
+
+  it("describes a toast with the description it was raised with", async () => {
+    render(
+      <Toast.Provider>
+        <RaiseButton description="The series is public now." />
+        <Toast.Stack aria-label="Action results">
+          <Toast.Close aria-label="Close" />
+        </Toast.Stack>
+      </Toast.Provider>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("dialog", {
+        description: "The series is public now.",
+        name: "Saved",
+      })
+    ).toBeTruthy();
+  });
+
+  it("closes a toast on its own after four seconds", async () => {
+    vi.useFakeTimers();
+    render(
+      <Toast.Provider>
+        <RaiseButton />
+        <Toast.Stack aria-label="Action results">
+          <Toast.Close aria-label="Close" />
+        </Toast.Stack>
+      </Toast.Provider>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await act(() => vi.advanceTimersByTimeAsync(3900));
+    expect(screen.getByText("Saved")).toBeTruthy();
+
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(screen.queryByText("Saved")).toBeNull();
   });
 });
