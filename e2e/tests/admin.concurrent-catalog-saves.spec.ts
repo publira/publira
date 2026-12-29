@@ -13,10 +13,7 @@ import { deleteLabelsByPublicIds, deleteSeriesByPublicIds } from "../src/db";
 import { fillField } from "../src/forms";
 import { EYE_CATCH_SOURCE_FIXTURE } from "../src/scenarios/eye-catch";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+import { adminUrl } from "../src/urls";
 
 /** Uploading a whole eye-catch crops and encodes twelve images. */
 const EYE_CATCH_SAVE_TIMEOUT = 60_000;

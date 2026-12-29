@@ -17,7 +17,7 @@ import {
   PLATFORM_AUDIT_LOG_EXPORT_SCENARIO,
   PLATFORM_AUDIT_LOG_EXPORT_WEEK,
 } from "../src/scenarios/platform-audit-log-export";
-import { WEB_PLATFORM_BASE_URL } from "../src/urls";
+import { platformUrl, WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 interface LocaleIndex {
   locales: { code: string }[];
@@ -160,7 +160,7 @@ test.describe("web-platform audit log action filter", () => {
 });
 
 const auditLogsUrl = (query: Record<string, string>): string =>
-  `${WEB_PLATFORM_BASE_URL}/audit-logs?${new URLSearchParams(query)}`;
+  platformUrl(`/audit-logs?${new URLSearchParams(query)}`);
 
 const auditRows = (page: Page): Locator => page.locator("table tbody tr");
 

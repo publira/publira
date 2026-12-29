@@ -6,16 +6,17 @@ import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
 import { ANNOUNCEMENT_BANNER_SCENARIO } from "../src/scenarios/announcement-banner";
 import {
-  storefrontPath,
+  adminUrl,
+  storefrontUrl,
   WEB_ADMIN_ANNOUNCEMENT_BANNER_BASE_URL,
   WEB_STOREFRONT_ANNOUNCEMENT_BANNER_BASE_URL,
 } from "../src/urls";
 
 const bannerStorefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_ANNOUNCEMENT_BANNER_BASE_URL}${storefrontPath(pathname)}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_ANNOUNCEMENT_BANNER_BASE_URL);
 
 const bannerAdminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_ANNOUNCEMENT_BANNER_BASE_URL}${pathname}`;
+  adminUrl(pathname, WEB_ADMIN_ANNOUNCEMENT_BANNER_BASE_URL);
 
 const PINNED_TITLE = "Maintenance window tonight";
 const ORDINARY_TITLE = "A new series has arrived";

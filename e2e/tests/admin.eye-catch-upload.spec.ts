@@ -31,18 +31,7 @@ import {
   EYE_CATCH_UNDERSIZED_FIXTURE,
 } from "../src/scenarios/eye-catch";
 import { uniqueSuffix } from "../src/unique-suffix";
-import {
-  storefrontPath,
-  WEB_ADMIN_BASE_URL,
-  WEB_STOREFRONT_BASE_URL,
-} from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
-
-/** A page of the seed tenant's public site. */
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${pathname}`;
+import { adminUrl, storefrontUrl } from "../src/urls";
 
 /** The delivery path each ratio's slot currently shows. */
 type AspectSources = Record<EyeCatchAspect, string>;
@@ -632,9 +621,7 @@ test.describe("admin eye-catch upload", () => {
 
     // First storefront request for this public_id, so nothing was cached back
     // when the series had no eye-catch.
-    const response = await page.goto(
-      storefrontUrl(storefrontPath(`/series/${publicId}`))
-    );
+    const response = await page.goto(storefrontUrl(`/series/${publicId}`));
 
     expect(response?.status(), await page.content()).toBe(200);
 
@@ -665,7 +652,7 @@ test.describe("admin eye-catch upload", () => {
     const beforeSources = await aspectSources(page);
     const beforeShown = await displayedEyeCatch(page);
 
-    await page.goto(storefrontUrl(storefrontPath(`/series/${publicId}`)));
+    await page.goto(storefrontUrl(`/series/${publicId}`));
     const cover = page.getByRole("img", { name: title });
     await expect(cover).toHaveAttribute("src", beforeSources.portrait);
     const storefrontBefore = await displayedDigest(cover);
@@ -688,7 +675,7 @@ test.describe("admin eye-catch upload", () => {
     // from its cache. The storefront's cache tags are dropped out of band, so
     // the new URL is polled for rather than read once.
     await expect(async () => {
-      await page.goto(storefrontUrl(storefrontPath(`/series/${publicId}`)));
+      await page.goto(storefrontUrl(`/series/${publicId}`));
       await expect(cover).toHaveAttribute("src", afterSources.portrait, {
         timeout: 5000,
       });
@@ -889,7 +876,7 @@ test.describe("admin eye-catch upload", () => {
       .locator('img[src^="/images/"]');
 
     await expect(async () => {
-      await page.goto(storefrontUrl(storefrontPath("/genres")));
+      await page.goto(storefrontUrl("/genres"));
       await expect(tileImages).toHaveAttribute(
         "src",
         eyeCatchDeliveryURL("genres", "portrait"),
@@ -897,7 +884,7 @@ test.describe("admin eye-catch upload", () => {
       );
     }).toPass({ timeout: 60_000 });
 
-    await page.goto(storefrontUrl(storefrontPath(`/genres/${genreId}`)));
+    await page.goto(storefrontUrl(`/genres/${genreId}`));
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(
       page.getByRole("main").locator('img[src^="/images/genres/"]')
@@ -911,7 +898,7 @@ test.describe("admin eye-catch upload", () => {
     await expectMessage(page, "Cover image updated.");
 
     await expect(async () => {
-      await page.goto(storefrontUrl(storefrontPath("/genres")));
+      await page.goto(storefrontUrl("/genres"));
       await expect(page.getByRole("link", { name })).toBeVisible({
         timeout: 5000,
       });

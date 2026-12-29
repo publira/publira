@@ -20,13 +20,10 @@ import {
 import { PLATFORM_OPERATORS_SCENARIO } from "../src/scenarios/platform-tenants";
 import { uniqueSuffix } from "../src/unique-suffix";
 import {
+  platformUrl,
   WEB_ADMIN_INTERNAL_URL,
   WEB_STOREFRONT_INTERNAL_URL,
-  WEB_PLATFORM_BASE_URL,
 } from "../src/urls";
-
-const platformUrl = (pathname: string): string =>
-  `${WEB_PLATFORM_BASE_URL}${pathname}`;
 
 const withHostname = (baseUrl: string, hostname: string): string => {
   const url = new URL(baseUrl);

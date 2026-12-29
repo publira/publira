@@ -8,16 +8,13 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
-import { fillField } from "../src/forms";
+import { fillField, fillInstantInput } from "../src/forms";
 import {
   publishedAtOneHourAgo,
   toSeedTenantDateTimeLocal,
 } from "../src/scenarios/admin-publish";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+import { adminUrl } from "../src/urls";
 
 /** What every episode here sells for, in the seed tenant's yen. */
 const EPISODE_PRICE = 500;
@@ -32,19 +29,6 @@ const scheduledPeriod = () => {
   return { endsAt: startsAt.add({ hours: 48 }), startsAt };
 };
 
-/**
- * Fills a `datetime-local` field until it holds the value. The field is
- * controlled, so a fill that lands before the page hydrates is reset by the
- * first render, and the form would post no instant for it.
- */
-const fillDateTime = async (field: Locator, instant: Temporal.Instant) => {
-  const value = toSeedTenantDateTimeLocal(instant);
-  await expect(async () => {
-    await field.fill(value);
-    await expect(field).toHaveValue(value, { timeout: 1000 });
-  }).toPass();
-};
-
 /** Fills the price and period fields of the form or dialog `scope` holds. */
 const fillCampaign = async (scope: Locator, price: number) => {
   const period = scheduledPeriod();
@@ -52,8 +36,14 @@ const fillCampaign = async (scope: Locator, price: number) => {
     scope.getByRole("spinbutton", { name: /Campaign price/u }),
     String(price)
   );
-  await fillDateTime(scope.getByLabel(/^Starts\W*$/u), period.startsAt);
-  await fillDateTime(scope.getByLabel(/^Ends\W*$/u), period.endsAt);
+  await fillInstantInput(
+    scope.getByLabel(/^Starts\W*$/u),
+    toSeedTenantDateTimeLocal(period.startsAt)
+  );
+  await fillInstantInput(
+    scope.getByLabel(/^Ends\W*$/u),
+    toSeedTenantDateTimeLocal(period.endsAt)
+  );
   await expectPeriodInputsAligned(scope);
 };
 

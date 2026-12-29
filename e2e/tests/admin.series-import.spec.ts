@@ -8,15 +8,12 @@ import { signInAsSeedAdmin } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
+import { adminUrl } from "../src/urls";
 
 /**
  * The import from a ZIP, end to end: the check in the browser, the route, and
  * the same RPCs a manual import calls, read back off the console's own screens.
  */
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
 
 const pageImage = readFileSync(EYE_CATCH_ASPECT_FIXTURES.portrait);
 

@@ -8,12 +8,12 @@ import {
 } from "../src/scenarios/notification-inbox";
 import { signInAsNotificationInboxMember } from "../src/storefront";
 import {
-  storefrontPath,
+  storefrontUrl,
   WEB_STOREFRONT_NOTIFICATION_INBOX_BASE_URL,
 } from "../src/urls";
 
 const inboxUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_NOTIFICATION_INBOX_BASE_URL}${storefrontPath(pathname)}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_NOTIFICATION_INBOX_BASE_URL);
 
 /**
  * The host inbox, empty and with a notification in it: header chrome plus

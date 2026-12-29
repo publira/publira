@@ -10,12 +10,12 @@ import {
 } from "../src/scenarios/targeted-announcements";
 import { signInAsMember, signOutStorefront } from "../src/storefront";
 import {
-  storefrontPath,
+  storefrontUrl,
   WEB_STOREFRONT_TARGETED_ANNOUNCEMENTS_BASE_URL,
 } from "../src/urls";
 
 const targetedStorefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_TARGETED_ANNOUNCEMENTS_BASE_URL}${storefrontPath(pathname)}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_TARGETED_ANNOUNCEMENTS_BASE_URL);
 
 const { newer, older, targeted } = TARGETED_ANNOUNCEMENTS;
 

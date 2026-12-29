@@ -13,8 +13,9 @@ import {
   LOCALE_SWITCHING_SCENARIO,
 } from "../src/scenarios/locale-switching";
 import {
-  storefrontPath,
   localeStorefrontPath,
+  storefrontPath,
+  storefrontUrl,
   WEB_STOREFRONT_BILINGUAL_BASE_URL,
   WEB_STOREFRONT_JAPANESE_DEFAULT_BASE_URL,
 } from "../src/urls";
@@ -24,11 +25,11 @@ const CARRIED_QUERY = "?ref=locale-e2e";
 
 /** Same site, on the Host that resolves to the Japanese-default tenant. */
 const japaneseDefaultUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_JAPANESE_DEFAULT_BASE_URL}${pathname}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_JAPANESE_DEFAULT_BASE_URL);
 
 /** Same site, on the Host of the tenant that offers Japanese and English alone. */
 const bilingualUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BILINGUAL_BASE_URL}${pathname}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_BILINGUAL_BASE_URL);
 
 /**
  * The public site puts the locale in the URL: the tenant's own default is

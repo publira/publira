@@ -11,9 +11,9 @@ import {
   SOCIAL_SIGN_IN_TERMS_PAGE,
 } from "../src/scenarios/social-sign-in";
 import {
+  currentSession,
   expectLoginPage,
   HOST_SESSION_COOKIE_NAME,
-  sessionCookieValue,
 } from "../src/session";
 import { stubGoogleSignIn, stubMicrosoftSignIn } from "../src/sign-in-provider";
 import type {
@@ -29,6 +29,7 @@ import {
 } from "../src/storefront";
 import {
   storefrontPath,
+  storefrontUrl,
   WEB_STOREFRONT_BASE_URL,
   WEB_STOREFRONT_SOCIAL_SIGN_IN_BASE_URL,
   WEB_STOREFRONT_SOCIAL_SIGN_IN_CONSENT_BASE_URL,
@@ -44,7 +45,7 @@ import {
  */
 
 const socialUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_SOCIAL_SIGN_IN_BASE_URL}${storefrontPath(pathname)}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_SOCIAL_SIGN_IN_BASE_URL);
 
 const CONTINUE_WITH_GOOGLE = "Continue with Google";
 const CONTINUE_WITH_APPLE = "Continue with Apple";
@@ -172,9 +173,6 @@ const openMailedLink = async (
  */
 const UNVERIFIABLE_TOKEN_MESSAGE = "Could not sign in. Please try again.";
 
-const currentSession = async (page: Page): Promise<string | undefined> =>
-  sessionCookieValue(await page.context().cookies(), HOST_SESSION_COOKIE_NAME);
-
 /**
  * Back on the sign-in screen with `message`, and without a session: what a
  * refused token leaves the reader with.
@@ -188,7 +186,7 @@ const expectSignInRefused = async (
   );
   await expectLoginPage(page);
   await expect(page.getByText(message)).toBeVisible();
-  expect(await currentSession(page)).toBeUndefined();
+  expect(await currentSession(page, HOST_SESSION_COOKIE_NAME)).toBeUndefined();
 };
 
 const expectSignedInAs = async (page: Page, name: string): Promise<void> => {

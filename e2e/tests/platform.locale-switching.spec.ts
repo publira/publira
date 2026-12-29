@@ -9,10 +9,7 @@ import {
 } from "../src/locale";
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
 import { platformSettingsTag, revalidatePlatformTags } from "../src/revalidate";
-import { WEB_PLATFORM_BASE_URL } from "../src/urls";
-
-const platformUrl = (pathname: string): string =>
-  `${WEB_PLATFORM_BASE_URL}${pathname}`;
+import { platformUrl } from "../src/urls";
 
 const SAVE_DEFAULT_LOCALE = {
   English: "Save default language",

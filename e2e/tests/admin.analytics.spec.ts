@@ -19,7 +19,7 @@ import {
   ANALYTICS_TENANT,
   ANALYTICS_WEEK,
 } from "../src/scenarios/admin-analytics";
-import { WEB_ADMIN_ANALYTICS_BASE_URL } from "../src/urls";
+import { adminUrl, WEB_ADMIN_ANALYTICS_BASE_URL } from "../src/urls";
 
 const weekQuery = (params: Record<string, string> = {}): string =>
   `?${new URLSearchParams({
@@ -27,12 +27,6 @@ const weekQuery = (params: Record<string, string> = {}): string =>
     to: ANALYTICS_WEEK.to,
     ...params,
   }).toString()}`;
-
-const adminUrl = (path: string): string =>
-  new URL(path, WEB_ADMIN_ANALYTICS_BASE_URL).toString();
-
-const signIn = (page: Page, path: string) =>
-  signInAsAdmin(page, ANALYTICS_ADMIN, path, WEB_ADMIN_ANALYTICS_BASE_URL);
 
 /**
  * The figure beside one label of the summary line: a description list, so the
@@ -109,7 +103,12 @@ test.describe("admin analytics", () => {
   test("Revenue totals the week, and its breakdowns sort by any column", async ({
     page,
   }) => {
-    await signIn(page, `/analytics/revenue${weekQuery()}`);
+    await signInAsAdmin(
+      page,
+      ANALYTICS_ADMIN,
+      `/analytics/revenue${weekQuery()}`,
+      WEB_ADMIN_ANALYTICS_BASE_URL
+    );
     await expect(
       page.getByRole("heading", { level: 1, name: "Revenue" })
     ).toBeVisible();
@@ -164,7 +163,10 @@ test.describe("admin analytics", () => {
 
     // By episode, sorted by its title.
     await page.goto(
-      adminUrl(`/analytics/revenue${weekQuery({ group: "episode" })}`)
+      adminUrl(
+        `/analytics/revenue${weekQuery({ group: "episode" })}`,
+        WEB_ADMIN_ANALYTICS_BASE_URL
+      )
     );
     await sortHeading(page, "Episode").getByRole("link").click();
     await expect(page).toHaveURL(/[?&]sort=episode(?:&|$)/u);
@@ -198,7 +200,12 @@ test.describe("admin analytics", () => {
     test(`applying a period on ${screen} keeps the table's sort`, async ({
       page,
     }) => {
-      await signIn(page, `${path}${weekQuery(query)}`);
+      await signInAsAdmin(
+        page,
+        ANALYTICS_ADMIN,
+        `${path}${weekQuery(query)}`,
+        WEB_ADMIN_ANALYTICS_BASE_URL
+      );
       await fillField(
         page.getByLabel("From", { exact: true }),
         ANALYTICS_WEEK.to
@@ -214,7 +221,12 @@ test.describe("admin analytics", () => {
   test("a period that cannot be reported is refused next to the form", async ({
     page,
   }) => {
-    await signIn(page, `/analytics/revenue${weekQuery()}`);
+    await signInAsAdmin(
+      page,
+      ANALYTICS_ADMIN,
+      `/analytics/revenue${weekQuery()}`,
+      WEB_ADMIN_ANALYTICS_BASE_URL
+    );
 
     await fillField(
       page.getByLabel("From", { exact: true }),
@@ -236,13 +248,20 @@ test.describe("admin analytics", () => {
 
     // Reset is a link to the screen's own path, which drops the dates.
     await page.getByRole("link", { exact: true, name: "Reset" }).click();
-    await expect(page).toHaveURL(adminUrl("/analytics/revenue"));
+    await expect(page).toHaveURL(
+      adminUrl("/analytics/revenue", WEB_ADMIN_ANALYTICS_BASE_URL)
+    );
   });
 
   test("Audience counts the week's followers, views, and reactions", async ({
     page,
   }) => {
-    await signIn(page, `/analytics/audience${weekQuery()}`);
+    await signInAsAdmin(
+      page,
+      ANALYTICS_ADMIN,
+      `/analytics/audience${weekQuery()}`,
+      WEB_ADMIN_ANALYTICS_BASE_URL
+    );
     await expect(
       page.getByRole("heading", { level: 1, name: "Audience" })
     ).toBeVisible();
@@ -298,9 +317,11 @@ test.describe("admin analytics", () => {
   test("Download CSV saves the report each table shows, over its period", async ({
     page,
   }) => {
-    await signIn(
+    await signInAsAdmin(
       page,
-      `/analytics/revenue${weekQuery({ group: "series", order: "asc", sort: "net" })}`
+      ANALYTICS_ADMIN,
+      `/analytics/revenue${weekQuery({ group: "series", order: "asc", sort: "net" })}`,
+      WEB_ADMIN_ANALYTICS_BASE_URL
     );
     const revenue = await downloadCsv(page);
     expect(revenue.suggestedFilename()).toBe(
@@ -324,7 +345,8 @@ test.describe("admin analytics", () => {
 
     await page.goto(
       adminUrl(
-        `/analytics/episodes/${ANALYTICS_SERIES.first.publicId}/${ANALYTICS_EPISODES.first.publicId}${weekQuery()}`
+        `/analytics/episodes/${ANALYTICS_SERIES.first.publicId}/${ANALYTICS_EPISODES.first.publicId}${weekQuery()}`,
+        WEB_ADMIN_ANALYTICS_BASE_URL
       )
     );
     const dropOff = await downloadCsv(page);
@@ -343,7 +365,12 @@ test.describe("admin analytics", () => {
   test("an episode's drop-off is opened from Episodes and counts each page", async ({
     page,
   }) => {
-    await signIn(page, "/analytics/episodes");
+    await signInAsAdmin(
+      page,
+      ANALYTICS_ADMIN,
+      "/analytics/episodes",
+      WEB_ADMIN_ANALYTICS_BASE_URL
+    );
     await expect(
       page.getByRole("heading", { level: 1, name: "Episodes" })
     ).toBeVisible();
@@ -413,7 +440,12 @@ test.describe("admin analytics", () => {
   test("Cohorts follows the week's sign-ups, and the Funnel how far they got", async ({
     page,
   }) => {
-    await signIn(page, `/analytics/cohorts${weekQuery()}`);
+    await signInAsAdmin(
+      page,
+      ANALYTICS_ADMIN,
+      `/analytics/cohorts${weekQuery()}`,
+      WEB_ADMIN_ANALYTICS_BASE_URL
+    );
     await expect(
       page.getByRole("heading", { level: 1, name: "Cohorts" })
     ).toBeVisible();

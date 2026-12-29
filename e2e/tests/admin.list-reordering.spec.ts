@@ -13,10 +13,7 @@ import { switchConsoleLocale } from "../src/locale";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
 import { serverActionAnswered } from "../src/server-action";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+import { adminUrl } from "../src/urls";
 
 /** What each row of a named list shows, in the order the console lists them. */
 const rowTexts = async (page: Page, listName: string): Promise<string[]> => {

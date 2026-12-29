@@ -24,10 +24,7 @@ import {
   signInAsMember,
   signOutStorefront,
 } from "../src/storefront";
-import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
-
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
+import { storefrontUrl } from "../src/urls";
 
 const RENAMED_DISPLAY_NAME = "Renamed Settings Member";
 

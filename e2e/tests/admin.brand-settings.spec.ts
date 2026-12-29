@@ -15,22 +15,21 @@ import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
 import { MULTI_TENANT_SCENARIO } from "../src/scenarios/multi-tenant";
 import { SEED_DARK_THEME } from "../src/scenarios/seed-dark-theme";
 import { serverActionAnswered } from "../src/server-action";
+import { pollStorefrontPage } from "../src/storefront";
 import { requestTenantUrl } from "../src/tenant-request";
 import {
-  storefrontPath,
+  adminUrl,
+  storefrontUrl,
   WEB_ADMIN_BRAND_SETTINGS_BASE_URL,
   WEB_STOREFRONT_BRAND_SETTINGS_BASE_URL,
   WEB_STOREFRONT_OTHER_TENANT_BASE_URL,
 } from "../src/urls";
 
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BRAND_SETTINGS_BASE_URL}${pathname}`;
-
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BRAND_SETTINGS_BASE_URL}${storefrontPath(pathname)}`;
+const brandStorefrontUrl = (pathname: string): string =>
+  storefrontUrl(pathname, WEB_STOREFRONT_BRAND_SETTINGS_BASE_URL);
 
 const otherStorefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_OTHER_TENANT_BASE_URL}${storefrontPath(pathname)}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_OTHER_TENANT_BASE_URL);
 
 /**
  * Default `--publira-color-primary`. Keep in sync with
@@ -133,7 +132,7 @@ const expectStatus = (
   });
 
 const openThemeSettings = async (page: Page): Promise<void> => {
-  await page.goto(adminUrl("/branding"));
+  await page.goto(adminUrl("/branding", WEB_ADMIN_BRAND_SETTINGS_BASE_URL));
   await expect(primaryColorField(page)).toBeVisible({ timeout: 30_000 });
 };
 
@@ -154,7 +153,7 @@ const openBrandingAsAdmin = async (page: Page): Promise<void> => {
  * than dropping it, so the caller still has to poll.
  */
 const fetchThemeCss = async (request: APIRequestContext): Promise<string> => {
-  const url = new URL(storefrontUrl(THEME_CSS_PATH));
+  const url = new URL(brandStorefrontUrl(THEME_CSS_PATH));
   url.searchParams.set("e2e", crypto.randomUUID());
 
   const response = await requestTenantUrl(request, url, {
@@ -221,29 +220,6 @@ const disableThemeCssHttpCache = async (page: Page): Promise<void> => {
     await route.continue({ headers });
   });
 };
-
-/**
- * Read a web-storefront page again and again until it reports what the console
- * just saved. Same reason as `admin.catalog-masters.spec.ts`: revalidation
- * serves the stale entry once while the refresh runs behind it.
- *
- * `read` has to answer "not yet" rather than wait for what is missing: a read
- * that blocks spends the whole budget on one load, because `expect.poll` never
- * aborts its callback.
- */
-const pollStorefrontPage = <T>(
-  page: Page,
-  url: string,
-  read: () => Promise<T>
-) =>
-  expect.poll(
-    async () => {
-      await page.goto(url);
-
-      return await read();
-    },
-    { message: `${url} never caught up with the console`, timeout: 30_000 }
-  );
 
 /**
  * A page that saved once already shows "The theme was saved.", so the status
@@ -565,7 +541,7 @@ test.describe("admin brand settings", () => {
     );
 
     await disableThemeCssHttpCache(page);
-    await pollStorefrontPage(page, storefrontUrl("/"), async () => {
+    await pollStorefrontPage(page, brandStorefrontUrl("/"), async () => {
       await expect(headerBrand(page)).toBeVisible({ timeout: 5000 });
 
       return await primaryCustomProperty(page);
@@ -586,7 +562,7 @@ test.describe("admin brand settings", () => {
     );
 
     await disableThemeCssHttpCache(page);
-    await pollStorefrontPage(page, storefrontUrl("/"), async () => {
+    await pollStorefrontPage(page, brandStorefrontUrl("/"), async () => {
       await expect(headerBrand(page)).toBeVisible({ timeout: 5000 });
 
       return await storefrontSansFontFamily(page);
@@ -669,7 +645,7 @@ test.describe("admin brand settings", () => {
     page,
   }) => {
     await disableThemeCssHttpCache(page);
-    await pollStorefrontPage(page, storefrontUrl("/"), () =>
+    await pollStorefrontPage(page, brandStorefrontUrl("/"), () =>
       page.locator("header").getByRole("button", { name: "Theme" }).count()
     ).toBe(1);
     expect(await backgroundCustomProperty(page)).toBe(DEFAULT_BACKGROUND_COLOR);
@@ -718,7 +694,7 @@ test.describe("admin brand settings", () => {
     restoreLogo = true;
     await uploadBranding(page, "logo", "Save the logo", "The logo was saved.");
 
-    await pollStorefrontPage(page, storefrontUrl("/"), () =>
+    await pollStorefrontPage(page, brandStorefrontUrl("/"), () =>
       headerBrandMark(page)
     ).toMatch(/^\/images\/tenants\/[^/]+\/logo$/u);
 
@@ -737,7 +713,7 @@ test.describe("admin brand settings", () => {
     await deleteBrandingIfSet(page, "logo", "The logo was deleted.");
     restoreLogo = false;
 
-    await pollStorefrontPage(page, storefrontUrl("/"), () =>
+    await pollStorefrontPage(page, brandStorefrontUrl("/"), () =>
       headerBrandMark(page)
     ).toBe(BRAND_SETTINGS_TENANT_NAME);
     await expect(headerLogo(page)).toHaveCount(0);
@@ -755,7 +731,7 @@ test.describe("admin brand settings", () => {
     await openThemeSettings(page);
     await uploadBranding(page, "icon", "Save the icon", "The icon was saved.");
 
-    await pollStorefrontPage(page, storefrontUrl("/"), () =>
+    await pollStorefrontPage(page, brandStorefrontUrl("/"), () =>
       declaredIconHref(page)
     ).toMatch(/\/images\/tenants\/[^/]+\/icon(?:\?|$)/u);
 
@@ -774,7 +750,7 @@ test.describe("admin brand settings", () => {
     await deleteBrandingIfSet(page, "icon", "The icon was deleted.");
     restoreIcon = false;
 
-    await pollStorefrontPage(page, storefrontUrl("/"), () =>
+    await pollStorefrontPage(page, brandStorefrontUrl("/"), () =>
       declaredIconHref(page)
     ).toBe("");
     await expect(appleTouchIconLink(page)).toHaveCount(0);

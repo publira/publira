@@ -43,10 +43,7 @@ import {
   sessionCookieValue,
 } from "../src/session";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_PLATFORM_BASE_URL } from "../src/urls";
-
-const platformUrl = (pathname: string): string =>
-  `${WEB_PLATFORM_BASE_URL}${pathname}`;
+import { platformUrl } from "../src/urls";
 
 /**
  * The role form on an operator detail screen, found by its own save button: it

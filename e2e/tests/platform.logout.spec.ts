@@ -1,22 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
-import {
-  PLATFORM_SESSION_COOKIE_NAME,
-  sessionCookieValue,
-} from "../src/session";
-import { WEB_PLATFORM_BASE_URL } from "../src/urls";
-
-const platformUrl = (pathname: string): string =>
-  `${WEB_PLATFORM_BASE_URL}${pathname}`;
-
-const currentSession = async (
-  page: Parameters<typeof signInAsSeedPlatformSuperAdmin>[0]
-): Promise<string | undefined> =>
-  sessionCookieValue(
-    await page.context().cookies(),
-    PLATFORM_SESSION_COOKIE_NAME
-  );
+import { currentSession, PLATFORM_SESSION_COOKIE_NAME } from "../src/session";
+import { platformUrl } from "../src/urls";
 
 /**
  * GET /logout must not be a logout (forced-logout CSRF): proxy answers 404
@@ -28,7 +14,7 @@ test.describe("platform GET /logout", () => {
   }) => {
     await signInAsSeedPlatformSuperAdmin(page, "/tenants");
 
-    const before = await currentSession(page);
+    const before = await currentSession(page, PLATFORM_SESSION_COOKIE_NAME);
     expect(before).toBeTruthy();
 
     const response = await page.request.get(platformUrl("/logout"));
@@ -37,7 +23,9 @@ test.describe("platform GET /logout", () => {
       PLATFORM_SESSION_COOKIE_NAME
     );
 
-    expect(await currentSession(page)).toBe(before);
+    expect(await currentSession(page, PLATFORM_SESSION_COOKIE_NAME)).toBe(
+      before
+    );
 
     await page.goto(platformUrl("/tenants"));
     await expect(
@@ -60,7 +48,7 @@ test.describe("platform GET /logout", () => {
   }) => {
     await signInAsSeedPlatformSuperAdmin(page, "/tenants");
 
-    const before = await currentSession(page);
+    const before = await currentSession(page, PLATFORM_SESSION_COOKIE_NAME);
     expect(before).toBeTruthy();
 
     const response = await page.request.get(platformUrl("/logout"), {
@@ -75,7 +63,9 @@ test.describe("platform GET /logout", () => {
       PLATFORM_SESSION_COOKIE_NAME
     );
 
-    expect(await currentSession(page)).toBe(before);
+    expect(await currentSession(page, PLATFORM_SESSION_COOKIE_NAME)).toBe(
+      before
+    );
 
     await page.goto(platformUrl("/tenants"));
     await expect(

@@ -32,11 +32,18 @@ export const fillField = async (
  * still shows what was typed, which is why {@link fillField} cannot tell. The
  * fill is repeated until the hidden field has moved off the value the page
  * opened with.
+ *
+ * A field already showing `wallClock` posts that time as it is, and is left
+ * alone: refilling it would change nothing to wait for.
  */
 export const fillInstantInput = async (
   field: Locator,
   wallClock: string
 ): Promise<void> => {
+  if ((await field.inputValue()) === wallClock) {
+    return;
+  }
+
   const posted = field.locator(
     "xpath=preceding-sibling::input[@type='hidden'][1]"
   );

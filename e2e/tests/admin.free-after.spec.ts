@@ -16,10 +16,7 @@ import {
 import { fillField } from "../src/forms";
 import { publishedAtOneHourAgo } from "../src/scenarios/admin-publish";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+import { adminUrl } from "../src/urls";
 
 /**
  * The section of a screen whose heading is `name`. The page body is a

@@ -22,14 +22,6 @@ const RETENTION_SAVED = "The retention periods were saved.";
 const COMMUNITY_SAVED = "The community limits were saved.";
 const TOO_LOOSE = "Comment posting may not be looser than the platform limit.";
 
-const signIn = (page: Page): Promise<void> =>
-  signInAsAdmin(
-    page,
-    TENANT_POLICY_ADMIN,
-    POLICY_PATH,
-    WEB_ADMIN_TENANT_POLICY_BASE_URL
-  );
-
 const openPolicySettings = async (page: Page): Promise<void> => {
   await page.goto(`${WEB_ADMIN_TENANT_POLICY_BASE_URL}${POLICY_PATH}`);
   await expect(
@@ -86,7 +78,12 @@ test.describe("tenant policy settings", () => {
     test("saves a retention period and reads it back as the tenant's own", async ({
       page,
     }) => {
-      await signIn(page);
+      await signInAsAdmin(
+        page,
+        TENANT_POLICY_ADMIN,
+        POLICY_PATH,
+        WEB_ADMIN_TENANT_POLICY_BASE_URL
+      );
       await openPolicySettings(page);
 
       const withdrawn = group(page, "Withdrawn comments");
@@ -132,7 +129,12 @@ test.describe("tenant policy settings", () => {
     test("returns a retention period to the platform default", async ({
       page,
     }) => {
-      await signIn(page);
+      await signInAsAdmin(
+        page,
+        TENANT_POLICY_ADMIN,
+        POLICY_PATH,
+        WEB_ADMIN_TENANT_POLICY_BASE_URL
+      );
       await openPolicySettings(page);
 
       const withdrawn = group(page, "Withdrawn comments");
@@ -161,7 +163,12 @@ test.describe("tenant policy settings", () => {
   test("refuses a community limit looser than the platform value", async ({
     page,
   }) => {
-    await signIn(page);
+    await signInAsAdmin(
+      page,
+      TENANT_POLICY_ADMIN,
+      POLICY_PATH,
+      WEB_ADMIN_TENANT_POLICY_BASE_URL
+    );
     await openPolicySettings(page);
 
     const commentPost = group(page, "Comment posting");
@@ -188,7 +195,12 @@ test.describe("tenant policy settings", () => {
   test("saves a community limit stricter than the platform value", async ({
     page,
   }) => {
-    await signIn(page);
+    await signInAsAdmin(
+      page,
+      TENANT_POLICY_ADMIN,
+      POLICY_PATH,
+      WEB_ADMIN_TENANT_POLICY_BASE_URL
+    );
     await openPolicySettings(page);
 
     const commentPost = group(page, "Comment posting");

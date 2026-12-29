@@ -8,15 +8,13 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { deleteSeriesByPublicIds } from "../src/db";
+import { fillInstantInput } from "../src/forms";
 import {
   publishedAtOneHourAgo,
   toSeedTenantDateTimeLocal,
 } from "../src/scenarios/admin-publish";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+import { adminUrl } from "../src/urls";
 
 /**
  * A period far enough ahead to stay scheduled for the whole test, so the
@@ -28,26 +26,19 @@ const scheduledPeriod = () => {
   return { endsAt: startsAt.add({ hours: 48 }), startsAt };
 };
 
-/**
- * Fills a `datetime-local` field until it holds the value. The field is
- * controlled, so a fill that lands before the page hydrates is reset by the
- * first render, and the form would post no instant for it.
- */
-const fillDateTime = async (field: Locator, instant: Temporal.Instant) => {
-  const value = toSeedTenantDateTimeLocal(instant);
-  await expect(async () => {
-    await field.fill(value);
-    await expect(field).toHaveValue(value, { timeout: 1000 });
-  }).toPass();
-};
-
 /** Fills the period fields of the form or dialog `scope` holds. */
 const fillPeriod = async (
   scope: Locator | Page,
   period: ReturnType<typeof scheduledPeriod>
 ) => {
-  await fillDateTime(scope.getByLabel(/^Starts\W*$/u), period.startsAt);
-  await fillDateTime(scope.getByLabel(/^Ends\W*$/u), period.endsAt);
+  await fillInstantInput(
+    scope.getByLabel(/^Starts\W*$/u),
+    toSeedTenantDateTimeLocal(period.startsAt)
+  );
+  await fillInstantInput(
+    scope.getByLabel(/^Ends\W*$/u),
+    toSeedTenantDateTimeLocal(period.endsAt)
+  );
   await expectPeriodInputsAligned(scope);
 };
 

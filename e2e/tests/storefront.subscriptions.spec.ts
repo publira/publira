@@ -17,6 +17,7 @@ import {
 import { signInAsMember } from "../src/storefront";
 import { createStripePrice } from "../src/stripe";
 import {
+  storefrontUrl,
   STRIPE_BASE_URL,
   WEB_ADMIN_SUBSCRIPTIONS_BASE_URL,
   WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL,
@@ -33,9 +34,6 @@ import { episodePageCanvas, lockedMessage } from "../src/viewer";
 
 const episodePath = `/series/${STOREFRONT_SUBSCRIPTIONS_SERIES.publicId}/episodes/${STOREFRONT_SUBSCRIPTIONS_EPISODE.publicId}`;
 const otherEpisodePath = `/series/${STOREFRONT_SUBSCRIPTIONS_OTHER_EPISODE.seriesPublicId}/episodes/${STOREFRONT_SUBSCRIPTIONS_OTHER_EPISODE.publicId}`;
-
-const storefrontUrl = (path: string) =>
-  new URL(path, WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL).toString();
 
 /** Whether `url` is the tenant's site at `path`. */
 const onSite = (url: URL, path: string) =>
@@ -118,7 +116,9 @@ test.describe("web-storefront subscriptions", () => {
     ).toBeVisible();
     await expect(subscribeLink(page)).toHaveCount(0);
 
-    await page.goto(storefrontUrl(episodePath));
+    await page.goto(
+      storefrontUrl(episodePath, WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL)
+    );
     await expect(lockedMessage(page)).toBeVisible();
     await subscribeLink(page).click();
 
@@ -169,14 +169,18 @@ test.describe("web-storefront subscriptions", () => {
     ).toBeVisible();
     await expect(planSection(page).getByText(/^Renews on /u)).toBeVisible();
 
-    await page.goto(storefrontUrl(episodePath));
+    await page.goto(
+      storefrontUrl(episodePath, WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL)
+    );
     await expect(
       episodePageCanvas(page, STOREFRONT_SUBSCRIPTIONS_EPISODE.title, 1)
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
 
     // One reader holds one plan, so the plan page offers no second one.
-    await page.goto(storefrontUrl("/plans"));
+    await page.goto(
+      storefrontUrl("/plans", WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL)
+    );
     await expect(
       page.getByText(
         `You are subscribed to ${STOREFRONT_SUBSCRIPTIONS_PLAN.name}.`
@@ -281,7 +285,9 @@ test.describe("web-storefront subscriptions", () => {
       section.getByRole("button", { name: "Manage billing" })
     ).toHaveCount(0);
 
-    await page.goto(storefrontUrl("/plans"));
+    await page.goto(
+      storefrontUrl("/plans", WEB_STOREFRONT_SUBSCRIPTIONS_BASE_URL)
+    );
     await expect(
       page.getByText(
         `You are subscribed to ${STOREFRONT_SUBSCRIPTIONS_PLAN.name} through the App Store.`

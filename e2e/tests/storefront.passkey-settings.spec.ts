@@ -14,16 +14,13 @@ import {
   HOST_SESSION_COOKIE_NAME,
   plantSessionCookie,
 } from "../src/session";
-import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
+import { storefrontUrl, WEB_STOREFRONT_BASE_URL } from "../src/urls";
 import { addVirtualAuthenticator } from "../src/webauthn";
 
 /**
  * A reader managing their passkeys from **Settings** › **Security**, with
  * Chromium's virtual authenticator answering every prompt.
  */
-
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
 
 const passkeysSection = (page: Page) =>
   page.getByRole("region", { name: "Passkeys" });

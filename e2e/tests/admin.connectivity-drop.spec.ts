@@ -10,10 +10,7 @@ import { deleteSeriesByPublicIds } from "../src/db";
 import { attachFiles } from "../src/forms";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+import { adminUrl } from "../src/urls";
 
 /** How many page images the episode's grid lists. */
 const registeredPageCount = (page: Page): Promise<number> =>

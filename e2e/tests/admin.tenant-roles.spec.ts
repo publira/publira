@@ -16,10 +16,7 @@ import {
   TENANT_ROLES_EDITOR,
   TENANT_ROLES_SCENARIO,
 } from "../src/scenarios/tenant-roles";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+import { adminUrl } from "../src/urls";
 
 /** Sidebar entries whose screens only a tenant admin may use. */
 const ADMIN_ONLY_ENTRIES = [

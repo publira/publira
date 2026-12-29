@@ -18,6 +18,8 @@ import { PLATFORM_TENANT_COINS_SCENARIO } from "../src/scenarios/platform-tenant
 import { serverActionAnswered } from "../src/server-action";
 import { signInAsMember } from "../src/storefront";
 import {
+  adminUrl,
+  storefrontUrl,
   WEB_ADMIN_COIN_SETTINGS_BASE_URL,
   WEB_STOREFRONT_COIN_SETTINGS_BASE_URL,
 } from "../src/urls";
@@ -31,12 +33,6 @@ import {
  */
 
 const COIN_NAME = "Stars";
-
-const adminUrl = (path: string) =>
-  new URL(path, WEB_ADMIN_COIN_SETTINGS_BASE_URL).toString();
-
-const storefrontUrl = (path: string) =>
-  new URL(path, WEB_STOREFRONT_COIN_SETTINGS_BASE_URL).toString();
 
 const saveSettings = (page: Page) =>
   page.getByRole("button", { name: "Save coin settings" });
@@ -55,7 +51,9 @@ const expectOnCoinsPage = async (
   check: (page: Page) => Promise<void>
 ): Promise<void> => {
   await expect(async () => {
-    await page.goto(storefrontUrl("/my/coins"));
+    await page.goto(
+      storefrontUrl("/my/coins", WEB_STOREFRONT_COIN_SETTINGS_BASE_URL)
+    );
     await check(page);
   }).toPass({ timeout: 60_000 });
 };
@@ -103,7 +101,7 @@ test.describe("web-admin coin settings", () => {
       "/coins",
       WEB_ADMIN_COIN_SETTINGS_BASE_URL
     );
-    await page.goto(adminUrl("/coins"));
+    await page.goto(adminUrl("/coins", WEB_ADMIN_COIN_SETTINGS_BASE_URL));
     await expect(
       page.getByRole("navigation").getByRole("link", { name: "Coins" })
     ).toBeVisible();
@@ -192,7 +190,7 @@ test.describe("web-admin coin settings", () => {
       "/coins",
       WEB_ADMIN_COIN_SETTINGS_BASE_URL
     );
-    await page.goto(adminUrl("/coins"));
+    await page.goto(adminUrl("/coins", WEB_ADMIN_COIN_SETTINGS_BASE_URL));
     await page.getByRole("checkbox", { name: "Sell packs" }).uncheck();
     await saveSettings(page).click();
     await expect(page.getByText("The coin settings were saved.")).toBeVisible();
@@ -233,7 +231,7 @@ test.describe("web-admin coin settings", () => {
       "/coins",
       WEB_ADMIN_COIN_SETTINGS_BASE_URL
     );
-    await page.goto(adminUrl("/coins"));
+    await page.goto(adminUrl("/coins", WEB_ADMIN_COIN_SETTINGS_BASE_URL));
     await page.getByRole("checkbox", { name: "Enable coins" }).uncheck();
     await saveSettings(page).click();
 
@@ -259,7 +257,7 @@ test.describe("web-admin coin settings", () => {
         "/",
         WEB_ADMIN_COIN_SETTINGS_BASE_URL
       );
-      await page.goto(adminUrl("/coins"));
+      await page.goto(adminUrl("/coins", WEB_ADMIN_COIN_SETTINGS_BASE_URL));
 
       await expect(
         page.getByRole("heading", { name: "Page not found" })

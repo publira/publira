@@ -19,10 +19,7 @@ import {
   HOST_LOGIN_FAILED_MESSAGE,
 } from "../src/session";
 import { signInAsMember } from "../src/storefront";
-import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
-
-const storefrontUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_BASE_URL}${storefrontPath(pathname)}`;
+import { storefrontUrl } from "../src/urls";
 
 /**
  * Sign a reader in to the site with their password, from a page with no

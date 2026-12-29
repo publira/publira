@@ -12,10 +12,7 @@ import { deleteSeriesByPublicIds } from "../src/db";
 import { fillField } from "../src/forms";
 import { publishedAtOneHourAgo } from "../src/scenarios/admin-publish";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_BASE_URL}${pathname}`;
+import { adminUrl } from "../src/urls";
 
 /** Picks an episode in the volume's episode picker and adds it to the list. */
 const addEpisode = async (page: Page, title: string): Promise<void> => {

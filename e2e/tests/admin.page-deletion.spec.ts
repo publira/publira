@@ -13,10 +13,9 @@ import {
   TENANT_ROLES_SCENARIO,
 } from "../src/scenarios/tenant-roles";
 import { uniqueSuffix } from "../src/unique-suffix";
-import { WEB_ADMIN_BASE_URL } from "../src/urls";
+import { adminUrl } from "../src/urls";
 
-const editorUrl = (pageId: string): string =>
-  `${WEB_ADMIN_BASE_URL}/pages/${pageId}`;
+const editorUrl = (pageId: string): string => adminUrl(`/pages/${pageId}`);
 
 /** Open the dialog that deletes the page and type `slug` into it. */
 const openDeleteDialog = async (page: Page, title: string, slug: string) => {

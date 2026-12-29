@@ -26,6 +26,7 @@ import {
 } from "../src/scenarios/storefront-coins";
 import { signInAsMember } from "../src/storefront";
 import {
+  storefrontUrl,
   STRIPE_BASE_URL,
   WEB_ADMIN_COINS_BASE_URL,
   WEB_STOREFRONT_COINS_BASE_URL,
@@ -55,9 +56,6 @@ const offEpisodePath = `/series/${STOREFRONT_COINS_OFF_EPISODE.seriesPublicId}/e
 
 /** Apart for each run, since the receiver keeps what it was sent. */
 const RECEIVER_NAME = randomUUID();
-
-const storefrontUrl = (path: string, baseUrl = WEB_STOREFRONT_COINS_BASE_URL) =>
-  new URL(path, baseUrl).toString();
 
 /** Whether `url` is the coins tenant's site at `path`. */
 const onSite = (url: URL, path: string) =>
@@ -110,7 +108,7 @@ const openOnceCoinsShow = async (
     await revalidateStorefrontTags([
       `tenant:${STOREFRONT_COINS_TENANT_ID}:series:detail`,
     ]);
-    await page.goto(storefrontUrl(path));
+    await page.goto(storefrontUrl(path, WEB_STOREFRONT_COINS_BASE_URL));
     await expect(ready(page)).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 60_000 });
 };
@@ -183,7 +181,7 @@ test.describe("web-storefront coins", () => {
     await expect(lockedMessage(page)).toHaveCount(0);
     expect(new URL(page.url()).pathname).toBe(episodePath);
 
-    await page.goto(storefrontUrl("/my"));
+    await page.goto(storefrontUrl("/my", WEB_STOREFRONT_COINS_BASE_URL));
     await expect(
       coinsSection(page).getByText("70 Points", { exact: true })
     ).toBeVisible();
@@ -221,7 +219,9 @@ test.describe("web-storefront coins", () => {
     expect(await shownText(page)).not.toMatch(COINS_WORD);
 
     // The purchase is listed with the Points it took in place of a price.
-    await page.goto(storefrontUrl("/my/library"));
+    await page.goto(
+      storefrontUrl("/my/library", WEB_STOREFRONT_COINS_BASE_URL)
+    );
     await expect(page.getByText("30 Points", { exact: true })).toBeVisible();
   });
 
@@ -285,7 +285,7 @@ test.describe("web-storefront coins", () => {
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
 
-    await page.goto(storefrontUrl("/my/coins"));
+    await page.goto(storefrontUrl("/my/coins", WEB_STOREFRONT_COINS_BASE_URL));
     await expect(
       page
         .getByRole("region", { name: "Balance" })
@@ -335,7 +335,9 @@ test.describe("web-storefront coins", () => {
       "/ja/my/coins",
       WEB_STOREFRONT_COINS_BASE_URL
     );
-    await page.goto(storefrontUrl("/ja/my/coins"));
+    await page.goto(
+      storefrontUrl("/ja/my/coins", WEB_STOREFRONT_COINS_BASE_URL)
+    );
 
     await expect(
       page.getByRole("heading", { level: 1, name: STOREFRONT_COINS_NAME.ja })

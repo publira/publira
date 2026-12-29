@@ -18,7 +18,7 @@ import {
   TENANT_MEMBERS_SCENARIO,
   TENANT_MEMBERS_TENANT,
 } from "../src/scenarios/tenant-members";
-import { WEB_ADMIN_TENANT_MEMBERS_BASE_URL } from "../src/urls";
+import { adminUrl, WEB_ADMIN_TENANT_MEMBERS_BASE_URL } from "../src/urls";
 
 /**
  * A tenant admin managing who else can use the console: inviting an
@@ -44,18 +44,8 @@ const LAST_ADMIN_DEMOTE =
 const LAST_ADMIN_REMOVE =
   "This member is the tenant's last tenant admin. Make someone else a tenant admin before removing them.";
 
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_TENANT_MEMBERS_BASE_URL}${pathname}`;
-
-const signIn = (
-  page: Page,
-  credentials: { email: string; password: string },
-  nextPath: string
-): Promise<void> =>
-  signInAsAdmin(page, credentials, nextPath, WEB_ADMIN_TENANT_MEMBERS_BASE_URL);
-
 const openMembers = async (page: Page): Promise<void> => {
-  await page.goto(adminUrl(MEMBERS_PATH));
+  await page.goto(adminUrl(MEMBERS_PATH, WEB_ADMIN_TENANT_MEMBERS_BASE_URL));
   await expect(
     page.getByRole("heading", { level: 1, name: "Members" })
   ).toBeVisible();
@@ -151,7 +141,12 @@ const acceptInvitation = async (
     await page.getByRole("button", { name: "Accept invitation" }).click();
     await page.waitForURL((url) => url.pathname.endsWith("/login"));
 
-    await signIn(page, invitee, nextPath);
+    await signInAsAdmin(
+      page,
+      invitee,
+      nextPath,
+      WEB_ADMIN_TENANT_MEMBERS_BASE_URL
+    );
     await signedIn(page);
   } finally {
     await inviteeContext.close();
@@ -176,7 +171,12 @@ test.describe("tenant members", () => {
   test("an editor sees neither the Members entry nor its route", async ({
     page,
   }) => {
-    await signIn(page, TENANT_MEMBERS_EDITOR, "/");
+    await signInAsAdmin(
+      page,
+      TENANT_MEMBERS_EDITOR,
+      "/",
+      WEB_ADMIN_TENANT_MEMBERS_BASE_URL
+    );
 
     await expect(
       page.getByRole("link", { exact: true, name: "Settings" })
@@ -190,7 +190,7 @@ test.describe("tenant members", () => {
       page.getByRole("link", { exact: true, name: "Members" })
     ).toHaveCount(0);
 
-    await page.goto(adminUrl(MEMBERS_PATH));
+    await page.goto(adminUrl(MEMBERS_PATH, WEB_ADMIN_TENANT_MEMBERS_BASE_URL));
     await expect(
       page.getByRole("heading", { name: "Page not found" })
     ).toBeVisible();
@@ -202,9 +202,16 @@ test.describe("tenant members", () => {
   test("refuses to demote or remove the tenant's last admin", async ({
     page,
   }) => {
-    await signIn(page, TENANT_MEMBERS_ADMIN, "/");
+    await signInAsAdmin(
+      page,
+      TENANT_MEMBERS_ADMIN,
+      "/",
+      WEB_ADMIN_TENANT_MEMBERS_BASE_URL
+    );
     await page.getByRole("link", { exact: true, name: "Members" }).click();
-    await expect(page).toHaveURL(adminUrl(MEMBERS_PATH));
+    await expect(page).toHaveURL(
+      adminUrl(MEMBERS_PATH, WEB_ADMIN_TENANT_MEMBERS_BASE_URL)
+    );
 
     const ownRow = memberRow(page, TENANT_MEMBERS_ADMIN.email);
     await changeRole(page, ownRow, "Editor");
@@ -219,7 +226,12 @@ test.describe("tenant members", () => {
     page,
   }) => {
     await page.clock.install();
-    await signIn(page, TENANT_MEMBERS_ADMIN, MEMBERS_PATH);
+    await signInAsAdmin(
+      page,
+      TENANT_MEMBERS_ADMIN,
+      MEMBERS_PATH,
+      WEB_ADMIN_TENANT_MEMBERS_BASE_URL
+    );
     await invite(page, TENANT_MEMBERS_INVITEE.email, "Tenant admin");
     await expect(
       page.getByText(
@@ -250,7 +262,9 @@ test.describe("tenant members", () => {
     // show the lists it already holds until they are a minute old.
     await page.clock.fastForward("01:01");
     await page.getByRole("link", { exact: true, name: "Members" }).click();
-    await expect(page).toHaveURL(adminUrl(MEMBERS_PATH));
+    await expect(page).toHaveURL(
+      adminUrl(MEMBERS_PATH, WEB_ADMIN_TENANT_MEMBERS_BASE_URL)
+    );
     await expect(
       invitationRow(page, TENANT_MEMBERS_INVITEE.email).getByText("Accepted")
     ).toBeVisible();
@@ -265,7 +279,12 @@ test.describe("tenant members", () => {
     browser,
     page,
   }) => {
-    await signIn(page, TENANT_MEMBERS_ADMIN, MEMBERS_PATH);
+    await signInAsAdmin(
+      page,
+      TENANT_MEMBERS_ADMIN,
+      MEMBERS_PATH,
+      WEB_ADMIN_TENANT_MEMBERS_BASE_URL
+    );
     await invite(page, EDITOR_INVITEE.email, "Editor");
     await expect(
       page.getByText(
@@ -296,7 +315,12 @@ test.describe("tenant members", () => {
   test("changes and removes a member once another admin exists", async ({
     page,
   }) => {
-    await signIn(page, TENANT_MEMBERS_ADMIN, MEMBERS_PATH);
+    await signInAsAdmin(
+      page,
+      TENANT_MEMBERS_ADMIN,
+      MEMBERS_PATH,
+      WEB_ADMIN_TENANT_MEMBERS_BASE_URL
+    );
 
     const inviteeRow = memberRow(page, TENANT_MEMBERS_INVITEE.email);
     await changeRole(page, inviteeRow, "Auditor");
@@ -311,7 +335,12 @@ test.describe("tenant members", () => {
   test("grants the role on the spot to an address that already has an account", async ({
     page,
   }) => {
-    await signIn(page, TENANT_MEMBERS_ADMIN, MEMBERS_PATH);
+    await signInAsAdmin(
+      page,
+      TENANT_MEMBERS_ADMIN,
+      MEMBERS_PATH,
+      WEB_ADMIN_TENANT_MEMBERS_BASE_URL
+    );
 
     // Only Tenant admin replaces a role the account already holds; any other
     // change is the member list's.
@@ -341,7 +370,12 @@ test.describe("tenant members", () => {
   });
 
   test("resends and cancels a pending invitation", async ({ page }) => {
-    await signIn(page, TENANT_MEMBERS_ADMIN, MEMBERS_PATH);
+    await signInAsAdmin(
+      page,
+      TENANT_MEMBERS_ADMIN,
+      MEMBERS_PATH,
+      WEB_ADMIN_TENANT_MEMBERS_BASE_URL
+    );
     await invite(page, SECOND_INVITEE, "Auditor");
     await expect(
       page.getByText(
@@ -361,7 +395,12 @@ test.describe("tenant members", () => {
   });
 
   test("labels every change in the audit log", async ({ page }) => {
-    await signIn(page, TENANT_MEMBERS_ADMIN, "/audit-logs");
+    await signInAsAdmin(
+      page,
+      TENANT_MEMBERS_ADMIN,
+      "/audit-logs",
+      WEB_ADMIN_TENANT_MEMBERS_BASE_URL
+    );
 
     const actions = page.getByRole("table");
     await Promise.all(

@@ -8,12 +8,13 @@ import {
 } from "../src/scenarios/multi-tenant";
 import {
   storefrontPath,
+  storefrontUrl,
   WEB_STOREFRONT_OTHER_TENANT_BASE_URL,
   WEB_STOREFRONT_UNKNOWN_TENANT_BASE_URL,
 } from "../src/urls";
 
 const otherTenantUrl = (pathname: string): string =>
-  `${WEB_STOREFRONT_OTHER_TENANT_BASE_URL}${storefrontPath(pathname)}`;
+  storefrontUrl(pathname, WEB_STOREFRONT_OTHER_TENANT_BASE_URL);
 
 /**
  * Host-based tenant resolution and the isolation it has to guarantee: the

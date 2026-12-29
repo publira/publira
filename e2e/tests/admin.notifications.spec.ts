@@ -7,10 +7,10 @@ import {
   NOTIFICATION_INBOX_ADMIN,
   NOTIFICATION_INBOX_SCENARIO,
 } from "../src/scenarios/notification-inbox";
-import { WEB_ADMIN_NOTIFICATION_INBOX_BASE_URL } from "../src/urls";
+import { adminUrl, WEB_ADMIN_NOTIFICATION_INBOX_BASE_URL } from "../src/urls";
 
 const inboxUrl = (pathname: string): string =>
-  `${WEB_ADMIN_NOTIFICATION_INBOX_BASE_URL}${pathname}`;
+  adminUrl(pathname, WEB_ADMIN_NOTIFICATION_INBOX_BASE_URL);
 
 /**
  * The admin inbox, empty and with a notification in it. It is a different

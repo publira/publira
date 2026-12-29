@@ -22,10 +22,7 @@ import {
   EPISODE_REVIEW_EDITOR,
   EPISODE_REVIEW_SCENARIO,
 } from "../src/scenarios/episode-review";
-import { WEB_ADMIN_EPISODE_REVIEW_BASE_URL } from "../src/urls";
-
-const adminUrl = (pathname: string): string =>
-  `${WEB_ADMIN_EPISODE_REVIEW_BASE_URL}${pathname}`;
+import { adminUrl, WEB_ADMIN_EPISODE_REVIEW_BASE_URL } from "../src/urls";
 
 const episodePath = `/series/${EPISODE_REVIEW_CATALOG.seriesPublicId}/episodes/${EPISODE_REVIEW_CATALOG.episodePublicId}`;
 
@@ -57,7 +54,7 @@ const reviewSection = (page: Page) =>
 
 /** Opens the episode and waits for its Publishing settings to arrive. */
 const openEpisode = async (page: Page): Promise<void> => {
-  await page.goto(adminUrl(episodePath));
+  await page.goto(adminUrl(episodePath, WEB_ADMIN_EPISODE_REVIEW_BASE_URL));
   await expect(
     page.getByRole("button", { name: "Update publication date and time" })
   ).toBeVisible();
@@ -93,7 +90,9 @@ const openCalendarEntry = async (page: Page, publishAt: Temporal.Instant) => {
     .toPlainDate()
     .toPlainYearMonth();
 
-  await page.goto(adminUrl(`/calendar?month=${month}`));
+  await page.goto(
+    adminUrl(`/calendar?month=${month}`, WEB_ADMIN_EPISODE_REVIEW_BASE_URL)
+  );
 
   return page
     .getByRole("main")
@@ -102,7 +101,7 @@ const openCalendarEntry = async (page: Page, publishAt: Temporal.Instant) => {
 
 /** The tenant admin turns on Require review before publishing under Settings. */
 const turnReviewOn = async (admin: Page): Promise<void> => {
-  await admin.goto(adminUrl("/settings"));
+  await admin.goto(adminUrl("/settings", WEB_ADMIN_EPISODE_REVIEW_BASE_URL));
 
   const required = admin.getByRole("checkbox", {
     name: "Require review before publishing",
@@ -173,7 +172,10 @@ test.describe("episode review in the console", () => {
 
     // The list and the Dashboard mark the episode as waiting.
     await editor.goto(
-      adminUrl(`/series/${EPISODE_REVIEW_CATALOG.seriesPublicId}/episodes`)
+      adminUrl(
+        `/series/${EPISODE_REVIEW_CATALOG.seriesPublicId}/episodes`,
+        WEB_ADMIN_EPISODE_REVIEW_BASE_URL
+      )
     );
 
     const row = editor
@@ -182,7 +184,7 @@ test.describe("episode review in the console", () => {
 
     await expect(row.getByText("In review", { exact: true })).toBeVisible();
 
-    await admin.goto(adminUrl("/"));
+    await admin.goto(adminUrl("/", WEB_ADMIN_EPISODE_REVIEW_BASE_URL));
     await expect(admin.getByText("Waiting for review")).toBeVisible();
 
     const queued = admin
@@ -204,7 +206,9 @@ test.describe("episode review in the console", () => {
         name: EPISODE_REVIEW_CATALOG.episodeTitle,
       })
       .click();
-    await expect(admin).toHaveURL(adminUrl(episodePath));
+    await expect(admin).toHaveURL(
+      adminUrl(episodePath, WEB_ADMIN_EPISODE_REVIEW_BASE_URL)
+    );
     await admin.getByRole("button", { exact: true, name: "Return" }).click();
     await expect(
       admin.getByText("Write what to fix before returning the episode.").first()
@@ -352,7 +356,9 @@ test.describe("a published episode while review is required", () => {
 
     // The editor finds the changes disabled under a note saying who makes
     // them and how to get them back, and Publishing settings left open.
-    await editor.goto(adminUrl(publishedPath));
+    await editor.goto(
+      adminUrl(publishedPath, WEB_ADMIN_EPISODE_REVIEW_BASE_URL)
+    );
     await expect(editor.getByText(notice)).toBeVisible();
     await expect(editor.getByRole("textbox", { name: "Title" })).toBeDisabled();
     await expect(
@@ -363,7 +369,9 @@ test.describe("a published episode while review is required", () => {
     ).toBeEnabled();
 
     // The tenant admin changes them as before.
-    await admin.goto(adminUrl(publishedPath));
+    await admin.goto(
+      adminUrl(publishedPath, WEB_ADMIN_EPISODE_REVIEW_BASE_URL)
+    );
     await expect(admin.getByRole("textbox", { name: "Title" })).toBeEnabled();
     await expect(
       admin.getByRole("button", { name: "Update price and reading period" })
@@ -378,7 +386,10 @@ test.describe("a published episode while review is required", () => {
     // The bulk credit edit marks the published episode, and holds back a
     // selection that holds it.
     await editor.goto(
-      adminUrl(`/series/${EPISODE_REVIEW_CATALOG.seriesPublicId}/episodes`)
+      adminUrl(
+        `/series/${EPISODE_REVIEW_CATALOG.seriesPublicId}/episodes`,
+        WEB_ADMIN_EPISODE_REVIEW_BASE_URL
+      )
     );
     await editor.getByRole("button", { exact: true, name: "Credits" }).click();
 

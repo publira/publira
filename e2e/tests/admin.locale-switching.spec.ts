@@ -10,13 +10,7 @@ import {
   switchConsoleLocale,
 } from "../src/locale";
 import { LOCALE_SWITCHING_SCENARIO } from "../src/scenarios/locale-switching";
-import {
-  WEB_ADMIN_BASE_URL,
-  WEB_ADMIN_JAPANESE_DEFAULT_BASE_URL,
-} from "../src/urls";
-
-const adminUrl = (pathname: string, baseUrl = WEB_ADMIN_BASE_URL): string =>
-  `${baseUrl}${pathname}`;
+import { adminUrl, WEB_ADMIN_JAPANESE_DEFAULT_BASE_URL } from "../src/urls";
 
 /**
  * The console keeps no locale in its URLs: the operator's choice lives in the
