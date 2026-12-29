@@ -78,6 +78,26 @@ describe("CampaignBannerForm", () => {
     ).toBe(false);
   });
 
+  it("posts the image under the field its Action reads", async () => {
+    render(
+      await CampaignBannerForm({
+        action,
+        tenantId: "TENANT001",
+        timeZone: "Asia/Tokyo",
+      })
+    );
+
+    const { form } = screen.getByLabelText<HTMLInputElement>(/Banner image/u);
+
+    if (!form) {
+      throw new Error("the image input belongs to no form");
+    }
+
+    // jsdom posts an empty file whichever one was chosen, so the name it is
+    // posted under is all there is to check.
+    expect(new FormData(form).get("eye_catch_image")).toBeInstanceOf(File);
+  });
+
   // The region is there before a save brings the warning or clears it, so a
   // screen reader announces the change.
   it("warns beside the alternative text of a name another banner has", async () => {

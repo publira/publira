@@ -230,6 +230,9 @@ describe("TenantBrandMarkCard", () => {
     expect(save.calls[0]?.get("kind")).toBe("x_share");
     expect(save.calls[0]?.get("tenant_id")).toBe("TENANT001");
     expect(save.calls[0]?.get("terms_accepted")).toBe("true");
+    // jsdom posts an empty file whichever one was chosen, so the name it is
+    // posted under is all there is to check.
+    expect(save.calls[0]?.get("image")).toBeInstanceOf(File);
 
     save.current.resolve({ message: "The mark was uploaded.", ok: true });
     expect(await screen.findByText("The mark was uploaded.")).toBeDefined();

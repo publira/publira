@@ -235,6 +235,19 @@ it("closes every field while the save is in flight", async () => {
   });
 });
 
+it("posts the icon under the field its Action reads", async () => {
+  const { container } = await renderForm({ action, mode: "create" });
+  const { form } = iconFileInput(container);
+
+  if (!form) {
+    throw new Error("the icon file input belongs to no form");
+  }
+
+  // jsdom posts an empty file whichever one was chosen, so the name it is
+  // posted under is all there is to check.
+  expect(new FormData(form).get("icon_image")).toBeInstanceOf(File);
+});
+
 it("posts the removal of the saved icon while its box is ticked", async () => {
   await renderForm({
     action,
