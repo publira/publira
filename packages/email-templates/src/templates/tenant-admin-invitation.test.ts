@@ -137,12 +137,12 @@ describe("TenantAdminInvitationEmail", () => {
       timeZone,
     });
 
-    const tokyo = formatDateTime(invitationData.expires_at, {
+    const utc = formatDateTime(invitationData.expires_at, {
       locale: "en",
       timeZone: "UTC",
     });
 
     expect(result.html).toContain(expires);
-    expect(expires).not.toBe(tokyo);
+    expect(expires).not.toBe(utc);
   });
 });

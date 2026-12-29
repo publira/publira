@@ -1,3 +1,4 @@
+import { formatDateTime } from "@publira/utils";
 import { describe, expect, it } from "vitest";
 
 import { loadEmailMessages } from "../messages";
@@ -41,8 +42,19 @@ describe("ReaderDataExportReadyEmail", () => {
       return;
     }
 
+    const expires = formatDateTime(data.expires_at, {
+      locale: "en",
+      timeZone: "Asia/Tokyo",
+    });
+
+    const utc = formatDateTime(data.expires_at, {
+      locale: "en",
+      timeZone: "UTC",
+    });
+
     expect(result.html).toContain("Your data is ready");
-    expect(result.html).toContain("2026");
+    expect(result.html).toContain(expires);
+    expect(expires).not.toBe(utc);
     expect(result.html).toContain(data.settings_url);
   });
 });
