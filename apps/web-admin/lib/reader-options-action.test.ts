@@ -3,13 +3,17 @@ import type { Locale } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockCookies, mockGetTenantDisplayLocale, mockListReaders } = vi.hoisted(
-  () => ({
-    mockCookies: vi.fn(),
-    mockGetTenantDisplayLocale: vi.fn(),
-    mockListReaders: vi.fn(),
-  })
-);
+const {
+  mockCookies,
+  mockGetTenantDisplayLocale,
+  mockListReaders,
+  mockRedirectToLoginIfSessionRejected,
+} = vi.hoisted(() => ({
+  mockCookies: vi.fn(),
+  mockGetTenantDisplayLocale: vi.fn(),
+  mockListReaders: vi.fn(),
+  mockRedirectToLoginIfSessionRejected: vi.fn(),
+}));
 
 vi.mock("next/headers", () => ({
   cookies: mockCookies,
@@ -25,7 +29,7 @@ vi.mock("./messages", () => ({
 }));
 
 vi.mock("./auth-session", () => ({
-  redirectToLoginIfSessionRejected: () => Promise.resolve(),
+  redirectToLoginIfSessionRejected: mockRedirectToLoginIfSessionRejected,
 }));
 
 vi.mock("./reader", () => ({
@@ -101,6 +105,43 @@ describe("listReaderOptionsAction", () => {
       query: "one",
       status: "",
     });
+  });
+
+  it("answers the read's message and no readers when the search fails", async () => {
+    mockListReaders.mockResolvedValue({
+      message: "Could not connect to the server. Please try again later.",
+      ok: false,
+      readers: [],
+      requiresSignIn: false,
+    });
+
+    const { listReaderOptionsAction } = await import("./reader-options-action");
+
+    expect(await listReaderOptionsAction(TENANT_ID, "one")).toEqual({
+      message: "Could not connect to the server. Please try again later.",
+      ok: false,
+      readers: [],
+    });
+  });
+
+  it("goes to the login screen when the API rejects the session", async () => {
+    const rejected = {
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+      readers: [],
+      requiresSignIn: true,
+    };
+
+    const redirect = new Error("NEXT_REDIRECT");
+    mockListReaders.mockResolvedValue(rejected);
+    mockRedirectToLoginIfSessionRejected.mockRejectedValueOnce(redirect);
+
+    const { listReaderOptionsAction } = await import("./reader-options-action");
+
+    await expect(listReaderOptionsAction(TENANT_ID, "one")).rejects.toBe(
+      redirect
+    );
+    expect(mockRedirectToLoginIfSessionRejected).toHaveBeenCalledWith(rejected);
   });
 
   it("refuses a query longer than an email address before it is searched", async () => {
