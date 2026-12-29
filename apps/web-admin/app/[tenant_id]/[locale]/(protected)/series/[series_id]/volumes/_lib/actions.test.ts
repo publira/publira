@@ -144,6 +144,16 @@ const createForm = (fields: Record<string, string> = {}) =>
     ...fields,
   });
 
+/** What the volume's own screen posts for its title and price. */
+const updateForm = (fields: Record<string, string> = {}) =>
+  formData({
+    price: "1500",
+    price_currency: "JPY",
+    title: "Volume one",
+    volume_id: VOLUME_ID,
+    ...fields,
+  });
+
 /** What the bookstore links form posts for `links`. */
 const linksForm = (links: { label: string; url: string }[]) =>
   formData({
@@ -289,17 +299,10 @@ describe("updateVolumeAction", () => {
 
     const { updateVolumeAction } = await import("./actions");
 
-    await expect(
-      updateVolumeAction(
-        null,
-        formData({
-          price: "1500",
-          price_currency: "JPY",
-          title: "Volume one",
-          volume_id: VOLUME_ID,
-        })
-      )
-    ).resolves.toEqual({ message: "Volume updated.", ok: true });
+    await expect(updateVolumeAction(null, updateForm())).resolves.toEqual({
+      message: "Volume updated.",
+      ok: true,
+    });
     expect(mockUpdateVolume).toHaveBeenCalledWith(
       {
         currency: "JPY",
@@ -316,6 +319,52 @@ describe("updateVolumeAction", () => {
       [`tenant:${TENANT_ID}:purchases`],
       [`tenant:${TENANT_ID}:promotion-codes`],
     ]);
+  });
+
+  it("refuses a price of 0 before it reaches the API", async () => {
+    const { updateVolumeAction } = await import("./actions");
+
+    await expect(
+      updateVolumeAction(null, updateForm({ price: "0" }))
+    ).resolves.toEqual({
+      fieldErrors: {
+        price:
+          "Enter a price above 0, with no more decimal places than the tenant's currency has.",
+      },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockUpdateVolume).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses a form opened before the tenant's currency changed", async () => {
+    mockGetTenantCurrency.mockResolvedValue("USD");
+
+    const { updateVolumeAction } = await import("./actions");
+
+    await expect(updateVolumeAction(null, updateForm())).resolves.toEqual({
+      message:
+        "The tenant's currency changed after this form was opened. Reload the page and enter the price again.",
+      ok: false,
+    });
+    expect(mockUpdateVolume).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("reports the API's refusal and clears no tag", async () => {
+    mockUpdateVolume.mockResolvedValueOnce({
+      message: "The volume was refused.",
+      ok: false,
+    });
+
+    const { updateVolumeAction } = await import("./actions");
+
+    await expect(updateVolumeAction(null, updateForm())).resolves.toEqual({
+      message: "The volume was refused.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
 
@@ -359,6 +408,26 @@ describe("publishVolumeAction", () => {
       "en"
     );
   });
+
+  it.each([
+    ["putting the volume on sale", "1"],
+    ["taking the volume off sale", "0"],
+  ])(
+    "reports the API's refusal of %s and clears no tag",
+    async (_, published) => {
+      mockPublishVolume.mockResolvedValueOnce({
+        message: "The sale was refused.",
+        ok: false,
+      });
+
+      const { publishVolumeAction } = await import("./actions");
+
+      await expect(
+        publishVolumeAction(null, formData({ published, volume_id: VOLUME_ID }))
+      ).resolves.toEqual({ message: "The sale was refused.", ok: false });
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe("setVolumeEpisodesAction", () => {
@@ -420,6 +489,26 @@ describe("setVolumeEpisodesAction", () => {
 
     expect(result).toMatchObject({ ok: false });
     expect(mockSetVolumeEpisodes).not.toHaveBeenCalled();
+  });
+
+  it("reports the API's refusal and clears no tag", async () => {
+    mockSetVolumeEpisodes.mockResolvedValueOnce({
+      message: "The episodes were refused.",
+      ok: false,
+    });
+
+    const { setVolumeEpisodesAction } = await import("./actions");
+
+    await expect(
+      setVolumeEpisodesAction(
+        null,
+        formData({
+          episode_ids: JSON.stringify([EPISODE_ONE]),
+          volume_id: VOLUME_ID,
+        })
+      )
+    ).resolves.toEqual({ message: "The episodes were refused.", ok: false });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
 

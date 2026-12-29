@@ -1580,6 +1580,29 @@ describe("updateTenantCreatorPageSettingsAction", () => {
       expect(mockUpdateTag).not.toHaveBeenCalled();
     }
   );
+
+  it("passes on the API's refusal and leaves the cache tag alone", async () => {
+    mockUpdateTenantCreatorPageSettings.mockResolvedValueOnce({
+      message:
+        "Could not save the author page settings. Please try again later.",
+      ok: false,
+    });
+
+    const { updateTenantCreatorPageSettingsAction } =
+      await import("./creator-page-settings-actions");
+
+    await expect(
+      updateTenantCreatorPageSettingsAction(
+        null,
+        creatorPageFormData({ pages: "on", sales: "on" })
+      )
+    ).resolves.toEqual({
+      message:
+        "Could not save the author page settings. Please try again later.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 const episodeReviewFormData = (
