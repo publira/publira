@@ -689,6 +689,10 @@ message CreateEpisodeResponse {
 
 message EpisodeImageUpload {
   string filename = 1;
+  // image/jpeg, image/png, image/gif, or image/webp. An install that runs the
+  // image processing service takes image/heic, image/avif, and image/jxl too, and
+  // one without it refuses them as invalid_argument on this field, before any
+  // page of the upload is stored. Empty is detected from data.
   string content_type = 2;
   bytes data = 3;
   int32 display_order = 4;
@@ -811,6 +815,7 @@ message ReplaceEpisodeImageRequest {
   string image_id = 3;
   // The new image, in UploadEpisodeImages' terms: an image of at most 20 MiB.
   string filename = 4;
+  // The formats of EpisodeImageUpload.content_type, refused in the same way.
   string content_type = 5;
   bytes data = 6;
 }
