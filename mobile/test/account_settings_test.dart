@@ -461,6 +461,33 @@ void main() {
       expect(find.text('The password is incorrect.'), findsOneWidget);
     });
 
+    testWidgets('a session the API has dropped signs the reader out', (
+      tester,
+    ) async {
+      repository.accountFailure = const AuthFailure(
+        AuthFailureKind.sessionExpired,
+      );
+      await openFromAccount(tester, 'account-change-email', 'change-email-new');
+
+      await tester.enterText(
+        find.byKey(const ValueKey('change-email-new')),
+        'moved@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('change-email-password')),
+        'current-password',
+      );
+      await tester.tap(find.byKey(const ValueKey('change-email-submit')));
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('account-settings-sign-in')),
+      );
+
+      expect(repository.emailChanges, hasLength(1));
+      expect(auth.isSignedIn, isFalse);
+      expect(store.session, isNull);
+    });
+
     for (final (kind, copy) in [
       (
         AuthFailureKind.emailRefused,
@@ -811,6 +838,32 @@ void main() {
         findsOneWidget,
       );
       expect(auth.isSignedIn, isTrue);
+    });
+
+    testWidgets('a session the API has dropped signs the reader out', (
+      tester,
+    ) async {
+      repository.accountFailure = const AuthFailure(
+        AuthFailureKind.sessionExpired,
+      );
+      await openFromAccount(
+        tester,
+        'account-delete',
+        'delete-account-password',
+      );
+
+      await submitPassword(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('delete-account-confirm-delete')),
+      );
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('account-settings-sign-in')),
+      );
+
+      expect(repository.deleted, isFalse);
+      expect(auth.isSignedIn, isFalse);
+      expect(store.session, isNull);
     });
 
     testWidgets('an empty password never opens the confirmation', (

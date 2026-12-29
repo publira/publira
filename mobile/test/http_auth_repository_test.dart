@@ -1094,6 +1094,20 @@ void main() {
     );
   });
 
+  test('changePassword maps an empty new token to sessionExpired', () async {
+    server.issuedPasswordChangeToken = '';
+
+    await expectLater(
+      auth.changePassword(
+        stored,
+        currentPassword: ConnectFixtureServer.memberPassword,
+        newPassword: 'replaced-password',
+      ),
+      failsWith(AuthFailureKind.sessionExpired),
+    );
+    expect(server.memberCurrentPassword, 'replaced-password');
+  });
+
   group('a new password the API refuses for its length', () {
     // 25 characters, but 75 bytes: past the 72 bcrypt hashes.
     final tooLong = 'パスワード' * 5;
@@ -1239,6 +1253,53 @@ void main() {
   });
 
   test(
+    'requestEmailChange maps a rejected session to sessionExpired',
+    () async {
+      server.activeAccessToken = 'another-token';
+
+      await expectLater(
+        auth.requestEmailChange(
+          stored,
+          currentEmail: ConnectFixtureServer.memberEmail,
+          newEmail: 'moved@example.com',
+          currentPassword: ConnectFixtureServer.memberPassword,
+        ),
+        failsWith(AuthFailureKind.sessionExpired),
+      );
+      expect(server.requestedEmailChanges, isEmpty);
+    },
+  );
+
+  test('requestEmailChange maps too many attempts to rateLimited', () async {
+    server.passwordConfirmationLimited = true;
+
+    await expectLater(
+      auth.requestEmailChange(
+        stored,
+        currentEmail: ConnectFixtureServer.memberEmail,
+        newEmail: 'moved@example.com',
+        currentPassword: ConnectFixtureServer.memberPassword,
+      ),
+      failsWith(AuthFailureKind.rateLimited),
+    );
+    expect(server.requestedEmailChanges, isEmpty);
+  });
+
+  test('requestEmailChange fails when no links were sent', () async {
+    server.emailChangeRequested = false;
+
+    await expectLater(
+      auth.requestEmailChange(
+        stored,
+        currentEmail: ConnectFixtureServer.memberEmail,
+        newEmail: 'moved@example.com',
+        currentPassword: ConnectFixtureServer.memberPassword,
+      ),
+      failsWith(AuthFailureKind.unexpected),
+    );
+  });
+
+  test(
     'confirmEmailChange reports a change both links have finished',
     () async {
       expect(
@@ -1247,6 +1308,22 @@ void main() {
       );
     },
   );
+
+  test('confirmEmailChange reports the new address still waited on', () async {
+    expect(
+      await auth.confirmEmailChange(
+        ConnectFixtureServer.awaitingNewEmailChangeToken,
+      ),
+      EmailChangeProgress.awaitingNewEmail,
+    );
+  });
+
+  test('confirmEmailChange fails when the link was not confirmed', () async {
+    await expectLater(
+      auth.confirmEmailChange(ConnectFixtureServer.unconfirmedEmailChangeToken),
+      failsWith(AuthFailureKind.unexpected),
+    );
+  });
 
   test('confirmEmailChange reports the link still waited on', () async {
     expect(
@@ -1308,6 +1385,26 @@ void main() {
     await expectLater(
       () => auth.deleteAccount(stored, password: 'mistyped-password'),
       failsWith(AuthFailureKind.wrongPassword),
+    );
+    expect(server.memberDeleted, isFalse);
+  });
+
+  test('deleteAccount maps a rejected session to sessionExpired', () async {
+    server.activeAccessToken = 'another-token';
+
+    await expectLater(
+      auth.deleteAccount(stored, password: ConnectFixtureServer.memberPassword),
+      failsWith(AuthFailureKind.sessionExpired),
+    );
+    expect(server.memberDeleted, isFalse);
+  });
+
+  test('deleteAccount maps too many attempts to rateLimited', () async {
+    server.passwordConfirmationLimited = true;
+
+    await expectLater(
+      auth.deleteAccount(stored, password: ConnectFixtureServer.memberPassword),
+      failsWith(AuthFailureKind.rateLimited),
     );
     expect(server.memberDeleted, isFalse);
   });
