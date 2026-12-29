@@ -104,6 +104,17 @@ const settingsForm = (fields: Record<string, string> = {}) =>
     ...fields,
   });
 
+/** What a pack form posts for a pack of 100 coins on sale at 1,000 yen. */
+const packForm = (fields: Record<string, string> = {}) =>
+  formData({
+    coin_name: "Points",
+    coins: "100",
+    on_sale: "on",
+    price: "1000",
+    price_currency: "JPY",
+    ...fields,
+  });
+
 const storedPack = (id: string, sortOrder: number, extra = {}) => ({
   bonusCoins: 0,
   coins: 50,
@@ -251,6 +262,41 @@ describe("coin settings actions", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 
+  it("refuses a terms URL that is not an http or https address, naming that field", async () => {
+    const { updateCoinSettingsAction } = await import("./actions");
+
+    const result = await updateCoinSettingsAction(
+      null,
+      settingsForm({ terms_url: "ftp://example.com/terms" })
+    );
+
+    expect(result).toEqual({
+      fieldErrors: {
+        terms_url: "Enter an absolute URL starting with https:// or http://.",
+      },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockUpdateCoinSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses a save while the site's languages cannot be read", async () => {
+    mockFindTenantLocales.mockResolvedValueOnce(null);
+
+    const { updateCoinSettingsAction } = await import("./actions");
+
+    const result = await updateCoinSettingsAction(null, settingsForm());
+
+    expect(result).toEqual({
+      message:
+        "Could not load the languages your site offers. Please try again later.",
+      ok: false,
+    });
+    expect(mockUpdateCoinSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
   it("adds a pack after the others, its price read in the tenant's currency", async () => {
     mockCreateCoinPack.mockResolvedValueOnce({ ok: true, pack: {} });
 
@@ -304,6 +350,136 @@ describe("coin settings actions", () => {
       ok: false,
     });
     expect(mockCreateCoinPack).not.toHaveBeenCalled();
+  });
+
+  it("refuses a pack whose coins and bonus together pass what the API counts in", async () => {
+    const { createCoinPackAction } = await import("./actions");
+
+    // Either count is one the API takes on its own.
+    const result = await createCoinPackAction(
+      null,
+      packForm({ bonus_coins: "1", coins: "2147483647" })
+    );
+
+    expect(result).toEqual({
+      fieldErrors: {
+        coins: "The Points and the bonus together are too many for one pack.",
+      },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockCreateCoinPack).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses another pack once the tenant offers as many as it can", async () => {
+    mockReadCoinPacksForWrite.mockResolvedValueOnce({
+      ok: true,
+      packs: Array.from({ length: 20 }, (_, index) =>
+        storedPack(`pack-${index}`, index)
+      ),
+    });
+
+    const { createCoinPackAction } = await import("./actions");
+
+    const result = await createCoinPackAction(null, packForm());
+
+    expect(result).toEqual({
+      message:
+        "A tenant can offer at most 20 packs. Retire one to add another.",
+      ok: false,
+    });
+    expect(mockCreateCoinPack).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("adds no pack when the stored ones cannot be read", async () => {
+    mockReadCoinPacksForWrite.mockResolvedValueOnce({
+      message: "Could not load the packs.",
+      ok: false,
+    });
+
+    const { createCoinPackAction } = await import("./actions");
+
+    const result = await createCoinPackAction(null, packForm());
+
+    expect(result).toEqual({ message: "Could not load the packs.", ok: false });
+    expect(mockCreateCoinPack).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("saves the coins, the bonus, and the price posted for an unsold pack, in the place it holds", async () => {
+    mockUpdateCoinPack.mockResolvedValueOnce({ ok: true, pack: {} });
+
+    const { updateCoinPackAction } = await import("./actions");
+
+    const result = await updateCoinPackAction(
+      null,
+      packForm({
+        bonus_coins: "5",
+        coin_pack_id: PACK_TWO,
+        coins: "120",
+        price: "1200",
+      })
+    );
+
+    expect(result).toEqual({ message: "The pack was saved.", ok: true });
+    expect(mockUpdateCoinPack).toHaveBeenCalledWith(
+      {
+        coinName: "Points",
+        id: PACK_TWO,
+        pack: {
+          bonusCoins: 5,
+          coins: 120,
+          currency: "JPY",
+          onSale: true,
+          price: 1200,
+          sortOrder: 4,
+        },
+        tenantId: TENANT_ID,
+      },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:coins`);
+  });
+
+  it("saves no pack when the stored ones cannot be read", async () => {
+    mockReadCoinPacksForWrite.mockResolvedValueOnce({
+      message: "Could not load the packs.",
+      ok: false,
+    });
+
+    const { updateCoinPackAction } = await import("./actions");
+
+    const result = await updateCoinPackAction(
+      null,
+      packForm({ coin_pack_id: PACK_ONE })
+    );
+
+    expect(result).toEqual({ message: "Could not load the packs.", ok: false });
+    expect(mockUpdateCoinPack).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("refuses to save a pack that is no longer among the stored ones", async () => {
+    mockReadCoinPacksForWrite.mockResolvedValueOnce({
+      ok: true,
+      packs: [storedPack(PACK_ONE, 0)],
+    });
+
+    const { updateCoinPackAction } = await import("./actions");
+
+    const result = await updateCoinPackAction(
+      null,
+      packForm({ coin_pack_id: PACK_TWO })
+    );
+
+    expect(result).toEqual({
+      message: "The pack no longer exists. Reload the page.",
+      ok: false,
+    });
+    expect(mockUpdateCoinPack).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 
   it("keeps what a sold pack was bought for, and changes only whether it is on sale", async () => {
@@ -450,17 +626,6 @@ describe("retireCoinPackAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
-
-/** What a pack form posts for a pack of 100 coins on sale at 1,000 yen. */
-const packForm = (fields: Record<string, string> = {}) =>
-  formData({
-    coin_name: "Points",
-    coins: "100",
-    on_sale: "on",
-    price: "1000",
-    price_currency: "JPY",
-    ...fields,
-  });
 
 const expectNothingSent = () => {
   expect(mockUpdateCoinSettings).not.toHaveBeenCalled();
