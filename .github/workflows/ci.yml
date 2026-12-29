@@ -331,6 +331,8 @@ jobs:
               - 'scripts/dev-env.sh'
               - 'scripts/dev-env/**'
               - 'e2e/scripts/**'
+              # Read by scripts/check-proto-compat_test.sh.
+              - 'buf.yaml'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
@@ -1235,6 +1237,7 @@ jobs:
           pnpm test:e2e:lib
           pnpm test:mobile:android-install
           pnpm test:mobile:device-ports
+          pnpm test:proto:check
 
   test-mobile:
     name: Test / Mobile
