@@ -17,7 +17,7 @@ import { listReaderOptionsAction } from "#lib/reader-options-action";
 import { useTenantId } from "#lib/use-tenant-id";
 
 /** How long typing pauses before the readers are searched. */
-const READER_SEARCH_DELAY_MS = 300;
+export const READER_SEARCH_DELAY_MS = 300;
 
 interface ReaderPickerProps {
   /** The reader chosen when the picker first renders, such as a filter's. */

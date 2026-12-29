@@ -44,7 +44,7 @@ const DAYS_MIN = 1;
 const DAYS_MAX = 3650;
 
 /** How long the conditions stay unchanged before the reach is counted again. */
-const REACH_DEBOUNCE_MS = 400;
+export const REACH_DEBOUNCE_MS = 400;
 
 /**
  * The plan select's value for "any plan": Base UI keeps an empty value apart

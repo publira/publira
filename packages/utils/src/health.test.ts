@@ -78,14 +78,12 @@ describe("createReadyzHandler", () => {
     const readyz = createReadyzHandler(
       [
         {
-          // Outlasts timeoutMs and ignores AbortSignal — Promise.race must still finish.
-          check: async () => {
-            await delay(60_000);
-          },
+          // A race of nothing never settles, and it ignores AbortSignal.
+          check: () => Promise.race([]),
           name: "hanging",
         },
       ],
-      { timeoutMs: 30 }
+      { timeoutMs: 1 }
     );
 
     const response = await readyz();

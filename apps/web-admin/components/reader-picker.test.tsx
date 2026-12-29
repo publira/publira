@@ -5,11 +5,11 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import {
+  act,
   cleanup,
   fireEvent,
   render as renderBase,
   screen,
-  waitFor,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 import { listReaderOptionsAction } from "#lib/reader-options-action";
 
-import { ReaderPicker } from "./reader-picker";
+import { READER_SEARCH_DELAY_MS, ReaderPicker } from "./reader-picker";
 
 vi.mock("#components/client-message", () => ({
   ClientMessage: ({
@@ -98,8 +98,17 @@ const render = (ui: ReactNode) =>
 
 const readerCombobox = () => screen.getByLabelText("Reader");
 
+/** Stop typing for as long as the picker waits before it searches. */
+const pauseTyping = () =>
+  act(() => vi.advanceTimersByTimeAsync(READER_SEARCH_DELAY_MS));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
 describe("ReaderPicker", () => {
@@ -118,45 +127,39 @@ describe("ReaderPicker", () => {
 
     fireEvent.change(readerCombobox(), { target: { value: "one" } });
 
-    await waitFor(() => {
-      expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
-        "TENANT001",
-        "one",
-        false
-      );
-    });
+    await pauseTyping();
+
+    expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
+      "TENANT001",
+      "one",
+      false
+    );
     expect(
-      await screen.findByRole("option", {
+      screen.getByRole("option", {
         name: "Reader One (one@example.com)",
       })
     ).toBeDefined();
   });
 
   it("searches once typing pauses rather than on every keystroke", async () => {
-    vi.useFakeTimers();
+    render(<ReaderPicker name="reader_id" />);
 
-    try {
-      render(<ReaderPicker name="reader_id" />);
+    fireEvent.change(readerCombobox(), { target: { value: "o" } });
+    await act(() => vi.advanceTimersByTimeAsync(READER_SEARCH_DELAY_MS - 1));
+    fireEvent.change(readerCombobox(), { target: { value: "on" } });
+    await act(() => vi.advanceTimersByTimeAsync(READER_SEARCH_DELAY_MS - 1));
+    fireEvent.change(readerCombobox(), { target: { value: "one" } });
+    await act(() => vi.advanceTimersByTimeAsync(READER_SEARCH_DELAY_MS - 1));
+    expect(mockListReaderOptionsAction).not.toHaveBeenCalled();
 
-      fireEvent.change(readerCombobox(), { target: { value: "o" } });
-      await vi.advanceTimersByTimeAsync(100);
-      fireEvent.change(readerCombobox(), { target: { value: "on" } });
-      await vi.advanceTimersByTimeAsync(100);
-      fireEvent.change(readerCombobox(), { target: { value: "one" } });
-      await vi.advanceTimersByTimeAsync(100);
-      expect(mockListReaderOptionsAction).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(1));
 
-      await vi.advanceTimersByTimeAsync(300);
-
-      expect(mockListReaderOptionsAction).toHaveBeenCalledOnce();
-      expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
-        "TENANT001",
-        "one",
-        false
-      );
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(mockListReaderOptionsAction).toHaveBeenCalledOnce();
+    expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
+      "TENANT001",
+      "one",
+      false
+    );
   });
 
   it("shows why a search failed", async () => {
@@ -170,9 +173,9 @@ describe("ReaderPicker", () => {
 
     fireEvent.change(readerCombobox(), { target: { value: "one" } });
 
-    expect(
-      await screen.findByText("Could not load the readers.")
-    ).toBeDefined();
+    await pauseTyping();
+
+    expect(screen.getByText("Could not load the readers.")).toBeDefined();
   });
 
   it("submits the chosen reader's internal ID under its name and reports it", () => {
@@ -212,13 +215,13 @@ describe("ReaderPicker", () => {
 
     fireEvent.change(readerCombobox(), { target: { value: "one" } });
 
-    await waitFor(() => {
-      expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
-        "TENANT001",
-        "one",
-        true
-      );
-    });
+    await pauseTyping();
+
+    expect(mockListReaderOptionsAction).toHaveBeenCalledWith(
+      "TENANT001",
+      "one",
+      true
+    );
   });
 
   it("submits the chosen reader's public_id beside the key when asked to", () => {
