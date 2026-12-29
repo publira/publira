@@ -57,7 +57,7 @@ const series = (overrides: Partial<SeriesListItem> = {}): SeriesListItem => ({
 });
 
 describe("SeriesShelf", () => {
-  it("Says how many episodes of a series can be read without paying", () => {
+  it("says how many episodes of a series can be read without paying", () => {
     render(
       <SeriesShelf.Root
         locale="en"
@@ -68,13 +68,13 @@ describe("SeriesShelf", () => {
     expect(screen.getByText("3 free episodes")).not.toBeNull();
   });
 
-  it("Leaves a series with no free episode without a badge", () => {
+  it("leaves a series with no free episode without a badge", () => {
     render(<SeriesShelf.Root locale="en" series={[series()]} />);
 
     expect(screen.queryByText(/free episodes/u)).toBeNull();
   });
 
-  it("Keeps the count inside the link to the series", () => {
+  it("keeps the count inside the link to the series", () => {
     render(
       <SeriesShelf.Root
         locale="en"
@@ -89,7 +89,7 @@ describe("SeriesShelf", () => {
     ).toBe("/series/SERIES02");
   });
 
-  it("Names each credit with the role it is held in", () => {
+  it("names each credit with the role it is held in", () => {
     render(
       <SeriesShelf.Root
         locale="en"
@@ -110,7 +110,7 @@ describe("SeriesShelf", () => {
     expect(screen.getByText("John Roe")).not.toBeNull();
   });
 
-  it("Marks a rated series with its age rating inside the link", () => {
+  it("marks a rated series with its age rating inside the link", () => {
     render(
       <SeriesShelf.Root
         locale="en"

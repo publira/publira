@@ -41,13 +41,13 @@ afterEach(() => {
 });
 
 describe("useConfirmedAgeRating", () => {
-  it("Reads nothing confirmed while the browser holds no cookie", () => {
+  it("reads nothing confirmed while the browser holds no cookie", () => {
     const { result } = renderHook(useConfirmedAgeRating, { wrapper });
 
     expect(result.current).toStrictEqual({ unknown: false });
   });
 
-  it("Reads what the confirmation cookie holds", () => {
+  it("reads what the confirmation cookie holds", () => {
     setCookie(COOKIE_NAME, "r18.unknown");
 
     const { result } = renderHook(useConfirmedAgeRating, { wrapper });
@@ -55,7 +55,7 @@ describe("useConfirmedAgeRating", () => {
     expect(result.current).toStrictEqual({ named: "r18", unknown: true });
   });
 
-  it("Reads only the cookie it was named", () => {
+  it("reads only the cookie it was named", () => {
     setCookie(OTHER_COOKIE_NAME, "r18");
 
     const { result } = renderHook(useConfirmedAgeRating, { wrapper });
@@ -63,7 +63,7 @@ describe("useConfirmedAgeRating", () => {
     expect(result.current).toStrictEqual({ unknown: false });
   });
 
-  it("Follows a confirmation made in another tab", () => {
+  it("follows a confirmation made in another tab", () => {
     const cookieStore = stubCookieStore();
     const { result } = renderHook(useConfirmedAgeRating, { wrapper });
     expect(result.current).toStrictEqual({ unknown: false });
@@ -76,7 +76,7 @@ describe("useConfirmedAgeRating", () => {
     expect(result.current).toStrictEqual({ named: "r18", unknown: false });
   });
 
-  it("Stops following the cookie once the reading component is gone", () => {
+  it("stops following the cookie once the reading component is gone", () => {
     const cookieStore = stubCookieStore();
     const add = vi.spyOn(cookieStore, "addEventListener");
     const remove = vi.spyOn(cookieStore, "removeEventListener");
@@ -88,7 +88,7 @@ describe("useConfirmedAgeRating", () => {
     expect(remove.mock.calls).toStrictEqual(add.mock.calls);
   });
 
-  it("Reads the cookie again on a render in a browser that announces no change", () => {
+  it("reads the cookie again on a render in a browser that announces no change", () => {
     const { rerender, result } = renderHook(useConfirmedAgeRating, { wrapper });
     expect(result.current).toStrictEqual({ unknown: false });
 
@@ -98,7 +98,7 @@ describe("useConfirmedAgeRating", () => {
     expect(result.current).toStrictEqual({ named: "r15", unknown: false });
   });
 
-  it("Refuses to read without the provider that names the cookie", () => {
+  it("refuses to read without the provider that names the cookie", () => {
     expect(() => renderHook(useConfirmedAgeRating)).toThrow(
       "AgeRatingConfirmationProvider is required."
     );

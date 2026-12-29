@@ -45,7 +45,7 @@ describe("web-storefront auth-shared", () => {
     expect(PUBLIC_SESSION_COOKIE_NAME).toBe("publira_web_storefront_auth");
   });
 
-  it("buildLoginUrl inherits returnTo to regular /login", () => {
+  it("buildLoginUrl carries the path and query to return to, without the locale prefix", () => {
     const url = buildLoginUrl(
       new URL("https://example.com/ja/me?from=settings"),
       "ja",
@@ -57,7 +57,7 @@ describe("web-storefront auth-shared", () => {
     expect(url.searchParams.get("returnTo")).toBe("/me?from=settings");
   });
 
-  it("sanitizeRedirectPath rejects external URLs and login paths and drops locale", () => {
+  it("sanitizeRedirectPath drops the locale prefix and refuses other origins and login paths", () => {
     expect(sanitizeRedirectPath("/dashboard")).toBe("/dashboard");
     expect(sanitizeRedirectPath("/en/dashboard")).toBe("/dashboard");
     expect(sanitizeRedirectPath("https://example.com")).toBe("/");
@@ -78,7 +78,7 @@ describe("web-storefront auth-shared", () => {
     ).toBe("/");
   });
 
-  it("buildLoginPath sanitizes returnTo and adds a reason only when it expires", () => {
+  it("buildLoginPath sanitizes returnTo and adds a reason only for a revoked session", () => {
     expect(buildLoginPath("ja", "ja", "/settings")).toBe(
       "/login?returnTo=%2Fsettings"
     );

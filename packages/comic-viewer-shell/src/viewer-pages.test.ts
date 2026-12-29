@@ -17,7 +17,7 @@ const image = (overrides: Partial<ViewerPageImage> = {}): ViewerPageImage => ({
 });
 
 describe("toViewerPages", () => {
-  it("Assign sequential page names to the distribution order", () => {
+  it("numbers the page titles in the order the images are served", () => {
     const pages = toViewerPages(
       "Episode 1",
       [image({ id: "IMG_001" }), image({ id: "IMG_002" })],
@@ -31,7 +31,7 @@ describe("toViewerPages", () => {
     ]);
   });
 
-  it("Pass the URL and dimensions of the body image as is", () => {
+  it("keeps the URL, type, and dimensions of the body image", () => {
     const [page] = toViewerPages("Episode 1", [image()], formatPageTitle);
 
     expect(page?.src).toBe("/images/episodes/IMG_001?token=abc");
@@ -116,13 +116,13 @@ describe("toViewerPages", () => {
     expect(page?.srcset).toBeUndefined();
   });
 
-  it("Does not have placeholders", () => {
+  it("carries no placeholder", () => {
     const [page] = toViewerPages("Episode 1", [image()], formatPageTitle);
 
     expect(page?.placeholder).toBeUndefined();
   });
 
-  it("For images that do not have dimensions recorded, hide the dimensions.", () => {
+  it("leaves the dimensions out for an image that has none recorded", () => {
     const [page] = toViewerPages(
       "Episode 1",
       [image({ height: 0, width: 0 })],
@@ -133,7 +133,7 @@ describe("toViewerPages", () => {
     expect(page?.height).toBeUndefined();
   });
 
-  it("Images with empty Content-Type hide mimeType", () => {
+  it("leaves mimeType out for an image with an empty Content-Type", () => {
     const [page] = toViewerPages(
       "Episode 1",
       [image({ contentType: "" })],

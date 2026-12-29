@@ -90,7 +90,7 @@ describe("tenant", () => {
     mockGetTenantLegalPages.mockReset();
   });
 
-  it("Add a dedicated tag to theme reading for theme.css", async () => {
+  it("tags the theme read so theme.css can be dropped on its own", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       theme: { primaryColor: "#112233" },
@@ -131,7 +131,7 @@ describe("tenant", () => {
     });
   });
 
-  it("Add public API time zone to site information", async () => {
+  it("carries the tenant's time zone and whether it takes payments, under the site tag", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     const info = await getTenantSiteInfo("TENANT_001");
@@ -146,7 +146,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Carry the currency the tenant sells in", async () => {
+  it("carries the currency the tenant sells in", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     const info = await getTenantSiteInfo("TENANT_001");
@@ -154,13 +154,13 @@ describe("tenant", () => {
     expect(info?.currency).toBe("USD");
   });
 
-  it("Read no tenant from a response that names no currency", async () => {
+  it("reads no tenant from a response that names no currency", async () => {
     mockGetTenant.mockResolvedValueOnce({ ...tenantResponse, currency: "" });
 
     expect(await getTenantSiteInfo("TENANT_001")).toBeNull();
   });
 
-  it("Carry the tax rate and the invoice details the tenant states", async () => {
+  it("carries the tax rate and the invoice details the tenant states", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       invoice: {
@@ -180,7 +180,7 @@ describe("tenant", () => {
     expect(tenantSales(info).taxIncluded).toBe(true);
   });
 
-  it("Say no price includes tax where the tenant states no rate", async () => {
+  it("says no price includes tax where the tenant states no rate", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       invoice: { legalName: "", registrationNumber: "" },
@@ -196,7 +196,7 @@ describe("tenant", () => {
     expect(tenantSales(info).taxIncluded).toBe(false);
   });
 
-  it("Treat tenants that cannot accept payments as false", async () => {
+  it("carries that a tenant takes no payments", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       acceptsPayments: false,
@@ -207,7 +207,7 @@ describe("tenant", () => {
     expect(info?.acceptsPayments).toBe(false);
   });
 
-  it("Carry where the app sells through the stores without a web payment provider", async () => {
+  it("carries where the app sells through the stores without a web payment provider", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       acceptsAppStorePayments: false,
@@ -221,7 +221,7 @@ describe("tenant", () => {
     expect(info?.appPayments).toEqual({ appStore: false, googlePlay: true });
   });
 
-  it("Carry the store listings of the tenant's app", async () => {
+  it("carries the store listings of the tenant's app", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       appStoreUrl: " https://apps.apple.com/app/id123 ",
@@ -236,7 +236,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Offer a sign-in provider only where the site has a client to sign in through", async () => {
+  it("offers a sign-in provider only where the site has a client to sign in through", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       appleSignIn: { servicesId: "" },
@@ -250,13 +250,13 @@ describe("tenant", () => {
     });
   });
 
-  it("Offer no sign-in provider where the tenant enabled none", async () => {
+  it("offers no sign-in provider where the tenant enabled none", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     await expect(getTenantSignInClients("TENANT_001")).resolves.toEqual({});
   });
 
-  it("Carry the pages the tenant names as its terms and privacy policy in the reader's locale", async () => {
+  it("carries the pages the tenant names as its terms and privacy policy in the reader's locale", async () => {
     mockGetTenantLegalPages.mockResolvedValueOnce({
       privacyPage: {
         slug: "/privacy",
@@ -291,7 +291,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Treat a role the tenant names no page for as absent", async () => {
+  it("treats a role the tenant names no page for as absent", async () => {
     mockGetTenantLegalPages.mockResolvedValueOnce({
       termsPage: { slug: "/terms", title: "Terms", versionId: "" },
     });
@@ -302,7 +302,7 @@ describe("tenant", () => {
     });
   });
 
-  it("Ask consent to a page named for both roles once", () => {
+  it("asks consent to a page named for both roles once", () => {
     const page = { href: "/legal", title: "Legal", versionId: "legal-v1" };
 
     expect(consentPages({ privacyPage: page, termsPage: page })).toEqual([
@@ -310,7 +310,7 @@ describe("tenant", () => {
     ]);
   });
 
-  it("Read the versions a sign-up asks consent to past the cache", async () => {
+  it("reads the versions a sign-up asks consent to past the cache", async () => {
     mockGetTenantLegalPages.mockResolvedValueOnce({
       privacyPage: { slug: "/privacy", title: "Privacy", versionId: "p-v2" },
       termsPage: { slug: "/terms", title: "Terms", versionId: "t-v1" },
@@ -326,7 +326,7 @@ describe("tenant", () => {
     expect(mockCacheTag).not.toHaveBeenCalled();
   });
 
-  it("Treat a store the app is not listed in as absent", async () => {
+  it("treats a store the app is not listed in as absent", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       appStoreUrl: "",
@@ -339,7 +339,7 @@ describe("tenant", () => {
     expect(info?.googlePlayUrl).toBeUndefined();
   });
 
-  it("Carry the VAPID public key a browser subscribes to Web Push with", async () => {
+  it("carries the VAPID public key a browser subscribes to Web Push with", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       webPushVapidPublicKey: "BPublicKey",
@@ -350,7 +350,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Treat a deployment with no Web Push credentials as having no key", async () => {
+  it("treats a deployment with no Web Push credentials as having no key", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       webPushVapidPublicKey: "",
@@ -359,7 +359,7 @@ describe("tenant", () => {
     await expect(getTenantWebPushPublicKey("TENANT_001")).resolves.toBeNull();
   });
 
-  it("Write the tenant's public origin from its stored domain", async () => {
+  it("writes the tenant's public origin from its stored domain", async () => {
     vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "");
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
@@ -368,7 +368,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Write the public origin on the deployment's scheme and the saved port", async () => {
+  it("writes the public origin on the deployment's scheme and the saved port", async () => {
     vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "http");
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
@@ -380,7 +380,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Refuse a scheme the origin cannot be built on", async () => {
+  it("refuses a scheme the origin cannot be built on", async () => {
     vi.stubEnv("PUBLIRA_TENANT_URL_SCHEME", "ftp");
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
@@ -389,7 +389,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Treat a tenant with no stored domain as having no origin", async () => {
+  it("treats a tenant with no stored domain as having no origin", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       tenantDomain: "   ",
@@ -398,7 +398,7 @@ describe("tenant", () => {
     await expect(getTenantPublicOrigin("TENANT_001")).resolves.toBeNull();
   });
 
-  it("Take new readers where the tenant has not closed sign-up", async () => {
+  it("takes new readers where the tenant has not closed sign-up", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     await expect(getTenantSignUp("TENANT_001")).resolves.toEqual({
@@ -406,7 +406,7 @@ describe("tenant", () => {
     });
   });
 
-  it("Carry the tenant's notice while sign-up is closed", async () => {
+  it("carries the tenant's notice while sign-up is closed", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       signUpClosedMessage: " Back in spring. ",
@@ -419,7 +419,7 @@ describe("tenant", () => {
     });
   });
 
-  it("Leave the notice to the site while the tenant wrote none", async () => {
+  it("leaves the notice to the site while the tenant wrote none", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       signUpOpen: false,
@@ -430,7 +430,7 @@ describe("tenant", () => {
     });
   });
 
-  it("Keep the sign-up form while the tenant cannot be obtained", async () => {
+  it("keeps the sign-up form while the tenant cannot be read", async () => {
     mockGetTenant.mockRejectedValueOnce(
       new ConnectError("upstream is down", Code.Unavailable)
     );
@@ -440,7 +440,7 @@ describe("tenant", () => {
     });
   });
 
-  it("Show the Author pages where the tenant turned them on", async () => {
+  it("shows the Author pages where the tenant turned them on", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       creatorPagesEnabled: true,
@@ -451,7 +451,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Hide the way to the Author pages while the tenant cannot be obtained", async () => {
+  it("hides the way to the Author pages while the tenant cannot be read", async () => {
     mockGetTenant.mockRejectedValueOnce(
       new ConnectError("upstream is down", Code.Unavailable)
     );
@@ -461,7 +461,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Carry the ratings the tenant makes a reader prove an age for", async () => {
+  it("carries the ratings the tenant makes a reader prove an age for", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       ageVerification: AgeVerification.R15_AND_R18,
@@ -472,7 +472,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Treat a tenant that has chosen no age rule as asking for nothing", async () => {
+  it("treats a tenant that has chosen no age rule as asking for nothing", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       ageVerification: AgeVerification.UNSPECIFIED,
@@ -481,7 +481,7 @@ describe("tenant", () => {
     await expect(getTenantAgeVerification("TENANT_001")).resolves.toBe("none");
   });
 
-  it("You can get the variant if the tenant icon is set.", async () => {
+  it("carries the icon the tenant uploaded and when it changed", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       theme: {
@@ -498,7 +498,7 @@ describe("tenant", () => {
     ]);
   });
 
-  it("If tenant icon is not set, it does not have a variant.", async () => {
+  it("carries no icon while the tenant has uploaded none", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     const info = await getTenantSiteInfo("TENANT_001");
@@ -506,7 +506,7 @@ describe("tenant", () => {
     expect(info?.iconImageVariants).toBeUndefined();
   });
 
-  it("Variants can be obtained if the tenant logo is set.", async () => {
+  it("carries the logo the tenant uploaded", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       theme: {
@@ -522,7 +522,7 @@ describe("tenant", () => {
     ]);
   });
 
-  it("If the tenant logo is not set, there will be no variant.", async () => {
+  it("carries no logo while the tenant has uploaded none", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     const info = await getTenantSiteInfo("TENANT_001");
@@ -530,7 +530,7 @@ describe("tenant", () => {
     expect(info?.logoImageVariants).toBeUndefined();
   });
 
-  it("Carry the image the tenant uploaded for the sign-in panel", async () => {
+  it("carries the image the tenant uploaded for the sign-in panel", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       theme: {
@@ -546,7 +546,7 @@ describe("tenant", () => {
     ]);
   });
 
-  it("Carry no sign-in image while the tenant has uploaded none", async () => {
+  it("carries no sign-in image while the tenant has uploaded none", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     const info = await getTenantSiteInfo("TENANT_001");
@@ -554,7 +554,7 @@ describe("tenant", () => {
     expect(info?.signInImageVariants).toBeUndefined();
   });
 
-  it("Carry the brand marks the tenant uploaded by kind", async () => {
+  it("carries the brand marks the tenant uploaded by kind", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       brandMarks: [
@@ -581,7 +581,7 @@ describe("tenant", () => {
     });
   });
 
-  it("Drop a brand mark of a kind this build has no name for", async () => {
+  it("drops a brand mark of a kind this build has no name for", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       brandMarks: [
@@ -597,7 +597,7 @@ describe("tenant", () => {
     expect(info?.brandMarks).toBeUndefined();
   });
 
-  it("Carry no brand marks while the tenant has uploaded none", async () => {
+  it("carries no brand marks while the tenant has uploaded none", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     const info = await getTenantSiteInfo("TENANT_001");
@@ -605,7 +605,7 @@ describe("tenant", () => {
     expect(info?.brandMarks).toBeUndefined();
   });
 
-  it("Fallback to default time zone when field is empty", async () => {
+  it("falls back to UTC when the tenant's time zone is blank", async () => {
     mockGetTenant.mockResolvedValueOnce({ ...tenantResponse, timezone: "  " });
 
     const info = await getTenantSiteInfo("TENANT_001");
@@ -613,7 +613,7 @@ describe("tenant", () => {
     expect(info?.timeZone).toBe("UTC");
   });
 
-  it("Return tenant timezone as display timezone", async () => {
+  it("displays times in the tenant's time zone", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     await expect(getTenantDisplayTimeZone("TENANT_001")).resolves.toBe(
@@ -621,7 +621,7 @@ describe("tenant", () => {
     );
   });
 
-  it("Display in default time zone even when tenant cannot be obtained", async () => {
+  it("displays times in UTC while the tenant cannot be read", async () => {
     // Degrading to the host's zone would make the rendered wall clock depend on
     // where the container runs, which is exactly what the tenant zone removes.
     mockGetTenant.mockRejectedValueOnce(
@@ -631,12 +631,12 @@ describe("tenant", () => {
     await expect(getTenantDisplayTimeZone("TENANT_001")).resolves.toBe("UTC");
   });
 
-  it("Display in default time zone even when tenant ID is empty", async () => {
+  it("displays times in UTC for an empty tenant ID without calling the API", async () => {
     await expect(getTenantDisplayTimeZone("  ")).resolves.toBe("UTC");
     expect(mockGetTenant).not.toHaveBeenCalled();
   });
 
-  it("List the default locale of the public API in the site information", async () => {
+  it("carries the tenant's default locale", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     const info = await getTenantSiteInfo("TENANT_001");
@@ -655,7 +655,7 @@ describe("tenant", () => {
     await expect(getTenantSiteInfo("TENANT_001")).resolves.toBeNull();
   });
 
-  it("Return tenant settings as default locale", async () => {
+  it("answers the tenant's own default locale", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     await expect(getTenantDefaultLocale("TENANT_001")).resolves.toBe("en");
@@ -671,13 +671,13 @@ describe("tenant", () => {
     );
   });
 
-  it("Return tenant settings as the default a link is built against", async () => {
+  it("answers the tenant's own default for a link to be built against", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     await expect(getTenantLinkDefaultLocale("TENANT_001")).resolves.toBe("en");
   });
 
-  it("Build links against no default while the tenant cannot be obtained", async () => {
+  it("builds links against no default while the tenant cannot be read", async () => {
     // The site chrome builds its links from this on every page, so a throw
     // here would replace the whole site with an error screen during an outage.
     mockGetTenant.mockRejectedValueOnce(
@@ -687,7 +687,7 @@ describe("tenant", () => {
     await expect(getTenantLinkDefaultLocale("TENANT_001")).resolves.toBeNull();
   });
 
-  it("List the locales the site offers in registry order, its default among them", async () => {
+  it("lists the locales the site offers in registry order, its default among them", async () => {
     mockGetTenant.mockResolvedValueOnce({
       ...tenantResponse,
       defaultLocale: "ko",
@@ -708,7 +708,7 @@ describe("tenant", () => {
     await expect(getTenantSiteInfo("TENANT_001")).resolves.toBeNull();
   });
 
-  it("Return the locales the tenant offers", async () => {
+  it("answers the locales the tenant offers", async () => {
     mockGetTenant.mockResolvedValueOnce(tenantResponse);
 
     await expect(
@@ -726,7 +726,7 @@ describe("tenant", () => {
     );
   });
 
-  it("List no locales for the switcher while the tenant cannot be obtained", async () => {
+  it("lists no locales for the switcher while the tenant cannot be read", async () => {
     mockGetTenant.mockRejectedValueOnce(
       new ConnectError("upstream is down", Code.Unavailable)
     );

@@ -59,7 +59,7 @@ describe("parseLoginSearchParams", () => {
     });
   });
 
-  it("Set up a re-login guide only for /login due to invalidation", () => {
+  it("reads a revoked session from the reason", () => {
     expect(
       parseLoginSearchParams({ reason: "session_revoked", returnTo: "/my" })
     ).toEqual({
@@ -71,7 +71,7 @@ describe("parseLoginSearchParams", () => {
     });
   });
 
-  it("Show the closed sign-up notice for a refused first sign-in", () => {
+  it("reads a closed sign-up from the reason", () => {
     expect(
       parseLoginSearchParams({ reason: "sign_up_closed", returnTo: "/my" })
     ).toEqual({

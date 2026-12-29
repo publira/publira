@@ -72,7 +72,7 @@ describe("listMyFollows", () => {
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
-  it("Pass the cursor token and limit as is and return the response token", async () => {
+  it("sends the token and the limit as they are, and answers the tokens of the response", async () => {
     mockListMyFollows.mockResolvedValue({
       follows: [],
       nextToken: "next-page",
@@ -110,7 +110,7 @@ describe("listMyFollows", () => {
     );
   });
 
-  it("Get the first page with an empty token and default limit", async () => {
+  it("asks for the first page of 20 when neither a token nor a limit is given", async () => {
     mockListMyFollows.mockResolvedValue({ follows: [] });
 
     const { listMyFollows } = await import("./follow-list");
@@ -133,7 +133,7 @@ describe("listMyFollows", () => {
     });
   });
 
-  it("Return works and creators with target type in server order", async () => {
+  it("lists series and authors with their kind, in the server's order", async () => {
     mockListMyFollows.mockResolvedValue({
       follows: [seriesFollow, creatorFollow],
       nextToken: "",
@@ -160,7 +160,7 @@ describe("listMyFollows", () => {
     ]);
   });
 
-  it("Drop target types that this app does not handle", async () => {
+  it("drops a kind of target this app has no page for", async () => {
     mockListMyFollows.mockResolvedValue({
       follows: [
         {
@@ -185,7 +185,7 @@ describe("listMyFollows", () => {
     ]);
   });
 
-  it("Guest does not call RPC and returns it as requiring re-login", async () => {
+  it("asks a guest to sign in without calling the API", async () => {
     mockResolveAccessToken.mockResolvedValueOnce("");
 
     const { listMyFollows } = await import("./follow-list");
@@ -202,7 +202,7 @@ describe("listMyFollows", () => {
     expect(mockListMyFollows).not.toHaveBeenCalled();
   });
 
-  it("If unauthenticated, it will be returned as requiring re-login.", async () => {
+  it("asks a reader whose session was rejected to sign in", async () => {
     mockListMyFollows.mockRejectedValue(
       new ConnectError("unauthenticated", Code.Unauthenticated)
     );
@@ -216,7 +216,7 @@ describe("listMyFollows", () => {
     });
   });
 
-  it("Return permission errors in an easy-to-understand manner", async () => {
+  it("words a refused permission for the reader", async () => {
     mockListMyFollows.mockRejectedValue(
       new ConnectError("permission denied", Code.PermissionDenied)
     );
@@ -235,7 +235,7 @@ describe("listMyFollows", () => {
     });
   });
 
-  it("Throw for unexpected failures", async () => {
+  it("throws an error it cannot classify", async () => {
     mockListMyFollows.mockRejectedValue(
       new ConnectError("boom", Code.Internal)
     );
@@ -267,7 +267,7 @@ describe("resolveFollowListItems", () => {
     },
   ];
 
-  it("Add the title of the published work/creator and the published page URL", async () => {
+  it("adds the title and the page of a published series and a published author", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       ok: true,
       value: { episodes: [], series: { title: "Published Series" } },
@@ -307,7 +307,7 @@ describe("resolveFollowListItems", () => {
     );
   });
 
-  it("Do not link to a target that has become private, and leave it as closed.", async () => {
+  it("marks a target that is no longer published as unavailable, without a link", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({ ok: true, value: null });
 
     const { resolveFollowListItems } = await import("./follow-list");
@@ -327,7 +327,7 @@ describe("resolveFollowListItems", () => {
     ]);
   });
 
-  it("If catalog acquisition fails, use publicId as title and leave link.", async () => {
+  it("keeps the link and shows the public ID as the title when the catalog read fails", async () => {
     mockGetPublishedCreatorDetail.mockResolvedValueOnce({
       message: "Could not load the creator.",
       ok: false,

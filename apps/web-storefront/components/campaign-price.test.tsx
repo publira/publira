@@ -28,7 +28,7 @@ afterEach(cleanup);
 const campaign = { endsAt: "2026-10-11T14:59:00Z", price: 800 };
 
 describe("CampaignPrice", () => {
-  it("Quotes the campaign price, with the regular one struck through and named for a screen reader", () => {
+  it("quotes the campaign price, with the regular one struck through and named for a screen reader", () => {
     const { container } = render(
       <CampaignPrice
         campaign={campaign}
@@ -48,7 +48,7 @@ describe("CampaignPrice", () => {
     );
   });
 
-  it("Says the campaign price includes tax while the tenant states a rate", () => {
+  it("says the campaign price includes tax while the tenant states a rate", () => {
     const { rerender } = render(
       <CampaignPrice
         campaign={campaign}
@@ -76,7 +76,7 @@ describe("CampaignPrice", () => {
     expect(screen.queryByText("incl. tax")).toBeNull();
   });
 
-  it("Writes the end of the campaign in the tenant's time zone", () => {
+  it("writes the end of the campaign in the tenant's time zone", () => {
     const { rerender } = render(
       <CampaignPrice
         campaign={campaign}
@@ -104,7 +104,7 @@ describe("CampaignPrice", () => {
     expect(screen.getByText("Sale until Sun, Oct 11, 7:59 AM")).toBeDefined();
   });
 
-  it("Marks the end up as a machine-readable instant", () => {
+  it("marks the end up as a machine-readable instant", () => {
     const { container } = render(
       <CampaignPrice
         campaign={campaign}

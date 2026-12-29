@@ -38,7 +38,7 @@ describe("listPublishedCreators", () => {
     mockListPublishedCreators.mockReset();
   });
 
-  it("Format public creator and return cursor token", async () => {
+  it("maps the published authors and the cursor tokens", async () => {
     mockListPublishedCreators.mockResolvedValueOnce({
       creators: [
         {
@@ -93,7 +93,7 @@ describe("listPublishedCreators", () => {
     });
   });
 
-  it("If token is omitted, get the first page", async () => {
+  it("asks for the first page of 20 when no token is given", async () => {
     mockListPublishedCreators.mockResolvedValueOnce({
       creators: [],
       nextToken: "",
@@ -111,7 +111,7 @@ describe("listPublishedCreators", () => {
     expect(mockCacheTag.mock.calls).toEqual([["tenant:TENANT_1:creators"]]);
   });
 
-  it("If acquisition fails, return the failure value without throwing", async () => {
+  it("answers a failed read as a value instead of throwing", async () => {
     mockListPublishedCreators.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)
     );
@@ -146,7 +146,7 @@ describe("getPublishedCreatorDetail", () => {
     mockGetPublishedCreatorDetail.mockReset();
   });
 
-  it("Return 1 page of creator details and related series", async () => {
+  it("maps the author and one page of their series", async () => {
     mockGetPublishedCreatorDetail.mockResolvedValueOnce({
       creator: {
         iconImageUrl: "/images/creators/creator-a",
@@ -248,7 +248,7 @@ describe("getPublishedCreatorDetail", () => {
     });
   });
 
-  it("Drop series lines without publicId", async () => {
+  it("drops a series that has no public ID", async () => {
     mockGetPublishedCreatorDetail.mockResolvedValueOnce({
       creator: {
         iconImageUrl: "",
@@ -274,7 +274,7 @@ describe("getPublishedCreatorDetail", () => {
     ).toEqual(["SERIES_1"]);
   });
 
-  it("null if creator is missing", async () => {
+  it("answers null when the response carries no author", async () => {
     mockGetPublishedCreatorDetail.mockResolvedValueOnce({
       creator: undefined,
       nextToken: "",
@@ -287,7 +287,7 @@ describe("getPublishedCreatorDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("null if the API returns not_found", async () => {
+  it("answers null for an author the API does not find", async () => {
     mockGetPublishedCreatorDetail.mockRejectedValueOnce(
       new ConnectError("creator not found", Code.NotFound)
     );
@@ -298,7 +298,7 @@ describe("getPublishedCreatorDetail", () => {
   });
 
   // Another tenant's creator comes back as permission_denied, not not_found.
-  it("null if the API returns permission_denied", async () => {
+  it("answers null for an author the API refuses to serve", async () => {
     mockGetPublishedCreatorDetail.mockRejectedValueOnce(
       new ConnectError("creator is not published", Code.PermissionDenied)
     );
@@ -308,7 +308,7 @@ describe("getPublishedCreatorDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("Errors other than not_found are not thrown and return a failure value.", async () => {
+  it("answers a failed read as a value instead of throwing", async () => {
     mockGetPublishedCreatorDetail.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)
     );

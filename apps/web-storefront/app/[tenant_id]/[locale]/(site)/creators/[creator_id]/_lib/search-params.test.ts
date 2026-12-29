@@ -9,17 +9,17 @@ import {
 // only pin down that this detail route is wired to it and points at the
 // creator.
 describe("parseCreatorDetailSearchParams", () => {
-  it("The base64url token is passed by removing only the leading and trailing spaces.", () => {
+  it("trims the spaces around a base64url token", () => {
     expect(parseCreatorDetailSearchParams({ token: " djF8Zg-_ " })).toEqual({
       token: "djF8Zg-_",
     });
   });
 
-  it("If there is no token, treat it as the first page", () => {
+  it("reads a missing token as the first page", () => {
     expect(parseCreatorDetailSearchParams({})).toEqual({ token: "" });
   });
 
-  it("Discard tokens other than base64url", () => {
+  it("drops a token that is repeated or not base64url", () => {
     expect(parseCreatorDetailSearchParams({ token: "djF8Zg==" })).toEqual({
       token: "",
     });
@@ -30,13 +30,13 @@ describe("parseCreatorDetailSearchParams", () => {
 });
 
 describe("creatorDetailHref", () => {
-  it("Construct a query with token", () => {
+  it("puts the token in the query", () => {
     expect(creatorDetailHref("CREATOR_A", "djF8Zg")).toBe(
       "/creators/CREATOR_A?token=djF8Zg"
     );
   });
 
-  it("If token is empty, return to first page", () => {
+  it("links to the bare path without a token", () => {
     expect(creatorDetailHref("CREATOR_A", "")).toBe("/creators/CREATOR_A");
   });
 });

@@ -28,7 +28,7 @@ describe("searchPublishedSeries", () => {
     mockSearchPublishedSeries.mockReset();
   });
 
-  it("Format and return search hits and cursor tokens", async () => {
+  it("maps the hits and the cursor tokens of a search", async () => {
     mockSearchPublishedSeries.mockResolvedValueOnce({
       nextToken: "NEXT",
       previousToken: "PREV",
@@ -96,7 +96,7 @@ describe("searchPublishedSeries", () => {
     });
   });
 
-  it("If token is omitted, get the first page", async () => {
+  it("asks for the first page of 20 when no token is given", async () => {
     mockSearchPublishedSeries.mockResolvedValueOnce({
       nextToken: "",
       previousToken: "",
@@ -119,7 +119,7 @@ describe("searchPublishedSeries", () => {
     });
   });
 
-  it("Sends the sort and the filters a reader narrowed the search with", async () => {
+  it("sends the sort and the filters a reader narrowed the search with", async () => {
     mockSearchPublishedSeries.mockResolvedValueOnce({
       nextToken: "",
       previousToken: "",
@@ -149,7 +149,7 @@ describe("searchPublishedSeries", () => {
     });
   });
 
-  it("If acquisition fails, return the failure value without throwing", async () => {
+  it("answers a failed read as a value instead of throwing", async () => {
     mockSearchPublishedSeries.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)
     );

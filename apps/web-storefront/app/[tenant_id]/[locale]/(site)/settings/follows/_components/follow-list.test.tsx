@@ -102,7 +102,7 @@ afterEach(() => {
 });
 
 describe("FollowList", () => {
-  it("If the first page is empty, you will be marked as unfollowed.", async () => {
+  it("says the reader follows nothing, and links to the catalog, when the first page is empty", async () => {
     await renderList();
 
     expect(
@@ -119,7 +119,7 @@ describe("FollowList", () => {
     ).toBe("/series");
   });
 
-  it("Even if the destination of the page is empty, it will not notify you that the entire list is empty.", async () => {
+  it("says only this page is empty, and links back, when a later page is empty", async () => {
     await renderList({ previousToken: "previous", token: "current" });
 
     expect(
@@ -131,7 +131,7 @@ describe("FollowList", () => {
     );
   });
 
-  it("Draw links to public pages for works and creators and undo operations", async () => {
+  it("draws the followed series and authors with links to their pages and buttons to unfollow them", async () => {
     await renderList({
       items: [
         follow(),
@@ -167,7 +167,7 @@ describe("FollowList", () => {
     ).toBe("/settings/follows?token=next");
   });
 
-  it("Targets that have been made private cannot be linked or deleted.", async () => {
+  it("offers neither a link nor an unfollow button for a target that is no longer published", async () => {
     await renderList({
       items: [
         follow({
@@ -187,7 +187,7 @@ describe("FollowList", () => {
     ).toBeNull();
   });
 
-  it("If acquisition fails, only an error will be displayed and an empty list will not be displayed.", async () => {
+  it("shows the error alone, without the empty state, when the list cannot be read", async () => {
     await renderList({
       listErrorMessage: "Could not load your follows.",
       nextToken: "next",

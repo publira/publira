@@ -14,7 +14,7 @@ const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ALL_LOCALES = getLocales();
 
 describe("splitLocalePathname", () => {
-  it("Detach the first locale", () => {
+  it("splits the leading locale off the path", () => {
     expect(splitLocalePathname("/ja/series/SR01")).toEqual({
       locale: "ja",
       pathname: "/series/SR01",
@@ -25,7 +25,7 @@ describe("splitLocalePathname", () => {
     });
   });
 
-  it("For paths with no locale, set locale to null and return the entire path.", () => {
+  it("answers a null locale and the whole path when the path names no supported locale", () => {
     expect(splitLocalePathname("/series/SR01")).toEqual({
       locale: null,
       pathname: "/series/SR01",
@@ -40,7 +40,7 @@ describe("splitLocalePathname", () => {
 });
 
 describe("withLocalePrefix", () => {
-  it("Omit the prefix of the default locale and add only the non-default locale", () => {
+  it("adds the prefix of every locale but the tenant's default", () => {
     expect(withLocalePrefix("ja", "ja", "/series")).toBe("/series");
     expect(withLocalePrefix("en", "ja", "/")).toBe("/en");
     expect(withLocalePrefix("ja", "ja", "/settings?tab=1#top")).toBe(
@@ -49,7 +49,7 @@ describe("withLocalePrefix", () => {
     expect(withLocalePrefix("ja", "en", "/settings")).toBe("/ja/settings");
   });
 
-  it("Keep the prefix of every locale while the tenant default is unknown", () => {
+  it("keeps the prefix of every locale while the tenant default is unknown", () => {
     expect(withLocalePrefix("ja", null, "/series")).toBe("/ja/series");
     expect(withLocalePrefix("en", null, "/")).toBe("/en");
     expect(withLocalePrefix("ja", null, "https://example.com/series")).toBe(
@@ -57,7 +57,7 @@ describe("withLocalePrefix", () => {
     );
   });
 
-  it("Return hrefs that go outside the app as is", () => {
+  it("returns an href that leaves the app, or stays on the page, as it is", () => {
     expect(withLocalePrefix("ja", "ja", "https://example.com/series")).toBe(
       "https://example.com/series"
     );
@@ -184,7 +184,7 @@ describe("publishedLocaleAlternates", () => {
 });
 
 describe("toBarePathname", () => {
-  it("Get the same raw path both after rewrite and from public URL", () => {
+  it("reads the same bare path from the rewritten path and from the public one", () => {
     expect(toBarePathname(`/${TENANT_ID}/ja/settings/follows`)).toBe(
       "/settings/follows"
     );
@@ -194,7 +194,7 @@ describe("toBarePathname", () => {
 });
 
 describe("isLocaleExemptPathname", () => {
-  it("Only paths that process outside the locale are true", () => {
+  it("exempts only the paths served outside the locale segment", () => {
     expect(isLocaleExemptPathname("/theme.css")).toBe(true);
     expect(isLocaleExemptPathname("/api/v1/revalidate")).toBe(true);
     expect(isLocaleExemptPathname("/.well-known/assetlinks.json")).toBe(true);

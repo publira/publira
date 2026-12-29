@@ -3,17 +3,17 @@ import { describe, expect, it } from "vitest";
 import { followsListHref, parseFollowsSearchParams } from "./search-params";
 
 describe("parseFollowsSearchParams", () => {
-  it("The base64url token is passed by removing only the leading and trailing spaces.", () => {
+  it("trims the spaces around a base64url token", () => {
     expect(parseFollowsSearchParams({ token: " djF8Zg-_ " })).toEqual({
       token: "djF8Zg-_",
     });
   });
 
-  it("If there is no token, treat it as the first page", () => {
+  it("reads a missing token as the first page", () => {
     expect(parseFollowsSearchParams({})).toEqual({ token: "" });
   });
 
-  it("Discard tokens other than base64url", () => {
+  it("drops a token that is repeated or not base64url", () => {
     expect(parseFollowsSearchParams({ token: "djF8Zg==" })).toEqual({
       token: "",
     });
@@ -24,13 +24,13 @@ describe("parseFollowsSearchParams", () => {
 });
 
 describe("followsListHref", () => {
-  it("Construct a query with token", () => {
+  it("puts the token in the query, escaped", () => {
     expect(followsListHref("next/page")).toBe(
       "/settings/follows?token=next%2Fpage"
     );
   });
 
-  it("If token is empty, return to first page", () => {
+  it("links to the bare path without a token", () => {
     expect(followsListHref("")).toBe("/settings/follows");
   });
 });

@@ -70,7 +70,7 @@ const page = (rankedSeries: RankedSeriesItem[]): RankedSeriesPage => ({
 });
 
 describe("GenreRanking", () => {
-  it("Opens on the genre's leaders in the order the chart holds them", () => {
+  it("opens on the genre's leaders in the order the chart holds them", () => {
     render(
       <GenreRanking
         genreId={GENRE_ID}
@@ -90,7 +90,7 @@ describe("GenreRanking", () => {
     expect(screen.getByText("No. 1")).not.toBeNull();
   });
 
-  it("Puts each series' position inside the link to it", () => {
+  it("puts each series' position inside the link to it", () => {
     render(
       <GenreRanking
         genreId={GENRE_ID}
@@ -104,7 +104,7 @@ describe("GenreRanking", () => {
     ).toBe("/series/SERIES02");
   });
 
-  it("Shows the position the snapshot recorded, leaving the gap an unpublished series left", () => {
+  it("shows the position the snapshot recorded, leaving the gap an unpublished series left", () => {
     render(
       <GenreRanking
         genreId={GENRE_ID}
@@ -117,7 +117,7 @@ describe("GenreRanking", () => {
     expect(screen.queryByText("No. 2")).toBeNull();
   });
 
-  it("Leads to the weekly ranking narrowed to the genre", () => {
+  it("leads to the weekly ranking narrowed to the genre", () => {
     render(
       <GenreRanking
         genreId={GENRE_ID}
@@ -131,7 +131,7 @@ describe("GenreRanking", () => {
     ).toBe(`/ranking?genre=${GENRE_ID}&period=weekly`);
   });
 
-  it("Draws nothing, heading included, for a genre the batch has not ranked", () => {
+  it("draws nothing, heading included, for a genre the batch has not ranked", () => {
     const { container } = render(
       <GenreRanking
         genreId={GENRE_ID}
@@ -143,7 +143,7 @@ describe("GenreRanking", () => {
     expect(container.childElementCount).toBe(0);
   });
 
-  it("Says the chart could not be read instead of hiding the section", () => {
+  it("says the chart could not be read instead of hiding the section", () => {
     render(
       <GenreRanking
         genreId={GENRE_ID}

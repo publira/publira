@@ -179,7 +179,7 @@ describe("web-storefront proxy session handling", () => {
     });
   });
 
-  it("Member pages without cookies are sent to login", async () => {
+  it("sends a member page without a cookie to login, with the path to return to", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(request("https://shop.example.com/settings"));
@@ -219,7 +219,7 @@ describe("web-storefront proxy session handling", () => {
     );
   });
 
-  it("The announcements page is read without a session", async () => {
+  it("serves the announcements page without a session", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -229,7 +229,7 @@ describe("web-storefront proxy session handling", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it("Sending to login keeps reader locale", async () => {
+  it("keeps the reader's locale on the way to login", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -241,7 +241,7 @@ describe("web-storefront proxy session handling", () => {
     expect(location.searchParams.get("returnTo")).toBe("/settings");
   });
 
-  it("Cookies that cannot be decrypted will be deleted when sent from the member page.", async () => {
+  it("sends a cookie it cannot decrypt from a member page to login and deletes it", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -270,7 +270,7 @@ describe("web-storefront proxy session handling", () => {
     expect(deletedCookieNames(response)).toContain(COOKIE_NAME);
   });
 
-  it("If you open /login with a valid session, return to member page", async () => {
+  it("sends /login with a valid session to the member page", async () => {
     const cookie = await sealedCookie(
       Temporal.Now.instant().add({ minutes: 1 }).toString()
     );
@@ -385,7 +385,7 @@ describe("web-storefront proxy locale routing", () => {
     });
   });
 
-  it("Rewrite path with locale under tenant and locale", async () => {
+  it("rewrites a prefixed path under the tenant and its locale", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -397,7 +397,7 @@ describe("web-storefront proxy locale routing", () => {
     );
   });
 
-  it("Slugs for individual pages are posted to /page under locale", async () => {
+  it("rewrites a published page's slug to /page under the locale", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -409,7 +409,7 @@ describe("web-storefront proxy locale routing", () => {
     );
   });
 
-  it("Rewrite URL without locale to internal route of tenant's default locale", async () => {
+  it("rewrites a URL without a locale onto the tenant's default locale", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(request("https://shop.example.com/series"));
@@ -422,7 +422,7 @@ describe("web-storefront proxy locale routing", () => {
 
   // The default locale is a tenant setting rather than a constant of this app,
   // so a locale-less URL on an `en` tenant must not fall back to `/ja`.
-  it("For tenants whose default locale is en, rewrite URLs without locale as en.", async () => {
+  it("rewrites a URL without a locale onto en for a tenant whose default is en", async () => {
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "en",
       supportedLocales: getLocales(),
@@ -438,7 +438,7 @@ describe("web-storefront proxy locale routing", () => {
     );
   });
 
-  it("Rewrite the top as en even if the default locale is en.", async () => {
+  it("rewrites the top page onto an en tenant's default", async () => {
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "en",
       supportedLocales: getLocales(),
@@ -454,7 +454,7 @@ describe("web-storefront proxy locale routing", () => {
     );
   });
 
-  it("URLs that specify the default locale are sent to the regular URL with the path and query preserved.", async () => {
+  it("redirects a URL that names the default locale to the one without it, keeping the path and query", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -466,7 +466,7 @@ describe("web-storefront proxy locale routing", () => {
     expect(location.search).toBe("?source=bookmark");
   });
 
-  it("Send /en to the regular URL even if the default locale is en for tenants", async () => {
+  it("redirects /en to the URL without it for a tenant whose default is en", async () => {
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "en",
       supportedLocales: getLocales(),
@@ -485,7 +485,7 @@ describe("web-storefront proxy locale routing", () => {
 
   // A URL that names a locale is the reader's own choice, so it is never pulled
   // back to the default locale.
-  it("Even if the default locale is en, /ja URLs are delivered as is.", async () => {
+  it("serves /ja under its prefix for a tenant whose default is en", async () => {
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "en",
       supportedLocales: getLocales(),
@@ -504,7 +504,7 @@ describe("web-storefront proxy locale routing", () => {
   // A language the tenant switched off still has bookmarks and search results
   // pointing at it, so its prefix lands on the same page in the default rather
   // than on a 404.
-  it("Send a locale the tenant does not offer to the regular URL with the path and query preserved", async () => {
+  it("redirects a locale the tenant does not offer to the URL without it, keeping the path and query", async () => {
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "ja",
       supportedLocales: ["ja", "en"],
@@ -525,7 +525,7 @@ describe("web-storefront proxy locale routing", () => {
     );
   });
 
-  it("Serve a locale the tenant offers under its prefix", async () => {
+  it("serves a locale the tenant offers under its prefix", async () => {
     mockResolveTenant.mockResolvedValue({
       defaultLocale: "ja",
       supportedLocales: ["ja", "en"],
@@ -547,7 +547,7 @@ describe("web-storefront proxy locale routing", () => {
   // so a read that cannot produce it has no second choice to fall back on.
   // Serving the request anyway would put some other language under a URL the
   // reader will bookmark as this tenant's own.
-  it("Fail a URL without locale when the tenant read is unavailable", async () => {
+  it("fails a URL without locale when the tenant read is unavailable", async () => {
     mockResolveTenant.mockRejectedValue(new Error("upstream unavailable"));
     const { proxy } = await import("./proxy");
 
@@ -561,7 +561,7 @@ describe("web-storefront proxy locale routing", () => {
 
   // `createTenantResolver` refuses a stored code this build serves no catalog
   // for, and the proxy has nothing to do with that refusal but report it.
-  it("Fail a URL without locale when the stored default locale has no catalog", async () => {
+  it("fails a URL without locale when the stored default locale has no catalog", async () => {
     mockResolveTenant.mockRejectedValue(
       new Error("tenant default locale is not supported: fr")
     );
@@ -574,7 +574,7 @@ describe("web-storefront proxy locale routing", () => {
   });
 
   it.each(["/series", "/.well-known/change-password"])(
-    "Answer 404 on %s when the host resolves to no tenant",
+    "answers 404 on %s when the host resolves to no tenant",
     async (pathname) => {
       mockResolveTenant.mockResolvedValue(null);
       const { proxy } = await import("./proxy");
@@ -589,7 +589,7 @@ describe("web-storefront proxy locale routing", () => {
     }
   );
 
-  it("Answer every page of a suspended tenant with a 503 saying the site is unavailable", async () => {
+  it("answers every page of a suspended tenant with a 503 saying the site is unavailable", async () => {
     mockResolveTenant.mockResolvedValue("suspended");
     const { proxy } = await import("./proxy");
 
@@ -604,7 +604,7 @@ describe("web-storefront proxy locale routing", () => {
     );
   });
 
-  it("Write a suspended tenant's page in the language the URL names", async () => {
+  it("writes a suspended tenant's page in the language the URL names", async () => {
     mockResolveTenant.mockResolvedValue("suspended");
     const { proxy } = await import("./proxy");
 
@@ -616,7 +616,7 @@ describe("web-storefront proxy locale routing", () => {
     expect(response.headers.get("content-language")).toBe("ja");
   });
 
-  it("Answer a suspended tenant's machine-facing paths with the same 503", async () => {
+  it("answers a suspended tenant's machine-facing paths with the same 503", async () => {
     mockResolveTenant.mockResolvedValue("suspended");
     const { proxy } = await import("./proxy");
 
@@ -628,7 +628,7 @@ describe("web-storefront proxy locale routing", () => {
     expect(response.headers.get("x-middleware-rewrite")).toBeNull();
   });
 
-  it("Hand a route a malformed escape sequence as text it can decode", async () => {
+  it("hands a route a malformed escape sequence as text it can decode", async () => {
     const response = await storefrontProxy(
       request("https://shop.example.com/en/tags/%E6%81")
     );
@@ -638,7 +638,7 @@ describe("web-storefront proxy locale routing", () => {
     );
   });
 
-  it("Leave a well-formed escape sequence as it is", async () => {
+  it("leaves a well-formed escape sequence as it is", async () => {
     const response = await storefrontProxy(
       request("https://shop.example.com/en/tags/%E6%81%8B%E6%84%9B")
     );
@@ -648,7 +648,7 @@ describe("web-storefront proxy locale routing", () => {
     );
   });
 
-  it("theme.css and normal Route Handler do not include locale", async () => {
+  it("rewrites theme.css and a Route Handler onto the tenant without a locale", async () => {
     const { proxy } = await import("./proxy");
 
     const theme = await proxy(request("https://shop.example.com/theme.css"));
@@ -710,7 +710,7 @@ describe("web-storefront proxy retired paths", () => {
     });
   });
 
-  it("Send /authors to /creators permanently", async () => {
+  it("sends /authors to /creators permanently", async () => {
     const { proxy } = await import("./proxy");
 
     const list = await proxy(request("https://shop.example.com/authors"));
@@ -732,7 +732,7 @@ describe("web-storefront proxy retired paths", () => {
   // The move is permanent; the locale prefix is a tenant setting, so the
   // request the reader made is answered in the language it named and the
   // redundant default prefix is dropped by the temporary redirect afterwards.
-  it("Keep the locale prefix on the moved path", async () => {
+  it("keeps the locale prefix on the moved path", async () => {
     const { proxy } = await import("./proxy");
 
     const prefixed = await proxy(
@@ -753,7 +753,7 @@ describe("web-storefront proxy retired paths", () => {
     ).toBe("/ja/creators");
   });
 
-  it("Leave /creators and a slug that merely starts with the old name alone", async () => {
+  it("leaves /creators and a slug that merely starts with the old name alone", async () => {
     const { proxy } = await import("./proxy");
 
     const moved = await proxy(request("https://shop.example.com/creators"));
@@ -783,7 +783,7 @@ describe("web-storefront proxy published pages", () => {
     });
   });
 
-  it("Serve a page at a path the site also routes", async () => {
+  it("serves a page at a path the site also routes", async () => {
     mockResolvePublishedPageSlugs.mockResolvedValue(
       new Set(["/contact", "/series"])
     );
@@ -800,7 +800,7 @@ describe("web-storefront proxy published pages", () => {
     );
   });
 
-  it("Serve a page at a member path without sending the reader to login", async () => {
+  it("serves a page at a member path without sending the reader to login", async () => {
     mockResolvePublishedPageSlugs.mockResolvedValue(new Set(["/my"]));
     const { proxy } = await import("./proxy");
 
@@ -812,7 +812,7 @@ describe("web-storefront proxy published pages", () => {
     );
   });
 
-  it("Serve a page at a retired path instead of redirecting it", async () => {
+  it("serves a page at a retired path instead of redirecting it", async () => {
     mockResolvePublishedPageSlugs.mockResolvedValue(new Set(["/authors"]));
     const { proxy } = await import("./proxy");
 
@@ -824,7 +824,7 @@ describe("web-storefront proxy published pages", () => {
     );
   });
 
-  it("Still drop the redundant default prefix from a page's URL", async () => {
+  it("still drops the redundant default prefix from a page's URL", async () => {
     mockResolvePublishedPageSlugs.mockResolvedValue(new Set(["/series"]));
     const { proxy } = await import("./proxy");
 
@@ -836,7 +836,7 @@ describe("web-storefront proxy published pages", () => {
     );
   });
 
-  it("Send a path no page has to the app's routes", async () => {
+  it("sends a path no page has to the app's routes", async () => {
     mockResolvePublishedPageSlugs.mockResolvedValue(new Set(["/privacy"]));
     const { proxy } = await import("./proxy");
 
@@ -849,7 +849,7 @@ describe("web-storefront proxy published pages", () => {
     );
   });
 
-  it("Send every path to the app's routes when the slugs cannot be read", async () => {
+  it("sends every path to the app's routes when the slugs cannot be read", async () => {
     mockResolvePublishedPageSlugs.mockResolvedValue(null);
     const { proxy } = await import("./proxy");
 
@@ -879,7 +879,7 @@ describe("web-storefront proxy search page limit", () => {
     });
   });
 
-  it("Charge the search page to the reader's address", async () => {
+  it("charges the search page to the reader's address", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -895,7 +895,7 @@ describe("web-storefront proxy search page limit", () => {
     );
   });
 
-  it("Charge the search page to the /64 an IPv6 reader's address is in", async () => {
+  it("charges the search page to the /64 an IPv6 reader's address is in", async () => {
     const { proxy } = await import("./proxy");
 
     await proxy(
@@ -908,7 +908,7 @@ describe("web-storefront proxy search page limit", () => {
     expect(mockChargeSearchPage).toHaveBeenCalledWith("2001:db8:1:2::/64");
   });
 
-  it("Charge the search page under a locale prefix", async () => {
+  it("charges the search page under a locale prefix", async () => {
     const { proxy } = await import("./proxy");
 
     await proxy(
@@ -918,7 +918,7 @@ describe("web-storefront proxy search page limit", () => {
     expect(mockChargeSearchPage).toHaveBeenCalledWith("203.0.113.7");
   });
 
-  it("Answer 429 with Retry-After past the limit", async () => {
+  it("answers 429 with Retry-After past the limit", async () => {
     mockChargeSearchPage.mockResolvedValue({
       allowed: false,
       retryAfterSeconds: 4,
@@ -934,7 +934,7 @@ describe("web-storefront proxy search page limit", () => {
     expect(response.headers.get("x-middleware-rewrite")).toBeNull();
   });
 
-  it("Charge no other page", async () => {
+  it("charges no other page", async () => {
     const { proxy } = await import("./proxy");
 
     await proxy(
@@ -947,7 +947,7 @@ describe("web-storefront proxy search page limit", () => {
     expect(mockChargeSearchPage).not.toHaveBeenCalled();
   });
 
-  it("Charge a published page at the search page's path the same way", async () => {
+  it("charges a published page at the search page's path the same way", async () => {
     mockResolvePublishedPageSlugs.mockResolvedValue(new Set(["/search"]));
     const { proxy } = await import("./proxy");
 
@@ -961,7 +961,7 @@ describe("web-storefront proxy search page limit", () => {
     );
   });
 
-  it("Charge no request of a host no tenant has", async () => {
+  it("charges no request of a host no tenant has", async () => {
     mockResolveTenant.mockResolvedValue(null);
     const { proxy } = await import("./proxy");
 
@@ -973,7 +973,7 @@ describe("web-storefront proxy search page limit", () => {
     expect(mockChargeSearchPage).not.toHaveBeenCalled();
   });
 
-  it("Answer 500 when the client address cannot be read", async () => {
+  it("answers 500 when the client address cannot be read", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubEnv("PUBLIRA_TRUSTED_PROXIES", "0.0.0.0/0");
     const { proxy } = await import("./proxy");
@@ -1006,7 +1006,7 @@ describe("web-storefront proxy Google tag gateway", () => {
     );
   });
 
-  it("Forward the tenant's gateway path with the reader's address", async () => {
+  it("forwards the tenant's gateway path with the reader's address", async () => {
     const { proxy } = await import("./proxy");
 
     const gatewayRequest = request(
@@ -1027,7 +1027,7 @@ describe("web-storefront proxy Google tag gateway", () => {
     expect(resolvedLocaleCookie(response)).toBeUndefined();
   });
 
-  it("Forward the gateway's loader path with its trailing slash", async () => {
+  it("forwards the gateway's loader path with its trailing slash", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -1038,7 +1038,7 @@ describe("web-storefront proxy Google tag gateway", () => {
     expect(mockForwardToGoogleTagGateway).toHaveBeenCalledOnce();
   });
 
-  it("Send any other path with a trailing slash to the path without one", async () => {
+  it("sends any other path with a trailing slash to the path without one", async () => {
     const { proxy } = await import("./proxy");
 
     const series = await proxy(
@@ -1058,7 +1058,7 @@ describe("web-storefront proxy Google tag gateway", () => {
     expect(mockResolveTenant).not.toHaveBeenCalled();
   });
 
-  it("Answer 502 on the gateway path when a setting cannot be read", async () => {
+  it("answers 502 on the gateway path when a setting cannot be read", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubEnv("PUBLIRA_TRUSTED_PROXIES", "0.0.0.0/0");
     const { proxy } = await import("./proxy");
@@ -1071,7 +1071,7 @@ describe("web-storefront proxy Google tag gateway", () => {
     expect(mockForwardToGoogleTagGateway).not.toHaveBeenCalled();
   });
 
-  it("Answer 502 on a gateway-shaped path when the settings read fails unexpectedly", async () => {
+  it("answers 502 on a gateway-shaped path when the settings read fails unexpectedly", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mockResolveGoogleTagGateway.mockRejectedValue(new Error("broken"));
     const { proxy } = await import("./proxy");
@@ -1084,7 +1084,7 @@ describe("web-storefront proxy Google tag gateway", () => {
     expect(mockForwardToGoogleTagGateway).not.toHaveBeenCalled();
   });
 
-  it("Send a stale gateway path to the app's routes", async () => {
+  it("sends a stale gateway path to the app's routes", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -1097,7 +1097,7 @@ describe("web-storefront proxy Google tag gateway", () => {
     );
   });
 
-  it("Send the path to the app's routes for a tenant with no gateway", async () => {
+  it("sends the path to the app's routes for a tenant with no gateway", async () => {
     mockResolveGoogleTagGateway.mockResolvedValue(null);
     const { proxy } = await import("./proxy");
 
@@ -1111,7 +1111,7 @@ describe("web-storefront proxy Google tag gateway", () => {
     );
   });
 
-  it("Read no settings for a path that cannot be a gateway", async () => {
+  it("reads no settings for a path that cannot be a gateway", async () => {
     const { proxy } = await import("./proxy");
 
     await proxy(request("https://shop.example.com/series"));
@@ -1123,7 +1123,7 @@ describe("web-storefront proxy Google tag gateway", () => {
 });
 
 describe("web-storefront proxy matcher", () => {
-  it("Exclude revalidation paths from proxy matcher", async () => {
+  it("excludes the revalidation paths from the proxy matcher", async () => {
     const { config } = await import("./proxy");
 
     expect(doesMiddlewareMatch({ config, url: "/api/v1/revalidate" })).toBe(
@@ -1140,13 +1140,13 @@ describe("web-storefront proxy matcher", () => {
     "/api/v1/webhook/payment/google-play",
     "/api/v1/webhook/email/sendgrid",
     "/api/v1/webhook/email/mailgun/json",
-  ])("Exclude the webhook %s from proxy matcher", async (url) => {
+  ])("excludes the webhook %s from the proxy matcher", async (url) => {
     const { config } = await import("./proxy");
 
     expect(doesMiddlewareMatch({ config, url })).toBe(false);
   });
 
-  it("Keep the paths beside the webhooks in proxy matcher", async () => {
+  it("keeps the paths beside the webhooks in the proxy matcher", async () => {
     const { config } = await import("./proxy");
 
     expect(doesMiddlewareMatch({ config, url: "/api/v1/views" })).toBe(true);
@@ -1163,7 +1163,7 @@ describe("web-storefront proxy resolved locale cookie", () => {
     });
   });
 
-  it("Publish the tenant default on the rewritten document", async () => {
+  it("publishes the tenant default on the rewritten document", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(request("https://shop.example.com/series"));
@@ -1175,7 +1175,7 @@ describe("web-storefront proxy resolved locale cookie", () => {
     expect(cookie).toContain("Path=/");
   });
 
-  it("Publish it on the redirects the proxy answers with", async () => {
+  it("publishes it on the redirects the proxy answers with", async () => {
     const { proxy } = await import("./proxy");
 
     const canonical = await proxy(
@@ -1192,7 +1192,7 @@ describe("web-storefront proxy resolved locale cookie", () => {
     );
   });
 
-  it("Leave the response alone when the browser already carries the default", async () => {
+  it("leaves the response alone when the browser already carries the default", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(
@@ -1204,7 +1204,7 @@ describe("web-storefront proxy resolved locale cookie", () => {
     expect(resolvedLocaleCookie(response)).toBeUndefined();
   });
 
-  it("Say nothing about the default on a path outside the locale tree", async () => {
+  it("says nothing about the default on a path outside the locale tree", async () => {
     const { proxy } = await import("./proxy");
 
     const response = await proxy(request("https://shop.example.com/theme.css"));

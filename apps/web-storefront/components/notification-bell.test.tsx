@@ -73,7 +73,7 @@ const renderBell = ({
   );
 
 describe("NotificationBell", () => {
-  it("If it is 0, do not display the number.", () => {
+  it("shows no number while nothing is unread, and opens an empty menu that links to every notification", () => {
     renderBell();
 
     const trigger = screen.getByRole("button", {
@@ -94,7 +94,7 @@ describe("NotificationBell", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("If there are any unread items, display the number.", () => {
+  it("shows how many notifications are unread", () => {
     renderBell({ unreadCount: 3 });
     expect(
       screen.getByRole("button", { name: "Notifications, 3 unread" })
@@ -102,7 +102,7 @@ describe("NotificationBell", () => {
     expect(screen.getByText("3")).toBeDefined();
   });
 
-  it("If the number exceeds 99, display 99+.", () => {
+  it("shows 99+ for more than 99 unread notifications", () => {
     renderBell({ unreadCount: 120 });
     expect(
       screen.getByRole("button", { name: "Notifications, 120 unread" })
@@ -110,7 +110,7 @@ describe("NotificationBell", () => {
     expect(screen.getByText("99+")).toBeDefined();
   });
 
-  it("When opened, you can move from the most recent notification to the target content.", () => {
+  it("links the latest notification in the menu to what it is about", () => {
     renderBell({ state: "notification" });
     fireEvent.click(
       screen.getByRole("button", { name: "Notifications, none unread" })
@@ -133,7 +133,7 @@ describe("NotificationBell", () => {
     expect(screen.getByRole("link", { name: "View all" })).toBeDefined();
   });
 
-  it("Close with Escape to return focus to trigger", () => {
+  it("closes on Escape and returns the focus to the trigger", () => {
     renderBell();
 
     const trigger = screen.getByRole("button", {

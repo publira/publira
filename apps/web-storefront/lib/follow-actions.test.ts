@@ -71,7 +71,7 @@ describe("toggleFollowAction", () => {
     vi.resetModules();
   });
 
-  it("Update only the member's follow cache after a successful follow", async () => {
+  it("drops the reader's follow cache after a follow", async () => {
     mockFollowTarget.mockResolvedValueOnce({ isFollowing: true, ok: true });
 
     const { toggleFollowAction } = await import("./follow-actions");
@@ -109,7 +109,7 @@ describe("toggleFollowAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${tenantId}:follows`);
   });
 
-  it("Update only the member's follow cache after successful cancellation", async () => {
+  it("drops the reader's follow cache after an unfollow", async () => {
     mockUnfollowTarget.mockResolvedValueOnce({ isFollowing: false, ok: true });
 
     const { toggleFollowAction } = await import("./follow-actions");
@@ -140,7 +140,7 @@ describe("toggleFollowAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${tenantId}:follows`);
   });
 
-  it("Update only the member's follow cache using the same Action to remove from the list.", async () => {
+  it("drops nothing but the reader's follow cache when unfollowing from the list", async () => {
     mockUnfollowTarget.mockResolvedValueOnce({ isFollowing: false, ok: true });
 
     const { toggleFollowAction } = await import("./follow-actions");
@@ -172,7 +172,7 @@ describe("toggleFollowAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledTimes(1);
   });
 
-  it("Invalid target type does not call API", async () => {
+  it("refuses a target kind nobody can follow without calling the API", async () => {
     const { toggleFollowAction } = await import("./follow-actions");
 
     const result = await toggleFollowAction(
@@ -195,7 +195,7 @@ describe("toggleFollowAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 
-  it("If the API rejects, return a message and do not update the tag.", async () => {
+  it("returns the message of a refused API call and leaves the cache tag alone", async () => {
     mockFollowTarget.mockResolvedValueOnce({
       message:
         "The requested item could not be found. Go back and open it from the list.",

@@ -65,7 +65,7 @@ const admitted = async (
 };
 
 describe("createRequestRateLimiter", () => {
-  it("Refuse a client past the limit and tell it when the window ends", async () => {
+  it("refuses a client past the limit and tells it when the window ends", async () => {
     const at = 7 * WINDOW_MILLISECONDS + 2500;
 
     const charge = limiter({ now: () => at, shared: sharedStore() });
@@ -77,7 +77,7 @@ describe("createRequestRateLimiter", () => {
     });
   });
 
-  it("Serve another client while one is refused", async () => {
+  it("serves another client while one is refused", async () => {
     const charge = limiter({ now: () => 0, shared: sharedStore() });
 
     await admitted(charge, "198.51.100.1", LIMIT + 1);
@@ -85,7 +85,7 @@ describe("createRequestRateLimiter", () => {
     expect(await charge("198.51.100.2")).toEqual({ allowed: true });
   });
 
-  it("Admit the client again once the window has passed", async () => {
+  it("admits the client again once the window has passed", async () => {
     let at = 0;
 
     const charge = limiter({ now: () => at, shared: sharedStore() });
@@ -96,7 +96,7 @@ describe("createRequestRateLimiter", () => {
     expect(await charge("198.51.100.1")).toEqual({ allowed: true });
   });
 
-  it("Count one client together on two instances sharing the store", async () => {
+  it("counts one client together on two instances sharing the store", async () => {
     const shared = sharedStore();
     const first = limiter({ now: () => 0, shared });
     const second = limiter({ now: () => 0, shared });
@@ -115,13 +115,13 @@ describe("createRequestRateLimiter", () => {
     expect(fromSecond.allowed).toBe(false);
   });
 
-  it("Keep limiting in the process when the shared store is unreachable", async () => {
+  it("keeps limiting in the process when the shared store is unreachable", async () => {
     const charge = limiter({ now: () => 0, shared: unreachable });
 
     expect(await admitted(charge, "198.51.100.1", LIMIT + 1)).toBe(LIMIT);
   });
 
-  it("Keep limiting in the process when the shared store fails", async () => {
+  it("keeps limiting in the process when the shared store fails", async () => {
     const charge = limiter({
       now: () => 0,
       shared: () => Promise.reject(new Error("PUBLIRA_REDIS_URL is malformed")),
@@ -130,7 +130,7 @@ describe("createRequestRateLimiter", () => {
     expect(await admitted(charge, "198.51.100.1", LIMIT + 1)).toBe(LIMIT);
   });
 
-  it("Key the shared counter by the window and the client, expiring at the window's end", async () => {
+  it("keys the shared counter by the window and the client, expiring at the window's end", async () => {
     const calls: [string, number][] = [];
 
     const charge = limiter({
@@ -199,7 +199,7 @@ describe("createRedisCounter", () => {
     vi.restoreAllMocks();
   });
 
-  it("Set the expiry only on the request that creates the key", async () => {
+  it("sets the expiry only on the request that creates the key", async () => {
     configure("redis://valkey:6379");
     const { client, queued } = storeClient();
     const open = vi.fn(() => client);
@@ -217,7 +217,7 @@ describe("createRedisCounter", () => {
     ]);
   });
 
-  it("Count nothing in the store while the client is not ready", async () => {
+  it("counts nothing in the store while the client is not ready", async () => {
     configure("redis://valkey:6379");
     const { client, queued } = storeClient({ ready: false });
 
@@ -230,7 +230,7 @@ describe("createRedisCounter", () => {
     expect(queued).toEqual([]);
   });
 
-  it("Count nothing in the store when it has not answered within a second", async () => {
+  it("counts nothing in the store when it has not answered within a second", async () => {
     configure("redis://valkey:6379");
     const { client } = storeClient({ reply: () => never });
 
@@ -242,7 +242,7 @@ describe("createRedisCounter", () => {
     expect(await count("3:reader", 7)).toBeNull();
   });
 
-  it("Keep limiting in the process when the store's URL is refused", async () => {
+  it("keeps limiting in the process when the store's URL is refused", async () => {
     configure("redis://:secret@valkey:6379");
     const refused = vi.spyOn(console, "error").mockReturnValue();
     const open = vi.fn(() => storeClient().client);
@@ -260,20 +260,20 @@ describe("createRedisCounter", () => {
 
 describe("parseRedisUrl", () => {
   it.each([undefined, "", " ", "disabled", "OFF", "false"])(
-    "Count in the process alone for %j",
+    "counts in the process alone for %j",
     (raw) => {
       expect(parseRedisUrl(raw)).toBeNull();
     }
   );
 
-  it("Answer the URL it names, trimmed", () => {
+  it("answers the URL it names, trimmed", () => {
     expect(parseRedisUrl(" redis://valkey:6379 ")).toBe("redis://valkey:6379");
     expect(parseRedisUrl("rediss://:secret@valkey:6380")).toBe(
       "rediss://:secret@valkey:6380"
     );
   });
 
-  it("Refuse a password sent over redis://", () => {
+  it("refuses a password sent over redis://", () => {
     expect(() => parseRedisUrl("redis://:secret@valkey:6379")).toThrow(
       /rediss:\/\//u
     );
@@ -281,7 +281,7 @@ describe("parseRedisUrl", () => {
 });
 
 describe("configuredRedisUrl", () => {
-  it("Read the URL from the file PUBLIRA_REDIS_URL_FILE names", () => {
+  it("reads the URL from the file PUBLIRA_REDIS_URL_FILE names", () => {
     const directory = mkdtempSync(path.join(tmpdir(), "redis-url-"));
     const file = path.join(directory, "redis-url");
 
@@ -296,7 +296,7 @@ describe("configuredRedisUrl", () => {
     }
   });
 
-  it("Read the URL from the variable when no file is named", () => {
+  it("reads the URL from the variable when no file is named", () => {
     vi.stubEnv(REDIS_URL_ENV, "redis://valkey:6379");
     vi.stubEnv(`${REDIS_URL_ENV}_FILE`, undefined);
 

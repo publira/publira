@@ -837,7 +837,7 @@ describe("catalog-top section loaders", () => {
     expect(mockGetSeriesDetail).not.toHaveBeenCalled();
   });
 
-  it("getCatalogTopFeaturedLabels / Creators returns public list", async () => {
+  it("getCatalogTopFeaturedLabels and getCatalogTopFeaturedCreators answer the published labels and authors", async () => {
     mockListPublishedCreators.mockResolvedValue({
       ok: true,
       value: {

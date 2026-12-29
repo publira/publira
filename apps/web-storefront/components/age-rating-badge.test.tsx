@@ -24,19 +24,19 @@ afterEach(() => {
 });
 
 describe("AgeRatingBadge", () => {
-  it("Marks an r15 series as R15", () => {
+  it("marks an r15 series as R15", () => {
     render(<AgeRatingBadge rating="r15" />);
 
     expect(screen.getByText("R15")).not.toBeNull();
   });
 
-  it("Marks an r18 series as R18", () => {
+  it("marks an r18 series as R18", () => {
     render(<AgeRatingBadge rating="r18" />);
 
     expect(screen.getByText("R18")).not.toBeNull();
   });
 
-  it("Renders nothing for an unrestricted series", () => {
+  it("renders nothing for an unrestricted series", () => {
     const { container } = render(<AgeRatingBadge />);
 
     expect(container.textContent).toBe("");

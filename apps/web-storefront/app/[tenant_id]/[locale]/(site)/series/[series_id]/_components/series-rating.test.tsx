@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe("SeriesRating", () => {
-  it("Shows a one-decimal average and reader count without a rating control", () => {
+  it("shows a one-decimal average and reader count without a rating control", () => {
     render(<SeriesRating average={3} count={12n} locale="en" />);
     expect(screen.getByText("Rating: 3.0 · 12 readers")).not.toBeNull();
     expect(
@@ -36,14 +36,14 @@ describe("SeriesRating", () => {
     ).not.toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
-  it("Omits the public figure when no readers have reacted", () => {
+  it("omits the public figure when no readers have reacted", () => {
     render(<SeriesRating average={0} count={0n} locale="en" />);
     expect(screen.queryByText(/Rating:/u)).toBeNull();
     expect(
       screen.getByText("React to episodes to rate this series.")
     ).not.toBeNull();
   });
-  it("Shows the reader's own figure beside the public one", async () => {
+  it("shows the reader's own figure beside the public one", async () => {
     vi.mocked(getMySeriesRating).mockResolvedValue(4.25);
     render(
       <SeriesRating average={3.2} count={12n} locale="en">
@@ -57,7 +57,7 @@ describe("SeriesRating", () => {
     expect(screen.getByText("Rating: 3.2 · 12 readers")).not.toBeNull();
     expect(screen.getByText("Your rating: 4.3")).not.toBeNull();
   });
-  it("Omits the private figure when the read has no rating", async () => {
+  it("omits the private figure when the read has no rating", async () => {
     vi.mocked(getMySeriesRating).mockResolvedValue(null);
 
     const { container } = render(

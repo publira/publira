@@ -7,19 +7,19 @@ import { tagSlugSchema } from "./tag-slug";
 const paramsSchema = z.object({ tag_slug: tagSlugSchema });
 
 describe("tagSlugSchema", () => {
-  it("Pass a slug of hyphen-joined runs, trimmed", () => {
+  it("passes a slug of hyphen-joined runs, trimmed", () => {
     expect(
       parseRouteParams(paramsSchema, { tag_slug: " time-travel " })
     ).toEqual({ tag_slug: "time-travel" });
   });
 
-  it("Letters of every script survive, because a slug is not a path slug", () => {
+  it("keeps the letters of every script, because a slug is not a path slug", () => {
     expect(parseRouteParams(paramsSchema, { tag_slug: "恋愛" })).toEqual({
       tag_slug: "恋愛",
     });
   });
 
-  it("A percent-encoded slug reads as the slug it encodes", () => {
+  it("reads a percent-encoded slug as the slug it encodes", () => {
     expect(
       parseRouteParams(paramsSchema, {
         tag_slug: "%E6%81%8B%E6%84%9B",
@@ -27,7 +27,7 @@ describe("tagSlugSchema", () => {
     ).toEqual({ tag_slug: "恋愛" });
   });
 
-  it("The length bound counts the decoded slug", () => {
+  it("counts the length bound on the decoded slug", () => {
     const longest = "恋".repeat(255);
 
     expect(
@@ -42,7 +42,7 @@ describe("tagSlugSchema", () => {
     ).toBeNull();
   });
 
-  it("Set a malformed escape sequence, or one that decodes to no slug, to null", () => {
+  it("reads a malformed escape sequence, or one that decodes to no slug, as null", () => {
     expect(parseRouteParams(paramsSchema, { tag_slug: "%E6%81" })).toBeNull();
     expect(parseRouteParams(paramsSchema, { tag_slug: "%" })).toBeNull();
     expect(parseRouteParams(paramsSchema, { tag_slug: "%25" })).toBeNull();
@@ -51,7 +51,7 @@ describe("tagSlugSchema", () => {
     ).toBeNull();
   });
 
-  it("Set a slug of a shape catalogslug never produces to null", () => {
+  it("reads a slug of a shape catalogslug never produces as null", () => {
     expect(
       parseRouteParams(paramsSchema, { tag_slug: "-time-travel" })
     ).toBeNull();

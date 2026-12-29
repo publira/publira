@@ -99,7 +99,7 @@ afterEach(() => {
 // The buffers below are compared with `toStrictEqual`: `toEqual` finds any two
 // ArrayBuffers equal, whatever bytes they hold.
 describe("decryptImageBuffer", () => {
-  it("Decrypt the same xor-hmac-sha256-v1 vector as image-server", async () => {
+  it("decrypts the same xor-hmac-sha256-v1 vector as image-server", async () => {
     await expect(
       decryptImageBuffer(
         entitled.ciphertext.buffer,
@@ -110,7 +110,7 @@ describe("decryptImageBuffer", () => {
     ).resolves.toStrictEqual(entitled.plaintext.buffer);
   });
 
-  it("Decrypt a free body keyed by its rotating per-episode media token", async () => {
+  it("decrypts a free body keyed by its rotating per-episode media token", async () => {
     await expect(
       decryptImageBuffer(
         free.ciphertext.buffer,
@@ -123,7 +123,7 @@ describe("decryptImageBuffer", () => {
 });
 
 describe("acceptNegotiatedImages", () => {
-  it("Decrypt the encrypted response and preserve its MIME type on the page", async () => {
+  it("decrypts an encrypted response and takes the page's MIME type from it", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(
@@ -145,7 +145,7 @@ describe("acceptNegotiatedImages", () => {
     );
   });
 
-  it("Decrypt an encrypted free body from the token its own URL carries", async () => {
+  it("decrypts an encrypted free body from the token its own URL carries", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(encryptedResponse(free.ciphertext, free.keyID))
@@ -158,7 +158,7 @@ describe("acceptNegotiatedImages", () => {
     expect(viewerPage.mimeType).toBe("image/avif");
   });
 
-  it("Pass unencrypted response of public image as is", async () => {
+  it("passes an unencrypted public image through as it is", async () => {
     const imageBuffer = Uint8Array.from([1, 2, 3]).buffer;
     vi.stubGlobal(
       "fetch",
@@ -172,7 +172,7 @@ describe("acceptNegotiatedImages", () => {
     expect(viewerPage.mimeType).toBe("image/jpeg");
   });
 
-  it("Pass an unencrypted free body as is, as the server flag off leaves it", async () => {
+  it("passes an unencrypted free body through as it is, as the server flag off leaves it", async () => {
     const imageBuffer = Uint8Array.from([4, 5, 6]).buffer;
     vi.stubGlobal(
       "fetch",
@@ -184,7 +184,7 @@ describe("acceptNegotiatedImages", () => {
     expect(viewerPage.mimeType).toBe("image/jpeg");
   });
 
-  it("Unsupported encryption methods will fail without decrypting the page.", async () => {
+  it("fails the page without decrypting it when the encryption is one it does not support", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -206,7 +206,7 @@ describe("acceptNegotiatedImages", () => {
       name: "a media token whose payload names no subject",
       search: "?t=eyJhbGciOiJIUzI1NiJ9.eyJlaWQiOiJlcGlzb2RlIn0.signature",
     },
-  ])("Fail the page alone when the URL carries $name", async ({ search }) => {
+  ])("fails the page alone when the URL carries $name", async ({ search }) => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(encryptedResponse(free.ciphertext, free.keyID))
@@ -234,7 +234,7 @@ describe("acceptNegotiatedImages", () => {
       name: "a content type that is not an image's",
     },
   ])(
-    "Fail the page alone when the response names $name",
+    "fails the page alone when the response names $name",
     async ({ headers }) => {
       vi.stubGlobal(
         "fetch",

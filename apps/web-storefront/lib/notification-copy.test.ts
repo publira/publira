@@ -11,7 +11,7 @@ const EN = "en" as const;
 const TIME_ZONE = "Asia/Tokyo";
 
 describe("parseNotificationPayload", () => {
-  it("Extract only known fields", () => {
+  it("keeps only the fields it knows", () => {
     expect(
       parseNotificationPayload(
         JSON.stringify({
@@ -30,7 +30,7 @@ describe("parseNotificationPayload", () => {
     });
   });
 
-  it("Empty/corrupted JSON/invalid ID should be an empty payload", () => {
+  it("reads an empty payload, broken JSON, and an ID that is not a public ID as naming nothing", () => {
     expect(parseNotificationPayload("")).toEqual({});
     expect(parseNotificationPayload("{")).toEqual({});
     expect(parseNotificationPayload("null")).toEqual({});
@@ -57,7 +57,7 @@ describe("parseNotificationPayload", () => {
 });
 
 describe("notificationHref", () => {
-  it("If there are series and episodes, go to the public page, if only series, go to the series.", () => {
+  it("links to the episode when the payload names both, to the series when it names the series alone, and nowhere otherwise", () => {
     expect(notificationHref({ episode_id: "EP01", series_id: "SR01" })).toBe(
       "/series/SR01/episodes/EP01"
     );
@@ -68,7 +68,7 @@ describe("notificationHref", () => {
 });
 
 describe("notificationDisplay", () => {
-  it("Construct text for members in public notices", async () => {
+  it("words a published episode for the reader", async () => {
     await expect(
       notificationDisplay(
         "episode_published",
@@ -262,7 +262,7 @@ describe("notificationDisplay", () => {
     });
   });
 
-  it("Don't drop unknown types and make them generic", async () => {
+  it("words a kind it does not know as a plain notification instead of dropping it", async () => {
     await expect(
       notificationDisplay(
         "episode_publish_failed",

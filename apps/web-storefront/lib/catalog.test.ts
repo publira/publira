@@ -147,13 +147,13 @@ vi.mock("./published-tag-table", async (importOriginal) => {
 });
 
 describe("toEpisodeAccessState", () => {
-  it("Copy RPC enum as is", () => {
+  it("maps the access the server names", () => {
     expect(toEpisodeAccessState(EpisodeAccess.FREE, 0)).toBe("free");
     expect(toEpisodeAccessState(EpisodeAccess.LOCKED, 500)).toBe("locked");
     expect(toEpisodeAccessState(EpisodeAccess.ENTITLED, 500)).toBe("entitled");
   });
 
-  it("Reads the age rule's refusal whatever the episode costs", () => {
+  it("reads the age rule's refusal whatever the episode costs", () => {
     expect(toEpisodeAccessState(EpisodeAccess.AGE_RESTRICTED, 0)).toBe(
       "age_restricted"
     );
@@ -162,12 +162,12 @@ describe("toEpisodeAccessState", () => {
     );
   });
 
-  it("If not specified, fall back to price", () => {
+  it("falls back to the price when the access is unspecified", () => {
     expect(toEpisodeAccessState(EpisodeAccess.UNSPECIFIED, 0)).toBe("free");
     expect(toEpisodeAccessState(undefined, 500)).toBe("locked");
   });
 
-  it("Publicly display only the free text", () => {
+  it("counts only a free body as public", () => {
     expect(isPublicEpisodeBody("free")).toBe(true);
     expect(isPublicEpisodeBody("locked")).toBe(false);
     expect(isPublicEpisodeBody("entitled")).toBe(false);
@@ -175,13 +175,13 @@ describe("toEpisodeAccessState", () => {
 });
 
 describe("toEpisodePurchaseSurface", () => {
-  it("Names the surfaces the server resolved", () => {
+  it("names the surfaces the server resolved", () => {
     expect(toEpisodePurchaseSurface(SurfaceAvailability.ALL)).toBe("all");
     expect(toEpisodePurchaseSurface(SurfaceAvailability.WEB)).toBe("web");
     expect(toEpisodePurchaseSurface(SurfaceAvailability.APP)).toBe("app");
   });
 
-  it("Reads an unspecified value as sold on both surfaces", () => {
+  it("reads an unspecified value as sold on both surfaces", () => {
     expect(toEpisodePurchaseSurface(SurfaceAvailability.UNSPECIFIED)).toBe(
       "all"
     );
@@ -353,7 +353,7 @@ describe("catalog.getSeriesDetail", () => {
     expect(result.ok && result.value?.episodes[0]?.locale).toBe("en");
   });
 
-  it("Carries the series' wait-for-free rule and the episodes it keeps a ticket off", async () => {
+  it("carries the series' wait-for-free rule and the episodes it keeps a ticket off", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [],
       series: { publicId: "SERIES_001", title: "Series Title" },
@@ -375,7 +375,7 @@ describe("catalog.getSeriesDetail", () => {
     });
   });
 
-  it("Leaves the rule out of a series that does not offer it", async () => {
+  it("leaves the rule out of a series that does not offer it", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [],
       series: { publicId: "SERIES_001", title: "Series Title" },
@@ -386,7 +386,7 @@ describe("catalog.getSeriesDetail", () => {
     expect(result.ok && result.value?.series.waitFree).toBeUndefined();
   });
 
-  it("Carries where each listed episode may be bought", async () => {
+  it("carries where each listed episode may be bought", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [
         {
@@ -415,7 +415,7 @@ describe("catalog.getSeriesDetail", () => {
     ).toEqual(["app", "all"]);
   });
 
-  it("Carries the end of the free reading period open on a listed episode", async () => {
+  it("carries the end of the free reading period open on a listed episode", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [
         {
@@ -446,7 +446,7 @@ describe("catalog.getSeriesDetail", () => {
     ]);
   });
 
-  it("Carries the campaign price open on a listed episode, and none where no campaign is open", async () => {
+  it("carries the campaign price open on a listed episode, and none where no campaign is open", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [
         {
@@ -484,7 +484,7 @@ describe("catalog.getSeriesDetail", () => {
     ]);
   });
 
-  it("Carries each listed episode's own eye-catch, and none for an episode without one", async () => {
+  it("carries each listed episode's own eye-catch, and none for an episode without one", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [
         {
@@ -534,7 +534,7 @@ describe("catalog.getEpisodeDetail", () => {
     mockGetEpisodeDetail.mockReset();
   });
 
-  it("Format and return episode details and images", async () => {
+  it("maps the episode and its page images, in reading order", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.LOCKED,
       episode: {
@@ -625,7 +625,7 @@ describe("catalog.getEpisodeDetail", () => {
     expect(detail?.series.locale).toBe("en");
   });
 
-  it("Carries the episode's own eye-catch apart from its series'", async () => {
+  it("carries the episode's own eye-catch apart from its series'", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.FREE,
       episode: {
@@ -667,7 +667,7 @@ describe("catalog.getEpisodeDetail", () => {
     expect(detail?.series.eyeCatchImageVariants).toBeUndefined();
   });
 
-  it("Carries the end of the free reading period open on the episode", async () => {
+  it("carries the end of the free reading period open on the episode", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.FREE,
       episode: {
@@ -691,7 +691,7 @@ describe("catalog.getEpisodeDetail", () => {
     expect(detail?.episode.freeUntil).toBe("2026-10-11T14:59:00Z");
   });
 
-  it("Carries the campaign price open on the episode and on the episodes it links to", async () => {
+  it("carries the campaign price open on the episode and on the episodes it links to", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.LOCKED,
       episode: {
@@ -729,7 +729,7 @@ describe("catalog.getEpisodeDetail", () => {
     expect(detail?.nextEpisode?.campaign).toBeUndefined();
   });
 
-  it("Carries an episode sold in the app alone", async () => {
+  it("carries an episode sold in the app alone", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.LOCKED,
       episode: {
@@ -756,7 +756,7 @@ describe("catalog.getEpisodeDetail", () => {
     expect(result.ok && result.value?.episode.purchaseSurface).toBe("app");
   });
 
-  it("Carries the series rating so the episode page can interpose a confirmation", async () => {
+  it("carries the series rating so the episode page can interpose a confirmation", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.FREE,
       episode: {
@@ -820,7 +820,7 @@ describe("catalog.getEpisodeDetail", () => {
     expect(result.ok && result.value?.episode.spreadStartIndex).toBe(0);
   });
 
-  it("Carries the episode's own credits in the order the API sent them", async () => {
+  it("carries the episode's own credits in the order the API sent them", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.FREE,
       episode: {
@@ -869,7 +869,7 @@ describe("catalog.getEpisodeDetail", () => {
     ]);
   });
 
-  it("Leaves an episode nobody is credited on with no credits", async () => {
+  it("leaves an episode nobody is credited on with no credits", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.FREE,
       episode: {
@@ -899,7 +899,7 @@ describe("catalog.getEpisodeDetail", () => {
     expect(result.ok && result.value?.episode.credits).toEqual([]);
   });
 
-  it("Carry the episodes either side of this one", async () => {
+  it("carries the episodes either side of this one", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.FREE,
       episode: {
@@ -963,7 +963,7 @@ describe("catalog.getEpisodeDetail", () => {
     });
   });
 
-  it("Leave the ends of a series with no neighbour", async () => {
+  it("leaves the ends of a series with no neighbour", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.FREE,
       episode: {
@@ -996,7 +996,7 @@ describe("catalog.getEpisodeDetail", () => {
     expect(detail?.nextFreeEpisode).toBeUndefined();
   });
 
-  it("Carry the blurred preview and the next free episode of a locked body", async () => {
+  it("carries the blurred preview and the next free episode of a locked body", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.LOCKED,
       episode: {
@@ -1060,7 +1060,7 @@ describe("catalog.getEpisodeDetail", () => {
     });
   });
 
-  it("Carry the preview pages of a locked body in reading order", async () => {
+  it("carries the preview pages of a locked body in reading order", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.LOCKED,
       episode: { price: 300, publicId: "EP_002", title: "Episode 2" },
@@ -1119,7 +1119,7 @@ describe("catalog.getEpisodeDetail", () => {
     ]);
   });
 
-  it("null if episode is missing", async () => {
+  it("answers null when the response carries no episode", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       episode: undefined,
       images: [],
@@ -1134,7 +1134,7 @@ describe("catalog.getEpisodeDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("null if the series_id of the URL and the response do not match", async () => {
+  it("answers null for an episode of another series than the URL names", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       episode: {
         orderIndex: 1,
@@ -1158,7 +1158,7 @@ describe("catalog.getEpisodeDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("null if the API returns not_found", async () => {
+  it("answers null for an episode the API does not find", async () => {
     mockGetEpisodeDetail.mockRejectedValueOnce(
       new ConnectError("episode not found", Code.NotFound)
     );
@@ -1169,7 +1169,7 @@ describe("catalog.getEpisodeDetail", () => {
   });
 
   // Another tenant's episode comes back as permission_denied, not not_found.
-  it("null if the API returns permission_denied", async () => {
+  it("answers null for an episode the API refuses to serve", async () => {
     mockGetEpisodeDetail.mockRejectedValueOnce(
       new ConnectError("episode is not published", Code.PermissionDenied)
     );
@@ -1179,7 +1179,7 @@ describe("catalog.getEpisodeDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("Remove leading and trailing spaces from the identifier and pass it to the API to determine affiliation", async () => {
+  it("trims the ids before it asks the API and checks the episode's series", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.FREE,
       episode: {
@@ -1212,7 +1212,7 @@ describe("catalog.getEpisodeDetail", () => {
     expect(result.ok && result.value?.episode.title).toBe("Episode 1");
   });
 
-  it("Errors other than not_found are not thrown and return a failure value.", async () => {
+  it("answers a failed read as a value instead of throwing", async () => {
     mockGetEpisodeDetail.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)
     );
@@ -1255,7 +1255,7 @@ describe("catalog.getEpisodeViewer", () => {
     mockGetEpisodeDetail.mockReset();
   });
 
-  it("If there is no session, return locked without RPC", async () => {
+  it("answers a guest as locked without asking the API", async () => {
     await expect(
       getEpisodeViewer("TENANT_001", "SERIES_001", "EP_010", "", "en")
     ).resolves.toEqual({
@@ -1270,7 +1270,7 @@ describe("catalog.getEpisodeViewer", () => {
     expect(mockGetEpisodeDetail).not.toHaveBeenCalled();
   });
 
-  it("Carries the tags of its series and the one the wait-for-free Action drops", async () => {
+  it("carries the tags of its series and the one the wait-for-free Action drops", async () => {
     mockCacheTag.mockReset();
 
     await getEpisodeViewer("TENANT_001", "SERIES_001", "EP_010", "", "en");
@@ -1282,7 +1282,7 @@ describe("catalog.getEpisodeViewer", () => {
     ]);
   });
 
-  it("Valid ticket returns entitled image with session", async () => {
+  it("carries the page images a valid access ticket opens for the reader's session", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.ENTITLED,
       entitlementEndsAt: "2026-04-01T00:00:00Z",
@@ -1350,7 +1350,7 @@ describe("catalog.getEpisodeViewer", () => {
     });
   });
 
-  it("Carry the preview pages of a body that stays locked to the reader", async () => {
+  it("carries the preview pages of a body that stays locked to the reader", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.LOCKED,
       episode: { price: 500, publicId: "EP_010", title: "Episode 10" },
@@ -1451,7 +1451,7 @@ describe("catalog.getEpisodeViewer", () => {
     });
   });
 
-  it("Locked if you are logged in but do not have permissions", async () => {
+  it("answers a signed-in reader without access as locked", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.LOCKED,
       episode: {
@@ -1487,7 +1487,7 @@ describe("catalog.getEpisodeViewer", () => {
     });
   });
 
-  it("permission_denied should be locked", async () => {
+  it("answers a refused read as locked", async () => {
     mockGetEpisodeDetail.mockRejectedValueOnce(
       new ConnectError("episode is not published", Code.PermissionDenied)
     );
@@ -1511,7 +1511,7 @@ describe("catalog.getEpisodeViewer", () => {
     });
   });
 
-  it("not_found is null", async () => {
+  it("answers null for an episode the API does not find", async () => {
     mockGetEpisodeDetail.mockRejectedValueOnce(
       new ConnectError("episode not found", Code.NotFound)
     );
@@ -1527,7 +1527,7 @@ describe("catalog.getEpisodeViewer", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("null if the series_id of the URL and the response do not match", async () => {
+  it("answers null for an episode of another series than the URL names", async () => {
     mockGetEpisodeDetail.mockResolvedValueOnce({
       access: EpisodeAccess.ENTITLED,
       episode: {
@@ -1555,7 +1555,7 @@ describe("catalog.getEpisodeViewer", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("Errors other than not_found are not thrown and return a failure value.", async () => {
+  it("answers a failed read as a value instead of throwing", async () => {
     mockGetEpisodeDetail.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)
     );
@@ -1667,7 +1667,7 @@ describe("catalog.listPublishedSeries", () => {
     mockListPublishedSeries.mockReset();
   });
 
-  it("Carries how many episodes of a series can be read without paying", async () => {
+  it("carries how many episodes of a series can be read without paying", async () => {
     mockListPublishedSeries.mockResolvedValueOnce({
       nextToken: "",
       previousToken: "",
@@ -1710,7 +1710,7 @@ describe("catalog.listPublishedSeries", () => {
     ).toEqual([3, 0]);
   });
 
-  it("Carries the age rating a card needs to badge and hide", async () => {
+  it("carries the age rating a card needs to badge and hide", async () => {
     mockListPublishedSeries.mockResolvedValueOnce({
       nextToken: "",
       previousToken: "",
@@ -1746,7 +1746,7 @@ describe("catalog.listPublishedSeries", () => {
    * The count is settled per read, so a page filtered here would keep a series
    * whose free window closed between the two.
    */
-  it("Leaves the free-to-read filter to the server", async () => {
+  it("leaves the free-to-read filter to the server", async () => {
     mockListPublishedSeries.mockResolvedValueOnce({
       nextToken: "",
       previousToken: "",
@@ -1773,7 +1773,7 @@ describe("catalog.listPublishedSeries", () => {
     });
   });
 
-  it("Translates the sort and the classification filters into the RPC enums", async () => {
+  it("translates the sort and the classification filters into the RPC enums", async () => {
     mockListPublishedSeries.mockResolvedValueOnce({
       nextToken: "",
       previousToken: "",
@@ -1803,7 +1803,7 @@ describe("catalog.listPublishedSeries", () => {
     });
   });
 
-  it("Sorts by title ascending, which is the one direction the control offers", async () => {
+  it("sorts by title ascending, which is the one direction the control offers", async () => {
     mockListPublishedSeries.mockResolvedValueOnce({
       nextToken: "",
       previousToken: "",
@@ -1825,7 +1825,7 @@ describe("catalog.listPublishedSeries", () => {
    * Sunday is 0, so the weekday cannot be left out of the request to mean "no
    * weekday" the way an empty genre id does.
    */
-  it("Sends Sunday as a weekday rather than as no filter at all", async () => {
+  it("sends Sunday as a weekday rather than as no filter at all", async () => {
     mockListPublishedSeries.mockResolvedValueOnce({
       nextToken: "",
       previousToken: "",
@@ -1843,7 +1843,7 @@ describe("catalog.listPublishedSeries", () => {
     );
   });
 
-  it("Applies no weekday filter when none was asked for", async () => {
+  it("applies no weekday filter when none was asked for", async () => {
     mockListPublishedSeries.mockResolvedValueOnce({
       nextToken: "",
       previousToken: "",
@@ -1861,7 +1861,7 @@ describe("catalog.getSeriesDetail", () => {
     [0, 0],
     [3.7, 12],
   ])(
-    "Carries the public rating %s and reader count from the series read",
+    "carries the public rating %s and reader count from the series read",
     async (ratingAverage, ratingCount) => {
       mockGetSeriesDetail.mockResolvedValueOnce({
         episodes: [],
@@ -1884,7 +1884,7 @@ describe("catalog.getSeriesDetail", () => {
     mockGetSeriesDetail.mockReset();
   });
 
-  it("Carries the classification the series page shows beside the title", async () => {
+  it("carries the classification the series page shows beside the title", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [],
       series: {
@@ -1929,7 +1929,7 @@ describe("catalog.getSeriesDetail", () => {
     });
   });
 
-  it("Carries the series credits with the role each is held in", async () => {
+  it("carries the series credits with the role each is held in", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [],
       series: {
@@ -1959,7 +1959,7 @@ describe("catalog.getSeriesDetail", () => {
     ]);
   });
 
-  it("Carries an r18 rating so the page can interpose a confirmation", async () => {
+  it("carries an r18 rating so the page can interpose a confirmation", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [],
       series: {
@@ -1976,7 +1976,7 @@ describe("catalog.getSeriesDetail", () => {
     expect(result.ok && result.value?.series.ageRating).toBe("r18");
   });
 
-  it("Omits the rating on an all-ages series", async () => {
+  it("omits the rating on an all-ages series", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [],
       series: {
@@ -1998,7 +1998,7 @@ describe("catalog.getSeriesDetail", () => {
    * nowhere to point; a weekday outside 0 to 6 would be written into the
    * schedule sentence as the digit it is.
    */
-  it("Drops a classification entry that could not be rendered as a link or a day", async () => {
+  it("drops a classification entry that could not be rendered as a link or a day", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [],
       series: {
@@ -2027,7 +2027,7 @@ describe("catalog.getSeriesDetail", () => {
     });
   });
 
-  it("Reports a series that carries no classification as carrying none", async () => {
+  it("reports a series that carries no classification as carrying none", async () => {
     mockGetSeriesDetail.mockResolvedValueOnce({
       episodes: [],
       series: {
@@ -2054,7 +2054,7 @@ describe("catalog.listPublishedLabels", () => {
     mockListPublishedLabels.mockReset();
   });
 
-  it("Carries each label's published series count, zero included", async () => {
+  it("carries each label's published series count, zero included", async () => {
     mockListPublishedLabels.mockResolvedValueOnce({
       labels: [
         {
@@ -2098,7 +2098,7 @@ describe("catalog.listPublishedLabels", () => {
     ]);
   });
 
-  it("Lists a label with no published series unless asked to narrow", async () => {
+  it("lists a label with no published series unless asked to narrow", async () => {
     mockListPublishedLabels.mockResolvedValue({
       labels: [],
       nextToken: "",
@@ -2123,7 +2123,7 @@ describe("catalog.listPublishedGenres", () => {
     mockListPublishedGenres.mockReset();
   });
 
-  it("Walks every page, because the classification is read whole", async () => {
+  it("walks every page, because the classification is read whole", async () => {
     mockListPublishedGenres
       .mockResolvedValueOnce({
         genres: [
@@ -2176,7 +2176,7 @@ describe("catalog.listPublishedGenres", () => {
     ]);
   });
 
-  it("Names each genre in the reader's locale, and says which locale a fallback came from", async () => {
+  it("names each genre in the reader's locale, and says which locale a fallback came from", async () => {
     mockListPublishedGenres.mockResolvedValueOnce({
       genres: [
         {
@@ -2218,7 +2218,7 @@ describe("catalog.listPublishedGenres", () => {
     ]);
   });
 
-  it("Carries each genre's covers in the order the server sent them", async () => {
+  it("carries each genre's covers in the order the server sent them", async () => {
     mockListPublishedGenres.mockResolvedValueOnce({
       genres: [
         {
@@ -2272,7 +2272,7 @@ describe("catalog.listPublishedGenres", () => {
     ]);
   });
 
-  it("Carries the eye-catch the console uploaded, and none for a genre without one", async () => {
+  it("carries the eye-catch the console uploaded, and none for a genre without one", async () => {
     mockListPublishedGenres.mockResolvedValueOnce({
       genres: [
         {
@@ -2323,7 +2323,7 @@ describe("catalog.listPublishedGenres", () => {
     ]);
   });
 
-  it("Drops a cover that names no series", async () => {
+  it("drops a cover that names no series", async () => {
     mockListPublishedGenres.mockResolvedValueOnce({
       genres: [
         {
@@ -2347,7 +2347,7 @@ describe("catalog.listPublishedGenres", () => {
     ]);
   });
 
-  it("Reports a failed read as a value rather than throwing", async () => {
+  it("reports a failed read as a value rather than throwing", async () => {
     mockListPublishedGenres.mockRejectedValueOnce(
       new ConnectError("unavailable", Code.Unavailable)
     );
@@ -2363,7 +2363,7 @@ describe("catalog.listPublishedGenres", () => {
    * walk that stopped on its own budget must not be passed off as the whole
    * classification.
    */
-  it("A walk that gave up part way is a failure rather than a short list", async () => {
+  it("reports a walk that gave up part way as a failure rather than a short list", async () => {
     mockListPublishedGenres.mockResolvedValue({
       genres: [
         {
@@ -2390,7 +2390,7 @@ describe("catalog.findPublishedTagBySlug", () => {
     tagTableEntries.clear();
   });
 
-  it("Finds a slug on any page of the vocabulary", async () => {
+  it("finds a slug on any page of the vocabulary", async () => {
     mockListPublishedTags
       .mockResolvedValueOnce({
         nextToken: "page-2",
@@ -2423,7 +2423,7 @@ describe("catalog.findPublishedTagBySlug", () => {
    * tag costs no read of its own — a client asking for one made-up slug after
    * another would otherwise read the whole vocabulary each time.
    */
-  it("Reads the vocabulary once per tenant, however many slugs are asked for", async () => {
+  it("reads the vocabulary once per tenant, however many slugs are asked for", async () => {
     mockListPublishedTags
       .mockResolvedValueOnce({
         nextToken: "page-2",
@@ -2466,7 +2466,7 @@ describe("catalog.findPublishedTagBySlug", () => {
     );
   });
 
-  it("A slug no published series carries is null, not a failure", async () => {
+  it("answers a slug no published series carries as null, not as a failure", async () => {
     mockListPublishedTags.mockResolvedValueOnce({ nextToken: "", tags: [] });
 
     await expect(
@@ -2481,7 +2481,7 @@ describe("catalog.findPublishedTagBySlug", () => {
    * a tag that exists; a tag the walk did reach is still found, and the
    * partial vocabulary is kept so the next slug does not walk it again.
    */
-  it("A walk that gave up part way finds what it read and fails the rest", async () => {
+  it("finds what a walk that gave up part way did read, and fails the rest", async () => {
     mockListPublishedTags.mockResolvedValue({
       nextToken: "always-more",
       tags: [{ name: "School life", publishedSeriesCount: 2, slug: "school" }],
@@ -2512,7 +2512,7 @@ describe("catalog.findPublishedTagBySlug", () => {
    * reader's language is known: the shared sentence for the RPC code it
    * failed with, in that language.
    */
-  it("A failed read is worded in the reader's language", async () => {
+  it("words a failed read in the reader's language", async () => {
     mockListPublishedTags.mockRejectedValue(
       new ConnectError("down", Code.Unavailable)
     );
@@ -2538,7 +2538,7 @@ describe("catalog.listRankedSeries", () => {
     mockListRankedSeries.mockReset();
   });
 
-  it("Ask for the period and rating the caller named and keep the positions the snapshot recorded", async () => {
+  it("asks for the period and rating the caller named and keeps the positions the snapshot recorded", async () => {
     mockListRankedSeries.mockResolvedValueOnce({
       computedAt: "2026-03-26T21:00:00Z",
       nextToken: "next-token",
@@ -2631,7 +2631,7 @@ describe("catalog.listRankedSeries", () => {
     });
   });
 
-  it("Asks for one genre's own leaderboard when the caller names a genre", async () => {
+  it("asks for one genre's own leaderboard when the caller names a genre", async () => {
     mockListRankedSeries.mockResolvedValueOnce({});
 
     await listRankedSeries("TENANT_001", {
@@ -2654,7 +2654,7 @@ describe("catalog.listRankedSeries", () => {
     });
   });
 
-  it("A tenant nothing has ranked yet is an empty chart rather than a failure", async () => {
+  it("answers a tenant nothing has ranked yet as an empty chart rather than a failure", async () => {
     mockListRankedSeries.mockResolvedValueOnce({});
 
     await expect(
@@ -2676,7 +2676,7 @@ describe("catalog.listRankedSeries", () => {
     });
   });
 
-  it("Errors are not thrown and return a failure value", async () => {
+  it("answers a failed read as a value instead of throwing", async () => {
     mockListRankedSeries.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)
     );
@@ -2699,7 +2699,7 @@ describe("catalog.listReaderRankedSeries", () => {
     mockListRankedSeries.mockReset();
   });
 
-  it("Asks for a rated ranking with the reader's session", async () => {
+  it("asks for a rated ranking with the reader's session", async () => {
     mockListRankedSeries.mockResolvedValueOnce({
       computedAt: "2026-03-26T21:00:00Z",
       rankedSeries: [
@@ -2746,7 +2746,7 @@ describe("catalog.listReaderRankedSeries", () => {
     ).toEqual([[1, "SERIES_1", "r18"]]);
   });
 
-  it("Answers a guest as restricted without asking the server", async () => {
+  it("answers a guest as restricted without asking the server", async () => {
     await expect(
       listReaderRankedSeries("TENANT_001", "", {
         ageRating: "r15",
@@ -2757,7 +2757,7 @@ describe("catalog.listReaderRankedSeries", () => {
     expect(mockListRankedSeries).not.toHaveBeenCalled();
   });
 
-  it("Reads the server's refusal as the age rule stopping the reader", async () => {
+  it("reads the server's refusal as the age rule stopping the reader", async () => {
     mockListRankedSeries.mockRejectedValueOnce(
       new ConnectError("age verification required", Code.PermissionDenied)
     );
@@ -2771,7 +2771,7 @@ describe("catalog.listReaderRankedSeries", () => {
     ).resolves.toEqual({ ok: true, value: { access: "age_restricted" } });
   });
 
-  it("Returns any other error as a failure value", async () => {
+  it("returns any other error as a failure value", async () => {
     mockListRankedSeries.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)
     );
@@ -2800,7 +2800,7 @@ describe("catalog.listMyRecommendedSeries", () => {
    * series published, unpublished, or re-credited has to reach the reader's
    * own order without waiting out the cache profile.
    */
-  it("Carries the series list and creators tags, guest or not", async () => {
+  it("carries the series list and creators tags, guest or not", async () => {
     mockListMyRecommendedSeries.mockResolvedValueOnce({});
 
     await listMyRecommendedSeries(" TENANT_001 ", "SESSION_1", {
@@ -2816,7 +2816,7 @@ describe("catalog.listMyRecommendedSeries", () => {
     ]);
   });
 
-  it("Asks for the reader's own order with their session and keeps it", async () => {
+  it("asks for the reader's own order with their session and keeps it", async () => {
     mockListMyRecommendedSeries.mockResolvedValueOnce({
       nextToken: "next-token",
       previousToken: "",
@@ -2865,14 +2865,14 @@ describe("catalog.listMyRecommendedSeries", () => {
     ).toEqual(["SERIES_2", "SERIES_1"]);
   });
 
-  it("Answers a guest as signed out without asking the server", async () => {
+  it("answers a guest as signed out without asking the server", async () => {
     await expect(
       listMyRecommendedSeries("TENANT_001", "", { locale: "en" })
     ).resolves.toEqual({ ok: true, value: { access: "signed_out" } });
     expect(mockListMyRecommendedSeries).not.toHaveBeenCalled();
   });
 
-  it("Reads a rejected session as signed out rather than as a failure", async () => {
+  it("reads a rejected session as signed out rather than as a failure", async () => {
     mockListMyRecommendedSeries.mockRejectedValueOnce(
       new ConnectError("session expired", Code.Unauthenticated)
     );
@@ -2882,7 +2882,7 @@ describe("catalog.listMyRecommendedSeries", () => {
     ).resolves.toEqual({ ok: true, value: { access: "signed_out" } });
   });
 
-  it("Returns any other error as a failure value", async () => {
+  it("returns any other error as a failure value", async () => {
     mockListMyRecommendedSeries.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)
     );
@@ -3069,7 +3069,7 @@ describe("catalog.listRelatedSeries", () => {
     mockListRelatedSeries.mockReset();
   });
 
-  it("Names the series to relate to and keeps the order the server scored", async () => {
+  it("names the series to relate to and keeps the order the server scored", async () => {
     mockListRelatedSeries.mockResolvedValueOnce({
       nextToken: "next-token",
       previousToken: "",
@@ -3117,7 +3117,7 @@ describe("catalog.listRelatedSeries", () => {
    * strip is that answer; a failure would replace the section with a message
    * about a series the reader is still looking at.
    */
-  it("A series that is gone is an empty page rather than a failure", async () => {
+  it("answers a series that is gone as an empty page rather than a failure", async () => {
     mockListRelatedSeries.mockRejectedValueOnce(
       new ConnectError("series not found", Code.NotFound)
     );
@@ -3134,7 +3134,7 @@ describe("catalog.listRelatedSeries", () => {
     });
   });
 
-  it("Errors are not thrown and return a failure value", async () => {
+  it("answers a failed read as a value instead of throwing", async () => {
     mockListRelatedSeries.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)
     );

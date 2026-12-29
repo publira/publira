@@ -30,14 +30,14 @@ vi.mock("./api-client", () => ({
 }));
 
 describe("normalizePublishedPageSlug", () => {
-  it("Empty input and / normalize to an empty string", () => {
+  it("normalizes an empty slug and one of slashes alone to an empty string", () => {
     expect(normalizePublishedPageSlug("")).toBe("");
     expect(normalizePublishedPageSlug(" / ")).toBe("");
     expect(normalizePublishedPageSlug("/")).toBe("");
     expect(normalizePublishedPageSlug("//")).toBe("");
   });
 
-  it("Normalize leading slashes and crush double slashes", () => {
+  it("normalizes a slug to one leading slash and no repeated ones", () => {
     expect(normalizePublishedPageSlug("privacy")).toBe("/privacy");
     expect(normalizePublishedPageSlug("/terms")).toBe("/terms");
     expect(normalizePublishedPageSlug("  /privacy  ")).toBe("/privacy");
@@ -48,7 +48,7 @@ describe("normalizePublishedPageSlug", () => {
 });
 
 describe("publishedPageHrefFromSlug", () => {
-  it("The public URL will be the same path as the storage slug", () => {
+  it("links to the same path as the stored slug", () => {
     expect(publishedPageHrefFromSlug("/privacy")).toBe("/privacy");
     expect(publishedPageHrefFromSlug("legal/terms")).toBe("/legal/terms");
     expect(publishedPageHrefFromSlug("")).toBe("/");
@@ -61,7 +61,7 @@ describe("listPublishedPageLinks", () => {
     mockListPublishedPages.mockReset();
   });
 
-  it("Format public page links into title and href", async () => {
+  it("maps the published pages to their labels and paths", async () => {
     mockListPublishedPages.mockResolvedValueOnce({
       pages: [
         {
@@ -102,7 +102,7 @@ describe("listPublishedPageLinks", () => {
     ]);
   });
 
-  it("Returns an empty array in case of empty tenant or API failure (assuming failure is not cached)", async () => {
+  it("answers no links for an empty tenant ID or a failed read, and asks again after the failure", async () => {
     expect(await listPublishedPageLinks("", "en")).toEqual([]);
     expect(mockListPublishedPages).not.toHaveBeenCalled();
 
@@ -140,7 +140,7 @@ describe("getPublishedPage", () => {
     mockGetPublishedPage.mockReset();
   });
 
-  it("Format and return public pages", async () => {
+  it("maps the published page and its version", async () => {
     mockGetPublishedPage.mockResolvedValueOnce({
       page: {
         id: "page-1",
@@ -219,7 +219,7 @@ describe("getPublishedPage", () => {
     ]);
   });
 
-  it("API not_found is null (caller throws it to notFound())", async () => {
+  it("answers null for a page the API does not find, with the leading slash or without it", async () => {
     mockGetPublishedPage.mockRejectedValue(
       new ConnectError("page not found", Code.NotFound)
     );
@@ -244,7 +244,7 @@ describe("getPublishedPage", () => {
     });
   });
 
-  it("Try legacy slug when not_found with leading slash", async () => {
+  it("tries the slug without its leading slash when the one with it is not found", async () => {
     mockGetPublishedPage
       .mockRejectedValueOnce(new ConnectError("page not found", Code.NotFound))
       .mockResolvedValueOnce({
@@ -275,7 +275,7 @@ describe("getPublishedPage", () => {
     });
   });
 
-  it("null if version is missing", async () => {
+  it("answers null when the response carries no version", async () => {
     mockGetPublishedPage.mockResolvedValueOnce({
       page: { id: "page-1", slug: "/privacy", title: "P" },
       version: undefined,
@@ -289,7 +289,7 @@ describe("getPublishedPage", () => {
     });
   });
 
-  it("null if page.id is missing", async () => {
+  it("answers null when the page has no ID", async () => {
     mockGetPublishedPage.mockResolvedValueOnce({
       page: { slug: "/privacy", title: "P" },
       version: { contentMarkdown: "body", id: "ver-1", versionNumber: 1 },
@@ -303,7 +303,7 @@ describe("getPublishedPage", () => {
     });
   });
 
-  it("root slug is null", async () => {
+  it("answers null for the root slug without calling the API", async () => {
     await expect(getPublishedPage("tenant-uuid", "/", "en")).resolves.toEqual({
       ok: true,
       value: null,
@@ -311,7 +311,7 @@ describe("getPublishedPage", () => {
     expect(mockGetPublishedPage).not.toHaveBeenCalled();
   });
 
-  it("Empty tenant ID is null without calling API.", async () => {
+  it("answers null for an empty tenant ID without calling the API", async () => {
     await expect(getPublishedPage("  ", "privacy", "en")).resolves.toEqual({
       ok: true,
       value: null,
@@ -324,7 +324,7 @@ describe("getPublishedPage", () => {
    * not a 404. It comes back as a value because a `"use cache"` fill that
    * throws fails the whole request before the page can render either.
    */
-  it("Unclassified RPC errors are not thrown but return a failure value.", async () => {
+  it("answers an error it cannot classify as a value instead of throwing", async () => {
     mockGetPublishedPage.mockRejectedValue(
       new ConnectError("boom", Code.Internal)
     );

@@ -117,7 +117,7 @@ describe("startEpisodeCheckoutAction", () => {
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
-  it("Send the reader to Stripe with the URL the server answered", async () => {
+  it("sends the reader to Stripe with the URL the server answered", async () => {
     mockStartEpisodeCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://checkout.stripe.test/session",
     });
@@ -139,7 +139,7 @@ describe("startEpisodeCheckoutAction", () => {
     });
   });
 
-  it("Send the checkout to the provider the reader chose", async () => {
+  it("sends the checkout to the provider the reader chose", async () => {
     mockStartEpisodeCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://pay.jp.test/session",
     });
@@ -156,7 +156,7 @@ describe("startEpisodeCheckoutAction", () => {
     });
   });
 
-  it("Start the checkout for the sale the reader chose", async () => {
+  it("starts the checkout for the sale the reader chose", async () => {
     mockStartEpisodeCheckout.mockResolvedValue({
       checkoutUrl: "https://checkout.stripe.test/session",
     });
@@ -181,7 +181,7 @@ describe("startEpisodeCheckoutAction", () => {
     });
   });
 
-  it("Start no checkout for a sale the episode does not have", async () => {
+  it("starts no checkout for a sale the episode does not have", async () => {
     const form = checkoutForm();
     form.set("kind", "volume");
 
@@ -199,7 +199,7 @@ describe("startEpisodeCheckoutAction", () => {
     ["takes no payments", { acceptsPayments: false }],
     ["could not be read", null],
   ])(
-    "Return the reader to the episode before asking them to sign in when the site %s",
+    "returns the reader to the episode before asking them to sign in when the site %s",
     async (_, tenant) => {
       mockGetTenantSiteInfo.mockResolvedValueOnce(tenant);
 
@@ -214,7 +214,7 @@ describe("startEpisodeCheckoutAction", () => {
   );
 
   it.each(["episodePublicId", "seriesPublicId"])(
-    "Refuse a %s that would lead the redirect elsewhere",
+    "refuses a %s that would lead the redirect elsewhere",
     async (field) => {
       const { startEpisodeCheckoutAction } = await import("./actions");
       const data = checkoutForm();
@@ -228,7 +228,7 @@ describe("startEpisodeCheckoutAction", () => {
     }
   );
 
-  it("Return the reader to the episode when they still hold the rental", async () => {
+  it("returns the reader to the episode when they still hold the rental", async () => {
     mockStartEpisodeCheckout.mockRejectedValueOnce(
       new ConnectError("rental is still active", Code.AlreadyExists)
     );
@@ -242,7 +242,7 @@ describe("startEpisodeCheckoutAction", () => {
     );
   });
 
-  it("Return the reader to the episode when the web may not sell it", async () => {
+  it("returns the reader to the episode when the web may not sell it", async () => {
     mockStartEpisodeCheckout.mockRejectedValueOnce(
       new ConnectError(
         "episode is not sold on this surface",
@@ -257,7 +257,7 @@ describe("startEpisodeCheckoutAction", () => {
     );
   });
 
-  it("Carry the applied promotion code into the checkout", async () => {
+  it("carries the applied promotion code into the checkout", async () => {
     mockStartEpisodeCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://checkout.stripe.test/session",
     });
@@ -278,7 +278,7 @@ describe("startEpisodeCheckoutAction", () => {
     );
   });
 
-  it("Return a code that stopped applying to the gate, which words why", async () => {
+  it("returns a code that stopped applying to the gate, which words why", async () => {
     mockStartEpisodeCheckout.mockRejectedValueOnce(
       promotionCodeRefusal("PROMOTION_CODE_EXHAUSTED")
     );
@@ -308,7 +308,7 @@ describe("startEpisodeCheckoutAction", () => {
       ]),
       "/settings/agreement?returnTo=%2Fseries%2FSeriesAAAAA1%2Fepisodes%2FEpisodeAAAA1",
     ],
-  ])("Send a reader %s and back to the episode", async (_, cause, path) => {
+  ])("sends a reader %s and back to the episode", async (_, cause, path) => {
     mockStartEpisodeCheckout.mockRejectedValueOnce(cause);
     await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
@@ -319,7 +319,7 @@ describe("startEpisodeCheckoutAction", () => {
     );
   });
 
-  it("Report a checkout that could not start", async () => {
+  it("reports a checkout that could not start", async () => {
     mockStartEpisodeCheckout.mockRejectedValueOnce(
       new ConnectError("failed to start checkout", Code.Unavailable)
     );
@@ -345,7 +345,7 @@ describe("startTipCheckoutAction", () => {
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
-  it("Send the reader to the checkout of the amount they pressed", async () => {
+  it("sends the reader to the checkout of the amount they pressed", async () => {
     mockStartTipCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://checkout.stripe.test/tip",
     });
@@ -369,7 +369,7 @@ describe("startTipCheckoutAction", () => {
     );
   });
 
-  it("Send the tip to the provider the reader chose", async () => {
+  it("sends the tip to the provider the reader chose", async () => {
     mockStartTipCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://pay.jp.test/tip",
     });
@@ -387,7 +387,7 @@ describe("startTipCheckoutAction", () => {
   });
 
   it.each(["", "0", "-100", "12.5", "abc"])(
-    "Refuse a crafted amount of %j before reaching the API",
+    "refuses a crafted amount of %j before reaching the API",
     async (amount) => {
       const { startTipCheckoutAction } = await import("./actions");
 
@@ -404,7 +404,7 @@ describe("startTipCheckoutAction", () => {
     ["takes no payments", { acceptsPayments: false }],
     ["could not be read", null],
   ])(
-    "Return the reader to the episode before asking them to sign in when the site %s",
+    "returns the reader to the episode before asking them to sign in when the site %s",
     async (_, tenant) => {
       mockGetTenantSiteInfo.mockResolvedValueOnce(tenant);
 
@@ -418,7 +418,7 @@ describe("startTipCheckoutAction", () => {
     }
   );
 
-  it("Send a reader whose session was rejected to sign in and back", async () => {
+  it("sends a reader whose session was rejected to sign in and back", async () => {
     mockStartTipCheckout.mockRejectedValueOnce(endedSessionError());
     await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
@@ -434,7 +434,7 @@ describe("startTipCheckoutAction", () => {
     ["a tenant that stopped taking tips", Code.FailedPrecondition],
     ["an episode no longer published", Code.NotFound],
   ])(
-    "Say the tip did not start, and drop the series' read outdated by %s",
+    "says the tip did not start, and drops the series' read outdated by %s",
     async (_, code) => {
       mockStartTipCheckout.mockRejectedValueOnce(new ConnectError("no", code));
 
@@ -456,7 +456,7 @@ describe("startTipCheckoutAction", () => {
     ["a reader the episode credits", Code.PermissionDenied],
     ["too many attempts", Code.ResourceExhausted],
     ["an API out of reach", Code.Unavailable],
-  ])("Say the tip did not start for %s", async (_, code) => {
+  ])("says the tip did not start for %s", async (_, code) => {
     mockStartTipCheckout.mockRejectedValueOnce(new ConnectError("no", code));
 
     const { startTipCheckoutAction } = await import("./actions");
@@ -467,7 +467,7 @@ describe("startTipCheckoutAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 
-  it("Say the tip did not start when the API answers no URL", async () => {
+  it("says the tip did not start when the API answers no URL", async () => {
     mockStartTipCheckout.mockResolvedValueOnce({ checkoutUrl: " " });
 
     const { startTipCheckoutAction } = await import("./actions");
@@ -477,7 +477,7 @@ describe("startTipCheckoutAction", () => {
     );
   });
 
-  it("Let a failure nothing classifies reach the error boundary", async () => {
+  it("lets a failure nothing classifies reach the error boundary", async () => {
     mockStartTipCheckout.mockRejectedValueOnce(
       new ConnectError("bug", Code.Internal)
     );
@@ -494,7 +494,7 @@ describe("openWithWaitFreeTicketAction", () => {
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
-  it("Spend no ticket on a form without the episode's ID and say so on the episode", async () => {
+  it("spends no ticket on a form without the episode's ID and says so on the episode", async () => {
     const form = checkoutForm();
     form.delete("episodeId");
 
@@ -509,7 +509,7 @@ describe("openWithWaitFreeTicketAction", () => {
     expect(mockUseTicket).not.toHaveBeenCalled();
   });
 
-  it("Spend the ticket and bring the reader back to the episode it opened", async () => {
+  it("spends the ticket and brings the reader back to the episode it opened", async () => {
     mockUseTicket.mockResolvedValueOnce({
       nextAvailableAt: "2026-10-06T11:00:00Z",
       ticket: { episodeId, expiresAt: "2026-10-08T12:00:00Z" },
@@ -537,7 +537,7 @@ describe("openWithWaitFreeTicketAction", () => {
     ["an episode already open", Code.AlreadyExists],
     ["a ticket that is not ready", Code.FailedPrecondition],
     ["an age the reader has not proved", Code.PermissionDenied],
-  ])("Return to the episode, which words %s itself", async (_, code) => {
+  ])("returns to the episode, which words %s itself", async (_, code) => {
     mockUseTicket.mockRejectedValueOnce(new ConnectError("refused", code));
 
     const { openWithWaitFreeTicketAction } = await import("./actions");
@@ -553,7 +553,7 @@ describe("openWithWaitFreeTicketAction", () => {
   it.each([
     ["too many attempts", Code.ResourceExhausted],
     ["an API out of reach", Code.Unavailable],
-  ])("Report a ticket that could not be used for %s", async (_, code) => {
+  ])("reports a ticket that could not be used for %s", async (_, code) => {
     mockUseTicket.mockRejectedValueOnce(new ConnectError("failed", code));
 
     const { openWithWaitFreeTicketAction } = await import("./actions");
@@ -563,7 +563,7 @@ describe("openWithWaitFreeTicketAction", () => {
     );
   });
 
-  it("Send a reader whose session was rejected to sign in again", async () => {
+  it("sends a reader whose session was rejected to sign in again", async () => {
     mockUseTicket.mockRejectedValueOnce(endedSessionError());
     await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
@@ -574,7 +574,7 @@ describe("openWithWaitFreeTicketAction", () => {
     );
   });
 
-  it("Let a failure nothing classifies reach the error boundary", async () => {
+  it("lets a failure nothing classifies reach the error boundary", async () => {
     mockUseTicket.mockRejectedValueOnce(new ConnectError("bug", Code.Internal));
 
     const { openWithWaitFreeTicketAction } = await import("./actions");
@@ -611,7 +611,7 @@ describe("payEpisodeWithCoinsAction", () => {
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
-  it("Spend the coins the gate showed and bring the reader back to the episode", async () => {
+  it("spends the coins the gate showed and brings the reader back to the episode", async () => {
     mockPayEpisodeWithCoins.mockResolvedValueOnce({});
 
     const { payEpisodeWithCoinsAction } = await import("./actions");
@@ -637,7 +637,7 @@ describe("payEpisodeWithCoinsAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${tenantId}:purchases`);
   });
 
-  it("Pay for a rental with the rental's coin price", async () => {
+  it("pays for a rental with the rental's coin price", async () => {
     mockPayEpisodeWithCoins.mockResolvedValueOnce({});
     const form = coinPaymentForm();
     form.set("kind", "rental");
@@ -652,7 +652,7 @@ describe("payEpisodeWithCoinsAction", () => {
     });
   });
 
-  it("Spend nothing on a form without a price", async () => {
+  it("spends nothing on a form without a price", async () => {
     const form = coinPaymentForm();
     form.delete("coins");
 
@@ -666,7 +666,7 @@ describe("payEpisodeWithCoinsAction", () => {
     expect(mockPayEpisodeWithCoins).not.toHaveBeenCalled();
   });
 
-  it("Say so when the price changed after the gate showed it, and drop only that series' read", async () => {
+  it("says so when the price changed after the gate showed it, and drops only that series' read", async () => {
     mockPayEpisodeWithCoins.mockRejectedValueOnce(coinPriceChanged());
 
     const { payEpisodeWithCoinsAction } = await import("./actions");
@@ -682,7 +682,7 @@ describe("payEpisodeWithCoinsAction", () => {
     );
   });
 
-  it("Return the reader to the episode when the balance fell short", async () => {
+  it("returns the reader to the episode when the balance fell short", async () => {
     mockPayEpisodeWithCoins.mockRejectedValueOnce(
       new ConnectError("short", Code.FailedPrecondition)
     );
@@ -697,7 +697,7 @@ describe("payEpisodeWithCoinsAction", () => {
     );
   });
 
-  it("Report a payment that could not be made", async () => {
+  it("reports a payment that could not be made", async () => {
     mockPayEpisodeWithCoins.mockRejectedValueOnce(
       new ConnectError("too many", Code.ResourceExhausted)
     );
@@ -709,7 +709,7 @@ describe("payEpisodeWithCoinsAction", () => {
     );
   });
 
-  it("Send a reader whose session was rejected to sign in again", async () => {
+  it("sends a reader whose session was rejected to sign in again", async () => {
     mockPayEpisodeWithCoins.mockRejectedValueOnce(endedSessionError());
     await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
@@ -720,7 +720,7 @@ describe("payEpisodeWithCoinsAction", () => {
     );
   });
 
-  it("Let a failure nothing classifies reach the error boundary", async () => {
+  it("lets a failure nothing classifies reach the error boundary", async () => {
     mockPayEpisodeWithCoins.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
@@ -755,7 +755,7 @@ describe("applyEpisodePromotionCodeAction", () => {
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
-  it("Quote nothing for a form that names no sale and return to the episode", async () => {
+  it("quotes nothing for a form that names no sale and returns to the episode", async () => {
     const { applyEpisodePromotionCodeAction } = await import("./actions");
 
     await expect(
@@ -770,7 +770,7 @@ describe("applyEpisodePromotionCodeAction", () => {
     expect(mockPreviewPromotionCode).not.toHaveBeenCalled();
   });
 
-  it("Quote the code against each sale the gate offers", async () => {
+  it("quotes the code against each sale the gate offers", async () => {
     mockPreviewPromotionCode.mockResolvedValueOnce({
       quotes: [
         quoted({ listPrice: 300, price: 240 }),
@@ -806,7 +806,7 @@ describe("applyEpisodePromotionCodeAction", () => {
     });
   });
 
-  it("Leave a sale the code does not apply to at its price", async () => {
+  it("leaves a sale the code does not apply to at its price", async () => {
     mockPreviewPromotionCode.mockResolvedValueOnce({
       quotes: [
         quoted({ listPrice: 300, price: 240 }),
@@ -838,7 +838,7 @@ describe("applyEpisodePromotionCodeAction", () => {
     PromotionCodeQuote_Refusal.HELD,
     PromotionCodeQuote_Refusal.READER_CREDITED,
   ])(
-    "Say the code does not apply when every sale refuses it (%s)",
+    "says the code does not apply when every sale refuses it (%s)",
     async (refusal) => {
       mockPreviewPromotionCode.mockResolvedValueOnce({
         quotes: [quoted({ listPrice: 300, price: 300, refusal })],
@@ -864,7 +864,7 @@ describe("applyEpisodePromotionCodeAction", () => {
     ["PROMOTION_CODE_EXPIRED", "expired"],
     ["PROMOTION_CODE_EXHAUSTED", "exhausted"],
     ["PROMOTION_CODE_ALREADY_REDEEMED", "already_redeemed"],
-  ])("Word the refusal %s as %s", async (reason, refusal) => {
+  ])("words the refusal %s as %s", async (reason, refusal) => {
     mockPreviewPromotionCode.mockRejectedValueOnce(
       promotionCodeRefusal(reason)
     );
@@ -879,7 +879,7 @@ describe("applyEpisodePromotionCodeAction", () => {
     ).resolves.toEqual({ code: "SPRING10", kind: "refused", reason: refusal });
   });
 
-  it("Ask a reader past their allowance to wait", async () => {
+  it("asks a reader past their allowance to wait", async () => {
     mockPreviewPromotionCode.mockRejectedValueOnce(
       new ConnectError("too many attempts", Code.ResourceExhausted)
     );
@@ -898,7 +898,7 @@ describe("applyEpisodePromotionCodeAction", () => {
     });
   });
 
-  it("Refuse a code no tenant could hold without spending a lookup", async () => {
+  it("refuses a code no tenant could hold without spending a lookup", async () => {
     const { applyEpisodePromotionCodeAction } = await import("./actions");
 
     await expect(
@@ -914,7 +914,7 @@ describe("applyEpisodePromotionCodeAction", () => {
     expect(mockPreviewPromotionCode).not.toHaveBeenCalled();
   });
 
-  it("Take the code off when the field is emptied", async () => {
+  it("takes the code off when the field is emptied", async () => {
     const { applyEpisodePromotionCodeAction } = await import("./actions");
 
     await expect(
@@ -926,7 +926,7 @@ describe("applyEpisodePromotionCodeAction", () => {
     expect(mockPreviewPromotionCode).not.toHaveBeenCalled();
   });
 
-  it("Send a reader whose session ended to sign in", async () => {
+  it("sends a reader whose session ended to sign in", async () => {
     mockPreviewPromotionCode.mockRejectedValueOnce(endedSessionError());
     await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 

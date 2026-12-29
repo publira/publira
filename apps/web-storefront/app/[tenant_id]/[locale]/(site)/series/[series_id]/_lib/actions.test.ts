@@ -141,7 +141,7 @@ beforeEach(() => {
 });
 
 describe("startVolumeCheckoutAction", () => {
-  it("Refuse a series public ID that would lead the redirect elsewhere", async () => {
+  it("refuses a series public ID that would lead the redirect elsewhere", async () => {
     const { startVolumeCheckoutAction } = await import("./actions");
     const data = volumeForm();
     data.set("seriesPublicId", "../settings");
@@ -153,7 +153,7 @@ describe("startVolumeCheckoutAction", () => {
     expect(mockStartVolumeCheckout).not.toHaveBeenCalled();
   });
 
-  it("Send the reader to the provider with the URL the server answered for the volume", async () => {
+  it("sends the reader to the provider with the URL the server answered for the volume", async () => {
     mockStartVolumeCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://checkout.stripe.test/volume",
     });
@@ -177,7 +177,7 @@ describe("startVolumeCheckoutAction", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 
-  it("Carry the code the section applied into the checkout", async () => {
+  it("carries the code the section applied into the checkout", async () => {
     mockStartVolumeCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://checkout.stripe.test/volume",
     });
@@ -204,7 +204,7 @@ describe("startVolumeCheckoutAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledTimes(2);
   });
 
-  it("Send the volume's checkout to the provider the reader chose", async () => {
+  it("sends the volume's checkout to the provider the reader chose", async () => {
     mockStartVolumeCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://pay.jp.test/volume",
     });
@@ -222,7 +222,7 @@ describe("startVolumeCheckoutAction", () => {
     });
   });
 
-  it("Bring a code that stopped applying back to the section to say why", async () => {
+  it("brings a code that stopped applying back to the section to say why", async () => {
     mockStartVolumeCheckout.mockRejectedValueOnce(
       promotionCodeRefusal("PROMOTION_CODE_EXHAUSTED")
     );
@@ -237,7 +237,7 @@ describe("startVolumeCheckoutAction", () => {
     );
   });
 
-  it("Start no checkout for a volume the form does not name and say so on the series page", async () => {
+  it("starts no checkout for a volume the form does not name and says so on the series page", async () => {
     const form = volumeForm();
     form.set("volumeId", "VOLUME_001");
 
@@ -253,7 +253,7 @@ describe("startVolumeCheckoutAction", () => {
     ["takes no payments", { acceptsPayments: false }],
     ["could not be read", null],
   ])(
-    "Return the reader to the series page before asking them to sign in when the site %s",
+    "returns the reader to the series page before asking them to sign in when the site %s",
     async (_, tenant) => {
       mockGetTenantSiteInfo.mockResolvedValueOnce(tenant);
 
@@ -272,7 +272,7 @@ describe("startVolumeCheckoutAction", () => {
     ["a volume taken off sale", Code.NotFound],
     ["a tenant that cannot take payments right now", Code.FailedPrecondition],
   ])(
-    "Return the reader to the series page, which words %s itself",
+    "returns the reader to the series page, which words %s itself",
     async (_, code) => {
       mockStartVolumeCheckout.mockRejectedValueOnce(
         new ConnectError("refused", code)
@@ -286,7 +286,7 @@ describe("startVolumeCheckoutAction", () => {
     }
   );
 
-  it("Send a reader whose session was rejected to sign in and come back to the series", async () => {
+  it("sends a reader whose session was rejected to sign in and come back to the series", async () => {
     mockStartVolumeCheckout.mockRejectedValueOnce(endedSessionError());
     await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
@@ -297,7 +297,7 @@ describe("startVolumeCheckoutAction", () => {
     );
   });
 
-  it("Report a checkout that could not start", async () => {
+  it("reports a checkout that could not start", async () => {
     mockStartVolumeCheckout.mockRejectedValueOnce(
       new ConnectError("failed to start checkout", Code.Unavailable)
     );
@@ -309,7 +309,7 @@ describe("startVolumeCheckoutAction", () => {
     );
   });
 
-  it("Report a checkout the server answered no URL for", async () => {
+  it("reports a checkout the server answered no URL for", async () => {
     mockStartVolumeCheckout.mockResolvedValueOnce({ checkoutUrl: " " });
 
     const { startVolumeCheckoutAction } = await import("./actions");
@@ -319,7 +319,7 @@ describe("startVolumeCheckoutAction", () => {
     );
   });
 
-  it("Let a failure nothing classifies reach the error boundary", async () => {
+  it("lets a failure nothing classifies reach the error boundary", async () => {
     mockStartVolumeCheckout.mockRejectedValueOnce(
       new ConnectError("bug", Code.Internal)
     );
@@ -334,7 +334,7 @@ describe("startVolumeCheckoutAction", () => {
 });
 
 describe("startSeriesRemainderCheckoutAction", () => {
-  it("Start no checkout for a series the form does not name and say so on its page", async () => {
+  it("starts no checkout for a series the form does not name and says so on its page", async () => {
     const form = remainderForm();
     form.set("seriesId", "SERIES_001");
 
@@ -347,7 +347,7 @@ describe("startSeriesRemainderCheckoutAction", () => {
     expect(mockStartSeriesRemainderCheckout).not.toHaveBeenCalled();
   });
 
-  it("Start the checkout of the rest of the series in the reader's language", async () => {
+  it("starts the checkout of the rest of the series in the reader's language", async () => {
     mockStartSeriesRemainderCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://checkout.stripe.test/remainder",
     });
@@ -370,7 +370,7 @@ describe("startSeriesRemainderCheckoutAction", () => {
     );
   });
 
-  it("Send the rest of the series to the provider the reader chose", async () => {
+  it("sends the rest of the series to the provider the reader chose", async () => {
     mockStartSeriesRemainderCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://pay.jp.test/remainder",
     });
@@ -392,7 +392,7 @@ describe("startSeriesRemainderCheckoutAction", () => {
     ["takes no payments", { acceptsPayments: false }],
     ["could not be read", null],
   ])(
-    "Return the reader to the series page before asking them to sign in when the site %s",
+    "returns the reader to the series page before asking them to sign in when the site %s",
     async (_, tenant) => {
       mockGetTenantSiteInfo.mockResolvedValueOnce(tenant);
 
@@ -410,7 +410,7 @@ describe("startSeriesRemainderCheckoutAction", () => {
     ["every episode already held", Code.AlreadyExists],
     ["nothing left that one checkout can sell", Code.FailedPrecondition],
   ])(
-    "Return the reader to the series page, which words %s itself",
+    "returns the reader to the series page, which words %s itself",
     async (_, code) => {
       mockStartSeriesRemainderCheckout.mockRejectedValueOnce(
         new ConnectError("refused", code)
@@ -424,7 +424,7 @@ describe("startSeriesRemainderCheckoutAction", () => {
     }
   );
 
-  it("Report a checkout of an episode the reader is credited on as one that could not start", async () => {
+  it("reports a checkout of an episode the reader is credited on as one that could not start", async () => {
     mockStartSeriesRemainderCheckout.mockRejectedValueOnce(
       new ConnectError("credited", Code.PermissionDenied)
     );
@@ -440,7 +440,7 @@ describe("startSeriesRemainderCheckoutAction", () => {
 describe("applyVolumePromotionCodeAction", () => {
   const otherVolumeId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
-  it("Quote nothing for a form that names no volume and return to the series page", async () => {
+  it("quotes nothing for a form that names no volume and returns to the series page", async () => {
     const { applyVolumePromotionCodeAction } = await import("./actions");
 
     await expect(
@@ -453,7 +453,7 @@ describe("applyVolumePromotionCodeAction", () => {
     expect(mockPreviewPromotionCode).not.toHaveBeenCalled();
   });
 
-  it("Quote every volume in one call", async () => {
+  it("quotes every volume in one call", async () => {
     mockPreviewPromotionCode.mockResolvedValueOnce({
       quotes: [
         quoted({ listPrice: 350, price: 280 }),
@@ -486,7 +486,7 @@ describe("applyVolumePromotionCodeAction", () => {
     });
   });
 
-  it("Leave a volume the code does not apply to at its price", async () => {
+  it("leaves a volume the code does not apply to at its price", async () => {
     mockPreviewPromotionCode.mockResolvedValueOnce({
       quotes: [
         quoted({ listPrice: 350, price: 280 }),
@@ -512,7 +512,7 @@ describe("applyVolumePromotionCodeAction", () => {
     });
   });
 
-  it("Say the code applies to none of the volumes", async () => {
+  it("says the code applies to none of the volumes", async () => {
     mockPreviewPromotionCode.mockResolvedValueOnce({
       quotes: [
         quoted({
@@ -537,7 +537,7 @@ describe("applyVolumePromotionCodeAction", () => {
     });
   });
 
-  it("Word a refusal of the code itself", async () => {
+  it("words a refusal of the code itself", async () => {
     mockPreviewPromotionCode.mockRejectedValueOnce(
       promotionCodeRefusal("PROMOTION_CODE_EXPIRED")
     );
@@ -556,7 +556,7 @@ describe("applyVolumePromotionCodeAction", () => {
     });
   });
 
-  it("Send a reader whose session ended to sign in", async () => {
+  it("sends a reader whose session ended to sign in", async () => {
     mockPreviewPromotionCode.mockRejectedValueOnce(endedSessionError());
     await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 

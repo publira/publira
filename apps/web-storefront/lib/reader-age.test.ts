@@ -47,7 +47,7 @@ describe("getReaderProvenAgeRating", () => {
     mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
   });
 
-  it("Reads the rating an adult reader's stored date carries", async () => {
+  it("reads the rating an adult reader's stored date carries", async () => {
     mockGetMe.mockResolvedValueOnce({
       birthDate: "1990-04-02",
       name: "Alice",
@@ -62,7 +62,7 @@ describe("getReaderProvenAgeRating", () => {
     { proven: "r15", timeZone: "UTC" },
     { proven: "r18", timeZone: "Asia/Tokyo" },
   ])(
-    "Counts the age on the tenant's calendar day, which proves $proven in $timeZone",
+    "counts the age on the tenant's calendar day, which proves $proven in $timeZone",
     async ({ proven, timeZone }) => {
       vi.useFakeTimers();
       vi.setSystemTime(
@@ -81,7 +81,7 @@ describe("getReaderProvenAgeRating", () => {
     }
   );
 
-  it("Proves nothing for a guest or a reader who has given no date", async () => {
+  it("proves nothing for a guest or a reader who has given no date", async () => {
     mockGetMe.mockResolvedValueOnce(null);
     await expect(
       getReaderProvenAgeRating("TENANT_001")
@@ -98,7 +98,7 @@ describe("getReaderProvenAgeRating", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("Proves nothing and logs the failure rather than rejecting when the read fails", async () => {
+  it("proves nothing and logs the failure rather than rejecting when the read fails", async () => {
     const warn = vi.spyOn(console, "warn").mockReturnValue();
     const failure = new Error("upstream is down");
     mockGetMe.mockRejectedValueOnce(failure);
@@ -112,7 +112,7 @@ describe("getReaderProvenAgeRating", () => {
     );
   });
 
-  it("Leaves the end of a prerender to Next.js", async () => {
+  it("leaves the end of a prerender to Next.js", async () => {
     const warn = vi.spyOn(console, "warn").mockReturnValue();
     const end = prerenderEnd();
     mockGetMe.mockRejectedValueOnce(end);
@@ -121,7 +121,7 @@ describe("getReaderProvenAgeRating", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("Proves nothing for a session the API turned away, and logs nothing", async () => {
+  it("proves nothing for a session the API turned away, and logs nothing", async () => {
     const warn = vi.spyOn(console, "warn").mockReturnValue();
     mockGetMe.mockRejectedValueOnce(
       new ConnectError("invalid token", Code.Unauthenticated)
@@ -139,7 +139,7 @@ describe("readerHasBirthDate", () => {
     mockGetMe.mockReset();
   });
 
-  it("Separates a stored date from none at all", async () => {
+  it("separates a stored date from none at all", async () => {
     mockGetMe.mockResolvedValueOnce({ birthDate: "2015-01-01" });
     await expect(readerHasBirthDate("TENANT_001")).resolves.toBe(true);
 
@@ -147,7 +147,7 @@ describe("readerHasBirthDate", () => {
     await expect(readerHasBirthDate("TENANT_001")).resolves.toBe(false);
   });
 
-  it("Answers false and logs the failure rather than rejecting when the read fails", async () => {
+  it("answers false and logs the failure rather than rejecting when the read fails", async () => {
     const warn = vi.spyOn(console, "warn").mockReturnValue();
     const failure = new Error("upstream is down");
     mockGetMe.mockRejectedValueOnce(failure);
@@ -159,7 +159,7 @@ describe("readerHasBirthDate", () => {
     );
   });
 
-  it("Leaves the end of a prerender to Next.js", async () => {
+  it("leaves the end of a prerender to Next.js", async () => {
     const warn = vi.spyOn(console, "warn").mockReturnValue();
     const end = prerenderEnd();
     mockGetMe.mockRejectedValueOnce(end);
@@ -168,7 +168,7 @@ describe("readerHasBirthDate", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("Answers false for a session the API turned away, and logs nothing", async () => {
+  it("answers false for a session the API turned away, and logs nothing", async () => {
     const warn = vi.spyOn(console, "warn").mockReturnValue();
     mockGetMe.mockRejectedValueOnce(
       new ConnectError("invalid token", Code.Unauthenticated)
@@ -188,7 +188,7 @@ describe("ageRatingLeftToConfirm", () => {
     mockReadAgeRatingConfirmation.mockResolvedValue({ unknown: false });
   });
 
-  it("Asks nothing on a page without a rating, and reads neither the cookie nor the session", async () => {
+  it("asks nothing on a page without a rating, and reads neither the cookie nor the session", async () => {
     await expect(
       ageRatingLeftToConfirm("TENANT_001", undefined)
     ).resolves.toBeUndefined();
@@ -197,7 +197,7 @@ describe("ageRatingLeftToConfirm", () => {
     expect(mockGetMe).not.toHaveBeenCalled();
   });
 
-  it("Asks a reader who has neither confirmed nor proven the rating", async () => {
+  it("asks a reader who has neither confirmed nor proven the rating", async () => {
     mockGetMe.mockResolvedValueOnce(null);
 
     await expect(ageRatingLeftToConfirm("TENANT_001", "r15")).resolves.toBe(
@@ -205,7 +205,7 @@ describe("ageRatingLeftToConfirm", () => {
     );
   });
 
-  it("Opens on this browser's confirmation without reading the session", async () => {
+  it("opens on this browser's confirmation without reading the session", async () => {
     mockReadAgeRatingConfirmation.mockResolvedValueOnce({
       named: "r18",
       unknown: false,
@@ -217,7 +217,7 @@ describe("ageRatingLeftToConfirm", () => {
     expect(mockGetMe).not.toHaveBeenCalled();
   });
 
-  it("Keeps an r18 page closed on an r15 confirmation", async () => {
+  it("keeps an r18 page closed on an r15 confirmation", async () => {
     mockReadAgeRatingConfirmation.mockResolvedValueOnce({
       named: "r15",
       unknown: false,
@@ -229,7 +229,7 @@ describe("ageRatingLeftToConfirm", () => {
     );
   });
 
-  it("Opens for a reader whose birth date proves the rating", async () => {
+  it("opens for a reader whose birth date proves the rating", async () => {
     mockGetMe.mockResolvedValueOnce({ birthDate: "1990-04-02" });
 
     await expect(
@@ -237,7 +237,7 @@ describe("ageRatingLeftToConfirm", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("Keeps a rating this build does not know closed until it is confirmed itself", async () => {
+  it("keeps a rating this build does not know closed until it is confirmed itself", async () => {
     mockReadAgeRatingConfirmation.mockResolvedValueOnce({
       named: "r18",
       unknown: false,

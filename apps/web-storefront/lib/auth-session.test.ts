@@ -110,7 +110,7 @@ describe("web-storefront auth-session", () => {
     );
   });
 
-  it("withPublicSessionReauth sends re-login only when Unauthenticated", async () => {
+  it("withPublicSessionReauth sends a reader whose session was rejected to login", async () => {
     const { withPublicSessionReauth } = await importAuthSession();
 
     await expect(
