@@ -162,6 +162,37 @@ describe("SeriesManager", () => {
     ).toBe("/series/SERIES002/episodes");
   });
 
+  it("shows the publication time as a wall clock in the tenant time zone", async () => {
+    await renderServerComponent(
+      await SeriesManager({
+        now,
+        canEdit: true,
+        filters: {
+          ageRating: "",
+          labelId: "",
+          query: "",
+          status: "",
+          token: "",
+        },
+        labels: [],
+        locale: "en",
+        pageSize: 20,
+        series: [
+          {
+            ...series,
+            isPublished: true,
+            publishedAt: "2026-10-01T00:00:00Z",
+          },
+        ],
+        timeZone: "America/Los_Angeles",
+      })
+    );
+
+    expect(
+      screen.getByRole("cell", { name: "Sep 30, 2026, 5:00 PM" })
+    ).toBeDefined();
+  });
+
   it("does not say the whole list is empty when a later page is empty", async () => {
     await renderServerComponent(
       await SeriesManager({
