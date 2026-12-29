@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { strToU8, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -82,6 +83,9 @@ const openAndPick = async (file: File, seriesPublicId?: string) => {
 
 const importButton = () =>
   screen.getByRole<HTMLButtonElement>("button", { name: "Import" });
+
+const closeButton = () =>
+  screen.getByRole<HTMLButtonElement>("button", { name: "Close" });
 
 const answer = (body: SeriesImportResponse, status = 200) =>
   mockFetch.mockResolvedValue(Response.json(body, { status }));
@@ -243,6 +247,8 @@ describe("SeriesImportDialog", () => {
     expect(
       await screen.findByText(/connection was lost during the import/u)
     ).toBeDefined();
+    expect(importButton().disabled).toBe(true);
+    fireEvent.click(importButton());
     expect(mockFetch).toHaveBeenCalledOnce();
   });
 
@@ -316,6 +322,101 @@ describe("SeriesImportDialog", () => {
     expect(
       await screen.findByText(/larger than one import takes/u)
     ).toBeDefined();
+  });
+
+  it("lists the problems the route refused the manifest for", async () => {
+    answer(
+      {
+        message: "This ZIP cannot be imported.",
+        ok: false,
+        problems: [
+          "The series SERIES001 was not found.",
+          "Episode 1: the price is not one this tenant may set.",
+        ],
+      },
+      422
+    );
+
+    await openAndPick(zipFile(validManifest));
+    await screen.findByText(/Ready to create/u);
+    fireEvent.click(importButton());
+
+    const refusal = await screen.findByRole("alert");
+
+    expect(
+      within(refusal)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent)
+    ).toEqual([
+      "The series SERIES001 was not found.",
+      "Episode 1: the price is not one this tenant may set.",
+    ]);
+    expect(importButton().disabled).toBe(true);
+  });
+
+  it("says the import failed when a refusal is not JSON", async () => {
+    mockFetch.mockResolvedValue(new Response("Bad Request", { status: 400 }));
+
+    await openAndPick(zipFile(validManifest));
+    await screen.findByText(/Ready to create/u);
+    fireEvent.click(importButton());
+
+    const failure = await screen.findByRole("alert");
+
+    expect(failure.textContent).toBe(
+      "Could not import the ZIP. Please try again later."
+    );
+    expect(importButton().disabled).toBe(true);
+  });
+
+  it("shows the route's message when a failure has no rows", async () => {
+    answer({ message: "The currency could not be read.", ok: false }, 503);
+
+    await openAndPick(zipFile(validManifest));
+    await screen.findByText(/Ready to create/u);
+    fireEvent.click(importButton());
+
+    const failure = await screen.findByRole("alert");
+
+    expect(failure.textContent).toBe("The currency could not be read.");
+    expect(importButton().disabled).toBe(true);
+  });
+
+  it("neither closes nor sends again until the import has answered", async () => {
+    const response = Promise.withResolvers<Response>();
+    mockFetch.mockReturnValue(response.promise);
+
+    await openAndPick(zipFile(validManifest));
+    await screen.findByText(/Ready to create/u);
+    fireEvent.click(importButton());
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledOnce();
+    });
+
+    expect(closeButton().disabled).toBe(true);
+    expect(importButton().disabled).toBe(true);
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(importButton());
+
+    response.resolve(
+      Response.json(
+        {
+          message: "The import failed.",
+          ok: false,
+        } satisfies SeriesImportResponse,
+        { status: 503 }
+      )
+    );
+
+    // Found only if Escape left the dialog, and the form in it, mounted.
+    expect(await screen.findByText("The import failed.")).toBeDefined();
+    expect(mockFetch).toHaveBeenCalledOnce();
+    expect(closeButton().disabled).toBe(false);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
   });
 
   it("goes to the login page the route names", async () => {
