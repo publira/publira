@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"hash/crc32"
 	"image"
 	"image/color"
@@ -15,7 +16,9 @@ import (
 	"testing"
 
 	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connectproto"
 	"github.com/google/uuid"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
@@ -257,5 +260,79 @@ func TestImageProcessorRefusesWhatThisProcessRefuses(t *testing.T) {
 				t.Fatalf("error = %v, want %v", got, want)
 			}
 		})
+	}
+}
+
+// contentTypeViolation is the field err lays on a content type, and empty where
+// it names none.
+func contentTypeViolation(t *testing.T, err error) string {
+	t.Helper()
+	connectErr, ok := errors.AsType[*connect.Error](err)
+	if !ok {
+		return ""
+	}
+	for _, detail := range connectErr.Details() {
+		value, err := connectproto.UnmarshalErrorDetail(detail)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if badRequest, ok := value.(*errdetails.BadRequest); ok {
+			return badRequest.FieldViolations[0].Field
+		}
+	}
+	return ""
+}
+
+// Without the service, a page in a format only the service reads is refused by
+// its content type, declared or not, before a page sent ahead of it is stored.
+func TestPageInAFormatOfTheServiceIsRefusedByItsContentTypeWithoutIt(t *testing.T) {
+	episode := dbmodels.GetEpisodeSeriesByIDForTenantRow{ID: uuid.New(), PublicID: "EPISODE", SeriesID: uuid.New()}
+	for _, tc := range []struct {
+		name, contentType string
+		data              []byte
+		violates          bool
+	}{
+		{"HEIC", "image/heic", originalFixture(t, "../hdr/pq-10bit.heic"), true},
+		{"AVIF", "image/avif", originalFixture(t, "../hdr/hlg-10bit.avif"), true},
+		{"JPEG XL", "image/jxl", originalFixture(t, "../hdr/pq-10bit.jxl"), true},
+		{"undeclared HEIC", "", originalFixture(t, "../hdr/pq-10bit.heic"), true},
+		{"HEIC declared as JPEG", "image/jpeg", originalFixture(t, "../hdr/pq-10bit.heic"), true},
+		{"damaged HEIC", "image/heic", []byte("not an image"), true},
+		{"damaged JPEG", "image/jpeg", []byte("not an image"), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bucket := storagetest.NewMemory()
+			_, stored, err := Service{Queries: pageQuerier{episode: episode}, Storage: bucket}.Upload(t.Context(), UploadRequest{
+				Tenant: dbmodels.Tenant{ID: uuid.New(), PublicID: "TENANT"}, EpisodeID: episode.ID,
+				Images: []*publiraadminv1.EpisodeImageUpload{
+					{ContentType: "image/png", Data: pageImage(t)},
+					{ContentType: tc.contentType, Data: tc.data},
+				},
+			})
+			replaceErr := stagePage(t.Context(), nil, storagetest.NewMemory(), tc.contentType, tc.data)
+			if connect.CodeOf(err) != connect.CodeInvalidArgument || connect.CodeOf(replaceErr) != connect.CodeInvalidArgument {
+				t.Fatalf("errors = %v and %v, want invalid_argument", err, replaceErr)
+			}
+			uploadField, replaceField := contentTypeViolation(t, err), contentTypeViolation(t, replaceErr)
+			if !tc.violates {
+				if uploadField != "" || replaceField != "" {
+					t.Fatalf("violations = %q and %q, want none", uploadField, replaceField)
+				}
+				return
+			}
+			if uploadField != "images[1].content_type" || replaceField != "content_type" {
+				t.Fatalf("violations = %q and %q", uploadField, replaceField)
+			}
+			if stored != uuid.Nil || len(bucket.Keys()) != 0 {
+				t.Fatalf("stored %v on %s, want nothing", bucket.Keys(), stored)
+			}
+		})
+	}
+}
+
+// An image declared as another format than it is in is read as what it is.
+func TestPageDeclaredInAFormatOfTheServiceIsReadByItsBytes(t *testing.T) {
+	if err := stagePage(t.Context(), nil, storagetest.NewMemory(), "image/heic", pageImage(t)); err != nil {
+		t.Fatalf("Stage: %v", err)
 	}
 }

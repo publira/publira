@@ -1853,6 +1853,11 @@ export type EpisodeImageUpload = Message<"publira.admin.v1.EpisodeImageUpload"> 
   filename: string;
 
   /**
+   * image/jpeg, image/png, image/gif, or image/webp. An install that runs the
+   * image processing service takes image/heic, image/avif, and image/jxl too, and
+   * one without it refuses them as invalid_argument on this field, before any
+   * page of the upload is stored. Empty is detected from data.
+   *
    * @generated from field: string content_type = 2;
    */
   contentType: string;
@@ -2190,6 +2195,8 @@ export type ReplaceEpisodeImageRequest = Message<"publira.admin.v1.ReplaceEpisod
   filename: string;
 
   /**
+   * The formats of EpisodeImageUpload.content_type, refused in the same way.
+   *
    * @generated from field: string content_type = 5;
    */
   contentType: string;

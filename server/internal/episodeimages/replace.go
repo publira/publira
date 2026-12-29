@@ -40,6 +40,11 @@ type stagedVariant struct {
 // Stage builds the renditions of one image and stores them as a page of the
 // episode.
 func (s Service) Stage(ctx context.Context, tenant dbmodels.Tenant, episodePublicID, contentType string, data []byte) (Staged, error) {
+	if s.Processor == nil {
+		if err := checkReadHere(data, contentType, "content_type"); err != nil {
+			return Staged{}, err
+		}
+	}
 	variants, err := s.buildVariants(ctx, "data", contentType, data)
 	if err != nil {
 		return Staged{}, err

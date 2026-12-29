@@ -187,7 +187,8 @@ func (s Service) Upload(ctx context.Context, req UploadRequest) ([]StoredPage, u
 
 // collectInputs reads the pages out of what a request carries. A ZIP's entries
 // in a format only the image processing service reads are pages when hasService,
-// and passed over like any other file without it.
+// and passed over like any other file without it, while an image sent on its own
+// in one is refused then.
 func collectInputs(images []*publiraadminv1.EpisodeImageUpload, archiveData []byte, archiveFilename string, archiveType string, hasSeries, hasService bool) ([]archiveimages.Input, error) {
 	hasArchive := len(archiveData) > 0
 	if hasArchive && len(images) > 0 {
@@ -224,7 +225,12 @@ func collectInputs(images []*publiraadminv1.EpisodeImageUpload, archiveData []by
 	}
 
 	inputs := make([]archiveimages.Input, 0, len(images))
-	for _, imageUpload := range images {
+	for index, imageUpload := range images {
+		if !hasService {
+			if err := checkReadHere(imageUpload.Data, imageUpload.ContentType, fmt.Sprintf("images[%d].content_type", index)); err != nil {
+				return nil, err
+			}
+		}
 		inputs = append(inputs, archiveimages.Input{
 			Filename:    imageUpload.Filename,
 			ContentType: imageUpload.ContentType,

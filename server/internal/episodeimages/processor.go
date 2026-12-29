@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/imageprocessor"
+	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
 const (
@@ -36,6 +38,21 @@ func NewProcessor(url string) *Processor {
 		return nil
 	}
 	return &Processor{uploads: imageprocessor.NewUploader(url, maxPagesInFlight, pageTries)}
+}
+
+// checkReadHere refuses a page in a format only the image processing service
+// reads, laying it on field, which names the page's content type. The bytes
+// decide, since a page is decoded whatever type it is declared as, and the
+// declared type only where they say no image format.
+func checkReadHere(data []byte, contentType, field string) error {
+	format := imageproc.DetectContentType(data)
+	if !strings.HasPrefix(format, "image/") {
+		format = strings.ToLower(strings.TrimSpace(contentType))
+	}
+	if !imageproc.NeedsService(format) {
+		return nil
+	}
+	return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s must be image/jpeg, image/png, image/gif, or image/webp", field), field)
 }
 
 // buildVariants makes the renditions of a page, and lays a page none are made
