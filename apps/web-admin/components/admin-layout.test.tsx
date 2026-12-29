@@ -127,7 +127,7 @@ vi.mock("./pending-comment-badge", () => ({
 const operator = {
   name: "Avery Quinn",
   publicId: "user_admin_001",
-  role: "tenant_owner",
+  role: "tenant_admin",
 };
 
 const logo = {

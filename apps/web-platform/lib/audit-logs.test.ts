@@ -58,7 +58,7 @@ describe("listPlatformAuditLogs", () => {
         {
           action: "tenant.created",
           actorName: "Taylor Reed",
-          actorRole: "platform_owner",
+          actorRole: "platform_super_admin",
           actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "op_001",
           createdAt: "2026-03-24T01:23:45Z",
@@ -79,7 +79,7 @@ describe("listPlatformAuditLogs", () => {
         {
           action: "tenant.created",
           actorName: "Taylor Reed",
-          actorRole: "platform_owner",
+          actorRole: "platform_super_admin",
           actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "op_001",
           createdAt: "2026-03-24T01:23:45Z",
@@ -118,7 +118,7 @@ describe("listPlatformAuditLogs", () => {
         {
           action: "tenant.created",
           actorName: "Taylor Reed",
-          actorRole: "platform_owner",
+          actorRole: "platform_super_admin",
           actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "op_001",
           createdAt: "2026-03-24T01:23:45Z",
@@ -143,7 +143,7 @@ describe("listPlatformAuditLogs", () => {
         {
           action: "tenant.created",
           actorName: "Taylor Reed",
-          actorRole: "platform_owner",
+          actorRole: "platform_super_admin",
           actorUserId: "018f0e6d-1000-7000-8000-000000000001",
           actorUserPublicId: "op_001",
           createdAt: "2026-03-24T01:23:45Z",
@@ -217,7 +217,7 @@ describe("listPlatformAuditLogs", () => {
         {
           action: "operator.signed_in",
           actorName: "Jordan Blake",
-          actorRole: "platform_owner",
+          actorRole: "platform_super_admin",
           actorUserPublicId: "op_002",
           createdAt: "2026-03-25T02:34:56Z",
           outcome: "success",
@@ -237,7 +237,7 @@ describe("listPlatformAuditLogs", () => {
         {
           action: "operator.signed_in",
           actorName: "Jordan Blake",
-          actorRole: "platform_owner",
+          actorRole: "platform_super_admin",
           actorUserPublicId: "op_002",
           createdAt: "2026-03-25T02:34:56Z",
           outcome: "success",

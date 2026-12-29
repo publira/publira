@@ -1327,8 +1327,6 @@
         "tenant_admin": "テナント管理者",
         "tenant_auditor": "監査担当",
         "tenant_editor": "編集担当",
-        "tenant_member": "メンバー",
-        "tenant_owner": "オーナー",
         "system": "自動処理",
         "api_key": "APIキー",
         "unset": "権限未設定"
@@ -9243,7 +9241,6 @@
         "user_unsuspended": "ユーザーの停止を解除"
       },
       "actor_option": "{$name} ({$email})",
-      "actor_platform": "プラットフォーム管理者",
       "actor_system": "コマンドライン",
       "all_actors": "すべての実行者",
       "all_events": "すべてのイベント",
@@ -9499,9 +9496,7 @@
         "platform_super_admin": "スーパー管理者",
         "tenant_admin": "テナント管理者",
         "tenant_auditor": "監査担当",
-        "tenant_editor": "編集担当",
-        "tenant_member": "メンバー",
-        "tenant_owner": "オーナー"
+        "tenant_editor": "編集担当"
       },
       "save": "保存",
       "saved": "保存しました。",

@@ -103,22 +103,6 @@ const TenantRoleLabel = ({ role }: { role: string }) => {
       );
     }
 
-    case "tenant_member": {
-      return (
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-          <Message message="platform.common.roles.tenant_member" />
-        </Suspense>
-      );
-    }
-
-    case "tenant_owner": {
-      return (
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-          <Message message="platform.common.roles.tenant_owner" />
-        </Suspense>
-      );
-    }
-
     default: {
       return role;
     }

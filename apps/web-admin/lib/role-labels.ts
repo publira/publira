@@ -42,14 +42,6 @@ export const getTenantRoleLabel = async (
       return t("admin.common.roles.tenant_editor");
     }
 
-    case "tenant_member": {
-      return t("admin.common.roles.tenant_member");
-    }
-
-    case "tenant_owner": {
-      return t("admin.common.roles.tenant_owner");
-    }
-
     default: {
       return role.trim();
     }

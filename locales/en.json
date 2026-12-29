@@ -1327,8 +1327,6 @@
         "tenant_admin": "Tenant admin",
         "tenant_auditor": "Auditor",
         "tenant_editor": "Editor",
-        "tenant_member": "Member",
-        "tenant_owner": "Owner",
         "system": "Automatic",
         "api_key": "API key",
         "unset": "No role"
@@ -9243,7 +9241,6 @@
         "user_unsuspended": "Lifted a user's suspension"
       },
       "actor_option": "{$name} ({$email})",
-      "actor_platform": "Platform admin",
       "actor_system": "Command line",
       "all_actors": "All actors",
       "all_events": "All events",
@@ -9499,9 +9496,7 @@
         "platform_super_admin": "Super admin",
         "tenant_admin": "Tenant admin",
         "tenant_auditor": "Auditor",
-        "tenant_editor": "Editor",
-        "tenant_member": "Member",
-        "tenant_owner": "Owner"
+        "tenant_editor": "Editor"
       },
       "save": "Save",
       "saved": "Saved.",
