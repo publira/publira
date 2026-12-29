@@ -21,7 +21,7 @@
 --   editor   CsetEDTRAAA1 (coin-settings-editor@example.com)
 --   auditor  CsetAUDTAAA1 (coin-settings-auditor@example.com)
 --   reader   CsetMMBRAAA1 (Coin Keeper), who holds no coins until
---            `711_admin_coin_settings_holder.sql` grants them
+--            `711_admin_coin_settings_holder.sql` has them buy a pack
 
 DELETE FROM coin_spend_allocations
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'CsetTNNTAAA1');
