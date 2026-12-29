@@ -7,7 +7,6 @@ import {
   buildLoginUrl,
   hasActivePublicSessionCookie,
   loginHref,
-  PUBLIC_SESSION_COOKIE_NAME,
   sanitizeRedirectPath,
 } from "./auth-shared";
 
@@ -35,7 +34,14 @@ describe("web-storefront auth-shared", () => {
     vi.stubEnv("PUBLIRA_AUTH_SECRET", PUBLIRA_AUTH_SECRET);
   });
 
-  it("Use the cookie name for public sessions", () => {
+  it("names the session cookie without a suffix outside a development profile", async () => {
+    // The name is built when the module is evaluated, so the variable a
+    // profile's shell sets has to be gone before the import.
+    vi.stubEnv("PUBLIRA_COOKIE_SUFFIX", undefined);
+    vi.resetModules();
+
+    const { PUBLIC_SESSION_COOKIE_NAME } = await import("./auth-shared");
+
     expect(PUBLIC_SESSION_COOKIE_NAME).toBe("publira_web_storefront_auth");
   });
 
