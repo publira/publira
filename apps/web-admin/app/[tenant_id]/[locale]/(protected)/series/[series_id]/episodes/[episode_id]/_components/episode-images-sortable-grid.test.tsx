@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
-import type { ComponentProps, ReactNode } from "react";
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import { dropOver } from "#components/sortable-list.testing";
 import type { EpisodeImageItem } from "#lib/episode";
 
 import type { EpisodeReorderResult } from "../../episode-types";
@@ -23,48 +24,12 @@ vi.mock("@publira/ui-components/toast", () => ({
   useManager: () => ({ add: vi.fn() }),
 }));
 
-/** A drop, as much of it as `move` reads. */
-interface DropEvent {
-  operation: {
-    canceled: boolean;
-    source: { id: string };
-    target: { id: string };
-  };
-}
+vi.mock("@dnd-kit/react", () => import("#components/sortable-list.testing"));
 
-interface DropHandoff {
-  drop: ((event: DropEvent) => void) | null;
-}
-
-const dnd = vi.hoisted(() => {
-  const handoff: DropHandoff = { drop: null };
-
-  return handoff;
-});
-
-// dnd-kit measures the cells it sorts, which jsdom cannot do, so the provider
-// hands the drop to the test. Dragging itself is covered by the e2e suite.
-vi.mock("@dnd-kit/react", () => ({
-  DragDropProvider: ({
-    children,
-    onDragEnd,
-  }: {
-    children: ReactNode;
-    onDragEnd: (event: DropEvent) => void;
-  }) => {
-    dnd.drop = onDragEnd;
-
-    return children;
-  },
-}));
-
-vi.mock("@dnd-kit/react/sortable", () => ({
-  useSortable: () => ({
-    handleRef: vi.fn(),
-    isDragging: false,
-    ref: vi.fn(),
-  }),
-}));
+vi.mock(
+  "@dnd-kit/react/sortable",
+  () => import("#components/sortable-list.testing")
+);
 
 const firstImage: EpisodeImageItem = {
   contentType: "image/webp",
@@ -102,19 +67,6 @@ const renderGrid = (
       />
     </AdminLocaleTestProvider>
   );
-
-/** Drop the page `sourceId` names over the one `targetId` names. */
-const dropOver = async (sourceId: string, targetId: string) => {
-  await act(() => {
-    dnd.drop?.({
-      operation: {
-        canceled: false,
-        source: { id: sourceId },
-        target: { id: targetId },
-      },
-    });
-  });
-};
 
 /** The page images' addresses, in the order the grid shows them. */
 const shownImageUrls = () =>
