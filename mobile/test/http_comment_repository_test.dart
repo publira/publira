@@ -21,6 +21,16 @@ void main() {
   late ConnectFixtureServer server;
   late String accessToken;
 
+  /// The repository of a client the API refuses with [code] under [status].
+  HttpCommentRepository refusedRepository(String code, int status) {
+    final client = refusingClient(code, status);
+    return HttpCommentRepository(
+      config: AppConfig(baseUrl: server.baseUrl, tenantHost: 'localhost'),
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+  }
+
   /// The repository as a reader holding [accessToken] — empty for a guest.
   HttpCommentRepository repository() {
     final client = ConnectClient(
@@ -290,6 +300,42 @@ void main() {
     expect(server.requestsTo('PostEpisodeComment'), isEmpty);
   });
 
+  for (final (code, status, kind) in [
+    (
+      'unauthenticated',
+      HttpStatus.unauthorized,
+      CommentFailureKind.sessionExpired,
+    ),
+    (
+      'resource_exhausted',
+      HttpStatus.tooManyRequests,
+      CommentFailureKind.rateLimited,
+    ),
+    ('already_exists', HttpStatus.conflict, CommentFailureKind.duplicate),
+    ('invalid_argument', HttpStatus.badRequest, CommentFailureKind.rejected),
+    (
+      'failed_precondition',
+      HttpStatus.badRequest,
+      CommentFailureKind.notAllowed,
+    ),
+    ('permission_denied', HttpStatus.forbidden, CommentFailureKind.notAllowed),
+    ('not_found', HttpStatus.notFound, CommentFailureKind.gone),
+    ('internal', HttpStatus.internalServerError, CommentFailureKind.unexpected),
+    ('unavailable', HttpStatus.serviceUnavailable, CommentFailureKind.network),
+  ]) {
+    test('a post refused as $code fails as ${kind.name}', () async {
+      await expectLater(
+        refusedRepository(
+          code,
+          status,
+        ).post(episodeInternalId: episodeInternalId, body: 'What an episode.'),
+        throwsA(
+          isA<CommentFailure>().having((failure) => failure.kind, 'kind', kind),
+        ),
+      );
+    });
+  }
+
   test('withdrawing names the comment to take down', () async {
     accessToken = ConnectFixtureServer.memberAccessToken;
 
@@ -300,6 +346,35 @@ void main() {
       'SeedCMNTAAA1',
     );
   });
+
+  test('withdrawing without a session fails before the request', () async {
+    await expectLater(
+      repository().withdraw('SeedCMNTAAA1'),
+      throwsA(
+        isA<CommentFailure>().having(
+          (failure) => failure.kind,
+          'kind',
+          CommentFailureKind.sessionExpired,
+        ),
+      ),
+    );
+    expect(server.requestsTo('WithdrawEpisodeComment'), isEmpty);
+  });
+
+  for (final (code, status, kind) in [
+    // Another reader's comment, or one already withdrawn.
+    ('not_found', HttpStatus.notFound, CommentFailureKind.gone),
+    ('permission_denied', HttpStatus.forbidden, CommentFailureKind.notAllowed),
+  ]) {
+    test('a withdrawal refused as $code fails as ${kind.name}', () async {
+      await expectLater(
+        refusedRepository(code, status).withdraw('SeedCMNTAAA1'),
+        throwsA(
+          isA<CommentFailure>().having((failure) => failure.kind, 'kind', kind),
+        ),
+      );
+    });
+  }
 
   test('a report carries the reason as the API names it', () async {
     accessToken = ConnectFixtureServer.memberAccessToken;
