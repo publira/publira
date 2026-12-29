@@ -13,6 +13,7 @@ import 'support/fake_creator_repository.dart';
 import 'support/fake_links.dart';
 import 'support/pump_until.dart';
 import 'support/rate_limit.dart';
+import 'support/session_refusal.dart';
 
 void main() {
   const harbor = MyCreator(
@@ -208,6 +209,25 @@ void main() {
       .evaluate()
       .map((element) => (element.widget as RichText).text.toPlainText())
       .join(' ');
+
+  /// Expects the way back in once the API has refused the session behind the
+  /// failure [error] shows, with nothing left on screen to ask again for it.
+  Future<void> expectSignInAfterRefusal(
+    WidgetTester tester, {
+    required Finder error,
+    required Finder retry,
+  }) async {
+    await pumpUntilFound(tester, error);
+    await refuseHeldToken(tester, error);
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('account-settings-sign-in')),
+    );
+
+    expect(error, findsNothing);
+    expect(retry, findsNothing);
+    await openSignInFromEndedSessionNotice(tester);
+  }
 
   group('the account screen', () {
     testWidgets('leads a reader linked to an Author to their pages', (
@@ -505,6 +525,71 @@ void main() {
       );
     });
 
+    testWidgets('leads to sign-in once the session is refused', (tester) async {
+      creators.failure = const CreatorFailure(
+        CreatorFailureKind.sessionExpired,
+      );
+      await pumpApp(tester, AppRoutes.accountCreatorPages);
+
+      await expectSignInAfterRefusal(
+        tester,
+        error: find.byKey(const ValueKey('creator-pages-error')),
+        retry: find.byKey(const ValueKey('creator-pages-retry')),
+      );
+    });
+
+    testWidgets('reads the page again when a lost connection is retried', (
+      tester,
+    ) async {
+      creators.failure = const CreatorFailure(CreatorFailureKind.network);
+      await pumpApp(tester, AppRoutes.accountCreatorPages);
+      final error = find.byKey(const ValueKey('creator-pages-error'));
+      await pumpUntilFound(tester, error);
+
+      expect(
+        find.text('Could not connect to the server. Please try again later.'),
+        findsOneWidget,
+      );
+
+      creators.failure = null;
+      await tester.tap(find.byKey(const ValueKey('creator-pages-retry')));
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('creator-pages-followers')),
+      );
+      expect(error, findsNothing);
+    });
+
+    testWidgets('keeps the statements when the figures cannot be read', (
+      tester,
+    ) async {
+      final error = find.byKey(const ValueKey('creator-pages-stats-error'));
+      final statement = find.byKey(
+        const ValueKey('creator-pages-statement-2025-12'),
+      );
+      creators.statsFailure = const CreatorFailure(
+        CreatorFailureKind.unexpected,
+      );
+      await pumpApp(tester, AppRoutes.accountCreatorPages);
+      await pumpUntilFound(tester, error);
+      await pumpUntilFound(tester, statement);
+
+      expect(error, findsOneWidget);
+      expect(
+        find.text('Could not show the figures. Try again.'),
+        findsOneWidget,
+      );
+
+      creators.statsFailure = null;
+      await tester.tap(find.byKey(const ValueKey('creator-pages-stats-retry')));
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('creator-pages-followers')),
+      );
+      expect(error, findsNothing);
+      expect(statement, findsOneWidget);
+    });
+
     testWidgets('keeps the figures when the statements cannot be read', (
       tester,
     ) async {
@@ -634,6 +719,47 @@ void main() {
         '2025-12,Artist,SERIES000001,Night Ferry,EPISODE00001,The Harbor,'
         '-1,-300,-300,30.00,-90,JPY,2025-11,tip\r\n',
       );
+    });
+
+    testWidgets('leads to sign-in once the session is refused', (tester) async {
+      creators.failure = const CreatorFailure(
+        CreatorFailureKind.sessionExpired,
+      );
+      await pumpApp(
+        tester,
+        AppRoutes.accountCreatorStatementPath(harbor.id, '2025-12'),
+      );
+
+      await expectSignInAfterRefusal(
+        tester,
+        error: find.byKey(const ValueKey('creator-statement-error')),
+        retry: find.byKey(const ValueKey('creator-statement-retry')),
+      );
+    });
+
+    testWidgets('reads the statement again when a lost connection is retried', (
+      tester,
+    ) async {
+      creators.failure = const CreatorFailure(CreatorFailureKind.network);
+      await pumpApp(
+        tester,
+        AppRoutes.accountCreatorStatementPath(harbor.id, '2025-12'),
+      );
+      final error = find.byKey(const ValueKey('creator-statement-error'));
+      await pumpUntilFound(tester, error);
+
+      expect(
+        find.text('Could not connect to the server. Please try again later.'),
+        findsOneWidget,
+      );
+
+      creators.failure = null;
+      await tester.tap(find.byKey(const ValueKey('creator-statement-retry')));
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('creator-statement-line-1')),
+      );
+      expect(error, findsNothing);
     });
 
     testWidgets('says so when the lines cannot be read for the CSV', (
