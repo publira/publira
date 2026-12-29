@@ -1069,7 +1069,7 @@
         "rpcs": ["RecordContentView"]
       },
       "tests": [
-        "the live API takes a series and an episode view",
+        "the live API accepts a series and an episode view",
         "the live API refuses a view of a work it does not show"
       ]
     },

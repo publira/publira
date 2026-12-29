@@ -301,6 +301,9 @@ void main() {
     await pumpApp(tester);
     await pumpUntilFound(tester, tileOf(21));
     final readsBeforePull = catalog.seriesTokens.length;
+    // The first page is now the whole catalog, so a row past it that is still
+    // on screen after the pull is one the pull did not drop.
+    catalog.series = fixtureCatalog(20);
 
     // A pull arms the indicator only once it passes a quarter of the viewport,
     // which is what this distance is measured against.
@@ -317,9 +320,10 @@ void main() {
     );
     await pumpUntilFound(tester, tileOf(1));
 
-    // The pages the reader had scrolled into are dropped: the list asks for
-    // the first page again, and then for the page under it from the top.
-    expect(catalog.seriesTokens, containsAllInOrder(['', '20', '']));
+    // The first page takes the place of every row read before it.
+    expect(tileOf(20), findsOneWidget);
+    expect(tileOf(21), findsNothing);
+    expect(catalog.seriesTokens.skip(readsBeforePull), ['']);
     // The shelves above the list are read again by the same pull.
     expect(catalog.newestSeriesLimits, [10, 10]);
   });

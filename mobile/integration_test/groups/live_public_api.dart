@@ -44,6 +44,24 @@ import '../support/type_text.dart';
 /// Live public API, used when CI / `pnpm e2e:mobile` starts publira server.
 const _liveApi = bool.fromEnvironment('PUBLIRA_LIVE_API');
 
+/// Keeps the `Set-Cookie` header of every answer that carries one.
+class _SetCookieRecorder extends http.BaseClient {
+  final _inner = http.Client();
+  final setCookies = <String>[];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final response = await _inner.send(request);
+    if (response.headers[HttpHeaders.setCookieHeader] case final header?) {
+      setCookies.add(header);
+    }
+    return response;
+  }
+
+  @override
+  void close() => _inner.close();
+}
+
 /// The app over a running public API with the development seed, skipped unless
 /// the run says one is there with `PUBLIRA_LIVE_API`.
 void livePublicApi() {
@@ -2331,12 +2349,13 @@ void livePublicApi() {
       HttpContentViewRepository contentViews({
         String accessToken = '',
         AnonymousIdStore? anonymousIds,
+        http.Client? httpClient,
       }) {
-        final httpClient = http.Client();
-        addTearDown(httpClient.close);
+        final sender = httpClient ?? http.Client();
+        addTearDown(sender.close);
         final client = ConnectClient(
           baseUrl: liveBaseUrl,
-          httpClient: httpClient,
+          httpClient: sender,
           accessToken: () => accessToken,
         );
         return HttpContentViewRepository(
@@ -2365,21 +2384,32 @@ void livePublicApi() {
         return (series: detail.series.internalId, episode: episode.internalId);
       }
 
-      test('the live API takes a series and an episode view', () async {
+      // The API answers a view with an empty message whether it recorded,
+      // deduplicated, or dropped it, so acceptance is all these two can see.
+      test('the live API accepts a series and an episode view', () async {
         final views = contentViews();
         final ids = await seedInternalIds();
 
-        await views.record(ContentViewKind.series, ids.series);
-        await views.record(ContentViewKind.episode, ids.episode);
+        await expectLater(
+          views.record(ContentViewKind.series, ids.series),
+          completes,
+        );
+        await expectLater(
+          views.record(ContentViewKind.episode, ids.episode),
+          completes,
+        );
       });
 
-      test('the live API takes a signed-in reader\'s view', () async {
+      test('the live API accepts a signed-in reader\'s view', () async {
         final member = await signInSeedMember();
         final ids = await seedInternalIds();
 
-        await contentViews(
-          accessToken: member.session.accessToken,
-        ).record(ContentViewKind.episode, ids.episode);
+        await expectLater(
+          contentViews(
+            accessToken: member.session.accessToken,
+          ).record(ContentViewKind.episode, ids.episode),
+          completes,
+        );
       });
 
       test('the live API refuses a view of a work it does not show', () async {
@@ -2399,19 +2429,26 @@ void livePublicApi() {
       });
 
       test(
-        'the Secure identifier the live API mints is not kept over HTTP',
+        'the Secure identifier the live API mints over plain HTTP is not kept',
+        // `false` would run this test even where the group is skipped.
+        skip: Uri.parse(liveBaseUrl).isScheme('https')
+            ? 'the live API is served over HTTPS'
+            : null,
         () async {
           final anonymousIds = MemoryAnonymousIdStore();
+          final httpClient = _SetCookieRecorder();
           final ids = await seedInternalIds();
 
           await contentViews(
             anonymousIds: anonymousIds,
+            httpClient: httpClient,
           ).record(ContentViewKind.series, ids.series);
 
           expect(
-            anonymousIds.anonymousId,
-            Uri.parse(liveBaseUrl).isScheme('https') ? isNotNull : isNull,
+            httpClient.setCookies,
+            contains(allOf(contains('publira_aid='), contains('Secure'))),
           );
+          expect(anonymousIds.anonymousId, isNull);
         },
       );
     });

@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_exception.dart';
@@ -27,6 +29,29 @@ void main() {
     final client = ConnectClient(
       baseUrl: server.baseUrl,
       accessToken: () => accessToken,
+    );
+    return HttpContentViewRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+      anonymousIds: anonymousIds,
+      now: () => now,
+    );
+  }
+
+  /// The repository as a guest of an API served over HTTPS, which the plain
+  /// HTTP fixture answers for.
+  HttpContentViewRepository secureRepository() {
+    final inner = http.Client();
+    addTearDown(inner.close);
+    final client = ConnectClient(
+      baseUrl: Uri.parse(server.baseUrl).replace(scheme: 'https').toString(),
+      httpClient: MockClient((request) async {
+        final forwarded =
+            http.Request(request.method, request.url.replace(scheme: 'http'))
+              ..headers.addAll(request.headers)
+              ..bodyBytes = request.bodyBytes;
+        return http.Response.fromStream(await inner.send(forwarded));
+      }),
     );
     return HttpContentViewRepository(
       client: client,
@@ -209,6 +234,31 @@ void main() {
     );
 
     expect(anonymousIds.anonymousId, isNull);
+  });
+
+  test('a Secure identifier is kept and sent back over HTTPS', () async {
+    final views = secureRepository();
+
+    await views.record(
+      ContentViewKind.series,
+      ConnectFixtureServer.internalIdOf(seriesId),
+    );
+    await views.record(
+      ContentViewKind.episode,
+      ConnectFixtureServer.internalIdOf(episodeId),
+    );
+
+    expect(
+      anonymousIds.anonymousId?.value,
+      ConnectFixtureServer.mintedAnonymousId,
+    );
+    expect(
+      server
+          .requestsTo('RecordContentView')
+          .last
+          .headers[HttpHeaders.cookieHeader],
+      'publira_aid=${ConnectFixtureServer.mintedAnonymousId}',
+    );
   });
 
   test('a view the API could not take reaches the caller', () async {
