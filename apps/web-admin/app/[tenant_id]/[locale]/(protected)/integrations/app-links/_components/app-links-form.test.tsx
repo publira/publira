@@ -77,7 +77,6 @@ afterEach(() => {
 });
 
 describe("AppLinksForm", () => {
-  // A disabled field submits nothing, which is how a save clears a platform.
   it("opens with both platforms off for a tenant with no app", () => {
     renderForm({ association: {} });
 
@@ -124,6 +123,55 @@ describe("AppLinksForm", () => {
     expect(isDisabled(control("Apple Team ID"))).toBe(false);
     expect(isDisabled(control("Application ID"))).toBe(true);
   });
+
+  // A disabled field submits nothing, which is how a save clears a platform.
+  it.each([
+    {
+      cleared: "Android",
+      submitted: {
+        ios_bundle_identifier: "com.example.reader",
+        ios_enabled: "on",
+        ios_team_id: "ABCDE12345",
+      },
+    },
+    {
+      cleared: "iOS",
+      submitted: {
+        android_application_id: "com.example.reader",
+        android_enabled: "on",
+        android_fingerprints: FINGERPRINT_A,
+      },
+    },
+  ])(
+    "submits no field of $cleared once its box is unticked",
+    async ({ cleared, submitted }) => {
+      renderForm({
+        association: {
+          android: {
+            applicationId: "com.example.reader",
+            sha256CertFingerprints: [FINGERPRINT_A],
+          },
+          ios: { bundleIdentifier: "com.example.reader", teamId: "ABCDE12345" },
+        },
+      });
+
+      fireEvent.click(platform(cleared).getByRole("checkbox"));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Save the app links" })
+      );
+
+      await waitFor(() => {
+        expect(save).toHaveBeenCalledTimes(1);
+      });
+      expect(
+        Object.fromEntries(
+          [...(save.mock.lastCall?.[1] ?? [])].filter(([name]) =>
+            /^(?:android|ios)_/u.test(name)
+          )
+        )
+      ).toEqual(submitted);
+    }
+  );
 
   it("shows the reason and no field while the stored identities could not be read", () => {
     renderForm({
