@@ -416,6 +416,47 @@ void main() {
       expect(purchases.confirmed, isEmpty);
     });
 
+    testWidgets('says a tip the server refused was charged but not applied', (
+      tester,
+    ) async {
+      purchases.confirmFailure = const PurchaseFailure(
+        PurchaseFailureKind.transactionRefused,
+      );
+      await pumpApp(tester, session: fakeSession);
+      await turnToEnd(tester);
+
+      await give(tester, 300);
+      await pumpUntilFound(
+        tester,
+        snackBar(
+          'The store charged you, but the payment could not be applied. '
+          'Contact this site for help.',
+        ),
+      );
+
+      expect(platform.bought, hasLength(1));
+      expect(platform.finished, isEmpty);
+    });
+
+    testWidgets('says a tip the store reports as failed did not start', (
+      tester,
+    ) async {
+      platform.sheet = (param) => [
+        FakeInAppPurchasePlatform.orderWithoutTransaction(
+          param.productDetails.id,
+          PurchaseStatus.error,
+        ),
+      ];
+      await pumpApp(tester, session: fakeSession);
+      await turnToEnd(tester);
+
+      await give(tester, 300);
+      await pumpUntilFound(
+        tester,
+        snackBar('Could not start the tip. Try again later.'),
+      );
+    });
+
     testWidgets('says nothing of a payment sheet the reader closed', (
       tester,
     ) async {

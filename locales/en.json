@@ -8380,6 +8380,7 @@
       "check_again": "Check again",
       "confirming": "We are confirming your payment. The episode opens once the purchase is applied.",
       "included_in_plan": "Included in your plan",
+      "payment_not_applied": "The store charged you, but the payment could not be applied. Contact this site for help.",
       "payment_provider": {
         "continue": "Go to the payment page",
         "label": "Pay with",

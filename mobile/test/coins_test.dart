@@ -9,6 +9,7 @@ import 'package:publira/coins/coin_failure.dart';
 import 'package:publira/coins/coin_repository.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/my_purchase.dart';
+import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/router.dart';
@@ -216,6 +217,51 @@ void main() {
       ]);
       await pumpUntilFound(tester, pay);
       expect(find.text('You have 110 Points.'), findsOne);
+    });
+
+    for (final kind in [
+      PurchaseFailureKind.transactionRefused,
+      PurchaseFailureKind.gone,
+    ]) {
+      testWidgets('says a pack the server refused with $kind was charged but '
+          'not applied', (tester) async {
+        coins.coins = 10;
+        purchases.confirmFailure = PurchaseFailure(kind);
+        await pumpApp(tester);
+        await pumpUntilFound(tester, packButton);
+
+        await tester.tap(packButton);
+        await pumpUntilFound(
+          tester,
+          find.text(
+            'The store charged you, but the payment could not be applied. '
+            'Contact this site for help.',
+          ),
+        );
+        expect(platform.bought, hasLength(1));
+        expect(platform.finished, isEmpty);
+        expect(pay, findsNothing);
+      });
+    }
+
+    testWidgets('says a pack the store reports as failed did not start', (
+      tester,
+    ) async {
+      coins.coins = 10;
+      platform.sheet = (param) => [
+        FakeInAppPurchasePlatform.orderWithoutTransaction(
+          param.productDetails.id,
+          PurchaseStatus.error,
+        ),
+      ];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, packButton);
+
+      await tester.tap(packButton);
+      await pumpUntilFound(
+        tester,
+        find.text('Could not start the purchase. Try again later.'),
+      );
     });
 
     testWidgets('offers no pack the store does not sell', (tester) async {

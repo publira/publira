@@ -8380,6 +8380,7 @@
       "check_again": "もう一度確認",
       "confirming": "決済を確認しています。購入が反映されると本文を表示します。",
       "included_in_plan": "プランに含まれています",
+      "payment_not_applied": "ストアでの決済は完了しましたが、反映できませんでした。サイトにお問い合わせください。",
       "payment_provider": {
         "continue": "決済ページへ進む",
         "label": "支払い方法",
