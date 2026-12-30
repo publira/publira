@@ -16,15 +16,30 @@ func TestRunRequiresADatabase(t *testing.T) {
 }
 
 func TestWeightsOrderTheSignalsTheyRank(t *testing.T) {
-	// The score formula only behaves as documented while every weight is
-	// positive and a purchase outweighs a follow, a follow a distinct viewer,
-	// and a distinct viewer a repeat view. The empty-ranking guard leans on
-	// the same positivity: it counts a row as rankable from the signals alone.
-	if viewWeight <= 0 || uniqueViewerWeight <= 0 || purchaseWeight <= 0 || favoriteWeight <= 0 || ratingWeight <= 0 {
-		t.Fatal("every score weight must be positive")
+	// The empty-ranking guard counts a row as rankable from the signals alone,
+	// so a weight that is not positive would fail a tenant whose rows carry
+	// only that signal.
+	signals := []struct {
+		name   string
+		weight float64
+	}{
+		{"purchase", purchaseWeight},
+		{"comment", commentWeight},
+		{"follow", favoriteWeight},
+		{"distinct viewer", uniqueViewerWeight},
+		{"view", viewWeight},
 	}
-	if purchaseWeight <= favoriteWeight || favoriteWeight <= uniqueViewerWeight || uniqueViewerWeight <= viewWeight {
-		t.Fatalf("weights are out of order: purchase=%d favorite=%d unique viewer=%d view=%d",
-			purchaseWeight, favoriteWeight, uniqueViewerWeight, viewWeight)
+	for i, signal := range signals {
+		if signal.weight <= 0 {
+			t.Errorf("%s weight = %v, want a positive weight", signal.name, signal.weight)
+		}
+		if i > 0 && signals[i-1].weight <= signal.weight {
+			t.Errorf("%s weight = %v, want more than the %s weight %v",
+				signals[i-1].name, signals[i-1].weight, signal.name, signal.weight)
+		}
+	}
+	if ratingWeight*maxRatingScore != favoriteWeight {
+		t.Errorf("a whole rating is worth %v, want the follow weight %v",
+			ratingWeight*maxRatingScore, favoriteWeight)
 	}
 }
