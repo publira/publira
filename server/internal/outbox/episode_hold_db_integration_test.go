@@ -3,6 +3,7 @@ package outbox_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -134,6 +135,73 @@ func TestDBHoldEpisodeKeepsADeletionWaitingUntilItCommits(t *testing.T) {
 		t.Fatalf("lock the listing after the hold: %v", err)
 	}
 	env.finishDeletion(t, ctx, deletion)
+}
+
+// A notification that names no episode is filed without a hold.
+func TestDBHoldEpisodeFilesWithoutAnEpisode(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	env := newEpisodeHoldEnv(t)
+	reader := env.pg.SeedEndUser(t, env.tenantID, "HOLDUSR1", "reader@hold.example.com", "Reader")
+
+	held, err := outbox.HoldEpisode(ctx, env.pg.OpenOutboxDB(t), env.tenantID, "", func(q *dbmodels.Queries) error {
+		return env.fileNotification(ctx, q, reader.ID)
+	})
+	if err != nil || !held {
+		t.Fatalf("HoldEpisode = %v, %v, want held", held, err)
+	}
+	if got := env.countNotifications(t, ctx, reader.ID); got != 1 {
+		t.Fatalf("notifications = %d, want 1", got)
+	}
+}
+
+// The rows written before a failure are rolled back with it, so the episode
+// publication's fan-out, which writes every page in one hold, leaves none of
+// them behind when a later page fails.
+func TestDBHoldEpisodeRollsBackAFailedWrite(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	env := newEpisodeHoldEnv(t)
+	reader := env.pg.SeedEndUser(t, env.tenantID, "HOLDUSR1", "reader@hold.example.com", "Reader")
+
+	failed := errors.New("write the next page")
+	filed := false
+	_, err := outbox.HoldEpisode(ctx, env.pg.OpenOutboxDB(t), env.tenantID, env.episode.PublicID, func(q *dbmodels.Queries) error {
+		if err := env.fileNotification(ctx, q, reader.ID); err != nil {
+			return err
+		}
+		filed = true
+		return failed
+	})
+	if !filed || !errors.Is(err, failed) {
+		t.Fatalf("filed = %v, HoldEpisode error = %v, want the row written and then %v", filed, err, failed)
+	}
+	if got := env.countNotifications(t, ctx, reader.ID); got != 0 {
+		t.Fatalf("notifications = %d, want 0", got)
+	}
+}
+
+func (e episodeHoldEnv) fileNotification(ctx context.Context, q *dbmodels.Queries, userID uuid.UUID) error {
+	return q.CreateNotification(ctx, dbmodels.CreateNotificationParams{
+		ID:               uuid.Must(uuid.NewV7()),
+		TenantID:         e.tenantID,
+		UserID:           userID,
+		NotificationType: outbox.NotificationTypeCommentApproved,
+		Category:         string(outbox.NotificationCategoryComments),
+		SubjectKey:       outbox.CommentAuthorSubjectKey("HOLDCMT1"),
+		Payload:          json.RawMessage(`{"comment_id":"HOLDCMT1"}`),
+	})
+}
+
+func (e episodeHoldEnv) countNotifications(t *testing.T, ctx context.Context, userID uuid.UUID) int {
+	t.Helper()
+	var count int
+	if err := e.pg.DB.QueryRowContext(ctx, "SELECT count(*) FROM notifications WHERE tenant_id = $1 AND user_id = $2", e.tenantID, userID).Scan(&count); err != nil {
+		t.Fatalf("count notifications: %v", err)
+	}
+	return count
 }
 
 // isLockNotAvailable reports whether err is PostgreSQL's lock_not_available,
