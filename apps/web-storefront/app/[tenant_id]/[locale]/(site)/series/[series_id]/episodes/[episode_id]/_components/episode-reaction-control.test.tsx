@@ -84,6 +84,20 @@ describe("EpisodeReactionControl", () => {
     ).toBeTruthy();
   });
 
+  it("reports a failed read in place of the reaction", async () => {
+    mockGetMyEpisodeRating.mockResolvedValueOnce({
+      message: "Try again later.",
+      ok: false,
+    });
+
+    await renderControl();
+
+    expect(screen.getByText("Could not show your reaction")).toBeTruthy();
+    expect(screen.getByText("Try again later.")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("sends a guest to sign in while the tenant cannot be read", async () => {
     mockGetMyEpisodeRating.mockResolvedValueOnce({
       ...signedInRating,
