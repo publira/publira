@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -441,20 +443,27 @@ void main() {
   testWidgets('the keyword the reader typed past does not answer the screen', (
     tester,
   ) async {
-    catalog.searchResults = const [];
+    final kitchen = Completer<void>();
+    catalog
+      ..searchResults = const []
+      ..searchSeriesGate = kitchen;
     await pumpApp(tester);
 
     await type(tester, 'Kitchen');
-    await pumpUntilFound(
-      tester,
-      find.byKey(const ValueKey('search-series-empty')),
-    );
+    expect(catalog.searchRequests.single.query, 'Kitchen');
 
-    catalog.searchResults = fixtureSeries;
+    catalog
+      ..searchResults = fixtureSeries
+      ..searchSeriesGate = null;
     await type(tester, 'Seed');
     await pumpUntilFound(tester, tileOf(fixtureSeries.first.id));
 
+    kitchen.complete();
+    await tester.pump();
+    await tester.pump();
+
     expect(find.byKey(const ValueKey('search-series-empty')), findsNothing);
+    expect(tileOf(fixtureSeries.first.id), findsOneWidget);
     expect(catalog.searchRequests.last.query, 'Seed');
   });
 
