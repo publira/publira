@@ -882,10 +882,15 @@ android:
     });
 
     /// Runs the check as Xcode does, with the build settings in [settings].
+    ///
+    /// The shell running the tests may export the variables the check reads, so
+    /// only the PATH it finds its commands on is passed down.
     Future<ProcessResult> check(Map<String, String> settings) => Process.run(
       'sh',
       ['scripts/ios-check-app-config.sh'],
+      includeParentEnvironment: false,
       environment: {
+        'PATH': ?Platform.environment['PATH'],
         'SRCROOT': '${mobile.path}/ios',
         'CONFIGURATION': 'Debug-dev',
         'PUBLIRA_BUNDLE_IDENTIFIER': 'com.example.reader',
