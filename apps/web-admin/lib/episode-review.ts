@@ -176,7 +176,7 @@ const mapReviewErrorToMessage = async (
   return rpcErrorMessage(cause, fallbackMessage, {
     locale,
     overrides: {
-      "not-found": t("admin.series.episodes.review.errors.episode_not_found"),
+      "not-found": t("admin.series.episodes.errors.episode_not_found"),
       precondition: t("admin.series.episodes.review.errors.state_changed"),
     },
   });

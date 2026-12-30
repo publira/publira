@@ -759,6 +759,24 @@ describe("listEpisodeImages", () => {
       stale: 0,
     });
   });
+
+  it("says the episode is gone when the API does not find it", async () => {
+    mockListEpisodeImages.mockRejectedValue(
+      new ConnectError("episode not found", Code.NotFound)
+    );
+
+    const { listEpisodeImages } = await import("./episode");
+
+    await expect(
+      listEpisodeImages(
+        { episodeId: "EPISODE001-ID", tenantId: "TENANT001" },
+        "en"
+      )
+    ).resolves.toMatchObject({
+      message: "The episode could not be found. Reload the page and try again.",
+      ok: false,
+    });
+  });
 });
 
 describe("renewEpisodeImageUrls", () => {
@@ -2512,6 +2530,21 @@ describe("listEpisodeCredits", () => {
       stale: 0,
     });
   });
+
+  it("says the episode is gone when the API does not find it", async () => {
+    mockListEpisodeCredits.mockRejectedValue(
+      new ConnectError("episode not found", Code.NotFound)
+    );
+
+    const { listEpisodeCredits } = await import("./episode");
+
+    await expect(
+      listEpisodeCredits({ episodeId: "EP01" })
+    ).resolves.toMatchObject({
+      message: "The episode could not be found. Reload the page and try again.",
+      ok: false,
+    });
+  });
 });
 
 describe("replaceEpisodeCredits", () => {
@@ -2561,8 +2594,7 @@ describe("replaceEpisodeCredits", () => {
     {
       code: Code.NotFound,
       fields: [],
-      message:
-        "The series could not be found. Reload the screen and try again.",
+      message: "The episode could not be found. Reload the page and try again.",
       refusal: "an episode that is gone",
     },
     {
@@ -2628,7 +2660,7 @@ describe("updateEpisodePublishSchedule", () => {
     [
       "an episode that is gone",
       Code.NotFound,
-      "The series could not be found. Reload the screen and try again.",
+      "The episode could not be found. Reload the page and try again.",
     ],
     [
       "a failed precondition",
@@ -3237,6 +3269,56 @@ describe("every write", () => {
       rpc.mockRejectedValueOnce(error);
 
       await expect(write(await import("./episode"))).rejects.toBe(error);
+    }
+  );
+
+  const episodeGone =
+    "The episode could not be found. Reload the page and try again.";
+
+  const pageGone =
+    "The page could not be found. Reload the screen and try again.";
+
+  const seriesGone =
+    "The series could not be found. Reload the screen and try again.";
+
+  /** What each write says when the record it addresses is gone. */
+  const notFoundMessages = new Map([
+    ["bulkEditEpisodeCredits", seriesGone],
+    ["createEpisode", seriesGone],
+    [
+      "deleteEpisode",
+      "This episode has already been deleted. Go back to the episode list.",
+    ],
+    ["deleteEpisodeEyeCatchImage", episodeGone],
+    ["deleteEpisodeImage", pageGone],
+    [
+      "deleteEpisodeTranslation",
+      "This translation has already been deleted. Reload the page.",
+    ],
+    ["reorderEpisodeImages", episodeGone],
+    ["reorderEpisodePage", seriesGone],
+    ["replaceEpisodeCredits", episodeGone],
+    ["replaceEpisodeImage", pageGone],
+    ["updateEpisodeAvailability", episodeGone],
+    ["updateEpisodeLayout", episodeGone],
+    ["updateEpisodePricing", episodeGone],
+    ["updateEpisodePublishSchedule", episodeGone],
+    ["updateEpisodePurchaseAvailability", episodeGone],
+    ["updateEpisodeTitle", episodeGone],
+    ["uploadEpisodeEyeCatchAspectImage", episodeGone],
+    ["uploadEpisodeEyeCatchImage", episodeGone],
+    ["uploadEpisodePages", episodeGone],
+  ]);
+
+  it.each(writes)(
+    "%s names the record that is gone",
+    async (name, rpc, write) => {
+      rpc.mockRejectedValueOnce(new ConnectError("not found", Code.NotFound));
+
+      await expect(write(await import("./episode"))).resolves.toMatchObject({
+        message: notFoundMessages.get(name),
+        ok: false,
+      });
     }
   );
 

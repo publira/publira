@@ -122,7 +122,9 @@ const mapCreateErrorToMessage = async (
   return rpcErrorMessage(cause, fallback, {
     locale,
     overrides: {
-      "not-found": t("admin.series.episodes.errors.series_not_found"),
+      "not-found": rpcErrorHasFieldViolation(cause, "episode_id")
+        ? t("admin.series.episodes.errors.episode_not_found")
+        : t("admin.series.episodes.errors.series_not_found"),
       precondition: t("admin.series.episodes.free_windows.errors.overlap"),
     },
   });

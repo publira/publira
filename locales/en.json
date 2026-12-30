@@ -2660,6 +2660,7 @@
           "image_reorder_conflict": "The pages changed somewhere else, so your new order was not saved. The list now shows the current order.",
           "reorder_conflict": "The episodes changed somewhere else, so your new order was not saved. The list now shows the current order.",
           "reorder_too_many": "The series has too many episodes for the order to be updated. Please try again later.",
+          "episode_not_found": "The episode could not be found. Reload the page and try again.",
           "series_not_found": "The series could not be found. Reload the screen and try again.",
           "epub_invalid": "The ePub could not be parsed. Choose an intact ePub (.epub) file.",
           "epub_spine_invalid": "The ePub's content references are inconsistent. Check the spine and manifest references.",
@@ -3109,8 +3110,7 @@
           "approve_failed": "Could not approve the episode. Please try again later.",
           "return_failed": "Could not return the episode. Please try again later.",
           "errors": {
-            "state_changed": "This episode's review has changed since the page was loaded. Reload the page to see where it stands.",
-            "episode_not_found": "The episode could not be found. Reload the page and try again."
+            "state_changed": "This episode's review has changed since the page was loaded. Reload the page to see where it stands."
           },
           "validation": {
             "comment_required": "Write what to fix before returning the episode.",
