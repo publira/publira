@@ -1171,52 +1171,6 @@ void main() {
     expect(await catalog.getSeries('ZZZZZZZZZZZZ', locale: 'en'), isNull);
   });
 
-  test('getSeriesTitle names the series a follow row stands for, and the '
-      'locale its title was served in', () async {
-    server.details[ConnectFixtureServer.seedSeriesId]!.series.locale = 'ja';
-
-    expect(
-      await catalog.getSeriesTitle(
-        ConnectFixtureServer.seedSeriesId,
-        locale: 'en',
-      ),
-      (title: ConnectFixtureServer.seedSeriesTitle, locale: 'ja'),
-    );
-  });
-
-  test('getSeriesTitle returns null for a series nothing publishes', () async {
-    expect(await catalog.getSeriesTitle('ZZZZZZZZZZZZ', locale: 'en'), isNull);
-  });
-
-  test('getCreator names the author a follow row stands for', () async {
-    final creator = await catalog.getCreator('SeedCRTRAAA1');
-
-    expect(creator, isNotNull);
-    expect(creator!.id, 'SeedCRTRAAA1');
-    expect(creator.name, 'Seed Author 001');
-  });
-
-  test('getCreator returns null for an author nothing publishes', () async {
-    expect(await catalog.getCreator('ZZZZZZZZZZZZ'), isNull);
-  });
-
-  test('getCreator refuses an answer without an author', () async {
-    server.creatorResponse = pb.GetPublishedCreatorDetailResponse(
-      series: ConnectFixtureServer.populatedSeries(),
-    );
-
-    await expectLater(
-      catalog.getCreator('SeedCRTRAAA1'),
-      throwsA(
-        isA<CatalogFailure>().having(
-          (error) => error.kind,
-          'kind',
-          CatalogFailureKind.unexpected,
-        ),
-      ),
-    );
-  });
-
   test(
     'searchCreators maps the matching authors onto PublishedCreator',
     () async {
@@ -1449,6 +1403,23 @@ void main() {
       );
     },
   );
+
+  test('getCreatorDetail refuses an answer without an author', () async {
+    server.creatorResponse = pb.GetPublishedCreatorDetailResponse(
+      series: ConnectFixtureServer.populatedSeries(),
+    );
+
+    await expectLater(
+      catalog.getCreatorDetail('SeedCRTRAAA1', locale: 'en'),
+      throwsA(
+        isA<CatalogFailure>().having(
+          (error) => error.kind,
+          'kind',
+          CatalogFailureKind.unexpected,
+        ),
+      ),
+    );
+  });
 
   test('getLabelDetail carries the label and its series', () async {
     final detail = await catalog.getLabelDetail('SeedLABLAAA1', locale: 'en');
@@ -2840,7 +2811,6 @@ void main() {
       await catalog.listCreators();
       await catalog.listLabels();
       await catalog.getSeries(webOnly, locale: 'en');
-      await catalog.getCreator('SeedCRTRAAA1');
       await catalog.getCreatorDetail('SeedCRTRAAA1', locale: 'en');
       await catalog.getLabelDetail('SeedLABLAAA1', locale: 'en');
       await catalog.getEpisode(

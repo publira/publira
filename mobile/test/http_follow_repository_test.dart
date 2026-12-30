@@ -21,6 +21,8 @@ void main() {
     FollowTargetKind kind,
     String targetId, {
     String followedAt = '2026-09-08T10:30:00Z',
+    String name = '',
+    String nameLocale = '',
   }) {
     return pb.MyFollow(
       targetType: switch (kind) {
@@ -31,6 +33,8 @@ void main() {
       },
       targetPublicId: targetId,
       followedAt: followedAt,
+      targetName: name,
+      targetNameLocale: nameLocale,
     );
   }
 
@@ -128,7 +132,7 @@ void main() {
       FollowTargetKind.creator,
       ConnectFixtureServer.internalIdOf(creatorId),
     );
-    await follows.listMyFollows();
+    await follows.listMyFollows(locale: 'en');
 
     final calls = server.requests.where(
       (request) => request.path.contains('/publira.v1.FollowService/'),
@@ -180,7 +184,9 @@ void main() {
         type: pb.FollowTargetType.FOLLOW_TARGET_TYPE_CREATOR,
       ),
     );
-    final follow = (await repository().listMyFollows()).follows.single;
+    final follow = (await repository().listMyFollows(
+      locale: 'en',
+    )).follows.single;
     expect(follow.kind, FollowTargetKind.creator);
     expect(follow.targetId, creatorId);
     expect(
@@ -201,17 +207,22 @@ void main() {
       isFalse,
     );
 
-    expect((await repository().listMyFollows()).follows, isEmpty);
+    expect((await repository().listMyFollows(locale: 'en')).follows, isEmpty);
   });
 
   test('the rows map onto what a list renders', () async {
     accessToken = ConnectFixtureServer.memberAccessToken;
     server.myFollows = [
-      row(FollowTargetKind.series, seriesId),
-      row(FollowTargetKind.creator, creatorId),
+      row(
+        FollowTargetKind.series,
+        seriesId,
+        name: 'Followed Series',
+        nameLocale: 'ja',
+      ),
+      row(FollowTargetKind.creator, creatorId, name: 'Followed Author'),
     ];
 
-    final page = await repository().listMyFollows();
+    final page = await repository().listMyFollows(locale: 'zh-Hans');
 
     expect(page.follows.first.kind, FollowTargetKind.series);
     expect(page.follows.first.targetId, seriesId);
@@ -219,7 +230,15 @@ void main() {
       page.follows.first.followedAt,
       DateTime.utc(2026, 9, 8, 10, 30).toLocal(),
     );
+    expect(page.follows.first.name, 'Followed Series');
+    expect(page.follows.first.nameLocale, 'ja');
     expect(page.follows.last.kind, FollowTargetKind.creator);
+    expect(page.follows.last.name, 'Followed Author');
+    expect(page.follows.last.nameLocale, isEmpty);
+    expect(
+      server.requestsOf(pb.ListMyFollowsRequest.new).single.locale,
+      'zh-Hans',
+    );
     expect(page.nextToken, isEmpty);
   });
 
@@ -232,11 +251,14 @@ void main() {
       ]
       ..followsPageSize = 1;
 
-    final first = await repository().listMyFollows();
+    final first = await repository().listMyFollows(locale: 'en');
     expect(first.follows.single.targetId, seriesId);
     expect(first.nextToken, isNotEmpty);
 
-    final second = await repository().listMyFollows(token: first.nextToken);
+    final second = await repository().listMyFollows(
+      locale: 'en',
+      token: first.nextToken,
+    );
     expect(second.follows.single.targetId, creatorId);
     expect(second.nextToken, isEmpty);
   });
@@ -252,7 +274,7 @@ void main() {
       row(FollowTargetKind.series, seriesId),
     ];
 
-    final page = await repository().listMyFollows();
+    final page = await repository().listMyFollows(locale: 'en');
 
     expect(page.follows.single.targetId, seriesId);
   });
@@ -260,7 +282,7 @@ void main() {
   test('a reader who follows nothing reads as an empty page', () async {
     accessToken = ConnectFixtureServer.memberAccessToken;
 
-    final page = await repository().listMyFollows();
+    final page = await repository().listMyFollows(locale: 'en');
 
     // The wire format omits an empty repeated field, so the answer carries no
     // `follows` key at all.
@@ -286,7 +308,7 @@ void main() {
   });
 
   test('a reader who is signed out asks for no list of their own', () async {
-    expect((await repository().listMyFollows()).follows, isEmpty);
+    expect((await repository().listMyFollows(locale: 'en')).follows, isEmpty);
     expect(server.requestsTo('ListMyFollows'), isEmpty);
   });
 
@@ -330,7 +352,7 @@ void main() {
     server.followStatus = HttpStatus.serviceUnavailable;
 
     await expectLater(
-      repository().listMyFollows(),
+      repository().listMyFollows(locale: 'en'),
       throwsA(
         isA<FollowFailure>().having(
           (failure) => failure.kind,
@@ -389,6 +411,6 @@ void main() {
       limited.follow(FollowTargetKind.series, seriesId),
       refused,
     );
-    await expectLater(limited.listMyFollows(), refused);
+    await expectLater(limited.listMyFollows(locale: 'en'), refused);
   });
 }

@@ -35,7 +35,6 @@ void main() {
     catalog = FakeCatalogRepository(
       series: fixtureSeries,
       details: fixtureDetails(),
-      creators: fixtureCreators,
     );
     follows = FakeFollowRepository();
   });
@@ -387,19 +386,21 @@ void main() {
       expect(find.byKey(const ValueKey('library-tab-follows')), findsNothing);
     });
 
-    testWidgets('names each row from the catalog', (tester) async {
+    testWidgets('names each row as the API answers it', (tester) async {
       follows.pages = [
         [
           MyFollow(
             kind: FollowTargetKind.series,
             targetId: series.id,
             targetInternalId: fixtureInternalId(series.id),
+            name: series.title,
             followedAt: DateTime.utc(2026, 9, 8, 10, 30),
           ),
           MyFollow(
             kind: FollowTargetKind.creator,
             targetId: creator.id,
             targetInternalId: fixtureInternalId(creator.id),
+            name: creator.name,
           ),
         ],
       ];
@@ -426,25 +427,14 @@ void main() {
     testWidgets('names a series in the language its title was served in', (
       tester,
     ) async {
-      final detail = fixtureDetail(series);
-      catalog.details = {
-        series.id: SeriesDetail(
-          series: SeriesItem(
-            id: series.id,
-            internalId: fixtureInternalId(series.id),
-            title: series.title,
-            description: series.description,
-            locale: 'ja',
-          ),
-          episodes: detail.episodes,
-        ),
-      };
       follows.pages = [
         [
           MyFollow(
             kind: FollowTargetKind.series,
             targetId: series.id,
             targetInternalId: fixtureInternalId(series.id),
+            name: series.title,
+            nameLocale: 'ja',
           ),
         ],
       ];
@@ -454,6 +444,24 @@ void main() {
       expect(textLocaleOf(tester, series.title), const Locale('ja'));
     });
 
+    testWidgets(
+      'names a row by its public id when the server answers no name',
+      (tester) async {
+        follows.pages = [
+          [
+            MyFollow(
+              kind: FollowTargetKind.series,
+              targetId: series.id,
+              targetInternalId: fixtureInternalId(series.id),
+            ),
+          ],
+        ];
+        await openFollows(tester);
+
+        await pumpUntilRouteSettled(tester, find.text(series.id));
+      },
+    );
+
     testWidgets('opens the series a row stands for', (tester) async {
       follows.pages = [
         [
@@ -461,6 +469,7 @@ void main() {
             kind: FollowTargetKind.series,
             targetId: series.id,
             targetInternalId: fixtureInternalId(series.id),
+            name: series.title,
           ),
         ],
       ];
@@ -484,6 +493,7 @@ void main() {
             kind: FollowTargetKind.creator,
             targetId: creator.id,
             targetInternalId: fixtureInternalId(creator.id),
+            name: creator.name,
           ),
         ],
       ];
@@ -511,6 +521,7 @@ void main() {
             kind: FollowTargetKind.creator,
             targetId: creator.id,
             targetInternalId: fixtureInternalId(creator.id),
+            name: creator.name,
           ),
         ],
       ];
@@ -544,6 +555,7 @@ void main() {
             kind: FollowTargetKind.series,
             targetId: series.id,
             targetInternalId: fixtureInternalId(series.id),
+            name: series.title,
           ),
         ],
       ];
@@ -577,6 +589,7 @@ void main() {
               kind: FollowTargetKind.series,
               targetId: series.id,
               targetInternalId: fixtureInternalId(series.id),
+              name: series.title,
             ),
           ],
         ]

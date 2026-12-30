@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:publira/api/gen/publira/v1/catalog.pb.dart' as pb;
+import 'package:publira/l10n/locale_negotiation.dart';
 
 /// The kinds of public catalog target a reader can follow, as
 /// `publira.v1.FollowTargetType` names them.
@@ -25,14 +27,13 @@ enum FollowTargetKind {
 
 /// One target the signed-in reader follows, as `publira.v1.MyFollow`
 /// describes it.
-///
-/// The row carries no name: the app reads only the ids of the answer, and what
-/// a screen shows beside one is read from the catalog.
 class MyFollow {
   const MyFollow({
     required this.kind,
     required this.targetId,
     required this.targetInternalId,
+    this.name = '',
+    this.nameLocale = '',
     this.followedAt,
   });
 
@@ -43,6 +44,19 @@ class MyFollow {
 
   /// Internal id of the followed series or creator, which unfollowing takes.
   final String targetInternalId;
+
+  /// The title of the followed series or the name of the followed creator.
+  /// Empty when the server predates the name.
+  final String name;
+
+  /// The locale a series title was answered in, which differs from the one
+  /// asked for when the series was not translated into it. Empty for a
+  /// creator, whose name is not translated.
+  final String nameLocale;
+
+  /// [nameLocale] as a text widget takes it, or `null` for one no catalog
+  /// carries, which leaves the app's own.
+  Locale? get nameTextLocale => supportedLocaleForCode(nameLocale);
 
   /// When the reader followed it, and `null` when the API sent a timestamp
   /// this build could not read. A row without a date still renders: the target

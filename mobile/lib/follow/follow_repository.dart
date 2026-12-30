@@ -36,8 +36,10 @@ abstract class FollowRepository {
   /// [token] is the opaque cursor from a previous page, empty for the first
   /// one. The API answers only with targets that are still public, so a series
   /// taken down leaves the list rather than arriving as a row nothing names. A
-  /// reader who is signed out follows nothing. Throws [FollowFailure].
-  Future<MyFollowPage> listMyFollows({String token});
+  /// reader who is signed out follows nothing. A series is named in its
+  /// translation in [locale], a BCP 47 tag, else the tenant's default
+  /// locale's, else its oldest one. Throws [FollowFailure].
+  Future<MyFollowPage> listMyFollows({required String locale, String token});
 }
 
 /// Looks up the [FollowRepository] installed by [FollowScope].

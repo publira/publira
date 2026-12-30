@@ -431,48 +431,6 @@ class HttpCatalogRepository implements CatalogRepository {
     }
   }
 
-  @override
-  Future<SeriesTitle?> getSeriesTitle(
-    String publicId, {
-    required String locale,
-  }) async {
-    final series = (await getSeries(publicId, locale: locale))?.series;
-    return series == null ? null : (title: series.title, locale: series.locale);
-  }
-
-  @override
-  Future<SeriesCreator?> getCreator(String publicId) async {
-    try {
-      final tenantId = await _tenants.resolve();
-      final body = await _catalog.getPublishedCreatorDetail(
-        ConnectCallContext(tenantId: tenantId),
-        pb.GetPublishedCreatorDetailRequest(
-          // The response carries a page of the creator's published series,
-          // which a follow row does not show; one is asked for because the API
-          // falls back to twenty.
-          limit: 1,
-          publicId: publicId,
-          surface: appClientSurface,
-          tenant: _tenant(tenantId),
-        ),
-      );
-      if (!body.hasCreator()) {
-        _invalidPayload('creator must be an object');
-      }
-      final creator = body.creator;
-      return SeriesCreator(
-        id: creator.publicId.trim(),
-        internalId: creator.id.trim(),
-        name: creator.name.trim(),
-      );
-    } on ConnectException catch (error) {
-      if (error.isNotFound) {
-        return null;
-      }
-      throw _toFailure(error);
-    }
-  }
-
   /// How many series one page of an author's or a label's list holds, which
   /// is also the API's own fallback for a request naming no limit.
   static const detailSeriesPageLimit = 20;
