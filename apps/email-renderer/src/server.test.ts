@@ -3,6 +3,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
 import { Code, createClient } from "@connectrpc/connect";
+import type { Client } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-node";
 import { EmailRendererService } from "@publira/api-client/email/renderer";
 import { describe, expect, it } from "vitest";
@@ -29,22 +30,25 @@ const baseUrlOf = (server: Server): string => {
   return `http://127.0.0.1:${address.port}`;
 };
 
+const clientOf = (server: Server): Client<typeof EmailRendererService> =>
+  createClient(
+    EmailRendererService,
+    createConnectTransport({ baseUrl: baseUrlOf(server), httpVersion: "1.1" })
+  );
+
+const passwordResetData = {
+  expires_at: "2030-01-15T12:00:00Z",
+  reset_url: "https://reader.example.test/confirm-password?token=reset",
+  tenant_name: "Aoto Press",
+};
+
 describe("email renderer server", () => {
   it("renders a template into HTML", async () => {
     await using server = await startServer();
-    const baseUrl = baseUrlOf(server);
-
-    const client = createClient(
-      EmailRendererService,
-      createConnectTransport({ baseUrl, httpVersion: "1.1" })
-    );
+    const client = clientOf(server);
 
     const response = await client.renderEmail({
-      data: {
-        expires_at: "2030-01-15T12:00:00Z",
-        reset_url: "https://reader.example.test/confirm-password?token=reset",
-        tenant_name: "Aoto Press",
-      },
+      data: passwordResetData,
       locale: "en",
       template: "reader_password_reset",
       timeZone: "America/New_York",
@@ -56,20 +60,49 @@ describe("email renderer server", () => {
     );
   });
 
-  it("invalid template input comes back as invalid_argument", async () => {
+  it("refuses an unknown template with invalid_argument", async () => {
     await using server = await startServer();
-    const baseUrl = baseUrlOf(server);
-
-    const client = createClient(
-      EmailRendererService,
-      createConnectTransport({ baseUrl, httpVersion: "1.1" })
-    );
+    const client = clientOf(server);
 
     await expect(
       client.renderEmail({
         data: {},
         locale: "ja",
         template: "unknown",
+        timeZone: "UTC",
+      })
+    ).rejects.toMatchObject({
+      code: Code.InvalidArgument,
+      rawMessage: "unknown template: unknown",
+    });
+  });
+
+  it("refuses a locale the build does not serve with invalid_argument", async () => {
+    await using server = await startServer();
+    const client = clientOf(server);
+
+    await expect(
+      client.renderEmail({
+        data: passwordResetData,
+        locale: "xx",
+        template: "reader_password_reset",
+        timeZone: "UTC",
+      })
+    ).rejects.toMatchObject({
+      code: Code.InvalidArgument,
+      rawMessage: "unsupported locale: xx",
+    });
+  });
+
+  it("refuses a known template without its required data with invalid_argument", async () => {
+    await using server = await startServer();
+    const client = clientOf(server);
+
+    await expect(
+      client.renderEmail({
+        data: {},
+        locale: "en",
+        template: "reader_password_reset",
         timeZone: "UTC",
       })
     ).rejects.toMatchObject({ code: Code.InvalidArgument });
@@ -89,6 +122,17 @@ describe("email renderer server", () => {
       checks: {},
       status: "ok",
     });
+  });
+
+  it.each([
+    ["POST", "/livez"],
+    ["GET", "/unknown"],
+  ])("answers 404 to %s %s", async (method, path) => {
+    await using server = await startServer();
+
+    const response = await fetch(`${baseUrlOf(server)}${path}`, { method });
+
+    expect(response.status).toBe(404);
   });
 });
 
