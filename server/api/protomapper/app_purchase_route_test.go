@@ -9,19 +9,8 @@ import (
 )
 
 func TestAppPurchaseRouteRoundTripsEveryRoute(t *testing.T) {
-	for _, stored := range []string{paymentsettings.RouteExternalCheckout, paymentsettings.RouteStore} {
-		route, err := AppPurchaseRouteFromStored(stored)
-		if err != nil {
-			t.Fatalf("AppPurchaseRouteFromStored(%q): %v", stored, err)
-		}
-		back, err := AppPurchaseRouteToStored(route)
-		if err != nil {
-			t.Fatalf("AppPurchaseRouteToStored(%s): %v", route, err)
-		}
-		if back != stored {
-			t.Fatalf("round trip of %q = %q", stored, back)
-		}
-	}
+	stored := []string{paymentsettings.RouteExternalCheckout, paymentsettings.RouteStore}
+	checkRoundTrips(t, publiratypesv1.AppPurchaseRoute_name, stored, AppPurchaseRouteToStored, AppPurchaseRouteFromStored)
 }
 
 func TestAppPurchaseRouteFromStoredFailsOnAValueItDoesNotKnow(t *testing.T) {

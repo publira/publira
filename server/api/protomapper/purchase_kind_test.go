@@ -8,18 +8,19 @@ import (
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
-func TestPurchaseKindRoundTripsEveryKind(t *testing.T) {
-	for _, stored := range []paymentprovider.Kind{paymentprovider.KindPurchase, paymentprovider.KindRental} {
-		kind, err := PurchaseKindFromStored(string(stored))
-		if err != nil {
-			t.Fatalf("PurchaseKindFromStored(%q): %v", stored, err)
+func TestPurchaseKindRoundTripsEveryKindACheckoutSells(t *testing.T) {
+	for _, kind := range namedValues[publiratypesv1.PurchaseKind](publiratypesv1.PurchaseKind_name) {
+		if kind == publiratypesv1.PurchaseKind_PURCHASE_KIND_TIP {
+			continue
 		}
-		back, err := PurchaseKindFromRequest(kind)
+		stored, err := PurchaseKindFromRequest(kind)
 		if err != nil {
-			t.Fatalf("PurchaseKindFromRequest(%s): %v", kind, err)
+			t.Errorf("PurchaseKindFromRequest(%s): %v", kind, err)
+			continue
 		}
-		if back != stored {
-			t.Fatalf("round trip of %q = %q", stored, back)
+		back, err := PurchaseKindFromStored(string(stored))
+		if err != nil || back != kind {
+			t.Errorf("round trip of %s through %q = (%s, %v)", kind, stored, back, err)
 		}
 	}
 }

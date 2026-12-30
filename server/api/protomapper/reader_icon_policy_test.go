@@ -9,19 +9,8 @@ import (
 )
 
 func TestReaderIconPolicyRoundTripsEveryPolicy(t *testing.T) {
-	for _, stored := range []string{usericon.PolicyUpload, usericon.PolicyPreset, usericon.PolicyDisabled} {
-		policy, err := ReaderIconPolicyFromStored(stored)
-		if err != nil {
-			t.Fatalf("ReaderIconPolicyFromStored(%q): %v", stored, err)
-		}
-		back, err := ReaderIconPolicyToStored(policy)
-		if err != nil {
-			t.Fatalf("ReaderIconPolicyToStored(%s): %v", policy, err)
-		}
-		if back != stored {
-			t.Fatalf("round trip of %q = %q", stored, back)
-		}
-	}
+	stored := []string{usericon.PolicyUpload, usericon.PolicyPreset, usericon.PolicyDisabled}
+	checkRoundTrips(t, publiratypesv1.ReaderIconPolicy_name, stored, ReaderIconPolicyToStored, ReaderIconPolicyFromStored)
 }
 
 func TestReaderIconPolicyFromStoredFailsOnAValueItDoesNotKnow(t *testing.T) {

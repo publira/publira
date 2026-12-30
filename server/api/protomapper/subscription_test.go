@@ -9,19 +9,8 @@ import (
 )
 
 func TestSubscriptionPlanScopeRoundTripsEveryScope(t *testing.T) {
-	for _, stored := range []string{SubscriptionPlanScopeAll, SubscriptionPlanScopeLabel, SubscriptionPlanScopeSeries} {
-		scope, err := SubscriptionPlanScopeFromStored(stored)
-		if err != nil {
-			t.Fatalf("SubscriptionPlanScopeFromStored(%q): %v", stored, err)
-		}
-		back, err := SubscriptionPlanScopeFromRequest(scope)
-		if err != nil {
-			t.Fatalf("SubscriptionPlanScopeFromRequest(%s): %v", scope, err)
-		}
-		if back != stored {
-			t.Fatalf("round trip of %q = %q", stored, back)
-		}
-	}
+	stored := []string{SubscriptionPlanScopeAll, SubscriptionPlanScopeLabel, SubscriptionPlanScopeSeries}
+	checkRoundTrips(t, publiratypesv1.SubscriptionPlanScope_name, stored, SubscriptionPlanScopeFromRequest, SubscriptionPlanScopeFromStored)
 }
 
 func TestSubscriptionPlanScopeFromRequestRefusesUnspecified(t *testing.T) {

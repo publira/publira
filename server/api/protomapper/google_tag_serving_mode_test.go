@@ -8,24 +8,8 @@ import (
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
-// Every stored mode has an enum value and comes back unchanged through the
-// round trip, so neither half can grow a mode the other does not know.
-func TestGoogleTagServingModeRoundTripsEveryStoredMode(t *testing.T) {
-	for _, stored := range googletag.SupportedServingModes {
-		t.Run(stored, func(t *testing.T) {
-			mode, err := GoogleTagServingModeFromStored(stored)
-			if err != nil {
-				t.Fatalf("GoogleTagServingModeFromStored(%q): %v", stored, err)
-			}
-			got, err := GoogleTagServingModeToStored(mode)
-			if err != nil {
-				t.Fatalf("GoogleTagServingModeToStored(%s): %v", mode, err)
-			}
-			if got != stored {
-				t.Fatalf("round trip of %q = %q", stored, got)
-			}
-		})
-	}
+func TestGoogleTagServingModeRoundTripsEveryMode(t *testing.T) {
+	checkRoundTrips(t, publiratypesv1.GoogleTagServingMode_name, googletag.SupportedServingModes, GoogleTagServingModeToStored, GoogleTagServingModeFromStored)
 }
 
 func TestGoogleTagServingModeFromStoredRejectsAValueNamingNoMode(t *testing.T) {

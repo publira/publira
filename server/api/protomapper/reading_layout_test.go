@@ -8,22 +8,10 @@ import (
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
-func TestReadingDirectionRoundTripsEveryStoredValue(t *testing.T) {
-	for _, stored := range []string{readingDirectionRightToLeft, readingDirectionLeftToRight} {
-		t.Run(stored, func(t *testing.T) {
-			direction, err := ReadingDirectionFromStored(stored)
-			if err != nil {
-				t.Fatalf("ReadingDirectionFromStored(%q): %v", stored, err)
-			}
-			got, err := ReadingDirectionOverrideToStored(direction)
-			if err != nil {
-				t.Fatalf("ReadingDirectionOverrideToStored(%s): %v", direction, err)
-			}
-			if !got.Valid || got.String != stored {
-				t.Fatalf("round trip of %q = %v", stored, got)
-			}
-		})
-	}
+func TestReadingDirectionRoundTripsEveryDirection(t *testing.T) {
+	stored := []string{readingDirectionRightToLeft, readingDirectionLeftToRight}
+	checkRoundTrips(t, publiratypesv1.ReadingDirection_name, stored, SeriesReadingDirectionToStored, ReadingDirectionFromStored)
+	checkRoundTrips(t, publiratypesv1.ReadingDirection_name, stored, statedOverride(ReadingDirectionOverrideToStored), ReadingDirectionFromStored)
 }
 
 func TestReadingDirectionFromStoredRejectsAnUnknownValue(t *testing.T) {
