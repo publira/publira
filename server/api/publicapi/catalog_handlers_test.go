@@ -1057,18 +1057,6 @@ func TestCatalogGetEpisodeDetailSuccessAndNotFound(t *testing.T) {
 				AddRow(normalEpisodeID, "EPISODE001", "Episode Title", "ja", int32(1), normalSeriesID, int32(100), int32(24), nil, nil, int32(0), false, "published", nil, time.Now().UTC(), "SERIES001", "Series Title", "ja", nil, nil, "all", nil, nil, nil, nil, nil, false, nil, nil, nil, int64(0), "all", []byte("{ja}")),
 		},
 		{
-			name:     "unpublished",
-			publicID: "EPISODE_DRAFT",
-			rows:     sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}),
-			wantCode: connect.CodeNotFound,
-		},
-		{
-			name:     "scheduled-boundary-not-reached",
-			publicID: "EPISODE_SCHEDULED",
-			rows:     sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}),
-			wantCode: connect.CodeNotFound,
-		},
-		{
 			name:     "not-found",
 			publicID: "EPISODE_MISSING",
 			rows:     sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}),
