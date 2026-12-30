@@ -1,6 +1,6 @@
 {
   "name": "@publira/cookie-name",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "private": true,
   "description": "Names the cookies of the web apps, and says whether they are written Secure",
   "files": [
