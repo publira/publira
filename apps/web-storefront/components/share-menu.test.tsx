@@ -1,29 +1,15 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ShareMenu } from "./share-menu";
 
-vi.mock("./client-message", () => {
-  const messages = new Map([
-    ["storefront.share.action", "Share"],
-    ["storefront.share.copied", "Link copied"],
-    ["storefront.share.copy_failed", "Could not copy the link"],
-    ["storefront.share.copy_link", "Copy link"],
-    ["storefront.share.line", "Share on LINE"],
-    ["storefront.share.x", "Share on X"],
-  ]);
-
-  return {
-    useClientMessages:
-      () =>
-      (key: string, values?: Record<string, string>): string =>
-        key === "storefront.share.aria"
-          ? `Share “${values?.title}”`
-          : (messages.get(key) ?? key),
-  };
-});
+vi.mock("./client-message", () => ({
+  useClientMessages: () => bindMessages(sharedCatalog("en"), "en"),
+}));
 
 const TITLE = "Published Series";
 const TEXT = "Published Series by Published Author";

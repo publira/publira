@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { notFound } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
@@ -30,8 +34,17 @@ vi.mock("#lib/creator-pages", () => ({
   listMyCreators: mockListMyCreators,
 }));
 
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: string }) => <span>{message}</span>,
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("#components/locale-link", () => ({
@@ -58,8 +71,7 @@ const renderLink = async () => {
   render(<div>{await CreatorPagesLink()}</div>);
 };
 
-const link = () =>
-  screen.queryByRole("link", { name: "storefront.my.to_creator_pages" });
+const link = () => screen.queryByRole("link", { name: "Your author pages" });
 
 describe("CreatorPagesLink", () => {
   it("leads a reader linked to an Author to the first of them", async () => {

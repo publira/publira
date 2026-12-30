@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -7,13 +11,22 @@ import type { MyCreatorStatementLineItem } from "#lib/creator-pages";
 
 import { StatementLines } from "./statement-lines";
 
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: string }) => <span>{message}</span>,
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
-const TIP_LABEL = "storefront.my_creator.tip";
-const SUBSCRIPTION_LABEL = "storefront.my_creator.subscription";
-const ADJUSTMENT_LABEL = "storefront.my_creator.adjustment";
+const TIP_LABEL = "Tip";
+const SUBSCRIPTION_LABEL = "Subscription share";
+const ADJUSTMENT_LABEL = "Refund adjustment for November 2025";
 
 const line = (
   overrides: Partial<MyCreatorStatementLineItem>

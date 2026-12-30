@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resolveServerTree } from "#components/resolve-server-tree.testing";
-import type * as Messages from "#lib/messages";
 import { renderWithClientMessages } from "#lib/render-with-client-messages";
 
 import SecuritySettingsPage from "./page";
@@ -56,17 +59,23 @@ vi.mock("#lib/tenant", () => ({
   getTenantSignInClients: mockGetTenantSignInClients,
 }));
 
-vi.mock("#lib/messages", async (importOriginal) => ({
-  ...(await importOriginal<typeof Messages>()),
-  getMessagesFor: () => Promise.resolve((key: string) => key),
-}));
-
+// `getMessages()` reads `next/root-params`, which only the Next.js compiler can
+// provide. The catalog is the real one.
 vi.mock("#lib/get-messages", () => ({
-  getMessages: () => Promise.resolve((key: string) => key),
+  getMessages: () => Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
 }));
 
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: string }) => <span>{message}</span>,
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("#components/locale-field", () => ({
@@ -157,11 +166,11 @@ describe("SecuritySettingsPage", () => {
     await renderPage();
 
     expect(sectionErrors()).toEqual([
-      "storefront.settings.email_change_error",
-      "storefront.settings.password_change_error",
-      "storefront.settings.mfa_error",
-      "storefront.settings.passkeys_error",
-      "storefront.settings.linked_accounts_error",
+      "Could not show the email address change",
+      "Could not show your password settings",
+      "Could not show your two-step verification settings",
+      "Could not show your passkeys",
+      "Could not show your linked accounts",
     ]);
   });
 
@@ -185,7 +194,7 @@ describe("SecuritySettingsPage", () => {
 
     expect(
       screen.getByRole("button", {
-        name: "storefront.settings.email_change_with_microsoft",
+        name: "Confirm with Microsoft",
       })
     ).toBeTruthy();
     expect(screen.getByText("Microsoft")).toBeTruthy();
@@ -196,15 +205,15 @@ describe("SecuritySettingsPage", () => {
 
     await renderPage();
 
-    expect(sectionErrors()).toEqual(["storefront.settings.passkeys_error"]);
+    expect(sectionErrors()).toEqual(["Could not show your passkeys"]);
     expect(
       screen.getByRole("region", {
-        name: "storefront.settings.email_change_heading",
+        name: "Change email address",
       })
     ).toBeTruthy();
     expect(
       screen.getByRole("region", {
-        name: "storefront.settings.password_change_heading",
+        name: "Change password",
       })
     ).toBeTruthy();
   });

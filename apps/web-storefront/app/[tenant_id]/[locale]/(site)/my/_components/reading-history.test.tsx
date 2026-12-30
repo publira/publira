@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
-import type { MessageValues } from "@publira/i18n";
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,10 +35,6 @@ vi.mock("#lib/tenant", () => ({
   getTenantDisplayTimeZone: () => Promise.resolve("UTC"),
 }));
 
-vi.mock("#lib/messages", () => ({
-  getMessagesFor: () => Promise.resolve((key: string) => key),
-}));
-
 vi.mock("#lib/auth-session", () => ({
   redirectToLogin: vi.fn(),
 }));
@@ -45,14 +44,17 @@ vi.mock("#lib/reading-history", () => ({
   listMyEpisodesInProgress: mockListMyEpisodesInProgress,
 }));
 
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
 vi.mock("#components/message", () => ({
   Message: ({
     message,
     values,
   }: {
-    message: string;
+    message: MessageKey<SharedMessages>;
     values?: MessageValues;
-  }) => <span>{[message, ...Object.values(values ?? {})].join(" ")}</span>,
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("#components/locale-link", () => ({
@@ -112,17 +114,16 @@ const row = (title: string) =>
     .getAllByRole("listitem")
     .find((item) => within(item).queryByRole("link", { name: title }));
 
-const emptyState = () =>
-  screen.queryByText("storefront.my.history_empty_title");
+const emptyState = () => screen.queryByText("No reading history yet");
 
 const inProgressHeading = () =>
   screen.queryByRole("heading", {
-    name: "storefront.my.history_in_progress_heading",
+    name: "In progress",
   });
 
 const finishedHeading = () =>
   screen.queryByRole("heading", {
-    name: "storefront.my.history_finished_heading",
+    name: "Finished",
   });
 
 describe("ReadingHistorySection", () => {
@@ -160,12 +161,8 @@ describe("ReadingHistorySection", () => {
 
     await renderSection();
 
-    expect(row("#3 The third night")?.textContent).toContain(
-      "storefront.my.history_in_progress_page 12 4"
-    );
-    expect(row("#2 The second night")?.textContent).toContain(
-      "storefront.my.history_finished_at"
-    );
+    expect(row("#3 The third night")?.textContent).toContain("Page 4 of 12");
+    expect(row("#2 The second night")?.textContent).toContain("Finished");
     expect(finishedHeading()).not.toBeNull();
   });
 
