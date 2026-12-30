@@ -743,6 +743,33 @@ describe("respondWithSitemap", () => {
     expect(mockListSitemapFileStarts).not.toHaveBeenCalled();
     expect(mockListSitemapEntries).not.toHaveBeenCalled();
   });
+
+  it("answers 503 while the entries of its one file cannot be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {
+      /* expected outage log from getSitemapChunk */
+    });
+    answerCatalogue(1);
+    mockListSitemapEntries.mockRejectedValue(
+      new ConnectError("unavailable", Code.Unavailable)
+    );
+
+    const response = await respondWithSitemap({ tenant_id: TENANT_ID });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Retry-After")).toBe("30");
+  });
+
+  it("answers 404 for a segment proxy.ts would never rewrite onto", async () => {
+    answerCatalogue(1);
+
+    const response = await respondWithSitemap({ tenant_id: "favicon.ico" });
+
+    expect(response.status).toBe(404);
+    expect(mockGetTenantPublicOrigin).not.toHaveBeenCalled();
+    expect(mockGetTenantSiteInfo).not.toHaveBeenCalled();
+    expect(mockListSitemapFileStarts).not.toHaveBeenCalled();
+    expect(mockListSitemapEntries).not.toHaveBeenCalled();
+  });
 });
 
 describe("respondWithSitemapFile", () => {
@@ -820,4 +847,69 @@ describe("respondWithSitemapFile", () => {
       expect(response.status).toBe(404);
     }
   );
+
+  it("answers 404 for a segment proxy.ts would never rewrite onto", async () => {
+    answerCatalogue(1);
+
+    const response = await respondWithSitemapFile({
+      sitemap_id: "0.xml",
+      tenant_id: "favicon.ico",
+    });
+
+    expect(response.status).toBe(404);
+    expect(mockGetTenantPublicOrigin).not.toHaveBeenCalled();
+    expect(mockGetTenantSiteInfo).not.toHaveBeenCalled();
+    expect(mockListSitemapFileStarts).not.toHaveBeenCalled();
+    expect(mockListSitemapEntries).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 while the API cannot say where its files start", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {
+      /* expected outage log from getSitemapFileTokens */
+    });
+    mockListSitemapFileStarts.mockRejectedValueOnce(
+      new ConnectError("unavailable", Code.Unavailable)
+    );
+
+    const response = await respondWithSitemapFile({
+      sitemap_id: "0.xml",
+      tenant_id: TENANT_ID,
+    });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Retry-After")).toBe("30");
+    expect(mockListSitemapEntries).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 while its own entries cannot be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {
+      /* expected outage log from getSitemapChunk */
+    });
+    answerCatalogue(2 * PER_FILE + 1);
+    mockListSitemapEntries.mockRejectedValue(
+      new ConnectError("unavailable", Code.Unavailable)
+    );
+
+    const response = await respondWithSitemapFile({
+      sitemap_id: "1.xml",
+      tenant_id: TENANT_ID,
+    });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Retry-After")).toBe("30");
+  });
+
+  it("answers 503 while the tenant's address is unavailable", async () => {
+    answerCatalogue(1);
+    mockGetTenantPublicOrigin.mockResolvedValue(null);
+
+    const response = await respondWithSitemapFile({
+      sitemap_id: "0.xml",
+      tenant_id: TENANT_ID,
+    });
+
+    expect(response.status).toBe(503);
+    expect(mockListSitemapFileStarts).not.toHaveBeenCalled();
+    expect(mockListSitemapEntries).not.toHaveBeenCalled();
+  });
 });
