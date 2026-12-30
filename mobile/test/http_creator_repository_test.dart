@@ -21,6 +21,9 @@ import 'package:publira/models/my_creator.dart';
 import 'support/proto_response.dart';
 import 'support/rate_limit.dart';
 
+/// The number of `MyCreatorStatementLine.source`.
+const _lineSourceField = 13;
+
 void main() {
   const tenantId = 'TENANT000001';
   const config = AppConfig(
@@ -63,6 +66,10 @@ void main() {
 
   http.Response refusal(String code, int status) =>
       http.Response('{"code":"$code","message":"$code"}', status);
+
+  Matcher failsAs(CreatorFailureKind kind) => throwsA(
+    isA<CreatorFailure>().having((error) => error.kind, 'kind', kind),
+  );
 
   setUp(() {
     requests = {};
@@ -115,6 +122,22 @@ void main() {
       'x-forwarded-host': 'books.example.test',
     });
     expect(creators.creators.last.iconUrl, isNull);
+  });
+
+  test('leaves out an Author the API answered without an id', () async {
+    answers['ListMyCreators'] = () => protoResponse(
+      pb.ListMyCreatorsResponse(
+        creators: [
+          pb.MyCreator(publicId: 'AUTHOR000001', name: 'Mina Harbor'),
+          pb.MyCreator(id: ' ', publicId: 'AUTHOR000002', name: 'Jun'),
+          pb.MyCreator(id: 'creator-3', publicId: 'AUTHOR000003', name: 'Rin'),
+        ],
+      ),
+    );
+
+    final creators = await repository().listMyCreators();
+
+    expect(creators.creators.map((creator) => creator.id), ['creator-3']);
   });
 
   test('reads the figures, telling hidden sales from none', () async {
@@ -231,6 +254,31 @@ void main() {
     expect(saleLine.source, CreatorStatementLineSource.sale);
   });
 
+  for (final (name, line) in [
+    ('no source', pb.MyCreatorStatementLine(lineNumber: 1)),
+    (
+      'a source this build does not know',
+      pb.MyCreatorStatementLine(lineNumber: 1)
+        ..unknownFields.mergeVarintField(_lineSourceField, Int64(999)),
+    ),
+  ]) {
+    test('reads a line with $name as sales', () async {
+      answers['GetMyCreatorStatement'] = () => protoResponse(
+        pb.GetMyCreatorStatementResponse(
+          statement: pb.MyCreatorStatement(closedAt: '2026-01-05T10:00:00Z'),
+          lines: [line],
+        ),
+      );
+
+      final detail = await repository().statement(
+        creatorId: 'creator-1',
+        period: '2025-12',
+      );
+
+      expect(detail.lines.single.source, CreatorStatementLineSource.sale);
+    });
+  }
+
   test('reads a page of the comments on the Author\'s episodes', () async {
     answers['ListMyCreatorEpisodeComments'] = () => protoResponse(
       pb.ListMyCreatorEpisodeCommentsResponse(
@@ -302,6 +350,56 @@ void main() {
     expect(page.comments.last.comment.creatorName, isEmpty);
   });
 
+  for (final (name, method, answer, call) in [
+    (
+      'a window with an unreadable start',
+      'GetMyCreatorStats',
+      pb.GetMyCreatorStatsResponse(
+        periodStart: '10/04/2026',
+        periodEnd: '2026-10-31',
+      ),
+      (HttpCreatorRepository creators) =>
+          creators.stats(creatorId: 'creator-1', locale: 'en'),
+    ),
+    (
+      'a window with an unreadable end',
+      'GetMyCreatorStats',
+      pb.GetMyCreatorStatsResponse(
+        periodStart: '2026-10-04',
+        periodEnd: '10/31/2026',
+      ),
+      (HttpCreatorRepository creators) =>
+          creators.stats(creatorId: 'creator-1', locale: 'en'),
+    ),
+    (
+      'a listed month with an unreadable closing time',
+      'ListMyCreatorStatements',
+      pb.ListMyCreatorStatementsResponse(
+        statements: [pb.MyCreatorStatement(closedAt: '01/05/2026')],
+      ),
+      (HttpCreatorRepository creators) =>
+          creators.listStatements(creatorId: 'creator-1'),
+    ),
+    (
+      'a month with an unreadable closing time',
+      'GetMyCreatorStatement',
+      pb.GetMyCreatorStatementResponse(
+        statement: pb.MyCreatorStatement(closedAt: '01/05/2026'),
+      ),
+      (HttpCreatorRepository creators) =>
+          creators.statement(creatorId: 'creator-1', period: '2025-12'),
+    ),
+  ]) {
+    test('refuses $name', () async {
+      answers[method] = () => protoResponse(answer);
+
+      await expectLater(
+        call(repository()),
+        failsAs(CreatorFailureKind.unexpected),
+      );
+    });
+  }
+
   for (final (method, answer, call) in [
     (
       'ListMyCreators',
@@ -357,43 +455,46 @@ void main() {
 
       await expectLater(
         call(repository()),
-        throwsA(
-          isA<CreatorFailure>().having(
-            (error) => error.kind,
-            'kind',
-            CreatorFailureKind.sessionExpired,
-          ),
-        ),
+        failsAs(CreatorFailureKind.sessionExpired),
       );
 
       expect(requests, isEmpty);
     });
-  }
 
-  for (final (code, status, kind) in [
-    (
-      'failed_precondition',
-      HttpStatus.badRequest,
-      CreatorFailureKind.unavailable,
-    ),
-    ('not_found', HttpStatus.notFound, CreatorFailureKind.unavailable),
-    (
-      'unauthenticated',
-      HttpStatus.unauthorized,
-      CreatorFailureKind.sessionExpired,
-    ),
-    ('internal', HttpStatus.internalServerError, CreatorFailureKind.unexpected),
-  ]) {
-    test('reads $code as $kind', () async {
-      answers['ListMyCreatorStatements'] = () => refusal(code, status);
+    for (final (code, status, kind) in [
+      (
+        'failed_precondition',
+        HttpStatus.badRequest,
+        CreatorFailureKind.unavailable,
+      ),
+      ('not_found', HttpStatus.notFound, CreatorFailureKind.unavailable),
+      (
+        'permission_denied',
+        HttpStatus.forbidden,
+        CreatorFailureKind.unavailable,
+      ),
+      (
+        'unauthenticated',
+        HttpStatus.unauthorized,
+        CreatorFailureKind.sessionExpired,
+      ),
+      (
+        'unavailable',
+        HttpStatus.serviceUnavailable,
+        CreatorFailureKind.network,
+      ),
+      (
+        'internal',
+        HttpStatus.internalServerError,
+        CreatorFailureKind.unexpected,
+      ),
+    ]) {
+      test('$method reads $code as $kind', () async {
+        answers[method] = () => refusal(code, status);
 
-      await expectLater(
-        repository().listStatements(creatorId: 'creator-1'),
-        throwsA(
-          isA<CreatorFailure>().having((error) => error.kind, 'kind', kind),
-        ),
-      );
-    });
+        await expectLater(call(repository()), failsAs(kind));
+      });
+    }
   }
 
   test('a rate limit carries the wait the API named', () async {
