@@ -22,6 +22,7 @@ func mustInsertPinnedAnnouncement(
 	db *sql.DB,
 	tenantID uuid.UUID,
 	createdAt time.Time,
+	deliveredAt time.Time,
 	pinnedUntil sql.NullTime,
 ) uuid.UUID {
 	t.Helper()
@@ -29,8 +30,8 @@ func mustInsertPinnedAnnouncement(
 	_, err := db.ExecContext(ctx, `
 		INSERT INTO announcements (
 			id, tenant_id, announcement_type, created_at, delivered_at, pinned, pinned_until
-		) VALUES ($1, $2, 'announcement', $3, $3, true, $4)
-	`, id, tenantID, createdAt, pinnedUntil)
+		) VALUES ($1, $2, 'announcement', $3, $4, true, $5)
+	`, id, tenantID, createdAt, deliveredAt, pinnedUntil)
 	if err != nil {
 		t.Fatalf("insert pinned announcement: %v", err)
 	}
@@ -46,7 +47,7 @@ func mustInsertPinnedAnnouncement(
 	return id
 }
 
-func TestDBGetPinnedAnnouncementForTenantAnswersTheNewestOpenWindow(t *testing.T) {
+func TestDBGetPinnedAnnouncementForTenantAnswersTheLastDeliveredOpenWindow(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
 
@@ -56,21 +57,23 @@ func TestDBGetPinnedAnnouncementForTenantAnswersTheNewestOpenWindow(t *testing.T
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "PINTENANT001", "pin.example.com", "admin-pin.example.com", "Pinned Tenant")
 	now := time.Now().UTC()
 
-	// Older than the one that should win, and open with no end at all.
-	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now.Add(-2*time.Hour), sql.NullTime{})
-	newest := mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now.Add(-time.Hour), sql.NullTime{Time: now.Add(time.Hour), Valid: true})
+	// Scheduled before the other was created and delivered after it, so it is
+	// the banner although it is the older row.
+	lastDelivered := mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now.Add(-3*time.Hour), now.Add(-time.Hour), sql.NullTime{Time: now.Add(time.Hour), Valid: true})
+	// Open with no end at all.
+	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now.Add(-2*time.Hour), now.Add(-2*time.Hour), sql.NullTime{})
 	// Its window has closed.
-	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, sql.NullTime{Time: now.Add(-time.Minute), Valid: true})
+	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, now, sql.NullTime{Time: now.Add(-time.Minute), Valid: true})
 	// Not pinned at all.
-	mustInsertAnnouncement(t, ctx, pg.DB, tenantID, now)
+	mustInsertAnnouncement(t, ctx, pg.DB, tenantID, now, now)
 
 	queries := dbmodels.New(pg.DB)
 	row, err := queries.GetPinnedAnnouncementForTenant(ctx, dbmodels.GetPinnedAnnouncementForTenantParams{TenantID: tenantID, Locale: "ja"})
 	if err != nil {
 		t.Fatalf("GetPinnedAnnouncementForTenant: %v", err)
 	}
-	if row.ID != newest {
-		t.Fatalf("pinned announcement = %v, want %v", row.ID, newest)
+	if row.ID != lastDelivered {
+		t.Fatalf("pinned announcement = %v, want %v", row.ID, lastDelivered)
 	}
 }
 
@@ -83,7 +86,7 @@ func TestDBGetPinnedAnnouncementForTenantAnswersNothingWhenEveryWindowHasClosed(
 
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "PINTENANT002", "pin2.example.com", "admin-pin2.example.com", "Pinned Tenant 2")
 	now := time.Now().UTC()
-	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, sql.NullTime{Time: now.Add(-time.Second), Valid: true})
+	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, now, sql.NullTime{Time: now.Add(-time.Second), Valid: true})
 
 	queries := dbmodels.New(pg.DB)
 	if _, err := queries.GetPinnedAnnouncementForTenant(ctx, dbmodels.GetPinnedAnnouncementForTenantParams{TenantID: tenantID, Locale: "ja"}); !errors.Is(err, sql.ErrNoRows) {
@@ -101,7 +104,7 @@ func TestDBUnpinAnnouncementStopsTheBannerAndKeepsTheRow(t *testing.T) {
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "PINTENANT003", "pin3.example.com", "admin-pin3.example.com", "Pinned Tenant 3")
 	userID := mustInsertUser(t, ctx, pg.DB, tenantID, "PINUSER00003", "pin-user3@example.com", "Pinned User 3")
 	now := time.Now().UTC()
-	announcementID := mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, sql.NullTime{})
+	announcementID := mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, now, sql.NullTime{})
 
 	queries := dbmodels.New(pg.DB)
 	if _, err := queries.UnpinAnnouncement(ctx, dbmodels.UnpinAnnouncementParams{ID: announcementID, TenantID: tenantID}); err != nil {
@@ -134,9 +137,9 @@ func TestDBListPinnedAnnouncementsDueNamesOnlyClosedWindows(t *testing.T) {
 
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "PINTENANT004", "pin4.example.com", "admin-pin4.example.com", "Pinned Tenant 4")
 	now := time.Now().UTC()
-	closed := mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, sql.NullTime{Time: now.Add(-time.Minute), Valid: true})
-	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, sql.NullTime{Time: now.Add(time.Hour), Valid: true})
-	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, sql.NullTime{})
+	closed := mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, now, sql.NullTime{Time: now.Add(-time.Minute), Valid: true})
+	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, now, sql.NullTime{Time: now.Add(time.Hour), Valid: true})
+	mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, now, sql.NullTime{})
 
 	queries := dbmodels.New(pg.DB)
 	due, err := queries.ListPinnedAnnouncementsDueAcrossTenants(ctx)
@@ -175,7 +178,7 @@ func TestDBClearAnnouncementPinLeavesAWindowExtendedAfterTheListing(t *testing.T
 
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "PINTENANT005", "pin5.example.com", "admin-pin5.example.com", "Pinned Tenant 5")
 	now := time.Now().UTC()
-	listed := mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, sql.NullTime{Time: now.Add(-time.Minute), Valid: true})
+	listed := mustInsertPinnedAnnouncement(t, ctx, pg.DB, tenantID, now, now, sql.NullTime{Time: now.Add(-time.Minute), Valid: true})
 
 	queries := dbmodels.New(pg.DB)
 	due, err := queries.ListPinnedAnnouncementsDueAcrossTenants(ctx)

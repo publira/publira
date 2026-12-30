@@ -29,11 +29,14 @@ func announcementColumns() *sqlmock.Rows {
 	})
 }
 
+// addAnnouncementRow adds an announcement created an hour before it was
+// delivered, so that a handler answering or paging by the wrong one of the two
+// times fails the test.
 func addAnnouncementRow(
 	rows *sqlmock.Rows,
 	id, tenantID uuid.UUID,
 	title string,
-	createdAt time.Time,
+	deliveredAt time.Time,
 ) *sqlmock.Rows {
 	return rows.AddRow(
 		id,
@@ -41,18 +44,18 @@ func addAnnouncementRow(
 		"member_episode_published",
 		"/series/S001/episodes/E001",
 		json.RawMessage("{}"),
-		createdAt,
+		deliveredAt.Add(-time.Hour),
 		false,
 		sql.NullTime{},
 		"preferred",
 		nil,
 		sql.NullTime{},
-		createdAt,
+		deliveredAt,
 		"ja",
 		title,
 		"The latest episode is out",
 		true,
-		createdAt,
+		deliveredAt,
 	)
 }
 
