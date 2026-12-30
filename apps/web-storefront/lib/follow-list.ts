@@ -16,8 +16,6 @@ import { cacheTag } from "next/cache";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { applyOutsideChangeCacheLife } from "./cached-read";
-import { getSeriesDetail } from "./catalog";
-import { getPublishedCreatorDetail } from "./creators";
 import { followsCacheTag, toFollowTargetKind } from "./follow";
 import type { FollowTargetKind } from "./follow";
 import { getMessagesFor } from "./messages";
@@ -28,32 +26,35 @@ const defaultFollowPageSize = 20;
 /** The generated `MyFollow` fields {@link mapMyFollow} reads. */
 type RawMyFollow = Pick<
   MyFollow,
-  "followedAt" | "targetId" | "targetPublicId" | "targetType"
+  | "followedAt"
+  | "targetId"
+  | "targetName"
+  | "targetNameLocale"
+  | "targetPublicId"
+  | "targetType"
 >;
 
-export interface FollowListEntry {
+export interface FollowListItem {
   followedAt: string;
+  href: string;
   publicId: string;
   /** The internal ID of the followed series or creator, which unfollowing takes. */
   targetId: string;
   targetKind: FollowTargetKind;
-}
-
-export interface FollowListItem extends FollowListEntry {
-  href: string | undefined;
   title: string;
-  unavailable: boolean;
+  /** Absent for a creator, whose name is not translated. */
+  titleLocale: string | undefined;
 }
 
 export type ListMyFollowsResult =
   | {
-      follows: FollowListEntry[];
+      follows: FollowListItem[];
       nextToken: string;
       ok: true;
       previousToken: string;
     }
   | {
-      follows: FollowListEntry[];
+      follows: FollowListItem[];
       message: string;
       nextToken: string;
       ok: false;
@@ -63,7 +64,7 @@ export type ListMyFollowsResult =
 
 export interface ListMyFollowsInput {
   limit?: number;
-  /** UI locale the failure wording belongs to; part of the cache key. */
+  /** UI locale of the titles and the failure wording; part of the cache key. */
   locale: Locale;
   token?: string;
 }
@@ -86,7 +87,10 @@ const emptyFollowPage: Pick<
 const isSignInRequiredError = (cause: unknown): boolean =>
   isRpcError(cause, Code.Unauthenticated);
 
-const mapMyFollow = (item: RawMyFollow): FollowListEntry | null => {
+const followHref = (kind: FollowTargetKind, publicId: string): string =>
+  kind === "creator" ? `/creators/${publicId}` : `/series/${publicId}`;
+
+const mapMyFollow = (item: RawMyFollow): FollowListItem | null => {
   const publicId = item.targetPublicId?.trim() ?? "";
   const targetId = item.targetId?.trim() ?? "";
   const targetKind = toFollowTargetKind(item.targetType);
@@ -96,35 +100,15 @@ const mapMyFollow = (item: RawMyFollow): FollowListEntry | null => {
   }
 
   return {
-    followedAt: item.followedAt ?? "",
     publicId,
     targetId,
     targetKind,
+    followedAt: item.followedAt ?? "",
+    href: followHref(targetKind, publicId),
+    title: item.targetName,
+    titleLocale: item.targetNameLocale || undefined,
   };
 };
-
-const followHref = (kind: FollowTargetKind, publicId: string): string =>
-  kind === "creator" ? `/creators/${publicId}` : `/series/${publicId}`;
-
-const unavailableItem = (
-  follow: FollowListEntry,
-  unpublishedTitle: string
-): FollowListItem => ({
-  ...follow,
-  href: undefined,
-  title: unpublishedTitle,
-  unavailable: true,
-});
-
-const availableItem = (
-  follow: FollowListEntry,
-  title: string
-): FollowListItem => ({
-  ...follow,
-  href: followHref(follow.targetKind, follow.publicId),
-  title: title.trim() || follow.publicId,
-  unavailable: false,
-});
 
 /** A private, paged list of the signed-in member's currently public follows. */
 const readFollowList = async (
@@ -151,6 +135,7 @@ const readFollowList = async (
   try {
     const response = await apiClient.follow.listMyFollows(
       {
+        locale,
         limit: input.limit ?? defaultFollowPageSize,
         surface: ClientSurface.WEB,
         tenant: { tenantId },
@@ -191,52 +176,4 @@ export const listMyFollows = async (
   const accessToken = await resolveAccessToken();
 
   return settleCachedRead(await readFollowList(tenantId, input, accessToken));
-};
-
-/**
- * Resolve public catalog titles and hrefs for a page of follows. Catalog
- * reads stay on the shared public cache; a missing target is treated as
- * unpublished rather than distinguished from not-found.
- */
-export const resolveFollowListItems = async (
-  tenantId: string,
-  follows: FollowListEntry[],
-  locale: Locale
-): Promise<FollowListItem[]> => {
-  const t = await getMessagesFor(locale);
-  const unpublishedTitle = t("storefront.settings.follows_unpublished_title");
-
-  return Promise.all(
-    follows.map(async (follow) => {
-      if (follow.targetKind === "creator") {
-        const result = await getPublishedCreatorDetail(
-          tenantId,
-          follow.publicId,
-          { limit: 1, locale }
-        );
-
-        if (!result.ok) {
-          return availableItem(follow, follow.publicId);
-        }
-
-        if (!result.value) {
-          return unavailableItem(follow, unpublishedTitle);
-        }
-
-        return availableItem(follow, result.value.name);
-      }
-
-      const result = await getSeriesDetail(tenantId, follow.publicId, locale);
-
-      if (!result.ok) {
-        return availableItem(follow, follow.publicId);
-      }
-
-      if (!result.value) {
-        return unavailableItem(follow, unpublishedTitle);
-      }
-
-      return availableItem(follow, result.value.series.title);
-    })
-  );
 };

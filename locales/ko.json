@@ -7588,8 +7588,6 @@
       "follows_kind_series": "시리즈",
       "follows_page_empty": "이 페이지에는 표시할 팔로우가 없습니다.",
       "follows_pagination_aria": "팔로우 목록 페이지 이동",
-      "follows_unavailable": "공개가 중단된 대상은 이 목록에서 빠집니다.",
-      "follows_unpublished_title": "현재 공개되지 않음",
       "heading": "계정 설정",
       "icon_alt": "내 아이콘",
       "icon_help": "JPEG, PNG, WebP 형식으로 10MB 이하, 128x128px 이상인 이미지를 선택해 주세요. 가운데를 기준으로 정사각형으로 잘립니다.",

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { redirectToLogin } from "#lib/auth-session";
-import { listMyFollows, resolveFollowListItems } from "#lib/follow-list";
+import { listMyFollows } from "#lib/follow-list";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getTenantDisplayTimeZone } from "#lib/tenant";
@@ -57,13 +57,9 @@ const FollowListData = async ({
     await redirectToLogin(locale, followsListHref(token), tenantId);
   }
 
-  const items = listResult.ok
-    ? await resolveFollowListItems(tenantId, listResult.follows, locale)
-    : [];
-
   return (
     <FollowList
-      items={items}
+      items={listResult.follows}
       listErrorMessage={listResult.ok ? undefined : listResult.message}
       nextToken={listResult.nextToken}
       previousToken={listResult.previousToken}

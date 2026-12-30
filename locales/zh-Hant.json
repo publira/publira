@@ -7588,8 +7588,6 @@
       "follows_kind_series": "系列",
       "follows_page_empty": "本頁沒有追蹤對象。",
       "follows_pagination_aria": "追蹤列表分頁",
-      "follows_unavailable": "停止發布的對象會從此列表中移除。",
-      "follows_unpublished_title": "目前未發布",
       "heading": "帳戶設定",
       "icon_alt": "您的頭像",
       "icon_help": "請選擇不超過10MB、尺寸至少為128x128px的JPEG、PNG或WebP圖片。圖片將從中心裁切為正方形。",

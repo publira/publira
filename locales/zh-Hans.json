@@ -7588,8 +7588,6 @@
       "follows_kind_series": "系列",
       "follows_page_empty": "本页没有关注对象。",
       "follows_pagination_aria": "关注列表分页",
-      "follows_unavailable": "停止发布的对象会从此列表中移除。",
-      "follows_unpublished_title": "当前未发布",
       "heading": "账户设置",
       "icon_alt": "您的头像",
       "icon_help": "请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。图片将从中心裁剪为正方形。",

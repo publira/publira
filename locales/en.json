@@ -7588,8 +7588,6 @@
       "follows_kind_series": "Series",
       "follows_page_empty": "There are no follows on this page.",
       "follows_pagination_aria": "Follows pagination",
-      "follows_unavailable": "Targets that stop being published drop off this list.",
-      "follows_unpublished_title": "Not currently published",
       "heading": "Account settings",
       "icon_alt": "Your icon",
       "icon_help": "Select a JPEG, PNG, or WebP image no larger than 10MB and at least 128x128px. It is cropped to a square from the center.",

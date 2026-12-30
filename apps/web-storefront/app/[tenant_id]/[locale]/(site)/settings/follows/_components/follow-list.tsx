@@ -24,18 +24,6 @@ interface FollowListProps {
   token: string;
 }
 
-const FollowTitle = ({ item }: { item: FollowListItem }) => {
-  const title = item.href ? (
-    <LocaleLink className="hover:underline" href={item.href}>
-      {item.title}
-    </LocaleLink>
-  ) : (
-    item.title
-  );
-
-  return <h3 className="font-medium">{title}</h3>;
-};
-
 /**
  * The whole list resolves the accessor once, and the pieces that repeat — the
  * pager above all — are JSX values in this scope rather than components taking
@@ -151,24 +139,21 @@ export const FollowList = async ({
                         ? t("storefront.settings.follows_kind_creator")
                         : t("storefront.settings.follows_kind_series")}
                     </p>
-                    <FollowTitle item={item} />
-                    {item.unavailable ? (
-                      <p className="text-sm text-muted-foreground">
-                        {t("storefront.settings.follows_unavailable")}
-                      </p>
-                    ) : null}
+                    <h3 className="font-medium" lang={item.titleLocale}>
+                      <LocaleLink className="hover:underline" href={item.href}>
+                        {item.title}
+                      </LocaleLink>
+                    </h3>
                   </div>
-                  {item.unavailable ? null : (
-                    <UnfollowButton
-                      aria-label={t("storefront.follow.unfollow_aria", {
-                        name: item.title,
-                      })}
-                      targetId={item.targetId}
-                      returnTo={returnTo}
-                      targetKind={item.targetKind}
-                      tenantId={tenantId}
-                    />
-                  )}
+                  <UnfollowButton
+                    aria-label={t("storefront.follow.unfollow_aria", {
+                      name: item.title,
+                    })}
+                    targetId={item.targetId}
+                    returnTo={returnTo}
+                    targetKind={item.targetKind}
+                    tenantId={tenantId}
+                  />
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
                   {t("storefront.settings.follows_followed_at")}{" "}
