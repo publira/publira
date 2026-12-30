@@ -427,7 +427,7 @@ PUBLIRA_MOBILE_SCREENSHOT_READER= pnpm screenshot:mobile /sign-in
 
 `integration_test/reader_parity.json` is the public-reader parity matrix: every capability `web-storefront` serves a reader, with the app route and call that do the same, or an exception saying why the app has none. `pnpm reader-parity:check` fails when a `web-storefront` page, route handler, or public API call is not in it, or when an entry with an exception names a call the app already makes, and `test/reader_parity_test.dart` resolves every app route it names against the router. An entry whose record both surfaces read (`sharedRecord`) names the tests here that cover it.
 
-By default, it uses an on-device Connect fixture server. When `PUBLIRA_LIVE_API=true`, it also runs against the public API for the development seed (`Seed Series 001` / `SeedSERSAAA1`), signing in as `member@example.com`, who holds a seeded access ticket for the paid episode. The live group also reads the unread announcement and notification `db/seeds/scenarios/310_mobile_reader_records.sql` gives that member, which `scripts/e2e-db-setup.sh` applies after the stack's own setup; apply it again before re-running against a stack that is already up. The same script adds the two tenants the live group tests the server's refusals on, each served on the seed tenant's host with a label in front: `other.` from `010_multi_tenant.sql`, whose series and episode the seed tenant's host must not answer, and `age.` from `190_age_verification.sql`, whose `r18` body must stay closed to a reader with no birth date on file.
+By default, it uses an on-device Connect fixture server. When `PUBLIRA_LIVE_API=true`, it also runs against the public API for the development seed (`Seed Series 001` / `SeedSERSAAA1`), signing in as `member@example.com`, who holds a seeded access ticket for the paid episode. The live group also reads records that member and two more readers hold, and changes them: the unread announcement and notification, the episodes the member has not finished, and the accounts without two-step verification. `scripts/e2e-live-records.sh` puts them all back from `db/seeds/scenarios/310_mobile_reader_records.sql` and `830_mobile_reader_mfa.sql`, and `pnpm test:mobile:integration` runs it first, so the group, or one test of it, runs again against a stack that is already up. `scripts/e2e-db-setup.sh` adds the two tenants the live group tests the server's refusals on, each served on the seed tenant's host with a label in front: `other.` from `010_multi_tenant.sql`, whose series and episode the seed tenant's host must not answer, and `age.` from `190_age_verification.sql`, whose `r18` body must stay closed to a reader with no birth date on file.
 
 ```bash
 # In the Dev Container, boot the emulator first (see "Android emulator in the Dev Container")
@@ -442,7 +442,7 @@ pnpm test:mobile:integration
 # The JDK an Android install an earlier run left is attached with (no device)
 pnpm test:mobile:android-install
 
-# The address, port forwarding, and settings each kind of device is given, what a failing run collects from it, and that a stalled run is ended (no device)
+# The address, port forwarding, and settings each kind of device is given, that the live group's records are put back first, what a failing run collects, and that a stalled run is ended (no device)
 pnpm test:mobile:device-ports
 ```
 

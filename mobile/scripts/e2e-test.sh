@@ -142,6 +142,12 @@ if [[ "${PUBLIRA_LIVE_API}" == 'true' && "${device}" == emulator-* ]]; then
   ensure_emulator_reaches_api
 fi
 
+# A run without a stack still tests everything but the live group, which fails
+# once saying what it is missing.
+if [[ "${PUBLIRA_LIVE_API}" == 'true' ]] && ! bash "${MOBILE_DIR}/scripts/e2e-live-records.sh"; then
+  e2e_err "the records the live group reads were not put back; it may fail on what an earlier run left"
+fi
+
 e2e_log "flutter test integration_test -d ${device} (server=${PUBLIRA_BASE_URL} live=${PUBLIRA_LIVE_API})"
 
 collect_failure_artifacts() {
