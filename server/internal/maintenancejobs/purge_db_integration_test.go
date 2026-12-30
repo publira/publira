@@ -8,23 +8,26 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/riverqueue/river"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/maintenancejobs"
 	"github.com/publira/publira/server/internal/platformstorage"
 	"github.com/publira/publira/server/internal/storage"
 	s3storage "github.com/publira/publira/server/internal/storage/s3"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-var purgeKinds = map[string]time.Duration{
-	"maintenance.purge_content_events":                24 * time.Hour,
-	"maintenance.purge_ranking_snapshots":             24 * time.Hour,
-	"maintenance.purge_mfa_challenges":                time.Hour,
-	"maintenance.purge_withdrawn_comments":            time.Hour,
-	"maintenance.purge_orphan_images":                 24 * time.Hour,
-	"maintenance.purge_webhook_deliveries":            24 * time.Hour,
-	"maintenance.purge_notification_email_deliveries": 24 * time.Hour,
-	"maintenance.purge_outbox_events":                 24 * time.Hour,
+// uniquePeriods is the interval of every kind a completed run keeps from
+// running again inside it: the purges, and the voided purchase sync.
+func uniquePeriods() map[string]time.Duration {
+	periods := map[string]time.Duration{}
+	for _, args := range maintenancejobs.EveryArgs() {
+		if opts, ok := args.(river.JobArgsWithInsertOpts); ok && opts.InsertOpts().UniqueOpts.ByPeriod > 0 {
+			periods[args.Kind()] = opts.InsertOpts().UniqueOpts.ByPeriod
+		}
+	}
+	return periods
 }
 
 // A started worker runs every purge without anything else enqueueing one, and
@@ -73,9 +76,10 @@ func TestDBWorkerRunsEveryPurgeOncePerInterval(t *testing.T) {
 		Queries: dbmodels.New(pg.OpenContentStatsDB(t)),
 	}, platformstorage.NewStorage)}}
 
+	periods := uniquePeriods()
 	started := time.Now()
 	stop := startWorkerWithMaintenanceJobs(t, pg, source)
-	for kind := range purgeKinds {
+	for kind := range periods {
 		waitFor(t, ctx, "a completed "+kind+" row in river_job", func() bool {
 			return countJobs(t, ctx, pg.DB, kind, "completed") > 0
 		})
@@ -104,7 +108,7 @@ func TestDBWorkerRunsEveryPurgeOncePerInterval(t *testing.T) {
 	})
 	ended := time.Now()
 
-	for kind, interval := range purgeKinds {
+	for kind, interval := range periods {
 		// An interval boundary crossed during the test is a new interval, and
 		// a second run in it is what the schedule is for.
 		want := int(ended.Truncate(interval).Sub(started.Truncate(interval))/interval) + 1

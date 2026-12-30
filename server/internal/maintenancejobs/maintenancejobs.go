@@ -385,64 +385,65 @@ func Unhosted() *Jobs {
 	return &Jobs{}
 }
 
+// registration is one kind: the args River inserts it with, how often it is
+// scheduled, and the worker that runs it.
+type registration struct {
+	args      river.JobArgs
+	interval  time.Duration
+	addWorker func(*river.Workers, *Jobs) error
+}
+
+// onlyEnqueuedByAnotherKind is the interval of a kind that is not scheduled,
+// which is a later link of the daily rebuild chain.
+const onlyEnqueuedByAnotherKind time.Duration = 0
+
+func register[T river.JobArgs](interval time.Duration, newWorker func(*Jobs) river.Worker[T]) registration {
+	var args T
+	return registration{
+		args:     args,
+		interval: interval,
+		addWorker: func(workers *river.Workers, j *Jobs) error {
+			return river.AddWorkerSafely(workers, newWorker(j))
+		},
+	}
+}
+
+// registrations is every kind, one entry per kind. Register and PeriodicJobs
+// read it, and so do the tests that cover every kind.
+func registrations() []registration {
+	return []registration{
+		register(dailyRebuildInterval, func(j *Jobs) river.Worker[ProjectEpisodeReadsArgs] { return &projectEpisodeReadsWorker{jobs: j} }),
+		register(onlyEnqueuedByAnotherKind, func(j *Jobs) river.Worker[AggregateContentStatsArgs] { return &aggregateContentStatsWorker{jobs: j} }),
+		register(onlyEnqueuedByAnotherKind, func(j *Jobs) river.Worker[AggregateRankingsArgs] { return &aggregateRankingsWorker{jobs: j} }),
+		register(onlyEnqueuedByAnotherKind, func(j *Jobs) river.Worker[BuildRecommendFeaturesArgs] { return &buildRecommendFeaturesWorker{jobs: j} }),
+		register(contentEventPurgeInterval, func(j *Jobs) river.Worker[PurgeContentEventsArgs] { return &purgeContentEventsWorker{jobs: j} }),
+		register(rankingSnapshotPurgeInterval, func(j *Jobs) river.Worker[PurgeRankingSnapshotsArgs] { return &purgeRankingSnapshotsWorker{jobs: j} }),
+		register(mfaChallengePurgeInterval, func(j *Jobs) river.Worker[PurgeMfaChallengesArgs] { return &purgeMfaChallengesWorker{jobs: j} }),
+		register(withdrawnCommentPurgeInterval, func(j *Jobs) river.Worker[PurgeWithdrawnCommentsArgs] { return &purgeWithdrawnCommentsWorker{jobs: j} }),
+		register(orphanImagePurgeInterval, func(j *Jobs) river.Worker[PurgeOrphanImagesArgs] { return &purgeOrphanImagesWorker{jobs: j} }),
+		register(webhookDeliveryPurgeInterval, func(j *Jobs) river.Worker[PurgeWebhookDeliveriesArgs] { return &purgeWebhookDeliveriesWorker{jobs: j} }),
+		register(notificationEmailDeliveryPurgeInterval, func(j *Jobs) river.Worker[PurgeNotificationEmailDeliveriesArgs] {
+			return &purgeNotificationEmailDeliveriesWorker{jobs: j}
+		}),
+		register(outboxEventPurgeInterval, func(j *Jobs) river.Worker[PurgeOutboxEventsArgs] { return &purgeOutboxEventsWorker{jobs: j} }),
+		register(royaltyCloseInterval, func(j *Jobs) river.Worker[CloseRoyaltyStatementsArgs] { return &closeRoyaltyStatementsWorker{jobs: j} }),
+		register(googlePlayVoidedPurchaseInterval, func(j *Jobs) river.Worker[SyncGooglePlayVoidedPurchasesArgs] {
+			return &syncGooglePlayVoidedPurchasesWorker{jobs: j}
+		}),
+		register(searchIndexBuildInterval, func(j *Jobs) river.Worker[BuildSearchIndexArgs] { return &buildSearchIndexWorker{jobs: j} }),
+		register(paymentReconciliationInterval, func(j *Jobs) river.Worker[ReconcilePaymentsArgs] { return &reconcilePaymentsWorker{jobs: j} }),
+		register(dataExportBuildInterval, func(j *Jobs) river.Worker[BuildDataExportsArgs] { return &buildDataExportsWorker{jobs: j} }),
+		register(dataExportPurgeInterval, func(j *Jobs) river.Worker[PurgeDataExportsArgs] { return &purgeDataExportsWorker{jobs: j} }),
+		register(tenantErasureInterval, func(j *Jobs) river.Worker[EraseTenantsArgs] { return &eraseTenantsWorker{jobs: j} }),
+	}
+}
+
 // Register adds the workers to the River client's registry.
 func (j *Jobs) Register(workers *river.Workers) error {
-	if err := river.AddWorkerSafely(workers, &projectEpisodeReadsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register project-episode-reads worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &aggregateContentStatsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register aggregate-content-stats worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &aggregateRankingsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register aggregate-rankings worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &buildRecommendFeaturesWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register build-recommend-features worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &purgeContentEventsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register purge-content-events worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &purgeRankingSnapshotsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register purge-ranking-snapshots worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &purgeMfaChallengesWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register purge-mfa-challenges worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &purgeWithdrawnCommentsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register purge-withdrawn-comments worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &purgeOrphanImagesWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register purge-orphan-images worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &purgeWebhookDeliveriesWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register purge-webhook-deliveries worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &purgeNotificationEmailDeliveriesWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register purge-notification-email-deliveries worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &purgeOutboxEventsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register purge-outbox-events worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &closeRoyaltyStatementsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register close-royalty-statements worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &syncGooglePlayVoidedPurchasesWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register sync-google-play-voided-purchases worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &buildSearchIndexWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register build-search-index worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &reconcilePaymentsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register reconcile-payments worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &buildDataExportsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register build-data-exports worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &purgeDataExportsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register purge-data-exports worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &eraseTenantsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("maintenancejobs: register erase-tenants worker: %w", err)
+	for _, r := range registrations() {
+		if err := r.addWorker(workers, j); err != nil {
+			return fmt.Errorf("maintenancejobs: register the %s worker: %w", r.args.Kind(), err)
+		}
 	}
 	return nil
 }
@@ -457,33 +458,14 @@ func (j *Jobs) Register(workers *river.Workers) error {
 // royalty close likewise closes every month it is owed, so a close day the
 // worker was down for is closed on its return.
 func (j *Jobs) PeriodicJobs() []*river.PeriodicJob {
-	schedules := []struct {
-		interval time.Duration
-		args     river.JobArgs
-	}{
-		{dailyRebuildInterval, ProjectEpisodeReadsArgs{}},
-		{contentEventPurgeInterval, PurgeContentEventsArgs{}},
-		{rankingSnapshotPurgeInterval, PurgeRankingSnapshotsArgs{}},
-		{mfaChallengePurgeInterval, PurgeMfaChallengesArgs{}},
-		{withdrawnCommentPurgeInterval, PurgeWithdrawnCommentsArgs{}},
-		{orphanImagePurgeInterval, PurgeOrphanImagesArgs{}},
-		{webhookDeliveryPurgeInterval, PurgeWebhookDeliveriesArgs{}},
-		{notificationEmailDeliveryPurgeInterval, PurgeNotificationEmailDeliveriesArgs{}},
-		{outboxEventPurgeInterval, PurgeOutboxEventsArgs{}},
-		{royaltyCloseInterval, CloseRoyaltyStatementsArgs{}},
-		{googlePlayVoidedPurchaseInterval, SyncGooglePlayVoidedPurchasesArgs{}},
-		{searchIndexBuildInterval, BuildSearchIndexArgs{}},
-		{paymentReconciliationInterval, ReconcilePaymentsArgs{}},
-		{dataExportBuildInterval, BuildDataExportsArgs{}},
-		{dataExportPurgeInterval, PurgeDataExportsArgs{}},
-		{tenantErasureInterval, EraseTenantsArgs{}},
-	}
-	periodic := make([]*river.PeriodicJob, 0, len(schedules))
-	for _, schedule := range schedules {
-		args := schedule.args
+	var periodic []*river.PeriodicJob
+	for _, r := range registrations() {
+		if r.interval == onlyEnqueuedByAnotherKind {
+			continue
+		}
 		periodic = append(periodic, river.NewPeriodicJob(
-			river.PeriodicInterval(schedule.interval),
-			func() (river.JobArgs, *river.InsertOpts) { return args, nil },
+			river.PeriodicInterval(r.interval),
+			func() (river.JobArgs, *river.InsertOpts) { return r.args, nil },
 			&river.PeriodicJobOpts{RunOnStart: true},
 		))
 	}

@@ -47,7 +47,7 @@ func TestNewRejectsAMistypedTunable(t *testing.T) {
 // the same rows or delete the same chunk twice. The unique states are what stop
 // a second instance of the worker and a pass that outlasts its own interval.
 func TestEveryJobIsUniqueWhileOneIsInFlight(t *testing.T) {
-	for _, args := range everyArgs() {
+	for _, args := range EveryArgs() {
 		opts := insertOptsOf(t, args)
 		wantQueue := QueueName
 		switch args.(type) {
@@ -74,55 +74,57 @@ func TestEveryJobIsUniqueWhileOneIsInFlight(t *testing.T) {
 	}
 }
 
-// The rebuild chain keeps no completed run as a reason to skip one: each link
-// only reads what a tenant has recorded, so a run that finds nothing to do is
-// the answer rather than a waste.
-func TestTheRebuildChainIsUniqueOnlyWhileInFlight(t *testing.T) {
-	for _, args := range []river.JobArgs{
-		ProjectEpisodeReadsArgs{},
-		AggregateContentStatsArgs{},
-		AggregateRankingsArgs{},
-		BuildRecommendFeaturesArgs{},
-		CloseRoyaltyStatementsArgs{},
-		BuildSearchIndexArgs{},
-		ReconcilePaymentsArgs{},
-		BuildDataExportsArgs{},
-		EraseTenantsArgs{},
-	} {
-		opts := insertOptsOf(t, args)
-		if !slices.Equal(opts.UniqueOpts.ByState, inFlight()) {
-			t.Fatalf("%s unique states = %v, want %v", args.Kind(), opts.UniqueOpts.ByState, inFlight())
-		}
-		if opts.UniqueOpts.ByPeriod != 0 {
-			t.Fatalf("%s unique period = %v, want none", args.Kind(), opts.UniqueOpts.ByPeriod)
-		}
-	}
-}
-
 // A purge runs on start, so without a completed run counting against the
 // insert every restart would be a pass of its own. Each is kept to one run per
 // interval, the same interval it is scheduled on, and so is the voided
 // purchase sync, whose every pass rereads the same window.
-func TestEveryPurgeRunsOncePerInterval(t *testing.T) {
-	for args, interval := range map[river.JobArgs]time.Duration{
-		PurgeContentEventsArgs{}:               contentEventPurgeInterval,
-		PurgeRankingSnapshotsArgs{}:            rankingSnapshotPurgeInterval,
-		PurgeMfaChallengesArgs{}:               mfaChallengePurgeInterval,
-		PurgeWithdrawnCommentsArgs{}:           withdrawnCommentPurgeInterval,
-		PurgeOrphanImagesArgs{}:                orphanImagePurgeInterval,
-		PurgeWebhookDeliveriesArgs{}:           webhookDeliveryPurgeInterval,
-		PurgeNotificationEmailDeliveriesArgs{}: notificationEmailDeliveryPurgeInterval,
-		PurgeOutboxEventsArgs{}:                outboxEventPurgeInterval,
-		PurgeDataExportsArgs{}:                 dataExportPurgeInterval,
-		SyncGooglePlayVoidedPurchasesArgs{}:    googlePlayVoidedPurchaseInterval,
-	} {
-		opts := insertOptsOf(t, args)
-		if opts.UniqueOpts.ByPeriod != interval {
-			t.Fatalf("%s unique period = %v, want %v", args.Kind(), opts.UniqueOpts.ByPeriod, interval)
+//
+// Every other kind keeps no completed run as a reason to skip one: each only
+// takes up what is waiting or owed, so a run that finds nothing to do is the
+// answer rather than a waste.
+func TestOnlyAPurgeCountsACompletedRunAgainstTheNext(t *testing.T) {
+	uniqueOnlyInFlight := []string{
+		kindProjectEpisodeReads,
+		kindAggregateContentStats,
+		kindAggregateRankings,
+		kindBuildRecommendFeatures,
+		kindCloseRoyaltyStatements,
+		kindBuildSearchIndex,
+		kindReconcilePayments,
+		kindBuildDataExports,
+		kindEraseTenants,
+	}
+	oncePerInterval := map[string]time.Duration{
+		kindPurgeContentEvents:               contentEventPurgeInterval,
+		kindPurgeRankingSnapshots:            rankingSnapshotPurgeInterval,
+		kindPurgeMfaChallenges:               mfaChallengePurgeInterval,
+		kindPurgeWithdrawnComments:           withdrawnCommentPurgeInterval,
+		kindPurgeOrphanImages:                orphanImagePurgeInterval,
+		kindPurgeWebhookDeliveries:           webhookDeliveryPurgeInterval,
+		kindPurgeNotificationEmailDeliveries: notificationEmailDeliveryPurgeInterval,
+		kindPurgeOutboxEvents:                outboxEventPurgeInterval,
+		kindPurgeDataExports:                 dataExportPurgeInterval,
+		kindSyncGooglePlayVoidedPurchases:    googlePlayVoidedPurchaseInterval,
+	}
+	for _, r := range registrations() {
+		kind := r.args.Kind()
+		opts := insertOptsOf(t, r.args)
+		wantStates := inFlight()
+		wantPeriod, once := oncePerInterval[kind]
+		if once {
+			wantStates = append(wantStates, rivertype.JobStateCompleted)
+			if r.interval != wantPeriod {
+				t.Errorf("%s is scheduled every %v, want its unique period %v", kind, r.interval, wantPeriod)
+			}
+		} else if !slices.Contains(uniqueOnlyInFlight, kind) {
+			t.Errorf("%s is in neither list of this test", kind)
+			continue
 		}
-		want := append(inFlight(), rivertype.JobStateCompleted)
-		if !slices.Equal(opts.UniqueOpts.ByState, want) {
-			t.Fatalf("%s unique states = %v, want %v", args.Kind(), opts.UniqueOpts.ByState, want)
+		if opts.UniqueOpts.ByPeriod != wantPeriod {
+			t.Errorf("%s unique period = %v, want %v", kind, opts.UniqueOpts.ByPeriod, wantPeriod)
+		}
+		if !slices.Equal(opts.UniqueOpts.ByState, wantStates) {
+			t.Errorf("%s unique states = %v, want %v", kind, opts.UniqueOpts.ByState, wantStates)
 		}
 	}
 }
@@ -156,16 +158,25 @@ func TestJobsRunOnTheirOwnQueue(t *testing.T) {
 	}
 }
 
-// Only the head of the daily rebuild chain is scheduled, since each link
-// enqueues the next, and every purge, the automatic royalty close, the voided
-// purchase sync, the search index build, the payment reconciliations, the
-// readers' archives, and the erasure of deleted tenants are scheduled on their
-// own.
-func TestTheChainHeadAndEveryOtherJobAreScheduled(t *testing.T) {
-	jobs := newJobs(t, Config{DB: &sql.DB{}})
+// laterChainLinks are the kinds of the daily rebuild chain after its head.
+var laterChainLinks = []string{kindAggregateContentStats, kindAggregateRankings, kindBuildRecommendFeatures}
 
-	if got, want := len(jobs.PeriodicJobs()), 16; got != want {
-		t.Fatalf("periodic jobs = %d, want %d: the chain head, nine purges, the royalty close, the voided purchase sync, the search index build, the payment reconciliations, the readers' archives, and the tenant erasure", got, want)
+// Only the head of the daily rebuild chain is scheduled, since each link
+// enqueues the next. Every other kind is scheduled on its own.
+func TestOnlyTheLaterChainLinksAreLeftOffTheSchedule(t *testing.T) {
+	var unscheduled []string
+	for _, r := range registrations() {
+		if r.interval == onlyEnqueuedByAnotherKind {
+			unscheduled = append(unscheduled, r.args.Kind())
+		}
+	}
+	if !slices.Equal(unscheduled, laterChainLinks) {
+		t.Fatalf("kinds left off the schedule = %v, want %v", unscheduled, laterChainLinks)
+	}
+
+	jobs := newJobs(t, Config{DB: &sql.DB{}})
+	if got, want := len(jobs.PeriodicJobs()), len(EveryArgs())-len(laterChainLinks); got != want {
+		t.Fatalf("periodic jobs = %d, want one per scheduled kind (%d)", got, want)
 	}
 }
 
@@ -178,14 +189,14 @@ func TestUnhostedNeedsNoPool(t *testing.T) {
 	if err := jobs.Register(river.NewWorkers()); err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	if got, want := len(jobs.PeriodicJobs()), 16; got != want {
+	if got, want := len(jobs.PeriodicJobs()), len(EveryArgs())-len(laterChainLinks); got != want {
 		t.Fatalf("periodic jobs = %d, want the same %d a hosted set schedules", got, want)
 	}
 }
 
 func TestEveryKindIsNamespacedAndDistinct(t *testing.T) {
 	seen := make(map[string]bool)
-	for _, args := range everyArgs() {
+	for _, args := range EveryArgs() {
 		kind := args.Kind()
 		if !strings.HasPrefix(kind, "maintenance.") {
 			t.Fatalf("kind %q is not namespaced under maintenance.", kind)
@@ -198,24 +209,25 @@ func TestEveryKindIsNamespacedAndDistinct(t *testing.T) {
 }
 
 // A trace UI attributes a trace to the service of its root span, so a kind with
-// no name of its own would report its runs as the worker process itself.
+// no name of its own would report its runs as the worker process itself. The
+// names are written out rather than read from the registrations, so a kind
+// dropped from those is missed here.
 func TestServiceNamesCoverEveryKind(t *testing.T) {
-	names := ServiceNames()
-	if len(names) != len(everyArgs()) {
-		t.Fatalf("service names = %d, want one per kind (%d)", len(names), len(everyArgs()))
+	var want []string
+	for _, args := range EveryArgs() {
+		want = append(want, "publira-"+strings.ReplaceAll(strings.TrimPrefix(args.Kind(), "maintenance."), "_", "-"))
 	}
-	seen := make(map[string]bool, len(names))
-	for _, name := range names {
-		if !strings.HasPrefix(name, "publira-") {
-			t.Fatalf("service name %q does not name a publira service", name)
-		}
-		if seen[name] {
-			t.Fatalf("service name %q is listed twice", name)
-		}
-		seen[name] = true
+	got := ServiceNames()
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("service names = %v, want one per registered kind %v", got, want)
 	}
 }
 
+// River refuses a kind its registry already holds, so an error is how a
+// registered kind reports itself, which is the only way to read a Workers
+// bundle back.
 func TestRegisterAddsAWorkerForEveryKind(t *testing.T) {
 	jobs := newJobs(t, Config{DB: &sql.DB{}, Storage: stubSource{}})
 
@@ -223,9 +235,9 @@ func TestRegisterAddsAWorkerForEveryKind(t *testing.T) {
 	if err := jobs.Register(workers); err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	for kind, probe := range probes() {
-		if err := probe(workers); err == nil {
-			t.Fatalf("kind %q has no registered worker", kind)
+	for _, r := range registrations() {
+		if err := r.addWorker(workers, jobs); err == nil {
+			t.Errorf("kind %q has no registered worker", r.args.Kind())
 		}
 	}
 }
@@ -334,92 +346,6 @@ func newJobs(t *testing.T, cfg Config) *Jobs {
 		t.Fatalf("New: %v", err)
 	}
 	return jobs
-}
-
-func everyArgs() []river.JobArgs {
-	return []river.JobArgs{
-		ProjectEpisodeReadsArgs{},
-		AggregateContentStatsArgs{},
-		AggregateRankingsArgs{},
-		BuildRecommendFeaturesArgs{},
-		PurgeContentEventsArgs{},
-		PurgeRankingSnapshotsArgs{},
-		PurgeMfaChallengesArgs{},
-		PurgeWithdrawnCommentsArgs{},
-		PurgeOrphanImagesArgs{},
-		PurgeWebhookDeliveriesArgs{},
-		PurgeNotificationEmailDeliveriesArgs{},
-		PurgeOutboxEventsArgs{},
-		CloseRoyaltyStatementsArgs{},
-		SyncGooglePlayVoidedPurchasesArgs{},
-		BuildSearchIndexArgs{},
-		ReconcilePaymentsArgs{},
-		BuildDataExportsArgs{},
-		PurgeDataExportsArgs{},
-		EraseTenantsArgs{},
-	}
-}
-
-// probes re-registers one worker per kind. River refuses a kind its registry
-// already holds, so an error is how a registered kind reports itself — which is
-// the only way to read a Workers bundle back.
-func probes() map[string]func(*river.Workers) error {
-	return map[string]func(*river.Workers) error{
-		kindProjectEpisodeReads: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &projectEpisodeReadsWorker{})
-		},
-		kindAggregateContentStats: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &aggregateContentStatsWorker{})
-		},
-		kindAggregateRankings: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &aggregateRankingsWorker{})
-		},
-		kindBuildRecommendFeatures: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &buildRecommendFeaturesWorker{})
-		},
-		kindPurgeContentEvents: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &purgeContentEventsWorker{})
-		},
-		kindPurgeRankingSnapshots: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &purgeRankingSnapshotsWorker{})
-		},
-		kindPurgeMfaChallenges: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &purgeMfaChallengesWorker{})
-		},
-		kindPurgeWithdrawnComments: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &purgeWithdrawnCommentsWorker{})
-		},
-		kindPurgeOrphanImages: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &purgeOrphanImagesWorker{})
-		},
-		kindPurgeWebhookDeliveries: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &purgeWebhookDeliveriesWorker{})
-		},
-		kindPurgeNotificationEmailDeliveries: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &purgeNotificationEmailDeliveriesWorker{})
-		},
-		kindPurgeOutboxEvents: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &purgeOutboxEventsWorker{})
-		},
-		kindCloseRoyaltyStatements: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &closeRoyaltyStatementsWorker{})
-		},
-		kindSyncGooglePlayVoidedPurchases: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &syncGooglePlayVoidedPurchasesWorker{})
-		},
-		kindBuildSearchIndex: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &buildSearchIndexWorker{})
-		},
-		kindBuildDataExports: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &buildDataExportsWorker{})
-		},
-		kindPurgeDataExports: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &purgeDataExportsWorker{})
-		},
-		kindEraseTenants: func(w *river.Workers) error {
-			return river.AddWorkerSafely(w, &eraseTenantsWorker{})
-		},
-	}
 }
 
 // stubSource stands in for the resolved bucket. It answers err, and no

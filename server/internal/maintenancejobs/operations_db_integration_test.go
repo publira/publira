@@ -16,19 +16,6 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-var everyKind = []string{
-	"maintenance.project_episode_reads",
-	"maintenance.aggregate_content_stats",
-	"maintenance.aggregate_rankings",
-	"maintenance.build_recommend_features",
-	"maintenance.purge_content_events",
-	"maintenance.purge_ranking_snapshots",
-	"maintenance.purge_mfa_challenges",
-	"maintenance.purge_withdrawn_comments",
-	"maintenance.purge_orphan_images",
-	"maintenance.close_royalty_statements",
-}
-
 // Two workers against one database are what a deployment with more than one
 // replica runs, and each of them schedules every job. No run of a kind may
 // start while another run of the same kind is still going, or two passes
@@ -50,8 +37,8 @@ func TestDBTwoWorkersNeverRunOneKindConcurrently(t *testing.T) {
 	startWorkerWithMaintenanceJobs(t, pg, notConfigured{})
 
 	waitFor(t, ctx, "every kind to finish a run and nothing left in flight", func() bool {
-		for _, kind := range everyKind {
-			if countFinalized(t, ctx, pg, kind) == 0 {
+		for _, args := range maintenancejobs.EveryArgs() {
+			if countFinalized(t, ctx, pg, args.Kind()) == 0 {
 				return false
 			}
 		}
@@ -65,9 +52,11 @@ func TestDBTwoWorkersNeverRunOneKindConcurrently(t *testing.T) {
 	})
 	ended := time.Now()
 
-	for _, kind := range everyKind {
+	for _, args := range maintenancejobs.EveryArgs() {
+		kind := args.Kind()
+		// The kinds scheduled every few seconds may have a run still going.
 		rows, err := pg.DB.QueryContext(ctx, `
-			SELECT attempted_at, finalized_at FROM river_job
+			SELECT attempted_at, coalesce(finalized_at, now()) FROM river_job
 			WHERE kind = $1 AND attempted_at IS NOT NULL
 			ORDER BY attempted_at
 		`, kind)
@@ -91,7 +80,7 @@ func TestDBTwoWorkersNeverRunOneKindConcurrently(t *testing.T) {
 		_ = rows.Close()
 	}
 
-	for kind, interval := range purgeKinds {
+	for kind, interval := range uniquePeriods() {
 		want := int(ended.Truncate(interval).Sub(started.Truncate(interval))/interval) + 1
 		if got := countJobs(t, ctx, pg.DB, kind, ""); got > want {
 			t.Fatalf("%s rows = %d, want at most %d from two workers inside one interval", kind, got, want)
@@ -173,12 +162,9 @@ func TestDBTwoWorkersRunOneMaintenancePassAtATime(t *testing.T) {
 		return inFlight == 0
 	})
 
-	// The Google Play sync is left out: these workers are given no Google Play
-	// client, so it fails on its own whoever holds the turn.
 	rows, err := pg.DB.QueryContext(ctx, `
 		SELECT kind, state::text FROM river_job
-		WHERE queue = 'maintenance' AND kind <> 'maintenance.sync_google_play_voided_purchases'
-			AND (state <> 'completed' OR cardinality(errors) > 0)
+		WHERE queue = 'maintenance' AND (state <> 'completed' OR cardinality(errors) > 0)
 	`)
 	if err != nil {
 		t.Fatalf("list maintenance passes that did not complete cleanly: %v", err)
