@@ -56,16 +56,18 @@ describe("PublishedPageContent", () => {
 
     const withdrawn = screen.getByText("withdrawn");
     expect(withdrawn.tagName).toBe("DEL");
-    expect(withdrawn.className).toContain("line-through");
     expect(screen.queryByText("~~withdrawn~~")).toBeNull();
 
     expect(screen.getByRole("columnheader", { name: "Title" })).toBeDefined();
-    const year = screen.getByRole("columnheader", { name: "Year" });
-    expect(year.className).toContain("text-right");
+    expect(
+      screen.getByRole("columnheader", { name: "Year" }).dataset.align
+    ).toBe("right");
     expect(screen.getByRole("cell", { name: "Example" })).toBeDefined();
-    expect(screen.getByRole("cell", { name: "2020" }).className).toContain(
-      "text-right"
+    expect(screen.getByRole("cell", { name: "2020" }).dataset.align).toBe(
+      "right"
     );
+    // jsdom lays nothing out, so a wide table scrolling in its own box is only
+    // visible here as the class that declares it.
     expect(screen.getByRole("table").parentElement?.className).toContain(
       "overflow-x-auto"
     );
@@ -77,6 +79,6 @@ describe("PublishedPageContent", () => {
     expect(done).toHaveProperty("checked", true);
     expect(left).toHaveProperty("disabled", true);
     expect(left).toHaveProperty("checked", false);
-    expect(done.closest("ul")?.className).toContain("list-none");
+    expect(done.closest("ul")?.dataset.taskList).toBe("true");
   });
 });

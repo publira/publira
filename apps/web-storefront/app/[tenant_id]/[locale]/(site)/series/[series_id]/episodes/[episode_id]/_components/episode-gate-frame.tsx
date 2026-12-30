@@ -40,10 +40,8 @@ export const EpisodeGateFrame = ({
     {previewImages.length > 0 ? (
       <div
         aria-hidden="true"
-        className={cn(
-          "absolute inset-0 -z-10 flex justify-center",
-          readingDirection === "rtl" && "flex-row-reverse"
-        )}
+        className="absolute inset-0 -z-10 flex justify-center data-[reading-direction=rtl]:flex-row-reverse"
+        data-reading-direction={readingDirection}
       >
         {previewImages.map((image, index) => (
           // The rendition is one size, so there is no `srcset` for next/image

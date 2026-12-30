@@ -43,6 +43,8 @@ import { Button, LinkButton } from "@publira/ui-components/button";
 | `destructive` | A destructive action, outlined in crimson |
 | `destructiveFilled` | The confirming button inside a `ConfirmDialog` |
 
+`Button` and `LinkButton` carry the variant they are drawn in as `data-variant`, so a test can tell which action a screen fills without reading its classes.
+
 `size` is `sm`, `md` (the default), `lg`, or `icon`. Where the pointer is coarse, every size is 44px tall (`icon` is 44px square). `SkeletonButton` in `@publira/ui-components/skeleton` takes the same sizes, and stands in for a button while its label loads.
 
 An icon-only button is `ghost`, and `outline` only when it floats over artwork or sits on a dark surface, where it needs a backing to be seen.

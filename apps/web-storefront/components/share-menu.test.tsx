@@ -182,9 +182,7 @@ describe("ShareMenu", () => {
     expect(line.firstElementChild?.firstElementChild).toBe(
       screen.getByTestId("line-mark")
     );
-    expect(copy.firstElementChild?.className).toBe(
-      x.firstElementChild?.className
-    );
+    expect(copy.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
     expect(copy.firstElementChild?.childElementCount).toBe(0);
     expect(copy.textContent).toBe("Copy link");
   });

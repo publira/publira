@@ -114,6 +114,8 @@ describe("PasskeySignIn", () => {
     const { container } = await renderControl();
 
     expect(container.querySelector("form")).toBeNull();
+    // jsdom applies no breakpoint, so the space kept from `lg` up is only
+    // visible here as the class that declares it.
     expect(container.firstElementChild?.classList).toContain("lg:invisible");
     expect(container.firstElementChild?.textContent).toBe("");
   });

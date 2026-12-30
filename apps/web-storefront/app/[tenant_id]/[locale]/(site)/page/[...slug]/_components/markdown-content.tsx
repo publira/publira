@@ -1,6 +1,6 @@
 import { cn, isSameOriginPath } from "@publira/utils";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -26,28 +26,15 @@ const hasClassName = (className: string | undefined, token: string): boolean =>
   className?.split(/\s+/u).includes(token) ?? false;
 
 // A task list's marker is the checkbox, so the bullet or the number is dropped.
-const listClassName = (
-  className: string | undefined,
-  markerClassName: string
-): string =>
-  hasClassName(className, "contains-task-list")
-    ? "list-none space-y-1 pl-6"
-    : `${markerClassName} space-y-1 pl-6`;
+const LIST_CLASS_NAME = cn("space-y-1 pl-6 data-task-list:list-none");
+
+const isTaskList = (className: string | undefined): true | undefined =>
+  hasClassName(className, "contains-task-list") || undefined;
 
 // GFM sets a column's alignment as `text-align`. Left is already the table's.
-const horizontalAlignClassName = (
-  style: CSSProperties | undefined
-): string | undefined => {
-  if (style?.textAlign === "center") {
-    return "text-center";
-  }
-
-  if (style?.textAlign === "right") {
-    return "text-right";
-  }
-
-  return undefined;
-};
+const CELL_CLASS_NAME = cn(
+  "px-3 py-2 data-[align=center]:text-center data-[align=right]:text-right"
+);
 
 const LINK_CLASS_NAME = "text-primary underline underline-offset-4";
 
@@ -166,7 +153,12 @@ const markdownComponents: Components = {
       <li>{children}</li>
     ),
   ol: ({ children, className }) => (
-    <ol className={listClassName(className, "list-decimal")}>{children}</ol>
+    <ol
+      className={cn(LIST_CLASS_NAME, "list-decimal")}
+      data-task-list={isTaskList(className)}
+    >
+      {children}
+    </ol>
   ),
   p: ({ children }) => <p>{children}</p>,
   // Code keeps the monospace face, the wash behind it, and its own line
@@ -190,16 +182,17 @@ const markdownComponents: Components = {
     <tbody className="[&_tr:last-child]:border-0">{children}</tbody>
   ),
   td: ({ children, style }) => (
-    <td className={cn("px-3 py-2 align-top", horizontalAlignClassName(style))}>
+    <td
+      className={cn(CELL_CLASS_NAME, "align-top")}
+      data-align={style?.textAlign}
+    >
       {children}
     </td>
   ),
   th: ({ children, style }) => (
     <th
-      className={cn(
-        "px-3 py-2 align-bottom font-medium",
-        horizontalAlignClassName(style)
-      )}
+      className={cn(CELL_CLASS_NAME, "align-bottom font-medium")}
+      data-align={style?.textAlign}
     >
       {children}
     </th>
@@ -209,7 +202,12 @@ const markdownComponents: Components = {
   ),
   tr: ({ children }) => <tr className="border-b border-border">{children}</tr>,
   ul: ({ children, className }) => (
-    <ul className={listClassName(className, "list-disc")}>{children}</ul>
+    <ul
+      className={cn(LIST_CLASS_NAME, "list-disc")}
+      data-task-list={isTaskList(className)}
+    >
+      {children}
+    </ul>
   ),
 };
 
