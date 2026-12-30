@@ -263,7 +263,7 @@ void main() {
       await pumpUntilFound(tester, tip);
 
       final press = find.byKey(const ValueKey('episode-reaction-press'));
-      tester.widget<FilledButton>(press).onPressed!.call();
+      await tester.tap(press);
       await pumpUntilFound(
         tester,
         find.byKey(const ValueKey('episode-reaction-error')),

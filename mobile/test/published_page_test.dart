@@ -1,6 +1,5 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,7 +32,8 @@ void main() {
           contentMarkdown: [
             '## Using the site',
             '',
-            'Read the [privacy policy](/privacy) and the',
+            'Read the [privacy policy](https://shop.example/en/privacy), the',
+            '[cookie policy](https://elsewhere.example/cookies), and the',
             '[series](/series/$seriesId) as often as you like.',
           ].join('\n'),
           locale: 'en',
@@ -81,17 +81,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   }
 
-  /// Follows [href] the way a tap on a link in the body does.
-  void tapLink(WidgetTester tester, String href) {
-    tester
-        .widget<MarkdownBody>(
-          find.descendant(
-            of: find.byKey(const ValueKey('page-body')),
-            matching: find.byType(MarkdownBody),
-          ),
-        )
-        .onTapLink!('link', href, '');
-  }
+  /// Taps the link in the body that reads [text].
+  Future<void> tapLink(WidgetTester tester, String text) => tester.tapOnText(
+    find.textRange.ofSubstring(
+      text,
+      descendentOf: find.byKey(const ValueKey('page-body')),
+    ),
+  );
 
   testWidgets('sets the page title and its Markdown body', (tester) async {
     await openPage(tester, '/legal/terms');
@@ -211,7 +207,7 @@ void main() {
       await openPage(tester, '/legal/terms');
       await pumpUntilFound(tester, find.byKey(const ValueKey('page-body')));
 
-      tapLink(tester, '/series/$seriesId');
+      await tapLink(tester, 'series');
       await tester.pump();
 
       expect(router.state.uri.path, AppRoutes.seriesDetailPath(seriesId));
@@ -222,7 +218,7 @@ void main() {
       await openPage(tester, '/legal/terms');
       await pumpUntilFound(tester, find.byKey(const ValueKey('page-body')));
 
-      tapLink(tester, 'https://shop.example/en/privacy');
+      await tapLink(tester, 'privacy policy');
       await pumpUntilFound(tester, find.text('How we keep your data.'));
 
       expect(router.state.uri.path, AppRoutes.publishedPagePath('/privacy'));
@@ -233,7 +229,7 @@ void main() {
       await openPage(tester, '/legal/terms');
       await pumpUntilFound(tester, find.byKey(const ValueKey('page-body')));
 
-      tapLink(tester, 'https://elsewhere.example/cookies');
+      await tapLink(tester, 'cookie policy');
       await tester.pump();
 
       expect(browser.opened, [Uri.parse('https://elsewhere.example/cookies')]);
@@ -242,24 +238,33 @@ void main() {
     testWidgets('goes nowhere when it names no page the app may open', (
       tester,
     ) async {
-      await openPage(tester, '/legal/terms');
+      const refused = {
+        'script': 'javascript:alert(1)',
+        'local': 'file:///etc/hosts',
+        'protocol-relative': '//evil.example/path',
+        'intent': 'intent://scan#Intent;end',
+      };
+      pages.pages = [
+        PublishedPage(
+          slug: '/links',
+          title: 'Links',
+          contentMarkdown: [
+            for (final MapEntry(key: text, value: href) in refused.entries)
+              '[$text]($href)',
+          ].join('\n\n'),
+          locale: 'en',
+        ),
+      ];
+      await openPage(tester, '/links');
       await pumpUntilFound(tester, find.byKey(const ValueKey('page-body')));
 
-      for (final href in [
-        'javascript:alert(1)',
-        'file:///etc/hosts',
-        '//evil.example/path',
-        'intent://scan#Intent;end',
-      ]) {
-        tapLink(tester, href);
+      for (final text in refused.keys) {
+        await tapLink(tester, text);
         await tester.pump();
       }
 
       expect(browser.opened, isEmpty);
-      expect(
-        router.state.uri.path,
-        AppRoutes.publishedPagePath('/legal/terms'),
-      );
+      expect(router.state.uri.path, AppRoutes.publishedPagePath('/links'));
     });
   });
 
