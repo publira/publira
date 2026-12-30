@@ -462,6 +462,196 @@ void main() {
       expect(router.state.uri.path, AppRoutes.catalog);
     });
 
+    const republishedTerms = LegalPage(
+      slug: '/terms',
+      title: 'Terms of Service',
+      versionId: 'terms-v2',
+    );
+    const consentChangedCopy =
+        'The pages to agree to have been updated. Read them and agree again.';
+    final submit = find.byKey(const ValueKey('continue-sign-up-submit'));
+    final startAgain = find.byKey(
+      const ValueKey('continue-sign-up-start-again'),
+    );
+    final error = find.byKey(const ValueKey('continue-sign-up-error'));
+    final consent = find.byKey(const ValueKey('sign-up-consent'));
+
+    /// Signs in with Google, on the way to the announcements, and gives the
+    /// consent asked for, which is left to the test to send.
+    Future<void> agreeToTerms(WidgetTester tester) async {
+      repository
+        ..termsPage = terms
+        ..providerSignInFailures.add(
+          const AuthFailure(AuthFailureKind.consentRequired),
+        );
+      await pumpApp(
+        tester,
+        initialLocation: AppRoutes.signInPath(
+          returnTo: AppRoutes.announcements,
+        ),
+      );
+      await pumpUntilFound(tester, googleButton);
+      await tapVisible(tester, googleButton);
+      await pumpUntilRouteSettled(tester, consent);
+      await tapVisible(tester, consent);
+    }
+
+    /// Agrees to the terms put in place of the ones already agreed to, and
+    /// expects the account to be created with those.
+    Future<void> agreeToRepublishedTerms(WidgetTester tester) async {
+      expect(tester.widget<CheckboxListTile>(consent).value, isFalse);
+      expect(startAgain, findsNothing);
+
+      await tapVisible(tester, consent);
+      await tapVisible(tester, submit);
+      await pumpUntilTrue(tester, () => auth.isSignedIn);
+
+      final sent = repository.providerSignIns;
+      expect(sent.last.credential, same(sent.first.credential));
+      expect(sent.last.agreedPageVersionIds, ['terms-v2']);
+    }
+
+    for (final (kind, copy) in const [
+      (
+        AuthFailureKind.network,
+        'Could not connect to the server. Please try again later.',
+      ),
+      (
+        AuthFailureKind.rateLimited,
+        'Too many requests in a short time. Please wait a moment and try '
+            'again.',
+      ),
+      (
+        AuthFailureKind.birthDateInvalid,
+        'Enter your date of birth as a past calendar date.',
+      ),
+    ]) {
+      testWidgets('keeps the token after the ${kind.name} failure and sends it '
+          'again', (tester) async {
+        await agreeToTerms(tester);
+        repository.providerSignInFailures.add(AuthFailure(kind));
+
+        await tapVisible(tester, submit);
+        await pumpUntilFound(tester, error);
+
+        expect(
+          find.descendant(of: error, matching: find.text(copy)),
+          findsOneWidget,
+        );
+        expect(startAgain, findsNothing);
+        expect(auth.isSignedIn, isFalse);
+
+        await tapVisible(tester, submit);
+        await pumpUntilTrue(tester, () => auth.isSignedIn);
+
+        final [first, _, last] = repository.providerSignIns;
+        expect(last.credential, same(first.credential));
+        expect(last.agreedPageVersionIds, ['terms-v1']);
+      });
+    }
+
+    for (final (kind, copy) in const [
+      (AuthFailureKind.invalidInput, 'The sign-in took too long. Start again.'),
+      (
+        AuthFailureKind.providerRefused,
+        'This account cannot sign in here. Sign in with your email address '
+            'instead.',
+      ),
+    ]) {
+      testWidgets('takes the token for spent after the ${kind.name} failure '
+          'and only offers a fresh sign-in', (tester) async {
+        await agreeToTerms(tester);
+        repository.providerSignInFailures.add(AuthFailure(kind));
+
+        await tapVisible(tester, submit);
+        await pumpUntilFound(tester, error);
+
+        expect(
+          find.descendant(of: error, matching: find.text(copy)),
+          findsOneWidget,
+        );
+        expect(submit, findsNothing);
+        expect(auth.isSignedIn, isFalse);
+
+        await tapVisible(tester, startAgain);
+        await pumpUntilFound(
+          tester,
+          find.byKey(const ValueKey('sign-in-submit')),
+        );
+
+        expect(
+          router.state.uri.toString(),
+          AppRoutes.signInPath(returnTo: AppRoutes.announcements),
+        );
+      });
+    }
+
+    testWidgets('asks again for terms republished before sending', (
+      tester,
+    ) async {
+      await agreeToTerms(tester);
+      repository.termsPage = republishedTerms;
+
+      await tapVisible(tester, submit);
+      final changed = find.byKey(const ValueKey('sign-up-consent-changed'));
+      await pumpUntilFound(tester, changed);
+
+      expect(
+        find.descendant(of: changed, matching: find.text(consentChangedCopy)),
+        findsOneWidget,
+      );
+      expect(repository.providerSignIns, hasLength(1));
+      await agreeToRepublishedTerms(tester);
+    });
+
+    testWidgets('asks again for terms republished while sending', (
+      tester,
+    ) async {
+      await agreeToTerms(tester);
+      final gate = repository.providerSignInGate = Completer<void>();
+      repository.providerSignInFailures.add(
+        const AuthFailure(AuthFailureKind.consentRequired),
+      );
+
+      await tapVisible(tester, submit);
+      await pumpUntilTrue(tester, () => repository.providerSignIns.length == 2);
+      repository.termsPage = republishedTerms;
+      gate.complete();
+      await pumpUntilFound(tester, error);
+      await tester.pump();
+
+      expect(
+        find.descendant(of: error, matching: find.text(consentChangedCopy)),
+        findsOneWidget,
+      );
+      await agreeToRepublishedTerms(tester);
+    });
+
+    testWidgets('moves on to the code of an account that holds an '
+        'authenticator by then', (tester) async {
+      await agreeToTerms(tester);
+      repository.mfaEnabled = true;
+
+      await tapVisible(tester, submit);
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(const ValueKey('two-step-submit')),
+      );
+
+      expect(submit, findsNothing);
+      expect(auth.isSignedIn, isFalse);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('two-step-code')),
+        FakeAuthRepository.mfaCode,
+      );
+      await tapVisible(tester, find.byKey(const ValueKey('two-step-submit')));
+      await pumpUntilTrue(tester, () => auth.isSignedIn);
+      await tester.pump();
+
+      expect(router.state.uri.path, AppRoutes.announcements);
+    });
+
     testWidgets('reached without a token offers a fresh sign-in', (
       tester,
     ) async {
