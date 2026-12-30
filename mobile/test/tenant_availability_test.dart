@@ -5,18 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:publira/announcements/announcement_board.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
 import 'package:publira/api/error_details.dart';
 import 'package:publira/api/gen/publira/v1/catalog.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/domain.pb.dart' as pb;
 import 'package:publira/app.dart';
+import 'package:publira/auth/auth_controller.dart';
+import 'package:publira/auth/legal_page_agreements.dart';
+import 'package:publira/notifications/notification_inbox.dart';
 import 'package:publira/router.dart';
 import 'package:publira/tenant/tenant_availability.dart';
 
 import 'support/connect_fixture_server.dart';
+import 'support/fake_announcement_repository.dart';
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
+import 'support/fake_notification_repository.dart';
 import 'support/fake_offline_library.dart';
 import 'support/proto_response.dart';
 import 'support/pump_until.dart';
@@ -121,13 +127,20 @@ void main() {
   group('the app', () {
     Future<void> pumpApp(
       WidgetTester tester,
-      TenantAvailability availability,
-    ) async {
+      TenantAvailability availability, {
+      AuthController? auth,
+      AnnouncementBoard? announcements,
+      LegalPageAgreements? legalPageAgreements,
+      NotificationInbox? notifications,
+    }) async {
       await tester.pumpWidget(
         PubliraApp(
           router: createAppRouter(),
           catalog: FakeCatalogRepository(series: fixtureSeries),
-          auth: fakeAuthController(),
+          auth: auth ?? fakeAuthController(),
+          announcements: announcements,
+          legalPageAgreements: legalPageAgreements,
+          notifications: notifications,
           offline: InMemoryOfflineLibrary(),
           tenantAvailability: availability,
         ),
@@ -186,6 +199,72 @@ void main() {
       );
 
       expect(find.byKey(const ValueKey('tenant-unavailable')), findsNothing);
+      expect(find.byType(AppBar), findsWidgets);
+    });
+
+    testWidgets('only checks the tenant again when the reader returns to the '
+        'app while it is suspended', (tester) async {
+      var served = false;
+      var checks = 0;
+      late final TenantAvailability availability;
+      availability = TenantAvailability(
+        check: () async {
+          checks++;
+          if (served) {
+            availability.reportServed();
+          }
+        },
+      );
+      final repository = FakeAuthRepository();
+      final auth = fakeAuthController(
+        session: fakeSession,
+        repository: repository,
+      );
+      final announcements = FakeAnnouncementRepository();
+      final notifications = FakeNotificationRepository();
+      ({int pinned, int owedPages, int unread}) reads() => (
+        pinned: announcements.pinnedReads,
+        owedPages: repository.owedLegalPagesLocales.length,
+        unread: notifications.countReads,
+      );
+      await pumpApp(
+        tester,
+        availability,
+        auth: auth,
+        announcements: AnnouncementBoard(repository: announcements),
+        legalPageAgreements: LegalPageAgreements(auth: auth),
+        notifications: NotificationInbox(repository: notifications),
+      );
+      const readAtLaunch = (pinned: 1, owedPages: 1, unread: 1);
+      await pumpUntilTrue(
+        tester,
+        () => reads() == readAtLaunch,
+        description: 'the reads of the launch',
+      );
+      availability.reportSuspended();
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('tenant-unavailable')),
+      );
+      expect(checks, 0);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      expect(checks, 1);
+      expect(reads(), readAtLaunch);
+      expect(find.byKey(const ValueKey('tenant-unavailable')), findsOneWidget);
+
+      served = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpUntilGone(
+        tester,
+        find.byKey(const ValueKey('tenant-unavailable')),
+      );
+
+      expect(checks, 2);
       expect(find.byType(AppBar), findsWidgets);
     });
   });
