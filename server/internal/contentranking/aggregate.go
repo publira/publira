@@ -78,8 +78,8 @@ const (
 // ratingWeight is per point, because a rating is 1 to 5 with no neutral: it is
 // how far a reader took their reaction, not a judgement with a bad end. Nothing
 // is subtracted from rating_sum for that reason. A whole rating is therefore
-// worth ratingWeight * maxRatingScore, the 8 that places it between a comment
-// and a distinct viewer.
+// worth ratingWeight * maxRatingScore, the same 8 as a follow, which places
+// both between a comment and a distinct viewer.
 const (
 	viewWeight          = 1
 	uniqueViewerWeight  = 2
