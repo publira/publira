@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
+	"errors"
 	"regexp"
 	"strings"
 	"testing"
@@ -163,6 +164,60 @@ func TestSaveTenantFcmCredentialsRefusesAnInvalidKey(t *testing.T) {
 			assertExpectations(t, mock)
 		})
 	}
+}
+
+// A server started without the secret encryption keys refuses the key before
+// anything is written, and says what the operator has to configure.
+func TestSaveTenantFcmCredentialsWithoutSecretEncryption(t *testing.T) {
+	ts, mock := newTestAdminServer(t, func(server *adminServer) { server.encryptor = nil })
+	client := publiraadminv1connect.NewAdminFcmSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
+	now := time.Now()
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
+	expectTenantLookup(mock, tenantID, "TENANT001", now)
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+	mock.ExpectBegin()
+	mock.ExpectRollback()
+
+	_, err := client.SaveTenantFcmCredentials(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.SaveTenantFcmCredentialsRequest{
+		Tenant:             &publiratypesv1.TenantContext{TenantId: tenantID.String()},
+		ProjectId:          "tenant-a",
+		ServiceAccountJson: testutil.ServiceAccountJSON(t, "tenant-a", "push@tenant-a.iam.gserviceaccount.com"),
+	})
+	if connectErr, ok := errors.AsType[*connect.Error](err); !ok || connectErr.Code() != connect.CodeFailedPrecondition || connectErr.Message() != "secret encryption is not configured" {
+		t.Fatalf("SaveTenantFcmCredentials = %v, want failed_precondition saying secret encryption is not configured", err)
+	}
+	assertExpectations(t, mock)
+}
+
+// A failure the caller can do nothing about is answered without what the
+// database said.
+func TestSaveTenantFcmCredentialsHidesADatabaseFailure(t *testing.T) {
+	client, mock := newFcmClient(t, nil)
+	now := time.Now()
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantAdmin)
+	expectTenantScope(mock, tenantID, now)
+	expectTenantLookup(mock, tenantID, "TENANT001", now)
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertTenantFcmConfig)).
+		WithArgs(tenantID, "tenant-a", "push@tenant-a.iam.gserviceaccount.com", sealedArg{}).
+		WillReturnError(errors.New("permission denied for table tenant_fcm_config"))
+	mock.ExpectRollback()
+
+	_, err := client.SaveTenantFcmCredentials(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.SaveTenantFcmCredentialsRequest{
+		Tenant:             &publiratypesv1.TenantContext{TenantId: tenantID.String()},
+		ProjectId:          "tenant-a",
+		ServiceAccountJson: testutil.ServiceAccountJSON(t, "tenant-a", "push@tenant-a.iam.gserviceaccount.com"),
+	})
+	if connectErr, ok := errors.AsType[*connect.Error](err); !ok || connectErr.Code() != connect.CodeInternal || connectErr.Message() != "internal server error" {
+		t.Fatalf("SaveTenantFcmCredentials = %v, want an internal error with no detail", err)
+	}
+	assertExpectations(t, mock)
 }
 
 func TestSaveTenantFcmCredentialsSealsTheKeyAndAudits(t *testing.T) {
