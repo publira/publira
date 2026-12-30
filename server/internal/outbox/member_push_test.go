@@ -354,9 +354,30 @@ func TestMemberPushNotificationCompletesWhenSomeDevicesTookIt(t *testing.T) {
 	}
 }
 
-func TestMemberPushNotificationCompletesWhenOnlyARevokedTokenFailed(t *testing.T) {
+func TestMemberPushNotificationCompletesWhenEveryDeviceIsRevoked(t *testing.T) {
 	// Deleting a revoked device settles it as surely as a delivery does, so an
 	// event whose every device is revoked has nothing left to retry for.
+	queries := &stubPushDeviceQuerier{devices: androidDevices("revoked-a", "revoked-b")}
+	sender := &stubPushSender{errs: map[string]error{
+		"revoked-a": push.ErrTokenGone,
+		"revoked-b": push.ErrTokenGone,
+	}}
+
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, defaultMemberPushPaging)
+	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	// The devices of a page are sent to at once, so they are deleted in any order.
+	slices.Sort(queries.deleted)
+	if want := []string{"revoked-a", "revoked-b"}; !slices.Equal(queries.deleted, want) {
+		t.Fatalf("deleted tokens = %v, want %v", queries.deleted, want)
+	}
+}
+
+func TestMemberPushNotificationCompletesWhenOneDeviceIsRevokedAndAnotherFails(t *testing.T) {
+	// The revoked device is settled by its deletion, so the run counts as
+	// partly successful although no device took the message, and the device
+	// that failed loses this alert rather than being retried.
 	queries := &stubPushDeviceQuerier{devices: []dbmodels.ListPushDevicesForNotificationRow{
 		{NotificationID: uuid.New(), UserID: uuid.New(), Token: "revoked", Platform: "android"},
 		{NotificationID: uuid.New(), UserID: uuid.New(), Token: "token-b", Platform: "android"},
