@@ -823,6 +823,37 @@ describe("updateVolumeCoverAction", () => {
     });
   });
 
+  it("reports an upload that came back without generated images, and clears the volumes the save changed", async () => {
+    mockUploadVolumeCoverImage.mockResolvedValueOnce({
+      ok: true,
+      volume: savedVolume({
+        coverImageUpdatedAt: "2099-05-02T00:00:00Z",
+        coverImageVariants: [],
+      }),
+    });
+
+    const { updateVolumeCoverAction } = await import("./actions");
+
+    await expect(
+      updateVolumeCoverAction(
+        null,
+        formData({
+          clear_eye_catch_image: "0",
+          current_eye_catch_image_updated_at: "2099-05-01T00:00:00Z",
+          eye_catch_image: coverFile(),
+          volume_id: VOLUME_ID,
+        })
+      )
+    ).resolves.toEqual({
+      message:
+        "The upload was accepted, but generated images could not be confirmed. Please try again.",
+      ok: false,
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:volumes:${SERIES_ID}`
+    );
+  });
+
   it("removes the cover when the delete toggle is set", async () => {
     mockDeleteVolumeCoverImage.mockResolvedValueOnce({
       ok: true,
