@@ -72,7 +72,7 @@ const follow = (overrides: Partial<FollowListItem> = {}): FollowListItem => ({
   targetId: "SERIES01-ID",
   targetKind: "series",
   title: "Published Series",
-  unavailable: false,
+  titleLocale: "en",
   ...overrides,
 });
 
@@ -142,6 +142,7 @@ describe("FollowList", () => {
           targetId: "CREATOR01-ID",
           targetKind: "creator",
           title: "Published Creator",
+          titleLocale: undefined,
         }),
       ],
       nextToken: "next",
@@ -167,24 +168,31 @@ describe("FollowList", () => {
     ).toBe("/settings/follows?token=next");
   });
 
-  it("offers neither a link nor an unfollow button for a target that is no longer published", async () => {
+  it("marks a series title with the language it is written in", async () => {
     await renderList({
       items: [
+        follow({ titleLocale: "ja" }),
         follow({
-          href: undefined,
-          title: "Not currently published",
-          unavailable: true,
+          href: "/creators/CREATOR01",
+          publicId: "CREATOR01",
+          targetId: "CREATOR01-ID",
+          targetKind: "creator",
+          title: "Published Creator",
+          titleLocale: undefined,
         }),
       ],
     });
 
-    expect(screen.getByText("Not currently published")).toBeDefined();
     expect(
-      screen.queryByRole("link", { name: "Not currently published" })
-    ).toBeNull();
+      screen
+        .getByRole("heading", { name: "Published Series" })
+        .getAttribute("lang")
+    ).toBe("ja");
     expect(
-      screen.queryByText("Unfollow Not currently published SERIES01-ID")
-    ).toBeNull();
+      screen
+        .getByRole("heading", { name: "Published Creator" })
+        .hasAttribute("lang")
+    ).toBe(false);
   });
 
   it("shows the error alone, without the empty state, when the list cannot be read", async () => {

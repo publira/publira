@@ -4,7 +4,6 @@ import { ClientSurface } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { followsCacheTag } from "./follow";
-import type { FollowListEntry } from "./follow-list";
 
 const {
   mockCacheLife,
@@ -24,6 +23,10 @@ const {
 
 vi.mock("./api-client", () => ({
   apiClient: {
+    catalog: {
+      getPublishedCreatorDetail: mockGetPublishedCreatorDetail,
+      getSeriesDetail: mockGetSeriesDetail,
+    },
     follow: {
       listMyFollows: mockListMyFollows,
     },
@@ -42,19 +45,13 @@ vi.mock("next/cache", () => ({
   cacheTag: mockCacheTag,
 }));
 
-vi.mock("./creators", () => ({
-  getPublishedCreatorDetail: mockGetPublishedCreatorDetail,
-}));
-
-vi.mock("./catalog", () => ({
-  getSeriesDetail: mockGetSeriesDetail,
-}));
-
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 const seriesFollow = {
   followedAt: "2026-06-02T00:00:00Z",
   targetId: "SERIES01-ID",
+  targetName: "Published Series",
+  targetNameLocale: "en",
   targetPublicId: "SERIES01",
   targetType: FollowTargetType.SERIES,
 };
@@ -62,6 +59,8 @@ const seriesFollow = {
 const creatorFollow = {
   followedAt: "2026-06-01T00:00:00Z",
   targetId: "CREATOR01-ID",
+  targetName: "Published Creator",
+  targetNameLocale: "",
   targetPublicId: "CREATOR01",
   targetType: FollowTargetType.CREATOR,
 };
@@ -90,6 +89,7 @@ describe("listMyFollows", () => {
     expect(mockListMyFollows).toHaveBeenCalledWith(
       {
         limit: 20,
+        locale: "en",
         surface: ClientSurface.WEB,
         tenant: { tenantId },
         token: "current-page",
@@ -119,6 +119,7 @@ describe("listMyFollows", () => {
     expect(mockListMyFollows).toHaveBeenCalledWith(
       {
         limit: 20,
+        locale: "en",
         surface: ClientSurface.WEB,
         tenant: { tenantId },
         token: "",
@@ -133,7 +134,7 @@ describe("listMyFollows", () => {
     });
   });
 
-  it("lists series and authors with their kind, in the server's order", async () => {
+  it("names and links a page of series and authors from ListMyFollows alone", async () => {
     mockListMyFollows.mockResolvedValue({
       follows: [seriesFollow, creatorFollow],
       nextToken: "",
@@ -144,18 +145,27 @@ describe("listMyFollows", () => {
     const result = await listMyFollows(tenantId, { locale: "en" });
 
     expect(result.ok).toBe(true);
+    expect(mockListMyFollows).toHaveBeenCalledOnce();
+    expect(mockGetSeriesDetail).not.toHaveBeenCalled();
+    expect(mockGetPublishedCreatorDetail).not.toHaveBeenCalled();
     expect(result.follows).toEqual([
       {
         followedAt: "2026-06-02T00:00:00Z",
+        href: "/series/SERIES01",
         publicId: "SERIES01",
         targetId: "SERIES01-ID",
         targetKind: "series",
+        title: "Published Series",
+        titleLocale: "en",
       },
       {
         followedAt: "2026-06-01T00:00:00Z",
+        href: "/creators/CREATOR01",
         publicId: "CREATOR01",
         targetId: "CREATOR01-ID",
         targetKind: "creator",
+        title: "Published Creator",
+        titleLocale: undefined,
       },
     ]);
   });
@@ -178,9 +188,12 @@ describe("listMyFollows", () => {
     expect(result.follows).toEqual([
       {
         followedAt: "2026-06-02T00:00:00Z",
+        href: "/series/SERIES01",
         publicId: "SERIES01",
         targetId: "SERIES01-ID",
         targetKind: "series",
+        title: "Published Series",
+        titleLocale: "en",
       },
     ]);
   });
@@ -244,109 +257,5 @@ describe("listMyFollows", () => {
     await expect(listMyFollows(tenantId, { locale: "en" })).rejects.toThrow(
       "Could not load your follows. Please try again later."
     );
-  });
-});
-
-describe("resolveFollowListItems", () => {
-  beforeEach(() => {
-    vi.resetModules();
-  });
-
-  const entries: FollowListEntry[] = [
-    {
-      followedAt: "2026-06-02T00:00:00Z",
-      publicId: "SERIES01",
-      targetId: "SERIES01-ID",
-      targetKind: "series",
-    },
-    {
-      followedAt: "2026-06-01T00:00:00Z",
-      publicId: "CREATOR01",
-      targetId: "CREATOR01-ID",
-      targetKind: "creator",
-    },
-  ];
-
-  it("adds the title and the page of a published series and a published author", async () => {
-    mockGetSeriesDetail.mockResolvedValueOnce({
-      ok: true,
-      value: { episodes: [], series: { title: "Published Series" } },
-    });
-    mockGetPublishedCreatorDetail.mockResolvedValueOnce({
-      ok: true,
-      value: { name: "Published Creator" },
-    });
-
-    const { resolveFollowListItems } = await import("./follow-list");
-    await expect(
-      resolveFollowListItems(tenantId, entries, "en")
-    ).resolves.toEqual([
-      {
-        followedAt: "2026-06-02T00:00:00Z",
-        href: "/series/SERIES01",
-        publicId: "SERIES01",
-        targetId: "SERIES01-ID",
-        targetKind: "series",
-        title: "Published Series",
-        unavailable: false,
-      },
-      {
-        followedAt: "2026-06-01T00:00:00Z",
-        href: "/creators/CREATOR01",
-        publicId: "CREATOR01",
-        targetId: "CREATOR01-ID",
-        targetKind: "creator",
-        title: "Published Creator",
-        unavailable: false,
-      },
-    ]);
-    expect(mockGetPublishedCreatorDetail).toHaveBeenCalledWith(
-      tenantId,
-      "CREATOR01",
-      { limit: 1, locale: "en" }
-    );
-  });
-
-  it("marks a target that is no longer published as unavailable, without a link", async () => {
-    mockGetSeriesDetail.mockResolvedValueOnce({ ok: true, value: null });
-
-    const { resolveFollowListItems } = await import("./follow-list");
-    const [seriesEntry] = entries;
-    await expect(
-      resolveFollowListItems(tenantId, [seriesEntry], "en")
-    ).resolves.toEqual([
-      {
-        followedAt: "2026-06-02T00:00:00Z",
-        href: undefined,
-        publicId: "SERIES01",
-        targetId: "SERIES01-ID",
-        targetKind: "series",
-        title: "Not currently published",
-        unavailable: true,
-      },
-    ]);
-  });
-
-  it("keeps the link and shows the public ID as the title when the catalog read fails", async () => {
-    mockGetPublishedCreatorDetail.mockResolvedValueOnce({
-      message: "Could not load the creator.",
-      ok: false,
-    });
-
-    const { resolveFollowListItems } = await import("./follow-list");
-    const [, creatorEntry] = entries;
-    await expect(
-      resolveFollowListItems(tenantId, [creatorEntry], "en")
-    ).resolves.toEqual([
-      {
-        followedAt: "2026-06-01T00:00:00Z",
-        href: "/creators/CREATOR01",
-        publicId: "CREATOR01",
-        targetId: "CREATOR01-ID",
-        targetKind: "creator",
-        title: "CREATOR01",
-        unavailable: false,
-      },
-    ]);
   });
 });

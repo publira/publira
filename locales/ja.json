@@ -7590,8 +7590,6 @@
       "follows_kind_series": "作品",
       "follows_page_empty": "このページに表示できるフォローはありません。",
       "follows_pagination_aria": "フォロー一覧ページング",
-      "follows_unavailable": "非公開になった対象は一覧から外れます。",
-      "follows_unpublished_title": "現在公開されていません",
       "heading": "アカウント設定",
       "icon_alt": "あなたのアイコン",
       "icon_help": "JPEG/PNG/WebP、10MB以下、128x128px以上の画像を選択してください。中央から正方形に切り抜かれます。",
