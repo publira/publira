@@ -245,6 +245,13 @@ func TestDBAppStoresRejectCredentialsTheStoreWouldNotAccept(t *testing.T) {
 	defer cancel()
 
 	tenant := pg.SeedTenant(t, "STRTNT000004", "store-d.example.com", "Store Tenant D")
+	// The cases send the default route, so the tenant starts on the other one:
+	// a route that a refused update wrote would otherwise read as unchanged.
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO tenant_config (tenant_id, app_purchase_route) VALUES ($1, $2)
+	`, tenant.ID, paymentsettings.RouteStore); err != nil {
+		t.Fatalf("set the purchase route: %v", err)
+	}
 	stores := newIntegrationAppStores(t, pg.DB)
 	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -328,12 +335,21 @@ func TestDBAppStoresRejectCredentialsTheStoreWouldNotAccept(t *testing.T) {
 		})
 	}
 
-	var rows int
-	if err := pg.DB.QueryRowContext(ctx, "SELECT count(*) FROM tenant_app_store_config WHERE tenant_id = $1", tenant.ID).Scan(&rows); err != nil {
-		t.Fatalf("count rows: %v", err)
+	for _, table := range []string{"tenant_app_store_config", "tenant_google_play_config"} {
+		var rows int
+		if err := pg.DB.QueryRowContext(ctx, "SELECT count(*) FROM "+table+" WHERE tenant_id = $1", tenant.ID).Scan(&rows); err != nil {
+			t.Fatalf("count %s rows: %v", table, err)
+		}
+		if rows != 0 {
+			t.Errorf("a rejected update stored %d rows in %s", rows, table)
+		}
 	}
-	if rows != 0 {
-		t.Fatalf("a rejected update stored %d rows", rows)
+	var route string
+	if err := pg.DB.QueryRowContext(ctx, "SELECT app_purchase_route FROM tenant_config WHERE tenant_id = $1", tenant.ID).Scan(&route); err != nil {
+		t.Fatalf("select the purchase route: %v", err)
+	}
+	if route != paymentsettings.RouteStore {
+		t.Errorf("a rejected update changed the purchase route to %q", route)
 	}
 }
 
