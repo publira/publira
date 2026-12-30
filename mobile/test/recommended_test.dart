@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
+import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/models/series_item.dart';
@@ -27,6 +28,7 @@ List<SeriesItem> seriesNamed(String prefix, int count) => [
 void main() {
   late GoRouter router;
   late FakeCatalogRepository catalog;
+  late AuthController auth;
 
   /// The order every guest is recommended, and the one a reader the batch has
   /// computed features for is recommended instead.
@@ -53,11 +55,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     router = createAppRouter(initialLocation: location);
+    auth = fakeAuthController(session: session);
     await tester.pumpWidget(
       PubliraApp(
         router: router,
         catalog: catalog,
-        auth: fakeAuthController(session: session),
+        auth: auth,
         follows: FakeFollowRepository(),
         offline: InMemoryOfflineLibrary(),
       ),
@@ -112,6 +115,38 @@ void main() {
       }
       expect(shelfCardOf(tenantOrder.first), findsNothing);
       expect(catalog.recommendedSeriesRequests, [
+        (mine: true, limit: 10, token: ''),
+      ]);
+    });
+
+    testWidgets('reads the tenant order again when the reader signs out', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: AppRoutes.catalog, session: fakeSession);
+      await pumpUntilFound(tester, shelfCardOf(readerOrder.first));
+
+      await auth.signOut();
+      await pumpUntilFound(tester, shelfCardOf(tenantOrder.first));
+
+      expect(shelfCardOf(readerOrder.first), findsNothing);
+      expect(catalog.recommendedSeriesRequests, [
+        (mine: true, limit: 10, token: ''),
+        (mine: false, limit: 10, token: ''),
+      ]);
+    });
+
+    testWidgets("reads the reader's own order when a guest signs in", (
+      tester,
+    ) async {
+      await pumpApp(tester, location: AppRoutes.catalog);
+      await pumpUntilFound(tester, shelfCardOf(tenantOrder.first));
+
+      await auth.signIn(email: 'member@example.com', password: 'memberpass');
+      await pumpUntilFound(tester, shelfCardOf(readerOrder.first));
+
+      expect(shelfCardOf(tenantOrder.first), findsNothing);
+      expect(catalog.recommendedSeriesRequests, [
+        (mine: false, limit: 10, token: ''),
         (mine: true, limit: 10, token: ''),
       ]);
     });
@@ -313,6 +348,59 @@ void main() {
       catalog.recommendedSeriesError = null;
       await tester.tap(find.byKey(const ValueKey('library-recommended-retry')));
       await pumpUntilFound(tester, tileOf(readerOrder.first));
+    });
+  });
+
+  group('the whole order', () {
+    setUp(() {
+      // Three series over two pages, so the list holds a token of the order it
+      // is about to leave.
+      catalog.recommendedSeriesPageSize = 2;
+    });
+
+    /// The reads of this list, which asks for pages of twenty, without those
+    /// of the home tab's shelf beneath, which asks for ten.
+    Iterable<({bool mine, int limit, String token})> listRequests() =>
+        catalog.recommendedSeriesRequests.where((read) => read.limit == 20);
+
+    testWidgets('is read from the top as the tenant order when the reader '
+        'signs out', (tester) async {
+      await pumpApp(
+        tester,
+        location: AppRoutes.recommendedPath,
+        session: fakeSession,
+      );
+      await pumpUntilFound(tester, tileOf(readerOrder.last));
+
+      await auth.signOut();
+      await pumpUntilFound(tester, tileOf(tenantOrder.last));
+
+      expect(tileOf(tenantOrder.first), findsOneWidget);
+      expect(tileOf(readerOrder.first), findsNothing);
+      expect(listRequests(), [
+        (mine: true, limit: 20, token: ''),
+        (mine: true, limit: 20, token: '2'),
+        (mine: false, limit: 20, token: ''),
+        (mine: false, limit: 20, token: '2'),
+      ]);
+    });
+
+    testWidgets("is read from the top as the reader's own when a guest signs "
+        'in', (tester) async {
+      await pumpApp(tester, location: AppRoutes.recommendedPath);
+      await pumpUntilFound(tester, tileOf(tenantOrder.last));
+
+      await auth.signIn(email: 'member@example.com', password: 'memberpass');
+      await pumpUntilFound(tester, tileOf(readerOrder.last));
+
+      expect(tileOf(readerOrder.first), findsOneWidget);
+      expect(tileOf(tenantOrder.first), findsNothing);
+      expect(listRequests(), [
+        (mine: false, limit: 20, token: ''),
+        (mine: false, limit: 20, token: '2'),
+        (mine: true, limit: 20, token: ''),
+        (mine: true, limit: 20, token: '2'),
+      ]);
     });
   });
 
