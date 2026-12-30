@@ -309,7 +309,7 @@ func TestCatalogListRecommendedSeriesRejectsABrokenToken(t *testing.T) {
 	assertPublicExpectations(t, mock)
 }
 
-func TestCatalogListRecommendedSeriesRejectsAnotherTenantsRequest(t *testing.T) {
+func TestCatalogListRecommendedSeriesRejectsAnUnknownTenant(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 
 	tenantID := uuid.Must(uuid.NewV7())
