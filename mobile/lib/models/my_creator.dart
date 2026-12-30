@@ -153,7 +153,8 @@ class MyCreatorStatementPage {
 /// What one line of a statement credits, under the names the statement CSV
 /// writes in its `source` column.
 enum CreatorStatementLineSource {
-  /// The episode's sales.
+  /// The episode's sales. A source this build does not know is read as this one
+  /// too, as the server and the site read one they do not know.
   sale('sale'),
 
   /// The tips readers gave on the episode.
