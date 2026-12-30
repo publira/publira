@@ -705,20 +705,55 @@ func TestDBSetupRefusesAnSMTPUsernameWithoutEncryption(t *testing.T) {
 	}
 }
 
-// A password has no username to go with when --username is left out, so the
-// SMTP step refuses it naming --username, as publiractl smtp set does, and
-// saves nothing.
-func TestDBSetupRefusesAnSMTPPasswordWithoutAUsername(t *testing.T) {
-	env := startSetupEnv(t)
-	args := append(withoutFlags(env.everyFlag(t), "--username"), "--non-interactive", "--generate-admin-password")
+// A secret given without the account it belongs to, and an engine no process
+// knows, are refused by the step that reads them, naming the flag to correct,
+// and the step saves nothing.
+func TestDBSetupRefusesASecretWithoutItsAccountAndAnUnknownEngine(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		without []string
+		args    []string
+		want    string
+		table   string
+	}{
+		{
+			name:    "secret access key without an access key ID",
+			without: []string{"--access-key-id"},
+			want:    "--access-key-id: access_key_id is required alongside a secret access key",
+			table:   "platform_storage_config",
+		},
+		{
+			name:  "search password without a username",
+			args:  []string{"--engine", "opensearch", "--url", "https://" + testutil.UnreachableAddr(t), "--search-password-file", writeSecretFile(t, testSecretValue)},
+			want:  "--search-username: a password needs the username it belongs to",
+			table: "platform_search_config",
+		},
+		{
+			name:  "unknown search engine",
+			args:  []string{"--engine", "solr"},
+			want:  `--engine: "solr" names no search engine; the ones available are sql, opensearch, elasticsearch`,
+			table: "platform_search_config",
+		},
+		{
+			name:    "SMTP password without a username",
+			without: []string{"--username"},
+			want:    "--username: username is required with a password",
+			table:   "platform_smtp_config",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := startSetupEnv(t)
+			args := slices.Concat(withoutFlags(env.everyFlag(t), tc.without...), []string{"--non-interactive", "--generate-admin-password"}, tc.args)
 
-	var stderr bytes.Buffer
-	code, _ := runSetup(t, pipedConsole("", &stderr), args...)
-	if code != 1 || !strings.Contains(stderr.String(), "publiractl: --username: username is required with a password\n") {
-		t.Fatalf("exit code = %d, stderr = %q; want the refusal naming --username", code, stderr.String())
-	}
-	if got := countPlatformRows(t, env.pg, `SELECT count(*) FROM platform_smtp_config`); got != 0 {
-		t.Fatalf("platform_smtp_config rows = %d, want 0", got)
+			var stderr bytes.Buffer
+			code, _ := runSetup(t, pipedConsole("", &stderr), args...)
+			if want := "publiractl: " + tc.want + "\n"; code != 1 || !strings.HasSuffix(stderr.String(), want) {
+				t.Fatalf("exit code = %d, stderr = \n%s\nwant 1 and %q", code, stderr.String(), want)
+			}
+			if got := countPlatformRows(t, env.pg, "SELECT count(*) FROM "+tc.table); got != 0 {
+				t.Fatalf("%s rows = %d, want 0", tc.table, got)
+			}
+		})
 	}
 }
 
