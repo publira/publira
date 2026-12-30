@@ -5,6 +5,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -207,20 +208,16 @@ func TestJobsRunOnTheirOwnQueue(t *testing.T) {
 	}
 }
 
+// A trace UI attributes a trace to the service of its root span, so a job with
+// no name of its own would report its runs as the worker process itself. The
+// names are written out rather than read from the schedule, so a job dropped
+// from it is missed here.
 func TestServiceNamesCoverEveryJob(t *testing.T) {
-	want := []string{
-		"publira-publish-episodes",
-		"publira-apply-free-windows",
-		"publira-roll-tenant-day",
-		"publira-expire-pinned-announcements",
-		"publira-apply-series-publications",
-		"publira-apply-campaign-banners",
-		"publira-apply-campaign-prices",
-		"publira-expire-coin-grants",
-		"publira-apply-free-after-rules",
-		"publira-deliver-announcements",
+	var want []string
+	for _, entry := range Unhosted(Config{}).schedule() {
+		want = append(want, "publira-"+strings.ReplaceAll(strings.TrimPrefix(entry.args.Kind(), "ticker."), "_", "-"))
 	}
 	if got := ServiceNames(); !slices.Equal(got, want) {
-		t.Fatalf("ServiceNames() = %v, want %v", got, want)
+		t.Fatalf("ServiceNames() = %v, want one per scheduled job %v", got, want)
 	}
 }

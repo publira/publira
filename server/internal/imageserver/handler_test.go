@@ -2509,16 +2509,15 @@ func (f suspensionCheckingFactory) ForTenant(context.Context, uuid.UUID) (Tenant
 func TestImageRoutesRefuseASuspendedTenantUntilResumed(t *testing.T) {
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	mediaID := uuid.MustParse("55555555-5555-5555-5555-555555555555").String()
-	paths := []string{
-		"/images/creators/" + mediaID,
-		"/images/episodes/" + mediaID,
-		"/images/episodes/" + mediaID + "/preview",
-		"/images/episode-eye-catches/" + mediaID + "/square/320",
-		"/images/genres/" + mediaID + "/square/320",
-		"/images/labels/" + mediaID + "/square/320",
-		"/images/series/" + mediaID + "/square/320",
-		"/images/tenants/" + mediaID + "/icon",
-		"/images/users/" + mediaID,
+	creatorPath := "/images/creators/" + mediaID
+	fill := strings.NewReplacer("{media_id}", mediaID, "{variant_type}", "square", "{width}", "320")
+	var paths []string
+	for _, route := range (&Handler{}).routes() {
+		path, ok := strings.CutPrefix(fill.Replace(route.pattern), "GET ")
+		if !ok || strings.Contains(path, "{") {
+			t.Fatalf("no request of this test matches the route %q", route.pattern)
+		}
+		paths = append(paths, path)
 	}
 	get := func(srv *Server, path string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
@@ -2558,8 +2557,8 @@ func TestImageRoutesRefuseASuspendedTenantUntilResumed(t *testing.T) {
 			}
 
 			tenant.Status = tenantstatus.Active
-			if rec := get(srv, paths[0]); rec.Code != http.StatusOK {
-				t.Fatalf("GET %s after the tenant is resumed: status = %d (body %q)", paths[0], rec.Code, rec.Body.String())
+			if rec := get(srv, creatorPath); rec.Code != http.StatusOK {
+				t.Fatalf("GET %s after the tenant is resumed: status = %d (body %q)", creatorPath, rec.Code, rec.Body.String())
 			}
 		})
 	}

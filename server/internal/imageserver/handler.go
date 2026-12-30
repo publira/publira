@@ -246,19 +246,36 @@ func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenMan
 		h.conversions = newConversionSlots()
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /images/campaign-banners/{media_id}/{variant_type}/{width}", h.handleGetCampaignBannerImage)
-	mux.HandleFunc("GET /images/creators/{media_id}", h.handleGetCreatorImage)
-	mux.HandleFunc("GET /images/episodes/{media_id}", h.handleGetEpisodeImage)
-	mux.HandleFunc("GET /images/episodes/{media_id}/preview", h.handleGetEpisodePreviewImage)
-	mux.HandleFunc("GET /images/episode-eye-catches/{media_id}/{variant_type}/{width}", h.handleGetEpisodeEyeCatchImage)
-	mux.HandleFunc("GET /images/genres/{media_id}/{variant_type}/{width}", h.handleGetGenreImage)
-	mux.HandleFunc("GET /images/labels/{media_id}/{variant_type}/{width}", h.handleGetLabelImage)
-	mux.HandleFunc("GET /images/series/{media_id}/{variant_type}/{width}", h.handleGetSeriesImage)
-	mux.HandleFunc("GET /images/tenants/{media_id}/{variant_type}", h.handleGetTenantImage)
-	mux.HandleFunc("GET /images/users/{media_id}", h.handleGetUserImage)
-	mux.HandleFunc("GET /images/volume-covers/{media_id}/{variant_type}/{width}", h.handleGetVolumeCoverImage)
-	mux.HandleFunc("GET /images/reader-icon-presets/{media_id}", h.handleGetReaderIconPresetImage)
+	for _, route := range h.routes() {
+		mux.HandleFunc(route.pattern, route.handle)
+	}
 	return &Server{mux: mux, origin: origin}, nil
+}
+
+// route is one image route: the pattern it is registered under and what
+// answers it.
+type route struct {
+	pattern string
+	handle  http.HandlerFunc
+}
+
+// routes is every image route. NewHandler registers it, and the tests that
+// cover every route read it.
+func (h *Handler) routes() []route {
+	return []route{
+		{"GET /images/campaign-banners/{media_id}/{variant_type}/{width}", h.handleGetCampaignBannerImage},
+		{"GET /images/creators/{media_id}", h.handleGetCreatorImage},
+		{"GET /images/episodes/{media_id}", h.handleGetEpisodeImage},
+		{"GET /images/episodes/{media_id}/preview", h.handleGetEpisodePreviewImage},
+		{"GET /images/episode-eye-catches/{media_id}/{variant_type}/{width}", h.handleGetEpisodeEyeCatchImage},
+		{"GET /images/genres/{media_id}/{variant_type}/{width}", h.handleGetGenreImage},
+		{"GET /images/labels/{media_id}/{variant_type}/{width}", h.handleGetLabelImage},
+		{"GET /images/series/{media_id}/{variant_type}/{width}", h.handleGetSeriesImage},
+		{"GET /images/tenants/{media_id}/{variant_type}", h.handleGetTenantImage},
+		{"GET /images/users/{media_id}", h.handleGetUserImage},
+		{"GET /images/volume-covers/{media_id}/{variant_type}/{width}", h.handleGetVolumeCoverImage},
+		{"GET /images/reader-icon-presets/{media_id}", h.handleGetReaderIconPresetImage},
+	}
 }
 
 // logRequestError logs, at ERROR, a read a request could not finish — of the

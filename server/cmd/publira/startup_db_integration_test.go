@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/maintenancejobs"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
@@ -25,6 +26,7 @@ import (
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
 	"github.com/publira/publira/server/internal/sqldb"
 	"github.com/publira/publira/server/internal/testutil"
+	"github.com/publira/publira/server/internal/tickerjobs"
 )
 
 // connectErrorCode answers the code of the Connect error a request to url
@@ -106,6 +108,22 @@ func waitForFinishedKinds(t *testing.T, db *sql.DB, kinds ...string) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+}
+
+// periodicKinds is the River kind of every ticker and maintenance job. Each
+// package's own tests hold its service names to the kinds it registers, one
+// for one, so a job added to either is among them.
+func periodicKinds() []string {
+	var kinds []string
+	for prefix, serviceNames := range map[string][]string{
+		"ticker.":      tickerjobs.ServiceNames(),
+		"maintenance.": maintenancejobs.ServiceNames(),
+	} {
+		for _, name := range serviceNames {
+			kinds = append(kinds, prefix+strings.ReplaceAll(strings.TrimPrefix(name, "publira-"), "-", "_"))
+		}
+	}
+	return kinds
 }
 
 // riverClientsWorking answers the River clients that attempted a job matching
@@ -531,33 +549,7 @@ func TestDBWorkerReplicasSplitTheQueues(t *testing.T) {
 			if err != nil {
 				t.Fatalf("insert an outbox event: %v", err)
 			}
-			waitForFinishedKinds(t, pg.DB,
-				"outbox.drain",
-				"outbox.process",
-				"ticker.publish_episodes",
-				"ticker.apply_free_windows",
-				"ticker.roll_tenant_day",
-				"ticker.expire_pinned_announcements",
-				"ticker.apply_series_publications",
-				"ticker.apply_campaign_banners",
-				"ticker.apply_campaign_prices",
-				"ticker.expire_coin_grants",
-				"ticker.apply_free_after_rules",
-				"ticker.deliver_announcements",
-				"maintenance.project_episode_reads",
-				"maintenance.aggregate_content_stats",
-				"maintenance.aggregate_rankings",
-				"maintenance.build_recommend_features",
-				"maintenance.purge_content_events",
-				"maintenance.purge_ranking_snapshots",
-				"maintenance.purge_mfa_challenges",
-				"maintenance.purge_withdrawn_comments",
-				"maintenance.purge_orphan_images",
-				"maintenance.close_royalty_statements",
-				"maintenance.sync_google_play_voided_purchases",
-				"maintenance.build_search_index",
-				"maintenance.reconcile_payments",
-			)
+			waitForFinishedKinds(t, pg.DB, append(periodicKinds(), "outbox.drain", "outbox.process")...)
 			got, err := dbmodels.New(pg.DB).GetOutboxEvent(t.Context(), event.ID)
 			if err != nil {
 				t.Fatalf("read the outbox event: %v", err)
