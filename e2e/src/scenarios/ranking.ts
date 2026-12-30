@@ -54,12 +54,6 @@ export const R18_RANKED_SERIES = {
 export const RANKING_ENTRY_COUNT = 10;
 
 /**
- * The day the seeded snapshots report as computed, as the site prints it:
- * `computed_at` is 2026-04-20T06:00:00Z.
- */
-export const RANKING_COMPUTED_ON = "Apr 20, 2026";
-
-/**
  * The genre whose weekly leaderboard ranks fewer series than a tile has
  * covers: its tile draws the two ranked series in rank order, then the genre's
  * two newest. Numbers are those of `Seed Series NNN`.

@@ -1,14 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { applyScenarioSql } from "../src/db";
+import { applyScenarioSql, querySql } from "../src/db";
 import {
   MISSING_PUBLIC_ID,
   MULTI_TENANT_SCENARIO,
 } from "../src/scenarios/multi-tenant";
 import {
   RANKED_GENRE,
-  RANKING_COMPUTED_ON,
   RANKING_ENTRY_COUNT,
   R18_RANKED_SERIES,
   RANKING_SERIES,
@@ -44,6 +43,22 @@ const visibleChartRows = (page: Page) =>
 const chartRow = (page: Page, title: string) =>
   page.locator("main ol > li").filter({ hasText: title });
 
+/**
+ * The midnight the seeded weekly period ends at, as the site prints it: the
+ * earliest the batch could have ranked that week.
+ */
+const weeklyComputedAt = (): string =>
+  querySql(`
+    SELECT to_char(max(s.period_end) + 1, 'Mon FMDD, YYYY, HH12:MI AM')
+    FROM content_ranking_snapshots s
+    JOIN tenants t ON t.id = s.tenant_id
+    WHERE t.public_id = 'SeedTNNTAAA1'
+      AND s.ranking_key = 'weekly'
+      AND s.genre_id IS NULL
+      AND s.surface = 'web'
+      AND s.age_rating = 'all'
+  `);
+
 test.describe("web-storefront ranking", () => {
   test("the top page opens the week's chart with its positions", async ({
     page,
@@ -72,7 +87,7 @@ test.describe("web-storefront ranking", () => {
     await page.goto(storefrontPath("/ranking?period=weekly"));
 
     await expect(
-      page.getByText(`Updated ${RANKING_COMPUTED_ON}`)
+      page.getByText(`Updated ${weeklyComputedAt()}`, { exact: true })
     ).toBeVisible();
     await expect(page.locator("main ol > li")).toHaveCount(RANKING_ENTRY_COUNT);
 
