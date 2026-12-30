@@ -42,7 +42,7 @@ func TestDBPurgeRunDeletesOnlyExpiredSnapshots(t *testing.T) {
 		insertRetentionSnapshot(t, pg.DB, snapshotSeed{tenantID: tenant.ID, rankingKey: DailyRankingKey, periodEnd: "2026-05-31"}),
 		// The row an earlier algorithm_version left in that same period. It is
 		// no more current than the row beside it, so retention takes it too.
-		insertRetentionSnapshot(t, pg.DB, snapshotSeed{tenantID: tenant.ID, rankingKey: DailyRankingKey, periodEnd: "2026-05-31", algorithmVersion: AlgorithmVersion + 1}),
+		insertRetentionSnapshot(t, pg.DB, snapshotSeed{tenantID: tenant.ID, rankingKey: DailyRankingKey, periodEnd: "2026-05-31", algorithmVersion: AlgorithmVersion - 1}),
 		insertRetentionSnapshot(t, pg.DB, snapshotSeed{tenantID: tenant.ID, rankingKey: WeeklyRankingKey, periodEnd: "2025-12-31"}),
 		// A second tenant proves the sweep is not scoped to the first one.
 		insertRetentionSnapshot(t, pg.DB, snapshotSeed{tenantID: other.ID, rankingKey: DailyRankingKey, periodEnd: "2026-05-01"}),
