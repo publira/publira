@@ -11,12 +11,14 @@ const {
   mockGetAccessToken,
   mockIssueAccessTicket,
   mockListAccessTickets,
+  mockRevokeAccessTicket,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockIssueAccessTicket: vi.fn(),
   mockListAccessTickets: vi.fn(),
+  mockRevokeAccessTicket: vi.fn(),
 }));
 
 vi.mock("./session", () => ({
@@ -28,6 +30,7 @@ vi.mock("./api-client", () => ({
     accessTickets: {
       issueAccessTicket: mockIssueAccessTicket,
       listAccessTickets: mockListAccessTickets,
+      revokeAccessTicket: mockRevokeAccessTicket,
     },
   },
   withSessionHeaders: (sessionId: string) => ({
@@ -329,5 +332,61 @@ describe("issueAccessTicket", () => {
       message: "That episode was not found.",
       ok: false,
     });
+  });
+});
+
+const revoke = async () => {
+  const { revokeAccessTicket } = await import("./access-ticket");
+
+  return revokeAccessTicket("TENANT001", "TICKET001-ID", "en");
+};
+
+describe("revokeAccessTicket", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("names the ticket by its internal ID and returns it as revoked", async () => {
+    mockRevokeAccessTicket.mockResolvedValueOnce({
+      ticket: {
+        ...ticket("TICKET000001", "2026-01-05T11:00:00Z"),
+        revokedAt: "2026-02-01T00:00:00Z",
+        status: "revoked",
+      },
+    });
+
+    expect(await revoke()).toMatchObject({
+      ok: true,
+      ticket: {
+        publicId: "TICKET000001",
+        revokedAt: "2026-02-01T00:00:00Z",
+        status: "revoked",
+      },
+    });
+    expect(mockRevokeAccessTicket).toHaveBeenCalledExactlyOnceWith(
+      { accessTicketId: "TICKET001-ID", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  // The server names no field here: the ticket is the only record a revoke asks for.
+  it("says the ticket could not be found", async () => {
+    mockRevokeAccessTicket.mockRejectedValueOnce(
+      new ConnectError("access ticket not found", Code.NotFound)
+    );
+
+    expect(await revoke()).toEqual({
+      message:
+        "The requested item could not be found. Go back and open it from the list.",
+      ok: false,
+    });
+  });
+
+  it("rethrows an ended session for the Action to send to sign-in", async () => {
+    const error = new ConnectError("session expired", Code.Unauthenticated);
+    mockRevokeAccessTicket.mockRejectedValueOnce(error);
+
+    await expect(revoke()).rejects.toBe(error);
   });
 });
