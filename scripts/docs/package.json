@@ -1,6 +1,6 @@
 {
   "name": "@publira/scripts-docs",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "private": true,
   "description": "Checks the user documentation, the links between the repository's Markdown, and the consoles' help links",
   "type": "module",
