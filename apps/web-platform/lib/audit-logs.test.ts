@@ -211,6 +211,45 @@ describe("listPlatformAuditLogs", () => {
     );
   });
 
+  it.each([
+    { limit: 0, sent: 1 },
+    { limit: 500, sent: 200 },
+    { limit: 2.7, sent: 2 },
+    { limit: Number.NaN, sent: 100 },
+  ])(
+    "asks the API for $sent entries for a limit of $limit",
+    async ({ limit, sent }) => {
+      mockListAuditLogs.mockResolvedValueOnce({ auditLogs: [] });
+
+      await listPlatformAuditLogs({ limit, locale: "en" });
+
+      expect(mockListAuditLogs).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ limit: sent }),
+        { headers: { Authorization: "Bearer sess_abc" } }
+      );
+    }
+  );
+
+  it("trims the action, actor, and tenant filters", async () => {
+    mockListAuditLogs.mockResolvedValueOnce({ auditLogs: [] });
+
+    await listPlatformAuditLogs({
+      action: " tenant_created ",
+      actorUserId: " 018f0e6d-1000-7000-8000-000000000001 ",
+      locale: "en",
+      tenantId: " tenant_999 ",
+    });
+
+    expect(mockListAuditLogs).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        action: "tenant_created",
+        actorUserId: "018f0e6d-1000-7000-8000-000000000001",
+        tenantId: "tenant_999",
+      }),
+      { headers: { Authorization: "Bearer sess_abc" } }
+    );
+  });
+
   it("returns audit logs when tenant information is empty", async () => {
     mockListAuditLogs.mockResolvedValueOnce({
       auditLogs: [
@@ -271,8 +310,10 @@ describe("listPlatformAuditLogs", () => {
     expect(mockListAuditLogs).not.toHaveBeenCalled();
   });
 
-  it("returns an English session error for locale=en", async () => {
-    mockResolveSessionId.mockResolvedValueOnce("");
+  it("asks for a sign-in when the API rejects the session, and drops the answer from the cache", async () => {
+    mockListAuditLogs.mockRejectedValueOnce(
+      new ConnectError("session expired", Code.Unauthenticated)
+    );
 
     await expect(listPlatformAuditLogs({ locale: "en" })).resolves.toEqual({
       auditLogs: [],
@@ -281,6 +322,12 @@ describe("listPlatformAuditLogs", () => {
       ok: false,
       previousToken: "",
       requiresSignIn: true,
+    });
+
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
     });
   });
 
