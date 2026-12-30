@@ -8,6 +8,8 @@ import {
 import { HelpLinkMode } from "@publira/api-client/platform/settings";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as PlatformSettings from "./platform-settings";
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -425,8 +427,13 @@ describe("platform-settings", () => {
 
     const result = await updatePlatformDefaultTimezone("Europe/Paris", "en");
 
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({
+      message:
+        "You do not have permission to perform this action. Go back or use an account that does.",
+      ok: false,
+    });
   });
+
   it("reloads and sends the current time zone when updating the default locale", async () => {
     mockGetPlatformSettingsApi.mockResolvedValueOnce({
       settings: {
@@ -537,6 +544,27 @@ describe("platform-settings", () => {
     });
   });
 
+  it("reports a default locale save whose response names no language it can read as failed", async () => {
+    mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(false));
+    mockUpdatePlatformSettingsApi.mockResolvedValueOnce({
+      settings: {
+        defaultCurrency: "USD",
+        defaultLocale: "fr",
+        defaultTimezone: "Asia/Tokyo",
+        revision: savedRevision,
+      },
+    });
+
+    const { updatePlatformDefaultLocale } = await import("./platform-settings");
+
+    const result = await updatePlatformDefaultLocale("en", "en");
+
+    expect(result).toEqual({
+      message: "Could not save the default language. Please try again later.",
+      ok: false,
+    });
+  });
+
   it("does not save the default locale when there is no session", async () => {
     mockResolveAccessToken.mockResolvedValue("");
 
@@ -551,6 +579,62 @@ describe("platform-settings", () => {
     expect(mockGetPlatformSettingsApi).not.toHaveBeenCalled();
     expect(mockUpdatePlatformSettingsApi).not.toHaveBeenCalled();
   });
+
+  describe.each<{
+    message: string;
+    name: string;
+    save: (settings: typeof PlatformSettings) => Promise<{ ok: boolean }>;
+  }>([
+    {
+      message: "Could not save the default time zone. Please try again later.",
+      name: "time zone",
+      save: (settings) =>
+        settings.updatePlatformDefaultTimezone("Europe/Paris", "en"),
+    },
+    {
+      message: "Could not save the default language. Please try again later.",
+      name: "language",
+      save: (settings) => settings.updatePlatformDefaultLocale("en", "en"),
+    },
+    {
+      message: "Could not save the default currency. Please try again later.",
+      name: "currency",
+      save: (settings) => settings.updatePlatformDefaultCurrency("JPY", "en"),
+    },
+    {
+      message: "Could not save the Help links setting. Please try again later.",
+      name: "Help links",
+      save: (settings) =>
+        settings.updatePlatformHelpLinkPolicy(
+          { customBaseUrl: "", mode: "official" },
+          "en"
+        ),
+    },
+  ])("the $name save", ({ message, save }) => {
+    it.each([
+      { change: { revision: 0n }, reason: "carry no revision" },
+      { change: { defaultTimezone: "" }, reason: "name no time zone" },
+      { change: { defaultLocale: "" }, reason: "name no language" },
+      { change: { defaultCurrency: "" }, reason: "name no currency" },
+      {
+        change: { defaultLocale: "fr" },
+        reason: "name a language this build does not serve",
+      },
+    ])(
+      "writes nothing when the stored settings $reason",
+      async ({ change }) => {
+        mockGetPlatformSettingsApi.mockResolvedValueOnce({
+          settings: { ...stored(false).settings, ...change },
+        });
+
+        const result = await save(await import("./platform-settings"));
+
+        expect(result).toEqual({ message, ok: false });
+        expect(mockUpdatePlatformSettingsApi).not.toHaveBeenCalled();
+      }
+    );
+  });
+
   describe("updatePlatformDefaultCurrency", () => {
     it("sends the currency with the stored locale, time zone, and revision", async () => {
       mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(false));
@@ -593,6 +677,45 @@ describe("platform-settings", () => {
           "The default currency cannot change now that a tenant that sells in it has a purchase, since every price and sale of that tenant is an amount in it.",
         ok: false,
       });
+      expect(mockUpdatePlatformSettingsApi).not.toHaveBeenCalled();
+    });
+
+    it("saves the stored currency again while it is locked", async () => {
+      mockGetPlatformSettingsApi.mockResolvedValueOnce(stored(true));
+      mockUpdatePlatformSettingsApi.mockResolvedValueOnce({
+        settings: { ...stored(true).settings, revision: savedRevision },
+      });
+
+      const { updatePlatformDefaultCurrency } =
+        await import("./platform-settings");
+
+      const result = await updatePlatformDefaultCurrency("USD", "en");
+
+      expect(result).toEqual({ defaultCurrency: "USD", ok: true });
+      expect(mockUpdatePlatformSettingsApi).toHaveBeenCalledWith(
+        {
+          defaultCurrency: "USD",
+          defaultLocale: "ja",
+          defaultTimezone: "Asia/Tokyo",
+          expectedRevision: storedRevision,
+        },
+        { headers: { Authorization: "Bearer session-token" } }
+      );
+    });
+
+    it("calls no API when there is no session", async () => {
+      mockResolveAccessToken.mockResolvedValue("");
+
+      const { updatePlatformDefaultCurrency } =
+        await import("./platform-settings");
+
+      const result = await updatePlatformDefaultCurrency("JPY", "en");
+
+      expect(result).toEqual({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(mockGetPlatformSettingsApi).not.toHaveBeenCalled();
       expect(mockUpdatePlatformSettingsApi).not.toHaveBeenCalled();
     });
 
