@@ -183,6 +183,16 @@ describe("startSubscriptionCheckoutAction", () => {
     ).rejects.toThrow("NEXT_REDIRECT:/en/plans?subscription=error");
   });
 
+  it("reports a checkout the server answered no URL for", async () => {
+    mockStartSubscriptionCheckout.mockResolvedValueOnce({ checkoutUrl: " " });
+
+    const { startSubscriptionCheckoutAction } = await import("./actions");
+
+    await expect(
+      startSubscriptionCheckoutAction(subscribeForm())
+    ).rejects.toThrow("NEXT_REDIRECT:/en/plans?subscription=error");
+  });
+
   it("sends a reader whose session the API rejects to sign in again", async () => {
     mockStartSubscriptionCheckout.mockRejectedValueOnce(endedSessionError());
     await runRealSessionReauthOnce(mockWithPublicSessionReauth);

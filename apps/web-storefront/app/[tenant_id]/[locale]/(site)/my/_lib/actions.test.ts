@@ -131,6 +131,16 @@ describe("openBillingPortalAction", () => {
     );
   });
 
+  it("reports a portal the server answered no URL for", async () => {
+    mockCreateBillingPortalSession.mockResolvedValueOnce({ url: " " });
+
+    const { openBillingPortalAction } = await import("./actions");
+
+    await expect(openBillingPortalAction(billingForm())).rejects.toThrow(
+      "NEXT_REDIRECT:/en/my?billing=error"
+    );
+  });
+
   it("sends a reader whose session the API rejects to sign in again", async () => {
     mockCreateBillingPortalSession.mockRejectedValueOnce(endedSessionError());
     await runRealSessionReauthOnce(mockWithPublicSessionReauth);

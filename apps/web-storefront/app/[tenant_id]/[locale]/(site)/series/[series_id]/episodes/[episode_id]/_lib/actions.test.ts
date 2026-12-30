@@ -276,6 +276,7 @@ describe("startEpisodeCheckoutAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(
       `tenant:${tenantId}:reader-access`
     );
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${tenantId}:purchases`);
   });
 
   it("returns a code that stopped applying to the gate, which words why", async () => {
@@ -323,6 +324,16 @@ describe("startEpisodeCheckoutAction", () => {
     mockStartEpisodeCheckout.mockRejectedValueOnce(
       new ConnectError("failed to start checkout", Code.Unavailable)
     );
+
+    const { startEpisodeCheckoutAction } = await import("./actions");
+
+    await expect(startEpisodeCheckoutAction(checkoutForm())).rejects.toThrow(
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?checkout=error"
+    );
+  });
+
+  it("Report a checkout the server answered no URL for", async () => {
+    mockStartEpisodeCheckout.mockResolvedValueOnce({ checkoutUrl: " " });
 
     const { startEpisodeCheckoutAction } = await import("./actions");
 
