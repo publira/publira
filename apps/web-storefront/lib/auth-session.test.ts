@@ -13,6 +13,7 @@ const {
   mockGetTenantDefaultLocale,
   mockRedirect,
   mockResolveAccessToken,
+  mockUpdateTag,
 } = vi.hoisted(() => ({
   mockCookies: vi.fn(() =>
     Promise.resolve({
@@ -24,6 +25,7 @@ const {
     throw new Error(`NEXT_REDIRECT:${path}`);
   }),
   mockResolveAccessToken: vi.fn(),
+  mockUpdateTag: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -31,7 +33,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next/cache", () => ({
-  updateTag: vi.fn(),
+  updateTag: mockUpdateTag,
 }));
 
 vi.mock("next/headers", () => ({
@@ -54,6 +56,23 @@ describe("web-storefront auth-session", () => {
     vi.resetModules();
     mockGetTenantDefaultLocale.mockResolvedValue("ja");
     mockResolveAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("clearPublicSessionCookie deletes the session cookie and drops the reads cached under it", async () => {
+    const cookieStore = { delete: vi.fn(), get: vi.fn() };
+    mockCookies.mockResolvedValueOnce(cookieStore);
+    const { clearPublicSessionCookie } = await importAuthSession();
+
+    await clearPublicSessionCookie();
+
+    expect(cookieStore.delete).toHaveBeenCalledWith({
+      name: "publira_web_storefront_auth",
+      path: "/",
+      secure: false,
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "public-session-cookie-publira_web_storefront_auth"
+    );
   });
 
   it("redirectToLogin proves the rejection of the cookie the request came with", async () => {

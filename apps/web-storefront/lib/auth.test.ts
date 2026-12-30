@@ -1148,6 +1148,19 @@ describe("web-storefront auth", () => {
     expect(mockLogout).not.toHaveBeenCalled();
   });
 
+  it("logoutPublic: settles when the API fails to revoke the session", async () => {
+    const { logoutPublic } = await importAuth();
+    mockLogout.mockRejectedValueOnce(
+      new ConnectError("unavailable", Code.Unavailable)
+    );
+
+    await expect(logoutPublic("sid_001", "TENANT001")).resolves.toBeUndefined();
+    expect(mockLogout).toHaveBeenCalledWith(
+      { tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer sid_001" } }
+    );
+  });
+
   it("getPublicCurrentUser: answers null without a session, without calling the API", async () => {
     const { getPublicCurrentUser } = await importAuth();
     mockResolveAccessToken.mockResolvedValueOnce("");

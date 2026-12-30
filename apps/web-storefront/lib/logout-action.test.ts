@@ -2,28 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockAssertSameOrigin,
-  mockDeleteCookie,
+  mockClearPublicSessionCookie,
   mockLogoutPublic,
   mockRedirect,
   mockResolveAccessToken,
-  mockUpdateTag,
+  mockTenantLocalePath,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
-  mockDeleteCookie: vi.fn(),
+  mockClearPublicSessionCookie: vi.fn(),
   mockLogoutPublic: vi.fn(),
   mockRedirect: vi.fn(),
   mockResolveAccessToken: vi.fn(),
-  mockUpdateTag: vi.fn(),
-}));
-
-vi.mock("next/cache", () => ({
-  updateTag: mockUpdateTag,
-}));
-
-vi.mock("next/headers", () => ({
-  cookies: () => ({
-    delete: mockDeleteCookie,
-  }),
+  mockTenantLocalePath: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -40,14 +30,12 @@ vi.mock("./auth", () => ({
 
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("./auth-shared", () => ({
-  PUBLIC_SESSION_COOKIE_NAME: "publira_web_storefront_auth",
-  getPublicSessionCacheTag: (cookieName: string) =>
-    `public-session-cookie-${cookieName}`,
+vi.mock("./auth-session", () => ({
+  clearPublicSessionCookie: mockClearPublicSessionCookie,
 }));
 
-vi.mock("./tenant", () => ({
-  getTenantDefaultLocale: () => "ja",
+vi.mock("./tenant-locale-path", () => ({
+  tenantLocalePath: mockTenantLocalePath,
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -56,42 +44,32 @@ describe("logoutAction", () => {
   beforeEach(() => {
     vi.resetModules();
     mockResolveAccessToken.mockResolvedValue("tok_abc");
+    mockTenantLocalePath.mockResolvedValue("/tenant-login-path");
   });
 
-  it("revokes the session, deletes its cookie, and redirects to the login page", async () => {
+  it("revokes the session, clears its cookie, and redirects to the login page", async () => {
     const { logoutAction } = await import("./logout-action");
 
     await logoutAction(tenantId, "ja");
 
+    expect(mockAssertSameOrigin).toHaveBeenCalledOnce();
     expect(mockResolveAccessToken).toHaveBeenCalledOnce();
     expect(mockLogoutPublic).toHaveBeenCalledWith("tok_abc", tenantId);
-    expect(mockDeleteCookie).toHaveBeenCalledWith({
-      name: "publira_web_storefront_auth",
-      path: "/",
-      secure: false,
-    });
-    expect(mockUpdateTag).toHaveBeenCalledWith(
-      "public-session-cookie-publira_web_storefront_auth"
-    );
-    expect(mockRedirect).toHaveBeenCalledWith("/login");
+    expect(mockClearPublicSessionCookie).toHaveBeenCalledOnce();
+    expect(mockTenantLocalePath).toHaveBeenCalledWith(tenantId, "ja", "/login");
+    expect(mockRedirect).toHaveBeenCalledWith("/tenant-login-path");
   });
 
-  it("deletes the cookie and redirects even when the revoke fails", async () => {
+  it("clears the cookie and redirects even when the revoke fails", async () => {
     mockLogoutPublic.mockRejectedValueOnce(new Error("upstream down"));
 
     const { logoutAction } = await import("./logout-action");
 
     await logoutAction(tenantId, "en");
 
-    expect(mockDeleteCookie).toHaveBeenCalledWith({
-      name: "publira_web_storefront_auth",
-      path: "/",
-      secure: false,
-    });
-    expect(mockUpdateTag).toHaveBeenCalledWith(
-      "public-session-cookie-publira_web_storefront_auth"
-    );
-    expect(mockRedirect).toHaveBeenCalledWith("/en/login");
+    expect(mockClearPublicSessionCookie).toHaveBeenCalledOnce();
+    expect(mockTenantLocalePath).toHaveBeenCalledWith(tenantId, "en", "/login");
+    expect(mockRedirect).toHaveBeenCalledWith("/tenant-login-path");
   });
 
   it.each([
@@ -108,7 +86,7 @@ describe("logoutAction", () => {
       ).resolves.toBeUndefined();
       expect(mockResolveAccessToken).not.toHaveBeenCalled();
       expect(mockLogoutPublic).not.toHaveBeenCalled();
-      expect(mockDeleteCookie).not.toHaveBeenCalled();
+      expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
       expect(mockRedirect).not.toHaveBeenCalled();
     }
   );
@@ -132,8 +110,7 @@ describe("a request from another origin", () => {
     );
     expect(mockResolveAccessToken).not.toHaveBeenCalled();
     expect(mockLogoutPublic).not.toHaveBeenCalled();
-    expect(mockDeleteCookie).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
