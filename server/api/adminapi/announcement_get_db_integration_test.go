@@ -69,11 +69,12 @@ func TestDBGetAnnouncementAnswersWhatTheListDoes(t *testing.T) {
 	}
 }
 
-// Another tenant's announcement is answered as one that does not exist.
+// Another tenant's announcement is answered as one that does not exist, to an
+// operator and to the web service credential alike.
 func TestDBGetAnnouncementRefusesAnIDTheTenantDoesNotHave(t *testing.T) {
 	t.Parallel()
 
-	env := newAdminDBEnv(t)
+	env := newAdminDBEnvWithServiceToken(t, testutil.ServiceToken(t, testWebServiceToken))
 	tenant := env.seedTenantWithAdmin(t, "GETTENANTA1", "get-a.example.com", "Tenant A", "GETADMINA001", "admin@get-a.example.com")
 	other := env.seedTenantWithAdmin(t, "GETTENANTB1", "get-b.example.com", "Tenant B", "GETADMINB001", "admin@get-b.example.com")
 	client := env.announcementClient()
@@ -95,14 +96,19 @@ func TestDBGetAnnouncementRefusesAnIDTheTenantDoesNotHave(t *testing.T) {
 		{name: "nobody's", id: uuid.Must(uuid.NewV7()).String(), want: connect.CodeNotFound},
 		{name: "not a UUID", id: "announcement", want: connect.CodeInvalidArgument},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			_, err := client.GetAnnouncement(testutil.WithBearer(t.Context(), tenant.token()), &publiraadminv1.GetAnnouncementRequest{
-				Tenant:         tenant.tenantContext(),
-				AnnouncementId: tc.id,
+		for caller, token := range map[string]string{
+			"an operator":            tenant.token(),
+			"the service credential": testWebServiceToken,
+		} {
+			t.Run(tc.name+" to "+caller, func(t *testing.T) {
+				_, err := client.GetAnnouncement(testutil.WithBearer(t.Context(), token), &publiraadminv1.GetAnnouncementRequest{
+					Tenant:         tenant.tenantContext(),
+					AnnouncementId: tc.id,
+				})
+				if connect.CodeOf(err) != tc.want {
+					t.Fatalf("GetAnnouncement error = %v, want %v", err, tc.want)
+				}
 			})
-			if connect.CodeOf(err) != tc.want {
-				t.Fatalf("GetAnnouncement error = %v, want %v", err, tc.want)
-			}
-		})
+		}
 	}
 }

@@ -74,10 +74,11 @@ func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 		uuid.Must(uuid.NewV7()), tenantID, episode.ID, admin.User.ID); err != nil {
 		t.Fatalf("seed an episode review: %v", err)
 	}
-	if _, err := env.announcementClient().CreateAnnouncement(testutil.WithBearer(t.Context(), admin.token()), &publiraadminv1.CreateAnnouncementRequest{
+	announcement, err := env.announcementClient().CreateAnnouncement(testutil.WithBearer(t.Context(), admin.token()), &publiraadminv1.CreateAnnouncementRequest{
 		Tenant:       tenantCtx,
 		Translations: []*publiraadminv1.AnnouncementTranslation{{Title: "Announcement", Body: "Body."}},
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("CreateAnnouncement: %v", err)
 	}
 
@@ -141,6 +142,9 @@ func TestDBServiceTokenAnswersEveryAllowlistedRead(t *testing.T) {
 		},
 		publiraadminv1connect.AdminAnnouncementServiceListAnnouncementsProcedure: func(ctx context.Context) (proto.Message, error) {
 			return env.announcementClient().ListAnnouncements(ctx, &publiraadminv1.ListAnnouncementsRequest{Tenant: tenantCtx})
+		},
+		publiraadminv1connect.AdminAnnouncementServiceGetAnnouncementProcedure: func(ctx context.Context) (proto.Message, error) {
+			return env.announcementClient().GetAnnouncement(ctx, &publiraadminv1.GetAnnouncementRequest{Tenant: tenantCtx, AnnouncementId: announcement.Announcement.Id})
 		},
 		publiraadminv1connect.AdminCampaignBannerServiceListCampaignBannersProcedure: func(ctx context.Context) (proto.Message, error) {
 			return env.campaignBannerClient().ListCampaignBanners(ctx, &publiraadminv1.ListCampaignBannersRequest{Tenant: tenantCtx})
