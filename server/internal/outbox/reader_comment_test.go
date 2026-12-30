@@ -131,6 +131,53 @@ func TestNotifyCommentApprovedReturnsAFailedInsert(t *testing.T) {
 	}
 }
 
+// An approval that names no episode has no page for the mail to link to, so it
+// keeps the bell row and is not mailed.
+func TestNotifyCommentApprovedMailsNothingWithoutAnEpisode(t *testing.T) {
+	queries := &stubCommentAuthorNotifier{}
+
+	err := notifyCommentApproved(context.Background(), queries, CommentApprovedNotification{
+		TenantID:        uuid.New(),
+		UserID:          uuid.New(),
+		CommentPublicID: "CMTPEND00001",
+	})
+	if err != nil {
+		t.Fatalf("notifyCommentApproved: %v", err)
+	}
+	if len(queries.created) != 1 {
+		t.Fatalf("notifications written = %d, want 1", len(queries.created))
+	}
+	assertCommentAuthorPayload(t, queries.created[0].Payload, map[string]string{
+		"comment_id": "CMTPEND00001",
+	})
+	if len(queries.queued) != 0 {
+		t.Fatalf("outbox events = %+v, want no mail", queries.queued)
+	}
+}
+
+// Whether the mail is owed is unknown until the surfaces are read, so a failed
+// read is retried rather than taken for an episode the site does not show.
+func TestNotifyCommentApprovedReturnsAFailedSurfaceRead(t *testing.T) {
+	surfacesErr := errors.New("connection refused")
+	queries := &stubCommentAuthorNotifier{surfacesErr: surfacesErr}
+
+	err := notifyCommentApproved(context.Background(), queries, CommentApprovedNotification{
+		TenantID:        uuid.New(),
+		UserID:          uuid.New(),
+		CommentPublicID: "CMTPEND00001",
+		EpisodePublicID: "EPISODE00001",
+	})
+	if !errors.Is(err, surfacesErr) {
+		t.Fatalf("notifyCommentApproved error = %v, want the surface read error", err)
+	}
+	if IsPermanent(err) {
+		t.Fatalf("notifyCommentApproved error = %v, want one the worker retries", err)
+	}
+	if len(queries.queued) != 0 {
+		t.Fatalf("outbox events = %+v, want no mail", queries.queued)
+	}
+}
+
 func TestNotifyCommentApprovedRejectsAnIncompleteRequest(t *testing.T) {
 	tenantID := uuid.New()
 	userID := uuid.New()
@@ -292,7 +339,8 @@ type stubCommentAuthorNotifier struct {
 	queued         []dbmodels.InsertOutboxEventParams
 	// appOnly shows the comment's episode on the app alone, where a stub left
 	// alone shows it on the site too.
-	appOnly bool
+	appOnly     bool
+	surfacesErr error
 }
 
 func (s *stubCommentAuthorNotifier) hold() episodeHold[commentAuthorNotifier] {
@@ -303,6 +351,9 @@ func (s *stubCommentAuthorNotifier) ListPublishedEpisodeSurfacesByPublicID(
 	context.Context,
 	dbmodels.ListPublishedEpisodeSurfacesByPublicIDParams,
 ) ([]string, error) {
+	if s.surfacesErr != nil {
+		return nil, s.surfacesErr
+	}
 	if s.appOnly {
 		return []string{"app"}, nil
 	}
