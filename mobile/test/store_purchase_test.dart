@@ -290,16 +290,22 @@ void main() {
       PurchaseFailureKind.gone,
       PurchaseFailureKind.otherAccount,
       PurchaseFailureKind.transactionRefused,
+      PurchaseFailureKind.unexpected,
     ]) {
       testWidgets('says a purchase whose confirmation was refused with $kind '
-          'failed, and leaves it with the store', (tester) async {
+          'was charged but not applied, and leaves it with the store', (
+        tester,
+      ) async {
         purchases.confirmFailure = PurchaseFailure(kind);
         await pumpApp(tester, session: fakeSession);
         await pumpUntilFound(tester, buy);
         await tester.tap(buy);
         await pumpUntilFound(
           tester,
-          snackBar('Could not start the purchase. Try again later.'),
+          snackBar(
+            'The store charged you, but the payment could not be applied. '
+            'Contact this site for help.',
+          ),
         );
         expect(confirming, findsNothing);
         expect(locked, findsOneWidget);

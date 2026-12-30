@@ -8378,6 +8378,7 @@
       "check_again": "再次確認",
       "confirming": "我們正在確認您的付款。購買生效後即可開啟該章節。",
       "included_in_plan": "已包含在您的方案中",
+      "payment_not_applied": "商店已向您扣款，但付款未能生效。請聯絡本網站。",
       "payment_provider": {
         "continue": "前往付款頁面",
         "label": "付款方式",
@@ -8415,7 +8416,8 @@
       "sold_on_web": "在網站上販售",
       "start_failed": "無法開始購買。請稍後再試。",
       "subscribe": "訂閱",
-      "subscription_failed": "無法開始訂閱。請稍後再試。"
+      "subscription_failed": "無法開始訂閱。請稍後再試。",
+      "subscription_not_applied": "您已在商店完成訂閱，但訂閱未能生效。請聯絡本網站。"
     },
     "purchases": {
       "account_description": "查看您購買的章節和套餐，包括未儲存在此裝置上的章節。",

@@ -91,6 +91,8 @@ class _BuyCoinPackButtonState extends State<BuyCoinPackButton> {
         return;
       }
       switch (failure.kind) {
+        case _ when failure.storeCompleted:
+          say(messages.purchasePaymentNotApplied);
         case PurchaseFailureKind.sessionExpired:
           // The app has signed the reader out and offers the way back in.
           break;

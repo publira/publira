@@ -8378,6 +8378,7 @@
       "check_again": "다시 확인",
       "confirming": "결제를 확인하고 있습니다. 구매가 반영되면 에피소드가 열립니다.",
       "included_in_plan": "플랜에 포함됨",
+      "payment_not_applied": "스토어 결제는 완료되었지만 반영하지 못했습니다. 사이트에 문의해 주세요.",
       "payment_provider": {
         "continue": "결제 페이지로 이동",
         "label": "결제 수단",
@@ -8415,7 +8416,8 @@
       "sold_on_web": "웹사이트에서 판매",
       "start_failed": "구매를 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.",
       "subscribe": "구독하기",
-      "subscription_failed": "구독을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요."
+      "subscription_failed": "구독을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      "subscription_not_applied": "스토어 구독은 완료되었지만 반영하지 못했습니다. 사이트에 문의해 주세요."
     },
     "purchases": {
       "account_description": "이 기기에 저장하지 않은 에피소드까지 포함해 구매한 에피소드와 팩을 확인할 수 있습니다.",

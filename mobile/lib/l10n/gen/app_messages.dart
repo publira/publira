@@ -3397,6 +3397,11 @@ final class AppMessages {
     return _format('mobile.purchase.included_in_plan');
   }
 
+  /// `mobile.purchase.payment_not_applied`
+  String get purchasePaymentNotApplied {
+    return _format('mobile.purchase.payment_not_applied');
+  }
+
   /// `mobile.purchase.payment_provider.continue`
   String get purchasePaymentProviderContinue {
     return _format('mobile.purchase.payment_provider.continue');
@@ -3588,6 +3593,11 @@ final class AppMessages {
   /// `mobile.purchase.subscription_failed`
   String get purchaseSubscriptionFailed {
     return _format('mobile.purchase.subscription_failed');
+  }
+
+  /// `mobile.purchase.subscription_not_applied`
+  String get purchaseSubscriptionNotApplied {
+    return _format('mobile.purchase.subscription_not_applied');
   }
 
   /// `mobile.purchases.access_ended_at`
@@ -5935,6 +5945,8 @@ const _jaSources = <String, String>{
   'mobile.purchase.errors.subscription_unavailable':
       '現在このプランはアプリで購読できません。時間をおいて再試行してください。',
   'mobile.purchase.included_in_plan': 'プランに含まれています',
+  'mobile.purchase.payment_not_applied':
+      'ストアでの決済は完了しましたが、反映できませんでした。サイトにお問い合わせください。',
   'mobile.purchase.payment_provider.continue': '決済ページへ進む',
   'mobile.purchase.payment_provider.label': '支払い方法',
   'mobile.purchase.payment_provider.methods.paidy': 'カード不要のあと払い',
@@ -5976,6 +5988,8 @@ const _jaSources = <String, String>{
   'mobile.purchase.start_failed': '購入手続きを開始できませんでした。時間をおいて再試行してください。',
   'mobile.purchase.subscribe': '購読する',
   'mobile.purchase.subscription_failed': '購読の手続きを開始できませんでした。時間をおいて再試行してください。',
+  'mobile.purchase.subscription_not_applied':
+      'ストアでの購読手続きは完了しましたが、反映できませんでした。サイトにお問い合わせください。',
   'mobile.purchases.access_ended_at': '{\$date}に閲覧終了',
   'mobile.purchases.account_description':
       'この端末に保存していないエピソードも含め、購入したエピソードとパックを確認できます。',
@@ -7217,6 +7231,8 @@ const _enSources = <String, String>{
   'mobile.purchase.errors.subscription_unavailable':
       'This plan cannot be subscribed to in the app right now. Try again later.',
   'mobile.purchase.included_in_plan': 'Included in your plan',
+  'mobile.purchase.payment_not_applied':
+      'The store charged you, but the payment could not be applied. Contact this site for help.',
   'mobile.purchase.payment_provider.continue': 'Go to the payment page',
   'mobile.purchase.payment_provider.label': 'Pay with',
   'mobile.purchase.payment_provider.methods.paidy': 'Pay later, no card needed',
@@ -7266,6 +7282,8 @@ const _enSources = <String, String>{
   'mobile.purchase.subscribe': 'Subscribe',
   'mobile.purchase.subscription_failed':
       'Could not start the subscription. Try again later.',
+  'mobile.purchase.subscription_not_applied':
+      'The store completed your subscription, but it could not be applied. Contact this site for help.',
   'mobile.purchases.access_ended_at': 'Access ended {\$date}',
   'mobile.purchases.account_description':
       'Episodes and packs you bought, including episodes not saved on this device.',
@@ -8448,6 +8466,8 @@ const _koSources = <String, String>{
   'mobile.purchase.errors.subscription_unavailable':
       '현재 이 플랜은 앱에서 구독할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.purchase.included_in_plan': '플랜에 포함됨',
+  'mobile.purchase.payment_not_applied':
+      '스토어 결제는 완료되었지만 반영하지 못했습니다. 사이트에 문의해 주세요.',
   'mobile.purchase.payment_provider.continue': '결제 페이지로 이동',
   'mobile.purchase.payment_provider.label': '결제 수단',
   'mobile.purchase.payment_provider.methods.paidy': '카드 없이 나중에 결제',
@@ -8489,6 +8509,8 @@ const _koSources = <String, String>{
   'mobile.purchase.start_failed': '구매를 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   'mobile.purchase.subscribe': '구독하기',
   'mobile.purchase.subscription_failed': '구독을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+  'mobile.purchase.subscription_not_applied':
+      '스토어 구독은 완료되었지만 반영하지 못했습니다. 사이트에 문의해 주세요.',
   'mobile.purchases.access_ended_at': '{\$date}에 열람 종료',
   'mobile.purchases.account_description':
       '이 기기에 저장하지 않은 에피소드까지 포함해 구매한 에피소드와 팩을 확인할 수 있습니다.',
@@ -9521,6 +9543,7 @@ const _zhHansSources = <String, String>{
   'mobile.purchase.errors.store_unavailable': '此设备无法进行购买。请确认已登录商店且未限制购买。',
   'mobile.purchase.errors.subscription_unavailable': '此方案目前无法在应用内订阅。请稍后再试。',
   'mobile.purchase.included_in_plan': '已包含在您的方案中',
+  'mobile.purchase.payment_not_applied': '商店已向您扣款，但付款未能生效。请联系本站点。',
   'mobile.purchase.payment_provider.continue': '前往付款页面',
   'mobile.purchase.payment_provider.label': '支付方式',
   'mobile.purchase.payment_provider.methods.paidy': '先买后付，无需银行卡',
@@ -9559,6 +9582,7 @@ const _zhHansSources = <String, String>{
   'mobile.purchase.start_failed': '无法开始购买。请稍后再试。',
   'mobile.purchase.subscribe': '订阅',
   'mobile.purchase.subscription_failed': '无法开始订阅。请稍后再试。',
+  'mobile.purchase.subscription_not_applied': '您已在商店完成订阅，但订阅未能生效。请联系本站点。',
   'mobile.purchases.access_ended_at': '{\$date}阅读已结束',
   'mobile.purchases.account_description': '查看您购买的章节和套餐，包括未保存在此设备上的章节。',
   'mobile.purchases.canceled': '已取消',
@@ -10557,6 +10581,7 @@ const _zhHantSources = <String, String>{
   'mobile.purchase.errors.store_unavailable': '此裝置無法進行購買。請確認已登入商店且未限制購買。',
   'mobile.purchase.errors.subscription_unavailable': '此方案目前無法在應用程式內訂閱。請稍後再試。',
   'mobile.purchase.included_in_plan': '已包含在您的方案中',
+  'mobile.purchase.payment_not_applied': '商店已向您扣款，但付款未能生效。請聯絡本網站。',
   'mobile.purchase.payment_provider.continue': '前往付款頁面',
   'mobile.purchase.payment_provider.label': '付款方式',
   'mobile.purchase.payment_provider.methods.paidy': '先買後付，免用信用卡',
@@ -10595,6 +10620,7 @@ const _zhHantSources = <String, String>{
   'mobile.purchase.start_failed': '無法開始購買。請稍後再試。',
   'mobile.purchase.subscribe': '訂閱',
   'mobile.purchase.subscription_failed': '無法開始訂閱。請稍後再試。',
+  'mobile.purchase.subscription_not_applied': '您已在商店完成訂閱，但訂閱未能生效。請聯絡本網站。',
   'mobile.purchases.access_ended_at': '{\$date}閱讀已結束',
   'mobile.purchases.account_description': '查看您購買的章節和套餐，包括未儲存在此裝置上的章節。',
   'mobile.purchases.canceled': '已取消',

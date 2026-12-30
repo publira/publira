@@ -194,7 +194,8 @@ abstract class StoreTransactions<O extends Object> {
   /// has reported nothing for [unreportedWait].
   ///
   /// Throws [PurchaseFailure] when the sheet does not open, and the failure
-  /// the order ended in.
+  /// the order ended in, which is [PurchaseFailure.storeCompleted] when
+  /// the server refused the store's transaction.
   @protected
   Future<O> openSheet(
     StorePurchaseIntent intent,
@@ -319,7 +320,7 @@ abstract class StoreTransactions<O extends Object> {
     try {
       outcome = await _confirmOnce(purchase, transaction);
     } on PurchaseFailure catch (error) {
-      failure = error;
+      failure = error.asStoreCompleted();
     } finally {
       _doneConfirming(transaction);
     }

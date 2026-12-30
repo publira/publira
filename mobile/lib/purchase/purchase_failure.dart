@@ -77,7 +77,12 @@ enum PurchaseFailureKind {
 /// A failed purchase call. [kind] is what the UI switches on; [message] is
 /// diagnostic only and must not be shown as user-facing copy.
 class PurchaseFailure implements RetryAfterFailure {
-  const PurchaseFailure(this.kind, {this.message = '', this.retryAfter});
+  const PurchaseFailure(
+    this.kind, {
+    this.message = '',
+    this.retryAfter,
+    this.storeCompleted = false,
+  });
 
   final PurchaseFailureKind kind;
   final String message;
@@ -86,6 +91,22 @@ class PurchaseFailure implements RetryAfterFailure {
   /// from its `Retry-After`, or `null` when it named no wait.
   @override
   final Duration? retryAfter;
+
+  /// Whether the store had completed the order before the call failed, so the
+  /// reader is told of that rather than to buy again. The store has charged
+  /// them by then, except for a subscription that opens with a free trial.
+  /// [kind] alone does not say: starting an order and confirming its
+  /// transaction can both end in [PurchaseFailureKind.gone] or
+  /// [PurchaseFailureKind.unexpected].
+  final bool storeCompleted;
+
+  /// This failure, of an order the store has completed.
+  PurchaseFailure asStoreCompleted() => PurchaseFailure(
+    kind,
+    message: message,
+    retryAfter: retryAfter,
+    storeCompleted: true,
+  );
 
   @override
   String toString() => 'PurchaseFailure($kind, $message)';

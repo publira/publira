@@ -754,31 +754,26 @@ void main() {
       expect(purchases.subscriptionsConfirmed, ['jws-3000000000000001']);
     });
 
-    for (final (kind, message, finished) in [
+    for (final (kind, finished) in [
       // The server has the subscription, for the account it belongs to.
-      (
-        PurchaseFailureKind.otherAccount,
-        'Could not start the subscription. Try again later.',
-        ['3000000000000001'],
-      ),
-      (
-        PurchaseFailureKind.transactionRefused,
-        'Could not start the subscription. Try again later.',
-        <String>[],
-      ),
-      (
-        PurchaseFailureKind.gone,
-        'This plan cannot be subscribed to in the app right now. Try again later.',
-        <String>[],
-      ),
+      (PurchaseFailureKind.otherAccount, ['3000000000000001']),
+      (PurchaseFailureKind.transactionRefused, <String>[]),
+      (PurchaseFailureKind.notSold, <String>[]),
+      (PurchaseFailureKind.gone, <String>[]),
     ]) {
       testWidgets('says a new subscription whose confirmation was refused with '
-          '$kind failed', (tester) async {
+          '$kind was completed but not applied', (tester) async {
         purchases.subscriptionConfirmFailure = PurchaseFailure(kind);
         await pumpLocked(tester);
         await openPlans(tester);
         await tester.tap(subscribe);
-        await pumpUntilFound(tester, snackBar(message));
+        await pumpUntilFound(
+          tester,
+          snackBar(
+            'The store completed your subscription, but it could not be '
+            'applied. Contact this site for help.',
+          ),
+        );
         await pumpUntilFound(tester, locked);
         await tester.pump(const Duration(seconds: 1));
 
@@ -792,6 +787,29 @@ void main() {
           platform.finished.map((purchase) => purchase.purchaseID),
           finished,
         );
+      });
+    }
+
+    for (final (kind, message) in [
+      (
+        PurchaseFailureKind.unexpected,
+        'Could not start the subscription. Try again later.',
+      ),
+      (
+        PurchaseFailureKind.gone,
+        'This plan cannot be subscribed to in the app right now. '
+            'Try again later.',
+      ),
+    ]) {
+      testWidgets('says a subscription refused with $kind before the payment '
+          'sheet did not start', (tester) async {
+        purchases.subscriptionStartFailure = PurchaseFailure(kind);
+        await pumpLocked(tester);
+        await openPlans(tester);
+        await tester.tap(subscribe);
+        await pumpUntilFound(tester, snackBar(message));
+
+        expect(platform.bought, isEmpty);
       });
     }
 

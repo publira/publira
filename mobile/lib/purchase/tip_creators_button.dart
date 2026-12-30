@@ -146,6 +146,8 @@ class _TipCreatorsButtonState extends State<TipCreatorsButton> {
         return;
       }
       switch (failure.kind) {
+        case _ when failure.storeCompleted:
+          tell(messages.purchasePaymentNotApplied);
         case PurchaseFailureKind.sessionExpired:
           // The app has signed the reader out and offers the way back in.
           break;
