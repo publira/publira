@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/publira/publira/server/internal/revalidate"
 )
 
 // period is a row of a kind of period that exists only here.
@@ -115,7 +117,7 @@ func TestRunOnceAppliesTheOtherPeriodsWhenAMarkFails(t *testing.T) {
 		failEnd:   endFails,
 	}
 
-	New(rec.definition(), nil, quietLogger()).RunOnce(context.Background())
+	New(rec.definition(), (*revalidate.Requester)(nil), quietLogger()).RunOnce(context.Background())
 
 	if want := []uuid.UUID{endFails, applied}; !slices.Equal(rec.started, want) {
 		t.Errorf("start boundaries marked = %v, want %v", rec.started, want)

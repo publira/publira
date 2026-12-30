@@ -16,6 +16,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/scheduledannouncements"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -155,7 +156,7 @@ func TestDBScheduledAnnouncementIsADraftUntilTheJobDeliversIt(t *testing.T) {
 	if _, err := env.PG.DB.ExecContext(t.Context(), "UPDATE announcements SET deliver_at = now() - interval '1 minute' WHERE id = $1", announcementID); err != nil {
 		t.Fatalf("move deliver_at into the past: %v", err)
 	}
-	scheduledannouncements.New(env.PG.OpenTickerDB(t), nil, slog.New(slog.NewTextHandler(io.Discard, nil))).RunOnce(t.Context())
+	scheduledannouncements.New(env.PG.OpenTickerDB(t), (*revalidate.Requester)(nil), slog.New(slog.NewTextHandler(io.Discard, nil))).RunOnce(t.Context())
 
 	env.PG.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
 		outbox.EventTypeAnnouncementNotification: outbox.NewAnnouncementNotificationHandler(outbox.HandlerConfig{DB: env.PG.OpenOutboxDB(t)}),

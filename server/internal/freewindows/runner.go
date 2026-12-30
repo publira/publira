@@ -42,7 +42,9 @@ type Runner struct {
 	*boundaries.Runner[dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow]
 }
 
-// New constructs a runner over queries. reval may be nil.
+// New constructs a runner over queries. reval is never a nil interface: with
+// revalidation turned off it is a nil *revalidate.Requester, which records
+// nothing.
 func New(queries Queries, reval boundaries.Revalidator, logger *slog.Logger) *Runner {
 	return &Runner{boundaries.New(boundaries.Definition[dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow]{
 		Name:         "free window",

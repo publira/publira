@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/tenantday"
 )
 
@@ -193,7 +194,7 @@ func TestRunOnceDropsNothingWhenTheTenantsCannotBeListed(t *testing.T) {
 }
 
 func TestRunOnceRecordsTheDayWithNoRevalidatorConfigured(t *testing.T) {
-	runner := New(everyTenant(seoul), nil, quietLogger())
+	runner := New(everyTenant(seoul), (*revalidate.Requester)(nil), quietLogger())
 
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T12:00:00Z"))
 

@@ -61,7 +61,9 @@ type Runner struct {
 	logger *slog.Logger
 }
 
-// New constructs a runner over db. reval may be nil.
+// New constructs a runner over db. reval is never a nil interface: with
+// revalidation turned off it is a nil *revalidate.Requester, which records
+// nothing.
 func New(db *sql.DB, reval revalidate.Recorder, logger *slog.Logger) *Runner {
 	if logger == nil {
 		logger = slog.Default()
@@ -176,10 +178,8 @@ func (r *Runner) apply(ctx context.Context, row dbmodels.ListSeriesPublicationsD
 	if err := catalogindex.Queue(ctx, txq, row.TenantID, catalogindex.SeriesRef(row.ID)); err != nil {
 		return false, err
 	}
-	if r.reval != nil {
-		if _, err := r.reval.Record(ctx, txq, row.TenantID, RevalidateTags(row.TenantID, row.PublicID)); err != nil {
-			return false, err
-		}
+	if _, err := r.reval.Record(ctx, txq, row.TenantID, RevalidateTags(row.TenantID, row.PublicID)); err != nil {
+		return false, err
 	}
 	if err := tx.Commit(); err != nil {
 		return false, fmt.Errorf("commit transaction: %w", err)

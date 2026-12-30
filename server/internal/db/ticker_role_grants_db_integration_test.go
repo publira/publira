@@ -23,6 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/freewindows"
 	"github.com/publira/publira/server/internal/pinnedannouncements"
 	"github.com/publira/publira/server/internal/publishepisodes"
+	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/seriespublications"
 	"github.com/publira/publira/server/internal/tenantday"
 	"github.com/publira/publira/server/internal/testutil"
@@ -68,7 +69,7 @@ func TestDBTickerRoleRunsPublishEpisodes(t *testing.T) {
 	}
 
 	ticker := pg.OpenTickerDB(t)
-	publishepisodes.New(ticker, dbmodels.New(ticker), nil, discardLogger(), 0).RunOnce(ctx)
+	publishepisodes.New(ticker, dbmodels.New(ticker), (*revalidate.Requester)(nil), discardLogger(), 0).RunOnce(ctx)
 
 	var status string
 	if err := pg.DB.QueryRowContext(ctx,
@@ -168,7 +169,7 @@ func TestDBTickerRoleListsTheStaffCopyOfAFollowedEpisode(t *testing.T) {
 	}
 
 	ticker := pg.OpenTickerDB(t)
-	publishepisodes.New(ticker, dbmodels.New(ticker), nil, discardLogger(), 0).RunOnce(ctx)
+	publishepisodes.New(ticker, dbmodels.New(ticker), (*revalidate.Requester)(nil), discardLogger(), 0).RunOnce(ctx)
 
 	var (
 		category string
@@ -207,7 +208,7 @@ func TestDBTickerRoleRunsApplyFreeWindows(t *testing.T) {
 	windowID := pg.SeedEpisodeFreeWindow(t, tenant.ID, episode.ID, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
 
 	ticker := pg.OpenTickerDB(t)
-	freewindows.New(dbmodels.New(ticker), nil, discardLogger()).RunOnce(ctx)
+	freewindows.New(dbmodels.New(ticker), (*revalidate.Requester)(nil), discardLogger()).RunOnce(ctx)
 
 	var startApplied sql.NullTime
 	if err := pg.DB.QueryRowContext(ctx,
@@ -237,7 +238,7 @@ func TestDBTickerRoleRunsApplySeriesPublications(t *testing.T) {
 	})
 
 	ticker := pg.OpenTickerDB(t)
-	seriespublications.New(ticker, nil, discardLogger()).RunOnce(ctx)
+	seriespublications.New(ticker, (*revalidate.Requester)(nil), discardLogger()).RunOnce(ctx)
 
 	var applied sql.NullTime
 	if err := pg.DB.QueryRowContext(ctx,
@@ -291,7 +292,7 @@ func TestDBTickerRoleRunsApplyCampaignBanners(t *testing.T) {
 	})
 
 	ticker := pg.OpenTickerDB(t)
-	campaignbanners.New(dbmodels.New(ticker), nil, discardLogger()).RunOnce(ctx)
+	campaignbanners.New(dbmodels.New(ticker), (*revalidate.Requester)(nil), discardLogger()).RunOnce(ctx)
 
 	var startApplied, endApplied sql.NullTime
 	if err := pg.DB.QueryRowContext(ctx,
@@ -348,7 +349,7 @@ func TestDBTickerRoleRunsApplyCampaignPrices(t *testing.T) {
 	campaignID := pg.SeedEpisodeCampaignPrice(t, tenant.ID, episode.ID, 300, time.Now().Add(-2*time.Hour), time.Now().Add(-time.Hour))
 
 	ticker := pg.OpenTickerDB(t)
-	campaignprices.New(dbmodels.New(ticker), nil, discardLogger()).RunOnce(ctx)
+	campaignprices.New(dbmodels.New(ticker), (*revalidate.Requester)(nil), discardLogger()).RunOnce(ctx)
 
 	var startApplied, endApplied sql.NullTime
 	if err := pg.DB.QueryRowContext(ctx,
@@ -477,7 +478,7 @@ func TestDBTickerRoleRunsRollTenantDay(t *testing.T) {
 
 	// The drop itself needs no grant — it is an HTTP call to the web apps — so
 	// the listing above is the whole of this job's database access.
-	dayroll.New(lister, nil, discardLogger()).RunOnce(ctx, time.Now())
+	dayroll.New(lister, (*revalidate.Requester)(nil), discardLogger()).RunOnce(ctx, time.Now())
 }
 
 // TestDBTickerRoleWritesPublishFailureNotifications covers the grants of the path
@@ -576,7 +577,7 @@ func TestDBTickerRoleRunsExpirePinnedAnnouncements(t *testing.T) {
 		sql.NullTime{Time: now.Add(-time.Minute), Valid: true})
 
 	ticker := pg.OpenTickerDB(t)
-	pinnedannouncements.New(ticker, nil, discardLogger()).RunOnce(ctx)
+	pinnedannouncements.New(ticker, (*revalidate.Requester)(nil), discardLogger()).RunOnce(ctx)
 
 	var pinned bool
 	if err := pg.DB.QueryRowContext(ctx,

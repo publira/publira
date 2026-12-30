@@ -16,6 +16,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/revalidate"
 )
 
 type stubQueries struct {
@@ -177,7 +178,7 @@ func TestRunOnceMarksBoundariesWithoutARevalidator(t *testing.T) {
 		{ID: windowID, TenantID: uuid.Must(uuid.NewV7()), SeriesID: uuid.Must(uuid.NewV7()), StartDue: yes(), EndDue: no()},
 	}}
 
-	New(queries, nil, quietLogger()).RunOnce(context.Background())
+	New(queries, (*revalidate.Requester)(nil), quietLogger()).RunOnce(context.Background())
 
 	if len(queries.startMark) != 1 || queries.startMark[0] != windowID {
 		t.Fatalf("start boundaries marked = %v, want %v", queries.startMark, []uuid.UUID{windowID})
@@ -215,7 +216,7 @@ func TestRunOnceLogsInternalAndPublicIDsUnderKeysOfTheirOwn(t *testing.T) {
 	}}
 	var logs bytes.Buffer
 
-	New(queries, nil, slog.New(slog.NewJSONHandler(&logs, nil))).RunOnce(context.Background())
+	New(queries, (*revalidate.Requester)(nil), slog.New(slog.NewJSONHandler(&logs, nil))).RunOnce(context.Background())
 
 	// The last line is the one written for the boundary itself.
 	lines := bytes.Split(bytes.TrimSpace(logs.Bytes()), []byte("\n"))

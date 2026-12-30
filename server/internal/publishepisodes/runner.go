@@ -88,7 +88,8 @@ func RevalidateTags(tenantID uuid.UUID) []string {
 }
 
 // New constructs a runner over db, and over queries, the querier of db. reval
-// may be nil.
+// is never a nil interface: with revalidation turned off it is a nil
+// *revalidate.Requester, which records nothing.
 func New(db *sql.DB, queries *dbmodels.Queries, reval revalidate.Recorder, logger *slog.Logger, maxRetries int) *Runner {
 	if logger == nil {
 		logger = slog.Default()
@@ -405,10 +406,8 @@ func (r *Runner) publishEpisode(ctx context.Context, row dbmodels.ListEpisodesRe
 	// The drop rides the transaction that promotes the listing: a run that dies
 	// between the two would otherwise leave an episode published behind a cache
 	// still answering with the schedule.
-	if r.reval != nil {
-		if _, err := r.reval.Record(ctx, qtx, row.TenantID, RevalidateTags(row.TenantID)); err != nil {
-			return fmt.Errorf("record cache invalidation: %w", err)
-		}
+	if _, err := r.reval.Record(ctx, qtx, row.TenantID, RevalidateTags(row.TenantID)); err != nil {
+		return fmt.Errorf("record cache invalidation: %w", err)
 	}
 	// So does the sync of the series' search document, whose latest episode,
 	// and whether a free episode is open, may have changed with this one.
