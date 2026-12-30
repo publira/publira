@@ -82,7 +82,10 @@ class HttpFollowRepository implements FollowRepository {
   );
 
   @override
-  Future<MyFollowPage> listMyFollows({String token = ''}) async {
+  Future<MyFollowPage> listMyFollows({
+    required String locale,
+    String token = '',
+  }) async {
     final accessToken = _client.accessToken;
     if (accessToken.isEmpty) {
       return MyFollowPage.empty;
@@ -93,6 +96,7 @@ class HttpFollowRepository implements FollowRepository {
         ConnectCallContext(tenantId: tenantId, accessToken: accessToken),
         pb.ListMyFollowsRequest(
           limit: pageSize,
+          locale: locale,
           tenant: pb.TenantContext(tenantId: tenantId),
           surface: appClientSurface,
           token: token.isEmpty ? null : token,
@@ -175,6 +179,8 @@ class HttpFollowRepository implements FollowRepository {
       kind: kind,
       targetId: targetId,
       targetInternalId: targetInternalId,
+      name: follow.targetName.trim(),
+      nameLocale: follow.targetNameLocale.trim(),
       // `null` when the API sent a timestamp this build could not read.
       followedAt: DateTime.tryParse(follow.followedAt.trim())?.toLocal(),
     );

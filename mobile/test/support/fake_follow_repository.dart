@@ -70,7 +70,10 @@ class FakeFollowRepository implements FollowRepository {
   }
 
   @override
-  Future<MyFollowPage> listMyFollows({String token = ''}) async {
+  Future<MyFollowPage> listMyFollows({
+    required String locale,
+    String token = '',
+  }) async {
     final failure = listFailure;
     if (failure != null) {
       throw failure;

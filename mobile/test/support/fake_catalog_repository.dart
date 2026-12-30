@@ -62,9 +62,7 @@ class FakeCatalogRepository implements CatalogRepository {
     this.rankedSeriesError,
     this.rankedSeriesMoreError,
     this.relatedSeriesError,
-    this.creators = const [],
     this.detailError,
-    this.creatorError,
     this.episodeError,
     this.readingPositionError,
     this.markReadError,
@@ -216,9 +214,6 @@ class FakeCatalogRepository implements CatalogRepository {
 
   Map<String, SeriesDetail> details;
 
-  /// The creators [getCreator] answers from, looked up by public id.
-  List<SeriesCreator> creators;
-
   /// Keyed by [episodeKey] so a fake can hold the same episode id under two
   /// series and still answer each pair separately.
   Map<String, EpisodeDetail> episodes;
@@ -270,7 +265,6 @@ class FakeCatalogRepository implements CatalogRepository {
   CatalogFailure? newestSeriesError;
   CatalogFailure? rankedSeriesError;
   CatalogFailure? detailError;
-  CatalogFailure? creatorError;
   CatalogFailure? episodeError;
   CatalogFailure? readingPositionError;
   CatalogFailure? markReadError;
@@ -786,34 +780,6 @@ class FakeCatalogRepository implements CatalogRepository {
       throw error;
     }
     return details[publicId];
-  }
-
-  @override
-  Future<SeriesTitle?> getSeriesTitle(
-    String publicId, {
-    required String locale,
-  }) async {
-    readLocales.add(locale);
-    final error = detailError;
-    if (error != null) {
-      throw error;
-    }
-    final series = details[publicId]?.series;
-    return series == null ? null : (title: series.title, locale: series.locale);
-  }
-
-  @override
-  Future<SeriesCreator?> getCreator(String publicId) async {
-    final error = creatorError;
-    if (error != null) {
-      throw error;
-    }
-    for (final creator in creators) {
-      if (creator.id == publicId) {
-        return creator;
-      }
-    }
-    return null;
   }
 
   @override

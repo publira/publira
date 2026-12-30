@@ -284,20 +284,6 @@ class OfflineCatalogRepository implements CatalogRepository {
     }
   }
 
-  /// The two name reads, which go straight to the API and leave the device
-  /// alone: they name a row of what the reader follows rather than a screen
-  /// they opened, so neither may save a series here nor take the episodes
-  /// saved under one away.
-  @override
-  Future<SeriesTitle?> getSeriesTitle(
-    String publicId, {
-    required String locale,
-  }) => _origin.getSeriesTitle(publicId, locale: locale);
-
-  @override
-  Future<SeriesCreator?> getCreator(String publicId) =>
-      _origin.getCreator(publicId);
-
   /// An author's page, which only the API can answer: the device keeps the
   /// series a reader opened, not every series an author is credited on.
   @override

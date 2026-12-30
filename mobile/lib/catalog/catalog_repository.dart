@@ -16,10 +16,6 @@ const searchQueryMaxRunes = 100;
 /// naming no limit.
 const directoryPageLimit = 20;
 
-/// What a series is called, and the locale that title was answered in, named
-/// the way [SeriesItem.locale] is.
-typedef SeriesTitle = ({String title, String locale});
-
 /// Public catalog reads. Implementations talk to the Connect API or a fake.
 ///
 /// Every read that answers a series title or synopsis, or an episode title,
@@ -181,29 +177,6 @@ abstract class CatalogRepository {
   /// unpublished, or not in this tenant (same 404 policy as web-storefront).
   /// Throws [CatalogFailure] on a transport or unexpected server error.
   Future<SeriesDetail?> getSeries(String publicId, {required String locale});
-
-  /// What the series [publicId] is called, or `null` when it is missing,
-  /// unpublished, or not in this tenant (same 404 policy as [getSeries]).
-  ///
-  /// The app reads only the ids of what `ListMyFollows` answers, so a row of
-  /// what a reader follows is named by a read of its own. It is a name rather
-  /// than the series because the reader has not opened the series: reading one
-  /// through [getSeries] writes it to the device, and a series the API has
-  /// stopped publishing takes the episodes saved under it away, which is not
-  /// for a list of names to do.
-  /// Throws [CatalogFailure] on a transport or unexpected server error.
-  Future<SeriesTitle?> getSeriesTitle(
-    String publicId, {
-    required String locale,
-  });
-
-  /// What the creator [publicId] is called, or `null` when they are missing,
-  /// credited on nothing published, or not in this tenant.
-  ///
-  /// This is the name a row shows for an author the reader follows, read the
-  /// way [getSeriesTitle] reads a series name.
-  /// Throws [CatalogFailure] on a transport or unexpected server error.
-  Future<SeriesCreator?> getCreator(String publicId);
 
   /// The creator [publicId] and one page of the published series credited to
   /// them, by title, or `null` when they are missing or not in this tenant.
