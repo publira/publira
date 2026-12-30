@@ -690,7 +690,9 @@ void main() {
         [for (final request in catalog.classifiedSeriesRequests) request.token],
         ['', '20'],
       );
-      // The genre was read once, for the first page.
+      // The genre was read once, for the first page. The other read is the
+      // genre shelf's, on the catalog the screen is pushed over.
+      expect(catalog.genresReads, 2);
       expect(find.text('2 published series'), findsOneWidget);
     });
 
@@ -733,7 +735,10 @@ void main() {
           freeOnly: true,
         ),
       );
-      // The name was read once: a filter narrows the series, not the genre.
+      // The name was read once: a filter narrows the series, not the genre. The
+      // other read is the genre shelf's, on the catalog the screen is pushed
+      // over.
+      expect(catalog.genresReads, 2);
       expect(find.text('2 published series'), findsOneWidget);
     });
 
