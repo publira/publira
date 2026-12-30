@@ -6,7 +6,17 @@ import type {
 } from "@connectrpc/connect";
 import { Code, ConnectError, createContextValues } from "@connectrpc/connect";
 import type { TextMapPropagator } from "@opentelemetry/api";
-import { propagation } from "@opentelemetry/api";
+import {
+  propagation,
+  SpanKind,
+  SpanStatusCode,
+  trace,
+} from "@opentelemetry/api";
+import {
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+  TracerProvider,
+} from "@opentelemetry/sdk-trace";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -62,8 +72,20 @@ const invoke = async (
   return { req, response };
 };
 
+const registerSpanExporter = (): InMemorySpanExporter => {
+  const exporter = new InMemorySpanExporter();
+  trace.setGlobalTracerProvider(
+    new TracerProvider({
+      spanProcessors: [new SimpleSpanProcessor({ exporter })],
+    })
+  );
+
+  return exporter;
+};
+
 afterEach(() => {
   propagation.disable();
+  trace.disable();
 });
 
 describe("rpcSpanName", () => {
@@ -107,5 +129,71 @@ describe("createTracingInterceptor", () => {
     await expect(invoke(createTracingInterceptor("grpc"), next)).rejects.toBe(
       failure
     );
+  });
+
+  describe.each([
+    { failureAttributes: {}, system: "connect_rpc", transport: "connect" },
+    {
+      failureAttributes: { "rpc.grpc.status_code": Code.NotFound },
+      system: "grpc",
+      transport: "grpc",
+    },
+  ] as const)("over $transport", ({ failureAttributes, system, transport }) => {
+    const requestAttributes = {
+      "rpc.method": "ListSeries",
+      "rpc.service": "publira.admin.v1.AdminSeriesService",
+      "rpc.system": system,
+      "server.address": "127.0.0.1",
+      "server.port": 8000,
+    };
+
+    // The exporter only receives spans that have ended, so a span in it is
+    // also the proof that the interceptor ended it.
+    it("ends a client span that describes a successful RPC", async () => {
+      const exporter = registerSpanExporter();
+
+      await invoke(createTracingInterceptor(transport), () =>
+        Promise.resolve(listSeriesResponse())
+      );
+
+      const spans = exporter.getFinishedSpans();
+      expect(spans).toHaveLength(1);
+      expect(spans[0]).toMatchObject({
+        events: [],
+        kind: SpanKind.CLIENT,
+        name: "AdminSeriesService/ListSeries",
+        status: { code: SpanStatusCode.UNSET },
+      });
+      expect(spans[0]?.attributes).toStrictEqual(requestAttributes);
+    });
+
+    it("ends the span of a failed RPC with the error on it", async () => {
+      const exporter = registerSpanExporter();
+      const failure = new ConnectError("gone", Code.NotFound);
+
+      await expect(
+        invoke(createTracingInterceptor(transport), () =>
+          Promise.reject(failure)
+        )
+      ).rejects.toBe(failure);
+
+      const spans = exporter.getFinishedSpans();
+      expect(spans).toHaveLength(1);
+      expect(spans[0]).toMatchObject({
+        events: [
+          {
+            attributes: { "exception.message": "[not_found] gone" },
+            name: "exception",
+          },
+        ],
+        kind: SpanKind.CLIENT,
+        name: "AdminSeriesService/ListSeries",
+        status: { code: SpanStatusCode.ERROR, message: "[not_found] gone" },
+      });
+      expect(spans[0]?.attributes).toStrictEqual({
+        ...requestAttributes,
+        ...failureAttributes,
+      });
+    });
   });
 });

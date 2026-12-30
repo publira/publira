@@ -874,6 +874,9 @@ importers:
       '@bufbuild/protoc-gen-es':
         specifier: 2.17.0
         version: 2.17.0(@bufbuild/protobuf@2.17.0)(supports-color@7.2.0)
+      '@opentelemetry/sdk-trace':
+        specifier: 2.12.0
+        version: 2.12.0(@opentelemetry/api@1.10.0)
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
