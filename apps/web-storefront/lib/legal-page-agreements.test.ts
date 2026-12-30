@@ -85,6 +85,30 @@ describe("readLegalPageAgreementExemptPaths", () => {
     vi.restoreAllMocks();
   });
 
+  it("leaves a reader who owes pages on those pages and the account settings", async () => {
+    mockGetMyLegalPageAgreements.mockResolvedValueOnce({
+      privacyPage: privacy,
+      termsPage: terms,
+    });
+    const { readLegalPageAgreementExemptPaths } = await importModule();
+
+    await expect(
+      readLegalPageAgreementExemptPaths(tenantId, "en", "access-token")
+    ).resolves.toEqual(["/terms", "/legal/privacy", "/settings"]);
+  });
+
+  it("asks nothing of a reader who owes nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    mockGetMyLegalPageAgreements.mockResolvedValueOnce({});
+    const { readLegalPageAgreementExemptPaths } = await importModule();
+
+    await expect(
+      readLegalPageAgreementExemptPaths(tenantId, "en", "access-token")
+    ).resolves.toBeNull();
+    // A failed read answers null as well, and only the warning tells the two apart.
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("asks nothing and logs the failure when the read fails", async () => {
     const warn = vi.spyOn(console, "warn").mockReturnValue();
     const failure = new ConnectError("database is down", Code.Internal);
