@@ -1526,12 +1526,7 @@ void main() {
       isNotNull,
     );
 
-    tester
-        .widget<FilledButton>(
-          find.byKey(const ValueKey('episode-reaction-press')),
-        )
-        .onPressed!
-        .call();
+    await tester.tap(find.byKey(const ValueKey('episode-reaction-press')));
     await pumpUntilFound(tester, find.text('1 reader reacted'));
 
     expect(catalog.reactions[fixtureInternalId(episodeId)]?.score, 5);
@@ -1669,7 +1664,7 @@ void main() {
       catalog.pressError = const CatalogFailure(CatalogFailureKind.network);
       await pumpDarkTenant(tester, session: fakeSession);
       await pumpUntilPressable(tester);
-      tester.widget<FilledButton>(press).onPressed!();
+      await tester.tap(press);
       await pumpUntilFound(
         tester,
         find.byKey(const ValueKey('episode-reaction-error')),
@@ -1988,7 +1983,7 @@ void main() {
       await pumpUntilPressable(tester);
 
       final press = find.byKey(const ValueKey('episode-reaction-press'));
-      tester.widget<FilledButton>(press).onPressed!.call();
+      await tester.tap(press);
       await pumpUntilFound(
         tester,
         find.byKey(const ValueKey('episode-reaction-error')),
@@ -2061,7 +2056,7 @@ void main() {
       await pumpUntilPressable(tester);
 
       final press = find.byKey(const ValueKey('episode-reaction-press'));
-      tester.widget<FilledButton>(press).onPressed!.call();
+      await tester.tap(press);
       await pumpUntilFound(
         tester,
         find.byKey(const ValueKey('episode-reaction-error')),
@@ -2085,7 +2080,7 @@ void main() {
       await pumpUntilPressable(tester);
 
       final press = find.byKey(const ValueKey('episode-reaction-press'));
-      tester.widget<FilledButton>(press).onPressed!.call();
+      await tester.tap(press);
       await pumpUntilFound(
         tester,
         find.byKey(const ValueKey('episode-reaction-error')),
