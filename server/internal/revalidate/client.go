@@ -124,8 +124,11 @@ func NewClientWithTargets(token string, targets Targets, logger *slog.Logger) (*
 				return http.ErrUseLastResponse
 			},
 			// Carries the trace context of the request that triggered
-			// the revalidation into the Next.js app.
-			Transport: tracing.Transport(http.DefaultTransport),
+			// the revalidation into the Next.js app. The connections are
+			// the client's own because httptest.Server.Close closes the
+			// idle ones of http.DefaultTransport, which would break a
+			// request a parallel test is sending.
+			Transport: tracing.Transport(http.DefaultTransport.(*http.Transport).Clone()),
 		},
 		logger: logger,
 	}, nil

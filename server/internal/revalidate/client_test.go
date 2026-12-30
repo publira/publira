@@ -3,6 +3,7 @@ package revalidate
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -220,5 +221,36 @@ func TestRevalidateTagsDoesNotFollowARedirect(t *testing.T) {
 	}
 	if hits := elsewhereHits.Load(); hits != 0 {
 		t.Fatalf("redirect target received %d requests, want none", hits)
+	}
+}
+
+// Closing a test server closes the idle connections of http.DefaultTransport,
+// so a client that sent through it would lose its own to any parallel test that
+// ends.
+func TestRevalidateTagsKeepsItsConnectionWhenAnotherServerCloses(t *testing.T) {
+	t.Parallel()
+
+	var connections atomic.Int32
+	webStorefront := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	webStorefront.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			connections.Add(1)
+		}
+	}
+	webStorefront.Start()
+	defer webStorefront.Close()
+
+	client := newTestClient(t, Targets{WebStorefrontURL: webStorefront.URL})
+	for range 2 {
+		if err := client.RevalidateTags(context.Background(), []string{"tenant:tenant-a:site"}); err != nil {
+			t.Fatalf("RevalidateTags() error = %v", err)
+		}
+		httptest.NewServer(http.NotFoundHandler()).Close()
+	}
+
+	if got := connections.Load(); got != 1 {
+		t.Fatalf("connections = %d, want the first one reused", got)
 	}
 }
