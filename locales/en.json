@@ -8418,7 +8418,8 @@
       "sold_on_web": "Sold on the website",
       "start_failed": "Could not start the purchase. Try again later.",
       "subscribe": "Subscribe",
-      "subscription_failed": "Could not start the subscription. Try again later."
+      "subscription_failed": "Could not start the subscription. Try again later.",
+      "subscription_not_applied": "The store completed your subscription, but it could not be applied. Contact this site for help."
     },
     "purchases": {
       "account_description": "Episodes and packs you bought, including episodes not saved on this device.",

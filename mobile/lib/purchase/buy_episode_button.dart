@@ -242,7 +242,7 @@ class _BuyEpisodeButtonState extends State<BuyEpisodeButton> {
       switch (failure.kind) {
         case PurchaseFailureKind.alreadyPurchased:
           widget.onAlreadyPurchased();
-        case _ when failure.charged:
+        case _ when failure.storeCompleted:
           messenger.showSnackBar(
             SnackBar(
               content: AutospacedText(messages.purchasePaymentNotApplied),

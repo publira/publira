@@ -8418,7 +8418,8 @@
       "sold_on_web": "在网站上销售",
       "start_failed": "无法开始购买。请稍后再试。",
       "subscribe": "订阅",
-      "subscription_failed": "无法开始订阅。请稍后再试。"
+      "subscription_failed": "无法开始订阅。请稍后再试。",
+      "subscription_not_applied": "您已在商店完成订阅，但订阅未能生效。请联系本站点。"
     },
     "purchases": {
       "account_description": "查看您购买的章节和套餐，包括未保存在此设备上的章节。",

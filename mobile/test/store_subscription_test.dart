@@ -762,7 +762,7 @@ void main() {
       (PurchaseFailureKind.gone, <String>[]),
     ]) {
       testWidgets('says a new subscription whose confirmation was refused with '
-          '$kind was charged but not applied', (tester) async {
+          '$kind was completed but not applied', (tester) async {
         purchases.subscriptionConfirmFailure = PurchaseFailure(kind);
         await pumpLocked(tester);
         await openPlans(tester);
@@ -770,8 +770,8 @@ void main() {
         await pumpUntilFound(
           tester,
           snackBar(
-            'The store charged you, but the payment could not be applied. '
-            'Contact this site for help.',
+            'The store completed your subscription, but it could not be '
+            'applied. Contact this site for help.',
           ),
         );
         await pumpUntilFound(tester, locked);

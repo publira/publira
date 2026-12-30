@@ -81,7 +81,7 @@ class PurchaseFailure implements RetryAfterFailure {
     this.kind, {
     this.message = '',
     this.retryAfter,
-    this.charged = false,
+    this.storeCompleted = false,
   });
 
   final PurchaseFailureKind kind;
@@ -92,18 +92,20 @@ class PurchaseFailure implements RetryAfterFailure {
   @override
   final Duration? retryAfter;
 
-  /// Whether the store had charged the reader before the call failed, so they
-  /// are told of the charge rather than to buy again. [kind] alone does not
-  /// say: starting an order and confirming its transaction can both end in
-  /// [PurchaseFailureKind.gone] or [PurchaseFailureKind.unexpected].
-  final bool charged;
+  /// Whether the store had completed the order before the call failed, so the
+  /// reader is told of that rather than to buy again. The store has charged
+  /// them by then, except for a subscription that opens with a free trial.
+  /// [kind] alone does not say: starting an order and confirming its
+  /// transaction can both end in [PurchaseFailureKind.gone] or
+  /// [PurchaseFailureKind.unexpected].
+  final bool storeCompleted;
 
-  /// This failure, of a transaction the store has charged.
-  PurchaseFailure asCharged() => PurchaseFailure(
+  /// This failure, of an order the store has completed.
+  PurchaseFailure asStoreCompleted() => PurchaseFailure(
     kind,
     message: message,
     retryAfter: retryAfter,
-    charged: true,
+    storeCompleted: true,
   );
 
   @override

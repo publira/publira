@@ -922,8 +922,8 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
       case StoreSubscriptionOutcome.subscribed ||
           StoreSubscriptionOutcome.pending:
         _confirmPurchase();
-      case PurchaseFailure(charged: true):
-        report(messages.purchasePaymentNotApplied);
+      case PurchaseFailure(storeCompleted: true):
+        report(messages.purchaseSubscriptionNotApplied);
       case PurchaseFailure(:final kind):
         switch (kind) {
           case PurchaseFailureKind.sessionExpired:
