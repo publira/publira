@@ -2357,7 +2357,63 @@ const reorderTwoImages = async () => {
   );
 };
 
+const storedImage = (id: string, displayOrder: number) => ({
+  displayOrder,
+  id,
+  contentType: "image/webp",
+  fileSizeBytes: 1024n,
+  height: 1600,
+  imageUrl: `https://cdn.example.com/${id}.webp`,
+  width: 1200,
+});
+
 describe("reorderEpisodeImages", () => {
+  it("sends the whole order and reads back the pages in it", async () => {
+    mockReorderEpisodeImages.mockResolvedValueOnce({
+      images: [storedImage("IMAGE002", 1), storedImage("IMAGE001", 2)],
+    });
+
+    await expect(reorderTwoImages()).resolves.toEqual({
+      images: [storedImage("IMAGE002", 1), storedImage("IMAGE001", 2)],
+      ok: true,
+    });
+    expect(mockReorderEpisodeImages).toHaveBeenCalledWith(
+      {
+        episodeId: "EPISODE001-ID",
+        imageIds: ["IMAGE002", "IMAGE001"],
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("refuses an empty order without calling the API", async () => {
+    const { reorderEpisodeImages } = await import("./episode");
+
+    await expect(
+      reorderEpisodeImages(
+        { episodeId: "EPISODE001-ID", imageIds: [], tenantId: "TENANT001" },
+        "en"
+      )
+    ).resolves.toEqual({
+      conflict: false,
+      message: "There are no images to reorder.",
+      ok: false,
+    });
+    expect(mockReorderEpisodeImages).not.toHaveBeenCalled();
+  });
+
+  it("reports no conflict when the episode is gone", async () => {
+    mockReorderEpisodeImages.mockRejectedValueOnce(
+      new ConnectError("episode not found", Code.NotFound)
+    );
+
+    await expect(reorderTwoImages()).resolves.toMatchObject({
+      conflict: false,
+      ok: false,
+    });
+  });
+
   it.each([Code.InvalidArgument, Code.FailedPrecondition])(
     "reports a conflict when the order does not name the pages the episode holds (code %i)",
     async (code) => {
@@ -2455,6 +2511,136 @@ describe("listEpisodeCredits", () => {
       revalidate: 0,
       stale: 0,
     });
+  });
+});
+
+describe("replaceEpisodeCredits", () => {
+  const creatorCredits = [
+    { creatorId: "CREATOR001-ID", roleId: "ROLE001-ID", shareBps: 6000 },
+    { creatorId: "CREATOR002-ID", roleId: "ROLE001-ID", shareBps: 4000 },
+  ];
+
+  const replaceCredits = async () => {
+    const { replaceEpisodeCredits } = await import("./episode");
+
+    return await replaceEpisodeCredits(
+      { creatorCredits, episodeId: "EPISODE001-ID", tenantId: "TENANT001" },
+      "en"
+    );
+  };
+
+  it("sends the whole list of credits with their shares", async () => {
+    mockReplaceEpisodeCredits.mockResolvedValueOnce({});
+
+    await expect(replaceCredits()).resolves.toEqual({ ok: true });
+    expect(mockReplaceEpisodeCredits).toHaveBeenCalledWith(
+      {
+        creatorCredits,
+        episodeId: "EPISODE001-ID",
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it.each([
+    {
+      code: Code.PermissionDenied,
+      fields: ["creator_credits"],
+      message:
+        "Only a tenant admin can change what an author is paid, and saving these authors would change it, since a share was changed after this page was opened. Reload the page and try again.",
+      refusal: "shares only a tenant admin may change",
+    },
+    {
+      code: Code.PermissionDenied,
+      fields: [],
+      message:
+        "You do not have permission to perform this action. Go back or use an account that does.",
+      refusal: "an operator without the role",
+    },
+    {
+      code: Code.NotFound,
+      fields: [],
+      message:
+        "The series could not be found. Reload the screen and try again.",
+      refusal: "an episode that is gone",
+    },
+    {
+      code: Code.FailedPrecondition,
+      fields: [],
+      message: "Could not save the episode credits. Please try again later.",
+      refusal: "a failed precondition",
+    },
+  ])("words a refusal of $refusal", async ({ code, fields, message }) => {
+    mockReplaceEpisodeCredits.mockRejectedValueOnce(
+      new ConnectError("refused", code, undefined, [
+        {
+          desc: BadRequestSchema,
+          value: { fieldViolations: fields.map((field) => ({ field })) },
+        },
+      ])
+    );
+
+    await expect(replaceCredits()).resolves.toEqual({ message, ok: false });
+  });
+});
+
+const scheduleEpisode = async (publishAt: string) => {
+  const { updateEpisodePublishSchedule } = await import("./episode");
+
+  return await updateEpisodePublishSchedule(
+    { publishAt, episodeId: "EPISODE001-ID", tenantId: "TENANT001" },
+    "en"
+  );
+};
+
+describe("updateEpisodePublishSchedule", () => {
+  it("sends the scheduled time and reads back the episode", async () => {
+    mockUpdateEpisodePublishSchedule.mockResolvedValueOnce({
+      episode: {
+        ...episode("EPISODE001", 1),
+        scheduledAt: "2099-04-01T00:00:00Z",
+        status: "scheduled",
+      },
+    });
+
+    await expect(
+      scheduleEpisode("2099-04-01T00:00:00Z")
+    ).resolves.toMatchObject({
+      episode: {
+        publicId: "EPISODE001",
+        scheduledAt: "2099-04-01T00:00:00Z",
+        status: "scheduled",
+      },
+      ok: true,
+    });
+    expect(mockUpdateEpisodePublishSchedule).toHaveBeenCalledWith(
+      {
+        episodeId: "EPISODE001-ID",
+        scheduledAt: "2099-04-01T00:00:00Z",
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it.each([
+    [
+      "an episode that is gone",
+      Code.NotFound,
+      "The series could not be found. Reload the screen and try again.",
+    ],
+    [
+      "a failed precondition",
+      Code.FailedPrecondition,
+      "Could not update the publishing settings. Please try again later.",
+    ],
+  ])("words a refusal of %s", async (_, code, message) => {
+    mockUpdateEpisodePublishSchedule.mockRejectedValueOnce(
+      new ConnectError("refused", code)
+    );
+
+    await expect(scheduleEpisode("")).resolves.toEqual({ message, ok: false });
   });
 });
 

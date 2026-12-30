@@ -435,52 +435,195 @@ describe("setPromotionCodePaused", () => {
   });
 });
 
-describe("a failure no copy describes", () => {
-  const calls: [
-    name: string,
-    rpc: Mock,
-    call: (lib: typeof PromotionCodeModule) => Promise<{ ok: boolean }>,
-  ][] = [
-    [
-      "createPromotionCode",
-      mockCreatePromotionCode,
-      (lib) => lib.createPromotionCode(createInput, "en"),
-    ],
-    [
-      "deletePromotionCode",
-      mockDeletePromotionCode,
-      (lib) =>
+describe("updatePromotionCode", () => {
+  const limits = {
+    endsAt: "2099-03-01T00:00:00Z",
+    maxRedemptions: 100,
+    maxRedemptionsPerReader: 2,
+    startsAt: "2099-02-01T00:00:00Z",
+  };
+
+  it("sends the window and the limits, and answers the stored code", async () => {
+    mockUpdatePromotionCode.mockResolvedValueOnce({
+      promotionCode: { ...promotionCode(), limits },
+    });
+
+    const { updatePromotionCode } = await import("./promotion-code");
+
+    const result = await updatePromotionCode(
+      { limits, id: CODE_ID, tenantId: "TENANT001" },
+      "en"
+    );
+
+    expect(mockUpdatePromotionCode).toHaveBeenCalledWith(
+      { limits, promotionCodeId: CODE_ID, tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+    expect(result).toMatchObject({
+      code: { ...limits, id: CODE_ID },
+      ok: true,
+    });
+  });
+
+  it("words a window that ends before it starts on the end's field", async () => {
+    mockUpdatePromotionCode.mockRejectedValueOnce(
+      new ConnectError("refused", Code.InvalidArgument, undefined, [
+        {
+          desc: BadRequestSchema,
+          value: { fieldViolations: [{ field: "limits.ends_at" }] },
+        },
+      ])
+    );
+
+    const { updatePromotionCode } = await import("./promotion-code");
+
+    await expect(
+      updatePromotionCode({ limits, id: CODE_ID, tenantId: "TENANT001" }, "en")
+    ).resolves.toEqual({
+      fieldErrors: { ends_at: "The end has to be after the start." },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+  });
+});
+
+describe("deletePromotionCode", () => {
+  it("names the code it deletes", async () => {
+    mockDeletePromotionCode.mockResolvedValueOnce({});
+
+    const { deletePromotionCode } = await import("./promotion-code");
+
+    await expect(
+      deletePromotionCode({ id: CODE_ID, tenantId: "TENANT001" }, "en")
+    ).resolves.toEqual({ ok: true });
+    expect(mockDeletePromotionCode).toHaveBeenCalledWith(
+      { promotionCodeId: CODE_ID, tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+});
+
+describe("every write", () => {
+  interface Write {
+    /** The answer to a response without the code; absent where none is read. */
+    missing?: string;
+    name: string;
+    /** The wording of a refused precondition that names no field. */
+    refused: string;
+    rpc: Mock;
+    write: (lib: typeof PromotionCodeModule) => Promise<{ ok: boolean }>;
+  }
+
+  const SAVE_FAILED =
+    "Could not save the promotion code. Please try again later.";
+
+  const CHANGE_FAILED =
+    "Could not change the promotion code. Please try again later.";
+
+  const writes: Write[] = [
+    {
+      missing: SAVE_FAILED,
+      name: "createPromotionCode",
+      refused: SAVE_FAILED,
+      rpc: mockCreatePromotionCode,
+      write: (lib) => lib.createPromotionCode(createInput, "en"),
+    },
+    {
+      name: "deletePromotionCode",
+      refused: "Could not delete the promotion code. Please try again later.",
+      rpc: mockDeletePromotionCode,
+      write: (lib) =>
         lib.deletePromotionCode({ id: CODE_ID, tenantId: "TENANT001" }, "en"),
-    ],
-    [
-      "setPromotionCodePaused",
-      mockPausePromotionCode,
-      (lib) =>
+    },
+    {
+      missing: CHANGE_FAILED,
+      name: "setPromotionCodePaused",
+      refused: CHANGE_FAILED,
+      rpc: mockPausePromotionCode,
+      write: (lib) =>
         lib.setPromotionCodePaused(
           { id: CODE_ID, paused: true, tenantId: "TENANT001" },
           "en"
         ),
-    ],
-    [
-      "updatePromotionCode",
-      mockUpdatePromotionCode,
-      (lib) =>
+    },
+    {
+      missing: SAVE_FAILED,
+      name: "updatePromotionCode",
+      refused: SAVE_FAILED,
+      rpc: mockUpdatePromotionCode,
+      write: (lib) =>
         lib.updatePromotionCode(
           { id: CODE_ID, limits: createInput.limits, tenantId: "TENANT001" },
           "en"
         ),
-    ],
+    },
   ];
 
-  beforeEach(() => {
-    vi.resetModules();
-    mockGetAccessToken.mockResolvedValue("session-token");
+  it.each(writes)(
+    "$name answers a missing session without calling the API",
+    async ({ rpc, write }) => {
+      mockGetAccessToken.mockResolvedValue("");
+
+      await expect(write(await import("./promotion-code"))).resolves.toEqual({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "$name rethrows a session the API rejects",
+    async ({ rpc, write }) => {
+      const error = new ConnectError("session expired", Code.Unauthenticated);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./promotion-code"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes)(
+    "$name rethrows an error it cannot classify",
+    async ({ rpc, write }) => {
+      const error = new ConnectError("boom", Code.Internal);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./promotion-code"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes)("$name says the code is gone", async ({ rpc, write }) => {
+    rpc.mockRejectedValueOnce(new ConnectError("not found", Code.NotFound));
+
+    await expect(write(await import("./promotion-code"))).resolves.toEqual({
+      message: "This promotion code was not found. It may have been deleted.",
+      ok: false,
+    });
   });
 
-  it.each(calls)("%s rethrows it", async (_, rpc, call) => {
-    const error = new ConnectError("boom", Code.Internal);
-    rpc.mockRejectedValueOnce(error);
+  it.each(writes)(
+    "$name words a refused precondition that names no field",
+    async ({ refused, rpc, write }) => {
+      rpc.mockRejectedValueOnce(
+        new ConnectError("refused", Code.FailedPrecondition)
+      );
 
-    await expect(call(await import("./promotion-code"))).rejects.toBe(error);
-  });
+      await expect(write(await import("./promotion-code"))).resolves.toEqual({
+        message: refused,
+        ok: false,
+      });
+    }
+  );
+
+  it.each(writes.filter(({ missing }) => missing !== undefined))(
+    "$name reports the failure when the API answers no code",
+    async ({ missing, rpc, write }) => {
+      rpc.mockResolvedValueOnce({});
+
+      await expect(write(await import("./promotion-code"))).resolves.toEqual({
+        message: missing,
+        ok: false,
+      });
+    }
+  );
 });

@@ -5,20 +5,29 @@ import {
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as CoinsModule from "./coins";
 
 const {
   mockCacheLife,
   mockCacheTag,
+  mockCreateCoinPackApi,
   mockGetAccessToken,
   mockGetTenantCoinSettingsApi,
   mockReorderCoinPacksApi,
+  mockRetireCoinPackApi,
+  mockUpdateCoinPackApi,
   mockUpdateTenantCoinSettingsApi,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
+  mockCreateCoinPackApi: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetTenantCoinSettingsApi: vi.fn(),
   mockReorderCoinPacksApi: vi.fn(),
+  mockRetireCoinPackApi: vi.fn(),
+  mockUpdateCoinPackApi: vi.fn(),
   mockUpdateTenantCoinSettingsApi: vi.fn(),
 }));
 
@@ -34,8 +43,11 @@ vi.mock("./session", () => ({
 vi.mock("./api-client", () => ({
   apiClient: {
     coins: {
+      createCoinPack: mockCreateCoinPackApi,
       getTenantCoinSettings: mockGetTenantCoinSettingsApi,
       reorderCoinPacks: mockReorderCoinPacksApi,
+      retireCoinPack: mockRetireCoinPackApi,
+      updateCoinPack: mockUpdateCoinPackApi,
       updateTenantCoinSettings: mockUpdateTenantCoinSettingsApi,
     },
   },
@@ -74,6 +86,17 @@ const updateInput = (enabled: boolean) => ({
   },
   tenantId: "TENANT001",
 });
+
+const packInput = {
+  bonusCoins: 50,
+  coins: 500,
+  currency: "JPY",
+  onSale: true,
+  price: 480,
+  sortOrder: 2,
+};
+
+const storedPack = { ...packInput, id: PACK_ONE, sold: false };
 
 describe("coins", () => {
   beforeEach(() => {
@@ -266,4 +289,276 @@ describe("coins", () => {
     expect(coinNameFor(names, "ja", "en")).toBe("Points");
     expect(coinNameFor([], "ja", "en")).toBeUndefined();
   });
+});
+
+const fieldViolation = (field: string) =>
+  new ConnectError("refused", Code.InvalidArgument, undefined, [
+    { desc: BadRequestSchema, value: { fieldViolations: [{ field }] } },
+  ]);
+
+const refusedFor = (reason: string) =>
+  new ConnectError("refused", Code.FailedPrecondition, undefined, [
+    { desc: ErrorInfoSchema, value: { domain: "publira", reason } },
+  ]);
+
+describe("a pack save", () => {
+  const saves: [
+    name: string,
+    rpc: Mock,
+    save: (lib: typeof CoinsModule) => Promise<{ ok: boolean }>,
+    request: object,
+  ][] = [
+    [
+      "createCoinPack",
+      mockCreateCoinPackApi,
+      (lib) =>
+        lib.createCoinPack(
+          { coinName: "Points", pack: packInput, tenantId: "TENANT001" },
+          "en"
+        ),
+      { pack: packInput, tenant: { tenantId: "TENANT001" } },
+    ],
+    [
+      "updateCoinPack",
+      mockUpdateCoinPackApi,
+      (lib) =>
+        lib.updateCoinPack(
+          {
+            coinName: "Points",
+            id: PACK_ONE,
+            pack: packInput,
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+      {
+        coinPackId: PACK_ONE,
+        pack: packInput,
+        tenant: { tenantId: "TENANT001" },
+      },
+    ],
+  ];
+
+  const refusals: [refusal: string, error: ConnectError, message: string][] = [
+    [
+      "a currency the tenant no longer sells in",
+      fieldViolation("pack.currency"),
+      "The tenant's currency changed after this form was opened. Reload the page and enter the price again.",
+    ],
+    [
+      "a pack a reader has bought",
+      refusedFor("COIN_PACK_SOLD"),
+      "This pack has been sold, so its Points, its bonus, and its price can no longer change.",
+    ],
+    [
+      "a pack past the limit",
+      refusedFor("COIN_PACK_LIMIT"),
+      "A tenant can offer at most 20 packs. Retire one to add another.",
+    ],
+    [
+      "the coins of the pack",
+      fieldViolation("pack.coins"),
+      "Enter the Points per pack as a whole number of 1 or more.",
+    ],
+    [
+      "the bonus of the pack",
+      fieldViolation("pack.bonus_coins"),
+      "Enter the bonus Points as a whole number of 0 or more.",
+    ],
+    [
+      "the price of the pack",
+      fieldViolation("pack.price"),
+      "Enter a price above 0, with no more decimal places than the currency has.",
+    ],
+    [
+      "a field the form does not word",
+      fieldViolation("pack.sort_order"),
+      "Please check the information you entered.",
+    ],
+    [
+      "a pack that is gone",
+      new ConnectError("not found", Code.NotFound),
+      "The pack no longer exists. Reload the page.",
+    ],
+    [
+      "a precondition without a reason of its own",
+      new ConnectError("refused", Code.FailedPrecondition),
+      "Could not save the pack. Please try again later.",
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  describe.each(saves)("%s", (_name, rpc, save, request) => {
+    it("sends every field of the pack and answers the stored one", async () => {
+      rpc.mockResolvedValueOnce({ pack: storedPack });
+
+      await expect(save(await import("./coins"))).resolves.toEqual({
+        ok: true,
+        pack: storedPack,
+      });
+      expect(rpc).toHaveBeenCalledWith(request, {
+        headers: { Authorization: "Bearer session-token" },
+      });
+    });
+
+    it.each(refusals)("words a refusal of %s", async (_, error, message) => {
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(save(await import("./coins"))).resolves.toEqual({
+        message,
+        ok: false,
+      });
+    });
+
+    it("reports the failure when the API answers no pack", async () => {
+      rpc.mockResolvedValueOnce({});
+
+      await expect(save(await import("./coins"))).resolves.toEqual({
+        message: "Could not save the pack. Please try again later.",
+        ok: false,
+      });
+    });
+  });
+});
+
+describe("retireCoinPack", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("names the pack it retires", async () => {
+    mockRetireCoinPackApi.mockResolvedValueOnce({});
+
+    const { retireCoinPack } = await import("./coins");
+
+    await expect(
+      retireCoinPack({ id: PACK_ONE, tenantId: "TENANT001" }, "en")
+    ).resolves.toEqual({ ok: true });
+    expect(mockRetireCoinPackApi).toHaveBeenCalledWith(
+      { coinPackId: PACK_ONE, tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it.each([
+    [
+      "a pack that is gone",
+      Code.NotFound,
+      "The pack no longer exists. Reload the page.",
+    ],
+    [
+      "a failed precondition",
+      Code.FailedPrecondition,
+      "Could not retire the pack. Please try again later.",
+    ],
+  ])("words a refusal of %s", async (_, code, message) => {
+    mockRetireCoinPackApi.mockRejectedValueOnce(
+      new ConnectError("refused", code)
+    );
+
+    const { retireCoinPack } = await import("./coins");
+
+    await expect(
+      retireCoinPack({ id: PACK_ONE, tenantId: "TENANT001" }, "en")
+    ).resolves.toEqual({ message, ok: false });
+  });
+});
+
+describe("every write", () => {
+  const writes: [
+    name: string,
+    rpc: Mock,
+    write: (lib: typeof CoinsModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "createCoinPack",
+      mockCreateCoinPackApi,
+      (lib) =>
+        lib.createCoinPack(
+          { coinName: "Points", pack: packInput, tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+    [
+      "reorderCoinPacks",
+      mockReorderCoinPacksApi,
+      (lib) =>
+        lib.reorderCoinPacks(
+          {
+            expectedIds: [PACK_ONE, PACK_TWO],
+            ids: [PACK_TWO, PACK_ONE],
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "retireCoinPack",
+      mockRetireCoinPackApi,
+      (lib) =>
+        lib.retireCoinPack({ id: PACK_ONE, tenantId: "TENANT001" }, "en"),
+    ],
+    [
+      "updateCoinPack",
+      mockUpdateCoinPackApi,
+      (lib) =>
+        lib.updateCoinPack(
+          {
+            coinName: "Points",
+            id: PACK_ONE,
+            pack: packInput,
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "updateCoinSettings",
+      mockUpdateTenantCoinSettingsApi,
+      (lib) => lib.updateCoinSettings(updateInput(true), "en"),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(writes)(
+    "%s answers a missing session without calling the API",
+    async (_, rpc, write) => {
+      mockGetAccessToken.mockResolvedValue("");
+
+      await expect(write(await import("./coins"))).resolves.toEqual({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s rethrows a session the API rejects",
+    async (_, rpc, write) => {
+      const error = new ConnectError("session expired", Code.Unauthenticated);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./coins"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes)(
+    "%s rethrows an error it cannot classify",
+    async (_, rpc, write) => {
+      const error = new ConnectError("boom", Code.Internal);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./coins"))).rejects.toBe(error);
+    }
+  );
 });

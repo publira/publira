@@ -9,24 +9,33 @@ import {
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as WebhooksModule from "./webhooks";
 
 const {
   mockCacheLife,
   mockCacheTag,
   mockCreateApi,
+  mockDeleteApi,
   mockGetAccessToken,
   mockListDeliveriesApi,
   mockListEndpointsApi,
   mockResendApi,
+  mockRotateApi,
+  mockSendTestApi,
   mockUpdateApi,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockCreateApi: vi.fn(),
+  mockDeleteApi: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockListDeliveriesApi: vi.fn(),
   mockListEndpointsApi: vi.fn(),
   mockResendApi: vi.fn(),
+  mockRotateApi: vi.fn(),
+  mockSendTestApi: vi.fn(),
   mockUpdateApi: vi.fn(),
 }));
 
@@ -43,9 +52,12 @@ vi.mock("./api-client", () => ({
   apiClient: {
     webhooks: {
       createWebhookEndpoint: mockCreateApi,
+      deleteWebhookEndpoint: mockDeleteApi,
       listWebhookDeliveries: mockListDeliveriesApi,
       listWebhookEndpoints: mockListEndpointsApi,
       resendWebhookDelivery: mockResendApi,
+      rotateWebhookSecret: mockRotateApi,
+      sendTestWebhook: mockSendTestApi,
       updateWebhookEndpoint: mockUpdateApi,
     },
   },
@@ -349,4 +361,256 @@ describe("webhooks", () => {
       ok: false,
     });
   });
+});
+
+describe("rotateWebhookSecret", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("names the endpoint and answers its new secret once", async () => {
+    mockRotateApi.mockResolvedValueOnce({
+      endpoint: storedEndpoint,
+      secret: "whsec_rotated",
+    });
+    const { rotateWebhookSecret } = await import("./webhooks");
+
+    const result = await rotateWebhookSecret("TENANT001", ENDPOINT_ID, "en");
+
+    expect(result).toMatchObject({
+      endpoint: { id: ENDPOINT_ID, secretHint: "whsec_••••••••abcd" },
+      ok: true,
+      secret: "whsec_rotated",
+    });
+    expect(mockRotateApi).toHaveBeenCalledWith(
+      { endpointId: ENDPOINT_ID, tenant: { tenantId: "TENANT001" } },
+      SESSION_HEADERS
+    );
+  });
+
+  it("says why a secret cannot be stored when no key seals it", async () => {
+    mockRotateApi.mockRejectedValueOnce(
+      new ConnectError("no key", Code.FailedPrecondition)
+    );
+    const { rotateWebhookSecret } = await import("./webhooks");
+
+    const result = await rotateWebhookSecret("TENANT001", ENDPOINT_ID, "en");
+
+    expect(result).toEqual({
+      message: expect.stringContaining("PUBLIRA_SECRET_ENCRYPTION_KEYS"),
+      ok: false,
+    });
+  });
+
+  // The secret is answered this once, so an answer without it is not a
+  // rotation the operator can act on.
+  it.each([
+    ["the secret", { endpoint: storedEndpoint, secret: "" }],
+    ["the endpoint", { secret: "whsec_rotated" }],
+  ])(
+    "reports the failure when the API answers without %s",
+    async (_, response) => {
+      mockRotateApi.mockResolvedValueOnce(response);
+      const { rotateWebhookSecret } = await import("./webhooks");
+
+      const result = await rotateWebhookSecret("TENANT001", ENDPOINT_ID, "en");
+
+      expect(result).toEqual({
+        message: "Could not rotate the signing secret. Please try again later.",
+        ok: false,
+      });
+    }
+  );
+});
+
+describe("deleteWebhookEndpoint", () => {
+  it("names the endpoint it deletes", async () => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockDeleteApi.mockResolvedValueOnce({});
+    const { deleteWebhookEndpoint } = await import("./webhooks");
+
+    await expect(
+      deleteWebhookEndpoint("TENANT001", ENDPOINT_ID, "en")
+    ).resolves.toEqual({ ok: true });
+    expect(mockDeleteApi).toHaveBeenCalledWith(
+      { endpointId: ENDPOINT_ID, tenant: { tenantId: "TENANT001" } },
+      SESSION_HEADERS
+    );
+  });
+});
+
+describe("sendTestWebhook", () => {
+  it("names the endpoint and answers the delivery owed to it", async () => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockSendTestApi.mockResolvedValueOnce({
+      delivery: { ...storedDelivery, status: WebhookDeliveryStatus.PENDING },
+    });
+    const { sendTestWebhook } = await import("./webhooks");
+
+    await expect(
+      sendTestWebhook("TENANT001", ENDPOINT_ID, "en")
+    ).resolves.toMatchObject({
+      delivery: {
+        eventType: "webhook.test",
+        id: storedDelivery.id,
+        status: "pending",
+      },
+      ok: true,
+    });
+    expect(mockSendTestApi).toHaveBeenCalledWith(
+      { endpointId: ENDPOINT_ID, tenant: { tenantId: "TENANT001" } },
+      SESSION_HEADERS
+    );
+  });
+});
+
+describe("every write", () => {
+  interface Write {
+    /** The answer to a response without the record; absent where none is read. */
+    failure?: string;
+    /** The wording of a record that is gone; absent where the RPC names none. */
+    gone?: string;
+    name: string;
+    rpc: Mock;
+    /** The RPC asks for a recent re-authentication. */
+    stepUp?: true;
+    write: (lib: typeof WebhooksModule) => Promise<{ ok: boolean }>;
+  }
+
+  const ENDPOINT_GONE =
+    "This endpoint no longer exists. Reload the page to see the current list.";
+
+  const writes: Write[] = [
+    {
+      failure: "Could not add the endpoint. Please try again later.",
+      name: "createWebhookEndpoint",
+      rpc: mockCreateApi,
+      stepUp: true,
+      write: (lib) => lib.createWebhookEndpoint(endpointInput, "en"),
+    },
+    {
+      gone: ENDPOINT_GONE,
+      name: "deleteWebhookEndpoint",
+      rpc: mockDeleteApi,
+      write: (lib) => lib.deleteWebhookEndpoint("TENANT001", ENDPOINT_ID, "en"),
+    },
+    {
+      failure: "Could not resend the delivery. Please try again later.",
+      gone: "This delivery no longer exists. Reload the page to see the current list.",
+      name: "resendWebhookDelivery",
+      rpc: mockResendApi,
+      write: (lib) =>
+        lib.resendWebhookDelivery("TENANT001", storedDelivery.id, "en"),
+    },
+    {
+      failure: "Could not rotate the signing secret. Please try again later.",
+      gone: ENDPOINT_GONE,
+      name: "rotateWebhookSecret",
+      rpc: mockRotateApi,
+      stepUp: true,
+      write: (lib) => lib.rotateWebhookSecret("TENANT001", ENDPOINT_ID, "en"),
+    },
+    {
+      failure: "Could not send a test event. Please try again later.",
+      gone: ENDPOINT_GONE,
+      name: "sendTestWebhook",
+      rpc: mockSendTestApi,
+      write: (lib) => lib.sendTestWebhook("TENANT001", ENDPOINT_ID, "en"),
+    },
+    {
+      failure: "Could not save the endpoint. Please try again later.",
+      gone: ENDPOINT_GONE,
+      name: "updateWebhookEndpoint",
+      rpc: mockUpdateApi,
+      stepUp: true,
+      write: (lib) =>
+        lib.updateWebhookEndpoint(ENDPOINT_ID, endpointInput, "en"),
+    },
+  ];
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(writes)(
+    "$name answers a missing session without calling the API",
+    async ({ rpc, write }) => {
+      mockGetAccessToken.mockResolvedValue("");
+
+      await expect(write(await import("./webhooks"))).resolves.toEqual({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "$name rethrows a session the API rejects",
+    async ({ rpc, write }) => {
+      const error = new ConnectError("session expired", Code.Unauthenticated);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./webhooks"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes)(
+    "$name rethrows an error it cannot classify",
+    async ({ rpc, write }) => {
+      const error = new ConnectError("boom", Code.Internal);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./webhooks"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes.filter(({ stepUp }) => stepUp))(
+    "$name rethrows a refusal for want of a re-authentication",
+    async ({ rpc, write }) => {
+      const error = new ConnectError(
+        "re-authenticate",
+        Code.PermissionDenied,
+        undefined,
+        [
+          {
+            desc: ErrorInfoSchema,
+            value: { domain: "publira", reason: "REAUTHENTICATION_REQUIRED" },
+          },
+        ]
+      );
+
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./webhooks"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes.filter(({ gone }) => gone !== undefined))(
+    "$name says the record is gone",
+    async ({ gone, rpc, write }) => {
+      rpc.mockRejectedValueOnce(new ConnectError("not found", Code.NotFound));
+
+      await expect(write(await import("./webhooks"))).resolves.toEqual({
+        message: gone,
+        ok: false,
+      });
+    }
+  );
+
+  it.each(writes.filter(({ failure }) => failure !== undefined))(
+    "$name reports the failure when the API answers no record",
+    async ({ failure, rpc, write }) => {
+      rpc.mockResolvedValueOnce({});
+
+      await expect(write(await import("./webhooks"))).resolves.toEqual({
+        message: failure,
+        ok: false,
+      });
+    }
+  );
 });

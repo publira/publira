@@ -481,6 +481,155 @@ describe("updatePage", () => {
   });
 });
 
+describe("the publication of a page", () => {
+  const PAGE_GONE = "The page or version could not be found. Reload the page.";
+
+  const SAVE_FAILED = "Could not save the page. Please try again later.";
+
+  const publishedVersion = {
+    agreementRequiredAt: "2026-02-01T00:00:00Z",
+    authorUserId: "USER001",
+    contentMarkdown: "# Terms",
+    createdAt: "2026-01-01T00:00:00Z",
+    id: "VERSION001",
+    pageId: "PAGE001",
+    publishAt: "",
+    publishedAt: "2026-02-01T00:00:00Z",
+    status: "published",
+    versionNumber: 3,
+  };
+
+  const target = {
+    pageId: "PAGE001",
+    tenantId: "TENANT001",
+    versionId: "VERSION001",
+  };
+
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("publishes the version of the translation it names", async () => {
+    mockPublishVersion.mockResolvedValueOnce({ version: publishedVersion });
+
+    const { publishPageVersion } = await import("./page");
+
+    await expect(
+      publishPageVersion({ ...target, translationLocale: "ja" }, "en")
+    ).resolves.toEqual({ ok: true, version: publishedVersion });
+    expect(mockPublishVersion).toHaveBeenCalledWith(
+      {
+        locale: "ja",
+        pageId: "PAGE001",
+        requireAgreement: false,
+        tenant: { tenantId: "TENANT001" },
+        versionId: "VERSION001",
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  // Asking every reader to agree again cannot be taken back, so only a caller
+  // that says so may ask for it.
+  it.each([
+    [undefined, false],
+    [false, false],
+    [true, true],
+  ])(
+    "asks every reader to agree again only when told to (%s)",
+    async (requireAgreement, sent) => {
+      mockPublishVersion.mockResolvedValueOnce({ version: publishedVersion });
+
+      const { publishPageVersion } = await import("./page");
+      await publishPageVersion({ ...target, requireAgreement }, "en");
+
+      expect(mockPublishVersion).toHaveBeenCalledWith(
+        expect.objectContaining({ locale: "", requireAgreement: sent }),
+        { headers: { Authorization: "Bearer session-token" } }
+      );
+    }
+  );
+
+  it("unpublishes the translation it names and answers the page", async () => {
+    mockUnpublishPage.mockResolvedValueOnce({
+      page: { ...page("PAGE001", "Terms"), locale: "ja" },
+    });
+
+    const { unpublishPage } = await import("./page");
+
+    await expect(
+      unpublishPage(
+        { pageId: "PAGE001", tenantId: "TENANT001", translationLocale: "ja" },
+        "en"
+      )
+    ).resolves.toEqual({
+      ok: true,
+      page: { ...page("PAGE001", "Terms"), locale: "ja" },
+    });
+    expect(mockUnpublishPage).toHaveBeenCalledWith(
+      { locale: "ja", pageId: "PAGE001", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("rolls the translation it names back to the version", async () => {
+    mockRollbackToVersion.mockResolvedValueOnce({ version: publishedVersion });
+
+    const { rollbackPageVersion } = await import("./page");
+
+    await expect(
+      rollbackPageVersion({ ...target, translationLocale: "ja" }, "en")
+    ).resolves.toEqual({ ok: true, version: publishedVersion });
+    expect(mockRollbackToVersion).toHaveBeenCalledWith(
+      {
+        locale: "ja",
+        pageId: "PAGE001",
+        tenant: { tenantId: "TENANT001" },
+        versionId: "VERSION001",
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  const writes: [
+    name: string,
+    rpc: Mock,
+    write: (lib: typeof PageModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "publishPageVersion",
+      mockPublishVersion,
+      (lib) => lib.publishPageVersion(target, "en"),
+    ],
+    [
+      "rollbackPageVersion",
+      mockRollbackToVersion,
+      (lib) => lib.rollbackPageVersion(target, "en"),
+    ],
+    [
+      "unpublishPage",
+      mockUnpublishPage,
+      (lib) =>
+        lib.unpublishPage({ pageId: "PAGE001", tenantId: "TENANT001" }, "en"),
+    ],
+  ];
+
+  describe.each(writes)("%s", (_name, rpc, write) => {
+    it.each([
+      ["a page that is gone", Code.NotFound, PAGE_GONE],
+      ["a failed precondition", Code.FailedPrecondition, SAVE_FAILED],
+    ])("words a refusal of %s", async (_, code, message) => {
+      rpc.mockRejectedValueOnce(new ConnectError("refused", code));
+
+      await expect(write(await import("./page"))).resolves.toEqual({
+        message,
+        ok: false,
+      });
+    });
+  });
+});
+
 describe("listPageTranslations", () => {
   beforeEach(() => {
     vi.resetModules();
