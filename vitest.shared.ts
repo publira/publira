@@ -6,6 +6,8 @@ import { defineConfig } from "vitest/config";
  * A workspace config declares one project that extends this file, and names
  * both itself and that project after the workspace: the config's name titles
  * the GitHub Actions job summary, the project's name labels the console output.
+ * A workspace that runs its suite once per environment declares a project for
+ * each, and adds the environment to that project's name.
  *
  * `turbo run test` already runs the workspaces in parallel, one Vitest per
  * workspace. Left to itself each of those sizes a worker pool from the
