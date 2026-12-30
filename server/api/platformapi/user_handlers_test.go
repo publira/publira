@@ -305,9 +305,9 @@ func TestSuspendEndUserSuspendedMeanwhile(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-// TestSuspendEndUserWithPlatformRole asserts that suspending a tenant member
+// TestSuspendEndUserWithTenantMembership asserts that suspending a tenant member
 // is refused.
-func TestSuspendEndUserWithPlatformRole(t *testing.T) {
+func TestSuspendEndUserWithTenantMembership(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
 	userID := uuid.Must(uuid.NewV7())
@@ -319,7 +319,7 @@ func TestSuspendEndUserWithPlatformRole(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "PLATUSER002", "enduser@example.com", "hash", "End User", now, "active", endUserTenantID, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "EUSER00002", "admin@example.com", "hash", "Tenant Admin", now, "active", endUserTenantID, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
 	// Refused because the user holds a tenant role.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
@@ -496,9 +496,9 @@ func TestDeleteEndUser(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-// TestDeleteEndUserWithPlatformRole asserts that deleting a user who is a
+// TestDeleteEndUserWithTenantMembership asserts that deleting a user who is a
 // tenant member is refused.
-func TestDeleteEndUserWithPlatformRole(t *testing.T) {
+func TestDeleteEndUserWithTenantMembership(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 	now := time.Now()
 	userID := uuid.Must(uuid.NewV7())
@@ -510,7 +510,7 @@ func TestDeleteEndUserWithPlatformRole(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "PLATUSER002", "platform2@example.com", "hash", "Platform User 2", now, "active", endUserTenantID, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "EUSER00002", "admin@example.com", "hash", "Tenant Admin", now, "active", endUserTenantID, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
 		WithArgs(endUserTenantID, endUserID).
