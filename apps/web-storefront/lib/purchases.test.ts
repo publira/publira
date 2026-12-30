@@ -44,6 +44,7 @@ vi.mock("./session", () => ({
 
 const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ACCESS_TOKEN = "session-token";
+const DROPPED_ENTRY = { expire: 0, revalidate: 0, stale: 0 };
 
 describe("listMyPurchases", () => {
   beforeEach(() => {
@@ -324,11 +325,41 @@ describe("listMyPurchases", () => {
       }),
     ]);
   });
+
+  it("asks a reader with no session to sign in", async () => {
+    mockResolveAccessToken.mockResolvedValueOnce("");
+
+    await expect(
+      listMyPurchases(TENANT_ID, { locale: "en" })
+    ).resolves.toMatchObject({ ok: false, requiresSignIn: true });
+    expect(mockListMyPurchases).not.toHaveBeenCalled();
+  });
+
+  it("asks a reader whose session the API rejected to sign in again, and keeps no copy of the refusal", async () => {
+    mockListMyPurchases.mockRejectedValueOnce(
+      new ConnectError("expired", Code.Unauthenticated)
+    );
+
+    await expect(
+      listMyPurchases(TENANT_ID, { locale: "en" })
+    ).resolves.toMatchObject({ ok: false, requiresSignIn: true });
+    expect(mockCacheLife).toHaveBeenLastCalledWith(DROPPED_ENTRY);
+  });
+
+  it("lets a failure nothing classifies reach the error boundary", async () => {
+    mockListMyPurchases.mockRejectedValueOnce(
+      new ConnectError("boom", Code.Internal)
+    );
+
+    await expect(listMyPurchases(TENANT_ID, { locale: "en" })).rejects.toThrow(
+      "Could not load your purchases. Please try again later."
+    );
+  });
 });
 
-const purchaseOf = (publicId: string, id: string, isActive = true) => ({
+const purchaseOf = (publicId: string, id: string) => ({
   id,
-  isActive,
+  isActive: true,
   episode: { publicId },
   kind: PurchaseKind.PURCHASE,
 });
@@ -354,7 +385,42 @@ describe("findMyEpisodePurchase", () => {
 
   it("does not take a rental that ran out, a refund, or a tip for the checkout still on its way", async () => {
     mockListMyPurchases.mockResolvedValueOnce({
-      purchases: [purchaseOf("EP_001", "expired", false)],
+      purchases: [
+        {
+          ...purchaseOf("EP_001", "expired"),
+          expiresAt: "2026-10-03T09:00:00Z",
+          isActive: false,
+          kind: PurchaseKind.RENTAL,
+        },
+        {
+          ...purchaseOf("EP_001", "refunded"),
+          isActive: false,
+          refundedAt: "2026-10-02T09:00:00Z",
+          revokedAt: "2026-10-02T09:00:00Z",
+        },
+        {
+          ...purchaseOf("EP_001", "tip"),
+          isActive: false,
+          kind: PurchaseKind.TIP,
+        },
+      ],
+    });
+
+    await expect(
+      findMyEpisodePurchase(TENANT_ID, "EP_001", "en")
+    ).resolves.toBeNull();
+  });
+
+  it("does not take a volume with the episode's public ID for the episode", async () => {
+    mockListMyPurchases.mockResolvedValueOnce({
+      purchases: [
+        {
+          id: "volume",
+          isActive: true,
+          kind: PurchaseKind.PURCHASE,
+          volume: { publicId: "EP_001" },
+        },
+      ],
     });
 
     await expect(
