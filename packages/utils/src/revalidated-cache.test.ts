@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createRevalidatedCache } from "./revalidated-cache";
 
@@ -41,6 +41,9 @@ const setup = () => {
     onFailure,
     read,
     readRevalidatedAt,
+    elapse: (ms: number) => {
+      clock += ms;
+    },
     get: (key = "key") => cache.get(key, { onFailure, read }),
     loseTagStore: () => {
       revalidatedAt = undefined;
@@ -54,11 +57,6 @@ const setup = () => {
 };
 
 describe("createRevalidatedCache", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-  });
-
   it("serves a value it holds without reading again", async () => {
     const { get, read, readRevalidatedAt } = setup();
 
@@ -111,18 +109,7 @@ describe("createRevalidatedCache", () => {
     });
 
     it("reads again once the TTL runs out", async () => {
-      // lru-cache takes the `performance` object at import, before fake timers
-      // replace it, and holds a time it read until a timer of its own fires.
-      vi.useFakeTimers({ toFake: ["setTimeout"] });
-      let elapsed = 1000;
-      vi.spyOn(performance, "now").mockImplementation(() => elapsed);
-
-      const elapse = (ms: number) => {
-        elapsed += ms;
-        vi.advanceTimersByTime(ms);
-      };
-
-      const { get, read } = setup();
+      const { elapse, get, read } = setup();
 
       await get();
       elapse(TTL);
