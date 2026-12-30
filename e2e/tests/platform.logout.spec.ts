@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { requestOnEdge } from "../src/edge-request";
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
 import { currentSession, PLATFORM_SESSION_COOKIE_NAME } from "../src/session";
 import { platformUrl } from "../src/urls";
@@ -17,9 +18,9 @@ test.describe("platform GET /logout", () => {
     const before = await currentSession(page, PLATFORM_SESSION_COOKIE_NAME);
     expect(before).toBeTruthy();
 
-    const response = await page.request.get(platformUrl("/logout"));
-    expect(response.status()).toBe(404);
-    expect(response.headers()["set-cookie"] ?? "").not.toContain(
+    const response = await page.goto(platformUrl("/logout"));
+    expect(response?.status()).toBe(404);
+    expect((await response?.headerValue("set-cookie")) ?? "").not.toContain(
       PLATFORM_SESSION_COOKIE_NAME
     );
 
@@ -36,7 +37,7 @@ test.describe("platform GET /logout", () => {
   test("an unauthenticated GET is a 404 and issues no cookie", async ({
     request,
   }) => {
-    const response = await request.get(platformUrl("/logout"));
+    const response = await requestOnEdge(request, platformUrl("/logout"));
     expect(response.status()).toBe(404);
     expect(response.headers()["set-cookie"] ?? "").not.toContain(
       PLATFORM_SESSION_COOKIE_NAME
@@ -51,15 +52,16 @@ test.describe("platform GET /logout", () => {
     const before = await currentSession(page, PLATFORM_SESSION_COOKIE_NAME);
     expect(before).toBeTruthy();
 
-    const response = await page.request.get(platformUrl("/logout"), {
-      headers: {
-        Origin: "https://evil.example",
-        Referer: "https://evil.example/attack",
-      },
+    await page.setExtraHTTPHeaders({ Origin: "https://evil.example" });
+
+    const response = await page.goto(platformUrl("/logout"), {
+      referer: "https://evil.example/attack",
     });
 
-    expect(response.status()).toBe(404);
-    expect(response.headers()["set-cookie"] ?? "").not.toContain(
+    await page.setExtraHTTPHeaders({});
+
+    expect(response?.status()).toBe(404);
+    expect((await response?.headerValue("set-cookie")) ?? "").not.toContain(
       PLATFORM_SESSION_COOKIE_NAME
     );
 

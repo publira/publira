@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { openAdminUserMenu, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
+import { requestOnEdge } from "../src/edge-request";
 import { fillField, statusMessage } from "../src/forms";
 import {
   clearMessagesTo,
@@ -773,6 +774,7 @@ test.describe("web-admin operator settings", () => {
 
   test("a bounce reported to the storefront stops the reader's notification mail, and one signed with another key is refused", async ({
     page,
+    request,
   }) => {
     const events = await openMailEventSettings(page);
     await chooseMailEventProvider(page, "Mailgun");
@@ -798,14 +800,16 @@ test.describe("web-admin operator settings", () => {
 
     const messageId = lastNotificationMessageId();
 
-    const forged = await page.request.post(webhookUrl, {
+    const forged = await requestOnEdge(request, webhookUrl, {
+      method: "POST",
       data: mailgunBounce(messageId, reader, "e2e-another-signing-key"),
     });
 
     expect(forged.status()).toBe(401);
     expect(forged.headers()["www-authenticate"]).toMatch(/^Basic /u);
 
-    const reported = await page.request.post(webhookUrl, {
+    const reported = await requestOnEdge(request, webhookUrl, {
+      method: "POST",
       data: mailgunBounce(
         messageId,
         reader,

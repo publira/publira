@@ -7,6 +7,7 @@ import {
   signInAsSeedAdmin,
 } from "../src/admin";
 import { applyScenarioSql, deleteSeriesByPublicIds } from "../src/db";
+import { requestOnEdge } from "../src/edge-request";
 import {
   nudgeScheduledEpisodeReady,
   waitUntilEpisodePublishedInDb,
@@ -119,7 +120,8 @@ test.describe("web-storefront robots.txt and sitemap on a tenant that offers two
   test("the sitemap lists each page in the two languages alone", async ({
     request,
   }) => {
-    const response = await request.get(
+    const response = await requestOnEdge(
+      request,
       `${WEB_STOREFRONT_BILINGUAL_BASE_URL}/sitemap.xml`
     );
 
@@ -139,7 +141,8 @@ test.describe("web-storefront robots.txt and sitemap on a tenant that offers two
   test("the sitemap lists a series only in the languages it is translated into", async ({
     request,
   }) => {
-    const response = await request.get(
+    const response = await requestOnEdge(
+      request,
       `${WEB_STOREFRONT_BILINGUAL_BASE_URL}/sitemap.xml`
     );
 
@@ -166,7 +169,8 @@ test.describe("web-storefront robots.txt and sitemap on a tenant that offers two
   test("robots.txt names the prefixes of the two languages alone", async ({
     request,
   }) => {
-    const response = await request.get(
+    const response = await requestOnEdge(
+      request,
       `${WEB_STOREFRONT_BILINGUAL_BASE_URL}/robots.txt`
     );
 
@@ -185,7 +189,8 @@ test.describe("web-storefront robots.txt and sitemap on a tenant that offers two
   test("robots.txt refuses the excluded crawler every path and the excluded path to every crawler", async ({
     request,
   }) => {
-    const response = await request.get(
+    const response = await requestOnEdge(
+      request,
       `${WEB_STOREFRONT_BILINGUAL_BASE_URL}/robots.txt`
     );
 

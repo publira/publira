@@ -2,6 +2,7 @@ import type { BrowserContext, Page, Request, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, quoteSqlLiteral, runSql } from "../src/db";
+import { requestOnEdge } from "../src/edge-request";
 import {
   clearGoogleTagGatewayRequests,
   googleTagGatewayRequests,
@@ -379,6 +380,7 @@ test.describe("the tenant's Google tag on its site", () => {
   ] as const) {
     test(`in ${mode} mode with the policy ${enforceScriptCsp ? "on" : "off"}, the allowed tags load from ${origin}`, async ({
       page,
+      request,
     }) => {
       await storeGoogleTag({
         enforceScriptCsp,
@@ -399,13 +401,15 @@ test.describe("the tenant's Google tag on its site", () => {
 
       expect(requested.includes(gtmLoader(origin))).toBe(allowsContainer);
 
-      const document = await page.request.get(siteUrl("/"));
+      const document = await requestOnEdge(request, siteUrl("/"));
       const policy = document.headers()["content-security-policy"];
 
       if (enforceScriptCsp) {
         expect(policy).toContain("script-src 'self'");
 
-        const head = await page.request.head(siteUrl("/"));
+        const head = await requestOnEdge(request, siteUrl("/"), {
+          method: "HEAD",
+        });
 
         expect(head.headers()["content-security-policy"]).toBe(policy);
 
@@ -442,6 +446,7 @@ test.describe("the tenant's Google tag on its site", () => {
 
   test("the storefront policy allows the configured GA4 origin only on pages that load the tag", async ({
     page,
+    request,
   }) => {
     await storeGoogleTag({
       enforceScriptCsp: true,
@@ -450,8 +455,8 @@ test.describe("the tenant's Google tag on its site", () => {
     });
     await openUntilRequested(page, "/", gtagLoader(SERVER_CONTAINER_URL));
 
-    const tagged = await page.request.get(siteUrl("/"));
-    const untagged = await page.request.get(siteUrl("/login"));
+    const tagged = await requestOnEdge(request, siteUrl("/"));
+    const untagged = await requestOnEdge(request, siteUrl("/login"));
     const taggedPolicy = tagged.headers()["content-security-policy"];
     const untaggedPolicy = untagged.headers()["content-security-policy"];
 
@@ -465,7 +470,7 @@ test.describe("the tenant's Google tag on its site", () => {
   }) => {
     await storeGoogleTag({ enforceScriptCsp: true, mode: "google" });
 
-    const response = await request.get(siteUrl("/"));
+    const response = await requestOnEdge(request, siteUrl("/"));
 
     expect(response.ok()).toBe(true);
     expect(response.headers()["content-security-policy"]).toContain(

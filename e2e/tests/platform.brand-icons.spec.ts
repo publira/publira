@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { requestOnEdge } from "../src/edge-request";
 import { signInAsSeedPlatformSuperAdmin } from "../src/platform";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
@@ -17,8 +18,9 @@ const linkedImage = async (page: Page, selector: string): Promise<Buffer> => {
   const href = await page.locator(selector).getAttribute("href");
   expect(href).not.toBeNull();
 
-  const response = await page.request.get(
-    new URL(href ?? "", page.url()).toString()
+  const response = await requestOnEdge(
+    page.request,
+    new URL(href ?? "", page.url())
   );
 
   expect(response.status()).toBe(200);

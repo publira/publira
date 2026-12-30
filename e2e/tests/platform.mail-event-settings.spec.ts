@@ -1,10 +1,16 @@
 import { createHmac, randomBytes } from "node:crypto";
 
-import type { Locator, Page } from "@playwright/test";
+import type {
+  APIRequestContext,
+  APIResponse,
+  Locator,
+  Page,
+} from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { docsSection } from "../src/docs-screenshots";
+import { requestOnEdge } from "../src/edge-request";
 import { fillField } from "../src/forms";
 import {
   clearMessagesTo,
@@ -158,18 +164,19 @@ const isUndeliverable = (tenantPublicId: string): boolean =>
   `) === "t";
 
 /** Report the mail `messageId` names as bounced, the way Mailgun signs it. */
-const reportBounce = (
+const reportBounce = async (
+  request: APIRequestContext,
   messageId: string,
   signingKey: string
-): Promise<Response> => {
+): Promise<APIResponse> => {
   const timestamp = String(
     Math.floor(Temporal.Now.instant().epochMilliseconds / 1000)
   );
 
   const token = randomBytes(25).toString("hex");
 
-  return fetch(webhookUrl("mailgun"), {
-    body: JSON.stringify({
+  return await requestOnEdge(request, webhookUrl("mailgun"), {
+    data: {
       "event-data": {
         event: "failed",
         reason: "bounce",
@@ -184,10 +191,9 @@ const reportBounce = (
         timestamp,
         token,
       },
-    }),
-    headers: { "content-type": "application/json" },
+    },
+    maxRedirects: 0,
     method: "POST",
-    redirect: "manual",
   });
 };
 
@@ -354,7 +360,9 @@ test.describe("web-platform bounce and complaint reports", () => {
     await expect(page.getByText(READ_ONLY_MESSAGE)).toBeVisible();
   });
 
-  test("a signed bounce stops the mail of the reader it names, and of nobody else", async () => {
+  test("a signed bounce stops the mail of the reader it names, and of nobody else", async ({
+    request,
+  }) => {
     postAnnouncement(MAIL_EVENTS_BOUNCED_TENANT, "Before the bounce");
     await waitForMessageTo(MAIL_EVENTS_READER_EMAIL, (message) =>
       message.text.includes("Before the bounce")
@@ -362,13 +370,18 @@ test.describe("web-platform bounce and complaint reports", () => {
     const messageId = sentMessageId(MAIL_EVENTS_BOUNCED_TENANT);
     expect(messageId).not.toBe("");
 
-    const forged = await reportBounce(messageId, "another-signing-key");
-    expect(forged.status).toBe(401);
-    expect(forged.headers.get("www-authenticate")).toMatch(/^Basic /u);
+    const forged = await reportBounce(
+      request,
+      messageId,
+      "another-signing-key"
+    );
+
+    expect(forged.status()).toBe(401);
+    expect(forged.headers()["www-authenticate"]).toMatch(/^Basic /u);
     expect(isUndeliverable(MAIL_EVENTS_BOUNCED_TENANT)).toBe(false);
 
-    const signed = await reportBounce(messageId, MAILGUN_SIGNING_KEY);
-    expect(signed.status).toBe(200);
+    const signed = await reportBounce(request, messageId, MAILGUN_SIGNING_KEY);
+    expect(signed.status()).toBe(200);
     expect(isUndeliverable(MAIL_EVENTS_BOUNCED_TENANT)).toBe(true);
     expect(isUndeliverable(MAIL_EVENTS_DELIVERED_TENANT)).toBe(false);
 
@@ -387,9 +400,10 @@ test.describe("web-platform bounce and complaint reports", () => {
   test("the webhook answers without a session, and the paths around it ask for one", async ({
     request,
   }) => {
-    const unknown = await request.post(webhookUrl("unknown"), {
+    const unknown = await requestOnEdge(request, webhookUrl("unknown"), {
       data: "{}",
       maxRedirects: 0,
+      method: "POST",
     });
 
     expect(unknown.status()).toBe(404);
@@ -401,7 +415,9 @@ test.describe("web-platform bounce and complaint reports", () => {
         "/api/v1/audit-logs/csv",
         EMAIL_PATH,
       ].map((path) =>
-        request.get(`${WEB_PLATFORM_BASE_URL}${path}`, { maxRedirects: 0 })
+        requestOnEdge(request, `${WEB_PLATFORM_BASE_URL}${path}`, {
+          maxRedirects: 0,
+        })
       )
     );
 

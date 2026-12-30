@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { docsSection } from "../src/docs-screenshots";
+import { browserCookies, requestOnEdge } from "../src/edge-request";
 import { fillField, statusMessage } from "../src/forms";
 import { recordIssuedSessionCookies } from "../src/known-secrets";
 import { clearMessagesTo, tokenFromLink, waitForMessageTo } from "../src/mail";
@@ -289,7 +290,12 @@ test.describe("web-platform operator settings", () => {
   }) => {
     await signIn(page, "/account");
 
-    const response = await page.request.get(platformUrl("/account"));
+    const accountUrl = platformUrl("/account");
+
+    const response = await requestOnEdge(page.request, accountUrl, {
+      headers: await browserCookies(page, accountUrl),
+    });
+
     const html = await response.text();
 
     for (const name of [

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin, signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
+import { browserCookies, requestOnEdge } from "../src/edge-request";
 import {
   FORBIDDEN_MESSAGE,
   fillField,
@@ -95,11 +96,13 @@ const expectNotFound = async (page: Page, pathname: string): Promise<void> => {
  */
 const expectCsvDownloadsRefused = async (page: Page): Promise<void> => {
   const downloads = await Promise.all(
-    ["audit-logs", "purchases"].map((name) =>
-      page.request.get(
-        adminUrl(`/api/v1/${name}/csv?from=2026-01-01&to=2026-01-31`)
-      )
-    )
+    ["audit-logs", "purchases"].map(async (name) => {
+      const url = adminUrl(`/api/v1/${name}/csv?from=2026-01-01&to=2026-01-31`);
+
+      return await requestOnEdge(page.request, url, {
+        headers: await browserCookies(page, url),
+      });
+    })
   );
 
   expect(downloads.map((download) => download.status())).toEqual([404, 404]);

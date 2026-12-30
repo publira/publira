@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
+import { requestOnEdge } from "../src/edge-request";
 import { fillField } from "../src/forms";
 import { revalidateConsoleTenant } from "../src/revalidate";
 import {
@@ -63,7 +64,7 @@ const fetchAssociation = async (
   origin: string,
   path: string
 ): Promise<AssociationDocument> => {
-  const response = await request.get(`${origin}${path}`, {
+  const response = await requestOnEdge(request, `${origin}${path}`, {
     headers: { "Cache-Control": "no-cache" },
     maxRedirects: 0,
   });
@@ -123,6 +124,7 @@ test.describe("app links", () => {
 
   test("names both apps and reads back what the API stored", async ({
     page,
+    request,
   }) => {
     await openAppLinks(page);
     await expect(toggle(page, "Android")).not.toBeChecked();
@@ -145,7 +147,7 @@ test.describe("app links", () => {
     );
 
     await expectAssociation(
-      page.request,
+      request,
       WEB_STOREFRONT_APP_LINKS_BASE_URL,
       ASSET_LINKS
     ).toStrictEqual({
@@ -166,7 +168,7 @@ test.describe("app links", () => {
       status: 200,
     });
     await expectAssociation(
-      page.request,
+      request,
       WEB_STOREFRONT_APP_LINKS_BASE_URL,
       APPLE_APP_SITE_ASSOCIATION
     ).toMatchObject({
@@ -190,12 +192,12 @@ test.describe("app links", () => {
 
     // The development seed tenant has no app, and nothing stands in for one.
     await expectAssociation(
-      page.request,
+      request,
       WEB_STOREFRONT_BASE_URL,
       ASSET_LINKS
     ).toMatchObject(NOT_SERVED);
     await expectAssociation(
-      page.request,
+      request,
       WEB_STOREFRONT_BASE_URL,
       APPLE_APP_SITE_ASSOCIATION
     ).toMatchObject(NOT_SERVED);
@@ -227,7 +229,7 @@ test.describe("app links", () => {
     expect(storedAssociation()).toBe(before);
   });
 
-  test("clears a platform whose box is unticked", async ({ page }) => {
+  test("clears a platform whose box is unticked", async ({ page, request }) => {
     await openAppLinks(page);
 
     await toggle(page, "Android").click();
@@ -238,12 +240,12 @@ test.describe("app links", () => {
     expect(storedAssociation()).toBe("-||ABCDE12345|com.example.reader");
 
     await expectAssociation(
-      page.request,
+      request,
       WEB_STOREFRONT_APP_LINKS_BASE_URL,
       ASSET_LINKS
     ).toMatchObject(NOT_SERVED);
     await expectAssociation(
-      page.request,
+      request,
       WEB_STOREFRONT_APP_LINKS_BASE_URL,
       APPLE_APP_SITE_ASSOCIATION
     ).toMatchObject({ status: 200 });

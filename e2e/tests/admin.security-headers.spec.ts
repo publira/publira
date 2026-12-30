@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 import { expectContentSecurityPolicy } from "../src/content-security-policy";
-import { WEB_ADMIN_INTERNAL_URL } from "../src/urls";
+import { requestOnEdge } from "../src/edge-request";
+import { adminUrl, WEB_ADMIN_INTERNAL_URL } from "../src/urls";
 
 const expectPolicy = (policy: string | undefined) =>
   expectContentSecurityPolicy(policy, 1);
@@ -17,7 +18,9 @@ test.describe("tenant console security headers", () => {
     ["a response the proxy answers itself", "/favicon.ico", 404],
   ] as const) {
     test(`${name} carries them`, async ({ request }) => {
-      const response = await request.get(pathname, { maxRedirects: 0 });
+      const response = await requestOnEdge(request, adminUrl(pathname), {
+        maxRedirects: 0,
+      });
 
       expect(response.status()).toBe(status);
       expect(response.headers()).toMatchObject({
@@ -29,7 +32,9 @@ test.describe("tenant console security headers", () => {
   }
 
   test("no Strict-Transport-Security over plain HTTP", async ({ request }) => {
-    const response = await request.get("/login", { maxRedirects: 0 });
+    const response = await requestOnEdge(request, adminUrl("/login"), {
+      maxRedirects: 0,
+    });
 
     expect(response.headers()["strict-transport-security"]).toBeUndefined();
   });
