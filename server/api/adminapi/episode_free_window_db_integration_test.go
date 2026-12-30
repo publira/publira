@@ -197,8 +197,8 @@ func TestDBCreateSeriesFreeWindowsCoversEveryEpisode(t *testing.T) {
 		}
 	}
 
-	// Overlapping the same period again is refused, and no episode keeps a row
-	// from the attempt: the whole call is one transaction.
+	// The windows an episode already has do not keep the series from another
+	// campaign, as long as its period overlaps none of them.
 	_, err = client.CreateSeriesFreeWindows(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateSeriesFreeWindowsRequest{
 		Tenant:   tenant.tenantContext(),
 		SeriesId: env.seriesID(t, seriesPublicID),
