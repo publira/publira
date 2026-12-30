@@ -656,7 +656,7 @@ describe("payEpisodeWithCoinsAction", () => {
     const { payEpisodeWithCoinsAction } = await import("./actions");
 
     await expect(payEpisodeWithCoinsAction(form)).rejects.toThrow(
-      "NEXT_REDIRECT:"
+      new Error("NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1")
     );
     expect(mockPayEpisodeWithCoins.mock.calls[0]?.[0]).toMatchObject({
       kind: PurchaseKind.RENTAL,

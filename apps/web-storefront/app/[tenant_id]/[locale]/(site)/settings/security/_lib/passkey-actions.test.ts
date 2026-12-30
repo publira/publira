@@ -508,6 +508,10 @@ describe("confirmPasskeyChangeWithProviderAction", () => {
       )
     ).rejects.toThrow(/NEXT_REDIRECT/u);
     expect(mockSendToProvider).not.toHaveBeenCalled();
+    expect(mockRedirect.mock.calls.at(-1)?.[0]).toMatch(
+      /^\/settings\/security\?/u
+    );
+    expect(lastNotice()).toBe("passkey_remove_failed");
   });
 });
 
