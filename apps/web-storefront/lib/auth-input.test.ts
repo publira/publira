@@ -1,7 +1,7 @@
 import { getLocales } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { toFormDataInput } from "@publira/utils/form-data";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   authTokenFormSchema,
@@ -162,6 +162,10 @@ describe("emailFormSchema", () => {
 });
 
 describe("birthDateFormSchema", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("accepts a calendar date and reads a form that did not ask as empty", async () => {
     const schema = await birthDateFormSchema(EN);
 
@@ -176,13 +180,22 @@ describe("birthDateFormSchema", () => {
 
   it("rejects anything that is not a plausible past calendar day", async () => {
     const schema = await birthDateFormSchema(EN);
-    const tomorrow = Temporal.Now.plainDateISO("UTC").add({ days: 2 });
 
     expect(schema.safeParse("1990-4-2").success).toBe(false);
     expect(schema.safeParse("1990-02-30").success).toBe(false);
-    expect(schema.safeParse(tomorrow.toString()).success).toBe(false);
     expect(schema.safeParse("1800-01-01").success).toBe(false);
     expect(schema.safeParse("1990-04-02T00:00:00Z").success).toBe(false);
+  });
+
+  it("accepts the day after today in UTC and rejects the day after that", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(
+      Temporal.Instant.from("2026-08-01T12:00:00Z").epochMilliseconds
+    );
+    const schema = await birthDateFormSchema(EN);
+
+    expect(schema.safeParse("2026-08-02").success).toBe(true);
+    expect(schema.safeParse("2026-08-03").success).toBe(false);
   });
 
   it("words the rejection in the reader's language", async () => {
