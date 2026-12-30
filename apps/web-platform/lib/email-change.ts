@@ -83,24 +83,6 @@ export const requestPlatformEmailChange = async (
   }
 };
 
-export interface EmailChangeTokenVerifyResult {
-  valid: boolean;
-}
-
-export const verifyPlatformEmailChangeToken = async (
-  token: string
-): Promise<EmailChangeTokenVerifyResult | null> => {
-  try {
-    const response = await apiClient.auth.verifyEmailChangeToken({ token });
-
-    return { valid: response.valid };
-  } catch (error) {
-    rethrowUnclassifiedRpcError(error);
-
-    return null;
-  }
-};
-
 export interface EmailChangeConfirmResult {
   changed: boolean;
   confirmed: boolean;
