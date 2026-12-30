@@ -9,11 +9,13 @@ import { z } from "zod";
 
 import { accessTicketsCacheTag } from "#lib/access-ticket";
 import { getActionContext } from "#lib/action-messages";
+import { announcementsCacheTag } from "#lib/announcement";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { episodesCacheTag } from "#lib/episode";
 import { genresCacheTag } from "#lib/genre";
 import { getMessagesFor } from "#lib/messages";
+import { pagesCacheTag } from "#lib/page";
 import { tenantSiteCacheTag } from "#lib/public-api";
 import { purchasesCacheTag } from "#lib/purchase";
 import { refusedForm } from "#lib/refused-form";
@@ -99,6 +101,10 @@ export const updateTenantLocalesAction = async (
   updateTag(episodesCacheTag(tenantId));
   updateTag(accessTicketsCacheTag(tenantId));
   updateTag(purchasesCacheTag(tenantId));
+  // Announcements and pages are listed in the default language too, and a page
+  // opened without naming one shows its text and versions.
+  updateTag(announcementsCacheTag(tenantId));
+  updateTag(pagesCacheTag(tenantId));
 
   return {
     message: t("admin.settings.locales.saved"),

@@ -20,16 +20,15 @@ import { cacheLife } from "next/cache";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { AdminMessageAccessor } from "./messages";
 import { readCurrency } from "./price";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 
@@ -97,14 +96,16 @@ export interface CoinPackInput {
  */
 export type CoinSettingsFieldErrors = Partial<Record<string, string>>;
 
-export type GetCoinSettingsResult = SettingsReadResult<CoinSettingsRead>;
+export type GetCoinSettingsResult = SharedSettingsReadResult<CoinSettingsRead>;
 
 export type UpdateCoinSettingsResult = SettingsRequestResult<
   CoinSettingsRead,
   { fieldErrors: CoinSettingsFieldErrors }
 >;
 
-export type ListCoinPacksResult = SettingsReadResult<{ packs: CoinPackItem[] }>;
+export type ListCoinPacksResult = SharedSettingsReadResult<{
+  packs: CoinPackItem[];
+}>;
 
 export type SaveCoinPackResult = SettingsRequestResult<{ pack: CoinPackItem }>;
 
@@ -250,20 +251,17 @@ const toCoinPack = (pack: RawCoinPack): CoinPackItem => ({
   sortOrder: pack.sortOrder ?? 0,
 });
 
-const getCoinSettingsForSession = async (
+const getCoinSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetCoinSettingsResult>> => {
-  "use cache: private";
+  "use cache";
   // Whether the platform allows tenant coins is the Platform Console's to
-  // change, and nothing in this app clears this tag when it does, so a browser
-  // asks again once its copy is a minute old.
-  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
+  // change, and nothing clears this tag when it does.
+  cacheLife("minutes");
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.coins.load_failed"),
     request: (options) =>
       apiClient.coins.getTenantCoinSettings({ tenant: { tenantId } }, options),
@@ -272,24 +270,20 @@ const getCoinSettingsForSession = async (
   });
 };
 
-export const getCoinSettings = (
+export const getCoinSettings = (): Promise<GetCoinSettingsResult> =>
+  settleSharedSettingsRead(getCoinSettingsForTenant);
+
+const listCoinPacksForTenant = async (
   tenantId: string,
   locale: Locale
-): Promise<GetCoinSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getCoinSettingsForSession(tenantId, locale, sessionId)
-  );
-
-const listCoinPacksForSession = async (
-  tenantId: string,
-  locale: Locale,
-  sessionId: string
 ): Promise<CachedRead<ListCoinPacksResult>> => {
-  "use cache: private";
+  "use cache";
+  // A reader's first purchase of a pack makes it `sold`, and nothing clears
+  // this tag when it does.
+  cacheLife("minutes");
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.coins.packs.list_failed"),
     request: (options) =>
       apiClient.coins.listCoinPacks({ tenant: { tenantId } }, options),
@@ -298,13 +292,8 @@ const listCoinPacksForSession = async (
   });
 };
 
-export const listCoinPacks = (
-  tenantId: string,
-  locale: Locale
-): Promise<ListCoinPacksResult> =>
-  settleSettingsRead((sessionId) =>
-    listCoinPacksForSession(tenantId, locale, sessionId)
-  );
+export const listCoinPacks = (): Promise<ListCoinPacksResult> =>
+  settleSharedSettingsRead(listCoinPacksForTenant);
 
 /**
  * The fields the API named in a refused save, under the keys the form reports

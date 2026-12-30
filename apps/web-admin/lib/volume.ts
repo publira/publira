@@ -2,7 +2,6 @@ import type { AdminVolume } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import type { RpcErrorMessageOverrides } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
@@ -16,7 +15,12 @@ import {
 } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { verifyAdminPageSession } from "./admin-page-session";
+import {
+  apiClient,
+  withServiceHeaders,
+  withSessionHeaders,
+} from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
   mentionsImageFormatRejection,
@@ -63,8 +67,6 @@ export type ListVolumesResult =
       ok: false;
       message: string;
       volumes: VolumeItem[];
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
     };
 
 /**
@@ -79,8 +81,6 @@ export type GetVolumeResult =
       message: string;
       notFound?: false;
       ok: false;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
     };
 
 /**
@@ -179,31 +179,19 @@ const saveOverrides = async (
   };
 };
 
-const listVolumesForSession = async (
+const readVolumesForTenant = async (
   input: { seriesId: string; tenantId: string },
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<ListVolumesResult>> => {
-  "use cache: private";
+  "use cache";
   cacheTag(volumesCacheTag(input.tenantId, input.seriesId));
 
   const t = await getMessagesFor(locale);
 
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-      volumes: [],
-    };
-  }
-
   try {
     const response = await apiClient.series.listVolumes(
       { seriesId: input.seriesId, tenant: { tenantId: input.tenantId } },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     return {
@@ -224,7 +212,6 @@ const listVolumesForSession = async (
         },
       }),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
       volumes: [],
     };
@@ -232,22 +219,32 @@ const listVolumesForSession = async (
 };
 
 /**
+ * {@link listVolumes} for the tenant and locale it is given.
+ *
+ * Exported for a Server Action, which cannot read the `[tenant_id]` segment
+ * and is given the tenant by the client: it calls `verifyAdminSession` with
+ * that tenant first, because the service credential this reads with answers
+ * for any tenant.
+ */
+export const listVolumesForTenant = async (
+  input: { seriesId: string; tenantId: string },
+  locale: Locale
+): Promise<ListVolumesResult> =>
+  settleCachedRead(await readVolumesForTenant(input, locale));
+
+/**
  * Every volume of the series, unpublished ones included, in the series' order.
  *
  * The API caps a series at 100 volumes and answers them in one response,
  * which is also what lets a reorder post the whole order it was showing.
- *
- * Read with the operator's session, so the read stays private to the operator:
- * the previous release's server refuses the service credential on
- * `ListVolumes`.
  */
-export const listVolumes = async (
-  input: { seriesId: string; tenantId: string },
-  locale: Locale
-): Promise<ListVolumesResult> =>
-  settleCachedRead(
-    await listVolumesForSession(input, locale, await getAccessToken())
-  );
+export const listVolumes = async (input: {
+  seriesId: string;
+}): Promise<ListVolumesResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
+
+  return listVolumesForTenant({ seriesId: input.seriesId, tenantId }, locale);
+};
 
 /**
  * One volume of the series, for the screen it is edited on, beside the rest
@@ -256,18 +253,14 @@ export const listVolumes = async (
  * Picked out of {@link listVolumes}, which the console already reads whole and
  * files under the same tag, since the API has no RPC that reads one volume.
  */
-export const getVolume = async (
-  input: { publicId: string; seriesId: string; tenantId: string },
-  locale: Locale
-): Promise<GetVolumeResult> => {
-  const result = await listVolumes(input, locale);
+export const getVolume = async (input: {
+  publicId: string;
+  seriesId: string;
+}): Promise<GetVolumeResult> => {
+  const result = await listVolumes(input);
 
   if (!result.ok) {
-    return {
-      message: result.message,
-      ok: false,
-      requiresSignIn: result.requiresSignIn,
-    };
+    return { message: result.message, ok: false };
   }
 
   const volume = result.volumes.find(

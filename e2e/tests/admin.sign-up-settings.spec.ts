@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import {
   SIGN_UP_SETTINGS_ADMIN,
   SIGN_UP_SETTINGS_EDITOR,
@@ -71,8 +72,9 @@ const openSettings = (
 test.describe.configure({ mode: "serial" });
 
 test.describe("web-admin reader sign-up", () => {
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     applyScenarioSql(SIGN_UP_SETTINGS_SCENARIO);
+    await revalidateConsoleTenant(SIGN_UP_SETTINGS_TENANT);
   });
 
   test.afterAll(() => {

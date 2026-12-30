@@ -1,6 +1,5 @@
 import { Message } from "#components/message";
 import { TenantAdminOnly } from "#components/tenant-role-gate";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { listEpisodeReviews } from "#lib/episode-review";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
@@ -29,7 +28,7 @@ export const EpisodeReviewSectionData = async ({
   const [episodeResult, timeZone, reviewRequired] = await Promise.all([
     loadEpisode(context),
     getTenantDisplayTimeZone(context.tenantId),
-    readReviewRequired(context),
+    readReviewRequired(),
   ]);
 
   if (!reviewRequired) {
@@ -47,12 +46,7 @@ export const EpisodeReviewSectionData = async ({
 
   const { episode } = episodeResult;
 
-  const reviewsResult = await listEpisodeReviews(
-    { episodeId: episode.id, tenantId: context.tenantId },
-    context.locale
-  );
-
-  await redirectToLoginIfSessionRejected(reviewsResult);
+  const reviewsResult = await listEpisodeReviews({ episodeId: episode.id });
 
   if (!reviewsResult.ok) {
     return (

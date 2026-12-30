@@ -6,18 +6,19 @@ import type {
 } from "@publira/api-client/admin/types";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
+import { cacheLife } from "next/cache";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 import type { HourDayLimit, MinuteDayLimit } from "./tenant-policy-shared";
@@ -51,7 +52,7 @@ export interface TenantCommunityLimitSettings {
 }
 
 export type GetTenantCommunityLimitSettingsResult =
-  SettingsReadResult<TenantCommunityLimitSettings>;
+  SharedSettingsReadResult<TenantCommunityLimitSettings>;
 
 export type UpdateTenantCommunityLimitSettingsResult = SettingsRequestResult;
 
@@ -271,16 +272,17 @@ const communityLimitName = (
   }
 };
 
-const getTenantCommunityLimitSettingsForSession = async (
+const getTenantCommunityLimitSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantCommunityLimitSettingsResult>> => {
-  "use cache: private";
+  "use cache";
+  // The platform's own limits are written outside this console, and nothing
+  // clears this tag when they are.
+  cacheLife("minutes");
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.policy.community.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantCommunityLimitSettings(
@@ -296,13 +298,9 @@ const getTenantCommunityLimitSettingsForSession = async (
   });
 };
 
-export const getTenantCommunityLimitSettings = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantCommunityLimitSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantCommunityLimitSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantCommunityLimitSettings =
+  (): Promise<GetTenantCommunityLimitSettingsResult> =>
+    settleSharedSettingsRead(getTenantCommunityLimitSettingsForTenant);
 
 const saveFailed = (t: AdminMessageAccessor): string =>
   t("admin.settings.policy.community.save_failed");

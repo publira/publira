@@ -13,10 +13,7 @@ import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
 import { listAnnouncements } from "#lib/announcement";
-import {
-  isSignedInTenantEditor,
-  redirectToLoginIfSessionRejected,
-} from "#lib/auth-session";
+import { isSignedInTenantEditor } from "#lib/auth-session";
 import {
   cursorPageHrefs,
   DEFAULT_PAGE_SIZE,
@@ -49,12 +46,10 @@ const AnnouncementManagerData = async ({
   const { token } = parseCursorSearchParams(sp);
 
   const [listResult, timeZone, canEdit] = await Promise.all([
-    listAnnouncements(tenantId, locale, { token }),
+    listAnnouncements({ token }),
     getTenantDisplayTimeZone(tenantId),
     isSignedInTenantEditor(tenantId),
   ]);
-
-  await redirectToLoginIfSessionRejected(listResult);
 
   return (
     <AnnouncementManager

@@ -35,10 +35,7 @@ import {
   TenantEditorFieldset,
 } from "#components/tenant-role-gate";
 import { TranslationTabs } from "#components/translation-tabs";
-import {
-  isSignedInTenantAdmin,
-  redirectToLoginIfSessionRejected,
-} from "#lib/auth-session";
+import { isSignedInTenantAdmin } from "#lib/auth-session";
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -129,14 +126,13 @@ const PageLoadError = ({ message }: { message: string }) => (
  */
 const canAskReadersToAgree = async (
   tenantId: string,
-  pageId: string,
-  locale: Locale
+  pageId: string
 ): Promise<boolean> => {
   if (!(await isSignedInTenantAdmin(tenantId))) {
     return false;
   }
 
-  const legalPages = await getTenantLegalPages(tenantId, locale);
+  const legalPages = await getTenantLegalPages();
 
   return (
     legalPages.ok &&
@@ -169,7 +165,7 @@ const PageWorkspaceData = async ({
   const requestedLocale = searchParamsResult.locale || undefined;
 
   const [translationsResult, tenantLocales] = await Promise.all([
-    listPageTranslations({ pageId, tenantId }, locale),
+    listPageTranslations({ pageId }),
     findTenantLocales(tenantId),
   ]);
 
@@ -180,8 +176,6 @@ const PageWorkspaceData = async ({
       // console chrome.
       notFound();
     }
-
-    await redirectToLoginIfSessionRejected(translationsResult);
 
     return <PageLoadError message={translationsResult.message} />;
   }
@@ -217,7 +211,7 @@ const PageWorkspaceData = async ({
     );
   }
 
-  const translation = { pageId, tenantId, translationLocale: shownLocale };
+  const translation = { pageId, translationLocale: shownLocale };
 
   const [
     pageResult,
@@ -227,14 +221,11 @@ const PageWorkspaceData = async ({
     asksReadersToAgree,
     t,
   ] = await Promise.all([
-    getPage(translation, locale),
-    listPageVersions(
-      { ...translation, token: searchParamsResult.token },
-      locale
-    ),
-    getLatestPageVersion(translation, locale),
+    getPage(translation),
+    listPageVersions({ ...translation, token: searchParamsResult.token }),
+    getLatestPageVersion(translation),
     getTenantDisplayTimeZone(tenantId),
-    canAskReadersToAgree(tenantId, pageId, locale),
+    canAskReadersToAgree(tenantId, pageId),
     getMessages(),
   ]);
 
@@ -243,22 +234,16 @@ const PageWorkspaceData = async ({
       notFound();
     }
 
-    await redirectToLoginIfSessionRejected(pageResult);
-
     return <PageLoadError message={pageResult.message} />;
   }
 
   if (!versionsResult.ok) {
-    await redirectToLoginIfSessionRejected(versionsResult);
-
     return <PageLoadError message={versionsResult.message} />;
   }
 
   // Without the newest body the editor would start empty, and saving would
   // write that over the page.
   if (!latestResult.ok) {
-    await redirectToLoginIfSessionRejected(latestResult);
-
     return <PageLoadError message={latestResult.message} />;
   }
 
@@ -321,11 +306,7 @@ const PageWorkspaceData = async ({
 const PageDeleteSection = async ({
   params,
 }: Pick<EditPagePageProps, "params">) => {
-  const [rawParams, tenantId, locale] = await Promise.all([
-    params,
-    getTenantId(),
-    getLocale(),
-  ]);
+  const [rawParams, tenantId] = await Promise.all([params, getTenantId()]);
 
   const parsedParams = parseRouteParams(editPageParamsSchema, rawParams);
 
@@ -336,8 +317,8 @@ const PageDeleteSection = async ({
   const { page_id: pageId } = parsedParams;
 
   const [pageResult, translationsResult] = await Promise.all([
-    getPage({ pageId, tenantId }, locale),
-    listPageTranslations({ pageId, tenantId }, locale),
+    getPage({ pageId }),
+    listPageTranslations({ pageId }),
   ]);
 
   if (

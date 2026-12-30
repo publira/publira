@@ -6,17 +6,17 @@ import { findEnumValue } from "@publira/utils/enum-table";
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 import type { TenantAgeVerification } from "./tenant-age-verification-shared";
 
-export type GetTenantAgeVerificationResult = SettingsReadResult<{
+export type GetTenantAgeVerificationResult = SharedSettingsReadResult<{
   ageVerification: TenantAgeVerification;
 }>;
 
@@ -26,8 +26,8 @@ export type UpdateTenantAgeVerificationResult = SettingsRequestResult<{
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
- * Action makes the saved rule visible in the same session instead of leaving
- * the previous one in the private cache.
+ * Action makes the saved rule visible at once instead of leaving
+ * the previous one in the shared cache.
  */
 export const tenantAgeVerificationCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "age-verification");
@@ -49,16 +49,14 @@ const toTenantAgeVerification = (
 ): TenantAgeVerification | undefined =>
   findEnumValue(AGE_VERIFICATION_ENUM, ageVerification);
 
-const getTenantAgeVerificationForSession = async (
+const getTenantAgeVerificationForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantAgeVerificationResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.age_verification.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantAgeVerification(
@@ -80,13 +78,9 @@ const getTenantAgeVerificationForSession = async (
   });
 };
 
-export const getTenantAgeVerification = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantAgeVerificationResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantAgeVerificationForSession(tenantId, locale, sessionId)
-  );
+export const getTenantAgeVerification =
+  (): Promise<GetTenantAgeVerificationResult> =>
+    settleSharedSettingsRead(getTenantAgeVerificationForTenant);
 
 export const updateTenantAgeVerification = (
   input: { tenantId: string; ageVerification: TenantAgeVerification },

@@ -5,6 +5,16 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -35,6 +45,9 @@ vi.mock("./api-client", () => ({
       updateTenantTaxSettings: mockUpdateTenantTaxSettingsApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -60,7 +73,7 @@ describe("tenant-tax-settings", () => {
 
     const { getTenantTaxSettings } = await import("./tenant-tax-settings");
 
-    await expect(getTenantTaxSettings("TENANT001", "en")).resolves.toEqual({
+    await expect(getTenantTaxSettings()).resolves.toEqual({
       ok: true,
       settings: {
         invoiceLegalName: "Example Publishing Inc.",
@@ -72,10 +85,11 @@ describe("tenant-tax-settings", () => {
     });
     expect(mockGetTenantTaxSettingsApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:tax-settings");
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   it("answers a tenant that never set a rate, and one whose latest change was to none, as having no rate", async () => {
@@ -86,7 +100,7 @@ describe("tenant-tax-settings", () => {
 
     const { getTenantTaxSettings } = await import("./tenant-tax-settings");
 
-    await expect(getTenantTaxSettings("TENANT001", "en")).resolves.toEqual({
+    await expect(getTenantTaxSettings()).resolves.toEqual({
       ok: true,
       settings: {
         invoiceLegalName: "",
@@ -96,23 +110,19 @@ describe("tenant-tax-settings", () => {
         withholdingRateBps: null,
       },
     });
-    await expect(
-      getTenantTaxSettings("TENANT001", "en")
-    ).resolves.toMatchObject({ settings: { taxRateBps: null } });
+    await expect(getTenantTaxSettings()).resolves.toMatchObject({
+      settings: { taxRateBps: null },
+    });
   });
 
-  it("reports a missing session and drops the cache entry", async () => {
-    mockGetAccessToken.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before getTenantTaxSettings reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { getTenantTaxSettings } = await import("./tenant-tax-settings");
 
-    await expect(getTenantTaxSettings("TENANT001", "en")).resolves.toEqual({
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-      requiresSignIn: true,
-    });
+    await expect(getTenantTaxSettings()).rejects.toBe(redirect);
     expect(mockGetTenantTaxSettingsApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED);
   });
 
   it("throws an error it cannot classify only outside the cache scope", async () => {
@@ -122,9 +132,7 @@ describe("tenant-tax-settings", () => {
 
     const { getTenantTaxSettings } = await import("./tenant-tax-settings");
 
-    await expect(getTenantTaxSettings("TENANT001", "en")).rejects.toThrow(
-      Error
-    );
+    await expect(getTenantTaxSettings()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith(DROPPED);
   });
 

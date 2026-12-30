@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import {
   TAX_SETTINGS_ADMIN,
   TAX_SETTINGS_EDITOR,
@@ -63,8 +64,9 @@ const drawer = (page: Page) =>
 // from what the one before it saved.
 test.describe.configure({ mode: "serial" });
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
   applyScenarioSql(TAX_SETTINGS_SCENARIO);
+  await revalidateConsoleTenant(TAX_SETTINGS_TENANT.publicId);
 });
 
 test.afterAll(() => {

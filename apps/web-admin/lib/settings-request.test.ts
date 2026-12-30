@@ -11,11 +11,12 @@ import {
   settingsFieldViolation,
 } from "./settings-error.test-helpers";
 import {
-  attemptSettingsRead,
   readSettings,
   readSettingsUncached,
+  readSharedSettings,
   requestSettings,
   settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 
 const {
@@ -24,17 +25,23 @@ const {
   mockGetAccessToken,
   mockRequest,
   mockStepUpCallOptions,
+  mockVerifyAdminPageSession,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockRequest: vi.fn(),
   mockStepUpCallOptions: vi.fn(),
+  mockVerifyAdminPageSession: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
   cacheLife: mockCacheLife,
   cacheTag: mockCacheTag,
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
 }));
 
 vi.mock("./session", () => ({ getAccessToken: mockGetAccessToken }));
@@ -43,6 +50,9 @@ vi.mock("./step-up", () => ({ stepUpCallOptions: mockStepUpCallOptions }));
 
 vi.mock("./api-client", () => ({
   apiClient: {},
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -53,6 +63,7 @@ const LOAD_FAILED =
 
 const SESSION_ENDED = "Your session is no longer valid. Please sign in again.";
 const SESSION_OPTIONS = { headers: { Authorization: "Bearer session-token" } };
+const SERVICE_OPTIONS = { headers: { Authorization: "Bearer service-token" } };
 const DROPPED = { expire: 0, revalidate: 0, stale: 0 };
 
 const unauthenticated = new ConnectError("no session", Code.Unauthenticated);
@@ -80,6 +91,10 @@ const read = (sessionId: string) =>
 beforeEach(() => {
   vi.resetAllMocks();
   mockGetAccessToken.mockResolvedValue("session-token");
+  mockVerifyAdminPageSession.mockResolvedValue({
+    locale: "en",
+    tenantId: "TENANT001",
+  });
 });
 
 describe("readSettings", () => {
@@ -191,14 +206,79 @@ describe("settleSettingsRead", () => {
   });
 });
 
-describe("attemptSettingsRead", () => {
-  it("answers an unexpected failure instead of throwing it", async () => {
+const readShared = () =>
+  readSharedSettings({ ...rpc, tags: ["tag-a", "tag-b"] });
+
+describe("readSharedSettings", () => {
+  it("answers the mapped response, read with the service credential, under every tag", async () => {
+    mockRequest.mockResolvedValueOnce({ value: "stored" });
+
+    await expect(readShared()).resolves.toEqual({ ok: true, value: "stored" });
+    expect(mockRequest).toHaveBeenCalledWith(SERVICE_OPTIONS);
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledWith("tag-a", "tag-b");
+    expect(mockCacheLife).not.toHaveBeenCalled();
+  });
+
+  it("files the tags before anything is awaited", () => {
+    mockRequest.mockResolvedValueOnce({ value: "stored" });
+
+    void readShared();
+
+    expect(mockCacheTag).toHaveBeenCalledOnce();
+    expect(mockRequest).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["words a classified failure", denied, false],
+    ["marks an unexpected failure", unexpected, true],
+  ])("%s and drops the entry", async (_, error, isUnexpected) => {
+    mockRequest.mockRejectedValueOnce(error);
+
+    await expect(readShared()).resolves.toEqual({
+      message: expect.any(String),
+      ok: false,
+      unexpected: isUnexpected,
+    });
+    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED);
+  });
+
+  it("reports a response that says nothing as a failed read", async () => {
+    mockRequest.mockResolvedValueOnce({});
+
+    await expect(readShared()).resolves.toEqual({
+      message: LOAD_FAILED,
+      ok: false,
+    });
+    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED);
+  });
+});
+
+describe("settleSharedSettingsRead", () => {
+  it("reads for the tenant and the locale of the screen", async () => {
+    const cached = vi.fn(readShared);
+    mockRequest.mockResolvedValueOnce({ value: "stored" });
+
+    await expect(settleSharedSettingsRead(cached)).resolves.toEqual({
+      ok: true,
+      value: "stored",
+    });
+    expect(cached).toHaveBeenCalledWith("TENANT001", "en");
+  });
+
+  it("confirms the operator before the cached read", async () => {
+    const cached = vi.fn(readShared);
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    await expect(settleSharedSettingsRead(cached)).rejects.toBe(redirect);
+    expect(cached).not.toHaveBeenCalled();
+  });
+
+  it("throws an unexpected failure outside the scope", async () => {
     mockRequest.mockRejectedValueOnce(unexpected);
 
-    await expect(attemptSettingsRead(read)).resolves.toMatchObject({
-      ok: false,
-      unexpected: true,
-    });
+    await expect(settleSharedSettingsRead(readShared)).rejects.toThrow();
   });
 });
 

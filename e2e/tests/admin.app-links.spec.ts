@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import {
   APP_LINKS_ADMIN,
   APP_LINKS_SCENARIO,
@@ -101,8 +102,9 @@ const toggle = (page: Page, legend: "Android" | "iOS"): Locator =>
 
 test.describe.configure({ mode: "serial" });
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
   applyScenarioSql(APP_LINKS_SCENARIO);
+  await revalidateConsoleTenant(APP_LINKS_TENANT.publicId);
 });
 
 test.afterAll(() => {

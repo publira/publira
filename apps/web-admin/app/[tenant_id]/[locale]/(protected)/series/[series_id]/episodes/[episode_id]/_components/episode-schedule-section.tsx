@@ -23,7 +23,7 @@ export const EpisodeScheduleSection = async ({
   const [episodeResult, timeZone, reviewRequired] = await Promise.all([
     loadEpisode(context),
     readTenantTimeZone(context.tenantId),
-    readReviewRequired(context),
+    readReviewRequired(),
   ]);
 
   if (!episodeResult.ok) {

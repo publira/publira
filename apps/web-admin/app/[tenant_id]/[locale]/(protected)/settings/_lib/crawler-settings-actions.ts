@@ -114,9 +114,9 @@ export const updateTenantCrawlerSettingsAction = async (
     };
   }
 
-  // The settings screen reads the setting through a private cache, so without
-  // this the operator would keep seeing the previous exclusions in the same
-  // session. The storefront's copy is dropped by the API as the update lands.
+  // The settings screen reads the setting through a shared cache, so without
+  // this every operator would keep seeing the previous exclusions. The
+  // storefront's copy is dropped by the API as the update lands.
   updateTag(tenantCrawlerSettingsCacheTag(tenantId));
 
   return { message: t("admin.settings.crawlers.saved"), ok: true };

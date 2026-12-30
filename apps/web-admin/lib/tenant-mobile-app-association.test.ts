@@ -6,6 +6,16 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -36,6 +46,9 @@ vi.mock("./api-client", () => ({
       updateTenantMobileAppAssociation: mockUpdateTenantMobileAppAssociationApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -69,7 +82,7 @@ describe("tenant-mobile-app-association", () => {
     const { getTenantMobileAppAssociation } =
       await import("./tenant-mobile-app-association");
 
-    const result = await getTenantMobileAppAssociation("TENANT001", "en");
+    const result = await getTenantMobileAppAssociation();
 
     expect(result).toEqual({
       association: {
@@ -83,12 +96,24 @@ describe("tenant-mobile-app-association", () => {
     });
     expect(mockGetTenantMobileAppAssociationApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:console-mobile-app-association"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("confirms the operator of the screen's tenant before getTenantMobileAppAssociation reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    const { getTenantMobileAppAssociation } =
+      await import("./tenant-mobile-app-association");
+
+    await expect(getTenantMobileAppAssociation()).rejects.toBe(redirect);
+    expect(mockGetTenantMobileAppAssociationApi).not.toHaveBeenCalled();
   });
 
   it("reads a tenant with no app as having neither platform", async () => {
@@ -99,28 +124,11 @@ describe("tenant-mobile-app-association", () => {
     const { getTenantMobileAppAssociation } =
       await import("./tenant-mobile-app-association");
 
-    const result = await getTenantMobileAppAssociation("TENANT001", "en");
+    const result = await getTenantMobileAppAssociation();
 
     expect(result).toEqual({
       association: { android: undefined, ios: undefined },
       ok: true,
-    });
-  });
-
-  it("asks for a sign-in when there is no session", async () => {
-    mockGetAccessToken.mockResolvedValueOnce("");
-
-    const { getTenantMobileAppAssociation } =
-      await import("./tenant-mobile-app-association");
-
-    const result = await getTenantMobileAppAssociation("TENANT001", "en");
-
-    expect(result).toMatchObject({ ok: false, requiresSignIn: true });
-    expect(mockGetTenantMobileAppAssociationApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
     });
   });
 
@@ -132,7 +140,7 @@ describe("tenant-mobile-app-association", () => {
     const { getTenantMobileAppAssociation } =
       await import("./tenant-mobile-app-association");
 
-    const result = await getTenantMobileAppAssociation("TENANT001", "en");
+    const result = await getTenantMobileAppAssociation();
 
     expect(result).toMatchObject({
       message: "Could not connect to the server. Please try again later.",
@@ -155,9 +163,7 @@ describe("tenant-mobile-app-association", () => {
     const { getTenantMobileAppAssociation } =
       await import("./tenant-mobile-app-association");
 
-    await expect(
-      getTenantMobileAppAssociation("TENANT001", "en")
-    ).rejects.toThrow(Error);
+    await expect(getTenantMobileAppAssociation()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

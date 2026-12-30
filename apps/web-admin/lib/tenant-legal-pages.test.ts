@@ -5,6 +5,16 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -35,6 +45,9 @@ vi.mock("./api-client", () => ({
       updateTenantLegalPages: mockUpdateTenantLegalPagesApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -73,7 +86,7 @@ describe("tenant-legal-pages", () => {
     });
 
     const { getTenantLegalPages } = await import("./tenant-legal-pages");
-    const result = await getTenantLegalPages("TENANT001", "en");
+    const result = await getTenantLegalPages();
 
     expect(result).toEqual({
       ok: true,
@@ -94,7 +107,7 @@ describe("tenant-legal-pages", () => {
     });
     expect(mockGetTenantLegalPagesApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     // Unpublishing or renaming a page clears the page list's tag, and this
     // read reports both.
@@ -103,32 +116,28 @@ describe("tenant-legal-pages", () => {
       "tenant:TENANT001:console-pages"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("confirms the operator of the screen's tenant before getTenantLegalPages reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    const { getTenantLegalPages } = await import("./tenant-legal-pages");
+
+    await expect(getTenantLegalPages()).rejects.toBe(redirect);
+    expect(mockGetTenantLegalPagesApi).not.toHaveBeenCalled();
   });
 
   it("reads a role with no page as absent", async () => {
     mockGetTenantLegalPagesApi.mockResolvedValueOnce({ pages: {} });
 
     const { getTenantLegalPages } = await import("./tenant-legal-pages");
-    const result = await getTenantLegalPages("TENANT001", "en");
+    const result = await getTenantLegalPages();
 
     expect(result).toEqual({
       ok: true,
       pages: { privacyPage: undefined, termsPage: undefined },
-    });
-  });
-
-  it("asks for a sign-in when there is no session", async () => {
-    mockGetAccessToken.mockResolvedValueOnce("");
-
-    const { getTenantLegalPages } = await import("./tenant-legal-pages");
-    const result = await getTenantLegalPages("TENANT001", "en");
-
-    expect(result).toMatchObject({ ok: false, requiresSignIn: true });
-    expect(mockGetTenantLegalPagesApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
     });
   });
 
@@ -138,9 +147,9 @@ describe("tenant-legal-pages", () => {
     );
 
     const { getTenantLegalPages } = await import("./tenant-legal-pages");
-    const result = await getTenantLegalPages("TENANT001", "en");
+    const result = await getTenantLegalPages();
 
-    expect(result).toMatchObject({ ok: false, requiresSignIn: false });
+    expect(result).toMatchObject({ ok: false });
     expect(result).not.toHaveProperty("pages");
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
@@ -158,7 +167,7 @@ describe("tenant-legal-pages", () => {
 
     const { getTenantLegalPages } = await import("./tenant-legal-pages");
 
-    await expect(getTenantLegalPages("TENANT001", "en")).rejects.toThrow(Error);
+    await expect(getTenantLegalPages()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

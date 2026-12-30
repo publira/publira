@@ -4,12 +4,12 @@ import type { CachedRead } from "@publira/utils/cached-read";
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 
@@ -20,29 +20,27 @@ export interface TenantCreatorPageSettings {
 }
 
 export type GetTenantCreatorPageSettingsResult =
-  SettingsReadResult<TenantCreatorPageSettings>;
+  SharedSettingsReadResult<TenantCreatorPageSettings>;
 
 export type UpdateTenantCreatorPageSettingsResult =
   SettingsRequestResult<TenantCreatorPageSettings>;
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
- * Action makes the saved switches visible in the same session instead of
- * leaving the previous ones in the private cache.
+ * Action makes the saved switches visible at once instead of
+ * leaving the previous ones in the shared cache.
  */
 export const tenantCreatorPageSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "creator-page-settings");
 
-const getTenantCreatorPageSettingsForSession = async (
+const getTenantCreatorPageSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantCreatorPageSettingsResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.creator_pages.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantCreatorPageSettings(
@@ -57,13 +55,9 @@ const getTenantCreatorPageSettingsForSession = async (
   });
 };
 
-export const getTenantCreatorPageSettings = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantCreatorPageSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantCreatorPageSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantCreatorPageSettings =
+  (): Promise<GetTenantCreatorPageSettingsResult> =>
+    settleSharedSettingsRead(getTenantCreatorPageSettingsForTenant);
 
 export const updateTenantCreatorPageSettings = (
   input: {

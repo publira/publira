@@ -10,10 +10,7 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
-import {
-  isSignedInTenantEditor,
-  redirectToLoginIfSessionRejected,
-} from "#lib/auth-session";
+import { isSignedInTenantEditor } from "#lib/auth-session";
 import { listCampaignBanners } from "#lib/campaign-banner";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -32,12 +29,10 @@ const CampaignBannerManagerData = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
   const [listResult, canEdit, timeZone] = await Promise.all([
-    listCampaignBanners(tenantId, locale),
+    listCampaignBanners(),
     isSignedInTenantEditor(tenantId),
     getTenantDisplayTimeZone(tenantId),
   ]);
-
-  await redirectToLoginIfSessionRejected(listResult);
 
   return (
     <CampaignBannerManager

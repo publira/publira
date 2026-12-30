@@ -8,7 +8,6 @@ import {
   Code,
   isMissingResourceRpcError,
   isRpcError,
-  isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
@@ -28,7 +27,12 @@ import {
 } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { verifyAdminPageSession } from "./admin-page-session";
+import {
+  apiClient,
+  withServiceHeaders,
+  withSessionHeaders,
+} from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
@@ -94,8 +98,6 @@ export type ListPagesResult = CursorPageTokens &
         ok: false;
         message: string;
         pages: PageItem[];
-        /** The API rejected the session — the page raises the login redirect. */
-        requiresSignIn: boolean;
       }
   );
 
@@ -104,8 +106,6 @@ export type ListPublishedPagesResult =
   | {
       ok: false;
       message: string;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
     };
 
 /**
@@ -114,7 +114,7 @@ export type ListPublishedPagesResult =
  * by `not-found.tsx`, and wording that distinguished a missing page from
  * another tenant's page would leak whether it exists.
  *
- * The flag exists because `getPage()` runs inside a `"use cache: private"`
+ * The flag exists because `getPage()` runs inside a `"use cache"`
  * scope, where a thrown `notFound()` is not observable by the caller.
  * The interrupt has to be raised by the caller, outside the cache scope.
  */
@@ -125,8 +125,6 @@ export type GetPageResult =
       message: string;
       notFound?: false;
       ok: false;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn?: boolean;
     };
 
 /** `notFound: true` means what it does in {@link GetPageResult}. */
@@ -137,8 +135,6 @@ export type ListPageTranslationsResult =
       message: string;
       notFound?: false;
       ok: false;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn?: boolean;
     };
 
 export type ListPageVersionsResult = CursorPageTokens &
@@ -148,8 +144,6 @@ export type ListPageVersionsResult = CursorPageTokens &
         ok: false;
         message: string;
         versions: PageVersionSummary[];
-        /** The API rejected the session — the page raises the login redirect. */
-        requiresSignIn: boolean;
       }
   );
 
@@ -159,8 +153,6 @@ export type GetLatestPageVersionResult =
   | {
       ok: false;
       message: string;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
     };
 
 export type GetPageVersionResult =
@@ -380,28 +372,15 @@ const mapVersionReadErrorToMessage = async (
   });
 };
 
-const listPagesForSession = async (
+const listPagesForTenant = async (
   tenantId: string,
   locale: Locale,
-  options: CursorPageOptions,
-  sessionId: string
+  options: CursorPageOptions
 ): Promise<CachedRead<ListPagesResult>> => {
-  "use cache: private";
+  "use cache";
   cacheTag(pagesCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
-
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      ...emptyCursorPageTokens,
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      pages: [],
-      requiresSignIn: true,
-    };
-  }
 
   try {
     const response = await apiClient.pages.listPages(
@@ -409,7 +388,7 @@ const listPagesForSession = async (
         ...cursorPageRequest(options),
         tenant: { tenantId },
       },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     return {
@@ -429,7 +408,6 @@ const listPagesForSession = async (
       ),
       ok: false,
       pages: [],
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -443,33 +421,21 @@ const listPagesForSession = async (
  * reads as a broken order as soon as the list spans more than one page.
  */
 export const listPages = async (
-  tenantId: string,
-  locale: Locale,
   options: CursorPageOptions = {}
-): Promise<ListPagesResult> =>
-  settleCachedRead(
-    await listPagesForSession(tenantId, locale, options, await getAccessToken())
-  );
+): Promise<ListPagesResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
 
-const listPublishedPagesForSession = async (
+  return settleCachedRead(await listPagesForTenant(tenantId, locale, options));
+};
+
+const listPublishedPagesForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<ListPublishedPagesResult>> => {
-  "use cache: private";
+  "use cache";
   cacheTag(pagesCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
-
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-    };
-  }
 
   try {
     const pages: PageItem[] = [];
@@ -478,7 +444,7 @@ const listPublishedPagesForSession = async (
       async (token, limit) => {
         const response = await apiClient.pages.listPages(
           { limit, token, tenant: { tenantId } },
-          withSessionHeaders(sessionId)
+          withServiceHeaders()
         );
 
         return {
@@ -503,7 +469,6 @@ const listPublishedPagesForSession = async (
       return {
         message: t("admin.pages.list_failed"),
         ok: false,
-        requiresSignIn: false,
       };
     }
 
@@ -523,7 +488,6 @@ const listPublishedPagesForSession = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -536,38 +500,30 @@ const listPublishedPagesForSession = async (
  * An incomplete walk fails rather than handing the picker a partial list that
  * looks complete.
  */
-export const listPublishedPages = async (
-  tenantId: string,
-  locale: Locale
-): Promise<ListPublishedPagesResult> =>
-  settleCachedRead(
-    await listPublishedPagesForSession(tenantId, locale, await getAccessToken())
-  );
+export const listPublishedPages =
+  async (): Promise<ListPublishedPagesResult> => {
+    const { locale, tenantId } = await verifyAdminPageSession();
 
-const getPageForSession = async (
-  input: {
-    tenantId: string;
-    pageId: string;
-    translationLocale?: Locale;
-  },
-  locale: Locale,
-  sessionId: string
+    return settleCachedRead(
+      await listPublishedPagesForTenant(tenantId, locale)
+    );
+  };
+
+interface PageTranslationInput {
+  tenantId: string;
+  pageId: string;
+  translationLocale?: Locale;
+}
+
+const readPageForTenant = async (
+  input: PageTranslationInput,
+  locale: Locale
 ): Promise<CachedRead<GetPageResult>> => {
-  "use cache: private";
+  "use cache";
   cacheTag(pagesCacheTag(input.tenantId));
   cacheTag(pageCacheTag(input.tenantId, input.pageId));
 
   const t = await getMessagesFor(locale);
-
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-    };
-  }
 
   try {
     const response = await apiClient.pages.getPage(
@@ -576,7 +532,7 @@ const getPageForSession = async (
         pageId: input.pageId,
         tenant: { tenantId: input.tenantId },
       },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     if (!response.page?.id?.trim()) {
@@ -610,51 +566,42 @@ const getPageForSession = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
 
-export const getPage = async (
-  input: {
-    tenantId: string;
-    pageId: string;
-    translationLocale?: Locale;
-  },
+/**
+ * {@link getPage} for the tenant and locale it is given.
+ *
+ * Exported for a Server Action, which cannot read the `[tenant_id]` segment
+ * and is given the tenant by the client: it calls `verifyAdminSession` with
+ * that tenant first, because the service credential this reads with answers
+ * for any tenant.
+ */
+export const getPageForTenant = async (
+  input: PageTranslationInput,
   locale: Locale
 ): Promise<GetPageResult> =>
-  settleCachedRead(
-    await getPageForSession(input, locale, await getAccessToken())
-  );
+  settleCachedRead(await readPageForTenant(input, locale));
 
-interface PageTranslationInput {
-  tenantId: string;
-  pageId: string;
-  translationLocale?: Locale;
-}
+export const getPage = async (
+  input: Omit<PageTranslationInput, "tenantId">
+): Promise<GetPageResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
 
-const listPageVersionsForSession = async (
+  return getPageForTenant({ ...input, tenantId }, locale);
+};
+
+const listPageVersionsForTenant = async (
   input: PageTranslationInput & { token: string },
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<ListPageVersionsResult>> => {
-  "use cache: private";
+  "use cache";
+  cacheTag(pagesCacheTag(input.tenantId));
   cacheTag(pageCacheTag(input.tenantId, input.pageId));
 
   const t = await getMessagesFor(locale);
-
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      ...emptyCursorPageTokens,
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-      versions: [],
-    };
-  }
 
   try {
     const response = await apiClient.pages.listVersions(
@@ -665,7 +612,7 @@ const listPageVersionsForSession = async (
         pageId: input.pageId,
         tenant: { tenantId: input.tenantId },
       },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     return {
@@ -686,7 +633,6 @@ const listPageVersionsForSession = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
       versions: [],
     };
@@ -699,36 +645,27 @@ const listPageVersionsForSession = async (
  * one page with no token, which reads here as a history with one page.
  */
 export const listPageVersions = async (
-  input: PageTranslationInput & { token?: string },
-  locale: Locale
-): Promise<ListPageVersionsResult> =>
-  settleCachedRead(
-    await listPageVersionsForSession(
-      { ...input, token: input.token ?? "" },
-      locale,
-      await getAccessToken()
+  input: Omit<PageTranslationInput, "tenantId"> & { token?: string }
+): Promise<ListPageVersionsResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
+
+  return settleCachedRead(
+    await listPageVersionsForTenant(
+      { ...input, tenantId, token: input.token ?? "" },
+      locale
     )
   );
+};
 
-const getLatestPageVersionForSession = async (
+const getLatestPageVersionForTenant = async (
   input: PageTranslationInput,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetLatestPageVersionResult>> => {
-  "use cache: private";
+  "use cache";
+  cacheTag(pagesCacheTag(input.tenantId));
   cacheTag(pageCacheTag(input.tenantId, input.pageId));
 
   const t = await getMessagesFor(locale);
-
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-    };
-  }
 
   try {
     // A page of one version, body included. The server of the release before
@@ -740,7 +677,7 @@ const getLatestPageVersionForSession = async (
         pageId: input.pageId,
         tenant: { tenantId: input.tenantId },
       },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     const [latest] = response.versions ?? [];
@@ -756,7 +693,6 @@ const getLatestPageVersionForSession = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -764,12 +700,14 @@ const getLatestPageVersionForSession = async (
 
 /** The newest version of a translation with its body: the one the editor starts from. */
 export const getLatestPageVersion = async (
-  input: PageTranslationInput,
-  locale: Locale
-): Promise<GetLatestPageVersionResult> =>
-  settleCachedRead(
-    await getLatestPageVersionForSession(input, locale, await getAccessToken())
+  input: Omit<PageTranslationInput, "tenantId">
+): Promise<GetLatestPageVersionResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
+
+  return settleCachedRead(
+    await getLatestPageVersionForTenant({ ...input, tenantId }, locale)
   );
+};
 
 /**
  * Reads one version with its body through `GetVersion`. The server of the
@@ -1219,29 +1157,18 @@ export const rollbackPageVersion = async (
   }
 };
 
-const listPageTranslationsForSession = async (
+const readPageTranslationsForTenant = async (
   input: {
     tenantId: string;
     pageId: string;
   },
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<ListPageTranslationsResult>> => {
-  "use cache: private";
+  "use cache";
   cacheTag(pagesCacheTag(input.tenantId));
   cacheTag(pageCacheTag(input.tenantId, input.pageId));
 
   const t = await getMessagesFor(locale);
-
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-    };
-  }
 
   try {
     const response = await apiClient.pages.listPageTranslations(
@@ -1249,7 +1176,7 @@ const listPageTranslationsForSession = async (
         pageId: input.pageId,
         tenant: { tenantId: input.tenantId },
       },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     return {
@@ -1275,23 +1202,29 @@ const listPageTranslationsForSession = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
 
-/** Every translation of a page, oldest first. A page always has one. */
-export const listPageTranslations = async (
-  input: {
-    tenantId: string;
-    pageId: string;
-  },
+/** {@link listPageTranslations} for a Server Action, as {@link getPageForTenant} is {@link getPage}. */
+export const listPageTranslationsForTenant = async (
+  input: { tenantId: string; pageId: string },
   locale: Locale
 ): Promise<ListPageTranslationsResult> =>
-  settleCachedRead(
-    await listPageTranslationsForSession(input, locale, await getAccessToken())
+  settleCachedRead(await readPageTranslationsForTenant(input, locale));
+
+/** Every translation of a page, oldest first. A page always has one. */
+export const listPageTranslations = async (input: {
+  pageId: string;
+}): Promise<ListPageTranslationsResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
+
+  return listPageTranslationsForTenant(
+    { pageId: input.pageId, tenantId },
+    locale
   );
+};
 
 const mapTranslationErrorToMessage = async (
   cause: unknown,

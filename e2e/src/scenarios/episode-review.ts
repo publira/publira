@@ -6,6 +6,9 @@
 
 export const EPISODE_REVIEW_SCENARIO = "750_episode_review";
 
+/** Tenant that turns review on, by `public_id`. */
+export const EPISODE_REVIEW_TENANT = "RvewTNNTAAA1";
+
 /** The tenant admin, who turns review on and decides each round. Password hash is `adminpass`. */
 export const EPISODE_REVIEW_ADMIN = {
   email: "review-admin@example.com",

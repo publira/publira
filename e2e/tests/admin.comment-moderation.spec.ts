@@ -15,6 +15,7 @@ import {
   episodeCommentsTag,
   revalidateStorefrontTags,
   tenantSiteTag,
+  revalidateConsoleTenant,
 } from "../src/revalidate";
 import {
   COMMENT_MODERATION_ADMIN,
@@ -170,6 +171,7 @@ const pollCommentsSection = (page: Page) =>
 const resetComments = async (): Promise<void> => {
   applyScenarioSql(COMMENT_MODERATION_SCENARIO);
   uploadEpisodePages(COMMENT_MODERATION_EPISODE.publicId);
+  await revalidateConsoleTenant(COMMENT_MODERATION_TENANT.publicId);
   await revalidateStorefrontTags([
     episodeCommentsTag(
       COMMENT_MODERATION_TENANT.id,

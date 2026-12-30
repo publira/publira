@@ -37,8 +37,6 @@ vi.mock("#lib/subscription-plan", () => ({
   listSubscriptionPlanNames: mockListSubscriptionPlanNames,
 }));
 
-vi.mock("#lib/locale", () => ({ getLocale: () => Promise.resolve("en") }));
-
 vi.mock("#components/message", () => ({
   Message: ({ message }: { message: MessageKey<SharedMessages> }) =>
     bindMessages(sharedCatalog("en"), "en")(message),
@@ -169,10 +167,6 @@ describe("AnnouncementFormData", () => {
       await AnnouncementFormData({ action: vi.fn(), tenantId: "TENANT001" })
     );
 
-    expect(mockListSubscriptionPlanNames).toHaveBeenCalledWith(
-      "TENANT001",
-      "en"
-    );
     expect(screen.getByText("Plans: Monthly pass, Yearly pass")).toBeDefined();
   });
 

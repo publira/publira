@@ -56,8 +56,9 @@ export const updateTenantCommunityLimitsAction = async (
     return { message: result.message, ok: false };
   }
 
-  // Read through a private cache: without this the screen keeps the previous
-  // limits, and the revision the next save is checked against, all session.
+  // Read through a shared cache: without this the screen keeps the previous
+  // limits, and the revision the next save is checked against, until the entry
+  // expires.
   updateTag(tenantCommunityLimitsCacheTag(tenantId));
 
   return {

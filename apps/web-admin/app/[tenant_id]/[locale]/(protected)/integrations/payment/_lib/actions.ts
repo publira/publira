@@ -342,7 +342,7 @@ export const updateTenantPurchaseSettingsAction = async (
   }
 
   // The settings screen and the series and episode forms that name the default
-  // read it through a private cache. The storefront's copies are dropped by the
+  // read it through a shared cache. The storefront's copies are dropped by the
   // API as the update lands.
   updateTag(tenantPurchaseSettingsCacheTag(tenantId));
 

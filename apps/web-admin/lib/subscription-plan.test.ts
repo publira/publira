@@ -10,6 +10,16 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -49,10 +59,17 @@ vi.mock("./api-client", () => ({
       updateSubscriptionPlan: mockUpdateSubscriptionPlan,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
 }));
+
+const SERVICE_HEADERS = {
+  headers: { Authorization: "Bearer service-token" },
+};
 
 const SESSION_HEADERS = {
   headers: { Authorization: "Bearer session-token" },
@@ -211,7 +228,7 @@ describe("listSubscriptionPlans", () => {
 });
 
 describe("listSubscriptionPlanNames", () => {
-  it("reads the tenant's plans by name and both ids with the operator's session, under the plan tag", async () => {
+  it("reads the tenant's plans by name and both ids with the service credential, under the plan tag", async () => {
     mockListSubscriptionPlanNames.mockResolvedValueOnce({
       plans: [
         { id: "PLAN-ID-1", name: "Monthly pass", publicId: "PLAN0001" },
@@ -220,7 +237,7 @@ describe("listSubscriptionPlanNames", () => {
     });
 
     const { listSubscriptionPlanNames } = await import("./subscription-plan");
-    const result = await listSubscriptionPlanNames("TENANT001", "en");
+    const result = await listSubscriptionPlanNames();
 
     expect(result).toEqual({
       ok: true,
@@ -231,26 +248,22 @@ describe("listSubscriptionPlanNames", () => {
     });
     expect(mockListSubscriptionPlanNames).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      SESSION_HEADERS
+      SERVICE_HEADERS
     );
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:subscription-plans"
     );
   });
 
-  it("asks the page to sign the operator in again when the API rejects the session", async () => {
-    mockListSubscriptionPlanNames.mockRejectedValue(
-      new ConnectError("session expired", Code.Unauthenticated)
-    );
+  it("confirms the operator of the screen's tenant before listSubscriptionPlanNames reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { listSubscriptionPlanNames } = await import("./subscription-plan");
-    const result = await listSubscriptionPlanNames("TENANT001", "en");
 
-    expect(result).toMatchObject({
-      ok: false,
-      plans: [],
-      requiresSignIn: true,
-    });
+    await expect(listSubscriptionPlanNames()).rejects.toBe(redirect);
+    expect(mockListSubscriptionPlans).not.toHaveBeenCalled();
   });
 
   it("reports a failed read as a message and drops the cache entry", async () => {
@@ -259,7 +272,7 @@ describe("listSubscriptionPlanNames", () => {
     );
 
     const { listSubscriptionPlanNames } = await import("./subscription-plan");
-    const result = await listSubscriptionPlanNames("TENANT001", "en");
+    const result = await listSubscriptionPlanNames();
 
     expect(result).toMatchObject({ ok: false, plans: [] });
     expect(mockCacheLife).toHaveBeenCalledWith({
@@ -276,9 +289,7 @@ describe("listSubscriptionPlanNames", () => {
 
     const { listSubscriptionPlanNames } = await import("./subscription-plan");
 
-    await expect(
-      listSubscriptionPlanNames("TENANT001", "en")
-    ).rejects.toThrow();
+    await expect(listSubscriptionPlanNames()).rejects.toThrow();
   });
 });
 

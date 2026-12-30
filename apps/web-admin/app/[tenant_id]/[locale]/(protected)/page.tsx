@@ -20,7 +20,6 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getDashboard } from "#lib/dashboard";
 import type { DashboardQueueItem } from "#lib/dashboard";
 import { pendingEpisodeReviewState } from "#lib/episode-review-state";
@@ -174,10 +173,8 @@ const DashboardContent = async () => {
   const [timeZone, result, reviewSettingsResult] = await Promise.all([
     getTenantDisplayTimeZone(tenantId),
     getDashboard(),
-    getTenantEpisodeReviewSettings(tenantId, locale),
+    getTenantEpisodeReviewSettings(),
   ]);
-
-  await redirectToLoginIfSessionRejected(reviewSettingsResult);
 
   // Only to show what waits on review, so a read that failed leaves that out
   // rather than the overview.

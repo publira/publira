@@ -7,6 +7,16 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -37,6 +47,9 @@ vi.mock("./api-client", () => ({
       updateTenantCrawlerSettings: mockUpdateTenantCrawlerSettingsApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -86,7 +99,7 @@ describe("tenant-crawler-settings", () => {
     const { getTenantCrawlerSettings } =
       await import("./tenant-crawler-settings");
 
-    const result = await getTenantCrawlerSettings("TENANT001", "en");
+    const result = await getTenantCrawlerSettings();
 
     expect(result).toEqual({
       knownCrawlers: [
@@ -107,12 +120,13 @@ describe("tenant-crawler-settings", () => {
     });
     expect(mockGetTenantCrawlerSettingsApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:console-crawler-settings"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   // Dropping it would make the next save lift the tenant's exclusion of it.
@@ -126,7 +140,7 @@ describe("tenant-crawler-settings", () => {
     const { getTenantCrawlerSettings } =
       await import("./tenant-crawler-settings");
 
-    await expect(getTenantCrawlerSettings("TENANT001", "en")).resolves.toEqual({
+    await expect(getTenantCrawlerSettings()).resolves.toEqual({
       knownCrawlers: [
         { operator: "Example", purpose: "other", userAgent: "ExampleBot" },
       ],
@@ -135,23 +149,15 @@ describe("tenant-crawler-settings", () => {
     });
   });
 
-  it("reports a missing session and drops the cache entry", async () => {
-    mockGetAccessToken.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before getTenantCrawlerSettings reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { getTenantCrawlerSettings } =
       await import("./tenant-crawler-settings");
 
-    await expect(getTenantCrawlerSettings("TENANT001", "en")).resolves.toEqual({
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-      requiresSignIn: true,
-    });
+    await expect(getTenantCrawlerSettings()).rejects.toBe(redirect);
     expect(mockGetTenantCrawlerSettingsApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it("reports a failed read without naming a setting and drops the cache entry", async () => {
@@ -162,7 +168,7 @@ describe("tenant-crawler-settings", () => {
     const { getTenantCrawlerSettings } =
       await import("./tenant-crawler-settings");
 
-    const result = await getTenantCrawlerSettings("TENANT001", "en");
+    const result = await getTenantCrawlerSettings();
 
     expect(result.ok).toBe(false);
     expect(result).not.toHaveProperty("settings");
@@ -183,9 +189,7 @@ describe("tenant-crawler-settings", () => {
     const { getTenantCrawlerSettings } =
       await import("./tenant-crawler-settings");
 
-    await expect(getTenantCrawlerSettings("TENANT001", "en")).rejects.toThrow(
-      Error
-    );
+    await expect(getTenantCrawlerSettings()).rejects.toThrow(Error);
   });
 
   it("saves the whole setting and answers it as the server stored it", async () => {

@@ -2,6 +2,16 @@ import { EpisodeReviewState } from "@publira/api-client/admin/types";
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockApproveEpisodeApi,
   mockCacheLife,
@@ -28,6 +38,8 @@ vi.mock("next/cache", () => ({
 vi.mock("./episode", () => ({
   episodeCacheTag: (tenantId: string, episodeId: string) =>
     `tenant:${tenantId}:episodes:${episodeId}`,
+  episodePublicationCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:series:detail`,
   episodesCacheTag: (tenantId: string) => `tenant:${tenantId}:episodes`,
 }));
 
@@ -44,7 +56,9 @@ vi.mock("./api-client", () => ({
       submitEpisodeForReview: mockSubmitEpisodeForReviewApi,
     },
   },
-  withServiceHeaders: () => ({}),
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -85,7 +99,7 @@ describe("episode-review", () => {
 
       const { listEpisodeReviews } = await import("./episode-review");
 
-      const result = await listEpisodeReviews(target, "en");
+      const result = await listEpisodeReviews({ episodeId: "EPISODE001-ID" });
 
       expect(result).toEqual({
         ok: true,
@@ -112,13 +126,20 @@ describe("episode-review", () => {
       });
       expect(mockListEpisodeReviewsApi).toHaveBeenCalledWith(
         { episodeId: "EPISODE001-ID", tenant: { tenantId: "TENANT001" } },
-        { headers: { Authorization: "Bearer session-token" } }
+        { headers: { Authorization: "Bearer service-token" } }
       );
       // Every episode write can open a round, and every one clears these.
       expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockCacheTag).toHaveBeenCalledWith(
         "tenant:TENANT001:episodes:EPISODE001-ID"
       );
+      // An API key's write clears this one alone.
+      expect(mockCacheTag).toHaveBeenCalledWith(
+        "tenant:TENANT001:series:detail"
+      );
+      // An account renamed on the storefront clears none of them.
+      expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+      expect(mockGetAccessToken).not.toHaveBeenCalled();
     });
 
     it("leaves out a round in a state this build does not know", async () => {
@@ -136,27 +157,22 @@ describe("episode-review", () => {
 
       const { listEpisodeReviews } = await import("./episode-review");
 
-      expect(await listEpisodeReviews(target, "en")).toEqual({
+      expect(await listEpisodeReviews({ episodeId: "EPISODE001-ID" })).toEqual({
         ok: true,
         rounds: [],
       });
     });
 
-    it("reports a rejected session for the page to send to sign-in", async () => {
-      mockListEpisodeReviewsApi.mockRejectedValueOnce(
-        new ConnectError("expired", Code.Unauthenticated)
-      );
+    it("confirms the operator of the screen's tenant before listEpisodeReviews reads anything", async () => {
+      const redirect = new Error("NEXT_REDIRECT");
+      mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
       const { listEpisodeReviews } = await import("./episode-review");
 
-      const result = await listEpisodeReviews(target, "en");
-
-      expect(result).toMatchObject({ ok: false, requiresSignIn: true });
-      expect(mockCacheLife).toHaveBeenCalledWith({
-        expire: 0,
-        revalidate: 0,
-        stale: 0,
-      });
+      await expect(
+        listEpisodeReviews({ episodeId: "EPISODE001-ID" })
+      ).rejects.toBe(redirect);
+      expect(mockListEpisodeReviewsApi).not.toHaveBeenCalled();
     });
   });
 

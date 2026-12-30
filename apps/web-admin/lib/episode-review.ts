@@ -4,7 +4,6 @@ import type {
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
@@ -15,10 +14,19 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
-import { episodeCacheTag, episodesCacheTag } from "./episode";
+import { verifyAdminPageSession } from "./admin-page-session";
+import {
+  apiClient,
+  withServiceHeaders,
+  withSessionHeaders,
+} from "./api-client";
+import {
+  episodeCacheTag,
+  episodePublicationCacheTag,
+  episodesCacheTag,
+} from "./episode";
 import type { EpisodeReviewStateValue } from "./episode-review-state";
 import { toEpisodeReviewStateValue } from "./episode-review-state-enum";
 import { getMessagesFor } from "./messages";
@@ -44,8 +52,6 @@ export type ListEpisodeReviewsResult =
   | {
       ok: false;
       message: string;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
     };
 
 /** What a submission, an approval, or a return leaves of the episode. */
@@ -93,27 +99,21 @@ const mapRound = (
  * Every write to an episode can open a round — a time saved, an approval
  * taken back by an edit — and every such write clears the episode tags, so the
  * rounds are filed under them rather than under a tag of their own.
+ *
+ * A round names the accounts that submitted and decided it, and an account is
+ * renamed on the storefront, which clears no tag of the console's.
  */
-const listEpisodeReviewsForSession = async (
+const listEpisodeReviewsForTenant = async (
   input: { tenantId: string; episodeId: string },
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<ListEpisodeReviewsResult>> => {
-  "use cache: private";
+  "use cache";
+  cacheLife("minutes");
   cacheTag(episodesCacheTag(input.tenantId));
   cacheTag(episodeCacheTag(input.tenantId, input.episodeId));
+  cacheTag(episodePublicationCacheTag(input.tenantId));
 
   const t = await getMessagesFor(locale);
-
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-    };
-  }
 
   try {
     const response = await apiClient.series.listEpisodeReviews(
@@ -121,7 +121,7 @@ const listEpisodeReviewsForSession = async (
         episodeId: input.episodeId,
         tenant: { tenantId: input.tenantId },
       },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     return {
@@ -142,20 +142,24 @@ const listEpisodeReviewsForSession = async (
         { locale }
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
 
 /** The episode's rounds of review, oldest first. */
-export const listEpisodeReviews = async (
-  input: { tenantId: string; episodeId: string },
-  locale: Locale
-): Promise<ListEpisodeReviewsResult> =>
-  settleCachedRead(
-    await listEpisodeReviewsForSession(input, locale, await getAccessToken())
+export const listEpisodeReviews = async (input: {
+  episodeId: string;
+}): Promise<ListEpisodeReviewsResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
+
+  return settleCachedRead(
+    await listEpisodeReviewsForTenant(
+      { episodeId: input.episodeId, tenantId },
+      locale
+    )
   );
+};
 
 /**
  * The failure of a review write. A failed precondition is the episode having

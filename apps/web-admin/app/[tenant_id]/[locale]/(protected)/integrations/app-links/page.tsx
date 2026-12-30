@@ -11,9 +11,7 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantAdminFieldset } from "#components/tenant-role-gate";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
-import { getLocale } from "#lib/locale";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantMobileAppAssociation } from "#lib/tenant-mobile-app-association";
 
@@ -36,11 +34,10 @@ const AppLinksSkeleton = () => (
 );
 
 const AppLinksSection = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const result = await getTenantMobileAppAssociation(tenantId, locale);
-
-  await redirectToLoginIfSessionRejected(result);
+  const [tenantId, result] = await Promise.all([
+    getTenantId(),
+    getTenantMobileAppAssociation(),
+  ]);
 
   return (
     <AppLinksForm

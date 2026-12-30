@@ -7,12 +7,12 @@ import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { AdminMessageAccessor } from "./messages";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 import type { SurfaceAvailabilityValue } from "./surface-availability";
@@ -43,7 +43,7 @@ export interface TenantPurchaseSettings {
   tips: TenantTipSettings;
 }
 
-export type GetTenantPurchaseSettingsResult = SettingsReadResult<{
+export type GetTenantPurchaseSettingsResult = SharedSettingsReadResult<{
   settings: TenantPurchaseSettings;
 }>;
 
@@ -96,16 +96,14 @@ const toTenantPurchaseSettings = (
   };
 };
 
-const getTenantPurchaseSettingsForSession = async (
+const getTenantPurchaseSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantPurchaseSettingsResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.purchase.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantPurchaseSettings(
@@ -125,13 +123,9 @@ const getTenantPurchaseSettingsForSession = async (
   });
 };
 
-export const getTenantPurchaseSettings = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantPurchaseSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantPurchaseSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantPurchaseSettings =
+  (): Promise<GetTenantPurchaseSettingsResult> =>
+    settleSharedSettingsRead(getTenantPurchaseSettingsForTenant);
 
 /** The refusal of the tip amounts at `field` of the request, for the form's own. */
 const refusedTipAmounts = (

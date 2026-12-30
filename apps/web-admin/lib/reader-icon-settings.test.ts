@@ -6,6 +6,16 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -45,6 +55,9 @@ vi.mock("./api-client", () => ({
       uploadReaderIconPreset: mockUploadReaderIconPresetApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -76,18 +89,30 @@ describe("reader-icon-settings", () => {
       const { getTenantReaderIconPolicy } =
         await import("./reader-icon-settings");
 
-      expect(await getTenantReaderIconPolicy("TENANT001", "en")).toEqual({
+      expect(await getTenantReaderIconPolicy()).toEqual({
         ok: true,
         policy: "preset",
       });
       expect(mockGetTenantReaderIconPolicyApi).toHaveBeenCalledWith(
         { tenant: { tenantId: "TENANT001" } },
-        { headers: { Authorization: "Bearer session-token" } }
+        { headers: { Authorization: "Bearer service-token" } }
       );
       expect(mockCacheTag).toHaveBeenCalledWith(
         "tenant:TENANT001:reader-icon-policy"
       );
       expect(mockCacheLife).not.toHaveBeenCalled();
+      expect(mockGetAccessToken).not.toHaveBeenCalled();
+    });
+
+    it("confirms the operator of the screen's tenant before getTenantReaderIconPolicy reads anything", async () => {
+      const redirect = new Error("NEXT_REDIRECT");
+      mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+      const { getTenantReaderIconPolicy } =
+        await import("./reader-icon-settings");
+
+      await expect(getTenantReaderIconPolicy()).rejects.toBe(redirect);
+      expect(mockGetTenantReaderIconPolicyApi).not.toHaveBeenCalled();
     });
 
     it("treats an unspecified policy as a failed read", async () => {
@@ -98,26 +123,11 @@ describe("reader-icon-settings", () => {
       const { getTenantReaderIconPolicy } =
         await import("./reader-icon-settings");
 
-      expect(await getTenantReaderIconPolicy("TENANT001", "en")).toEqual({
+      expect(await getTenantReaderIconPolicy()).toEqual({
         message:
           "Could not load the reader icon policy. Please try again later.",
         ok: false,
-        requiresSignIn: false,
       });
-      expect(mockCacheLife).toHaveBeenCalledWith(UNSTORABLE);
-    });
-
-    it("reports a rejected session as one to sign in again for", async () => {
-      mockGetTenantReaderIconPolicyApi.mockRejectedValueOnce(
-        new ConnectError("expired", Code.Unauthenticated)
-      );
-
-      const { getTenantReaderIconPolicy } =
-        await import("./reader-icon-settings");
-
-      const result = await getTenantReaderIconPolicy("TENANT001", "en");
-
-      expect(result).toMatchObject({ ok: false, requiresSignIn: true });
       expect(mockCacheLife).toHaveBeenCalledWith(UNSTORABLE);
     });
   });
@@ -153,7 +163,7 @@ describe("reader-icon-settings", () => {
 
       const { listReaderIconPresets } = await import("./reader-icon-settings");
 
-      expect(await listReaderIconPresets("TENANT001", "en")).toEqual({
+      expect(await listReaderIconPresets()).toEqual({
         ok: true,
         presets: [
           {
@@ -171,6 +181,10 @@ describe("reader-icon-settings", () => {
           },
         ],
       });
+      expect(mockListReaderIconPresetsApi).toHaveBeenCalledWith(
+        { tenant: { tenantId: "TENANT001" } },
+        { headers: { Authorization: "Bearer service-token" } }
+      );
       expect(mockCacheTag).toHaveBeenCalledWith(
         "tenant:TENANT001:reader-icon-presets"
       );
@@ -183,7 +197,7 @@ describe("reader-icon-settings", () => {
 
       const { listReaderIconPresets } = await import("./reader-icon-settings");
 
-      const result = await listReaderIconPresets("TENANT001", "en");
+      const result = await listReaderIconPresets();
 
       expect(result.ok).toBe(false);
       expect(result).not.toHaveProperty("presets");

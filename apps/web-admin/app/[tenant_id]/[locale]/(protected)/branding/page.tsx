@@ -12,7 +12,6 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantAdminFieldset } from "#components/tenant-role-gate";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getTenantBrandMarks } from "#lib/brand-marks";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -56,17 +55,11 @@ const BrandingForms = async () => {
 
   const [themeResult, darkThemeResult, brandMarksResult, timeZone] =
     await Promise.all([
-      getTenantThemeSettings(tenantId, locale),
-      getTenantDarkThemeSettings(tenantId, locale),
-      getTenantBrandMarks(tenantId, locale),
+      getTenantThemeSettings(),
+      getTenantDarkThemeSettings(),
+      getTenantBrandMarks(),
       getTenantDisplayTimeZone(tenantId),
     ]);
-
-  await redirectToLoginIfSessionRejected(
-    themeResult,
-    darkThemeResult,
-    brandMarksResult
-  );
 
   if (!themeResult.ok) {
     return (

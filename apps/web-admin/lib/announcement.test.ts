@@ -5,6 +5,16 @@ import {
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -42,6 +52,9 @@ vi.mock("./api-client", () => ({
       updateAnnouncement: mockUpdateAnnouncementApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -76,7 +89,7 @@ describe("announcement lib", () => {
     const { announcementsCacheTag, listAnnouncements } =
       await import("./announcement");
 
-    const result = await listAnnouncements("TENANT001", "en", {
+    const result = await listAnnouncements({
       limit: 20,
       token: "current-page",
     });
@@ -87,24 +100,26 @@ describe("announcement lib", () => {
         tenant: { tenantId: "TENANT001" },
         token: "current-page",
       },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(result).toMatchObject({
       nextToken: "next-page",
       ok: true,
       previousToken: "previous-page",
     });
-    expect(mockCacheLife).not.toHaveBeenCalled();
+    // The worker's delivery and a reader opening one clear no tag.
+    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
     expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
       announcementsCacheTag("TENANT001")
     );
+    expect(mockGetSessionId).not.toHaveBeenCalled();
   });
 
   it("fetches the first page with an empty token and the default limit", async () => {
     mockListAnnouncementsApi.mockResolvedValue({ announcements: [] });
 
     const { listAnnouncements } = await import("./announcement");
-    const result = await listAnnouncements("TENANT001", "en", {});
+    const result = await listAnnouncements({});
 
     expect(mockListAnnouncementsApi).toHaveBeenCalledWith(
       {
@@ -112,7 +127,7 @@ describe("announcement lib", () => {
         tenant: { tenantId: "TENANT001" },
         token: "",
       },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     // A response that names no token still answers with empty strings, so the
     // caller never has to branch on their absence.
@@ -121,6 +136,7 @@ describe("announcement lib", () => {
       ok: true,
       previousToken: "",
     });
+    expect(mockGetSessionId).not.toHaveBeenCalled();
   });
 
   it("converts the announcement list", async () => {
@@ -147,7 +163,7 @@ describe("announcement lib", () => {
     });
 
     const { listAnnouncements } = await import("./announcement");
-    const result = await listAnnouncements("TENANT001", "en", {});
+    const result = await listAnnouncements({});
 
     expect(result.ok).toBe(true);
     expect(result.announcements).toEqual([
@@ -181,7 +197,7 @@ describe("announcement lib", () => {
     });
 
     const { listAnnouncements } = await import("./announcement");
-    const result = await listAnnouncements("TENANT001", "en", {});
+    const result = await listAnnouncements({});
 
     expect(result.announcements.map((item) => item.id)).toEqual(["n2", "n1"]);
   });
@@ -192,7 +208,7 @@ describe("announcement lib", () => {
     );
 
     const { listAnnouncements } = await import("./announcement");
-    const result = await listAnnouncements("TENANT001", "en", {});
+    const result = await listAnnouncements({});
 
     expect(result).toEqual({
       announcements: [],
@@ -201,7 +217,6 @@ describe("announcement lib", () => {
       nextToken: "",
       ok: false,
       previousToken: "",
-      requiresSignIn: false,
     });
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
@@ -210,27 +225,14 @@ describe("announcement lib", () => {
     });
   });
 
-  it("returns a result with no token when there is no session", async () => {
-    mockGetSessionId.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before listAnnouncements reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { listAnnouncements } = await import("./announcement");
 
-    const result = await listAnnouncements("TENANT001", "en", {
-      token: "current-page",
-    });
-
+    await expect(listAnnouncements()).rejects.toBe(redirect);
     expect(mockListAnnouncementsApi).not.toHaveBeenCalled();
-    expect(result).toMatchObject({
-      announcements: [],
-      nextToken: "",
-      ok: false,
-      previousToken: "",
-    });
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it("returns a result with no token when the fetch fails", async () => {
@@ -240,7 +242,7 @@ describe("announcement lib", () => {
 
     const { listAnnouncements } = await import("./announcement");
 
-    const result = await listAnnouncements("TENANT001", "en", {
+    const result = await listAnnouncements({
       token: "current-page",
     });
 
@@ -261,7 +263,7 @@ describe("announcement lib", () => {
 
     const { listAnnouncements } = await import("./announcement");
 
-    await expect(listAnnouncements("TENANT001", "en")).rejects.toThrow(Error);
+    await expect(listAnnouncements()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -429,7 +431,7 @@ describe("announcement lib", () => {
     });
 
     const { listAnnouncements } = await import("./announcement");
-    const result = await listAnnouncements("TENANT001", "en", {});
+    const result = await listAnnouncements({});
 
     expect(result.announcements.map(({ audience }) => audience)).toEqual([
       [

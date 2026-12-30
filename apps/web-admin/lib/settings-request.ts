@@ -14,7 +14,8 @@ import {
 } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import { withSessionHeaders } from "./api-client";
+import { verifyAdminPageSession } from "./admin-page-session";
+import { withServiceHeaders, withSessionHeaders } from "./api-client";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
@@ -37,6 +38,15 @@ export interface SettingsReadFailure {
 export type SettingsReadResult<TData extends object> =
   | ({ ok: true } & TData)
   | SettingsReadFailure;
+
+/**
+ * {@link SettingsReadResult} of a read made with the service credential. It
+ * says nothing about the operator's session, which the exported read confirms
+ * before the cached body.
+ */
+export type SharedSettingsReadResult<TData extends object> =
+  | ({ ok: true } & TData)
+  | Omit<SettingsReadFailure, "requiresSignIn">;
 
 /**
  * What a write answers. A refusal is worded for the operator, with what
@@ -124,21 +134,66 @@ export const readSettings = async <TResponse, TData extends object>({
 
 /**
  * Runs a cached settings read with the operator's session, resolved outside
- * its cache scope, for a caller that goes on without the settings however the
- * read fails.
+ * its cache scope, throwing the failure no screen copy describes.
  */
-export const attemptSettingsRead = async <
-  TResult extends { ok: true } | SettingsReadFailure,
->(
-  read: (sessionId: string) => Promise<CachedRead<TResult>>
-): Promise<CachedRead<TResult>> => read(await getAccessToken());
-
-/** {@link attemptSettingsRead}, throwing the failure no screen copy describes. */
 export const settleSettingsRead = async <
   TResult extends { ok: true } | SettingsReadFailure,
 >(
   read: (sessionId: string) => Promise<CachedRead<TResult>>
-): Promise<TResult> => settleCachedRead(await attemptSettingsRead(read));
+): Promise<TResult> => settleCachedRead(await read(await getAccessToken()));
+
+/**
+ * {@link readSettings} for the body of a `"use cache"` read, whose answer is
+ * the same for every operator of the tenant: it is made with the service
+ * credential, and its exported caller is {@link settleSharedSettingsRead}.
+ */
+export const readSharedSettings = async <TResponse, TData extends object>({
+  failed,
+  locale,
+  request,
+  tags,
+  toData,
+}: SettingsRpc<TResponse, TData> & {
+  tags: readonly [string, ...string[]];
+}): Promise<CachedRead<SharedSettingsReadResult<TData>>> => {
+  cacheTag(...tags);
+
+  const t = await getMessagesFor(locale);
+
+  try {
+    const data = toData(await request(withServiceHeaders()));
+
+    if (data) {
+      return { ...data, ok: true };
+    }
+
+    dropFailedCacheEntry();
+
+    return { message: failed(t), ok: false };
+  } catch (error) {
+    dropFailedCacheEntry();
+
+    return {
+      message: rpcErrorMessage(error, failed(t), { locale }),
+      ok: false,
+      unexpected: rpcErrorDisposition(error) === "unexpected",
+    };
+  }
+};
+
+/**
+ * Runs a shared settings read for the screen being rendered, once the operator
+ * is confirmed for its tenant, throwing the failure no screen copy describes.
+ */
+export const settleSharedSettingsRead = async <
+  TResult extends { ok: true } | { message: string; ok: false },
+>(
+  read: (tenantId: string, locale: Locale) => Promise<CachedRead<TResult>>
+): Promise<TResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
+
+  return settleCachedRead(await read(tenantId, locale));
+};
 
 /** {@link readSettings} for a screen that needs the answer past every cache. */
 export const readSettingsUncached = async <TResponse, TData extends object>(

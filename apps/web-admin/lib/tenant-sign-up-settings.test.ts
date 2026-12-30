@@ -3,6 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { settingsFieldViolation } from "./settings-error.test-helpers";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -33,6 +43,9 @@ vi.mock("./api-client", () => ({
       updateTenantSignUpSettings: mockUpdateTenantSignUpSettingsApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -54,33 +67,30 @@ describe("tenant-sign-up-settings", () => {
     const { getTenantSignUpSettings } =
       await import("./tenant-sign-up-settings");
 
-    await expect(getTenantSignUpSettings("TENANT001", "en")).resolves.toEqual({
+    await expect(getTenantSignUpSettings()).resolves.toEqual({
       ok: true,
       settings: { closedMessage: "Back in spring.", signUpOpen: false },
     });
     expect(mockGetTenantSignUpSettingsApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:sign-up-settings"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
-  it("reports a missing session and drops the cache entry", async () => {
-    mockGetAccessToken.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before getTenantSignUpSettings reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { getTenantSignUpSettings } =
       await import("./tenant-sign-up-settings");
 
-    await expect(getTenantSignUpSettings("TENANT001", "en")).resolves.toEqual({
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-      requiresSignIn: true,
-    });
+    await expect(getTenantSignUpSettings()).rejects.toBe(redirect);
     expect(mockGetTenantSignUpSettingsApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith(failedReadCacheLife);
   });
 
   it("treats a response without settings as a failed read rather than as open", async () => {
@@ -89,10 +99,9 @@ describe("tenant-sign-up-settings", () => {
     const { getTenantSignUpSettings } =
       await import("./tenant-sign-up-settings");
 
-    await expect(getTenantSignUpSettings("TENANT001", "en")).resolves.toEqual({
+    await expect(getTenantSignUpSettings()).resolves.toEqual({
       message: "Could not load the sign-up settings. Please try again later.",
       ok: false,
-      requiresSignIn: false,
     });
     expect(mockCacheLife).toHaveBeenCalledWith(failedReadCacheLife);
   });
@@ -105,7 +114,7 @@ describe("tenant-sign-up-settings", () => {
     const { getTenantSignUpSettings } =
       await import("./tenant-sign-up-settings");
 
-    const result = await getTenantSignUpSettings("TENANT001", "en");
+    const result = await getTenantSignUpSettings();
 
     expect(result.ok).toBe(false);
     expect(result).not.toHaveProperty("settings");

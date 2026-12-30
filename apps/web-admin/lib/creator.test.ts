@@ -414,7 +414,7 @@ describe("listCreatorCredits", () => {
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
-  it("reads one page of the author's credits with the operator's session", async () => {
+  it("reads one page of the author's credits with the service credential", async () => {
     mockListCreatorCredits.mockResolvedValue({
       credits: [],
       nextToken: "next-page",
@@ -423,14 +423,10 @@ describe("listCreatorCredits", () => {
 
     const { listCreatorCredits } = await import("./creator");
 
-    const result = await listCreatorCredits(
-      {
-        creatorId: "CREATOR001-ID",
-        tenantId: "TENANT001",
-        token: "current-page",
-      },
-      "en"
-    );
+    const result = await listCreatorCredits({
+      creatorId: "CREATOR001-ID",
+      token: "current-page",
+    });
 
     // The service credential is not admitted on ListCreatorCredits.
     expect(mockListCreatorCredits).toHaveBeenCalledExactlyOnceWith(
@@ -440,7 +436,7 @@ describe("listCreatorCredits", () => {
         tenant: { tenantId: "TENANT001" },
         token: "current-page",
       },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(result).toEqual({
       credits: [],
@@ -449,6 +445,7 @@ describe("listCreatorCredits", () => {
       previousToken: "previous-page",
     });
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   // A credit changes with the series or the episode it is on, and a row shows
@@ -459,10 +456,7 @@ describe("listCreatorCredits", () => {
 
     const { listCreatorCredits } = await import("./creator");
 
-    await listCreatorCredits(
-      { creatorId: "CREATOR001-ID", tenantId: "TENANT001" },
-      "en"
-    );
+    await listCreatorCredits({ creatorId: "CREATOR001-ID" });
 
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:console-creators"
@@ -501,10 +495,7 @@ describe("listCreatorCredits", () => {
 
     const { listCreatorCredits } = await import("./creator");
 
-    const result = await listCreatorCredits(
-      { creatorId: "CREATOR001-ID", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await listCreatorCredits({ creatorId: "CREATOR001-ID" });
 
     expect(result.credits).toEqual([
       {
@@ -528,25 +519,16 @@ describe("listCreatorCredits", () => {
     ]);
   });
 
-  it("returns an error without calling the RPC when there is no session", async () => {
-    mockGetAccessToken.mockResolvedValue(null);
+  it("confirms the operator of the screen's tenant before listCreatorCredits reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { listCreatorCredits } = await import("./creator");
 
-    const result = await listCreatorCredits(
-      { creatorId: "CREATOR001-ID", tenantId: "TENANT001" },
-      "en"
-    );
-
+    await expect(
+      listCreatorCredits({ creatorId: "CREATOR001-ID" })
+    ).rejects.toBe(redirect);
     expect(mockListCreatorCredits).not.toHaveBeenCalled();
-    expect(result).toEqual({
-      credits: [],
-      message: "Your session is no longer valid. Please sign in again.",
-      nextToken: "",
-      ok: false,
-      previousToken: "",
-      requiresSignIn: true,
-    });
   });
 
   it("returns a message and drops the entry when the read fails", async () => {
@@ -556,10 +538,7 @@ describe("listCreatorCredits", () => {
 
     const { listCreatorCredits } = await import("./creator");
 
-    const result = await listCreatorCredits(
-      { creatorId: "CREATOR001-ID", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await listCreatorCredits({ creatorId: "CREATOR001-ID" });
 
     expect(result).toMatchObject({
       credits: [],
@@ -582,10 +561,7 @@ describe("listCreatorCredits", () => {
     const { listCreatorCredits } = await import("./creator");
 
     await expect(
-      listCreatorCredits(
-        { creatorId: "CREATOR001-ID", tenantId: "TENANT001" },
-        "en"
-      )
+      listCreatorCredits({ creatorId: "CREATOR001-ID" })
     ).rejects.toThrow(Error);
   });
 });

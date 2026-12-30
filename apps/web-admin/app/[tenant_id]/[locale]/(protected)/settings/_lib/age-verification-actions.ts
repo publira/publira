@@ -65,9 +65,9 @@ export const updateTenantAgeVerificationAction = async (
     };
   }
 
-  // The settings screen reads the rule through a private cache, so without this
-  // the operator would keep seeing the previous choice in the same session. The
-  // storefront's own cached copies are dropped by the API as the update lands.
+  // The settings screen reads the rule through a shared cache, so without this
+  // every operator would keep seeing the previous choice. The storefront's own
+  // cached copies are dropped by the API as the update lands.
   updateTag(tenantAgeVerificationCacheTag(tenantId));
 
   return {

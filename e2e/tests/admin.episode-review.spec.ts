@@ -14,6 +14,7 @@ import {
   waitForPublishEpisodesPass,
   waitUntilEpisodePublishedInDb,
 } from "../src/publish";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import { SEED_TENANT_TIME_ZONE } from "../src/scenarios/admin-publish";
 import {
   EPISODE_REVIEW_ADMIN,
@@ -21,6 +22,7 @@ import {
   EPISODE_REVIEW_CATALOG,
   EPISODE_REVIEW_EDITOR,
   EPISODE_REVIEW_SCENARIO,
+  EPISODE_REVIEW_TENANT,
 } from "../src/scenarios/episode-review";
 import { adminUrl, WEB_ADMIN_EPISODE_REVIEW_BASE_URL } from "../src/urls";
 
@@ -99,15 +101,22 @@ const openCalendarEntry = async (page: Page, publishAt: Temporal.Instant) => {
     .getByRole("link", { name: EPISODE_REVIEW_CATALOG.episodeTitle });
 };
 
-/** The tenant admin turns on Require review before publishing under Settings. */
+/**
+ * The tenant admin turns on Require review before publishing under Settings.
+ * The scenario turned it off behind the console, whose first page after that
+ * can still show it on, as the test before left it.
+ */
 const turnReviewOn = async (admin: Page): Promise<void> => {
-  await admin.goto(adminUrl("/settings", WEB_ADMIN_EPISODE_REVIEW_BASE_URL));
-
   const required = admin.getByRole("checkbox", {
     name: "Require review before publishing",
   });
 
-  await expect(required).toHaveAttribute("aria-checked", "false");
+  await expect(async () => {
+    await admin.goto(adminUrl("/settings", WEB_ADMIN_EPISODE_REVIEW_BASE_URL));
+    await expect(required).toHaveAttribute("aria-checked", "false", {
+      timeout: 5000,
+    });
+  }).toPass({ timeout: 30_000 });
   await required.click();
   await admin.getByRole("button", { name: "Save the review setting" }).click();
   await admin
@@ -126,8 +135,9 @@ const turnReviewOn = async (admin: Page): Promise<void> => {
  * `admin.tenant-roles.spec.ts`.
  */
 test.describe("episode review in the console", () => {
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     applyScenarioSql(EPISODE_REVIEW_SCENARIO);
+    await revalidateConsoleTenant(EPISODE_REVIEW_TENANT);
   });
 
   test("takes an episode through a return and an approval", async ({
@@ -280,8 +290,9 @@ test.describe("episode review in the console", () => {
  * whose time has passed, and publishes an approved one when its time passes.
  */
 test.describe("publication of a reviewed episode", () => {
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     applyScenarioSql(EPISODE_REVIEW_SCENARIO);
+    await revalidateConsoleTenant(EPISODE_REVIEW_TENANT);
   });
 
   test("holds an episode in review past its time and publishes it at its time once approved", async ({
@@ -338,8 +349,9 @@ test.describe("publication of a reviewed episode", () => {
  * like the editor on a draft, sees the screen as it always was.
  */
 test.describe("a published episode while review is required", () => {
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     applyScenarioSql(EPISODE_REVIEW_SCENARIO);
+    await revalidateConsoleTenant(EPISODE_REVIEW_TENANT);
   });
 
   test("leaves its changes to the tenant admin and tells the editor so", async ({

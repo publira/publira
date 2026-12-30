@@ -65,9 +65,9 @@ export const updateTenantCreatorPageSettingsAction = async (
     };
   }
 
-  // The settings screen reads these through a private cache, so without this
-  // the operator would keep seeing the previous switches in the same session.
-  // The storefront's own cached copy is dropped by the API as the update lands.
+  // The settings screen reads these through a shared cache, so without this
+  // every operator would keep seeing the previous switches. The storefront's
+  // own cached copy is dropped by the API as the update lands.
   updateTag(tenantCreatorPageSettingsCacheTag(tenantId));
 
   return {

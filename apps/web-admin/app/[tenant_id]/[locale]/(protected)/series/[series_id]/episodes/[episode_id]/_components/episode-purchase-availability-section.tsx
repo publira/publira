@@ -1,5 +1,4 @@
 import { Message } from "#components/message";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { resolvePurchaseAvailability } from "#lib/purchase-availability";
 import { getSeries } from "#lib/series";
 import { getTenantPurchaseSettings } from "#lib/tenant-purchase-settings";
@@ -25,10 +24,8 @@ export const EpisodePurchaseAvailabilitySection = async ({
       // Likewise only to name the place of sale the series follows; a series
       // that sets none follows the tenant's default.
       getSeries({ publicId: context.seriesId }),
-      getTenantPurchaseSettings(context.tenantId, context.locale),
+      getTenantPurchaseSettings(),
     ]);
-
-  await redirectToLoginIfSessionRejected(purchaseSettingsResult);
 
   if (!episodeResult.ok) {
     return (

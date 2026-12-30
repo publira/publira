@@ -6,12 +6,12 @@ import type { CachedRead } from "@publira/utils/cached-read";
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 import { MAX_SIGN_UP_CLOSED_MESSAGE_LENGTH } from "./tenant-sign-up-settings-shared";
@@ -26,7 +26,7 @@ export interface TenantSignUpSettings {
   signUpOpen: boolean;
 }
 
-export type GetTenantSignUpSettingsResult = SettingsReadResult<{
+export type GetTenantSignUpSettingsResult = SharedSettingsReadResult<{
   settings: TenantSignUpSettings;
 }>;
 
@@ -40,8 +40,8 @@ export type UpdateTenantSignUpSettingsResult = SettingsRequestResult<
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
- * Action makes the saved values visible in the same session instead of leaving
- * the previous ones in the private cache.
+ * Action makes the saved values visible at once instead of leaving
+ * the previous ones in the shared cache.
  */
 export const tenantSignUpSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "sign-up-settings");
@@ -63,16 +63,14 @@ const toTenantSignUpSettings = (
     ? { closedMessage: settings.closedMessage, signUpOpen: settings.signUpOpen }
     : undefined;
 
-const getTenantSignUpSettingsForSession = async (
+const getTenantSignUpSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantSignUpSettingsResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.sign_up.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantSignUpSettings(
@@ -92,13 +90,9 @@ const getTenantSignUpSettingsForSession = async (
   });
 };
 
-export const getTenantSignUpSettings = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantSignUpSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantSignUpSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantSignUpSettings =
+  (): Promise<GetTenantSignUpSettingsResult> =>
+    settleSharedSettingsRead(getTenantSignUpSettingsForTenant);
 
 export const updateTenantSignUpSettings = (
   input: { tenantId: string } & TenantSignUpSettings,

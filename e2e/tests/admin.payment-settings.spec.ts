@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import {
   PAYMENT_SETTINGS_ADMIN,
   PAYMENT_SETTINGS_SCENARIO,
@@ -113,8 +114,9 @@ const pasteTipAmounts = (page: Page, amounts: readonly string[]) =>
 
 test.describe.configure({ mode: "serial" });
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
   applyScenarioSql(PAYMENT_SETTINGS_SCENARIO);
+  await revalidateConsoleTenant(PAYMENT_SETTINGS_TENANT.publicId);
 });
 
 test.afterAll(() => {
@@ -305,8 +307,9 @@ test.describe("tips", () => {
 
   test.describe("refused on the form", () => {
     // From the tips off with one empty field, whatever the test before stored.
-    test.beforeEach(() => {
+    test.beforeEach(async () => {
       applyScenarioSql(PAYMENT_SETTINGS_SCENARIO);
+      await revalidateConsoleTenant(PAYMENT_SETTINGS_TENANT.publicId);
     });
 
     for (const [name, amounts, message] of [
@@ -333,6 +336,16 @@ test.describe("tips", () => {
           PAYMENT_PATH,
           WEB_ADMIN_PAYMENT_SETTINGS_BASE_URL
         );
+        // The first load can still show the amounts stored before.
+        await expect(async () => {
+          await page.goto(
+            new URL(
+              PAYMENT_PATH,
+              WEB_ADMIN_PAYMENT_SETTINGS_BASE_URL
+            ).toString()
+          );
+          await expect(tipAmount(page, 1)).toHaveValue("", { timeout: 5000 });
+        }).toPass({ timeout: 30_000 });
 
         await pasteTipAmounts(page, amounts);
         await tipsCard(page).getByRole("button", { name: TIP_SAVE }).click();

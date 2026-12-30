@@ -1,6 +1,16 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -31,6 +41,9 @@ vi.mock("./api-client", () => ({
       updateTenantRetentionSettings: mockUpdateTenantRetentionSettingsApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -59,7 +72,7 @@ describe("tenant-retention-settings", () => {
     const { getTenantRetentionSettings } =
       await import("./tenant-retention-settings");
 
-    const result = await getTenantRetentionSettings("TENANT001", "en");
+    const result = await getTenantRetentionSettings();
 
     expect(result).toEqual({
       platformDefaults,
@@ -75,28 +88,19 @@ describe("tenant-retention-settings", () => {
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:retention-settings"
     );
-    expect(mockCacheLife).not.toHaveBeenCalled();
+    // The Platform Console changes the defaults, which clears no tag of this app.
+    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
   });
 
-  it("reports a missing session without naming a saved period", async () => {
-    mockGetAccessToken.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before getTenantRetentionSettings reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { getTenantRetentionSettings } =
       await import("./tenant-retention-settings");
 
-    const result = await getTenantRetentionSettings("TENANT001", "en");
-
-    expect(result).toEqual({
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-      requiresSignIn: true,
-    });
+    await expect(getTenantRetentionSettings()).rejects.toBe(redirect);
     expect(mockGetTenantRetentionSettingsApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it("reports a failed read without naming a saved period", async () => {
@@ -107,7 +111,7 @@ describe("tenant-retention-settings", () => {
     const { getTenantRetentionSettings } =
       await import("./tenant-retention-settings");
 
-    const result = await getTenantRetentionSettings("TENANT001", "en");
+    const result = await getTenantRetentionSettings();
 
     expect(result.ok).toBe(false);
     expect(result).not.toHaveProperty("platformDefaults");
@@ -128,9 +132,7 @@ describe("tenant-retention-settings", () => {
     const { getTenantRetentionSettings } =
       await import("./tenant-retention-settings");
 
-    await expect(getTenantRetentionSettings("TENANT001", "en")).rejects.toThrow(
-      Error
-    );
+    await expect(getTenantRetentionSettings()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

@@ -81,12 +81,10 @@ describe("PolicySettingsPage", () => {
     vi.mocked(getTenantCommunityLimitSettings).mockResolvedValue({
       message: LIMITS_ERROR,
       ok: false,
-      requiresSignIn: false,
     });
     vi.mocked(getTenantRetentionSettings).mockResolvedValue({
       message: RETENTION_ERROR,
       ok: false,
-      requiresSignIn: false,
     });
 
     await renderResolvedServerComponent(
@@ -127,7 +125,6 @@ describe("PolicySettingsPage", () => {
     vi.mocked(getTenantRetentionSettings).mockResolvedValue({
       message: RETENTION_ERROR,
       ok: false,
-      requiresSignIn: false,
     });
 
     await renderResolvedServerComponent(

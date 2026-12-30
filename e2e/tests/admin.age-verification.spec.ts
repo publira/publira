@@ -9,6 +9,7 @@ import {
   revalidateStorefrontTags,
   tenantSeriesDetailTag,
   tenantSiteTag,
+  revalidateConsoleTenant,
 } from "../src/revalidate";
 import {
   AGE_VERIFICATION_ADMIN,
@@ -113,6 +114,7 @@ const pollAgeGate = (page: Page) =>
 const resetAgeVerification = async (): Promise<void> => {
   applyScenarioSql(AGE_VERIFICATION_SCENARIO);
   uploadEpisodePages(AGE_VERIFICATION_EPISODE.publicId);
+  await revalidateConsoleTenant(AGE_VERIFICATION_TENANT.publicId);
   await revalidateStorefrontTags([
     tenantSiteTag(AGE_VERIFICATION_TENANT.id),
     tenantSeriesDetailTag(AGE_VERIFICATION_TENANT.id),

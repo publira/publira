@@ -23,7 +23,12 @@ import {
 import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { verifyAdminPageSession } from "./admin-page-session";
+import {
+  apiClient,
+  withServiceHeaders,
+  withSessionHeaders,
+} from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
@@ -52,8 +57,6 @@ export type ListSubscriptionPlanNamesResult =
       ok: false;
       message: string;
       plans: Pick<SubscriptionPlanItem, "id" | "name" | "publicId">[];
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
     };
 
 /**
@@ -334,32 +337,20 @@ export const listSubscriptionPlans = async (
     )
   );
 
-const listSubscriptionPlanNamesForSession = async (
+const listSubscriptionPlanNamesForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<ListSubscriptionPlanNamesResult>> => {
-  "use cache: private";
+  "use cache";
   cacheTag(subscriptionPlansCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
-
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      plans: [],
-      requiresSignIn: true,
-    };
-  }
 
   try {
     const response =
       await apiClient.subscriptionPlans.listSubscriptionPlanNames(
         { tenant: { tenantId } },
-        withSessionHeaders(sessionId)
+        withServiceHeaders()
       );
 
     return {
@@ -381,7 +372,6 @@ const listSubscriptionPlanNamesForSession = async (
       ),
       ok: false,
       plans: [],
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -396,17 +386,14 @@ const listSubscriptionPlanNamesForSession = async (
  * offer the plans too. Filed under the plan tag, so a renamed, added, or
  * deleted plan is offered as it now is.
  */
-export const listSubscriptionPlanNames = async (
-  tenantId: string,
-  locale: Locale
-): Promise<ListSubscriptionPlanNamesResult> =>
-  settleCachedRead(
-    await listSubscriptionPlanNamesForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
-  );
+export const listSubscriptionPlanNames =
+  async (): Promise<ListSubscriptionPlanNamesResult> => {
+    const { locale, tenantId } = await verifyAdminPageSession();
+
+    return settleCachedRead(
+      await listSubscriptionPlanNamesForTenant(tenantId, locale)
+    );
+  };
 
 /**
  * One plan of the tenant, for the screen it is edited on.

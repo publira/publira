@@ -43,7 +43,7 @@ import type { ListPromotionCodeTargetOptionsResult } from "#lib/promotion-code-s
 import { refusedField, refusedForm } from "#lib/refused-form";
 import type { RefusedForm } from "#lib/refused-form";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
-import { listVolumes } from "#lib/volume";
+import { listVolumesForTenant } from "#lib/volume";
 
 import { promotionCodeListQuery } from "./search-params";
 
@@ -485,12 +485,12 @@ export const listPromotionCodeTargetOptionsAction = async (input: {
     };
   }
 
-  // The tenant comes from the client, and the episodes are read with the
-  // service credential, which answers for any tenant.
+  // The tenant comes from the client, and the volumes and episodes are read
+  // with the service credential, which answers for any tenant.
   await verifyAdminSession(tenantId);
 
   if (parsed.data.kind === "volume") {
-    const result = await listVolumes(
+    const result = await listVolumesForTenant(
       { seriesId: parsed.data.seriesId, tenantId },
       locale
     );

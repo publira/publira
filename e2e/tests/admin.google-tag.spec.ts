@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { fillField } from "../src/forms";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import {
   GOOGLE_TAG_ADMIN,
   GOOGLE_TAG_SCENARIO,
@@ -93,8 +94,9 @@ const shownGatewayPath = async (page: Page): Promise<string> => {
 
 test.describe.configure({ mode: "serial" });
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
   applyScenarioSql(GOOGLE_TAG_SCENARIO);
+  await revalidateConsoleTenant(GOOGLE_TAG_TENANT.publicId);
 });
 
 test.afterAll(() => {
@@ -288,10 +290,15 @@ test.describe("Google tag settings", () => {
       UPDATE tenant_config SET privacy_page_id = ${quoteSqlLiteral(PRIVACY_PAGE_ID)}
       WHERE tenant_id = ${TENANT_ID_SQL};
     `);
-    await page.reload();
-    await choice(page, "Ask readers first").click();
-    await expect(choice(page, "Ask readers first")).toBeChecked();
-    await expect(page.getByText(PRIVACY_PAGE_MISSING)).toHaveCount(0);
+    await revalidateConsoleTenant(GOOGLE_TAG_TENANT.publicId);
+    await expect(async () => {
+      await page.reload();
+      await choice(page, "Ask readers first").click();
+      await expect(choice(page, "Ask readers first")).toBeChecked();
+      await expect(page.getByText(PRIVACY_PAGE_MISSING)).toHaveCount(0, {
+        timeout: 1000,
+      });
+    }).toPass({ timeout: 30_000 });
   });
 
   test("requires the gateway to save a Tag Manager container with the script policy", async ({

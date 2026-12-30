@@ -28,7 +28,6 @@ import {
   canWriteCatalogue,
   TenantEditorFieldset,
 } from "#components/tenant-role-gate";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { listAllEpisodes } from "#lib/episode";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -150,7 +149,7 @@ const EditVolumeData = async ({
   const seriesId = seriesResult.series.id;
 
   const [volumeResult, episodesResult, currency, t] = await Promise.all([
-    getVolume({ publicId: volumePublicId, seriesId, tenantId }, locale),
+    getVolume({ publicId: volumePublicId, seriesId }),
     listAllEpisodes({ seriesId }),
     getTenantCurrency(tenantId),
     getMessagesFor(locale),
@@ -162,8 +161,6 @@ const EditVolumeData = async ({
       // `(protected)/not-found.tsx` inside the console chrome.
       notFound();
     }
-
-    await redirectToLoginIfSessionRejected(volumeResult);
 
     return (
       <VolumeLoadError

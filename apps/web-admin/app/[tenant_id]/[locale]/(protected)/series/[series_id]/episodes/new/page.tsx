@@ -28,12 +28,8 @@ import {
   TenantEditorRoute,
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
-import {
-  isSignedInTenantEditor,
-  redirectToLoginIfSessionRejected,
-} from "#lib/auth-session";
+import { isSignedInTenantEditor } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
-import { getLocale } from "#lib/locale";
 import { getTenantCurrency } from "#lib/public-api";
 import { resolvePurchaseAvailability } from "#lib/purchase-availability";
 import { getSeries } from "#lib/series";
@@ -121,21 +117,18 @@ const NewEpisodeActions = async ({
 const NewEpisodeFormData = async ({
   params,
 }: Pick<NewEpisodePageProps, "params">) => {
-  const [seriesId, tenantId, locale] = await Promise.all([
+  const [seriesId, tenantId] = await Promise.all([
     resolveSeriesId(params),
     getTenantId(),
-    getLocale(),
   ]);
 
   const [timeZone, seriesResult, purchaseSettingsResult, currency] =
     await Promise.all([
       readTenantTimeZone(tenantId),
       getSeries({ publicId: seriesId }),
-      getTenantPurchaseSettings(tenantId, locale),
+      getTenantPurchaseSettings(),
       getTenantCurrency(tenantId),
     ]);
-
-  await redirectToLoginIfSessionRejected(purchaseSettingsResult);
 
   if (!seriesResult.ok) {
     if (seriesResult.notFound) {

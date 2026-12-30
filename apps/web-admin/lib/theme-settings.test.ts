@@ -13,6 +13,16 @@ import {
 } from "./settings-error.test-helpers";
 import type { TenantBrandingImageKind } from "./tenant-branding-image";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -223,6 +233,7 @@ describe.each(brandingImages)("the $kind of the theme", (branding) => {
 
   beforeEach(() => {
     vi.resetModules();
+    vi.stubEnv("PUBLIRA_WEB_SERVICE_TOKEN", "service-token");
     mockGetSessionId.mockResolvedValue("session-token");
   });
 
@@ -233,7 +244,7 @@ describe.each(brandingImages)("the $kind of the theme", (branding) => {
 
     const { getTenantThemeSettings } = await import("./theme-settings");
 
-    await expect(getTenantThemeSettings("TENANT001", "en")).resolves.toEqual({
+    await expect(getTenantThemeSettings()).resolves.toEqual({
       images: {
         icon: null,
         logo: null,
@@ -337,6 +348,7 @@ describe.each(brandingImages)("the $kind of the theme", (branding) => {
 describe("theme-settings", () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.stubEnv("PUBLIRA_WEB_SERVICE_TOKEN", "service-token");
     mockGetSessionId.mockResolvedValue("session-token");
   });
 
@@ -346,11 +358,9 @@ describe("theme-settings", () => {
     );
 
     const { getTenantThemeSettings } = await import("./theme-settings");
-    const t = await getMessagesFor("ja");
+    const t = await getMessagesFor("en");
 
-    await expect(
-      getTenantThemeSettings("TENANT001", "ja")
-    ).resolves.toMatchObject({
+    await expect(getTenantThemeSettings()).resolves.toMatchObject({
       message: t("errors.rpc.invalid_argument"),
       ok: false,
     });
@@ -361,7 +371,7 @@ describe("theme-settings", () => {
 
     const { getTenantThemeSettings } = await import("./theme-settings");
 
-    const result = await getTenantThemeSettings("TENANT001", "en");
+    const result = await getTenantThemeSettings();
 
     expect(result).toEqual({
       images: { icon: null, logo: null, sign_in_image: null },
@@ -374,29 +384,22 @@ describe("theme-settings", () => {
     );
     expect(mockGetTenantThemeApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      expect.objectContaining({
+        headers: { Authorization: "Bearer service-token" },
+      })
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetSessionId).not.toHaveBeenCalled();
   });
 
-  it("returns an error when there is no session", async () => {
-    mockGetSessionId.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before getTenantThemeSettings reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { getTenantThemeSettings } = await import("./theme-settings");
 
-    const result = await getTenantThemeSettings("TENANT001", "en");
-
-    expect(result).toEqual({
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-      requiresSignIn: true,
-    });
+    await expect(getTenantThemeSettings()).rejects.toBe(redirect);
     expect(mockGetTenantThemeApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it("returns an error when the theme fetch fails", async () => {
@@ -406,9 +409,9 @@ describe("theme-settings", () => {
 
     const { getTenantThemeSettings } = await import("./theme-settings");
 
-    const result = await getTenantThemeSettings("TENANT001", "en");
+    const result = await getTenantThemeSettings();
 
-    expect(result).toMatchObject({ ok: false, requiresSignIn: false });
+    expect(result).toMatchObject({ ok: false });
     expect(result).not.toHaveProperty("theme");
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
@@ -426,9 +429,7 @@ describe("theme-settings", () => {
 
     const { getTenantThemeSettings } = await import("./theme-settings");
 
-    await expect(getTenantThemeSettings("TENANT001", "en")).rejects.toThrow(
-      Error
-    );
+    await expect(getTenantThemeSettings()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -528,7 +529,7 @@ describe("theme-settings", () => {
 
     const { getTenantThemeSettings } = await import("./theme-settings");
 
-    const result = await getTenantThemeSettings("TENANT001", "en");
+    const result = await getTenantThemeSettings();
 
     expect(result).toEqual({
       images: { icon: null, logo: null, sign_in_image: null },
@@ -549,7 +550,7 @@ describe("theme-settings", () => {
 
     const { getTenantThemeLogo } = await import("./theme-settings");
 
-    await expect(getTenantThemeLogo("TENANT001", "en")).resolves.toEqual(
+    await expect(getTenantThemeLogo()).resolves.toEqual(
       storedImage("/images/tenants/logo-1", "logo")
     );
   });
@@ -559,7 +560,7 @@ describe("theme-settings", () => {
 
     const { getTenantThemeLogo } = await import("./theme-settings");
 
-    await expect(getTenantThemeLogo("TENANT001", "en")).resolves.toBeNull();
+    await expect(getTenantThemeLogo()).resolves.toBeNull();
   });
 
   it("falls back to null for the shell logo when the theme fetch fails", async () => {
@@ -569,7 +570,7 @@ describe("theme-settings", () => {
 
     const { getTenantThemeLogo } = await import("./theme-settings");
 
-    await expect(getTenantThemeLogo("TENANT001", "en")).resolves.toBeNull();
+    await expect(getTenantThemeLogo()).resolves.toBeNull();
   });
 
   it("returns null for a tenant with no dark palette", async () => {
@@ -577,16 +578,20 @@ describe("theme-settings", () => {
 
     const { getTenantDarkThemeSettings } = await import("./theme-settings");
 
-    await expect(
-      getTenantDarkThemeSettings("TENANT001", "en")
-    ).resolves.toEqual({ darkTheme: null, ok: true });
+    await expect(getTenantDarkThemeSettings()).resolves.toEqual({
+      darkTheme: null,
+      ok: true,
+    });
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:theme-settings"
     );
     expect(mockGetTenantDarkThemeApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      expect.objectContaining({
+        headers: { Authorization: "Bearer service-token" },
+      })
     );
+    expect(mockGetSessionId).not.toHaveBeenCalled();
   });
 
   it("returns the colors of a saved dark palette", async () => {
@@ -596,9 +601,7 @@ describe("theme-settings", () => {
 
     const { getTenantDarkThemeSettings } = await import("./theme-settings");
 
-    await expect(
-      getTenantDarkThemeSettings("TENANT001", "en")
-    ).resolves.toEqual({
+    await expect(getTenantDarkThemeSettings()).resolves.toEqual({
       darkTheme: { ...darkColors, primaryColor: "#8fb0f0" },
       ok: true,
     });
@@ -611,9 +614,9 @@ describe("theme-settings", () => {
 
     const { getTenantDarkThemeSettings } = await import("./theme-settings");
 
-    const result = await getTenantDarkThemeSettings("TENANT001", "en");
+    const result = await getTenantDarkThemeSettings();
 
-    expect(result).toMatchObject({ ok: false, requiresSignIn: false });
+    expect(result).toMatchObject({ ok: false });
     expect(result).not.toHaveProperty("unexpected");
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
@@ -629,9 +632,7 @@ describe("theme-settings", () => {
 
     const { getTenantDarkThemeSettings } = await import("./theme-settings");
 
-    await expect(getTenantDarkThemeSettings("TENANT001", "en")).rejects.toThrow(
-      Error
-    );
+    await expect(getTenantDarkThemeSettings()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -639,18 +640,13 @@ describe("theme-settings", () => {
     });
   });
 
-  it("asks for a sign-in when the dark palette is read without a session", async () => {
-    mockGetSessionId.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before getTenantDarkThemeSettings reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { getTenantDarkThemeSettings } = await import("./theme-settings");
 
-    await expect(
-      getTenantDarkThemeSettings("TENANT001", "en")
-    ).resolves.toEqual({
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-      requiresSignIn: true,
-    });
+    await expect(getTenantDarkThemeSettings()).rejects.toBe(redirect);
     expect(mockGetTenantDarkThemeApi).not.toHaveBeenCalled();
   });
 

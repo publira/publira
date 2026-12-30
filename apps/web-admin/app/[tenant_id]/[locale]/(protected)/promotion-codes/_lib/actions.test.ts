@@ -84,7 +84,7 @@ vi.mock("#lib/episode", () => ({
 }));
 
 vi.mock("#lib/volume", () => ({
-  listVolumes: mockListVolumes,
+  listVolumesForTenant: mockListVolumes,
 }));
 
 vi.mock("#lib/auth-session", async (importOriginal) => ({

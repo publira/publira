@@ -17,10 +17,7 @@ import {
   TenantAdminRoute,
   TenantRoleRouteSkeleton,
 } from "#components/tenant-role-gate";
-import {
-  isSignedInTenantAdmin,
-  redirectToLoginIfSessionRejected,
-} from "#lib/auth-session";
+import { isSignedInTenantAdmin } from "#lib/auth-session";
 import {
   coinNameFor,
   coinStatus,
@@ -88,13 +85,11 @@ const CoinsContent = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
   const [settingsResult, packsResult, tenantLocales, t] = await Promise.all([
-    getCoinSettings(tenantId, locale),
-    listCoinPacks(tenantId, locale),
+    getCoinSettings(),
+    listCoinPacks(),
     findTenantLocales(tenantId),
     getMessagesFor(locale),
   ]);
-
-  await redirectToLoginIfSessionRejected(settingsResult, packsResult);
 
   if (!settingsResult.ok) {
     return <CoinsLoadError message={settingsResult.message} />;

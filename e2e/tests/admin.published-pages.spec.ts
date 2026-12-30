@@ -14,6 +14,8 @@ import {
   runSql,
 } from "../src/db";
 import { fillField } from "../src/forms";
+import { consolePageTag, revalidateAdminTags } from "../src/revalidate";
+import { SEED_TENANT_ID } from "../src/scenarios/auth";
 import {
   MULTI_TENANT_SCENARIO,
   OTHER_TENANT,
@@ -374,6 +376,7 @@ test.describe("admin published pages", () => {
       CROSS JOIN generate_series(2, 22) AS n
       WHERE v.page_id = ${quoteSqlLiteral(pageId)} AND v.version_number = 1;
     `);
+    await revalidateAdminTags([consolePageTag(SEED_TENANT_ID, pageId)]);
 
     const editor = page.getByRole("textbox", { name: "Content" });
 
@@ -381,8 +384,10 @@ test.describe("admin published pages", () => {
       name: "Version list pagination",
     });
 
-    await page.goto(adminUrl(`/pages/${pageId}`));
-    await expect(versionRow(page, 22)).toBeVisible();
+    await expect(async () => {
+      await page.goto(adminUrl(`/pages/${pageId}`));
+      await expect(versionRow(page, 22)).toBeVisible({ timeout: 5000 });
+    }).toPass({ timeout: 30_000 });
     await expect(versionRow(page, 3)).toBeVisible();
     await expect(versionRow(page, 2)).toHaveCount(0);
     await expect(editor).toContainText("Body of v22.");

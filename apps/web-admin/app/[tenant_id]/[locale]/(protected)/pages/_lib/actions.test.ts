@@ -77,9 +77,9 @@ vi.mock("#lib/page", () => ({
   createPageVersion: mockCreatePageVersion,
   deletePage: mockDeletePage,
   deletePageTranslation: mockDeletePageTranslation,
-  getPage: mockGetPage,
+  getPageForTenant: mockGetPage,
   getPageVersion: mockGetPageVersion,
-  listPageTranslations: mockListPageTranslations,
+  listPageTranslationsForTenant: mockListPageTranslations,
   pageCacheTag: (tenantId: string, pageId: string) =>
     `tenant:${tenantId}:console-pages:${pageId}`,
   pagesCacheTag: (tenantId: string) => `tenant:${tenantId}:console-pages`,

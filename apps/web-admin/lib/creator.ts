@@ -41,13 +41,13 @@ import {
   cursorPageTokens,
   emptyCursorPageTokens,
 } from "./cursor-page";
-import { episodesCacheTag } from "./episode";
+import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
 import { mentionsStorageNotConfigured } from "./image-rejection";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { mapReader } from "./reader";
 import type { ReaderItem } from "./reader-shared";
-import { seriesListCacheTag } from "./series";
+import { seriesListCacheTag, seriesPublicationListCacheTag } from "./series";
 import { getAccessToken } from "./session";
 
 export interface CreatorItem {
@@ -584,8 +584,6 @@ export type ListCreatorCreditsResult = CursorPageTokens &
         ok: false;
         message: string;
         credits: CreatorCreditItem[];
-        /** The API rejected the session — the page raises the login redirect. */
-        requiresSignIn?: boolean;
       }
   );
 
@@ -624,38 +622,28 @@ const mapCreatorCredits = (
       : []
   );
 
-const listCreatorCreditsForSession = async (
+const listCreatorCreditsForTenant = async (
   input: {
     tenantId: string;
     /** The creator's primary key. */
     creatorId: string;
     token: string;
   },
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<ListCreatorCreditsResult>> => {
-  "use cache: private";
+  "use cache";
   // A credit is written with the series or the episode it is on, and a row
   // shows their titles and the role's name, so the writes that clear these
-  // tags are the ones that change what the list reports.
+  // tags are the ones that change what the list reports. An API key makes the
+  // same writes, for which the server drops the publication tags alone.
   cacheTag(creatorsCacheTag(input.tenantId));
   cacheTag(seriesListCacheTag(input.tenantId));
+  cacheTag(seriesPublicationListCacheTag(input.tenantId));
   cacheTag(episodesCacheTag(input.tenantId));
+  cacheTag(episodePublicationCacheTag(input.tenantId));
   cacheTag(creatorRolesCacheTag(input.tenantId));
 
   const t = await getMessagesFor(locale);
-
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      ...emptyCursorPageTokens,
-      credits: [],
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-    };
-  }
 
   try {
     const response = await apiClient.creator.listCreatorCredits(
@@ -664,7 +652,7 @@ const listCreatorCreditsForSession = async (
         creatorId: input.creatorId,
         tenant: { tenantId: input.tenantId },
       },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     return {
@@ -684,33 +672,26 @@ const listCreatorCreditsForSession = async (
         locale,
       }),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
 };
 
-/**
- * One page of the series and episode credits naming an Author, read with the
- * operator's session: the previous release's server refuses the service
- * credential on this RPC.
- */
-export const listCreatorCredits = async (
-  input: {
-    tenantId: string;
-    /** The creator's primary key. */
-    creatorId: string;
-    token?: string;
-  },
-  locale: Locale
-): Promise<ListCreatorCreditsResult> =>
-  settleCachedRead(
-    await listCreatorCreditsForSession(
-      { ...input, token: input.token ?? "" },
-      locale,
-      await getAccessToken()
+/** One page of the series and episode credits naming an Author. */
+export const listCreatorCredits = async (input: {
+  /** The creator's primary key. */
+  creatorId: string;
+  token?: string;
+}): Promise<ListCreatorCreditsResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
+
+  return settleCachedRead(
+    await listCreatorCreditsForTenant(
+      { tenantId, creatorId: input.creatorId, token: input.token ?? "" },
+      locale
     )
   );
+};
 
 export interface CreatorAccountInput {
   tenantId: string;
