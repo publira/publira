@@ -85,22 +85,25 @@ func TestValidateRefusesAConfigurationNothingCouldBeStoredIn(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		apply func(*storagesettings.Settings)
+		field string
 		want  string
 	}{
-		{name: "no bucket", apply: func(s *storagesettings.Settings) { s.Bucket = "" }, want: "bucket is required"},
-		{name: "bucket too short", apply: func(s *storagesettings.Settings) { s.Bucket = "ab" }, want: "between"},
-		{name: "bucket in upper case", apply: func(s *storagesettings.Settings) { s.Bucket = "Publira-Objects" }, want: "lowercase"},
-		{name: "bucket with consecutive dots", apply: func(s *storagesettings.Settings) { s.Bucket = "publira..objects" }, want: "consecutive dots"},
-		{name: "bucket ending in a hyphen", apply: func(s *storagesettings.Settings) { s.Bucket = "publira-objects-" }, want: "start and end"},
-		{name: "bucket as an IP address", apply: func(s *storagesettings.Settings) { s.Bucket = "192.168.0.1" }, want: "IP address"},
-		{name: "no region", apply: func(s *storagesettings.Settings) { s.Region = "" }, want: "region is required"},
-		{name: "endpoint without a scheme", apply: func(s *storagesettings.Settings) { s.Endpoint = "s3.example.com" }, want: "endpoint"},
-		{name: "endpoint with a query", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://s3.example.com?a=1" }, want: "endpoint"},
-		{name: "public base URL without a host", apply: func(s *storagesettings.Settings) { s.PublicBaseURL = "https:///objects" }, want: "public_base_url"},
-		{name: "endpoint with a username and a password", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://user:pass@s3.example.com" }, want: "endpoint must not carry a username or a password"},
-		{name: "endpoint with a username only", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://user@s3.example.com" }, want: "endpoint must not carry a username or a password"},
-		{name: "endpoint with an empty userinfo", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://@s3.example.com" }, want: "endpoint must not carry a username or a password"},
-		{name: "public base URL with a username and a password", apply: func(s *storagesettings.Settings) { s.PublicBaseURL = "https://user:pass@cdn.example.com/objects" }, want: "public_base_url must not carry a username or a password"},
+		{name: "no bucket", apply: func(s *storagesettings.Settings) { s.Bucket = "" }, field: storagesettings.FieldBucket, want: "bucket is required"},
+		{name: "bucket too short", apply: func(s *storagesettings.Settings) { s.Bucket = "ab" }, field: storagesettings.FieldBucket, want: "between"},
+		{name: "bucket in upper case", apply: func(s *storagesettings.Settings) { s.Bucket = "Publira-Objects" }, field: storagesettings.FieldBucket, want: "lowercase"},
+		{name: "bucket with consecutive dots", apply: func(s *storagesettings.Settings) { s.Bucket = "publira..objects" }, field: storagesettings.FieldBucket, want: "consecutive dots"},
+		{name: "bucket ending in a hyphen", apply: func(s *storagesettings.Settings) { s.Bucket = "publira-objects-" }, field: storagesettings.FieldBucket, want: "start and end"},
+		{name: "bucket as an IP address", apply: func(s *storagesettings.Settings) { s.Bucket = "192.168.0.1" }, field: storagesettings.FieldBucket, want: "IP address"},
+		{name: "no region", apply: func(s *storagesettings.Settings) { s.Region = "" }, field: storagesettings.FieldRegion, want: "region is required"},
+		{name: "endpoint that does not parse", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://[s3.example.com" }, field: storagesettings.FieldEndpoint, want: "must be a valid URL"},
+		{name: "endpoint without a scheme", apply: func(s *storagesettings.Settings) { s.Endpoint = "s3.example.com" }, field: storagesettings.FieldEndpoint, want: "must be an http or https URL"},
+		{name: "endpoint with a query", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://s3.example.com?a=1" }, field: storagesettings.FieldEndpoint, want: "must not carry a query or a fragment"},
+		{name: "endpoint with a fragment", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://s3.example.com#a" }, field: storagesettings.FieldEndpoint, want: "must not carry a query or a fragment"},
+		{name: "public base URL without a host", apply: func(s *storagesettings.Settings) { s.PublicBaseURL = "https:///objects" }, field: storagesettings.FieldPublicBaseURL, want: "must name a host"},
+		{name: "endpoint with a username and a password", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://user:pass@s3.example.com" }, field: storagesettings.FieldEndpoint, want: "must not carry a username or a password"},
+		{name: "endpoint with a username only", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://user@s3.example.com" }, field: storagesettings.FieldEndpoint, want: "must not carry a username or a password"},
+		{name: "endpoint with an empty userinfo", apply: func(s *storagesettings.Settings) { s.Endpoint = "https://@s3.example.com" }, field: storagesettings.FieldEndpoint, want: "must not carry a username or a password"},
+		{name: "public base URL with a username and a password", apply: func(s *storagesettings.Settings) { s.PublicBaseURL = "https://user:pass@cdn.example.com/objects" }, field: storagesettings.FieldPublicBaseURL, want: "must not carry a username or a password"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -110,6 +113,9 @@ func TestValidateRefusesAConfigurationNothingCouldBeStoredIn(t *testing.T) {
 			err := storagesettings.Validate(settings)
 			if err == nil {
 				t.Fatalf("Validate(%+v) = nil, want an error", settings)
+			}
+			if got := fielderr.Field(err); got != tc.field {
+				t.Fatalf("Validate() field = %q (%v), want %q", got, err, tc.field)
 			}
 			if !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("Validate() error = %q, want it to mention %q", err, tc.want)
