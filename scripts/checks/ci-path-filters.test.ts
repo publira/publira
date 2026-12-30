@@ -178,11 +178,64 @@ describe("CI path filters", () => {
     );
   });
 
+  // A job that reads a test file and is not started for it lets a broken test
+  // reach main; one that does not read it spends its run on nothing.
+  for (const [file, expected] of [
+    [
+      "server/api/publicapi/catalog_search_handlers_test.go",
+      ["check", "format", "lint_go", "test_go"],
+    ],
+    [
+      "server/cmd/publiractl/search_test.go",
+      ["check", "format", "lint_go", "test_go"],
+    ],
+    [
+      "server/internal/catalogsearch/search_test.go",
+      ["check", "format", "lint_go", "test_go"],
+    ],
+    // `Test / Rust` runs the Go tests that call the image processing service.
+    [
+      "server/internal/imageserver/server_test.go",
+      ["check", "format", "lint_go", "test_go", "test_rust"],
+    ],
+    ["apps/email-renderer/src/app.test.ts", ["check", "format", "test_ts"]],
+    [
+      "apps/web-platform/lib/search-settings.test.ts",
+      ["check", "format", "test_ts"],
+    ],
+    [
+      "apps/web-storefront/components/header.test.tsx",
+      ["check", "format", "test_ts"],
+    ],
+    ["packages/utils/src/cn.test.ts", ["check", "format", "test_ts"]],
+    ["mobile/test/app_test.dart", ["format", "test_mobile"]],
+    ["mobile/test/features/viewer_test.dart", ["format", "test_mobile"]],
+    // mobile/integration_test/ imports the helpers, and is what
+    // `Test / Mobile E2E` runs.
+    [
+      "mobile/test/support/pump_until.dart",
+      ["format", "test_mobile", "test_mobile_e2e"],
+    ],
+    [
+      "mobile/integration_test/app_test.dart",
+      ["format", "test_mobile", "test_mobile_e2e"],
+    ],
+  ] as const) {
+    it(`starts only the jobs that read ${file} for a change to it`, () => {
+      assert.deepEqual(
+        [...filters]
+          .flatMap(([name, filter]) => (covers(filter, file) ? [name] : []))
+          .toSorted(),
+        expected
+      );
+    });
+  }
+
   // The script takes a variable that is unset for a filter that did not match,
   // so a name the two spell differently would skip its job without a failure.
   it("hands ci-plan-jobs.sh the output of every filter under the name it reads", () => {
     const names = [...filters.keys()].filter(
-      (name) => name !== "docs_excluded"
+      (name) => !["docs_excluded", "tests_excluded"].includes(name)
     );
 
     const env = Object.entries(

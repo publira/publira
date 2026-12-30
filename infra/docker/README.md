@@ -186,7 +186,7 @@ Why a pull request builds only the representatives of the roles it touches: [`AG
 
 The image-processor job runs on a runner of each architecture, because the codecs it compiles have assembly of their own for each. Every other job runs on amd64.
 
-Changes under `server/**` build the server and publiractl representatives because they share modules. `locales/**` is used by web and node because `@publira/i18n/catalog` and `@publira/email-templates` bundle repository-root message catalogs through relative imports.
+Changes under `server/**` build the server and publiractl representatives because they share modules. `locales/**` is used by web and node because `@publira/i18n/catalog` and `@publira/email-templates` bundle repository-root message catalogs through relative imports. A change to test files alone (`*_test.go`, `*.test.ts`, `*.test.tsx`) builds no image.
 
 Implementation: the `docker` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Job planning: [`scripts/ci-plan-jobs.sh`](../../scripts/ci-plan-jobs.sh), which turns path-filter results into the Docker matrix. The local commands are the same: `pnpm build:docker:web|server|publiractl|node|image-processor` (each but the server then runs its `pnpm smoke:docker:*`).
 
