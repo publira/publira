@@ -14,6 +14,8 @@ import {
   endedSessionError,
   runRealSessionReauthOnce,
 } from "#lib/auth-session.testing";
+import { readerAccessCacheTag } from "#lib/catalog";
+import { purchasesCacheTag } from "#lib/purchases";
 
 const {
   mockAssertSameOrigin,
@@ -201,7 +203,8 @@ describe("startVolumeCheckoutAction", () => {
       },
       { headers: { Authorization: "Bearer session-token" } }
     );
-    expect(mockUpdateTag).toHaveBeenCalledTimes(2);
+    expect(mockUpdateTag).toHaveBeenCalledWith(readerAccessCacheTag(tenantId));
+    expect(mockUpdateTag).toHaveBeenCalledWith(purchasesCacheTag(tenantId));
   });
 
   it("sends the volume's checkout to the provider the reader chose", async () => {
