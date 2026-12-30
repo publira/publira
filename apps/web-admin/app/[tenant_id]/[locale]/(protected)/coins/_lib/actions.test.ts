@@ -443,6 +443,49 @@ describe("coin settings actions", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:coins`);
   });
 
+  it("names the coins when an unsold pack is saved with coins and a bonus that together are too many", async () => {
+    const { updateCoinPackAction } = await import("./actions");
+
+    const result = await updateCoinPackAction(
+      null,
+      packForm({
+        bonus_coins: "1",
+        coin_pack_id: PACK_ONE,
+        coins: "2147483647",
+      })
+    );
+
+    expect(result).toEqual({
+      fieldErrors: {
+        coins: "The Points and the bonus together are too many for one pack.",
+      },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockUpdateCoinPack).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("names the price when an unsold pack is saved with one of 0", async () => {
+    const { updateCoinPackAction } = await import("./actions");
+
+    const result = await updateCoinPackAction(
+      null,
+      packForm({ coin_pack_id: PACK_ONE, price: "0" })
+    );
+
+    expect(result).toEqual({
+      fieldErrors: {
+        price:
+          "Enter a price above 0, with no more decimal places than the currency has.",
+      },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(mockUpdateCoinPack).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
   it("saves no pack when the stored ones cannot be read", async () => {
     mockReadCoinPacksForWrite.mockResolvedValueOnce({
       message: "Could not load the packs.",

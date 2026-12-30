@@ -52,6 +52,7 @@ import { refusedField, refusedForm } from "#lib/refused-form";
 import type { RefusedForm } from "#lib/refused-form";
 import { parseReorderForm } from "#lib/reorder-form";
 import type { ReorderResult } from "#lib/reorder-form";
+import type { SettingsRequestResult } from "#lib/settings-request";
 import { findTenantLocales } from "#lib/tenant-locales";
 
 /** A whole number of days, blank for none stated yet. */
@@ -488,6 +489,11 @@ export const createCoinPackAction = async (
   return { message: t("admin.coins.packs.created"), ok: true };
 };
 
+type UpdatePackResult = SettingsRequestResult<
+  object,
+  Pick<RefusedForm, "fieldErrors">
+>;
+
 /**
  * Saves a pack's row. A pack that has been sold keeps the coins, the bonus,
  * and the price a purchase of it bought, so only whether it is on sale is read
@@ -521,7 +527,7 @@ export const updateCoinPackAction = async (
   const { id, onSale } = parsed.data;
   const coinName = coinNameOrFallback(parsed.data.coinName, t);
 
-  const result = await withAdminSessionReauth(async () => {
+  const result = await withAdminSessionReauth<UpdatePackResult>(async () => {
     const current = await readCoinPacksForWrite(tenantId, locale);
 
     if (!current.ok) {
@@ -573,7 +579,11 @@ export const updateCoinPackAction = async (
   });
 
   if (!result.ok) {
-    return { message: result.message, ok: false };
+    return {
+      fieldErrors: result.fieldErrors,
+      message: result.message,
+      ok: false,
+    };
   }
 
   updateTag(coinsCacheTag(tenantId));
