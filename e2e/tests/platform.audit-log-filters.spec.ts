@@ -89,10 +89,33 @@ const overflow = (trigger: Locator) =>
   });
 
 /**
- * Choose each action from `index` on in turn and check its name fits.
+ * Check that the name in the trigger fits at each of `widths` in turn.
  *
- * Recursion rather than a loop: every step drives the one select, so the
- * choices cannot be made together.
+ * Recursion rather than a loop: every step resizes the one page, so the widths
+ * cannot be checked together.
+ */
+const expectNameFits = async (
+  page: Page,
+  trigger: Locator,
+  label: string,
+  [width, ...rest]: readonly number[]
+): Promise<void> => {
+  if (width === undefined) {
+    return;
+  }
+
+  await page.setViewportSize({ height: 900, width });
+
+  expect(await overflow(trigger), `${label} at ${width}px`).toBeLessThanOrEqual(
+    0.5
+  );
+
+  await expectNameFits(page, trigger, label, rest);
+};
+
+/**
+ * Choose each action from `index` on in turn and check its name fits at every
+ * width. Recursion for the reason `expectNameFits` gives: there is one select.
  */
 const expectEachActionFits = async (
   page: Page,
@@ -112,7 +135,7 @@ const expectEachActionFits = async (
   await expect(option).toBeHidden();
   await expect(trigger).toHaveText(label);
 
-  expect(await overflow(trigger), label).toBeLessThanOrEqual(0.5);
+  await expectNameFits(page, trigger, label, WIDTHS);
 
   await expectEachActionFits(page, trigger, index + 1, count);
 };
@@ -125,37 +148,36 @@ const expectEachActionFits = async (
  */
 test.describe("web-platform audit log action filter", () => {
   // Each case only reads, and walking every action is slow enough that the
-  // fifteen of them in order would hold one worker, and one shard, for minutes.
+  // locales in order would hold one worker, and one shard, for minutes. The
+  // widths share one walk, since choosing an action takes far longer than
+  // resizing the page.
   test.describe.configure({ mode: "parallel" });
 
   for (const locale of LOCALES) {
-    for (const width of WIDTHS) {
-      test(`fits every action name in ${locale} at ${width}px`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ height: 900, width });
-        await signInAsSeedPlatformSuperAdmin(page, "/audit-logs");
-        await page.context().addCookies([
-          {
-            name: "publira_locale",
-            url: WEB_PLATFORM_BASE_URL,
-            value: locale,
-          },
-        ]);
-        await page.goto(`${WEB_PLATFORM_BASE_URL}/audit-logs`);
+    test(`fits every action name in ${locale} at every width`, async ({
+      page,
+    }) => {
+      await signInAsSeedPlatformSuperAdmin(page, "/audit-logs");
+      await page.context().addCookies([
+        {
+          name: "publira_locale",
+          url: WEB_PLATFORM_BASE_URL,
+          value: locale,
+        },
+      ]);
+      await page.goto(`${WEB_PLATFORM_BASE_URL}/audit-logs`);
 
-        // The action filter is the last select of the form, after the actor's.
-        const trigger = page.getByRole("main").getByRole("combobox").last();
-        await openActions(trigger, page.getByRole("option").first());
-        const count = await page.getByRole("option").count();
-        await page.keyboard.press("Escape");
-        // An option stays visible while the list fades out, and would pass for
-        // an open list in the first step below.
-        await expect(page.getByRole("option").first()).toBeHidden();
+      // The action filter is the last select of the form, after the actor's.
+      const trigger = page.getByRole("main").getByRole("combobox").last();
+      await openActions(trigger, page.getByRole("option").first());
+      const count = await page.getByRole("option").count();
+      await page.keyboard.press("Escape");
+      // An option stays visible while the list fades out, and would pass for
+      // an open list in the first step below.
+      await expect(page.getByRole("option").first()).toBeHidden();
 
-        await expectEachActionFits(page, trigger, 0, count);
-      });
-    }
+      await expectEachActionFits(page, trigger, 0, count);
+    });
   }
 });
 
