@@ -102,6 +102,10 @@ extension InboxNotificationCopy on AppMessages {
 /// the app has a route for where the site does not. An announcement's payload
 /// names no announcement, so it opens the list the announcement is in. A
 /// ready archive opens the account screen, which downloads it.
+///
+/// A type this build does not know opens what its ids name, the episode or the
+/// series, as the site's inbox does: the row has no copy of its own, so the
+/// page it is about is all that tells the reader what happened.
 String? notificationLocation(InboxNotification notification) {
   final payload = notification.payload;
   final seriesId = payload.seriesId;

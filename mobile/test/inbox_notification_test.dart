@@ -123,6 +123,22 @@ void main() {
         AppRoutes.account,
       );
     });
+
+    test('opens what a type this build does not know names', () {
+      expect(
+        notificationLocation(notification(InboxNotificationKind.unknown, both)),
+        AppRoutes.episodeViewerPath('SeedSERSAAA1', 'SeedEPSDAAA1'),
+      );
+      expect(
+        notificationLocation(
+          notification(
+            InboxNotificationKind.unknown,
+            '{"series_id":"SeedSERSAAA1"}',
+          ),
+        ),
+        AppRoutes.seriesDetailPath('SeedSERSAAA1'),
+      );
+    });
   });
 
   group('the copy', () {
@@ -187,6 +203,55 @@ void main() {
       expect(
         messages.notificationDescription(row),
         'Your comment on “Episode 1” was removed by the operator.',
+      );
+    });
+
+    test('says that reports removed a comment', () {
+      final row = notification(
+        InboxNotificationKind.commentHidden,
+        '{"episode_title":"Episode 1","hidden_reason":"auto_reports"}',
+      );
+
+      expect(
+        messages.notificationDescription(row),
+        'Your comment on “Episode 1” was removed after reports from other '
+        'readers.',
+      );
+    });
+
+    test(
+      'names no one when the payload does not say who removed a comment',
+      () {
+        final row = notification(
+          InboxNotificationKind.commentHidden,
+          '{"episode_title":"Episode 1"}',
+        );
+
+        expect(
+          messages.notificationDescription(row),
+          'Your comment on “Episode 1” was removed.',
+        );
+      },
+    );
+
+    test('names the announcement by its title', () {
+      final row = notification(
+        InboxNotificationKind.announcementPosted,
+        '{"announcement_title":"Maintenance"}',
+      );
+
+      expect(
+        messages.notificationDescription(row),
+        '“Maintenance” was posted by the operator.',
+      );
+    });
+
+    test('words an announcement whose title is missing', () {
+      final row = notification(InboxNotificationKind.announcementPosted);
+
+      expect(
+        messages.notificationDescription(row),
+        'The operator posted a new announcement.',
       );
     });
 
