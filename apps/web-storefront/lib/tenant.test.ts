@@ -2,6 +2,7 @@ import { Code, ConnectError } from "@publira/api-client/errors";
 import {
   AgeVerification,
   AppPurchaseRoute,
+  CommentMode,
   TenantBrandMarkKind,
 } from "@publira/api-client/public/types";
 import { DEFAULT_TENANT_THEME_COLORS } from "@publira/utils/theme-css-variables";
@@ -10,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   consentPages,
   getTenantAgeVerification,
+  getTenantCommentMode,
   getTenantDefaultLocale,
   getTenantDisplayTimeZone,
   getTenantLegalPages,
@@ -302,6 +304,14 @@ describe("tenant", () => {
     });
   });
 
+  it("names no page to agree to while the pages cannot be read", async () => {
+    mockGetTenantLegalPages.mockRejectedValueOnce(
+      new ConnectError("upstream is down", Code.Unavailable)
+    );
+
+    await expect(getTenantLegalPages("TENANT_001", "en")).resolves.toEqual({});
+  });
+
   it("asks consent to a page named for both roles once", () => {
     const page = { href: "/legal", title: "Legal", versionId: "legal-v1" };
 
@@ -324,6 +334,16 @@ describe("tenant", () => {
       { headers: { "X-Forwarded-For": "203.0.113.7" } }
     );
     expect(mockCacheTag).not.toHaveBeenCalled();
+  });
+
+  it("reports unreadable versions instead of asking consent to none", async () => {
+    mockGetTenantLegalPages.mockRejectedValueOnce(
+      new ConnectError("upstream is down", Code.Unavailable)
+    );
+
+    await expect(
+      readConsentPageVersionIds("TENANT_001", "ja")
+    ).rejects.toMatchObject({ code: Code.Unavailable });
   });
 
   it("treats a store the app is not listed in as absent", async () => {
@@ -479,6 +499,37 @@ describe("tenant", () => {
     });
 
     await expect(getTenantAgeVerification("TENANT_001")).resolves.toBe("none");
+  });
+
+  it("asks for no age while the tenant cannot be read", async () => {
+    mockGetTenant.mockRejectedValueOnce(
+      new ConnectError("upstream is down", Code.Unavailable)
+    );
+
+    await expect(getTenantAgeVerification("TENANT_001")).resolves.toBe("none");
+  });
+
+  it.each([
+    { commentMode: CommentMode.IMMEDIATE, expected: "immediate" },
+    {
+      commentMode: CommentMode.APPROVAL_REQUIRED,
+      expected: "approval_required",
+    },
+  ])(
+    "publishes comments the way the tenant chose: $expected",
+    async ({ commentMode, expected }) => {
+      mockGetTenant.mockResolvedValueOnce({ ...tenantResponse, commentMode });
+
+      await expect(getTenantCommentMode("TENANT_001")).resolves.toBe(expected);
+    }
+  );
+
+  it("offers no comments while the tenant cannot be read", async () => {
+    mockGetTenant.mockRejectedValueOnce(
+      new ConnectError("upstream is down", Code.Unavailable)
+    );
+
+    await expect(getTenantCommentMode("TENANT_001")).resolves.toBe("disabled");
   });
 
   it("carries the icon the tenant uploaded and when it changed", async () => {
