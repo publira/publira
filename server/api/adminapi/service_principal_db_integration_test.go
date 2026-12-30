@@ -261,8 +261,12 @@ func TestDBServiceTokenIsRefusedOutsideTheAllowlist(t *testing.T) {
 			_, err := env.genreClient().CreateGenre(testutil.WithBearer(ctx, testWebServiceToken), &publiraadminv1.CreateGenreRequest{Tenant: tenantCtx, Name: "Fantasy"})
 			return err
 		},
-		"a read that requires the tenant admin role": func(ctx context.Context) error {
+		"a tenant_auditor read that the allowlist leaves out": func(ctx context.Context) error {
 			_, err := env.tenantSettingsClient().GetTenantTimezone(testutil.WithBearer(ctx, testWebServiceToken), &publiraadminv1.GetTenantTimezoneRequest{Tenant: tenantCtx})
+			return err
+		},
+		"a tenant_admin read": func(ctx context.Context) error {
+			_, err := env.userClient().ListReaders(testutil.WithBearer(ctx, testWebServiceToken), &publiraadminv1.ListReadersRequest{Tenant: tenantCtx})
 			return err
 		},
 		"a read whose answer depends on the caller's role": func(ctx context.Context) error {
