@@ -176,9 +176,6 @@ func TestCheckoutIdempotencyKeyMovesPastAPaidCheckout(t *testing.T) {
 	}
 }
 
-// Every locale names a rental by the episode's title and the period it is
-// rented for, so a catalog that drops either would show the payment page a sale
-// the reader cannot tell from the permanent copy.
 // A provider that reports its expiries keeps the key the request and the
 // reader's expired and paid checkouts make, and nothing is read to find it:
 // the server here has no database at all.

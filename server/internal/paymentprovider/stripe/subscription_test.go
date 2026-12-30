@@ -2,6 +2,7 @@ package stripe_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -343,8 +344,6 @@ func TestRetrieveSubscriptionEndsAPastDueSubscriptionWithItsGrace(t *testing.T) 
 	}
 }
 
-// A subscription Stripe does not hold, or one in a state this server does not
-// know, is refused rather than recorded as something it was not read as.
 // CancelSubscription ends the subscription at once, rather than at the end of
 // the period the reader paid for.
 func TestCancelSubscriptionEndsTheSubscriptionNow(t *testing.T) {
@@ -393,6 +392,9 @@ func TestCancelSubscriptionEndsTheSubscriptionNow(t *testing.T) {
 	}
 }
 
+// A subscription Stripe does not hold, one in a state this server does not
+// know, or one no plan's checkout started is refused for that reason, rather
+// than recorded as something it was not read as.
 func TestRetrieveSubscriptionRefusesASubscriptionItCannotRead(t *testing.T) {
 	fixture := stripetest.NewFixture(t)
 	provider := stripe.New(stripe.WithAPIURL(fixture.API.URL()))
@@ -408,8 +410,8 @@ func TestRetrieveSubscriptionRefusesASubscriptionItCannotRead(t *testing.T) {
 		Status:     "suspended",
 		Metadata:   stripetest.SubscriptionMetadata(uuid.New(), uuid.New(), uuid.New(), "price_monthly"),
 	})
-	if _, err := provider.RetrieveSubscription(t.Context(), credentials, "sub_unknown_status"); err == nil {
-		t.Fatal("RetrieveSubscription of an unknown status succeeded")
+	if _, err := provider.RetrieveSubscription(t.Context(), credentials, "sub_unknown_status"); err == nil || !strings.Contains(err.Error(), `unknown subscription status "suspended"`) {
+		t.Fatalf("RetrieveSubscription of an unknown status = %v, want the status refused", err)
 	}
 	fixture.API.SetSubscription(credentials[stripe.FieldSecretKey], stripetest.Subscription{
 		ID:         "sub_no_metadata",
@@ -418,8 +420,8 @@ func TestRetrieveSubscriptionRefusesASubscriptionItCannotRead(t *testing.T) {
 		Status:     "active",
 		Metadata:   map[string]string{},
 	})
-	if _, err := provider.RetrieveSubscription(t.Context(), credentials, "sub_no_metadata"); err == nil {
-		t.Fatal("RetrieveSubscription of a subscription no plan started succeeded")
+	if _, err := provider.RetrieveSubscription(t.Context(), credentials, "sub_no_metadata"); err == nil || !strings.Contains(err.Error(), "invalid "+paymentprovider.MetadataTenantID+" metadata") {
+		t.Fatalf("RetrieveSubscription of a subscription no plan started = %v, want its missing metadata refused", err)
 	}
 }
 
