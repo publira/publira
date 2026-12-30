@@ -177,6 +177,27 @@ describe("createGoogleTagRoutingResolver", () => {
     expect(getTenantAnalyticsSettings).toHaveBeenCalledTimes(2);
   });
 
+  it("serves the gateway it holds for 60 seconds when Redis cannot be read, then reads again", async () => {
+    const { advance, getTenantAnalyticsSettings, resolve } = setup({
+      revalidatedAt: () => null,
+    });
+
+    await resolve(TENANT_ID);
+    getTenantAnalyticsSettings.mockResolvedValueOnce({
+      googleTag: gatewayTag({ gatewayPath: "_qrstuvwxyz234567" }),
+    });
+
+    advance(60_000);
+    expect(await resolve(TENANT_ID)).toMatchObject({ path: GATEWAY_PATH });
+    expect(getTenantAnalyticsSettings).toHaveBeenCalledOnce();
+
+    advance(1);
+    expect(await resolve(TENANT_ID)).toMatchObject({
+      path: "_qrstuvwxyz234567",
+    });
+    expect(getTenantAnalyticsSettings).toHaveBeenCalledTimes(2);
+  });
+
   it("answers no gateway once the tenant leaves the gateway mode", async () => {
     let revalidatedAt: number | null = 0;
 

@@ -74,15 +74,23 @@ describe("createPublishedPageSlugResolver", () => {
     expect(listPublishedPageSlugs).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps serving what it holds when Redis cannot be read", async () => {
-    const { listPublishedPageSlugs, resolve } = setup({
+  it("serves what it holds for 60 seconds when Redis cannot be read, then reads again", async () => {
+    const { advance, listPublishedPageSlugs, resolve } = setup({
       revalidatedAt: () => null,
     });
 
     await resolve(TENANT_ID);
-    await resolve(TENANT_ID);
+    listPublishedPageSlugs.mockResolvedValueOnce({
+      slugs: ["/privacy", "/series"],
+    });
 
+    advance(60_000);
+    expect(await resolve(TENANT_ID)).toEqual(new Set(["/privacy"]));
     expect(listPublishedPageSlugs).toHaveBeenCalledOnce();
+
+    advance(1);
+    expect(await resolve(TENANT_ID)).toEqual(new Set(["/privacy", "/series"]));
+    expect(listPublishedPageSlugs).toHaveBeenCalledTimes(2);
   });
 
   it("shares one read between concurrent requests", async () => {

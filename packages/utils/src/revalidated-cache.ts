@@ -13,6 +13,12 @@ type ReadOutcome<TValue, TFailure> =
 export interface RevalidatedCacheOptions<TValue> {
   /** How many keys are held; the least recently used goes first. */
   max: number;
+  /**
+   * The clock reads are stamped with and `ttl` is measured on (ms), for a test
+   * to move. Left out, reads are stamped with the time since the epoch and
+   * `ttl` is measured on `performance.now()`, which no change of the system
+   * clock moves.
+   */
   now?: () => number;
   /**
    * When a tag was last revalidated (ms since the epoch), or `undefined` when
@@ -59,7 +65,7 @@ export interface RevalidatedCache<TValue, TFailure> {
  */
 export const createRevalidatedCache = <TValue, TFailure = never>({
   max,
-  now = () => Temporal.Now.instant().epochMilliseconds,
+  now,
   readRevalidatedAt,
   tagOf,
   ttl,
@@ -67,6 +73,9 @@ export const createRevalidatedCache = <TValue, TFailure = never>({
   const entries = new LRUCache<string, RevalidatedCacheEntry<TValue>>({
     max,
     ttl,
+    // At any other resolution, lru-cache holds a time it read until a real
+    // timer fires, so it would miss a move of the given clock.
+    ...(now && { perf: { now }, ttlResolution: 0 }),
   });
 
   const inFlight = new Map<string, Promise<ReadOutcome<TValue, TFailure>>>();
@@ -91,7 +100,7 @@ export const createRevalidatedCache = <TValue, TFailure = never>({
     { onFailure, read }: RevalidatedCacheReader<TValue, TFailure>
   ): Promise<ReadOutcome<TValue, TFailure>> => {
     const held = entries.get(key);
-    const readAt = now();
+    const readAt = now?.() ?? Temporal.Now.instant().epochMilliseconds;
 
     try {
       const entry = { readAt, value: await read() };
