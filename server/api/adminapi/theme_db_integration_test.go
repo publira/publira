@@ -139,6 +139,7 @@ func TestDBTenantIconConcurrentChangesLeaveOneImage(t *testing.T) {
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	themes := env.themeClient()
+	icon := brandingSourcePNG(t, 64, 64)
 
 	const concurrentUploads = 4
 	var wg sync.WaitGroup
@@ -149,7 +150,7 @@ func TestDBTenantIconConcurrentChangesLeaveOneImage(t *testing.T) {
 			defer wg.Done()
 			_, errs[i] = themes.UploadTenantIcon(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UploadTenantIconRequest{
 				Tenant:          tenant.tenantContext(),
-				IconData:        brandingSourcePNG(t, 64, 64),
+				IconData:        icon,
 				IconContentType: "image/png",
 			})
 		}()
