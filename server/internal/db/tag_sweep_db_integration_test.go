@@ -2,12 +2,13 @@ package dbtest
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/lib/pq"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -61,7 +62,8 @@ func TestDBUnusedTagSweepKeepsATagAnotherSaveTookWhileItWaited(t *testing.T) {
 		t.Fatalf("begin the sweeping transaction: %v", err)
 	}
 	defer sweeping.Rollback() //nolint:errcheck
-	if _, err := sweeping.ExecContext(ctx, "DELETE FROM series_tags WHERE series_id = $1", firstSeriesID); err != nil {
+	sweep := dbmodels.New(sweeping)
+	if err := sweep.DeleteSeriesTagsBySeriesID(ctx, dbmodels.DeleteSeriesTagsBySeriesIDParams{TenantID: tenantID, SeriesID: firstSeriesID}); err != nil {
 		t.Fatalf("delete the assignments of the first series: %v", err)
 	}
 
@@ -72,18 +74,20 @@ func TestDBUnusedTagSweepKeepsATagAnotherSaveTookWhileItWaited(t *testing.T) {
 		t.Fatalf("begin the taking transaction: %v", err)
 	}
 	defer taking.Rollback() //nolint:errcheck
-	if _, err := taking.ExecContext(ctx, `
-		INSERT INTO tags (id, tenant_id, name, slug)
-		VALUES ($1, $2, 'Time Travel', 'time-travel')
-		ON CONFLICT (tenant_id, slug) DO UPDATE
-		SET name = tags.name
-	`, uuid.Must(uuid.NewV7()), tenantID); err != nil {
+	take := dbmodels.New(taking)
+	taken, err := take.UpsertTagForTenant(ctx, dbmodels.UpsertTagForTenantParams{
+		ID:       uuid.Must(uuid.NewV7()),
+		TenantID: tenantID,
+		Name:     "Time Travel",
+		Slug:     "time-travel",
+	})
+	if err != nil {
 		t.Fatalf("upsert the tag: %v", err)
 	}
-	if _, err := taking.ExecContext(ctx, `
-		INSERT INTO series_tags (tenant_id, series_id, tag_id)
-		VALUES ($1, $2, $3)
-	`, tenantID, secondSeriesID, tagID); err != nil {
+	if taken.ID != tagID {
+		t.Fatalf("upserted tag = %s, want the tag the first series carries, %s", taken.ID, tagID)
+	}
+	if err := take.CreateSeriesTag(ctx, dbmodels.CreateSeriesTagParams{TenantID: tenantID, SeriesID: secondSeriesID, TagID: taken.ID}); err != nil {
 		t.Fatalf("take the tag on the second series: %v", err)
 	}
 
@@ -95,29 +99,8 @@ func TestDBUnusedTagSweepKeepsATagAnotherSaveTookWhileItWaited(t *testing.T) {
 	}
 	locked := make(chan lockResult, 1)
 	go func() {
-		rows, err := sweeping.QueryContext(ctx, `
-			SELECT t.id
-			FROM tags t
-			WHERE t.tenant_id = $1
-				AND NOT EXISTS (SELECT 1 FROM series_tags st WHERE st.tag_id = t.id)
-			ORDER BY t.id
-			FOR UPDATE
-		`, tenantID)
-		if err != nil {
-			locked <- lockResult{err: err}
-			return
-		}
-		defer rows.Close() //nolint:errcheck
-		var ids []uuid.UUID
-		for rows.Next() {
-			var id uuid.UUID
-			if scanErr := rows.Scan(&id); scanErr != nil {
-				locked <- lockResult{err: scanErr}
-				return
-			}
-			ids = append(ids, id)
-		}
-		locked <- lockResult{ids: ids, err: rows.Err()}
+		ids, err := sweep.LockUnusedTagsForTenant(ctx, tenantID)
+		locked <- lockResult{ids: ids, err: err}
 	}()
 
 	testutil.WaitForBlockedCall(t, pg.DB, locked)
@@ -130,15 +113,16 @@ func TestDBUnusedTagSweepKeepsATagAnotherSaveTookWhileItWaited(t *testing.T) {
 		t.Fatalf("lock the unused tags: %v", candidates.err)
 	}
 
-	// Whether the stale snapshot still reports the tag as a candidate is up to
-	// PostgreSQL. What matters is the second statement, which reads a fresh
-	// snapshot and leaves the tag alone.
-	if _, err := sweeping.ExecContext(ctx, `
-		DELETE FROM tags t
-		WHERE t.tenant_id = $1
-			AND t.id = ANY($2::uuid[])
-			AND NOT EXISTS (SELECT 1 FROM series_tags st WHERE st.tag_id = t.id)
-	`, tenantID, uuidArray(candidates.ids)); err != nil {
+	// The lock query still answers the tag, because it reads series_tags from
+	// the snapshot it started with. Without the tag among the candidates, the
+	// delete below would leave it alone whether or not it re-checks.
+	if !slices.Equal(candidates.ids, []uuid.UUID{tagID}) {
+		t.Fatalf("locked tags = %v, want the tag the other save took, %s", candidates.ids, tagID)
+	}
+
+	// The delete is a second statement, so it reads a fresh snapshot, sees the
+	// assignment, and leaves the tag alone.
+	if err := sweep.DeleteUnusedTagsByIDsForTenant(ctx, dbmodels.DeleteUnusedTagsByIDsForTenantParams{TenantID: tenantID, Ids: candidates.ids}); err != nil {
 		t.Fatalf("delete the unused tags: %v", err)
 	}
 	if err := sweeping.Commit(); err != nil {
@@ -173,14 +157,4 @@ func TestDBDeletingATagASeriesCarriesIsRefused(t *testing.T) {
 	if !isForeignKeyViolation(err) || checkName(err) != "series_tags_tenant_tag_id_fkey" {
 		t.Fatalf("delete of a tag a series carries = %v (%s), want series_tags_tenant_tag_id_fkey", err, checkName(err))
 	}
-}
-
-// uuidArray renders the locked ids for the delete's uuid[] parameter. lib/pq
-// has no typed array for uuid.UUID, so they go over as strings.
-func uuidArray(ids []uuid.UUID) any {
-	values := make([]string, 0, len(ids))
-	for _, id := range ids {
-		values = append(values, id.String())
-	}
-	return pq.Array(values)
 }
