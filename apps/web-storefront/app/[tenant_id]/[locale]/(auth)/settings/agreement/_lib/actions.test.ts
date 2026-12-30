@@ -59,8 +59,12 @@ vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const termsVersionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const privacyVersionId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const thirdVersionId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
-const form = (fields: Record<string, string> = {}): FormData => {
+const form = (
+  fields: Record<string, string> = {},
+  versionIds: string[] = [termsVersionId, privacyVersionId]
+): FormData => {
   const data = new FormData();
 
   for (const [name, value] of Object.entries({
@@ -73,8 +77,9 @@ const form = (fields: Record<string, string> = {}): FormData => {
     data.set(name, value);
   }
 
-  data.append("agreedPageVersionIds", termsVersionId);
-  data.append("agreedPageVersionIds", privacyVersionId);
+  for (const versionId of versionIds) {
+    data.append("agreedPageVersionIds", versionId);
+  }
 
   return data;
 };
@@ -97,6 +102,11 @@ describe("agreeToLegalPagesAction", () => {
       "redirect to /en/series/abc?page=2"
     );
 
+    expect(mockRequirePublicSession).toHaveBeenCalledExactlyOnceWith(
+      "en",
+      "/settings/agreement?returnTo=%2Fseries%2Fabc%3Fpage%3D2",
+      tenantId
+    );
     expect(mockAgreeToLegalPages).toHaveBeenCalledWith(
       tenantId,
       "en",
@@ -132,6 +142,20 @@ describe("agreeToLegalPagesAction", () => {
       message: "Agree to the listed pages to continue.",
       ok: false,
     });
+    expect(mockAgreeToLegalPages).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: "no version", versionIds: [] },
+    {
+      name: "three versions",
+      versionIds: [termsVersionId, privacyVersionId, thirdVersionId],
+    },
+  ])("records nothing for a form that names $name", async ({ versionIds }) => {
+    const state = await submit(form({}, versionIds));
+
+    expect(state).toMatchObject({ ok: false });
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
     expect(mockAgreeToLegalPages).not.toHaveBeenCalled();
   });
 
