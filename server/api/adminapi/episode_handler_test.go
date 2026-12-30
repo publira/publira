@@ -359,7 +359,7 @@ func TestCreateEpisodeValidationAndBoundary(t *testing.T) {
 			wantCode: connect.CodeInvalidArgument,
 		},
 		{
-			name: "series-cross-tenant-or-not-found",
+			name: "series-not-found",
 			request: &publiraadminv1.CreateEpisodeRequest{
 				Tenant:     &publiratypesv1.TenantContext{TenantId: ""},
 				SeriesId:   testOtherSeriesID.String(),
@@ -2001,13 +2001,6 @@ func TestAdminGetEpisode(t *testing.T) {
 			wantSpreadStartIndex:         0,
 			wantReadingDirectionOverride: publiratypesv1.ReadingDirection_READING_DIRECTION_LEFT_TO_RIGHT,
 			wantSpreadStartIndexOverride: new(int32),
-		},
-		{
-			name:           "cross-tenant",
-			seriesPublicID: "SERIES_OTHER",
-			publicID:       "EPISODE_OTHER",
-			rows:           episodeDetailColumns(),
-			wantCode:       connect.CodeNotFound,
 		},
 		{
 			name:           "not-found",

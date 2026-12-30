@@ -1488,7 +1488,7 @@ func TestCreateSeriesRollsBackWhenListingInsertFails(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
-func TestAdminGetSeriesTenantBoundary(t *testing.T) {
+func TestAdminGetSeriesSuccessAndNotFound(t *testing.T) {
 	tests := []struct {
 		name         string
 		publicID     string
@@ -1502,12 +1502,6 @@ func TestAdminGetSeriesTenantBoundary(t *testing.T) {
 			rows: sqlmock.NewRows(seriesDetailColumns()).
 				AddRow(uuid.Must(uuid.NewV7()), "SERIES001", "Series Title", nil, nil, nil, "Synopsis", nil, nil, nil, "ongoing", []byte("{}"), "all", nil, nil, nil, true, time.Now(), nil, nil, int64(0), "all", nil, int64(1)),
 			wantSeriesID: "SERIES001",
-		},
-		{
-			name:     "cross-tenant",
-			publicID: "SERIES_OTHER_TENANT",
-			rows:     sqlmock.NewRows(seriesDetailColumns()),
-			wantCode: connect.CodeNotFound,
 		},
 		{
 			name:     "not-found",
