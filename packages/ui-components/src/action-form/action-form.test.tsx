@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import { Suspense, use, useActionState } from "react";
 import { createPortal } from "react-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import * as ActionForm from ".";
 import { SkeletonButton } from "../skeleton";
@@ -824,9 +824,10 @@ describe("ActionForm", () => {
       .spyOn(console, "error")
       .mockImplementation(() => null);
 
+    onTestFinished(() => consoleError.mockRestore());
+
     expect(() => render(<SavedName />)).toThrow(
       "useActionFormState must be rendered inside an ActionForm."
     );
-    consoleError.mockRestore();
   });
 });
