@@ -10,6 +10,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/publira/publira/server/internal/ageverification"
 	"github.com/publira/publira/server/internal/auth"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -398,6 +399,7 @@ func TestDBGetEpisodeDetailCarriesTheSeriesAgeRating(t *testing.T) {
 
 	env := newPublicDBEnv(t)
 	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	setTenantAgeVerification(t, env, tenant.ID, ageverification.None)
 	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{
 		PublicID:  "SERIESA00001",
 		Title:     "Serialized Story",
@@ -421,8 +423,8 @@ func TestDBGetEpisodeDetailCarriesTheSeriesAgeRating(t *testing.T) {
 	if resp.Series.AgeRating != publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_R15 {
 		t.Fatalf("age_rating = %s, want R15", resp.Series.AgeRating)
 	}
-	// The rating says who the series is for and nothing about entitlement: a
-	// free body is still free until reader age verification lands.
+	// On a tenant whose rule asks for nothing, the rating is carried and the
+	// free body stays open.
 	if resp.Access != publirav1.EpisodeAccess_EPISODE_ACCESS_FREE {
 		t.Fatalf("access = %s, want FREE", resp.Access)
 	}
