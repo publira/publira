@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 import { createServer as createNetServer } from "node:net";
 import type { AddressInfo } from "node:net";
+import { setImmediate as nextLoopTurn } from "node:timers/promises";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -37,11 +38,19 @@ interface Received {
   url: string | undefined;
 }
 
-/** An upstream on the loopback that records what reaches it. */
+/**
+ * An upstream on the loopback that records what reaches it, and counts the
+ * connections it arrived over.
+ */
 const startUpstream = async (
   respond: (response: ServerResponse) => void
-): Promise<{ origin: string; received: Received[] }> => {
+): Promise<{
+  connections: () => number;
+  origin: string;
+  received: Received[];
+}> => {
   const received: Received[] = [];
+  let connections = 0;
 
   const server = createServer((request, response) => {
     const chunks: Buffer[] = [];
@@ -57,6 +66,9 @@ const startUpstream = async (
     });
   });
 
+  server.on("connection", () => {
+    connections += 1;
+  });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   closers.push(async () => {
@@ -67,7 +79,11 @@ const startUpstream = async (
   // one on a pipe or a socket path answers a string.
   const { port } = server.address() as AddressInfo;
 
-  return { origin: `http://127.0.0.1:${port}`, received };
+  return {
+    connections: () => connections,
+    origin: `http://127.0.0.1:${port}`,
+    received,
+  };
 };
 
 /** A listener that only counts the connections opened to it. */
@@ -328,6 +344,104 @@ describe("forwardToGoogleTagGateway", () => {
     expect(upstream.received).toHaveLength(1);
     expect(upstream.received[0]?.headers).not.toHaveProperty("x-forwarded-for");
   });
+
+  it("answers 504 for an upstream that takes the request and never answers", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const upstream = await startUpstream(() => {});
+
+    vi.stubEnv(GOOGLE_TAG_GATEWAY_URL_ENV, upstream.origin);
+
+    const response = await forwardToGoogleTagGateway(
+      siteRequest(`/${GATEWAY_PATH}/?id=GTM-TEST1`),
+      GOOGLE_GATEWAY,
+      null,
+      { idleTimeoutMs: 50 }
+    );
+
+    expect(response.status).toBe(504);
+    expect(await response.text()).toBe("Gateway Timeout");
+    expect(upstream.received).toHaveLength(1);
+  });
+
+  it("answers 502 for a status no response can carry, and reads the upstream's body to its end", async () => {
+    let sent = false;
+
+    const upstream = await startUpstream((response) => {
+      response.on("finish", () => {
+        sent = true;
+      });
+      response.writeHead(600);
+      // More than the sockets buffer, so it is sent only when it is read.
+      response.end(Buffer.alloc(16 * 1024 * 1024));
+    });
+
+    vi.stubEnv(GOOGLE_TAG_GATEWAY_URL_ENV, upstream.origin);
+
+    const response = await forwardToGoogleTagGateway(
+      siteRequest(`/${GATEWAY_PATH}/?id=GTM-TEST1`),
+      GOOGLE_GATEWAY,
+      null
+    );
+
+    expect(response.status).toBe(502);
+    expect(await response.text()).toBe("Bad Gateway");
+    await vi.waitFor(() => {
+      expect(sent).toBe(true);
+    });
+  });
+
+  it.each([
+    // Node.js closes the connection after a HEAD answer that states no length.
+    ["a HEAD request", "HEAD", 200, { "content-length": "6" }],
+    ["a 204 answer", "GET", 204, {}],
+    ["a 304 answer", "GET", 304, {}],
+  ])(
+    "returns no body for %s, and leaves the connection to the next request",
+    async (_label, method, status, headers) => {
+      const upstream = await startUpstream((response) => {
+        response.writeHead(status, headers);
+        response.end();
+      });
+
+      vi.stubEnv(GOOGLE_TAG_GATEWAY_URL_ENV, upstream.origin);
+
+      const forward = () =>
+        forwardToGoogleTagGateway(
+          siteRequest(`/${GATEWAY_PATH}/?id=GTM-TEST1`, { method }),
+          GOOGLE_GATEWAY,
+          null
+        );
+
+      const response = await forward();
+
+      expect(response.status).toBe(status);
+      expect(response.body).toBeNull();
+
+      // The agent takes the connection back once the answer has ended.
+      await nextLoopTurn();
+      await forward();
+
+      expect(upstream.received).toHaveLength(2);
+      expect(upstream.connections()).toBe(1);
+    }
+  );
+
+  it.each(["/gateway", "gateway.internal:8080", "file:///gateway"])(
+    "refuses %j as the gateway's URL",
+    async (gatewayUrl) => {
+      vi.stubEnv(GOOGLE_TAG_GATEWAY_URL_ENV, gatewayUrl);
+
+      await expect(
+        forwardToGoogleTagGateway(
+          siteRequest(`/${GATEWAY_PATH}/?id=GTM-TEST1`),
+          GOOGLE_GATEWAY,
+          null
+        )
+      ).rejects.toThrow(
+        `${GOOGLE_TAG_GATEWAY_URL_ENV} must be an absolute http or https URL, not ${JSON.stringify(gatewayUrl)}`
+      );
+    }
+  );
 
   it("fails the body of an upstream that goes silent after its headers, and nothing else", async () => {
     const upstream = await startUpstream((response) => {
