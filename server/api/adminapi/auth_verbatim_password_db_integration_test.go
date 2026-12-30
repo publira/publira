@@ -20,12 +20,12 @@ import (
 const spacedPassword = "  correct horse battery staple  "
 
 // assertSignsInOnlyAsTyped signs in with the password as typed, then with its
-// spaces trimmed, and returns the session the first attempt opened.
-func assertSignsInOnlyAsTyped(t *testing.T, env *adminDBEnv, tenant adminDBTenant, email, password string) string {
+// spaces trimmed, which has to be refused.
+func assertSignsInOnlyAsTyped(t *testing.T, env *adminDBEnv, tenant adminDBTenant, email, password string) {
 	t.Helper()
 
 	client := env.authClient()
-	login, err := client.Login(context.Background(), &publiraadminv1.AdminAuthServiceLoginRequest{
+	_, err := client.Login(context.Background(), &publiraadminv1.AdminAuthServiceLoginRequest{
 		Tenant:   tenant.tenantContext(),
 		Email:    email,
 		Password: password,
@@ -41,7 +41,6 @@ func assertSignsInOnlyAsTyped(t *testing.T, env *adminDBEnv, tenant adminDBTenan
 	if connect.CodeOf(err) != connect.CodeUnauthenticated {
 		t.Fatalf("Login with the password trimmed code = %v, want unauthenticated (err=%v)", connect.CodeOf(err), err)
 	}
-	return login.AccessToken.GetToken()
 }
 
 func TestDBAcceptTenantAdminInvitationKeepsThePasswordAsTyped(t *testing.T) {
@@ -77,8 +76,8 @@ func TestDBAcceptTenantAdminInvitationKeepsThePasswordAsTyped(t *testing.T) {
 	assertSignsInOnlyAsTyped(t, env, tenant, "invitee@tenant-a.example.com", spacedPassword)
 }
 
-// The current password an address change asks for is compared as typed too, so
-// the password without its spaces is as wrong there as on the sign-in form.
+// The password a reset link sets is stored as typed, so only the password with
+// its spaces signs in afterwards.
 func TestDBAdminConfirmPasswordResetKeepsThePasswordAsTyped(t *testing.T) {
 	t.Parallel()
 
@@ -126,19 +125,41 @@ func TestDBAdminConfirmPasswordResetKeepsThePasswordAsTyped(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("ConfirmPasswordReset: %v", err)
 	}
-	token := assertSignsInOnlyAsTyped(t, env, tenant, tenant.User.Email, spacedPassword)
+	assertSignsInOnlyAsTyped(t, env, tenant, tenant.User.Email, spacedPassword)
+}
 
-	req := &publiraadminv1.AdminAuthServiceRequestEmailChangeRequest{
-		Tenant:          tenant.tenantContext(),
-		CurrentEmail:    tenant.User.Email,
-		NewEmail:        "moved@tenant-a.example.com",
-		CurrentPassword: strings.TrimSpace(spacedPassword),
+// The current password an address change asks for is compared as typed too, so
+// the password without its spaces is as wrong there as on the sign-in form.
+func TestDBAdminRequestEmailChangeComparesTheCurrentPasswordAsTyped(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	hash, err := auth.HashPassword(spacedPassword)
+	if err != nil {
+		t.Fatalf("hash the spaced password: %v", err)
 	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Authorization", "Bearer "+token)
-	_, err := client.RequestEmailChange(ctx, req)
+	if _, err := env.PG.DB.Exec(`UPDATE users SET password_hash = $2 WHERE id = $1`, tenant.User.ID, hash); err != nil {
+		t.Fatalf("set the spaced password: %v", err)
+	}
+
+	requestWith := func(currentPassword string) error {
+		_, err := env.authClient().RequestEmailChange(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.AdminAuthServiceRequestEmailChangeRequest{
+			Tenant:          tenant.tenantContext(),
+			CurrentEmail:    tenant.User.Email,
+			NewEmail:        "moved@tenant-a.example.com",
+			CurrentPassword: currentPassword,
+		})
+		return err
+	}
+
+	err = requestWith(strings.TrimSpace(spacedPassword))
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("RequestEmailChange with the current password trimmed code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
 	}
 	assertBadRequestField(t, err, "current_password")
+
+	if err := requestWith(spacedPassword); err != nil {
+		t.Fatalf("RequestEmailChange with the current password as typed: %v", err)
+	}
 }
