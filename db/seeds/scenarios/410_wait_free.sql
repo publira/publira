@@ -1,11 +1,12 @@
 -- Scenario: a series that offers wait-for-free
 --
--- `storefront.wait-free.spec.ts` reads the rule off the series page, spends a ticket
--- from the episode gate, and then meets the countdown and the excluded latest
--- episode. The rule is a series setting, but the suite runs on a tenant of its
--- own all the same: the series would otherwise sit in the dev seed's catalogue
--- the screenshot and catalogue suites read, and the ticket the member spends is
--- state no other suite should find half-way through.
+-- `storefront.wait-free.spec.ts` reads the rule off the series page, is refused
+-- the excluded latest episode while it holds a ticket, and then spends the
+-- ticket from another episode's gate and meets the countdown. The rule is a
+-- series setting, but the suite runs on a tenant of its own all the same: the
+-- series would otherwise sit in the dev seed's catalogue the screenshot and
+-- catalogue suites read, and the ticket the member spends is state no other
+-- suite should find half-way through.
 --
 -- Three priced episodes, the rule keeping a ticket off the latest one, and one
 -- member who holds no purchase or ticket. Password hash matches the dev seed
@@ -13,7 +14,8 @@
 -- member's ticket state and the access tickets it opened are deleted below, so
 -- a re-run starts with a ticket ready.
 --
--- public_id values are hard-coded in e2e/src/scenarios/wait-free.ts.
+-- public_id values, and the ids of the tenant and the latest episode, are
+-- hard-coded in e2e/src/scenarios/wait-free.ts.
 --   tenant   WtfrTNNTAAA1 (waitfree.localhost / admin.waitfree.localhost)
 --   label    WtfrLABLAAA1
 --   creator  WtfrCRTRAAA1

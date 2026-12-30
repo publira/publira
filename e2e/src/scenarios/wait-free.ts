@@ -7,6 +7,10 @@
 
 export const WAIT_FREE_SCENARIO = "410_wait_free";
 
+export const WAIT_FREE_TENANT = {
+  id: "018f1080-0001-7000-8000-000000000001",
+} as const;
+
 export const WAIT_FREE_SERIES = {
   publicId: "WtfrSERSAAA1",
   title: "Wait Free Series 001",
@@ -17,7 +21,11 @@ export const WAIT_FREE_EPISODES = {
   /** The one the suite opens with the ticket; it carries three pages. */
   first: { publicId: "WtfrEPSDAAA1", title: "Wait Free Episode 001-01" },
   /** The latest, which the rule keeps a ticket off. */
-  latest: { publicId: "WtfrEPSDAAA3", title: "Wait Free Episode 001-03" },
+  latest: {
+    id: "018f1084-0003-7000-8000-000000000003",
+    publicId: "WtfrEPSDAAA3",
+    title: "Wait Free Episode 001-03",
+  },
   /** Still locked once the ticket is spent, so it shows the countdown. */
   second: { publicId: "WtfrEPSDAAA2", title: "Wait Free Episode 001-02" },
 } as const;
