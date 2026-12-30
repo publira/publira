@@ -271,15 +271,27 @@ predicate-quantifier: "some-with-excludes"
 filters: |
   docs_excluded: &docs_excluded
     - '!**/*.md'
+  tests_excluded: &tests_excluded
+    - '!**/*_test.go'
+    - '!**/*.test.ts'
+    - '!**/*.test.tsx'
+    - '!mobile/test/**/*_test.dart'
   format:
     - '**'
   check:
     - *docs_excluded
     - 'apps/**'
     …
+  build:
+    - *docs_excluded
+    - *tests_excluded
+    - 'apps/**'
+    …
 ```
 
 **`predicate-quantifier: "some-with-excludes"` is required.** Default `some` treats the negative pattern as merely another choice, so it does not exclude Markdown. `some-with-excludes` requires at least one positive match and no negative matches. Define `&docs_excluded` once and include `*docs_excluded` in every heavyweight filter; the negative-only `docs_excluded` output is always false and is not read by `scripts/ci-plan-jobs.sh`. `format` intentionally omits it. `Check` also validates the pages under `docs/` and the links between the repository's Markdown, which a Markdown edit can break by renaming a heading and any deletion or rename can break by taking away the file a link names, so the `check_docs` filter omits `*docs_excluded` too and adds a `deleted|renamed: '**'` entry, and `scripts/ci-plan-jobs.sh` starts `Check` when either it or `check` matches. A documentation-only pull request therefore receives `Lint and Format` and `Check`, and no other job but `Test / Restore` for a change to the backup runbook, whose commands that job runs.
+
+`tests_excluded` leaves out the test files that no image, build, or E2E stack contains: `*_test.go`, `*.test.ts`, `*.test.tsx`, and the `*_test.dart` files under `mobile/test/`. The filters of `Scan / Go`, `Test / Mobile E2E`, `Test / E2E`, `Test / E2E Search`, `Test / Restore`, `Test / Bootstrap`, `Test / Deploy`, `Build`, and the web, server, publiractl, and node images include it beside `*docs_excluded`, so a pull request that changes test files alone receives the jobs that run or check them and none of these. The filters of the jobs that read test files omit it: `Check`, `Lint / Go`, `Test / Go`, `Test / Rust`, which runs Go tests that call the image processing service, `Test / TypeScript`, and `Test / Mobile`. Only the test files of `mobile/test/` are listed, not the directory, because `mobile/integration_test/` imports the helpers in `mobile/test/support/`. `scripts/checks/ci-path-filters.test.ts` holds which filters each kind of test file starts.
 
 For `pull_request`, paths-filter obtains changed files through the GitHub API, so shallow history is sufficient. For `push` it diffs `github.event.before`..HEAD locally, and for `merge_group` it diffs the event's `base_sha`..`head_sha`, so both endpoints have to be in the local repository. `Detect changes` sets `persist-credentials: false`, so the fallback fetch cannot authenticate; on those two events, use `fetch-depth: 0` to provide the history locally:
 
@@ -433,6 +445,7 @@ The job then runs [`scripts/check-cargo-licenses.sh`](../../scripts/check-cargo-
 - [ ] Set `GIT_HTTP_LOW_SPEED_LIMIT` and `GIT_HTTP_LOW_SPEED_TIME` in the `env` of a new reusable workflow `CI` calls, as [`scan.yml`](./scan.yml) does, so a checkout that stalls is retried there too
 - [ ] Set `retention-days` on every new `actions/upload-artifact` step: 1 for a build another job of the same run downloads, 7 for logs and reports someone reads
 - [ ] Added `- *docs_excluded` to every new heavyweight filter
+- [ ] Added `- *tests_excluded` to every new filter whose job neither runs nor checks test files
 - [ ] Updated the Jobs and Path filters tables in this document
 - [ ] Confirmed that a `Detect changes` checkout change still resolves the base locally on `push` and `merge_group` (the `fetch-depth` / `persist-credentials` combination)
 - [ ] Kept `merge_group` on the `on:` block and on the `Path filter` step — the merge queue on `main` requires `Summary` on merge-group commits

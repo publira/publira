@@ -114,6 +114,15 @@ jobs:
             # filter of its own it is negation-only and therefore always false.
             docs_excluded: &docs_excluded
               - '!**/*.md'
+            # The test files no image, build, or E2E stack contains, left out in
+            # the same way by the filters whose jobs neither run nor check them.
+            # A Dart file under mobile/test/ counts only when it holds tests:
+            # mobile/integration_test/ imports the helpers beside them.
+            tests_excluded: &tests_excluded
+              - '!**/*_test.go'
+              - '!**/*.test.ts'
+              - '!**/*.test.tsx'
+              - '!mobile/test/**/*_test.dart'
             # Formatting is inexpensive and includes Markdown. It deliberately
             # does not use docs_excluded, unlike the heavier jobs below.
             format:
@@ -225,9 +234,11 @@ jobs:
               - '.github/actions/main-cache-save/**'
             # govulncheck reads the Go sources and server/go.mod, and the
             # ignore file sits beside them, so like lint_go it needs nothing
-            # outside server/ but its own scripts.
+            # outside server/ but its own scripts. It runs without -test, so
+            # unlike lint_go it reads no test file.
             scan_go:
               - *docs_excluded
+              - *tests_excluded
               - 'server/**'
               - 'scripts/check-go-vulns.sh'
               - 'scripts/vulns/go-vulns.ts'
@@ -396,6 +407,7 @@ jobs:
               - 'pnpm-workspace.yaml'
             test_mobile_e2e:
               - *docs_excluded
+              - *tests_excluded
               - 'mobile/**'
               - 'e2e/compose.yaml'
               # The image the server runs in.
@@ -434,6 +446,7 @@ jobs:
               - 'pnpm-workspace.yaml'
             test_e2e:
               - *docs_excluded
+              - *tests_excluded
               - 'e2e/**'
               # Traefik routing has its own job; a probe-only change must
               # not start the Playwright suite.
@@ -474,6 +487,7 @@ jobs:
             # on the SQL backend.
             test_e2e_search:
               - *docs_excluded
+              - *tests_excluded
               - 'server/internal/catalogsearch/**'
               - 'server/internal/catalogindex/**'
               - 'server/internal/outbox/catalog_index_sync.go'
@@ -512,6 +526,7 @@ jobs:
             # restored with, and the stack the restore runs on.
             test_restore:
               - *docs_excluded
+              - *tests_excluded
               - 'db/**'
               - 'server/**'
               - 'infra/docker/publiractl/**'
@@ -540,6 +555,7 @@ jobs:
               - 'docs/en/2-deployments/9-backup-and-restore.md'
             test_bootstrap:
               - *docs_excluded
+              - *tests_excluded
               - 'compose.yaml'
               - 'db/**'
               - 'e2e/bootstrap/**'
@@ -578,6 +594,7 @@ jobs:
               - 'pnpm-workspace.yaml'
             test_deploy:
               - *docs_excluded
+              - *tests_excluded
               - 'infra/deploy/**'
               # The deployment's edge runs this Caddyfile unchanged.
               - 'infra/proxy/caddy/**'
@@ -627,6 +644,7 @@ jobs:
               - 'docs/en/2-deployments/8-upgrading.md'
             build:
               - *docs_excluded
+              - *tests_excluded
               - 'apps/**'
               - 'packages/**'
               - 'server/**'
@@ -642,6 +660,7 @@ jobs:
               - '.github/actions/pnpm-setup/**'
             docker_web:
               - *docs_excluded
+              - *tests_excluded
               - 'apps/**'
               - 'packages/**'
               - 'locales/**'
@@ -656,6 +675,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
             docker_server:
               - *docs_excluded
+              - *tests_excluded
               - 'server/**'
               - 'infra/docker/server/**'
               - 'infra/docker/build.sh'
@@ -664,6 +684,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
             docker_publiractl:
               - *docs_excluded
+              - *tests_excluded
               - 'server/**'
               - 'infra/docker/publiractl/**'
               - 'db/migrations/**'
@@ -674,6 +695,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
             docker_node:
               - *docs_excluded
+              - *tests_excluded
               - 'apps/email-renderer/**'
               - 'packages/**'
               - 'locales/**'
@@ -2371,7 +2393,7 @@ jobs:
         run: pnpm build:server
 
       # The entry every job that builds the server restores: this one builds
-      # nothing else in Go and runs whenever server/ changes.
+      # nothing else in Go and runs whenever what it compiles in server/ changes.
       - name: Cache / Save Go build
         if: github.ref == 'refs/heads/main' && steps.go.outputs.build-cache-hit != 'true'
         uses: ./.github/actions/main-cache-save
