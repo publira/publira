@@ -533,7 +533,7 @@ func TestCatalogListRankedSeriesKeepsALaterPageInThePinnedSnapshot(t *testing.T)
 	assertPublicExpectations(t, mock)
 }
 
-func TestCatalogListRankedSeriesRejectsAnotherTenantsRequest(t *testing.T) {
+func TestCatalogListRankedSeriesRejectsAnUnknownTenant(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 
 	tenantID := uuid.Must(uuid.NewV7())
