@@ -154,8 +154,8 @@ class FakeAuthRepository implements AuthRepository {
   Completer<void>? owedLegalPagesGate;
   Completer<void>? agreeToLegalPagesGate;
 
-  /// Thrown by [readReaderAge], standing in for an account that cannot be
-  /// read.
+  /// Thrown by [readReaderAge] and [readSignUpRequirements], standing in for
+  /// an account, or a tenant, that cannot be read.
   AuthFailure? birthDateFailure;
 
   /// Thrown by [recordBirthDate], standing in for an API that refuses it.

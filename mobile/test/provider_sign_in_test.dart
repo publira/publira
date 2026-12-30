@@ -416,6 +416,39 @@ void main() {
       versionId: 'terms-v1',
     );
 
+    testWidgets('asks for the consent before sending when the pages could not '
+        'be read at first', (tester) async {
+      repository
+        ..termsPage = terms
+        ..birthDateFailure = const AuthFailure(AuthFailureKind.network)
+        ..providerSignInFailures.add(
+          const AuthFailure(AuthFailureKind.consentRequired),
+        );
+      await pumpApp(tester);
+      await pumpUntilFound(tester, googleButton);
+      await tapVisible(tester, googleButton);
+      final submit = find.byKey(const ValueKey('continue-sign-up-submit'));
+      await pumpUntilRouteSettled(tester, submit);
+      final consent = find.byKey(const ValueKey('sign-up-consent'));
+      expect(repository.signUpRequirementsLocales, ['en']);
+      expect(consent, findsNothing);
+
+      repository.birthDateFailure = null;
+      await tapVisible(tester, submit);
+      await pumpUntilFound(tester, consent);
+
+      expect(repository.providerSignIns, hasLength(1));
+      expect(tester.widget<CheckboxListTile>(consent).value, isFalse);
+
+      await tapVisible(tester, consent);
+      await tapVisible(tester, submit);
+      await pumpUntilTrue(tester, () => auth.isSignedIn);
+
+      expect(repository.providerSignIns.last.agreedPageVersionIds, [
+        'terms-v1',
+      ]);
+    });
+
     testWidgets('continues on a screen that sends the same token with the '
         'consent', (tester) async {
       repository
