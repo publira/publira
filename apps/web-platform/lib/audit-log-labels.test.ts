@@ -96,8 +96,7 @@ describe("getActorRoleLabel", () => {
   it.each([
     ["system", "Command line"],
     ["platform_super_admin", "Super admin"],
-    ["platform_owner", "Platform admin"],
-    ["tenant_owner", "Owner"],
+    ["tenant_admin", "Tenant admin"],
     ["", "Not set"],
     ["unknown_role", "unknown_role"],
   ])("labels the %s actor role", async (role, label) => {

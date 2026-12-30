@@ -1327,8 +1327,6 @@
         "tenant_admin": "테넌트 관리자",
         "tenant_auditor": "감사 담당",
         "tenant_editor": "편집 담당",
-        "tenant_member": "멤버",
-        "tenant_owner": "소유자",
         "system": "자동 처리",
         "api_key": "API 키",
         "unset": "역할 없음"
@@ -9243,7 +9241,6 @@
         "user_unsuspended": "사용자 정지 해제"
       },
       "actor_option": "{$name} ({$email})",
-      "actor_platform": "플랫폼 관리자",
       "actor_system": "명령줄",
       "all_actors": "모든 실행자",
       "all_events": "모든 이벤트",
@@ -9499,9 +9496,7 @@
         "platform_super_admin": "슈퍼 관리자",
         "tenant_admin": "테넌트 관리자",
         "tenant_auditor": "감사 담당",
-        "tenant_editor": "편집 담당",
-        "tenant_member": "멤버",
-        "tenant_owner": "소유자"
+        "tenant_editor": "편집 담당"
       },
       "save": "저장",
       "saved": "저장했습니다.",

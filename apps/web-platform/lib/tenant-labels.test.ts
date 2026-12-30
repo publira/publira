@@ -69,16 +69,6 @@ describe("getTenantRoleLabel", () => {
     );
   });
 
-  it("returns the tenant member label for tenant_member", async () => {
-    await expect(getTenantRoleLabel("tenant_member", en)).resolves.toBe(
-      "Member"
-    );
-  });
-
-  it("returns the tenant owner label for tenant_owner", async () => {
-    await expect(getTenantRoleLabel("tenant_owner", en)).resolves.toBe("Owner");
-  });
-
   it("returns unknown values unchanged", async () => {
     await expect(getTenantRoleLabel("custom_role", en)).resolves.toBe(
       "custom_role"

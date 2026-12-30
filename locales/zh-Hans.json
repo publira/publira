@@ -1327,8 +1327,6 @@
         "tenant_admin": "租户管理员",
         "tenant_auditor": "审计员",
         "tenant_editor": "编辑",
-        "tenant_member": "成员",
-        "tenant_owner": "所有者",
         "system": "自动",
         "api_key": "API密钥",
         "unset": "无角色"
@@ -9243,7 +9241,6 @@
         "user_unsuspended": "解除了用户暂停"
       },
       "actor_option": "{$name}（{$email}）",
-      "actor_platform": "平台管理员",
       "actor_system": "命令行",
       "all_actors": "全部操作者",
       "all_events": "全部事件",
@@ -9499,9 +9496,7 @@
         "platform_super_admin": "超级管理员",
         "tenant_admin": "租户管理员",
         "tenant_auditor": "审计员",
-        "tenant_editor": "编辑",
-        "tenant_member": "成员",
-        "tenant_owner": "所有者"
+        "tenant_editor": "编辑"
       },
       "save": "保存",
       "saved": "已保存。",

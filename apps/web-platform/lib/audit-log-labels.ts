@@ -249,17 +249,5 @@ export const getActorRoleLabel = async (
     return tenantLabel;
   }
 
-  switch (role) {
-    case "platform_owner": {
-      return t("platform.audit.actor_platform");
-    }
-
-    case "system": {
-      return t("platform.audit.actor_system");
-    }
-
-    default: {
-      return role;
-    }
-  }
+  return role === "system" ? t("platform.audit.actor_system") : role;
 };
