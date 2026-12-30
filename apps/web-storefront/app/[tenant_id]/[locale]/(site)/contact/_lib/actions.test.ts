@@ -129,6 +129,58 @@ describe("submitContactMessageAction", () => {
     });
   });
 
+  it("refuses a subject longer than the API accepts, counting code points", async () => {
+    mockSubmitContactMessage.mockResolvedValueOnce({
+      ok: true,
+      reference: "7K3MA-9QXTB",
+    });
+    const { submitContactMessageAction } = await import("./actions");
+
+    // 200 emoji are 400 UTF-16 code units and still within the limit.
+    await submitContactMessageAction(
+      null,
+      formData({ subject: "😀".repeat(200) })
+    );
+    expect(mockSubmitContactMessage).toHaveBeenCalledOnce();
+
+    const result = await submitContactMessageAction(
+      null,
+      formData({ subject: "😀".repeat(201) })
+    );
+
+    expect(result).toEqual({
+      message: "Keep the subject to 200 characters or fewer.",
+      ok: false,
+    });
+    expect(mockSubmitContactMessage).toHaveBeenCalledOnce();
+  });
+
+  it("refuses an address longer than a mailbox may have", async () => {
+    mockSubmitContactMessage.mockResolvedValueOnce({
+      ok: true,
+      reference: "7K3MA-9QXTB",
+    });
+    const { submitContactMessageAction } = await import("./actions");
+    const domain = "@example.com";
+
+    await submitContactMessageAction(
+      null,
+      formData({ replyToEmail: "a".repeat(254 - domain.length) + domain })
+    );
+    expect(mockSubmitContactMessage).toHaveBeenCalledOnce();
+
+    const result = await submitContactMessageAction(
+      null,
+      formData({ replyToEmail: "a".repeat(255 - domain.length) + domain })
+    );
+
+    expect(result).toEqual({
+      message: "The email address is too long.",
+      ok: false,
+    });
+    expect(mockSubmitContactMessage).toHaveBeenCalledOnce();
+  });
+
   it("refuses an address that is not one", async () => {
     const { submitContactMessageAction } = await import("./actions");
 
