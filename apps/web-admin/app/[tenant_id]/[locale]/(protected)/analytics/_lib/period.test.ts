@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { parsePeriodSearchParams, resolveAnalyticsPeriod } from "./period";
 
 const today = Temporal.PlainDate.from("2026-10-25");
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("parsePeriodSearchParams", () => {
   it("keeps calendar days and drops anything else", () => {
@@ -26,12 +30,17 @@ describe("resolveAnalyticsPeriod", () => {
 
   it("counts yesterday in the tenant's own zone", () => {
     // 2026-10-25T20:00Z is already the 26th in Tokyo.
-    const now = Temporal.Instant.from("2026-10-25T20:00:00Z");
-    const tokyoToday = now.toZonedDateTimeISO("Asia/Tokyo").toPlainDate();
+    vi.useFakeTimers({ toFake: ["Date", "Temporal"] });
+    vi.setSystemTime(
+      Temporal.Instant.from("2026-10-25T20:00:00Z").epochMilliseconds
+    );
 
-    expect(
-      resolveAnalyticsPeriod({ from: "", to: "" }, "Asia/Tokyo", tokyoToday).end
-    ).toBe("2026-10-25");
+    const noDates = { from: "", to: "" };
+
+    expect(resolveAnalyticsPeriod(noDates, "Asia/Tokyo").end).toBe(
+      "2026-10-25"
+    );
+    expect(resolveAnalyticsPeriod(noDates, "UTC").end).toBe("2026-10-24");
   });
 
   it("takes the dates it is given", () => {
