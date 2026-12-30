@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
@@ -185,6 +188,42 @@ void main() {
     expect(find.text(rateLimitCopy), findsOneWidget);
   });
 
+  for (final (name, exception) in [
+    (
+      'the share sheet cannot be opened',
+      PlatformException(code: 'share-unavailable'),
+    ),
+    (
+      'the device cannot hold the archive',
+      const FileSystemException('device is full'),
+    ),
+  ]) {
+    testWidgets('a download says so and can be tried again when $name', (
+      tester,
+    ) async {
+      repository.dataExport = DataExport(
+        state: DataExportState.ready,
+        expiresAt: DateTime.utc(2026, 11, 10, 12),
+      );
+      share.fileFailure = exception;
+      await pumpApp(tester);
+      await pumpUntilFound(tester, section('ready'));
+
+      await tester.tap(download);
+      await pumpUntilFound(tester, failure);
+
+      expect(
+        find.text('Could not download your data. Try again.'),
+        findsOneWidget,
+      );
+      expect(share.files, isEmpty);
+
+      share.fileFailure = null;
+      await tester.tap(download);
+      await pumpUntilTrue(tester, () => share.files.isNotEmpty);
+    });
+  }
+
   testWidgets('a session the API turns away on download signs the reader out', (
     tester,
   ) async {
@@ -252,6 +291,33 @@ void main() {
     );
     expect(section('none'), findsOneWidget);
   });
+
+  for (final (name, kind, copy) in [
+    (
+      'cannot reach the API',
+      AuthFailureKind.network,
+      'Could not connect to the server. Please try again later.',
+    ),
+    ('is rate-limited', AuthFailureKind.rateLimited, rateLimitCopy),
+  ]) {
+    testWidgets('a request that $name says so and can be made again', (
+      tester,
+    ) async {
+      repository.dataExportRequestFailure = AuthFailure(kind);
+      await pumpApp(tester);
+      await pumpUntilFound(tester, section('none'));
+
+      await tester.tap(request);
+      await pumpUntilFound(tester, failure);
+
+      expect(find.text(copy), findsOneWidget);
+      expect(section('none'), findsOneWidget);
+
+      repository.dataExportRequestFailure = null;
+      await tester.tap(request);
+      await pumpUntilFound(tester, section('pending'));
+    });
+  }
 
   testWidgets('a request the install gave up on can be made again', (
     tester,
