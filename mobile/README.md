@@ -442,13 +442,15 @@ pnpm test:mobile:integration
 # The JDK an Android install an earlier run left is attached with (no device)
 pnpm test:mobile:android-install
 
-# The address, port forwarding, and settings each kind of device is given, that the live group's records are put back first, what a failing run collects, and that a stalled run is ended (no device)
+# The address, port forwarding, and settings each kind of device is given, that the live group's records are put back first, what a failing run collects, and which stalled run is started again (no device)
 pnpm test:mobile:device-ports
 ```
 
 On failure, logcat, screenshots, what `flutter test` printed (`flutter-test.log`), and Android's traces of any package that stopped responding (`anr.tar`) are left in `mobile/.run/artifacts/`.
 
 A run fails when `flutter test` prints nothing for 20 minutes while the app is built, or for 5 minutes after that. `PUBLIRA_E2E_MOBILE_STALL_SECONDS` replaces the 5 minutes, for a device slow enough to need longer. The app is still running then, so the stacks of its threads are collected as well (`app-stacks.txt`), on an emulator with root access.
+
+`flutter test` connects to the app at the address of its VM service, which the app prints to the device's log. A run that stalls after the app printed that address and before any test was reported is started again, once, and the log says so. What the first run left stays in `mobile/.run/artifacts/stalled-run/`, where `log-reader.txt` has the state of every process that passes the device's log on to `flutter test`. A run in which a test was reported is never started again.
 
 On an emulator, the first run after a boot restarts Android's framework, which takes some ten seconds, to have it wait six times as long as usual before it takes a package for one that stopped responding. The longer wait lasts until the emulator shuts down.
 
@@ -487,6 +489,6 @@ CI runs the suite as two jobs, `Test / Mobile E2E (device)` and `Test / Mobile E
 | `device` | Every group but the live one, with `PUBLIRA_LIVE_API=false`, which leaves the live group skipped | None: the groups answer themselves on the device |
 | `live` | The live group alone, `pnpm test:mobile:integration --plain-name 'live public API'` | `scripts/e2e-up.sh`: postgres, redis, rustfs, and mailpit, the database and storage as `scripts/e2e-db-setup.sh` leaves them, and the server, the worker, and the image processing service that `Test / Mobile E2E Build` built from the same commit |
 
-Each job uploads `mobile-e2e-artifacts-device` or `mobile-e2e-artifacts-live` on failure. The server's image routes matter to the live job because every seeded episode carries a body, so its reader fetches pages as soon as it opens one.
+Each job uploads `mobile-e2e-artifacts-device` or `mobile-e2e-artifacts-live` on failure, and when a run was started again. The server's image routes matter to the live job because every seeded episode carries a body, so its reader fetches pages as soon as it opens one.
 
 `pnpm test:mobile:integration` passes its arguments on to `flutter test`, and `pnpm e2e:mobile` passes them on to it, so either can run one group: `pnpm e2e:mobile --plain-name 'live public API'`. `scripts/e2e-up.sh` starts the stack from the server and the image processing service that `pnpm build:server` and `pnpm build:image-processor` built; `pnpm e2e:mobile` runs both first.

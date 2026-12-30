@@ -16,6 +16,10 @@ source "${MOBILE_DIR}/scripts/app-config.sh"
 
 ART_DIR="${PUBLIRA_E2E_RUN_DIR:-${MOBILE_DIR}/.run}/artifacts"
 mkdir -p "${ART_DIR}"
+# What a run that stalled and was started again left. CI uploads it even when
+# the second run passes, so a directory from an earlier run must not stay.
+readonly STALLED_RUN_DIR="${ART_DIR}/stalled-run"
+rm -rf "${STALLED_RUN_DIR}"
 
 export PUBLIRA_LIVE_API="${PUBLIRA_LIVE_API:-true}"
 
@@ -25,8 +29,9 @@ export PUBLIRA_LIVE_API="${PUBLIRA_LIVE_API:-true}"
 # runs. After the build, those runs were never silent for more than 17 seconds.
 readonly BUILD_STALL_SECONDS=1200
 readonly TEST_STALL_SECONDS="${PUBLIRA_E2E_MOBILE_STALL_SECONDS:-300}"
-# Collecting the artifacts asks the same adb that may be what hangs.
+# Both ask the same adb that may be what hangs.
 readonly COLLECT_SECONDS=180
+readonly STALL_CHECK_SECONDS=30
 
 device="${PUBLIRA_E2E_MOBILE_DEVICE:-}"
 if [[ -z "${device}" ]]; then
@@ -150,30 +155,59 @@ fi
 
 e2e_log "flutter test integration_test -d ${device} (server=${PUBLIRA_BASE_URL} live=${PUBLIRA_LIVE_API})"
 
+# Where a line of the device's log is on its way to `flutter test`, which reads
+# it through `adb shell logcat`: logd, logcat, and adbd on the device, then the
+# adb server and the adb client here. What each has read and written, what it
+# waits in, and what its sockets hold show which one stopped passing lines on. A
+# port in the forward list says `flutter test` did read the VM service line.
+collect_log_reader_state() {
+  local pid
+  echo "=== adb forward --list ==="
+  adb -s "${device}" forward --list || true
+  # shellcheck disable=SC2016 # The device's shell expands these.
+  adb -s "${device}" shell 'for pid in $(pidof logd logcat adbd); do
+    echo "=== $(tr "\0" " " < /proc/${pid}/cmdline)(${pid}) on the device ==="
+    su 0 cat /proc/${pid}/wchan
+    echo
+    su 0 cat /proc/${pid}/io
+    su 0 debuggerd -b ${pid}
+  done' || true
+  for pid in $(pgrep -x adb); do
+    echo "=== $(tr '\0' ' ' < "/proc/${pid}/cmdline")(${pid}) on the host ==="
+    cat "/proc/${pid}/io" || true
+  done
+  echo "=== adb sockets on the host ==="
+  ss -tnp | grep -E 'Recv-Q|"adb"' || true
+  echo "=== adb server log ==="
+  tail -n 200 "${TMPDIR:-/tmp}/adb.$(id -u).log" || true
+}
+
 collect_failure_artifacts() {
-  e2e_err "collecting mobile E2E artifacts under ${ART_DIR}"
+  local dir="$1"
+  mkdir -p "${dir}"
+  e2e_err "collecting mobile E2E artifacts under ${dir}"
   local on_adb=false app_pid
   if mobile_adb_device "${device}"; then
     on_adb=true
-    adb -s "${device}" logcat -d > "${ART_DIR}/logcat.txt" 2> /dev/null || true
-    adb -s "${device}" exec-out screencap -p > "${ART_DIR}/emulator.png" 2> /dev/null || true
-    adb -s "${device}" pull /sdcard/Documents/publira-integration "${ART_DIR}/screenshots" \
+    adb -s "${device}" logcat -d > "${dir}/logcat.txt" 2> /dev/null || true
+    adb -s "${device}" exec-out screencap -p > "${dir}/emulator.png" 2> /dev/null || true
+    adb -s "${device}" pull /sdcard/Documents/publira-integration "${dir}/screenshots" \
       > /dev/null 2>&1 || true
     # What each thread of a package that stopped responding was doing. Only root
     # reads them.
-    adb -s "${device}" shell -T su 0 tar -c -C /data anr > "${ART_DIR}/anr.tar" 2> /dev/null ||
-      rm -f "${ART_DIR}/anr.tar"
+    adb -s "${device}" shell -T su 0 tar -c -C /data anr > "${dir}/anr.tar" 2> /dev/null ||
+      rm -f "${dir}/anr.tar"
     # An app still running is one Android wrote no traces of.
     app_pid="$(adb -s "${device}" shell pidof "$(mobile_dev_application_id)")" || true
     if [[ -n "${app_pid}" ]]; then
       {
         adb -s "${device}" shell su 0 debuggerd -j "${app_pid}" || true
         adb -s "${device}" shell su 0 debuggerd -b "${app_pid}" || true
-      } > "${ART_DIR}/app-stacks.txt" 2>&1
+      } > "${dir}/app-stacks.txt" 2>&1
     fi
   fi
   if [[ -n "${linux_tmp}" ]]; then
-    cp -R "${linux_tmp}/publira-integration" "${ART_DIR}/screenshots" 2> /dev/null || true
+    cp -R "${linux_tmp}/publira-integration" "${dir}/screenshots" 2> /dev/null || true
   fi
   # The device only sees that its reads failed. The same read from the host
   # tells a stopped server or a missing seed tenant from a device with no way
@@ -194,13 +228,16 @@ collect_failure_artifacts() {
       echo "=== dumpsys connectivity ==="
       adb -s "${device}" shell dumpsys connectivity || true
     fi
-  } > "${ART_DIR}/network.txt" 2>&1 || true
+  } > "${dir}/network.txt" 2>&1 || true
   {
     echo "=== flutter devices ==="
     (cd "${MOBILE_DIR}" && flutter devices) || true
     echo "=== adb devices ==="
     adb devices -l || true
-  } > "${ART_DIR}/devices.txt" 2>&1 || true
+  } > "${dir}/devices.txt" 2>&1 || true
+  if [[ "${on_adb}" == true ]]; then
+    collect_log_reader_state > "${dir}/log-reader.txt" 2>&1 || true
+  fi
 }
 
 # Publira's own identity, whatever another manifest generated before.
@@ -229,10 +266,10 @@ end_group() {
 runner=()
 linux_tmp=''
 test_group=''
-collect_group=''
+limited_group=''
 cleanup() {
-  if [[ -n "${collect_group}" ]]; then
-    end_group "${collect_group}"
+  if [[ -n "${limited_group}" ]]; then
+    end_group "${limited_group}"
   fi
   if [[ -n "${test_group}" ]]; then
     end_group "${test_group}"
@@ -294,19 +331,64 @@ wait_for_flutter_test() {
   return "${status}"
 }
 
-: > "${flutter_log}"
-start_group run_flutter_test "$@"
-test_group=$!
+# Whether a stall is the one a second run is for: the app printed the line
+# `flutter test` waits for before it connects, and no test was reported. The
+# line is there in the device's log, and `flutter test` waits for it without a
+# limit. Once a test was reported, a second run would hide that it is flaky.
+stalled_before_tests() {
+  local app_pid
+  if grep -E '^[0-9:]+ \+[0-9]+' "${flutter_log}" | grep -v ': loading ' > /dev/null; then
+    return 1
+  fi
+  mobile_adb_device "${device}" || return 1
+  app_pid="$(adb -s "${device}" shell pidof "$(mobile_dev_application_id)")" || return 1
+  [[ -n "${app_pid}" ]] || return 1
+  adb -s "${device}" logcat -d --pid="${app_pid}" -s flutter |
+    grep 'The Dart VM service is listening on ' > /dev/null
+}
+
+# Runs a function in a group of its own and answers with its status, or ends it
+# and fails once it has taken $1 seconds.
+run_within() {
+  local limit="$1" waited status=0
+  shift
+  start_group "$@"
+  limited_group=$!
+  for ((waited = 0; waited < limit; waited++)); do
+    kill -0 "${limited_group}" 2> /dev/null || break
+    sleep 1
+  done
+  end_group "${limited_group}"
+  wait "${limited_group}" 2> /dev/null || status=$?
+  limited_group=''
+  return "${status}"
+}
+
+run_and_wait() {
+  : > "${flutter_log}"
+  start_group run_flutter_test "$@"
+  test_group=$!
+  wait_for_flutter_test
+}
+
 status=0
-wait_for_flutter_test || status=$?
+run_and_wait "$@" || status=$?
+
+# wait_for_flutter_test leaves the group set only when it stalled.
+if [[ -n "${test_group}" ]] && run_within "${STALL_CHECK_SECONDS}" stalled_before_tests; then
+  e2e_err "the app printed its VM service line, but flutter test reported no test; starting the run again, once"
+  # Ending the run stops the app, so what it left is collected first.
+  run_within "${COLLECT_SECONDS}" collect_failure_artifacts "${STALLED_RUN_DIR}" || true
+  end_group "${test_group}"
+  test_group=''
+  mkdir -p "${STALLED_RUN_DIR}"
+  mv "${flutter_log}" "${STALLED_RUN_DIR}/"
+  status=0
+  run_and_wait "$@" || status=$?
+fi
 
 if [[ "${status}" -ne 0 ]]; then
   # A stalled run is ended only on exit, because ending it stops the app.
-  start_group collect_failure_artifacts
-  collect_group=$!
-  for ((waited = 0; waited < COLLECT_SECONDS; waited++)); do
-    kill -0 "${collect_group}" 2> /dev/null || break
-    sleep 1
-  done
+  run_within "${COLLECT_SECONDS}" collect_failure_artifacts "${ART_DIR}" || true
 fi
 exit "${status}"
