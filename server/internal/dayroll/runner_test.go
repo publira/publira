@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"slices"
 	"testing"
 	"time"
 
@@ -13,16 +14,38 @@ import (
 	"github.com/publira/publira/server/internal/tenantday"
 )
 
+type revalidateCall struct {
+	tenantID string
+	tags     []string
+}
+
 type stubRevalidator struct {
-	calls   [][]string
-	tenants []uuid.UUID
-	err     error
+	calls []revalidateCall
+	err   error
 }
 
 func (s *stubRevalidator) RevalidateTags(_ context.Context, tenantID uuid.UUID, tags []string) error {
-	s.calls = append(s.calls, tags)
-	s.tenants = append(s.tenants, tenantID)
+	s.calls = append(s.calls, revalidateCall{tenantID: tenantID.String(), tags: tags})
 	return s.err
+}
+
+// expectCalls checks that the calls since the last check are one per tenant in
+// want, in order, each made for that tenant and naming that tenant's tag.
+func (s *stubRevalidator) expectCalls(t *testing.T, when string, want ...tenantday.Tenant) {
+	t.Helper()
+	wantCalls := make([]revalidateCall, 0, len(want))
+	for _, tenant := range want {
+		wantCalls = append(wantCalls, revalidateCall{
+			tenantID: tenant.ID.String(),
+			tags:     []string{"tenant:" + tenant.ID.String() + ":today"},
+		})
+	}
+	if !slices.EqualFunc(s.calls, wantCalls, func(got, want revalidateCall) bool {
+		return got.tenantID == want.tenantID && slices.Equal(got.tags, want.tags)
+	}) {
+		t.Fatalf("revalidate calls %s = %v, want %v", when, s.calls, wantCalls)
+	}
+	s.calls = nil
 }
 
 func quietLogger() *slog.Logger {
@@ -53,13 +76,7 @@ func TestRunOnceDropsEveryTenantOnItsFirstPass(t *testing.T) {
 
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T12:00:00Z"))
 
-	if len(reval.calls) != 2 {
-		t.Fatalf("revalidate calls = %d, want 2", len(reval.calls))
-	}
-	want := "tenant:" + seoul.ID.String() + ":today"
-	if got := reval.calls[0]; len(got) != 1 || got[0] != want {
-		t.Fatalf("first call = %v, want [%s]", got, want)
-	}
+	reval.expectCalls(t, "on the first pass", seoul, losAngeles)
 }
 
 func TestRunOnceDropsOncePerDay(t *testing.T) {
@@ -70,14 +87,10 @@ func TestRunOnceDropsOncePerDay(t *testing.T) {
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T01:00:00Z"))
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T09:00:00Z"))
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T14:00:00Z"))
-	if len(reval.calls) != 1 {
-		t.Fatalf("revalidate calls within one day = %d, want 1", len(reval.calls))
-	}
+	reval.expectCalls(t, "within one day", seoul)
 
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T15:30:00Z"))
-	if len(reval.calls) != 2 {
-		t.Fatalf("revalidate calls after midnight = %d, want 2", len(reval.calls))
-	}
+	reval.expectCalls(t, "after midnight", seoul)
 }
 
 // 15:00 UTC is already the next day in Seoul and still the day before in Los
@@ -87,17 +100,63 @@ func TestRunOnceFollowsEachTenantsOwnMidnight(t *testing.T) {
 	runner := New(everyTenant(seoul, losAngeles), reval, quietLogger())
 
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T12:00:00Z"))
-	reval.calls = nil
+	reval.expectCalls(t, "on the first pass", seoul, losAngeles)
 
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T15:30:00Z"))
+	reval.expectCalls(t, "after Seoul's midnight", seoul)
+}
 
-	if len(reval.calls) != 1 {
-		t.Fatalf("revalidate calls = %d, want 1", len(reval.calls))
+// Los Angeles changes its clocks at 02:00, so the changeover day starts at one
+// offset from UTC and ends at another, and is 23 or 25 hours long.
+func TestRunOnceFollowsMidnightAcrossADaylightSavingChange(t *testing.T) {
+	tests := map[string]struct {
+		changeoverStarts string
+		changeoverEnds   string
+	}{
+		"spring forward": {changeoverStarts: "2026-03-08T08:00:00Z", changeoverEnds: "2026-03-09T07:00:00Z"},
+		"fall back":      {changeoverStarts: "2026-11-01T07:00:00Z", changeoverEnds: "2026-11-02T08:00:00Z"},
 	}
-	want := "tenant:" + seoul.ID.String() + ":today"
-	if got := reval.calls[0]; got[0] != want {
-		t.Fatalf("rolled %v, want the Seoul tenant (%s)", got, want)
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			reval := &stubRevalidator{}
+			runner := New(everyTenant(losAngeles), reval, quietLogger())
+			starts, ends := at(t, tt.changeoverStarts), at(t, tt.changeoverEnds)
+
+			runner.RunOnce(context.Background(), starts.Add(-time.Second))
+			reval.expectCalls(t, "on the day before the change", losAngeles)
+			runner.RunOnce(context.Background(), starts)
+			reval.expectCalls(t, "at the start of the changeover day", losAngeles)
+			runner.RunOnce(context.Background(), ends.Add(-time.Second))
+			reval.expectCalls(t, "at the end of the changeover day")
+			runner.RunOnce(context.Background(), ends)
+			reval.expectCalls(t, "at the start of the day after the change", losAngeles)
+		})
 	}
+}
+
+// The date held from the old zone is ahead of the one the new zone is on, so
+// the runner has to turn the tenant back a day, and then follow the new zone's
+// midnight rather than the old one's.
+func TestRunOnceFollowsATenantWhoseTimeZoneChanged(t *testing.T) {
+	reval := &stubRevalidator{}
+	tenant := seoul
+	runner := New(func(context.Context) ([]tenantday.Tenant, error) {
+		return []tenantday.Tenant{tenant}, nil
+	}, reval, quietLogger())
+
+	// 3 March in Seoul and still 2 March in Los Angeles.
+	runner.RunOnce(context.Background(), at(t, "2026-03-02T15:30:00Z"))
+	reval.expectCalls(t, "in the old zone", tenant)
+
+	tenant.TimeZone = losAngeles.TimeZone
+	runner.RunOnce(context.Background(), at(t, "2026-03-02T15:31:00Z"))
+	reval.expectCalls(t, "on the first pass in the new zone", tenant)
+	runner.RunOnce(context.Background(), at(t, "2026-03-03T07:59:59Z"))
+	reval.expectCalls(t, "before the new zone's midnight")
+	runner.RunOnce(context.Background(), at(t, "2026-03-03T08:00:00Z"))
+	reval.expectCalls(t, "at the new zone's midnight", tenant)
+	runner.RunOnce(context.Background(), at(t, "2026-03-03T15:30:00Z"))
+	reval.expectCalls(t, "after the old zone's midnight")
 }
 
 func TestRunOnceRetriesATenantWhoseDropFailed(t *testing.T) {
@@ -105,12 +164,11 @@ func TestRunOnceRetriesATenantWhoseDropFailed(t *testing.T) {
 	runner := New(everyTenant(seoul), reval, quietLogger())
 
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T12:00:00Z"))
+	reval.expectCalls(t, "on the pass that fails", seoul)
+
 	reval.err = nil
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T12:01:00Z"))
-
-	if len(reval.calls) != 2 {
-		t.Fatalf("revalidate calls = %d, want the failed drop retried", len(reval.calls))
-	}
+	reval.expectCalls(t, "on the pass after the failure", seoul)
 }
 
 func TestRunOnceLeavesTheOtherTenantsWhenOneZoneWillNotLoad(t *testing.T) {
@@ -119,9 +177,7 @@ func TestRunOnceLeavesTheOtherTenantsWhenOneZoneWillNotLoad(t *testing.T) {
 
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T12:00:00Z"))
 
-	if len(reval.calls) != 1 {
-		t.Fatalf("revalidate calls = %d, want only the tenant with a usable zone", len(reval.calls))
-	}
+	reval.expectCalls(t, "with one zone unusable", seoul)
 }
 
 func TestRunOnceDropsNothingWhenTheTenantsCannotBeListed(t *testing.T) {
@@ -133,9 +189,7 @@ func TestRunOnceDropsNothingWhenTheTenantsCannotBeListed(t *testing.T) {
 
 	runner.RunOnce(context.Background(), at(t, "2026-03-02T12:00:00Z"))
 
-	if len(reval.calls) != 0 {
-		t.Fatalf("revalidate calls = %d, want none", len(reval.calls))
-	}
+	reval.expectCalls(t, "with no tenant list")
 }
 
 func TestRunOnceRecordsTheDayWithNoRevalidatorConfigured(t *testing.T) {
