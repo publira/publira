@@ -258,6 +258,50 @@ describe("listPlatformEndUsers", () => {
     );
   });
 
+  it("passes the creation range, and the user ids trimmed without blanks or repeats", async () => {
+    mockListEndUsers.mockResolvedValueOnce({ users: [] });
+
+    await listPlatformEndUsers({
+      createdAfter: "2026-03-01T00:00:00Z",
+      createdBefore: "2026-04-01T00:00:00Z",
+      limit: 20,
+      userIds: [
+        " 0199a3c0-0000-7000-8000-00000000000a ",
+        " ",
+        "0199a3c0-0000-7000-8000-00000000000b",
+        "0199a3c0-0000-7000-8000-00000000000a",
+      ],
+    });
+
+    expect(mockListEndUsers).toHaveBeenCalledWith(
+      {
+        createdAfter: "2026-03-01T00:00:00Z",
+        createdBefore: "2026-04-01T00:00:00Z",
+        email: "",
+        limit: 20,
+        status: "",
+        tenantId: "",
+        token: "",
+        userIds: [
+          "0199a3c0-0000-7000-8000-00000000000a",
+          "0199a3c0-0000-7000-8000-00000000000b",
+        ],
+      },
+      serviceHeaders
+    );
+  });
+
+  it("asks for at least one user when the limit is zero", async () => {
+    mockListEndUsers.mockResolvedValueOnce({ users: [] });
+
+    await listPlatformEndUsers({ limit: 0 });
+
+    expect(mockListEndUsers).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 1 }),
+      serviceHeaders
+    );
+  });
+
   it("leaves the API uncalled when the session is rejected", async () => {
     mockVerifyPlatformSession.mockRejectedValueOnce(
       new Error("NEXT_REDIRECT:/login")
@@ -272,8 +316,29 @@ describe("listPlatformEndUsers", () => {
       new ConnectError("boom", Code.Internal)
     );
 
-    await expect(listPlatformEndUsers()).rejects.toThrow(Error);
-    expect(mockCacheLife).toHaveBeenCalledWith({
+    await expect(listPlatformEndUsers()).rejects.toThrow(
+      "Could not load users. Please try again later."
+    );
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
+  });
+
+  it("reports a failed read instead of an empty list when the API is unreachable", async () => {
+    mockListEndUsers.mockRejectedValueOnce(
+      new ConnectError("upstream down", Code.Unavailable)
+    );
+
+    await expect(listPlatformEndUsers()).resolves.toEqual({
+      message: "Could not connect to the server. Please try again later.",
+      nextToken: "",
+      ok: false,
+      previousToken: "",
+      users: [],
+    });
+    expect(mockCacheLife).toHaveBeenLastCalledWith({
       expire: 0,
       revalidate: 0,
       stale: 0,
