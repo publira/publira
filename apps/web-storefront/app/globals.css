@@ -4,6 +4,9 @@
 @import "@publira/layouts/styles.css";
 @import "@publira/comic-viewer-shell/styles.css";
 
+/* A word in a test would otherwise add the utility of that name to the CSS. */
+@source not "../**/*.test.{ts,tsx}";
+
 /**
  * What the panel beside the sign-in and sign-up forms shows while the tenant
  * has uploaded no image of its own: a field of the tenant's primary colour,

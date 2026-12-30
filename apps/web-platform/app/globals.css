@@ -2,3 +2,6 @@
 @import "@publira/brand/theme.css";
 @import "@publira/ui-components/styles.css";
 @import "@publira/layouts/styles.css";
+
+/* A word in a test would otherwise add the utility of that name to the CSS. */
+@source not "../**/*.test.{ts,tsx}";
