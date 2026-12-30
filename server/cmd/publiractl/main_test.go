@@ -123,9 +123,12 @@ func TestRootUsageListsEveryGroup(t *testing.T) {
 	if !strings.HasPrefix(out, "\nUsage: publiractl <command>\n\nCommands:\n") {
 		t.Fatalf("usage text = %q, want the root usage line", out)
 	}
-	for _, name := range []string{"setup", "db", "env", "job", "platform", "policy", "retention", "search", "smtp", "storage", "tenant", "webpush"} {
-		if !strings.Contains(out, "\n  "+name+" ") {
-			t.Fatalf("usage text is missing %q", name)
+	if !strings.Contains(out, "\n  setup ") {
+		t.Fatal("usage text is missing \"setup\"")
+	}
+	for _, g := range groups {
+		if !strings.Contains(out, "\n  "+g.name+" ") {
+			t.Fatalf("usage text is missing %q", g.name)
 		}
 	}
 }
