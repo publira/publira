@@ -92,6 +92,19 @@ describe("GET /.well-known/assetlinks.json", () => {
     });
   });
 
+  it("answers the 404 of a tenant with no app for a tenant the API does not have", async () => {
+    mockGetAssociation.mockRejectedValueOnce(
+      new ConnectError("missing", Code.NotFound)
+    );
+
+    const response = await get(TENANT_A);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=30, s-maxage=30, stale-while-revalidate=60"
+    );
+  });
+
   it("answers 503 when the API cannot be asked", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {
       /* expected outage log from getTenantMobileAppAssociation */
@@ -103,6 +116,7 @@ describe("GET /.well-known/assetlinks.json", () => {
     const response = await get(TENANT_A);
 
     expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Retry-After")).toBe("30");
   });
 
