@@ -49,6 +49,17 @@ func TestDBRepeatingASetCommandChangesNoRow(t *testing.T) {
 		t.Fatalf("smtp revision after a new password = %d, want %d", got, want)
 	}
 
+	search := []string{"set", "--engine", "opensearch", "--url", "https://search.example.com", "--username", "publira", "--password-stdin"}
+	mustSearchCommand(t, testSecretValue, search...)
+	mustSearchCommand(t, testSecretValue, search...)
+	if got, want := revision("platform_search_config"), 1; got != want {
+		t.Fatalf("search revision = %d, want %d", got, want)
+	}
+	mustSearchCommand(t, "another-secret", search...)
+	if got, want := revision("platform_search_config"), 2; got != want {
+		t.Fatalf("search revision after a new password = %d, want %d", got, want)
+	}
+
 	mustWebPushCommand(t, "init", "--subject", "mailto:push@example.com")
 	mustWebPushCommand(t, "init", "--subject", " mailto:push@example.com ")
 	if got, want := entries("platform_webpush_subject_updated"), 1; got != want {
@@ -70,6 +81,7 @@ func TestDBRepeatingASetCommandChangesNoRow(t *testing.T) {
 	for action, want := range map[string]int{
 		"platform_storage_settings_updated":   2,
 		"platform_email_settings_updated":     2,
+		"platform_search_settings_updated":    2,
 		"platform_policy_updated":             1,
 		"platform_retention_defaults_updated": 1,
 	} {
