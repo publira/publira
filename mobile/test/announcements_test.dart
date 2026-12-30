@@ -335,6 +335,32 @@ void main() {
       expect(unreadDot('a-1'), findsOneWidget);
     });
 
+    testWidgets('keeps the rows unread when marking everything read fails', (
+      tester,
+    ) async {
+      repository.markFailure = const AnnouncementFailure(
+        AnnouncementFailureKind.unexpected,
+      );
+      final mark = repository.markGate = Completer<void>();
+      await openList(tester);
+      final button = find.byKey(const ValueKey('announcements-mark-all-read'));
+
+      await tester.tap(button);
+      await tester.pump();
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+
+      mark.complete();
+      await pumpUntilFound(
+        tester,
+        find.text('Could not mark everything as read. Please try again later.'),
+      );
+
+      expect(repository.markAllCalls, 1);
+      expect(unreadDot('a-1'), findsOneWidget);
+      expect(unreadDot('a-2'), findsOneWidget);
+      expect(tester.widget<IconButton>(button).onPressed, isNotNull);
+    });
+
     testWidgets('opens a row and marks it read on the way', (tester) async {
       await openList(tester);
 
