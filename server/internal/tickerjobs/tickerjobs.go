@@ -242,63 +242,53 @@ func Unhosted(cfg Config) *Jobs {
 
 // Register adds the workers to the River client's registry.
 func (j *Jobs) Register(workers *river.Workers) error {
-	if err := river.AddWorkerSafely(workers, &publishEpisodesWorker{jobs: j}); err != nil {
-		return fmt.Errorf("tickerjobs: register publish-episodes worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &applyFreeWindowsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("tickerjobs: register apply-free-windows worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &rollTenantDayWorker{jobs: j}); err != nil {
-		return fmt.Errorf("tickerjobs: register roll-tenant-day worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &expirePinnedAnnouncementsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("tickerjobs: register expire-pinned-announcements worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &applySeriesPublicationsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("tickerjobs: register apply-series-publications worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &applyCampaignBannersWorker{jobs: j}); err != nil {
-		return fmt.Errorf("tickerjobs: register apply-campaign-banners worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &applyCampaignPricesWorker{jobs: j}); err != nil {
-		return fmt.Errorf("tickerjobs: register apply-campaign-prices worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &expireCoinGrantsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("tickerjobs: register expire-coin-grants worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &applyFreeAfterRulesWorker{jobs: j}); err != nil {
-		return fmt.Errorf("tickerjobs: register apply-free-after-rules worker: %w", err)
-	}
-	if err := river.AddWorkerSafely(workers, &deliverAnnouncementsWorker{jobs: j}); err != nil {
-		return fmt.Errorf("tickerjobs: register deliver-announcements worker: %w", err)
+	for _, entry := range j.schedule() {
+		if err := entry.addWorker(workers); err != nil {
+			return fmt.Errorf("tickerjobs: register the %s worker: %w", entry.args.Kind(), err)
+		}
 	}
 	return nil
 }
 
-// scheduled pairs one job's args with the schedule it is enqueued on.
+// scheduled is one job: its args, the schedule it is enqueued on, and the
+// worker that runs it.
 //
-// The pairing is named here because River's own PeriodicJob keeps both behind
-// unexported fields: built straight into NewPeriodicJob, nothing outside this
-// package could tell which interval each kind ended up on, and swapping two of
-// them would be a silent mistake.
+// The pairing is named here because River's own PeriodicJob keeps the args and
+// the schedule behind unexported fields: built straight into NewPeriodicJob,
+// nothing outside this package could tell which interval each kind ended up on,
+// and swapping two of them would be a silent mistake.
 type scheduled struct {
-	schedule river.PeriodicSchedule
-	args     river.JobArgs
+	schedule  river.PeriodicSchedule
+	args      river.JobArgs
+	addWorker func(*river.Workers) error
 }
 
-// schedule is what each job runs on, one entry per job.
+func scheduleJob[T river.JobArgs](interval time.Duration, worker river.Worker[T]) scheduled {
+	var args T
+	return scheduled{
+		schedule: river.PeriodicInterval(interval),
+		args:     args,
+		addWorker: func(workers *river.Workers) error {
+			return river.AddWorkerSafely(workers, worker)
+		},
+	}
+}
+
+// schedule is every job, one entry per job. Register and PeriodicJobs read it,
+// so a job is never registered without being scheduled, and the tests that
+// cover every job read it too.
 func (j *Jobs) schedule() []scheduled {
 	return []scheduled{
-		{schedule: river.PeriodicInterval(j.cfg.PublishInterval), args: PublishEpisodesArgs{}},
-		{schedule: river.PeriodicInterval(j.cfg.FreeWindowInterval), args: ApplyFreeWindowsArgs{}},
-		{schedule: river.PeriodicInterval(j.cfg.TenantDayInterval), args: RollTenantDayArgs{}},
-		{schedule: river.PeriodicInterval(j.cfg.PinnedAnnouncementInterval), args: ExpirePinnedAnnouncementsArgs{}},
-		{schedule: river.PeriodicInterval(j.cfg.SeriesPublicationInterval), args: ApplySeriesPublicationsArgs{}},
-		{schedule: river.PeriodicInterval(j.cfg.CampaignBannerInterval), args: ApplyCampaignBannersArgs{}},
-		{schedule: river.PeriodicInterval(j.cfg.CampaignPriceInterval), args: ApplyCampaignPricesArgs{}},
-		{schedule: river.PeriodicInterval(j.cfg.CoinExpiryInterval), args: ExpireCoinGrantsArgs{}},
-		{schedule: river.PeriodicInterval(j.cfg.FreeAfterInterval), args: ApplyFreeAfterRulesArgs{}},
-		{schedule: river.PeriodicInterval(j.cfg.ScheduledAnnouncementInterval), args: DeliverAnnouncementsArgs{}},
+		scheduleJob(j.cfg.PublishInterval, &publishEpisodesWorker{jobs: j}),
+		scheduleJob(j.cfg.FreeWindowInterval, &applyFreeWindowsWorker{jobs: j}),
+		scheduleJob(j.cfg.TenantDayInterval, &rollTenantDayWorker{jobs: j}),
+		scheduleJob(j.cfg.PinnedAnnouncementInterval, &expirePinnedAnnouncementsWorker{jobs: j}),
+		scheduleJob(j.cfg.SeriesPublicationInterval, &applySeriesPublicationsWorker{jobs: j}),
+		scheduleJob(j.cfg.CampaignBannerInterval, &applyCampaignBannersWorker{jobs: j}),
+		scheduleJob(j.cfg.CampaignPriceInterval, &applyCampaignPricesWorker{jobs: j}),
+		scheduleJob(j.cfg.CoinExpiryInterval, &expireCoinGrantsWorker{jobs: j}),
+		scheduleJob(j.cfg.FreeAfterInterval, &applyFreeAfterRulesWorker{jobs: j}),
+		scheduleJob(j.cfg.ScheduledAnnouncementInterval, &deliverAnnouncementsWorker{jobs: j}),
 	}
 }
 
