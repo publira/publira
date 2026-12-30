@@ -136,7 +136,7 @@ afterEach(() => {
 });
 
 describe("EpisodeReaction.Login", () => {
-  it("sends a guest to login with returnTo, showing the public headcount", () => {
+  it("links to the given href, showing the public headcount", () => {
     render(
       <GuestReaction
         href="/login?returnTo=%2Fseries%2FSERIES01%2Fepisodes%2FEPISODE01"

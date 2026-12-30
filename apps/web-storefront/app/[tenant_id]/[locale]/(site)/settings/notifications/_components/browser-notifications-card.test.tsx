@@ -349,9 +349,21 @@ describe("BrowserNotificationsCard", () => {
   });
 
   it("unregisters on the server before unsubscribing the browser, and forgets for whom", async () => {
-    const subscription = { endpoint: ENDPOINT, unsubscribe: vi.fn() };
-    mockReadSubscription.mockResolvedValue(subscription);
-    mockUnregisterAction.mockResolvedValue({ ok: true });
+    const order: string[] = [];
+
+    mockReadSubscription.mockResolvedValue({
+      endpoint: ENDPOINT,
+      unsubscribe: vi.fn(() => {
+        order.push("unsubscribe");
+
+        return Promise.resolve(true);
+      }),
+    });
+    mockUnregisterAction.mockImplementation(() => {
+      order.push("unregister");
+
+      return Promise.resolve({ ok: true });
+    });
 
     await renderCard();
     await toggle(true);
@@ -362,7 +374,7 @@ describe("BrowserNotificationsCard", () => {
       locale: "en",
       tenantId: TENANT_ID,
     });
-    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(order).toEqual(["unregister", "unsubscribe"]);
     expect(window.localStorage.getItem(OWNER_STORAGE_KEY)).toBeNull();
   });
 

@@ -180,6 +180,9 @@ describe("EpisodeReadingPositionRecorder", () => {
   it("saves the last page of the episode for a reader on the page after it", async () => {
     renderViewer({ endPage: true, initialPageIndex: 7 });
     await settle();
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(savedPageIndex(0)).toBe(7);
     fetchMock.mockClear();
 
     turnPage("Next page");

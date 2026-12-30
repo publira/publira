@@ -204,7 +204,7 @@ describe("beginPasskeyRegistrationAction", () => {
     });
   });
 
-  it("refuses a form that did not come from the site before asking the API", async () => {
+  it("refuses a malformed tenant ID before asking the API", async () => {
     const { beginPasskeyRegistrationAction } = await importActions();
 
     const state = await beginPasskeyRegistrationAction(
