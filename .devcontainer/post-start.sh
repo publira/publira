@@ -4,13 +4,13 @@
 # before this start left, then removes the inner Docker daemon's images that
 # arrived more than a week ago and that no container uses.
 #
-# GOTMPDIR is on disk rather than on the tmpfs at /tmp, so nothing else empties
-# it. Every `go` run in it is at most as old as this start, so a directory
-# untouched for an hour is a leftover; a younger one may be a gopls build the
-# editor began as it attached.
+# GOTMPDIR is in the volume at ~/.cache rather than on the tmpfs at /tmp, so
+# nothing else empties it, a rebuild included. Every `go` run in it is at most
+# as old as this start, so a directory untouched for an hour is a leftover; a
+# younger one may be a gopls build the editor began as it attached.
 #
-# CLAUDE_CODE_TMPDIR is on disk too. A session's directories are the entries
-# two and three levels down (`claude-<uid>/s/<id>`,
+# CLAUDE_CODE_TMPDIR is in that volume too. A session's directories are the
+# entries two and three levels down (`claude-<uid>/s/<id>`,
 # `claude-<uid>/<project>/<session>`), and making one changes the directory
 # above it, so an entry last changed before PID 1 started holds nothing of a
 # session that began since. The change time is compared because unpacking an

@@ -12,9 +12,10 @@ sudo chown -R vscode:vscode \
 
 # A new volume is created owned by root, and everything inside these is written
 # by vscode, so only the mount points need it. Recursing would walk the 100k-odd
-# files of the Gradle caches on every rebuild.
+# files of the Gradle caches, and Go's build cache, on every rebuild.
 sudo chown vscode:vscode \
   /home/vscode/.android \
+  /home/vscode/.cache \
   /home/vscode/.gradle \
   /home/vscode/Android
 

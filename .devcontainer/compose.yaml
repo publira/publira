@@ -4,7 +4,8 @@
 # everything here merges onto the dependency stack defined there. This file
 # owns only what the Dev Container adds: the `app` container the editor
 # attaches to, the Traefik edge in front of it, and the volumes that keep
-# agent logins, the pnpm store, and the Android toolchain across rebuilds.
+# agent logins, the pnpm store, the caches in ~/.cache, and the Android
+# toolchain across rebuilds.
 #
 # Relative paths resolve against the project directory, which is the directory
 # of the *first* compose file — the repository root, not `.devcontainer/`.
@@ -57,6 +58,11 @@ services:
       - grok-config:/home/vscode/.grok
       # Reuse downloaded pnpm packages after rebuilding the container.
       - pnpm-store:/home/vscode/.local/share/pnpm/store
+      # Keep what tools cache here by default across rebuilds: Go's build
+      # cache, golangci-lint's, pnpm's metadata, and Playwright's browsers.
+      # GOTMPDIR and CLAUDE_CODE_TMPDIR below are in it too but hold no cache,
+      # so post-start.sh empties them.
+      - user-cache:/home/vscode/.cache
       # Keep what `pnpm install:android` and the first Android build
       # download across rebuilds: the JDK and the SDK, the AVD, and Gradle's
       # distributions and caches, about 12 GB that would otherwise be fetched
@@ -92,10 +98,10 @@ services:
       # Where Claude Code keeps its sessions' scratch directories, which agents
       # fill with repository clones and node_modules. Left unset they go to
       # /tmp and take memory, as GOTMPDIR below explains. It is outside
-      # ~/.claude, a volume that outlives rebuilds and a path Claude Code
-      # guards against writes, and it is short because Claude Code puts its
-      # sockets there too. Claude Code creates the directory itself, and
-      # post-start.sh removes what sessions before a restart left in it.
+      # ~/.claude, a path Claude Code guards against writes, and it is short
+      # because Claude Code puts its sockets there too. Claude Code creates the
+      # directory itself, and post-start.sh removes what sessions before a
+      # restart or a rebuild left in it.
       CLAUDE_CODE_TMPDIR: /home/vscode/.cache/claude-tmp
       # .claude.json (OAuth account, project trust) lives outside ~/.claude by
       # default; point it at the persisted volume so rebuilds don't force
@@ -190,3 +196,4 @@ volumes:
   gradle-user-home:
   grok-config:
   pnpm-store:
+  user-cache:
