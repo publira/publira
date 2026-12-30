@@ -36,6 +36,7 @@ var serviceProcedures = map[string]struct{}{
 	publiraadminv1connect.AdminSeriesServiceGetSeriesFreeAfterSettingsProcedure:          {},
 	publiraadminv1connect.AdminDashboardServiceGetDashboardProcedure:                     {},
 	publiraadminv1connect.AdminAnnouncementServiceListAnnouncementsProcedure:             {},
+	publiraadminv1connect.AdminAnnouncementServiceGetAnnouncementProcedure:               {},
 	publiraadminv1connect.AdminCampaignBannerServiceListCampaignBannersProcedure:         {},
 	publiraadminv1connect.AdminCoinServiceListCoinPacksProcedure:                         {},
 	publiraadminv1connect.AdminCoinServiceGetTenantCoinSettingsProcedure:                 {},

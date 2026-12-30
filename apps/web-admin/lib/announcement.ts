@@ -382,8 +382,8 @@ export type GetAnnouncementResult =
   | { ok: false; message: string; requiresSignIn: boolean };
 
 /**
- * Read with the operator's session: the API refuses the service credential on
- * `GetAnnouncement`.
+ * Read with the operator's session until #8941: the server of the previous
+ * release refuses the service credential on `GetAnnouncement`.
  */
 const getAnnouncementForSession = async (
   tenantId: string,
