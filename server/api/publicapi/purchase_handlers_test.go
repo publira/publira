@@ -7,6 +7,9 @@ import (
 	"github.com/publira/publira/server/internal/locale"
 )
 
+// Every locale names a rental by the episode's title and the period it is
+// rented for, so a catalog that drops either would show the payment page a sale
+// the reader cannot tell from the permanent copy.
 func TestRentalLineItemNameCarriesTheTitleAndThePeriodInEveryLocale(t *testing.T) {
 	for _, code := range locale.Supported {
 		t.Run(code, func(t *testing.T) {
