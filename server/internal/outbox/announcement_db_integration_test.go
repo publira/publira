@@ -145,7 +145,7 @@ func TestDBTargetedAnnouncementRetryQueuesTheMailOfAnEarlierAttemptInTheDatabase
 	pg.SeedPurchase(t, tenant.ID, reader.ID, episode.ID, 100)
 
 	handler := NewAnnouncementNotificationHandler(HandlerConfig{DB: pg.DB})
-	if err := handler(ctx, announcementEvent(t, tenant.ID, announcementID)); err != nil {
+	if err := handler(ctx, targetedAnnouncementEvent(t, tenant.ID, announcementID)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
 
