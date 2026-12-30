@@ -659,6 +659,57 @@ describe("createPlatformTenant", () => {
     );
   });
 
+  const statusChanges = [
+    {
+      change: suspendPlatformTenant,
+      name: "suspendPlatformTenant",
+      rpc: mockSuspendTenant,
+    },
+    {
+      change: resumePlatformTenant,
+      name: "resumePlatformTenant",
+      rpc: mockResumeTenant,
+    },
+  ];
+
+  it.each(statusChanges)(
+    "$name sends nothing without a session",
+    async ({ change, rpc }) => {
+      mockResolveSessionId.mockResolvedValueOnce(null);
+
+      await expect(change(tenantId, "en")).resolves.toEqual({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(statusChanges)(
+    "$name says a missing tenant is missing",
+    async ({ change, rpc }) => {
+      rpc.mockRejectedValueOnce(
+        new ConnectError("tenant not found", Code.NotFound)
+      );
+
+      await expect(change(tenantId, "en")).resolves.toEqual({
+        message: "This tenant could not be found. Open the tenant list.",
+        ok: false,
+      });
+    }
+  );
+
+  it("says the suspension failed for a precondition it has no wording for", async () => {
+    mockSuspendTenant.mockRejectedValueOnce(
+      new ConnectError("precondition failed", Code.FailedPrecondition)
+    );
+
+    await expect(suspendPlatformTenant(tenantId, "en")).resolves.toEqual({
+      message: "Could not suspend the tenant. Please try again later.",
+      ok: false,
+    });
+  });
+
   it("says a tenant being deleted cannot be resumed", async () => {
     mockResumeTenant.mockRejectedValueOnce(
       new ConnectError("tenant is being deleted", Code.FailedPrecondition)
@@ -1008,7 +1059,7 @@ describe("tenant admin invitations", () => {
     ).rejects.toThrow("boom");
   });
 
-  it("creates an invitation", async () => {
+  it("creates an invitation for the address trimmed and in lowercase", async () => {
     mockCreateTenantAdminInvitation.mockResolvedValueOnce({
       invitation: {
         acceptedAt: "",
@@ -1024,7 +1075,11 @@ describe("tenant admin invitations", () => {
     });
 
     await expect(
-      createPlatformTenantAdminInvitation(tenantId, "admin@example.com", "ja")
+      createPlatformTenantAdminInvitation(
+        ` ${tenantId} `,
+        " Admin@Example.COM ",
+        "ja"
+      )
     ).resolves.toEqual({
       invitation: {
         acceptedAt: "",
@@ -1039,9 +1094,14 @@ describe("tenant admin invitations", () => {
       ok: true,
       roleGrantedImmediately: false,
     });
+
+    expect(mockCreateTenantAdminInvitation).toHaveBeenCalledExactlyOnceWith(
+      { email: "admin@example.com", tenantId },
+      { headers: { Authorization: "Bearer sess_abc" } }
+    );
   });
 
-  it("resends an invitation", async () => {
+  it("resends the invitation its trimmed IDs name", async () => {
     mockResendTenantAdminInvitation.mockResolvedValueOnce({
       invitation: {
         acceptedAt: "",
@@ -1056,7 +1116,7 @@ describe("tenant admin invitations", () => {
     });
 
     await expect(
-      resendPlatformTenantAdminInvitation(tenantId, "inv_001", "ja")
+      resendPlatformTenantAdminInvitation(` ${tenantId} `, " inv_001 ", "ja")
     ).resolves.toEqual({
       invitation: {
         acceptedAt: "",
@@ -1070,9 +1130,14 @@ describe("tenant admin invitations", () => {
       },
       ok: true,
     });
+
+    expect(mockResendTenantAdminInvitation).toHaveBeenCalledExactlyOnceWith(
+      { invitationId: "inv_001", tenantId },
+      { headers: { Authorization: "Bearer sess_abc" } }
+    );
   });
 
-  it("cancels an invitation", async () => {
+  it("cancels the invitation its trimmed IDs name", async () => {
     mockCancelTenantAdminInvitation.mockResolvedValueOnce({
       invitation: {
         acceptedAt: "",
@@ -1087,7 +1152,7 @@ describe("tenant admin invitations", () => {
     });
 
     await expect(
-      cancelPlatformTenantAdminInvitation(tenantId, "inv_001", "ja")
+      cancelPlatformTenantAdminInvitation(` ${tenantId} `, " inv_001 ", "ja")
     ).resolves.toEqual({
       invitation: {
         acceptedAt: "",
@@ -1101,7 +1166,118 @@ describe("tenant admin invitations", () => {
       },
       ok: true,
     });
+
+    expect(mockCancelTenantAdminInvitation).toHaveBeenCalledExactlyOnceWith(
+      { invitationId: "inv_001", tenantId },
+      { headers: { Authorization: "Bearer sess_abc" } }
+    );
   });
+
+  const invitationWrites = [
+    {
+      name: "createPlatformTenantAdminInvitation",
+      rpc: mockCreateTenantAdminInvitation,
+      target: "admin@example.com",
+      write: createPlatformTenantAdminInvitation,
+    },
+    {
+      name: "resendPlatformTenantAdminInvitation",
+      rpc: mockResendTenantAdminInvitation,
+      target: "inv_001",
+      write: resendPlatformTenantAdminInvitation,
+    },
+    {
+      name: "cancelPlatformTenantAdminInvitation",
+      rpc: mockCancelTenantAdminInvitation,
+      target: "inv_001",
+      write: cancelPlatformTenantAdminInvitation,
+    },
+  ];
+
+  it.each(invitationWrites)(
+    "$name sends nothing without a session",
+    async ({ rpc, target, write }) => {
+      mockResolveSessionId.mockResolvedValueOnce(null);
+
+      await expect(write(tenantId, target, "en")).resolves.toEqual({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(invitationWrites)(
+    "$name sends nothing when either value is blank",
+    async ({ rpc, target, write }) => {
+      const refusal = {
+        message: "Fill in the required fields.",
+        ok: false,
+      };
+
+      await expect(write("  ", target, "en")).resolves.toEqual(refusal);
+      await expect(write(tenantId, "  ", "en")).resolves.toEqual(refusal);
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    {
+      code: Code.InvalidArgument,
+      message: "Check the email address format.",
+      name: "createPlatformTenantAdminInvitation",
+      refusal: "an invalid email address",
+      rpc: mockCreateTenantAdminInvitation,
+      target: "admin@example",
+      write: createPlatformTenantAdminInvitation,
+    },
+    {
+      code: Code.NotFound,
+      message: "This invitation could not be found. Open the invitation list.",
+      name: "resendPlatformTenantAdminInvitation",
+      refusal: "a missing invitation",
+      rpc: mockResendTenantAdminInvitation,
+      target: "inv_001",
+      write: resendPlatformTenantAdminInvitation,
+    },
+    {
+      code: Code.FailedPrecondition,
+      message: "This invitation cannot be resent.",
+      name: "resendPlatformTenantAdminInvitation",
+      refusal: "an invitation already accepted or canceled",
+      rpc: mockResendTenantAdminInvitation,
+      target: "inv_001",
+      write: resendPlatformTenantAdminInvitation,
+    },
+    {
+      code: Code.NotFound,
+      message: "This invitation could not be found. Open the invitation list.",
+      name: "cancelPlatformTenantAdminInvitation",
+      refusal: "a missing invitation",
+      rpc: mockCancelTenantAdminInvitation,
+      target: "inv_001",
+      write: cancelPlatformTenantAdminInvitation,
+    },
+    {
+      code: Code.FailedPrecondition,
+      message: "This invitation cannot be canceled.",
+      name: "cancelPlatformTenantAdminInvitation",
+      refusal: "an invitation already accepted or canceled",
+      rpc: mockCancelTenantAdminInvitation,
+      target: "inv_001",
+      write: cancelPlatformTenantAdminInvitation,
+    },
+  ])(
+    "$name words the refusal of $refusal",
+    async ({ code, message, rpc, target, write }) => {
+      rpc.mockRejectedValueOnce(new ConnectError("refused", code));
+
+      await expect(write(tenantId, target, "en")).resolves.toEqual({
+        message,
+        ok: false,
+      });
+    }
+  );
 });
 
 describe("getPlatformTenant", () => {
