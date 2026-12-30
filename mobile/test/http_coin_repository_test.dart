@@ -170,6 +170,19 @@ void main() {
     expect(call.headers['authorization'], 'Bearer $accessToken');
   });
 
+  test('the balance stays with the reader who asked for it', () async {
+    final read = repository().balance(locale: 'en');
+    // Another reader signs in while the tenant lookup is still in flight.
+    accessToken = 'next-token';
+    final balance = await read;
+
+    expect(
+      server.requestsTo('GetCoinBalance').single.headers['authorization'],
+      'Bearer ${ConnectFixtureServer.memberAccessToken}',
+    );
+    expect(balance.coins, 120);
+  });
+
   test('a guest is not sent to the API for a balance', () async {
     accessToken = '';
 

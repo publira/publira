@@ -93,6 +93,25 @@ void main() {
     expect(call.headers['authorization'], 'Bearer $accessToken');
   });
 
+  test('the state stays with the reader who asked for it', () async {
+    accessToken = ConnectFixtureServer.memberAccessToken;
+    server.myFollows = [row(FollowTargetKind.series, seriesId)];
+
+    final read = repository().isFollowing(
+      FollowTargetKind.series,
+      ConnectFixtureServer.internalIdOf(seriesId),
+    );
+    // Another reader signs in while the tenant lookup is still in flight.
+    accessToken = 'next-token';
+    final following = await read;
+
+    expect(
+      server.requestsTo('GetMyFollowStatus').single.headers['authorization'],
+      'Bearer ${ConnectFixtureServer.memberAccessToken}',
+    );
+    expect(following, isTrue);
+  });
+
   test('every follow call names the app', () async {
     accessToken = ConnectFixtureServer.memberAccessToken;
     final follows = repository();
@@ -248,6 +267,22 @@ void main() {
     expect(server.requestsTo('ListMyFollows'), hasLength(1));
     expect(page.follows, isEmpty);
     expect(page.nextToken, isEmpty);
+  });
+
+  test('the list stays with the reader who asked for it', () async {
+    accessToken = ConnectFixtureServer.memberAccessToken;
+    server.myFollows = [row(FollowTargetKind.series, seriesId)];
+
+    final read = repository().listMyFollows();
+    // Another reader signs in while the tenant lookup is still in flight.
+    accessToken = 'next-token';
+    final page = await read;
+
+    expect(
+      server.requestsTo('ListMyFollows').single.headers['authorization'],
+      'Bearer ${ConnectFixtureServer.memberAccessToken}',
+    );
+    expect(page.follows.single.targetId, seriesId);
   });
 
   test('a reader who is signed out asks for no list of their own', () async {
