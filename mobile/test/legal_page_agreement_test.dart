@@ -203,6 +203,30 @@ void main() {
       expect(agreements.owed, [_terms, _privacy]);
     });
 
+    test('an agreement that could not be sent is thrown, and leaves what is '
+        'owed', () async {
+      await agreements.check(locale: 'en');
+      repository.legalPageAgreementFailure = const AuthFailure(
+        AuthFailureKind.network,
+      );
+      final asked = repository.owedLegalPagesLocales.length;
+
+      await expectLater(
+        agreements.agree(agreements.owed),
+        throwsA(
+          isA<AuthFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            AuthFailureKind.network,
+          ),
+        ),
+      );
+
+      expect(agreements.owed, [_terms, _privacy]);
+      // Only a refused version is worth reading the pages again for.
+      expect(repository.owedLegalPagesLocales, hasLength(asked));
+    });
+
     test(
       'a version published since the pages were shown is asked anew',
       () async {
@@ -442,6 +466,57 @@ void main() {
 
       expect(find.text('Agree to the updated terms'), findsNothing);
     });
+
+    for (final (kind, copy) in const [
+      (
+        AuthFailureKind.network,
+        'Could not connect to the server. Please try again later.',
+      ),
+      (
+        AuthFailureKind.rateLimited,
+        'Too many requests in a short time. Please wait a moment and try '
+            'again.',
+      ),
+      (
+        AuthFailureKind.unexpected,
+        'Could not record your agreement. Try again.',
+      ),
+    ]) {
+      testWidgets('keeps the reader on the screen and words the ${kind.name} '
+          'failure', (tester) async {
+        await pumpApp(tester, initialLocation: AppRoutes.library);
+        repository.legalPageAgreementFailure = AuthFailure(kind);
+        final error = find.byKey(const ValueKey('legal-page-agreement-error'));
+        final submit = find.byKey(
+          const ValueKey('legal-page-agreement-submit'),
+        );
+
+        await tester.tap(find.byKey(const ValueKey('sign-up-consent')));
+        await tester.tap(submit);
+        await pumpUntilFound(tester, error);
+
+        expect(
+          find.descendant(of: error, matching: find.text(copy)),
+          findsOneWidget,
+        );
+        expect(
+          location(),
+          AppRoutes.agreementPath(returnTo: AppRoutes.library),
+        );
+        expect(agreements.owed, [_terms]);
+
+        // The box stays ticked, so sending again is all that is left to do.
+        repository.legalPageAgreementFailure = null;
+        await tester.tap(submit);
+        await pumpUntilGone(tester, find.text('Agree to the updated terms'));
+
+        expect(repository.legalPageAgreements, [
+          ['terms-v2'],
+          ['terms-v2'],
+        ]);
+        expect(location(), AppRoutes.library);
+      });
+    }
 
     testWidgets('a version published while the screen was open is asked '
         'anew', (tester) async {
