@@ -13,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformstorage"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/storage"
@@ -136,15 +137,36 @@ func TestDBTheConsoleAndTheSavedSettingsRunTheSameChecks(t *testing.T) {
 	tester := platformstorage.Tester{Encryptor: encryptor, Store: s3storage.NewConnectionTester(), Recorder: auditlog.New(q, slog.Default())}
 	ctx := context.Background()
 
-	for _, bucket := range []string{"platformstorage-checks", "platformstorage-missing"} {
-		settings := storagesettings.Settings{Bucket: bucket, Region: s3.Region, Endpoint: s3.Endpoint, ForcePathStyle: true}
+	for _, tc := range []struct {
+		bucket string
+		want   []storagesettings.Check
+	}{
+		{
+			bucket: "platformstorage-checks",
+			want: []storagesettings.Check{
+				{Operation: storagesettings.OperationPutObject},
+				{Operation: storagesettings.OperationGetObject},
+				{Operation: storagesettings.OperationListObjects},
+				{Operation: storagesettings.OperationDeleteObject},
+			},
+		},
+		{
+			// The refused write ends the run: the later operations have no
+			// object to work on.
+			bucket: "platformstorage-missing",
+			want: []storagesettings.Check{
+				{Operation: storagesettings.OperationPutObject, Reason: rpcerrors.ReasonStorageTestBucketNotFound},
+			},
+		},
+	} {
+		settings := storagesettings.Settings{Bucket: tc.bucket, Region: s3.Region, Endpoint: s3.Endpoint, ForcePathStyle: true}
 		if _, err := platformstorage.Save(ctx, db, slog.Default(), encryptor, auditlog.SystemPlatformActor, platformstorage.SaveParams{
 			Settings:        settings,
 			AccessKeyID:     s3.AccessKey,
 			SecretMode:      secretupdate.Replace,
 			SecretAccessKey: s3.SecretKey,
 		}); err != nil {
-			t.Fatalf("Save %s: %v", bucket, err)
+			t.Fatalf("Save %s: %v", tc.bucket, err)
 		}
 		console, err := tester.Test(ctx, q, auditlog.SystemPlatformActor, platformstorage.TestParams{
 			Settings:    settings,
@@ -152,17 +174,17 @@ func TestDBTheConsoleAndTheSavedSettingsRunTheSameChecks(t *testing.T) {
 			SecretMode:  secretupdate.Unchanged,
 		})
 		if err != nil {
-			t.Fatalf("Test %s: %v", bucket, err)
+			t.Fatalf("Test %s: %v", tc.bucket, err)
 		}
 		saved, err := tester.TestSaved(ctx, q, auditlog.SystemPlatformActor)
 		if err != nil {
-			t.Fatalf("TestSaved %s: %v", bucket, err)
+			t.Fatalf("TestSaved %s: %v", tc.bucket, err)
 		}
-		if !slices.Equal(console, saved) {
-			t.Fatalf("%s: the console's checks %+v, the saved settings' %+v", bucket, console, saved)
+		if !slices.Equal(console, tc.want) {
+			t.Fatalf("%s: the console's checks = %+v, want %+v", tc.bucket, console, tc.want)
 		}
-		if len(console) == 0 {
-			t.Fatalf("%s: no checks were run", bucket)
+		if !slices.Equal(saved, tc.want) {
+			t.Fatalf("%s: the saved settings' checks = %+v, want %+v", tc.bucket, saved, tc.want)
 		}
 	}
 }
