@@ -1,33 +1,20 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import en from "../../../../../../../locales/en.json";
 import { PlatformDefaultCurrencyForm } from "./platform-default-currency-form";
 
-const messages = {
-  "platform.settings.default_currency_description":
-    "The currency a tenant sells in until it saves one of its own.",
-  "platform.settings.default_currency_empty": "No matching currencies.",
-  "platform.settings.default_currency_help": "Search by name or code.",
-  "platform.settings.default_currency_label": "Default currency",
-  "platform.settings.errors.default_currency_locked":
-    "A tenant that sells in this currency has a purchase.",
-  "platform.settings.default_currency_reload": "Reload first, then change it.",
-  "platform.settings.default_currency_save": "Save default currency",
-  "platform.settings.default_currency_title": "Default currency",
-} as const;
-
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: keyof typeof messages }) =>
-    messages[message],
+  Message: ({ message }: { message: MessageKey<SharedMessages> }) =>
+    bindMessages(sharedCatalog("en"), "en")(message),
 }));
 
-vi.mock("#lib/locale", () => ({
-  getLocale: () => Promise.resolve("en"),
-  loadPlatformMessages: () => Promise.resolve(en),
-}));
+vi.mock("#lib/locale", () => ({ getLocale: () => Promise.resolve("en") }));
 
 afterEach(() => {
   cleanup();
@@ -58,7 +45,11 @@ describe("PlatformDefaultCurrencyForm", () => {
     expect(input.disabled).toBe(false);
     expect(postedCurrency(container)?.value).toBe("JPY");
     expect(saveButton().disabled).toBe(false);
-    expect(screen.getByText("Search by name or code.")).toBeDefined();
+    expect(
+      screen.getByText(
+        "Search by name or by ISO 4217 code (for example USD). A tenant that has saved Payment settings keeps the currency saved there."
+      )
+    ).toBeDefined();
   });
 
   it("shows a locked currency read-only with the reason, and posts none", async () => {
@@ -78,7 +69,9 @@ describe("PlatformDefaultCurrencyForm", () => {
     expect(postedCurrency(container)).toBeNull();
     expect(saveButton().disabled).toBe(true);
     expect(
-      screen.getByText("A tenant that sells in this currency has a purchase.")
+      screen.getByText(
+        "The default currency cannot change now that a tenant that sells in it has a purchase, since every price and sale of that tenant is an amount in it."
+      )
     ).toBeDefined();
   });
 
@@ -98,6 +91,11 @@ describe("PlatformDefaultCurrencyForm", () => {
     expect(saveButton().disabled).toBe(true);
     expect(
       screen.getByText(/Could not load the platform settings\./u)
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        /Saving would overwrite the current setting\. Reload first, then change it\./u
+      )
     ).toBeDefined();
   });
 });

@@ -1,36 +1,24 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import en from "../../../../../../../locales/en.json";
 import { PlatformDefaultLocaleForm } from "./platform-default-locale-form";
 
-const messages = {
-  "platform.settings.default_locale_description":
-    "The language a newly created tenant starts in.",
-  "platform.settings.default_locale_help":
-    "You can choose Japanese or English.",
-  "platform.settings.default_locale_label": "Default language",
-  "platform.settings.default_locale_reload":
-    "Saving now would overwrite the current setting, so reload before changing it.",
-  "platform.settings.default_locale_save": "Save default language",
-  "platform.settings.default_locale_title": "Default language",
-} as const;
-
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: keyof typeof messages }) =>
-    messages[message],
+  Message: ({ message }: { message: MessageKey<SharedMessages> }) =>
+    bindMessages(sharedCatalog("en"), "en")(message),
 }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
-vi.mock("#lib/locale", () => ({
-  getLocale: () => Promise.resolve("en"),
-  loadPlatformMessages: () => Promise.resolve(en),
-}));
+vi.mock("#lib/locale", () => ({ getLocale: () => Promise.resolve("en") }));
 
 afterEach(() => {
   cleanup();
@@ -76,7 +64,9 @@ describe("PlatformDefaultLocaleForm", () => {
       screen.getByText(/Could not load the platform settings\./u)
     ).toBeDefined();
     expect(
-      screen.getByText(/Saving now would overwrite the current setting/u)
+      screen.getByText(
+        /Saving would overwrite the current setting\. Reload first, then change it\./u
+      )
     ).toBeDefined();
   });
 });
