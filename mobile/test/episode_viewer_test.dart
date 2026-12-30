@@ -14,6 +14,7 @@ import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/auth_session.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
+import 'package:publira/comments/comment_failure.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/l10n/localizations.dart';
 import 'package:publira/models/episode_comment.dart';
@@ -969,6 +970,35 @@ void main() {
     );
   });
 
+  testWidgets('a reader whose age could not be read is led to add a date of '
+      'birth', (tester) async {
+    catalog.episodes = fixtureEpisodes(
+      access: EpisodeAccess.ageRestricted,
+      ageRating: SeriesAgeRating.r18,
+    );
+    await pumpApp(
+      tester,
+      session: fakeSession,
+      // On the account, so only the failed read makes it look missing.
+      birthDate: '2020-01-01',
+      birthDateFailure: const AuthFailure(AuthFailureKind.network),
+    );
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('episode-age-restricted')),
+    );
+
+    expect(
+      find.text(
+        'Your age is checked before this work opens, '
+        'and your account has no date of birth on it.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Add your date of birth'), findsOneWidget);
+    expect(pageView, findsNothing);
+  });
+
   testWidgets('an episode without pages shows the empty notice', (
     tester,
   ) async {
@@ -1021,6 +1051,52 @@ void main() {
 
     expect(find.text('1 / 3'), findsOneWidget);
   });
+
+  testWidgets('a rate limit holds the retry until the wait has passed', (
+    tester,
+  ) async {
+    catalog.episodeError = const CatalogFailure(
+      CatalogFailureKind.rateLimited,
+      retryAfter: rateLimitWait,
+    );
+    await pumpApp(tester);
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('episode-viewer-error')),
+    );
+    expect(find.text(rateLimitCopy), findsOneWidget);
+    final retry = find.widgetWithText(FilledButton, 'Retry');
+    await expectHeldForRateLimit(tester, retry);
+
+    catalog.episodeError = null;
+    await tester.tap(retry);
+    await pumpUntilFound(tester, pageView);
+  });
+
+  for (final (kind, copy) in [
+    (
+      CatalogFailureKind.saveExpired,
+      'The saved copy of this episode has expired. '
+          'Open it again while connected.',
+    ),
+    (
+      CatalogFailureKind.sessionExpired,
+      'Your session is no longer valid. Please sign in again.',
+    ),
+  ]) {
+    testWidgets('a read that failed with ${kind.name} says so', (tester) async {
+      catalog.episodeError = CatalogFailure(kind);
+      await pumpApp(tester);
+      final error = find.byKey(const ValueKey('episode-viewer-error'));
+      await pumpUntilFound(tester, error);
+
+      expect(
+        find.descendant(of: error, matching: find.text(copy)),
+        findsOneWidget,
+      );
+      expect(pageView, findsNothing);
+    });
+  }
 
   testWidgets('tapping an episode on series detail opens the reader', (
     tester,
@@ -2110,6 +2186,22 @@ void main() {
     await turnToEnd(tester);
 
     expect(find.byKey(const ValueKey('episode-end-comments')), findsNothing);
+  });
+
+  testWidgets('a comment mode that could not be read still offers the '
+      'comments', (tester) async {
+    await pumpApp(
+      tester,
+      comments: FakeCommentRepository(
+        // What the read would have answered, so only the failure offers them.
+        mode: CommentMode.disabled,
+        modeFailure: const CommentFailure(CommentFailureKind.network),
+      ),
+    );
+    await pumpUntilFound(tester, pageView);
+    await turnToEnd(tester);
+
+    expect(find.byKey(const ValueKey('episode-end-comments')), findsOneWidget);
   });
 
   testWidgets('the panel leads back to the series', (tester) async {
