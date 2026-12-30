@@ -8,20 +8,11 @@ import (
 )
 
 func TestCommentReportReasonRoundTripsEveryReason(t *testing.T) {
-	for _, reason := range []publirav1.CommentReportReason{
-		publirav1.CommentReportReason_COMMENT_REPORT_REASON_SPAM,
-		publirav1.CommentReportReason_COMMENT_REPORT_REASON_ABUSE,
-		publirav1.CommentReportReason_COMMENT_REPORT_REASON_SPOILER,
-		publirav1.CommentReportReason_COMMENT_REPORT_REASON_OTHER,
-	} {
-		stored, err := CommentReportReasonToStored(reason)
-		if err != nil {
-			t.Fatalf("CommentReportReasonToStored(%s): %v", reason, err)
-		}
-		if back := CommentReportReasonFromStored(stored); back != reason {
-			t.Fatalf("round trip of %s through %q = %s", reason, stored, back)
-		}
+	stored := []string{CommentReportReasonSpam, CommentReportReasonAbuse, CommentReportReasonSpoiler, CommentReportReasonOther}
+	fromStored := func(stored string) (publirav1.CommentReportReason, error) {
+		return CommentReportReasonFromStored(stored), nil
 	}
+	checkRoundTrips(t, publirav1.CommentReportReason_name, stored, CommentReportReasonToStored, fromStored)
 }
 
 func TestCommentReportReasonToStoredRefusesAReasonItDoesNotStore(t *testing.T) {

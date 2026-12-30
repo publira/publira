@@ -9,28 +9,8 @@ import (
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
-// Every stored mode has an enum value and comes back unchanged through the
-// round trip, so neither half can grow a mode the other does not know.
-func TestCommentModeRoundTripsEveryStoredMode(t *testing.T) {
-	for _, stored := range commentmode.Supported {
-		t.Run(stored, func(t *testing.T) {
-			mode, err := CommentModeFromStored(stored)
-			if err != nil {
-				t.Fatalf("CommentModeFromStored(%q): %v", stored, err)
-			}
-			if mode == publiratypesv1.CommentMode_COMMENT_MODE_UNSPECIFIED {
-				t.Fatalf("CommentModeFromStored(%q) = UNSPECIFIED", stored)
-			}
-
-			got, err := CommentModeToStored(mode)
-			if err != nil {
-				t.Fatalf("CommentModeToStored(%s): %v", mode, err)
-			}
-			if got != stored {
-				t.Fatalf("round trip of %q = %q", stored, got)
-			}
-		})
-	}
+func TestCommentModeRoundTripsEveryMode(t *testing.T) {
+	checkRoundTrips(t, publiratypesv1.CommentMode_name, commentmode.Supported, CommentModeToStored, CommentModeFromStored)
 }
 
 func TestCommentModeFromStoredRejectsAValueNamingNoMode(t *testing.T) {
@@ -47,23 +27,11 @@ func TestCommentModeToStoredRejectsUnspecified(t *testing.T) {
 
 // The override round trips the same way, with one value the tenant-wide mapper
 // has no use for: the series that states nothing.
-func TestCommentModeOverrideRoundTripsEveryStoredMode(t *testing.T) {
-	for _, stored := range commentmode.Supported {
-		t.Run(stored, func(t *testing.T) {
-			mode, err := CommentModeOverrideFromStored(sql.NullString{String: stored, Valid: true})
-			if err != nil {
-				t.Fatalf("CommentModeOverrideFromStored(%q): %v", stored, err)
-			}
-
-			got, err := CommentModeOverrideToStored(mode)
-			if err != nil {
-				t.Fatalf("CommentModeOverrideToStored(%s): %v", mode, err)
-			}
-			if !got.Valid || got.String != stored {
-				t.Fatalf("round trip of %q = %+v", stored, got)
-			}
-		})
+func TestCommentModeOverrideRoundTripsEveryMode(t *testing.T) {
+	fromStored := func(stored string) (publiratypesv1.CommentMode, error) {
+		return CommentModeOverrideFromStored(sql.NullString{String: stored, Valid: true})
 	}
+	checkRoundTrips(t, publiratypesv1.CommentMode_name, commentmode.Supported, statedOverride(CommentModeOverrideToStored), fromStored)
 }
 
 func TestCommentModeOverrideReadsNoStoredValueAsUnspecified(t *testing.T) {

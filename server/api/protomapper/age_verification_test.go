@@ -9,19 +9,7 @@ import (
 )
 
 func TestAgeVerificationRoundTripsEveryRule(t *testing.T) {
-	for _, stored := range ageverification.Supported {
-		rule, err := AgeVerificationFromStored(stored)
-		if err != nil {
-			t.Fatalf("AgeVerificationFromStored(%q): %v", stored, err)
-		}
-		back, err := AgeVerificationToStored(rule)
-		if err != nil {
-			t.Fatalf("AgeVerificationToStored(%s): %v", rule, err)
-		}
-		if back != stored {
-			t.Fatalf("round trip of %q = %q", stored, back)
-		}
-	}
+	checkRoundTrips(t, publiratypesv1.AgeVerification_name, ageverification.Supported, AgeVerificationToStored, AgeVerificationFromStored)
 }
 
 func TestAgeVerificationFromStoredFailsOnAValueItDoesNotKnow(t *testing.T) {

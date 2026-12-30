@@ -5,51 +5,18 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/publira/publira/server/internal/ageverification"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
-// Every value the CHECK constraint accepts has an enum value and comes back
-// unchanged, so neither half can grow a status the other does not know.
-func TestSeriesStatusRoundTripsEveryStoredStatus(t *testing.T) {
-	for _, stored := range []string{"ongoing", "completed", "hiatus"} {
-		t.Run(stored, func(t *testing.T) {
-			status, err := SeriesStatusFromStored(stored)
-			if err != nil {
-				t.Fatalf("SeriesStatusFromStored(%q): %v", stored, err)
-			}
-			if status == publiratypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED {
-				t.Fatalf("SeriesStatusFromStored(%q) = UNSPECIFIED", stored)
-			}
-			got, err := SeriesStatusToStored(status)
-			if err != nil {
-				t.Fatalf("SeriesStatusToStored(%s): %v", status, err)
-			}
-			if got != stored {
-				t.Fatalf("round trip of %q = %q", stored, got)
-			}
-		})
-	}
+func TestSeriesStatusRoundTripsEveryStatus(t *testing.T) {
+	stored := []string{seriesStatusOngoing, seriesStatusCompleted, seriesStatusHiatus}
+	checkRoundTrips(t, publiratypesv1.SeriesStatus_name, stored, SeriesStatusToStored, SeriesStatusFromStored)
 }
 
-func TestSeriesAgeRatingRoundTripsEveryStoredRating(t *testing.T) {
-	for _, stored := range []string{"all", "r15", "r18"} {
-		t.Run(stored, func(t *testing.T) {
-			rating, err := SeriesAgeRatingFromStored(stored)
-			if err != nil {
-				t.Fatalf("SeriesAgeRatingFromStored(%q): %v", stored, err)
-			}
-			if rating == publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED {
-				t.Fatalf("SeriesAgeRatingFromStored(%q) = UNSPECIFIED", stored)
-			}
-			got, err := SeriesAgeRatingToStored(rating)
-			if err != nil {
-				t.Fatalf("SeriesAgeRatingToStored(%s): %v", rating, err)
-			}
-			if got != stored {
-				t.Fatalf("round trip of %q = %q", stored, got)
-			}
-		})
-	}
+func TestSeriesAgeRatingRoundTripsEveryRating(t *testing.T) {
+	stored := []string{ageverification.RatingAll, ageverification.RatingR15, ageverification.RatingR18}
+	checkRoundTrips(t, publiratypesv1.SeriesAgeRating_name, stored, SeriesAgeRatingToStored, SeriesAgeRatingFromStored)
 }
 
 func TestSeriesStatusFromStoredRejectsAValueNamingNoStatus(t *testing.T) {
@@ -64,6 +31,15 @@ func TestSeriesAgeRatingFromStoredRejectsAValueNamingNoRating(t *testing.T) {
 	}
 }
 
+func TestSeriesMetadataToStoredRejectsAnUnknownEnumValue(t *testing.T) {
+	if _, err := SeriesStatusToStored(publiratypesv1.SeriesStatus(99)); !errors.Is(err, ErrUnknownSeriesStatus) {
+		t.Fatalf("status error = %v, want ErrUnknownSeriesStatus", err)
+	}
+	if _, err := SeriesAgeRatingToStored(publiratypesv1.SeriesAgeRating(99)); !errors.Is(err, ErrUnknownSeriesAgeRating) {
+		t.Fatalf("age rating error = %v, want ErrUnknownSeriesAgeRating", err)
+	}
+}
+
 // A client that carries neither field stores the same values the column
 // defaults to, which is what keeps an older console saving series.
 func TestUnspecifiedStoresTheColumnDefault(t *testing.T) {
@@ -71,16 +47,16 @@ func TestUnspecifiedStoresTheColumnDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SeriesStatusToStored(UNSPECIFIED): %v", err)
 	}
-	if status != "ongoing" {
-		t.Fatalf("SeriesStatusToStored(UNSPECIFIED) = %q, want ongoing", status)
+	if status != seriesStatusOngoing {
+		t.Fatalf("SeriesStatusToStored(UNSPECIFIED) = %q, want %q", status, seriesStatusOngoing)
 	}
 
 	rating, err := SeriesAgeRatingToStored(publiratypesv1.SeriesAgeRating_SERIES_AGE_RATING_UNSPECIFIED)
 	if err != nil {
 		t.Fatalf("SeriesAgeRatingToStored(UNSPECIFIED): %v", err)
 	}
-	if rating != "all" {
-		t.Fatalf("SeriesAgeRatingToStored(UNSPECIFIED) = %q, want all", rating)
+	if rating != ageverification.RatingAll {
+		t.Fatalf("SeriesAgeRatingToStored(UNSPECIFIED) = %q, want %q", rating, ageverification.RatingAll)
 	}
 }
 

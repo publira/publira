@@ -7,22 +7,10 @@ import (
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
-func TestSurfaceAvailabilityRoundTripsEveryStoredValue(t *testing.T) {
-	for _, stored := range []string{availabilityAll, surfaceWeb, surfaceApp} {
-		t.Run(stored, func(t *testing.T) {
-			availability, err := SurfaceAvailabilityFromStored(stored)
-			if err != nil {
-				t.Fatalf("SurfaceAvailabilityFromStored(%q): %v", stored, err)
-			}
-			got, err := SurfaceAvailabilityOverrideToStored(availability)
-			if err != nil {
-				t.Fatalf("SurfaceAvailabilityOverrideToStored(%s): %v", availability, err)
-			}
-			if !got.Valid || got.String != stored {
-				t.Fatalf("round trip of %q = %v", stored, got)
-			}
-		})
-	}
+func TestSurfaceAvailabilityRoundTripsEveryAvailability(t *testing.T) {
+	stored := []string{availabilityAll, surfaceWeb, surfaceApp}
+	checkRoundTrips(t, publiratypesv1.SurfaceAvailability_name, stored, SeriesSurfaceAvailabilityToStored, SurfaceAvailabilityFromStored)
+	checkRoundTrips(t, publiratypesv1.SurfaceAvailability_name, stored, statedOverride(SurfaceAvailabilityOverrideToStored), SurfaceAvailabilityFromStored)
 }
 
 func TestSurfaceAvailabilityFromStoredRejectsAnUnknownValue(t *testing.T) {
@@ -61,10 +49,16 @@ func TestClientSurfaceDefaultsToTheWeb(t *testing.T) {
 		publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB:         surfaceWeb,
 		publiratypesv1.ClientSurface_CLIENT_SURFACE_APP:         surfaceApp,
 	}
-	for surface, want := range cases {
+	for number := range publiratypesv1.ClientSurface_name {
+		surface := publiratypesv1.ClientSurface(number)
+		want, ok := cases[surface]
+		if !ok {
+			t.Errorf("no stored surface expected for %s", surface)
+			continue
+		}
 		got, err := ClientSurfaceToStored(surface)
 		if err != nil || got != want {
-			t.Fatalf("ClientSurfaceToStored(%s) = %q, %v, want %q", surface, got, err, want)
+			t.Errorf("ClientSurfaceToStored(%s) = %q, %v, want %q", surface, got, err, want)
 		}
 	}
 	if _, err := ClientSurfaceToStored(publiratypesv1.ClientSurface(99)); !errors.Is(err, ErrInvalidClientSurface) {
