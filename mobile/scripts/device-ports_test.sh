@@ -3,8 +3,8 @@
 # checks which address each kind of device is given, whether the E2E stack's
 # port is reversed onto it, whether its response limit is raised and its error
 # dialogs are hidden, whether the live group's records are put back before it
-# runs, which artifacts a failing run collects from it, and that a run whose app
-# never reports a test is ended.
+# runs, which artifacts a failing run collects from it, that a run whose app
+# never reports a test is ended, and which stalled run is started again.
 # CI's mobile E2E only ever runs on an emulator, so the physical-device and
 # Linux desktop paths are exercised here and nowhere else.
 set -euo pipefail
@@ -36,6 +36,12 @@ case "$2" in
   R5CT* | emulator-*) ;;
   *) exit 1 ;;
 esac
+case "$*" in
+  *' logcat -d --pid=4242 -s flutter')
+    [[ -z "${PUBLIRA_STUB_VM_SERVICE:-}" ]] ||
+      echo 'I flutter : The Dart VM service is listening on http://127.0.0.1:40945/x=/'
+    ;;
+esac
 [[ "$3" == shell ]] || exit 0
 case "$*" in
   '-s emulator-5556 shell '*'su 0 '*) exit 1 ;;
@@ -51,15 +57,18 @@ exit 0
 EOF
 # `flutter test` builds in silence for PUBLIRA_STUB_BUILD_SECONDS and exits with
 # PUBLIRA_STUB_TEST_STATUS, and a failure leaves a screenshot where the Linux
-# desktop build writes them. With PUBLIRA_STUB_STALL it hangs once the app is
-# built, in a process of its own, until it is told to end.
+# desktop build writes them. With PUBLIRA_STUB_STALL, that many runs hang once the
+# app is built, in a process of its own, until they are told to end. They print
+# PUBLIRA_STUB_REPORTED first.
 cat > "${stub_bin}/flutter" << 'EOF'
 #!/usr/bin/env bash
 printf 'flutter %s\n' "$*" >> "${PUBLIRA_STUB_LOG}"
 [[ "$1" == test ]] || exit 0
 sleep "${PUBLIRA_STUB_BUILD_SECONDS:-0}"
+echo '00:00 +0: loading integration_test/app_test.dart'
 echo '✓ Built build/app/outputs/flutter-apk/app-dev-debug.apk'
-if [[ -n "${PUBLIRA_STUB_STALL:-}" ]]; then
+if [[ "$(grep -c '^flutter test ' "${PUBLIRA_STUB_LOG}")" -le "${PUBLIRA_STUB_STALL:-0}" ]]; then
+  [[ -z "${PUBLIRA_STUB_REPORTED:-}" ]] || echo "${PUBLIRA_STUB_REPORTED}"
   trap 'echo "flutter ended" >> "${PUBLIRA_STUB_LOG}"; exit 143' TERM
   sleep 300 &
   echo $! > "${PUBLIRA_STUB_LOG}.stalled"
@@ -113,7 +122,8 @@ echo 'publira.applicationId=dev.publira.app' > "${test_dir}/generated/app.proper
 
 # Runs e2e-test.sh on device $1 with `flutter test` exiting with $2 (0 when
 # omitted), checks the script exits with the same status, and leaves the
-# stubs' calls in ${log} and the run's artifacts under ${artifacts}.
+# stubs' calls in ${log} and the run's artifacts under ${artifacts}. A run that
+# hangs is ended with status 1, whatever `flutter test` would have exited with.
 run_on() {
   local expected="${2:-0}" status=0
   log="${test_dir}/$1.log"
@@ -268,6 +278,38 @@ if kill -0 "$(cat "${log}.stalled")" 2> /dev/null; then
   fail "a run that was ended left a process of flutter test behind"
 else
   pass "a run that was ended leaves no process of flutter test behind"
+fi
+
+if [[ "$(grep -c '^flutter test ' "${log}")" -eq 1 ]]; then
+  pass "a stalled run whose app printed no VM service line is not started again"
+else
+  fail "a stalled run whose app printed no VM service line was started again: $(cat "${log}")"
+fi
+
+PUBLIRA_STUB_STALL=1 PUBLIRA_STUB_VM_SERVICE=1 run_on emulator-5554
+if [[ "$(grep -oE '(^flutter test|logcat -d$|flutter ended)' "${log}")" == $'flutter test\nlogcat -d\nflutter ended\nflutter test' ]]; then
+  pass "a run that stalled after the VM service line is collected from, ended, and started again"
+else
+  fail "a run that stalled after the VM service line was not started again: $(cat "${log}")"
+fi
+if [[ -f "${artifacts}/stalled-run/log-reader.txt" && -f "${artifacts}/stalled-run/flutter-test.log" ]]; then
+  pass "a run that was started again keeps what the stalled one left"
+else
+  fail "a run that was started again lost what the stalled one left: $(find "${artifacts}" 2>&1)"
+fi
+
+PUBLIRA_STUB_STALL=2 PUBLIRA_STUB_VM_SERVICE=1 run_on emulator-5554 1
+if [[ "$(grep -c '^flutter test ' "${log}")" -eq 2 ]]; then
+  pass "a run that stalls again is not started a third time"
+else
+  fail "a run that stalls again did not end after two runs: $(cat "${log}")"
+fi
+
+PUBLIRA_STUB_STALL=1 PUBLIRA_STUB_VM_SERVICE=1 PUBLIRA_STUB_REPORTED='00:01 +0: a group a test' run_on emulator-5554 1
+if [[ "$(grep -c '^flutter test ' "${log}")" -eq 1 && ! -e "${artifacts}/stalled-run" ]]; then
+  pass "a run that stalled after a test was reported is not started again"
+else
+  fail "a run that stalled after a test was reported was started again: $(cat "${log}")"
 fi
 
 PUBLIRA_STUB_BUILD_SECONDS=4 run_on emulator-5554
