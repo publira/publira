@@ -334,7 +334,7 @@ describe("continueSignUpAction", () => {
     const state = await submit(form());
 
     expect(state?.ok).toBe(false);
-    expect(mockUpdateTag).toHaveBeenCalledOnce();
+    expect(mockUpdateTag).toHaveBeenCalledWith(tenantSiteCacheTag(tenantId));
     expect(mockLoginWithIdToken).not.toHaveBeenCalled();
   });
 
