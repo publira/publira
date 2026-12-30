@@ -170,7 +170,7 @@ func TestAnnouncementNotificationRejectsAnAudienceItCannotRead(t *testing.T) {
 			}
 
 			handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
-			err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New()))
+			err := handler(context.Background(), targetedAnnouncementEvent(t, uuid.New(), uuid.New()))
 			if tc.newer && (!IsUnrecognized(err) || IsPermanent(err)) {
 				t.Fatalf("handler error = %v, want an unrecognized error", err)
 			}
@@ -294,7 +294,7 @@ func TestAnnouncementNotificationQueuesTheMailOfAnEarlierAttemptsRows(t *testing
 	}
 
 	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
-	if err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New())); err != nil {
+	if err := handler(context.Background(), targetedAnnouncementEvent(t, uuid.New(), uuid.New())); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
 	if len(queries.queued) != 2 ||
@@ -367,6 +367,8 @@ func TestAnnouncementNotificationRejectsAPayloadWithoutAnAnnouncement(t *testing
 	}
 }
 
+// announcementEvent is the event of an announcement for every reader; one with
+// an audience is queued as [targetedAnnouncementEvent].
 func announcementEvent(
 	t *testing.T,
 	tenantID, announcementID uuid.UUID,
@@ -388,6 +390,20 @@ func announcementEvent(
 		IdempotencyKey: AnnouncementIdempotencyKey(announcementID),
 		Status:         StatusProcessing,
 	}
+}
+
+// targetedAnnouncementEvent is the event of an announcement with an audience,
+// under the type and key [QueueAnnouncementNotification] gives it.
+func targetedAnnouncementEvent(
+	t *testing.T,
+	tenantID, announcementID uuid.UUID,
+) dbmodels.OutboxEvent {
+	t.Helper()
+
+	event := announcementEvent(t, tenantID, announcementID)
+	event.EventType = EventTypeTargetedAnnouncementNotification
+	event.IdempotencyKey = TargetedAnnouncementIdempotencyKey(announcementID)
+	return event
 }
 
 type stubAnnouncementQuerier struct {
