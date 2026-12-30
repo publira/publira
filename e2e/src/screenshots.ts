@@ -31,7 +31,7 @@ export type ScreenshotViewport = (typeof SCREENSHOT_VIEWPORTS)[number];
  * in `apps/` or `packages/` pulses as decoration — which is what lets one
  * selector stand for a placeholder a screen has not named.
  */
-const LOADING_PLACEHOLDER = '[class*="animate-pulse"]';
+export const LOADING_PLACEHOLDER = '[class*="animate-pulse"]';
 
 /**
  * Every image on a screen, fetched and decoded, wherever on the page it sits.
