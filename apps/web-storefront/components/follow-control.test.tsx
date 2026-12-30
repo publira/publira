@@ -52,19 +52,36 @@ vi.mock("./locale-context", () => ({
 
 afterEach(cleanup);
 
-describe("FollowControl", () => {
-  it("sends a guest to sign in and back while the tenant cannot be read", async () => {
-    mockGetMyFollowStatus.mockResolvedValue({ ok: true, signedIn: false });
+const renderControl = async () =>
+  render(
+    await FollowControl({
+      returnTo: "/series/SERIES01",
+      targetId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      targetKind: "series",
+      targetName: "Published Series",
+      tenantId: "TENANT_001",
+    })
+  );
 
-    render(
-      await FollowControl({
-        returnTo: "/series/SERIES01",
-        targetId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-        targetKind: "series",
-        targetName: "Published Series",
-        tenantId: "TENANT_001",
-      })
-    );
+describe("FollowControl", () => {
+  it("reports a failed read in place of the control", async () => {
+    mockGetMyFollowStatus.mockResolvedValueOnce({
+      message: "Try again later.",
+      ok: false,
+    });
+
+    await renderControl();
+
+    expect(screen.getByText("Could not show the follow state")).toBeTruthy();
+    expect(screen.getByText("Try again later.")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("sends a guest to sign in and back while the tenant cannot be read", async () => {
+    mockGetMyFollowStatus.mockResolvedValueOnce({ ok: true, signedIn: false });
+
+    await renderControl();
 
     const link = screen.getByRole("link", { name: /Published Series/u });
 
