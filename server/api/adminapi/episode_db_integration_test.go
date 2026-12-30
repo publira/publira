@@ -86,7 +86,7 @@ func TestDBCreateEpisodeConcurrentAppendsDistinctOrderIndexes(t *testing.T) {
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	client := env.seriesClient()
-	seriesPublicID := createDBSeries(t, client, tenant, "Concurrent Host Series")
+	seriesID := env.seriesID(t, createDBSeries(t, client, tenant, "Concurrent Host Series"))
 
 	const n = 8
 	indexes := make(chan int32, n)
@@ -98,7 +98,7 @@ func TestDBCreateEpisodeConcurrentAppendsDistinctOrderIndexes(t *testing.T) {
 			defer wg.Done()
 			resp, err := client.CreateEpisode(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateEpisodeRequest{
 				Tenant:   tenant.tenantContext(),
-				SeriesId: env.seriesID(t, seriesPublicID),
+				SeriesId: seriesID,
 				Title:    fmt.Sprintf("Concurrent %d", i),
 			})
 			if err != nil {
@@ -134,7 +134,7 @@ func TestDBCreateEpisodeConcurrentAppendsDistinctOrderIndexes(t *testing.T) {
 
 	listed, err := client.ListEpisodes(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ListEpisodesRequest{
 		Tenant:   tenant.tenantContext(),
-		SeriesId: env.seriesID(t, seriesPublicID),
+		SeriesId: seriesID,
 	})
 	if err != nil {
 		t.Fatalf("ListEpisodes: %v", err)
@@ -363,13 +363,13 @@ func TestDBReorderEpisodesConcurrentSameExpectedOneWins(t *testing.T) {
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	client := env.seriesClient()
-	seriesPublicID := createDBSeries(t, client, tenant, "Concurrent Reorder Host Series")
+	seriesID := env.seriesID(t, createDBSeries(t, client, tenant, "Concurrent Reorder Host Series"))
 
 	created := make([]string, 0, 3)
 	for _, title := range []string{"First", "Second", "Third"} {
 		resp, err := client.CreateEpisode(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreateEpisodeRequest{
 			Tenant:   tenant.tenantContext(),
-			SeriesId: env.seriesID(t, seriesPublicID),
+			SeriesId: seriesID,
 			Title:    title,
 		})
 		if err != nil {
@@ -378,9 +378,10 @@ func TestDBReorderEpisodesConcurrentSameExpectedOneWins(t *testing.T) {
 		created = append(created, resp.Episode.PublicId)
 	}
 
+	createdIDs := env.episodeIDs(t, created)
 	candidates := [][]string{
-		{created[2], created[1], created[0]},
-		{created[1], created[0], created[2]},
+		{createdIDs[2], createdIDs[1], createdIDs[0]},
+		{createdIDs[1], createdIDs[0], createdIDs[2]},
 	}
 	type outcome struct {
 		order []string
@@ -390,20 +391,20 @@ func TestDBReorderEpisodesConcurrentSameExpectedOneWins(t *testing.T) {
 	var wg sync.WaitGroup
 	for _, next := range candidates {
 		wg.Add(1)
-		go func(next []string) {
+		go func() {
 			defer wg.Done()
 			resp, err := client.ReorderEpisodes(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ReorderEpisodesRequest{
 				Tenant:             tenant.tenantContext(),
-				SeriesId:           env.seriesID(t, seriesPublicID),
-				EpisodeIds:         env.episodeIDs(t, next),
-				ExpectedEpisodeIds: env.episodeIDs(t, created),
+				SeriesId:           seriesID,
+				EpisodeIds:         next,
+				ExpectedEpisodeIds: createdIDs,
 			})
 			if err != nil {
 				outcomes <- outcome{err: err}
 				return
 			}
 			outcomes <- outcome{order: episodePublicIDs(resp.Episodes)}
-		}(next)
+		}()
 	}
 	wg.Wait()
 	close(outcomes)
@@ -432,7 +433,7 @@ func TestDBReorderEpisodesConcurrentSameExpectedOneWins(t *testing.T) {
 
 	listed, err := client.ListEpisodes(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ListEpisodesRequest{
 		Tenant:   tenant.tenantContext(),
-		SeriesId: env.seriesID(t, seriesPublicID),
+		SeriesId: seriesID,
 	})
 	if err != nil {
 		t.Fatalf("ListEpisodes after concurrent reorder: %v", err)
