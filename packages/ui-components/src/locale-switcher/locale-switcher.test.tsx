@@ -8,7 +8,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as LocaleSwitcher from ".";
 
@@ -39,9 +39,12 @@ const Switcher = ({
   </LocaleSwitcher.Root>
 );
 
+beforeEach(() => {
+  document.documentElement.lang = "en";
+});
+
 afterEach(() => {
   cleanup();
-  document.documentElement.lang = "en";
 });
 
 describe("LocaleSwitcher", () => {
