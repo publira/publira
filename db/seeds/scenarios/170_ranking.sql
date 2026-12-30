@@ -33,8 +33,12 @@
 -- through yesterday, that day is the one the tenant's midnight finishes, and a
 -- run that crosses it loses the chart a few seconds after this file is applied;
 -- recorded through today, the next day the worker owes is the one after, which
--- no run lasts long enough to reach. No screen shows the periods, so the
--- screenshots do not move with them.
+-- no run lasts long enough to reach.
+--
+-- computed_at is the midnight each period ends at in the tenant's time zone, the
+-- earliest the batch could have ranked it. The ranking page prints it, so
+-- what that page says moves with the day this file is applied, and the shot of
+-- the page in `storefront.screenshots.spec.ts` writes a fixed time over it.
 --
 -- The cold start — no snapshot, so the module keeps the recommendation shelf —
 -- is the Boundary Tenant of `010_multi_tenant.sql`, which has no signals to rank.
@@ -45,18 +49,16 @@ BEGIN;
 -- ranking read looks at; the batch writes the scores beside them, and nothing
 -- on the screen shows a score.
 WITH tenant_scope AS (
-    SELECT t.id, (now() AT TIME ZONE t.timezone)::date - 1 AS yesterday
+    SELECT t.id, t.timezone, (now() AT TIME ZONE t.timezone)::date - 1 AS yesterday
     FROM tenants t
     WHERE t.public_id = 'SeedTNNTAAA1'
 ),
--- computed_at stays a literal because the site prints it, and the snapshot
--- with the latest one is the one it reads.
-snapshot_seed (snapshot, ranking_key, start_offset, end_offset, computed_at) AS (
+snapshot_seed (snapshot, ranking_key, start_offset, end_offset) AS (
     VALUES
-        ('weekly-current', 'weekly', 6, 0, TIMESTAMPTZ '2026-04-20 06:00:00+00'),
-        ('weekly-previous', 'weekly', 13, 7, TIMESTAMPTZ '2026-04-13 06:00:00+00'),
-        ('daily-current', 'daily', 0, 0, TIMESTAMPTZ '2026-04-20 06:00:00+00'),
-        ('daily-previous', 'daily', 1, 1, TIMESTAMPTZ '2026-04-19 06:00:00+00')
+        ('weekly-current', 'weekly', 6, 0),
+        ('weekly-previous', 'weekly', 13, 7),
+        ('daily-current', 'daily', 0, 0),
+        ('daily-previous', 'daily', 1, 1)
 ),
 
 -- Each row is one position: which snapshot, which rating's ranking, which
@@ -165,7 +167,7 @@ SELECT
             AND si.age_rating = rt.items_of
     ), '[]'::jsonb),
     1,
-    ss.computed_at
+    (ts.yesterday - ss.end_offset + 1)::timestamp AT TIME ZONE ts.timezone
 FROM snapshot_seed ss
 CROSS JOIN tenant_scope ts
 CROSS JOIN (VALUES ('web'), ('app')) AS sf(surface)
@@ -180,7 +182,7 @@ SET items = EXCLUDED.items,
 -- consistent with the tenant-wide week. Action ranks only two series, so its
 -- tile fills the other two covers with the genre's newest.
 WITH tenant_scope AS (
-    SELECT t.id, (now() AT TIME ZONE t.timezone)::date - 1 AS yesterday
+    SELECT t.id, t.timezone, (now() AT TIME ZONE t.timezone)::date - 1 AS yesterday
     FROM tenants t
     WHERE t.public_id = 'SeedTNNTAAA1'
 ),
@@ -260,7 +262,7 @@ SELECT
             || TRANSLATE(LPAD(gi.genre_number::text, 4, '0'), '0', 'A') = g.public_id
     ), '[]'::jsonb),
     1,
-    TIMESTAMPTZ '2026-04-20 06:00:00+00'
+    (ts.yesterday + 1)::timestamp AT TIME ZONE ts.timezone
 FROM tenant_scope ts
 JOIN genres g
     ON g.tenant_id = ts.id

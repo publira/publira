@@ -8,6 +8,7 @@ import {
   expectElementScreenshot,
   expectScreenshot,
   SCREENSHOT_VIEWPORTS,
+  waitForScreenToSettle,
 } from "../src/screenshots";
 import { storefrontPath } from "../src/urls";
 import { viewerPageCanvas } from "../src/viewer";
@@ -44,6 +45,9 @@ const SCREENSHOT_CLOCK = "2026-04-20T00:00:00.000Z";
  * the calendar until some unrelated pull request failed on it.
  */
 const NEWEST_ROW_RELATIVE_TIME = "3 days ago";
+
+/** What the ranking page's update line says while that page is recorded. */
+const SCREENSHOT_RANKING_UPDATED = "Updated Apr 20, 2026, 6:00 AM";
 
 /** The weekday module, whose open day the shot below settles for itself. */
 const SCREENSHOT_WEEKDAY_SECTION = "Browse by weekday";
@@ -162,9 +166,10 @@ test.describe("web-storefront screenshots", () => {
 
       /**
        * The daily chart, which is what `/ranking` shows without a period in
-       * the URL. Its positions and its computed time come from
-       * `db/seeds/scenarios/170_ranking.sql`, which `pnpm setup:e2e:db` applies, so
-       * the page draws the same chart on every run.
+       * the URL. Its positions come from `db/seeds/scenarios/170_ranking.sql`,
+       * which `pnpm setup:e2e:db` applies, so the page draws the same chart on
+       * every run. The update time it prints is the midnight that began the day
+       * that file was applied on, so the shot writes a fixed time over it.
        */
       test("the ranking page", async ({ page }) => {
         await page.goto(storefrontPath("/ranking"));
@@ -175,6 +180,14 @@ test.describe("web-storefront screenshots", () => {
         await expect(page.locator("main ol > li")).toHaveCount(
           RANKING_ENTRY_COUNT
         );
+
+        // Hydration would put the time the server sent back.
+        await waitForScreenToSettle(page);
+        await page
+          .getByText(/^Updated \w{3} \d{1,2}, \d{4}, 12:00 AM$/u)
+          .evaluate((line, updated) => {
+            line.textContent = updated;
+          }, SCREENSHOT_RANKING_UPDATED);
 
         await expectScreenshot(page, viewport, "ranking");
       });
