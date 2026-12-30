@@ -99,7 +99,7 @@ func TestNormalizeRejectsInvalidCodes(t *testing.T) {
 		{name: "unknown code", raw: "fr"},
 		{name: "wrong case", raw: "EN"},
 		{name: "bcp47 region", raw: "en-US"},
-		{name: "language tag with script", raw: "ja-JP"},
+		{name: "bcp47 script", raw: "ja-Jpan"},
 	}
 
 	for _, tt := range tests {

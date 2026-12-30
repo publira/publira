@@ -1,7 +1,11 @@
 package locale
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	localegen "github.com/publira/publira/server/internal/locale/gen"
@@ -19,14 +23,40 @@ func TestMessageFillsInTheVariablesItReads(t *testing.T) {
 
 func TestMessageAnswersInTheLocaleItIsGiven(t *testing.T) {
 	for _, code := range Supported {
+		want := strings.ReplaceAll(readerPasswordResetSubject(t, code), "{$tenant_name}", "Aoto Press")
 		got, err := Message(code, "email.reader_password_reset.subject", map[string]any{"tenant_name": "Aoto Press"})
 		if err != nil {
 			t.Fatalf("Message(%s): %v", code, err)
 		}
-		if got == "" {
-			t.Errorf("Message(%s) is empty", code)
+		if got != want {
+			t.Errorf("Message(%s) = %q, want %q", code, got, want)
 		}
 	}
+}
+
+// readerPasswordResetSubject reads the subject's source from the catalog file
+// itself, so that a table compiled under the wrong locale fails the test too.
+func readerPasswordResetSubject(t *testing.T, code string) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "locales", code+".json"))
+	if err != nil {
+		t.Fatalf("read the %s catalog: %v", code, err)
+	}
+	var catalog struct {
+		Email struct {
+			ReaderPasswordReset struct {
+				Subject string `json:"subject"`
+			} `json:"reader_password_reset"`
+		} `json:"email"`
+	}
+	if err := json.Unmarshal(raw, &catalog); err != nil {
+		t.Fatalf("decode the %s catalog: %v", code, err)
+	}
+	subject := catalog.Email.ReaderPasswordReset.Subject
+	if subject == "" {
+		t.Fatalf("the %s catalog has no reader password reset subject", code)
+	}
+	return subject
 }
 
 func TestMessageRefusesRatherThanWordingAMailWrongly(t *testing.T) {
