@@ -479,7 +479,9 @@ func TestPlatformAuthLogoutFailsWhenTheSessionCannotBeRecorded(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
-func TestPlatformAuthLogoutMissingTokenClearsCookie(t *testing.T) {
+// A request without a token has no session to end, so signing out succeeds
+// without reaching the database.
+func TestPlatformAuthLogoutWithoutATokenSucceeds(t *testing.T) {
 	server, mock := newOperatorHandlerTestServer(t)
 
 	_, err := server.Logout(context.Background(), &publiraplatformv1.PlatformAuthServiceLogoutRequest{})
