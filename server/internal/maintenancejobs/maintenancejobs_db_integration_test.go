@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/publira/publira/server/internal/maintenance"
 	"github.com/publira/publira/server/internal/maintenancejobs"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/storage"
@@ -90,8 +91,16 @@ func TestDBWorkerCatchesUpTheDaysItMissed(t *testing.T) {
 // maintenance role's own connection. It answers a function that stops it.
 func startWorkerWithMaintenanceJobs(t *testing.T, pg *testutil.PostgresEnv, source storage.ReclaimerSource) func() {
 	t.Helper()
-	return startWorker(t, pg, maintenancejobs.Config{DB: pg.OpenContentStatsDB(t), Storage: source})
+	return startWorker(t, pg, maintenancejobs.Config{
+		DB:         pg.OpenContentStatsDB(t),
+		Storage:    source,
+		GooglePlay: uncalledGooglePlay{},
+	})
 }
+
+// uncalledGooglePlay lets the voided purchase sync run for tenants that have
+// saved no Google Play key, for whom it calls no method of the client.
+type uncalledGooglePlay struct{ maintenance.GooglePlayReader }
 
 // startWorker is startWorkerWithMaintenanceJobs with the jobs' wiring given
 // whole, for a test that sizes their pool or hands them secrets.
