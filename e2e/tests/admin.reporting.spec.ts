@@ -30,7 +30,7 @@ import {
   OTHER_TENANT,
   SEED_TENANT,
 } from "../src/scenarios/multi-tenant";
-import { SEED_ADMIN, SEED_MEMBER } from "../src/scenarios/seed-users";
+import { SEED_ADMIN } from "../src/scenarios/seed-users";
 import { uniqueSuffix } from "../src/unique-suffix";
 import {
   adminUrl,
@@ -61,9 +61,17 @@ const auditLogsUrl = (params: Record<string, string> = {}): string => {
 const auditEntryRows = (page: Page): Locator =>
   page.getByRole("row").filter({ hasText: /Success|Failure/u });
 
+/** The target of a row this suite seeded, after the slash it is written behind. */
+const AUDIT_TARGET_PATTERN = new RegExp(
+  `/ (rpt-audit-\\d{3}|${SCENARIO_AUTH_EDITOR.publicId})`,
+  "u"
+);
+
 /** Rows of the audit table that carry one of this suite's target ids. */
-const auditRows = (page: Page, targetIdPrefix = "rpt-audit-"): Locator =>
-  page.getByRole("row").filter({ hasText: targetIdPrefix });
+const auditRows = (
+  page: Page,
+  target: RegExp | string = AUDIT_TARGET_PATTERN
+): Locator => page.getByRole("row").filter({ hasText: target });
 
 const auditRow = (page: Page, targetId: string): Locator =>
   page.getByRole("row").filter({ hasText: targetId });
@@ -72,7 +80,7 @@ const auditRow = (page: Page, targetId: string): Locator =>
 const auditTargetIds = async (page: Page): Promise<string[]> => {
   const texts = await auditRows(page).allTextContents();
 
-  return texts.map((text) => text.match(/rpt-audit-\d{3}/u)?.[0] ?? "");
+  return texts.map((text) => text.match(AUDIT_TARGET_PATTERN)?.[1] ?? "");
 };
 
 const auditFilterForm = (page: Page) => ({
@@ -234,10 +242,11 @@ test.describe("admin reporting screens", () => {
 
   test.beforeAll(() => {
     applyScenarioSql(MULTI_TENANT_SCENARIO);
-    applyScenarioSql(ADMIN_REPORTING_SCENARIO);
     // A second member of the seed tenant's staff, for the actor filter to
-    // offer beside the one it is narrowed to.
+    // offer beside the one it is narrowed to, and the actor of the entries
+    // that failed.
     applyScenarioSql(AUTH_E2E_SCENARIO);
+    applyScenarioSql(ADMIN_REPORTING_SCENARIO);
   });
 
   test.beforeEach(() => {
@@ -327,7 +336,7 @@ test.describe("admin reporting screens", () => {
     await expect(form.action).toHaveText("Label updated");
 
     // The actor filter, picked from the combobox: the same day without the
-    // one entry the member made on it.
+    // one entry the editor made on it.
     await page.goto(
       auditLogsUrl({
         from: REPORTING_AUDIT.singleDay,
@@ -377,26 +386,27 @@ test.describe("admin reporting screens", () => {
       })
     ).toBeVisible();
 
-    // The combobox offers the tenant's staff, and the member who made the
-    // failed entries holds no tenant role. Their public_id still filters
-    // through the URL.
+    await expect(auditTargetIds(page)).resolves.toEqual([
+      SCENARIO_AUTH_EDITOR.publicId,
+    ]);
+
+    // A public_id in the URL filters without the combobox, here over the whole
+    // range: the entries the editor made are the ones that failed.
     await page.goto(
       auditLogsUrl({
-        actor: SEED_MEMBER.publicId,
+        actor: SCENARIO_AUTH_EDITOR.publicId,
         from: REPORTING_AUDIT.from,
         to: REPORTING_AUDIT.to,
       })
     );
-    await expect(auditRows(page)).toHaveCount(
-      REPORTING_AUDIT.memberTargetIds.length
-    );
-    await expect(auditTargetIds(page)).resolves.toEqual([
-      ...REPORTING_AUDIT.memberTargetIds,
-    ]);
-    await Promise.all(
-      REPORTING_AUDIT.memberTargetIds.map((targetId) =>
-        expect(auditRow(page, targetId)).toContainText("Failure")
-      )
+    await expect(auditEntryRows(page)).toHaveCount(REPORTING_AUDIT.editorCount);
+    await expect(
+      auditRows(page).filter({
+        hasText: `${SCENARIO_AUTH_EDITOR.publicId} / Editor`,
+      })
+    ).toHaveCount(REPORTING_AUDIT.editorCount);
+    await expect(auditRows(page).filter({ hasText: "Failure" })).toHaveCount(
+      REPORTING_AUDIT.editorCount
     );
   });
 
@@ -557,24 +567,26 @@ test.describe("admin reporting screens", () => {
 
     await expect(auditRows(page)).toHaveCount(AUDIT_PAGE_SIZE);
     await expect(auditPageLink(page, "Previous")).toHaveCount(0);
-    const firstPage = await auditTargetIds(page);
-    expect(firstPage[0]).toBe(REPORTING_AUDIT.newestTargetId);
+    // Whole rows rather than targets: the editor's entries share one, while no
+    // two entries were made at the same minute.
+    const firstPage = await auditRows(page).allTextContents();
+    expect(firstPage[0]).toContain(REPORTING_AUDIT.newestTargetId);
 
     await moveAuditPage(page, "Next");
     // The filters ride along with the cursor.
     await expect(page).toHaveURL(/[?&]token=/u);
     await expect(page).toHaveURL(/[?&]from=2026-01-05/u);
     await expect(auditRows(page)).toHaveCount(AUDIT_PAGE_SIZE);
-    const secondPage = await auditTargetIds(page);
-    expect(secondPage.filter((id) => firstPage.includes(id))).toEqual([]);
+    const secondPage = await auditRows(page).allTextContents();
+    expect(secondPage.filter((row) => firstPage.includes(row))).toEqual([]);
 
     await moveAuditPage(page, "Next");
     await expect(auditRows(page)).toHaveCount(
       REPORTING_AUDIT.count - 2 * AUDIT_PAGE_SIZE
     );
-    const lastPage = await auditTargetIds(page);
-    expect(lastPage.at(-1)).toBe(REPORTING_AUDIT.oldestTargetId);
-    expect(lastPage.filter((id) => secondPage.includes(id))).toEqual([]);
+    const lastPage = await auditRows(page).allTextContents();
+    expect(lastPage.at(-1)).toContain(REPORTING_AUDIT.oldestTargetId);
+    expect(lastPage.filter((row) => secondPage.includes(row))).toEqual([]);
     await expect(auditPageLink(page, "Next")).toHaveCount(0);
 
     // Every seeded entry was reachable across the three pages.
@@ -584,10 +596,10 @@ test.describe("admin reporting screens", () => {
 
     // `Previous` walks back to the same rows, not to a shifted window.
     await moveAuditPage(page, "Previous");
-    await expect.poll(() => auditTargetIds(page)).toEqual(secondPage);
+    await expect(auditRows(page)).toHaveText(secondPage);
 
     await moveAuditPage(page, "Previous");
-    await expect.poll(() => auditTargetIds(page)).toEqual(firstPage);
+    await expect(auditRows(page)).toHaveText(firstPage);
     await expect(auditPageLink(page, "Previous")).toHaveCount(0);
   });
 
