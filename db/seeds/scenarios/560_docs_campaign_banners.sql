@@ -7,7 +7,7 @@
 -- three banners to the seed tenant beside them: one scheduled, one ended, and
 -- one unpublished. Every date is a literal, for the reason
 -- 160_screenshot_baseline.sql gives; the open windows end, and the scheduled
--- one starts, years ahead, so each row keeps its standing on every run.
+-- one starts, in 2099, so each row keeps its standing on every run.
 --
 -- The seed tenant's site shows only the banners on air, and the added ones
 -- never are, so its top page still opens on the seed's three banners in their
@@ -34,17 +34,17 @@ FROM (
         (
             '018f0e93-0000-7000-8000-000000000001'::uuid,
             '2026-03-01T00:00:00Z'::timestamptz,
-            '2036-03-01T00:00:00Z'::timestamptz
+            '2099-03-01T00:00:00Z'::timestamptz
         ),
         (
             '018f0e93-0000-7000-8000-000000000002'::uuid,
             '2026-03-15T00:00:00Z'::timestamptz,
-            '2036-03-15T00:00:00Z'::timestamptz
+            '2099-03-15T00:00:00Z'::timestamptz
         ),
         (
             '018f0e93-0000-7000-8000-000000000003'::uuid,
             '2026-04-01T00:00:00Z'::timestamptz,
-            '2036-04-01T00:00:00Z'::timestamptz
+            '2099-04-01T00:00:00Z'::timestamptz
         )
 ) AS w (id, starts_at, ends_at)
 WHERE cb.id = w.id;
@@ -60,14 +60,14 @@ CREATE TEMP TABLE docs_campaign_banner ON COMMIT DROP AS
 SELECT *
 FROM (
     VALUES
-        -- Scheduled: published, and due years ahead.
+        -- Scheduled: published, and due in 2099.
         (
             1,
             'DocsBNNRAAA1',
             '/series/SeedSERSAAA2',
             'Read Seed Series 002',
-            '2030-07-01T00:00:00Z'::timestamptz,
-            '2030-08-01T00:00:00Z'::timestamptz,
+            '2099-07-01T00:00:00Z'::timestamptz,
+            '2099-08-01T00:00:00Z'::timestamptz,
             TRUE,
             NULL::timestamptz,
             NULL::timestamptz,
@@ -93,7 +93,7 @@ FROM (
             '/series/SeedSERSAAA3',
             'Read Seed Series 003',
             '2026-03-01T00:00:00Z'::timestamptz,
-            '2036-03-01T00:00:00Z'::timestamptz,
+            '2099-03-01T00:00:00Z'::timestamptz,
             FALSE,
             NULL::timestamptz,
             NULL::timestamptz,

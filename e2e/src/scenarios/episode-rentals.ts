@@ -65,10 +65,10 @@ export const EPISODE_RENTALS_LATER_EPISODES = [
 
 /**
  * The campaign open on episode 4, which ends at a fixed instant: 3:00 PM on
- * Sunday 30 March 2036 in the tenant's UTC.
+ * Monday 30 March 2099 in the tenant's UTC.
  */
 export const EPISODE_RENTALS_CAMPAIGN = {
-  endsAt: "2036-03-30T15:00:00Z",
+  endsAt: "2099-03-30T15:00:00Z",
   episode: EPISODE_RENTALS_LATER_EPISODES[2],
 } as const;
 

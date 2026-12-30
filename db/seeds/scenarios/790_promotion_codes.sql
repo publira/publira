@@ -18,7 +18,7 @@
 --   reader   PrmoMMBRAAA1 (Promo Buyer)
 --   series   PrmoSERSAAA1, episodes PrmoEPSDAAA1 and PrmoEPSDAAA2 (500 yen)
 --   codes    WELCOME10 (10% off the whole catalog, redeemed once), SPRING100
---            (100 yen off the series, from 2026 to 2036)
+--            (100 yen off the series, from 2026 to 2099)
 
 DELETE FROM promotion_code_redemptions
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'PrmoTNNTAAA1');
@@ -194,7 +194,7 @@ WHERE e.public_id IN ('PrmoEPSDAAA1', 'PrmoEPSDAAA2');
 
 -- Two codes on fixed dates, so the screens that list them do not move with
 -- today's: WELCOME10, 10% off the whole catalog with no window and a limit of
--- one per reader, and SPRING100, 100 yen off the series until 2036 and at most
+-- one per reader, and SPRING100, 100 yen off the series until 2099 and at most
 -- 500 purchases in all.
 INSERT INTO promotion_codes (
     id,
@@ -251,7 +251,7 @@ CROSS JOIN (
             'series',
             '018f1770-0004-7000-8000-000000000001'::uuid,
             '2026-03-01T00:00:00Z'::timestamptz,
-            '2036-04-01T00:00:00Z'::timestamptz,
+            '2099-04-01T00:00:00Z'::timestamptz,
             500,
             NULL::integer,
             '2026-02-15T00:00:00Z'::timestamptz

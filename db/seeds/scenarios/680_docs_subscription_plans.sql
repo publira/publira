@@ -12,8 +12,8 @@
 -- products are placeholders: neither screen asks Stripe or a store for
 -- anything.
 --
--- The subscription runs out years ahead, so the plan counts its subscriber on
--- every run.
+-- The subscription runs out ten years after the file is applied, so the plan
+-- counts its subscriber on every run. Neither screen prints that date.
 --
 -- Applied by e2e/tests/admin.docs-screenshots.setup.ts. The subscriptions
 -- suite applies 670_storefront_subscriptions.sql again before it runs, which
@@ -138,7 +138,7 @@ SELECT
     'sub_docs_subscription_plans',
     p.stripe_price_id,
     'active',
-    '2036-01-01T00:00:00Z'::timestamptz
+    NOW() + INTERVAL '10 years'
 FROM subscription_plans p
 JOIN users u ON u.tenant_id = p.tenant_id AND u.public_id = 'SbsfMMBRAAA1'
 WHERE p.id = '018f11b0-0001-7000-8000-000000000001'::uuid;

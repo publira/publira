@@ -46,7 +46,7 @@
 --   series   RentSERSAAA1, 10% off the rest of it in one checkout
 --   episodes RentEPSDAAA1 (300 yen, or 100 for 48 hours),
 --            RentEPSDAAA2 to RentEPSDAAA4 (200 yen each), RentEPSDAAA4 at
---            150 until 2036-03-30T15:00:00Z (campaign RentCMPNAAA1)
+--            150 until 2099-03-30T15:00:00Z (campaign RentCMPNAAA1)
 --   volume   RentVLMEAAA1, episodes 2 and 3 for 350 yen
 --   tips     on, in amounts of 100, 300, and 1,000 yen
 --   neighbour RentTNNTAAA2 (Rentals Neighbour Tenant), which holds the code
@@ -410,7 +410,7 @@ SELECT
     e.id,
     150,
     '2026-01-01T00:00:00Z'::timestamptz,
-    '2036-03-30T15:00:00Z'::timestamptz
+    '2099-03-30T15:00:00Z'::timestamptz
 FROM episodes e
 WHERE e.public_id = 'RentEPSDAAA4';
 

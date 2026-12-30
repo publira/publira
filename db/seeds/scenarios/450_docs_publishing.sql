@@ -6,7 +6,7 @@
 -- development seed publishes every episode it writes. Two episodes are added
 -- to the series of the moderation tenant, ModrTNNTAAA1, which
 -- 150_comment_moderation.sql creates and this file needs first: one scheduled
--- and one draft. The scheduled one is due years ahead, as a literal, so the
+-- and one draft. The scheduled one is due in 2099, as a literal, so the
 -- worker never publishes it and the screens print the same time on every run.
 --
 -- Applied by e2e/tests/admin.docs-screenshots.setup.ts. Neither episode is
@@ -114,7 +114,7 @@ FROM (
             '018f1090-0005-7000-8000-000000000001'::uuid,
             120,
             'scheduled',
-            '2030-01-11T03:00:00Z'::timestamptz
+            '2099-01-11T03:00:00Z'::timestamptz
         ),
         (
             '018f1090-0005-7000-8000-000000000002'::uuid,
