@@ -110,7 +110,7 @@ describe("agreeToLegalPagesAction", () => {
 
     await expect(
       submit(form({ returnTo: "https://evil.example/" }))
-    ).rejects.toThrow("redirect to /en/");
+    ).rejects.toThrow(new Error("redirect to /en/"));
   });
 
   it("never returns the reader to the agreement screen itself", async () => {
@@ -118,7 +118,7 @@ describe("agreeToLegalPagesAction", () => {
 
     await expect(
       submit(form({ returnTo: "/settings/agreement?returnTo=%2Fmy" }))
-    ).rejects.toThrow("redirect to /en/");
+    ).rejects.toThrow(new Error("redirect to /en/"));
   });
 
   it("asks again without recording anything when the box is not ticked", async () => {

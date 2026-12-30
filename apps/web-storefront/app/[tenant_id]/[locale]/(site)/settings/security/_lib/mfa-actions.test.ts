@@ -317,6 +317,10 @@ describe("two-step verification under Security", () => {
       { passkeyCredential: '{"id":"cred"}' },
       accessToken
     );
+    expect(lastNotice()).toEqual({
+      notice: "mfa_disabled",
+      path: "/settings/security",
+    });
   });
 
   it("sends a provider confirmation to the provider with the code to turn it off", async () => {
