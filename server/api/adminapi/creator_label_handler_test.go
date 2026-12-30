@@ -638,14 +638,6 @@ func TestGetCreatorSuccessAndNotFound(t *testing.T) {
 			wantCreatorID: "CREATOR001",
 		},
 		{
-			// Another tenant's creator is filtered out by tenant_id, so it is
-			// indistinguishable from a missing one.
-			name:     "cross-tenant",
-			publicID: "CREATOR_OTHER_TENANT",
-			rows:     sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at", "icon_image_id", "icon_image_updated_at", "icon_image_file_size_bytes", "icon_image_width", "icon_image_height"}),
-			wantCode: connect.CodeNotFound,
-		},
-		{
 			name:     "not-found",
 			publicID: "CREATOR_MISSING",
 			rows:     sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at", "icon_image_id", "icon_image_updated_at", "icon_image_file_size_bytes", "icon_image_width", "icon_image_height"}),
@@ -739,14 +731,6 @@ func TestGetLabelSuccessAndNotFound(t *testing.T) {
 			rows: sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "created_at", "eye_catch_image_id", "eye_catch_image_updated_at"}).
 				AddRow(uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), "LABEL001", "Weekly", time.Now(), nil, nil),
 			wantLabelID: "LABEL001",
-		},
-		{
-			// Another tenant's label is filtered out by tenant_id, so it is
-			// indistinguishable from a missing one.
-			name:     "cross-tenant",
-			publicID: "LABEL_OTHER_TENANT",
-			rows:     sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "created_at", "eye_catch_image_id", "eye_catch_image_updated_at"}),
-			wantCode: connect.CodeNotFound,
 		},
 		{
 			name:     "not-found",

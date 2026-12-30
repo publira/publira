@@ -504,6 +504,36 @@ func TestDBGetEpisodeDetailHidesEpisodesThatAreNotPubliclyReadable(t *testing.T)
 	}
 }
 
+func TestDBGetEpisodeDetailOfAnotherTenantReturnsNotFound(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	first, second := env.seedTwoTenants(t)
+	series := env.PG.SeedSeries(t, second.ID, testutil.SeriesSeed{PublicID: "SERIESB00001", Title: "Tenant B Series", Published: true})
+	theirs := env.PG.SeedEpisode(t, second.ID, series.ID, testutil.EpisodeSeed{
+		PublicID: "EPISODEB0001",
+		Title:    "Tenant B Chapter",
+		Status:   testutil.EpisodeStatusPublished,
+	})
+
+	client := env.catalogClient()
+	// Its own tenant reads the episode, so the refusal below is the tenant's.
+	if _, err := client.GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{
+		Tenant:   tenantContext(second),
+		PublicId: theirs.PublicID,
+	}); err != nil {
+		t.Fatalf("GetEpisodeDetail for tenant B: %v", err)
+	}
+
+	_, err := client.GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{
+		Tenant:   tenantContext(first),
+		PublicId: theirs.PublicID,
+	})
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("GetEpisodeDetail across tenants code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
+	}
+}
+
 func TestDBGetEpisodeDetailServesFreeEpisodeImages(t *testing.T) {
 	t.Parallel()
 

@@ -640,7 +640,7 @@ func TestCatalogListPublishedSeriesLimitOutOfRangeUsesDefault(t *testing.T) {
 	assertPublicExpectations(t, mock)
 }
 
-func TestCatalogListPublishedSeriesTenantIsolation(t *testing.T) {
+func TestCatalogListPublishedSeriesQueriesTheRequestedTenant(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 
 	tenantAID := uuid.Must(uuid.NewV7())
@@ -1039,7 +1039,7 @@ func TestCatalogListPublishedSeriesDatabaseErrorIsHidden(t *testing.T) {
 	assertPublicExpectations(t, mock)
 }
 
-func TestCatalogGetEpisodeDetailTenantBoundary(t *testing.T) {
+func TestCatalogGetEpisodeDetailSuccessAndNotFound(t *testing.T) {
 	normalEpisodeID := uuid.Must(uuid.NewV7())
 	normalSeriesID := uuid.Must(uuid.NewV7())
 
@@ -1065,12 +1065,6 @@ func TestCatalogGetEpisodeDetailTenantBoundary(t *testing.T) {
 		{
 			name:     "scheduled-boundary-not-reached",
 			publicID: "EPISODE_SCHEDULED",
-			rows:     sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}),
-			wantCode: connect.CodeNotFound,
-		},
-		{
-			name:     "cross-tenant",
-			publicID: "EPISODE_OTHER_TENANT",
 			rows:     sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}),
 			wantCode: connect.CodeNotFound,
 		},
