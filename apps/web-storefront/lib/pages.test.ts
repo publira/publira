@@ -8,15 +8,20 @@ import {
   publishedPageHrefFromSlug,
 } from "./pages";
 
-const { mockCacheTag, mockGetPublishedPage, mockListPublishedPages } =
-  vi.hoisted(() => ({
-    mockCacheTag: vi.fn(),
-    mockGetPublishedPage: vi.fn(),
-    mockListPublishedPages: vi.fn(),
-  }));
+const {
+  mockCacheLife,
+  mockCacheTag,
+  mockGetPublishedPage,
+  mockListPublishedPages,
+} = vi.hoisted(() => ({
+  mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
+  mockGetPublishedPage: vi.fn(),
+  mockListPublishedPages: vi.fn(),
+}));
 
 vi.mock("next/cache", () => ({
-  cacheLife: vi.fn(),
+  cacheLife: mockCacheLife,
   cacheTag: mockCacheTag,
 }));
 
@@ -28,6 +33,8 @@ vi.mock("./api-client", () => ({
     },
   },
 }));
+
+const DROPPED_ENTRY = { expire: 0, revalidate: 0, stale: 0 };
 
 describe("normalizePublishedPageSlug", () => {
   it("normalizes an empty slug and one of slashes alone to an empty string", () => {
@@ -86,6 +93,7 @@ describe("listPublishedPageLinks", () => {
       tenant: { tenantId: "tenant-uuid" },
     });
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:tenant-uuid:pages");
+    expect(mockCacheLife).not.toHaveBeenCalled();
     expect(links).toEqual([
       {
         href: "/privacy",
@@ -102,35 +110,18 @@ describe("listPublishedPageLinks", () => {
     ]);
   });
 
-  it("answers no links for an empty tenant ID or a failed read, and asks again after the failure", async () => {
-    expect(await listPublishedPageLinks("", "en")).toEqual([]);
+  it("answers no links for an empty tenant ID without calling the API", async () => {
+    await expect(listPublishedPageLinks("", "en")).resolves.toEqual([]);
     expect(mockListPublishedPages).not.toHaveBeenCalled();
+  });
 
+  it("answers no links and drops the entry when the read fails", async () => {
     mockListPublishedPages.mockRejectedValueOnce(new Error("boom"));
-    expect(await listPublishedPageLinks("tenant-uuid", "en")).toEqual([]);
-    expect(mockListPublishedPages).toHaveBeenCalledTimes(1);
 
-    // A subsequent success after a soft failure still hits the API (failure was not cached).
-    mockListPublishedPages.mockResolvedValueOnce({
-      pages: [
-        {
-          displayInFooter: true,
-          id: "page-1",
-          slug: "/privacy",
-          title: "Privacy Policy",
-        },
-      ],
-    });
-    const links = await listPublishedPageLinks("tenant-uuid", "en");
-    expect(mockListPublishedPages).toHaveBeenCalledTimes(2);
-    expect(links).toEqual([
-      {
-        href: "/privacy",
-        id: "page-1",
-        label: "Privacy Policy",
-        slug: "/privacy",
-      },
-    ]);
+    await expect(listPublishedPageLinks("tenant-uuid", "en")).resolves.toEqual(
+      []
+    );
+    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 });
 
@@ -176,6 +167,7 @@ describe("getPublishedPage", () => {
         versionNumber: 2,
       },
     });
+    expect(mockCacheLife).not.toHaveBeenCalled();
     // The locale is a cache-key argument, not part of the tag, so dropping
     // the page tag clears every locale of it.
     expect(mockCacheTag.mock.calls.map((call) => call[0])).toEqual([
@@ -242,6 +234,7 @@ describe("getPublishedPage", () => {
       slug: "missing",
       tenant: { tenantId: "tenant-uuid" },
     });
+    expect(mockCacheLife).not.toHaveBeenCalled();
   });
 
   it("tries the slug without its leading slash when the one with it is not found", async () => {
@@ -324,7 +317,7 @@ describe("getPublishedPage", () => {
    * not a 404. It comes back as a value because a `"use cache"` fill that
    * throws fails the whole request before the page can render either.
    */
-  it("answers an error it cannot classify as a value instead of throwing", async () => {
+  it("answers an error it cannot classify as a value and drops the entry", async () => {
     mockGetPublishedPage.mockRejectedValue(
       new ConnectError("boom", Code.Internal)
     );
@@ -335,5 +328,21 @@ describe("getPublishedPage", () => {
       message: "Could not load the page content. Please try again later.",
       ok: false,
     });
+    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
+  });
+
+  it("reports a failure of the slug without its leading slash and drops the entry", async () => {
+    mockGetPublishedPage
+      .mockRejectedValueOnce(new ConnectError("page not found", Code.NotFound))
+      .mockRejectedValueOnce(new ConnectError("boom", Code.Internal));
+
+    await expect(
+      getPublishedPage("tenant-uuid", "privacy", "en")
+    ).resolves.toEqual({
+      message: "Could not load the page content. Please try again later.",
+      ok: false,
+    });
+    expect(mockGetPublishedPage).toHaveBeenCalledTimes(2);
+    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 });

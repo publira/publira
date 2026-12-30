@@ -51,6 +51,8 @@ vi.mock("./session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 
+const DROPPED_ENTRY = { expire: 0, revalidate: 0, stale: 0 };
+
 const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const PLAN_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
@@ -203,7 +205,7 @@ describe("listSubscriptionPlans", () => {
     });
   });
 
-  it("reports a failed read instead of an empty list", async () => {
+  it("reports a failed read instead of an empty list and drops the entry", async () => {
     mockListSubscriptionPlans.mockRejectedValueOnce(
       new ConnectError("down", Code.Unavailable)
     );
@@ -211,6 +213,7 @@ describe("listSubscriptionPlans", () => {
     const result = await listSubscriptionPlans(TENANT_ID, "en");
 
     expect(result.ok).toBe(false);
+    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 });
 

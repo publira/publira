@@ -55,6 +55,8 @@ vi.mock("./api-client", () => ({
     Promise.resolve({ headers: { "X-Forwarded-For": "203.0.113.7" } }),
 }));
 
+const DROPPED_ENTRY = { expire: 0, revalidate: 0, stale: 0 };
+
 const tenantResponse = {
   acceptsPayments: true,
   copyrightText: "© Example",
@@ -653,6 +655,7 @@ describe("tenant", () => {
     // The chrome degrades the way any unreadable tenant does; the callers that
     // need a language to render in are the ones that hear about it.
     await expect(getTenantSiteInfo("TENANT_001")).resolves.toBeNull();
+    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 
   it("answers the tenant's own default locale", async () => {
@@ -706,6 +709,7 @@ describe("tenant", () => {
     });
 
     await expect(getTenantSiteInfo("TENANT_001")).resolves.toBeNull();
+    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 
   it("answers the locales the tenant offers", async () => {
@@ -772,5 +776,46 @@ describe("tenant", () => {
     );
 
     await expect(getTenantSiteCopy("TENANT_001", "en")).resolves.toEqual({});
+  });
+
+  describe.each([
+    {
+      name: "getTenantSiteInfo",
+      read: () => getTenantSiteInfo("TENANT_001"),
+      unavailable: null,
+    },
+    {
+      name: "getTenantSiteCopy",
+      read: () => getTenantSiteCopy("TENANT_001", "en"),
+      unavailable: {},
+    },
+    {
+      name: "getTenantTheme",
+      read: () => getTenantTheme("TENANT_001"),
+      unavailable: null,
+    },
+    {
+      name: "getTenantLegalPages",
+      read: () => getTenantLegalPages("TENANT_001", "en"),
+      unavailable: {},
+    },
+  ])("the cache entry of $name", ({ read, unavailable }) => {
+    it("is kept when the API answers", async () => {
+      mockGetTenant.mockResolvedValueOnce(tenantResponse);
+      mockGetTenantLegalPages.mockResolvedValueOnce({});
+
+      await read();
+
+      expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 30 });
+    });
+
+    it("is dropped when the API cannot be asked", async () => {
+      const failure = new ConnectError("upstream is down", Code.Unavailable);
+      mockGetTenant.mockRejectedValueOnce(failure);
+      mockGetTenantLegalPages.mockRejectedValueOnce(failure);
+
+      await expect(read()).resolves.toEqual(unavailable);
+      expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
+    });
   });
 });

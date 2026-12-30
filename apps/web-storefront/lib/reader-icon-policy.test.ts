@@ -25,6 +25,8 @@ vi.mock("./api-client", () => ({
 const { getTenantReaderIconChoice, offersReaderIconField } =
   await import("./reader-icon-policy");
 
+const DROPPED_ENTRY = { expire: 0, revalidate: 0, stale: 0 };
+
 const presetVariant = (url: string) => ({
   url,
   contentType: "image/png",
@@ -56,6 +58,7 @@ describe("getTenantReaderIconChoice", () => {
     expect(mockGetTenantReaderIconPolicy).toHaveBeenCalledWith({
       tenant: { tenantId: "TENANT001" },
     });
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 30 });
   });
 
   it("carries the site tag the API drops when the policy or a preset changes", async () => {
@@ -129,7 +132,7 @@ describe("getTenantReaderIconChoice", () => {
     });
   });
 
-  it("answers disabled when the policy cannot be read", async () => {
+  it("answers disabled and drops the entry when the policy cannot be read", async () => {
     mockGetTenantReaderIconPolicy.mockRejectedValueOnce(
       new ConnectError("down", Code.Unavailable)
     );
@@ -138,6 +141,7 @@ describe("getTenantReaderIconChoice", () => {
       kind: "disabled",
     });
     expect(console.warn).toHaveBeenCalledOnce();
+    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 });
 
