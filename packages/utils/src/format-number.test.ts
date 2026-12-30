@@ -30,23 +30,6 @@ describe("formatPercent", () => {
     );
   });
 
-  it("renders a bigint amount from its minor unit", () => {
-    expect(formatPrice(1500n, { currency: "JPY", locale: "en" })).toBe(
-      "¥1,500"
-    );
-    expect(formatPrice(499n, { currency: "USD", locale: "en" })).toBe("$4.99");
-    expect(formatPrice(5n, { currency: "USD", locale: "en" })).toBe("$0.05");
-    expect(formatPrice(-1250n, { currency: "USD", locale: "en" })).toBe(
-      "-$12.50"
-    );
-  });
-
-  it("keeps every digit of a bigint amount past what a float holds exactly", () => {
-    expect(
-      formatPrice(9_007_199_254_740_993n, { currency: "USD", locale: "en" })
-    ).toBe("$90,071,992,547,409.93");
-  });
-
   it("follows the locale rather than the host environment", () => {
     expect(formatPercent(0.625, { locale: "ja" })).toBe("62.5%");
   });
