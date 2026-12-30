@@ -215,6 +215,49 @@ void main() {
     expect(request.headers[HttpHeaders.cookieHeader], isNull);
   });
 
+  test('the identifier is found among the other cookies of a header', () async {
+    // The shape `package:http` hands several `Set-Cookie` values over in.
+    server.mintedAnonymousIdCookie = [
+      'session=abc; Path=/; Expires=Thu, 22 Oct 2026 07:28:00 GMT',
+      plainCookie,
+      'theme=dark; Path=/; Max-Age=60',
+    ].join(',');
+
+    await repository().record(
+      ContentViewKind.series,
+      ConnectFixtureServer.internalIdOf(seriesId),
+    );
+
+    expect(
+      anonymousIds.anonymousId?.value,
+      ConnectFixtureServer.mintedAnonymousId,
+    );
+    expect(
+      anonymousIds.anonymousId?.expiresAt,
+      now.add(const Duration(days: 180)),
+    );
+  });
+
+  test('an identifier without Max-Age is kept until its Expires', () async {
+    server.mintedAnonymousIdCookie =
+        'publira_aid=${ConnectFixtureServer.mintedAnonymousId}; Path=/; '
+        'Expires=Wed, 21 Oct 2026 07:28:00 GMT; HttpOnly; SameSite=Lax';
+
+    await repository().record(
+      ContentViewKind.series,
+      ConnectFixtureServer.internalIdOf(seriesId),
+    );
+
+    expect(
+      anonymousIds.anonymousId?.value,
+      ConnectFixtureServer.mintedAnonymousId,
+    );
+    expect(
+      anonymousIds.anonymousId?.expiresAt,
+      DateTime.utc(2026, 10, 21, 7, 28),
+    );
+  });
+
   test('a cookie without an expiry is not kept', () async {
     server.mintedAnonymousIdCookie =
         'publira_aid=${ConnectFixtureServer.mintedAnonymousId}; Path=/';
