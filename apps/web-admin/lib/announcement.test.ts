@@ -464,31 +464,46 @@ describe("announcement lib", () => {
       await import("./announcement");
 
     await expect(
-      getAnnouncement({ announcementId: "n2", tenantId: "TENANT001" }, "en")
+      getAnnouncement({ announcementId: "n2" })
     ).resolves.toMatchObject({ announcement: { id: "n2" }, ok: true });
     expect(mockGetAnnouncementApi).toHaveBeenCalledExactlyOnceWith(
       { announcementId: "n2", tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
+    expect(mockGetSessionId).not.toHaveBeenCalled();
     expect(mockListAnnouncementsApi).not.toHaveBeenCalled();
+    // The worker's delivery and a reader opening one clear no tag.
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith("minutes");
     expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
       announcementsCacheTag("TENANT001")
     );
   });
 
-  it.each([
-    ["the tenant has none by that id", Code.NotFound],
-    ["the caller may not see it", Code.PermissionDenied],
-  ])("answers no announcement when %s", async (_reason, code) => {
-    mockGetAnnouncementApi.mockRejectedValue(new ConnectError("refused", code));
+  it("answers no announcement when the tenant has none by that id", async () => {
+    mockGetAnnouncementApi.mockRejectedValue(
+      new ConnectError("not found", Code.NotFound)
+    );
 
     const { getAnnouncement } = await import("./announcement");
 
-    await expect(
-      getAnnouncement({ announcementId: "n9", tenantId: "TENANT001" }, "en")
-    ).resolves.toEqual({ announcement: null, ok: true });
+    await expect(getAnnouncement({ announcementId: "n9" })).resolves.toEqual({
+      announcement: null,
+      ok: true,
+    });
     expect(mockGetAnnouncementApi).toHaveBeenCalledOnce();
     expect(mockListAnnouncementsApi).not.toHaveBeenCalled();
+  });
+
+  it("confirms the operator of the screen's tenant before getAnnouncement reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    const { getAnnouncement } = await import("./announcement");
+
+    await expect(getAnnouncement({ announcementId: "n2" })).rejects.toBe(
+      redirect
+    );
+    expect(mockGetAnnouncementApi).not.toHaveBeenCalled();
   });
 
   it("reports a failed read as a failure, not as a missing announcement", async () => {
@@ -499,8 +514,8 @@ describe("announcement lib", () => {
     const { getAnnouncement } = await import("./announcement");
 
     await expect(
-      getAnnouncement({ announcementId: "n2", tenantId: "TENANT001" }, "en")
-    ).resolves.toMatchObject({ ok: false, requiresSignIn: false });
+      getAnnouncement({ announcementId: "n2" })
+    ).resolves.toMatchObject({ ok: false });
   });
 
   it("says a save came too late once the announcement has gone out", async () => {

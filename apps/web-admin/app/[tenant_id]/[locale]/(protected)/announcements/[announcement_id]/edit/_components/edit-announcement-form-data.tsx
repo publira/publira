@@ -12,8 +12,6 @@ import { z } from "zod";
 
 import { Message } from "#components/message";
 import { getAnnouncement } from "#lib/announcement";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
-import { getLocale } from "#lib/locale";
 import { getTenantId } from "#lib/tenant-id";
 
 import { AnnouncementDeleteButton } from "../../../_components/announcement-delete-button";
@@ -31,11 +29,7 @@ interface EditAnnouncementFormDataProps {
 export const EditAnnouncementFormData = async ({
   params,
 }: EditAnnouncementFormDataProps) => {
-  const [rawParams, tenantId, locale] = await Promise.all([
-    params,
-    getTenantId(),
-    getLocale(),
-  ]);
+  const [rawParams, tenantId] = await Promise.all([params, getTenantId()]);
 
   const parsedParams = parseRouteParams(
     editAnnouncementParamsSchema,
@@ -46,14 +40,11 @@ export const EditAnnouncementFormData = async ({
     notFound();
   }
 
-  const result = await getAnnouncement(
-    { announcementId: parsedParams.announcement_id, tenantId },
-    locale
-  );
+  const result = await getAnnouncement({
+    announcementId: parsedParams.announcement_id,
+  });
 
   if (!result.ok) {
-    await redirectToLoginIfSessionRejected(result);
-
     return (
       <SectionError.Root>
         <SectionError.Heading>
