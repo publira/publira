@@ -85,8 +85,9 @@ func refundedAt(t *testing.T, db *sql.DB, tenantID uuid.UUID, token string) sql.
 // for the confirmation that records it, and a second pass over the same
 // window changes nothing.
 func TestDBGooglePlayVoidedPurchaseSyncTakesBackRefundedPurchases(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newVoidedSyncEncryptor(t)
 	now := time.Now()
 

@@ -44,8 +44,9 @@ func (m *retryingInvitationMailer) SendRenderedEmail(context.Context, emailsetti
 }
 
 func TestDBWorkerRetriesTenantAdminInvitationEmail(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -133,8 +134,9 @@ func (m *refusingInvitationMailer) SendRenderedEmail(context.Context, emailsetti
 // finished, rather than retried for its whole budget and marked dead: a bounce
 // is not an outage, and nothing an operator does would deliver it.
 func TestDBWorkerFinishesAnInvitationEmailWhoseRecipientIsRefusedForGood(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -255,8 +257,9 @@ func seedInvitationEventAs(t *testing.T, pg *testutil.PostgresEnv, tenant testut
 
 // The mail is told the role the invitation grants, for its copy to name.
 func TestDBTenantAdminInvitationEmailCarriesTheRoleItGrants(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "OUTBOXINV010", "outbox-role.example.com", "Outbox Role Tenant")
 	setTenantDefaultLocale(t, pg, tenant.ID, "en")
 	encryptor := newInvitationEncryptor(t)
@@ -297,8 +300,9 @@ func setTenantDefaultLocale(t *testing.T, pg *testutil.PostgresEnv, tenantID uui
 // request of its own to take one from, which is exactly why it must not invent
 // one.
 func TestDBTenantAdminInvitationEmailUsesTheTenantDefaultLocale(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "OUTBOXINV003", "outbox-locale.example.com", "Outbox Locale Tenant")
 	setTenantDefaultLocale(t, pg, tenant.ID, "en")
 	encryptor := newInvitationEncryptor(t)
@@ -490,8 +494,9 @@ func TestDBTenantAdminInvitationEmailLogsAnInvitationThatIsGone(t *testing.T) {
 // retry, and mailing the invitee in another language is not the fallback: the
 // event fails permanently, for an operator to look at.
 func TestDBTenantAdminInvitationEmailFailsPermanentlyOnAnUnusableLocale(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "OUTBOXINV004", "outbox-bad-locale.example.com", "Outbox Bad Locale Tenant")
 	setTenantDefaultLocale(t, pg, tenant.ID, "fr")
 	encryptor := newInvitationEncryptor(t)
@@ -522,8 +527,9 @@ func TestDBTenantAdminInvitationEmailFailsPermanentlyOnAnUnusableLocale(t *testi
 // retriably cannot disguise a tenant locale that no retry can fix. Without that
 // ordering this event would be retried forever on the SMTP error alone.
 func TestDBTenantAdminInvitationEmailFailsPermanentlyOnAnUnusableLocaleWithoutSMTPSettings(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "OUTBOXINV005", "outbox-no-smtp.example.com", "Outbox No SMTP Tenant")
 	setTenantDefaultLocale(t, pg, tenant.ID, "fr")
 	event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-no-smtp")
@@ -548,8 +554,9 @@ func TestDBTenantAdminInvitationEmailFailsPermanentlyOnAnUnusableLocaleWithoutSM
 // A relay that takes no credentials is saved with no username, and the worker
 // sends through it without authenticating or opening a password.
 func TestDBTenantAdminInvitationEmailGoesThroughARelayWithoutCredentials(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -616,8 +623,9 @@ func TestDBTenantAdminInvitationEmailWaitsForTheSMTPClientAndSettings(t *testing
 // and no password. The tenant chose its host, so one on the loopback address
 // is reached only once the operator allows that address.
 func TestDBTenantAdminInvitationEmailGoesThroughTheTenantsOwnRelay(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -660,8 +668,9 @@ func TestDBTenantAdminInvitationEmailGoesThroughTheTenantsOwnRelay(t *testing.T)
 // name it saved, and by its own name when it saved none, as the console says
 // beside the field.
 func TestDBTenantAdminInvitationEmailNamesTheTenantsOwnSender(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	cases := []struct {
 		name     string

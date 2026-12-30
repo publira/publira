@@ -17,8 +17,9 @@ import (
 // series until it states otherwise, and neither column takes a value naming no
 // surface.
 func TestDBSurfaceAvailabilityDefaultsAndChecks(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -65,8 +66,9 @@ func TestDBSurfaceAvailabilityDefaultsAndChecks(t *testing.T) {
 // the surfaces the episode is shown on: the series bounds the episode, so an
 // episode can narrow its series' surfaces but never add one.
 func TestDBEpisodeSurfacesAreBoundedByTheSeries(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

@@ -17,8 +17,9 @@ import (
 // one tenant is logged as skipped for that tenant rather than rebuilt from what
 // is left, while a tenant that keeps its events longer still gets the day.
 func TestDBContentStatsAggregationLogsATenantPastRetentionAsSkipped(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	purged := pg.SeedTenant(t, "MANUALPURGE1", "purged.manual.example.com", "Purged Manual Tenant")

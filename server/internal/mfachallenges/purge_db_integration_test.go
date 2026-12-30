@@ -14,8 +14,9 @@ import (
 )
 
 func TestDBRunDeletesOnlyExpiredChallenges(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	cutoff := time.Date(2026, time.September, 3, 12, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "MFAPURGETEN1", "mfa-purge.example.com", "MFA Purge Tenant")
@@ -275,8 +276,9 @@ func TestDBRunDeletesExpiredOperatorLinksButAnEmailChangeItsNoticeStillNeeds(t *
 }
 
 func TestDBRunRejectsTenantScopedRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedTenant(t, "MFAPURGERLS1", "rls-mfa-purge.example.com", "RLS MFA Purge")
 
 	_, err := New(pg.OpenAdminDB(t)).Run(context.Background(), Options{Cutoff: time.Now().UTC()})
@@ -286,8 +288,9 @@ func TestDBRunRejectsTenantScopedRole(t *testing.T) {
 }
 
 func TestDBChunkQueryHasEligibleIndex(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

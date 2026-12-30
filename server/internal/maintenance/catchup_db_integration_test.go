@@ -22,8 +22,9 @@ import (
 // stopped four days ago. Every one of those days has to be rebuilt, and each
 // link only as far as the one before it has got.
 func TestDBCatchUpRebuildsEveryMissedDayInDependencyOrder(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	tenant := pg.SeedTenant(t, "CATCHUPTNT01", "catchup.example.com", "Catch-up Tenant")
@@ -96,8 +97,9 @@ func TestDBCatchUpRebuildsEveryMissedDayInDependencyOrder(t *testing.T) {
 // already the 29th in Seoul and still the 28th in Los Angeles, so the same
 // projection lets Seoul through the 28th and Los Angeles only through the 27th.
 func TestDBContentStatsCatchUpStopsAtEachTenantsLastProjectedDay(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	projectedAt := time.Date(2026, time.August, 28, 20, 0, 0, 0, time.UTC)
@@ -126,8 +128,9 @@ func TestDBContentStatsCatchUpStopsAtEachTenantsLastProjectedDay(t *testing.T) {
 // pass at 2026-08-28T20:00Z is already on the 29th in Seoul, so a new Seoul
 // tenant rebuilds the 28th first, where UTC's date would start it on the 27th.
 func TestDBEpisodeReadProjectionCatchUpRecordsEveryTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	fresh := pg.SeedTenant(t, "CATCHUPNEW01", "new.catchup.example.com", "New Catch-up Tenant")
@@ -165,8 +168,9 @@ func TestDBEpisodeReadProjectionCatchUpRecordsEveryTenant(t *testing.T) {
 // it rather than behind a later day that succeeded. The other tenant carries
 // on, and the pass still reports the failure.
 func TestDBCatchUpStopsATenantAtTheDayThatFailedAndResumesThere(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	failing := pg.SeedTenant(t, "CATCHUPFAIL1", "fail.catchup.example.com", "Failing Catch-up Tenant")
@@ -290,8 +294,9 @@ func discardLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Disca
 // reach every tenant, and a pass that saw none would succeed having rebuilt
 // nothing.
 func TestDBCatchUpRefusesARoleUnderRowLevelSecurity(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	deps := Deps{DB: pg.OpenAdminDB(t), Logger: discardLogger()}
 	if err := (ContentStatsAggregation{}).CatchUp(context.Background(), deps); err == nil {
@@ -303,8 +308,9 @@ func TestDBCatchUpRefusesARoleUnderRowLevelSecurity(t *testing.T) {
 // its events to the purge, so rebuilding it would record a partial day as
 // complete. It is passed over instead, and the days still retained are rebuilt.
 func TestDBContentStatsCatchUpPassesOverDaysPastRetention(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	tenant := pg.SeedTenant(t, "CATCHUPRETN1", "retention.catchup.example.com", "Retention Catch-up Tenant")

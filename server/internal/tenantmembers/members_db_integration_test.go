@@ -16,8 +16,9 @@ import (
 // Two administrators demoting each other at the same moment would each see the
 // other one left. The second has to wait for the first and then be refused.
 func TestDBUpdateRoleKeepsAnAdminWhenTwoAdminsDemoteEachOther(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	first := pg.SeedTenantAdmin(t, tenant.ID, "TAFIRST", "first@tenant-a.example.com", "First")
@@ -71,8 +72,9 @@ func TestDBUpdateRoleKeepsAnAdminWhenTwoAdminsDemoteEachOther(t *testing.T) {
 // demotion of themselves waits for it and then counts the administrator it
 // removed as gone, instead of leaving the tenant with no tenant_admin at all.
 func TestDBUpdateRoleKeepsAnAdminWhenThePlatformRemovesTheOther(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	first := pg.SeedTenantAdmin(t, tenant.ID, "TAFIRST", "first@tenant-a.example.com", "First")
@@ -125,8 +127,9 @@ func TestDBUpdateRoleKeepsAnAdminWhenThePlatformRemovesTheOther(t *testing.T) {
 // find the user holding none and leave them holding both. The second has to
 // wait for the first and then be refused.
 func TestDBAddGivesOneRoleWhenTwoAddsOfOneUserRace(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	user := pg.SeedProvenEndUser(t, tenant.ID, "READER01", "staff@tenant-a.example.com", "Staff")

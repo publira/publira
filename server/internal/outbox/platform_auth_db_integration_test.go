@@ -53,29 +53,11 @@ var platformAppURL = &url.URL{Scheme: "http", Host: "platform.localhost:3080"}
 func newPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, secretcrypto.SecretManager) {
 	t.Helper()
 
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
-	return pg, newPlatformEmailEnvOn(t, pg)
-}
-
-// newIsolatedPlatformEmailEnv is [newPlatformEmailEnv] on a database of the
-// test's own, for a test that calls t.Parallel.
-func newIsolatedPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, secretcrypto.SecretManager) {
-	t.Helper()
-
 	pg := testutil.StartIsolatedPostgres(t)
-	return pg, newPlatformEmailEnvOn(t, pg)
-}
-
-// newPlatformEmailEnvOn configures the platform's mail on pg, for a test that
-// runs on a database of its own.
-func newPlatformEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) secretcrypto.SecretManager {
-	t.Helper()
-
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
 	seedPlatformConfig(t, pg, "UTC", "ja")
-	return encryptor
+	return pg, encryptor
 }
 
 func seedPlatformConfig(t *testing.T, pg *testutil.PostgresEnv, timezone, defaultLocale string) {
@@ -178,6 +160,8 @@ func seedPlatformEmailChangeTokenExpiringAt(
 }
 
 func TestDBPlatformPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX01", "operator@example.com")
 	tokenID := seedPlatformPasswordResetToken(t, pg, operator.ID, "reset-token", time.Now().Add(time.Hour))
@@ -221,6 +205,8 @@ func TestDBPlatformPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
 // The link that sets an added operator's first password is the reset's link,
 // sent in the mail that says why it came.
 func TestDBPlatformPasswordResetEmailSendsAnAddedOperatorTheirFirstPasswordLink(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX09", "new-operator@example.com")
 	tokenID := seedPlatformPasswordResetToken(t, pg, operator.ID, "first-token", time.Now().Add(time.Hour))
@@ -269,8 +255,12 @@ func TestDBPlatformPasswordResetEmailSendsAnAddedOperatorTheirFirstPasswordLink(
 // use the account the mail says is ready, so the mail is dropped. A reset the
 // address asked for itself still goes out whatever the status.
 func TestDBPlatformPasswordResetEmailSkipsAnAddedOperatorWhoIsNoLongerActive(t *testing.T) {
+	t.Parallel()
+
 	for _, status := range []string{"suspended", "inactive"} {
 		t.Run(status, func(t *testing.T) {
+			t.Parallel()
+
 			pg, encryptor := newPlatformEmailEnv(t)
 			operator := seedPlatformOperator(t, pg, "PLATOUTBOX12", "new-operator@example.com")
 			setPlatformUserStatus(t, pg, operator.ID, status)
@@ -315,6 +305,8 @@ func TestDBPlatformPasswordResetEmailSkipsAnAddedOperatorWhoIsNoLongerActive(t *
 // A purpose this worker has no mail for is not sent in a reset mail nobody
 // asked for, and no retry will give it one.
 func TestDBPlatformPasswordResetEmailRefusesAnUnknownPurpose(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX10", "operator@example.com")
 	tokenID := seedPlatformPasswordResetToken(t, pg, operator.ID, "reset-token", time.Now().Add(time.Hour))
@@ -340,6 +332,8 @@ func TestDBPlatformPasswordResetEmailRefusesAnUnknownPurpose(t *testing.T) {
 // An address that already had an account keeps its password, so its mail says
 // it can sign in and links to the sign-in screen rather than to a password form.
 func TestDBPlatformOperatorRoleGrantedEmailLinksToSignIn(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX11", "returning@example.com")
 
@@ -373,8 +367,12 @@ func TestDBPlatformOperatorRoleGrantedEmailLinksToSignIn(t *testing.T) {
 // The mail says the account can sign in, which a suspension or a deactivation
 // made before it went out has made untrue.
 func TestDBPlatformOperatorRoleGrantedEmailSkipsAnAccountThatIsNoLongerActive(t *testing.T) {
+	t.Parallel()
+
 	for _, status := range []string{"suspended", "inactive"} {
 		t.Run(status, func(t *testing.T) {
+			t.Parallel()
+
 			pg, encryptor := newPlatformEmailEnv(t)
 			operator := seedPlatformOperator(t, pg, "PLATOUTBOX13", "returning@example.com")
 			setPlatformUserStatus(t, pg, operator.ID, status)
@@ -404,8 +402,7 @@ func TestDBPlatformOperatorRoleGrantedEmailSkipsAnAccountThatIsNoLongerActive(t 
 // and the event is done with a warning rather than dead.
 func TestDBPlatformOperatorRoleGrantedEmailSkipsAUserThatIsGone(t *testing.T) {
 	t.Parallel()
-	pg := testutil.StartIsolatedPostgres(t)
-	encryptor := newPlatformEmailEnvOn(t, pg)
+	pg, encryptor := newPlatformEmailEnv(t)
 	userID := uuid.Must(uuid.NewV7())
 
 	renderer := &recordingPlatformRenderer{}
@@ -430,6 +427,8 @@ func TestDBPlatformOperatorRoleGrantedEmailSkipsAUserThatIsGone(t *testing.T) {
 // A second request deletes the pending rows, so the mail for the first one has
 // nothing left to announce and must not go out.
 func TestDBPlatformPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX02", "operator@example.com")
 	tokenID := seedPlatformPasswordResetToken(t, pg, operator.ID, "stale-token", time.Now().Add(time.Hour))
@@ -459,6 +458,8 @@ func TestDBPlatformPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
 }
 
 func TestDBPlatformPasswordResetEmailLogsAMismatchedTokenID(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATLOG00001", "operator@example.com")
 	seedPlatformPasswordResetToken(t, pg, operator.ID, "reset-token", time.Now().Add(time.Hour))
@@ -486,6 +487,8 @@ func TestDBPlatformPasswordResetEmailLogsAMismatchedTokenID(t *testing.T) {
 // A platform default locale no catalog covers will not start rendering after a
 // retry, so the event fails permanently instead of looping.
 func TestDBPlatformPasswordResetEmailFailsPermanentlyOnAnUnusableLocale(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	seedPlatformConfig(t, pg, "UTC", "fr")
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX03", "operator@example.com")
@@ -517,6 +520,8 @@ func TestDBPlatformPasswordResetEmailFailsPermanentlyOnAnUnusableLocale(t *testi
 // restarting the process with the keys makes the event deliverable — rather than
 // as a panic from a nil manager reaching the decryption path.
 func TestDBPlatformPasswordResetEmailRetriesWithoutASecretManager(t *testing.T) {
+	t.Parallel()
+
 	pg, _ := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX08", "operator@example.com")
 	tokenID := seedPlatformPasswordResetToken(t, pg, operator.ID, "reset-token", time.Now().Add(time.Hour))
@@ -545,6 +550,8 @@ func TestDBPlatformPasswordResetEmailRetriesWithoutASecretManager(t *testing.T) 
 // Both sides of a change confirm, and the token decides which side a given
 // event addresses.
 func TestDBPlatformEmailChangeConfirmationEmailAddressesTheSideItsTokenBelongsTo(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX04", "operator@example.com")
 	tokenID := seedPlatformEmailChangeToken(t, pg, operator.ID, "operator@example.com", "moved@example.com", "current-token", "new-token")
@@ -596,6 +603,8 @@ func TestDBPlatformEmailChangeConfirmationEmailAddressesTheSideItsTokenBelongsTo
 }
 
 func TestDBPlatformEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX05", "operator@example.com")
 	tokenID := seedPlatformEmailChangeToken(t, pg, operator.ID, "operator@example.com", "moved@example.com", "current-token", "new-token")
@@ -635,6 +644,8 @@ func TestDBPlatformEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T)
 // An event naming a tenant is a payload no platform mail could have produced,
 // and no retry turns it into one.
 func TestDBPlatformAuthEmailFailsPermanentlyOnATenantScopedEvent(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	tenant := pg.SeedTenant(t, "PLATOUTBOX06", "platform-outbox.example.com", "Platform Outbox Tenant")
 
@@ -659,6 +670,8 @@ func TestDBPlatformAuthEmailFailsPermanentlyOnATenantScopedEvent(t *testing.T) {
 // The worker claims across tenants, so a row with no tenant of its own is
 // picked up and delivered like any other.
 func TestDBWorkerDeliversTenantlessPlatformPasswordResetEmail(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX07", "operator@example.com")
 	tokenID := seedPlatformPasswordResetToken(t, pg, operator.ID, "reset-token", time.Now().Add(time.Hour))
@@ -713,6 +726,8 @@ func setPlatformUserStatus(t *testing.T, pg *testutil.PostgresEnv, userID uuid.U
 // The notice carries the Platform Console's reset form, which takes no token,
 // for the reason the tenant console's notice does.
 func TestDBPlatformPasswordChangedNoticeEmailGoesToTheOperator(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX30", "operator@example.com")
 
@@ -748,6 +763,8 @@ func TestDBPlatformPasswordChangedNoticeEmailGoesToTheOperator(t *testing.T) {
 
 // An operator deleted since the reset has nobody left to tell.
 func TestDBPlatformPasswordChangedNoticeEmailSkipsAnOperatorThatIsGone(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	userID := uuid.Must(uuid.NewV7())
 
@@ -771,6 +788,8 @@ func TestDBPlatformPasswordChangedNoticeEmailSkipsAnOperatorThatIsGone(t *testin
 }
 
 func TestDBPlatformMfaChangedNoticeEmailGoesToTheOperator(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX20", "operator@example.com")
 
@@ -806,6 +825,8 @@ func TestDBPlatformMfaChangedNoticeEmailGoesToTheOperator(t *testing.T) {
 }
 
 func TestDBPlatformMfaChangedNoticeEmailDefersAPasskeyChange(t *testing.T) {
+	t.Parallel()
+
 	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX21", "operator@example.com")
 
@@ -892,7 +913,7 @@ func TestDBPlatformAuthEmailsDropAStaleRequest(t *testing.T) {
 			for _, tc := range cases {
 				t.Run(tc.name, func(t *testing.T) {
 					t.Parallel()
-					pg, encryptor := newIsolatedPlatformEmailEnv(t)
+					pg, encryptor := newPlatformEmailEnv(t)
 					operator := seedPlatformOperator(t, pg, "PLATSTALE001", "operator@example.com")
 					expiresAt := time.Now().Add(time.Hour)
 					if tc.expired {
@@ -934,7 +955,7 @@ func TestDBPlatformAuthEmailsDropAStaleRequest(t *testing.T) {
 // for one goes nowhere: the event is done with a warning rather than dead.
 func TestDBPlatformPasswordResetEmailSkipsAnOperatorThatIsGone(t *testing.T) {
 	t.Parallel()
-	pg, encryptor := newIsolatedPlatformEmailEnv(t)
+	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATSTALE002", "operator@example.com")
 	tokenID := seedPlatformPasswordResetToken(t, pg, operator.ID, "gone-token", time.Now().Add(time.Hour))
 
@@ -967,7 +988,7 @@ func TestDBPlatformPasswordResetEmailSkipsAnOperatorThatIsGone(t *testing.T) {
 // dead.
 func TestDBPlatformEmailChangedNoticeEmailSkipsARequestThatIsGone(t *testing.T) {
 	t.Parallel()
-	pg, encryptor := newIsolatedPlatformEmailEnv(t)
+	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATSTALE003", "operator@example.com")
 	tokenID := seedPlatformEmailChangeToken(t, pg, operator.ID, "operator@example.com", "moved@example.com", "gone-current-token", "gone-new-token")
 
@@ -1002,7 +1023,7 @@ func TestDBPlatformEmailChangedNoticeEmailSkipsARequestThatIsGone(t *testing.T) 
 // that is not completed is not the request this event names.
 func TestDBPlatformEmailChangedNoticeEmailFailsPermanentlyOnAnIncompleteRequest(t *testing.T) {
 	t.Parallel()
-	pg, encryptor := newIsolatedPlatformEmailEnv(t)
+	pg, encryptor := newPlatformEmailEnv(t)
 	operator := seedPlatformOperator(t, pg, "PLATSTALE004", "operator@example.com")
 	tokenID := seedPlatformEmailChangeToken(t, pg, operator.ID, "operator@example.com", "moved@example.com", "current-token", "new-token")
 

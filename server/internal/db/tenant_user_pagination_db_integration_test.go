@@ -15,8 +15,9 @@ import (
 )
 
 func TestDBListTenantUsersPaginatesBothDirections(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -93,8 +94,9 @@ func TestDBListTenantUsersPaginatesBothDirections(t *testing.T) {
 // The keyword has to be matched by the database. Filtering an already-fetched
 // page in Go would hide every match that sits on a later page.
 func TestDBListTenantUsersFiltersByKeywordAcrossPages(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -155,8 +157,9 @@ func TestDBListTenantUsersFiltersByKeywordAcrossPages(t *testing.T) {
 // Rows created in the same transaction share created_at, so the id tiebreaker is
 // the only thing keeping the page boundary on exactly one row.
 func TestDBListTenantUsersPaginatesRowsSharingCreatedAt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

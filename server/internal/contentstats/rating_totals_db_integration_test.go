@@ -32,8 +32,9 @@ func readRatingTotals(t *testing.T, db *sql.DB, tenantID uuid.UUID) (int64, int6
 // It is restated over the whole history each run rather than moved by the day's
 // difference, so rebuilding a day that already counted does not count it twice.
 func TestDBRunStoresTheTenantRatingTotals(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 	nextDate := statDate.AddDate(0, 0, 1)

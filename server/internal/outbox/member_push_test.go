@@ -99,7 +99,7 @@ func TestAnnouncementPushShowsEachReadersTitleAndOpensTheAnnouncement(t *testing
 			Endpoint: sql.NullString{String: endpoint, Valid: true},
 			P256dh:   sql.NullString{String: "p256dh", Valid: true},
 			Auth:     sql.NullString{String: "auth", Valid: true},
-			Payload:  json.RawMessage(`{"announcement_title":"今夜のメンテナンス"}`),
+			Payload:  json.RawMessage(`{"announcement_title":"Maintenance tomorrow"}`),
 		},
 	}}
 	fcm := &stubPushSender{}
@@ -150,7 +150,7 @@ func TestAnnouncementPushShowsEachReadersTitleAndOpensTheAnnouncement(t *testing
 		t.Fatalf("web messages = %d, want 1", len(web.sent))
 	}
 	browser := web.sent[0].message
-	if browser.Title != "今夜のメンテナンス" || browser.Body != "" {
+	if browser.Title != "Maintenance tomorrow" || browser.Body != "" {
 		t.Fatalf("browser title/body = %q / %q", browser.Title, browser.Body)
 	}
 	if browser.Data["notification_id"] != browserNotification.String() || browser.Data["route"] != wantData["route"] {

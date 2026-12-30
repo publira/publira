@@ -28,8 +28,9 @@ const (
 )
 
 func TestDBRunBuildsFeatureSnapshotsPerTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "FEATTENANT01", "features.example.com", "Feature Tenant")
 	otherTenant := pg.SeedTenant(t, "FEATTENANT02", "other-features.example.com", "Other Feature Tenant")
@@ -134,8 +135,9 @@ func TestDBRunBuildsFeatureSnapshotsPerTenant(t *testing.T) {
 }
 
 func TestDBRunTruncatesTheAffinityListToTheConfiguredLimit(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "FEATTOPN0001", "topn-features.example.com", "Top-N Feature Tenant")
 	quiet := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "FEATTOPNSER1"})
@@ -165,8 +167,9 @@ func TestDBRunTruncatesTheAffinityListToTheConfiguredLimit(t *testing.T) {
 }
 
 func TestDBRunLeavesEmptySnapshotsForATenantWithoutSignal(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedTenant(t, "FEATEMPTY001", "empty-features.example.com", "Empty Feature Tenant")
 
 	result, err := New(pg.OpenPlatformDB(t)).Run(context.Background(), buildOptions())
@@ -179,8 +182,9 @@ func TestDBRunLeavesEmptySnapshotsForATenantWithoutSignal(t *testing.T) {
 }
 
 func TestDBRunBuildsTheRemainingTenantsAfterOneFails(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// Tenant ids are UUIDv7 and Run walks them in id order, so the tenant
 	// seeded first is the one that fails first: anything the second tenant
@@ -229,8 +233,9 @@ func TestDBRunBuildsTheRemainingTenantsAfterOneFails(t *testing.T) {
 }
 
 func TestDBRunReportsEveryFailedTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	firstBroken := pg.SeedTenant(t, "FEATBROKEN02", "broken2-features.example.com", "First Broken Feature Tenant")
 	secondBroken := pg.SeedTenant(t, "FEATBROKEN03", "broken3-features.example.com", "Second Broken Feature Tenant")
@@ -267,8 +272,9 @@ func TestDBRunReportsEveryFailedTenant(t *testing.T) {
 }
 
 func TestDBRunStopsAtACancelledContext(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// The first tenant blocks on the advisory lock a concurrent run is holding
 	// until the context deadline cancels the wait. The second must then be left
@@ -297,8 +303,9 @@ func TestDBRunStopsAtACancelledContext(t *testing.T) {
 }
 
 func TestDBRunRejectsTenantScopedRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedTenant(t, "FEATRLS00001", "rls-features.example.com", "RLS Feature Tenant")
 
 	_, err := New(pg.OpenAdminDB(t)).Run(context.Background(), buildOptions())
@@ -308,8 +315,9 @@ func TestDBRunRejectsTenantScopedRole(t *testing.T) {
 }
 
 func TestDBSourceQueriesHaveEligibleIndexes(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "FEATPLAN0001", "plan-features.example.com", "Plan Feature Tenant")
 
 	// Both content_daily_stats indexes lead with (tenant_id, stat_date), so
@@ -527,17 +535,6 @@ func rejectItemFeaturesForTenants(t *testing.T, db *sql.DB, tenantIDs ...uuid.UU
 	`, strings.Join(quoted, ", "))); err != nil {
 		t.Fatalf("create rejection trigger: %v", err)
 	}
-
-	t.Cleanup(func() {
-		cleanupCtx, cancelCleanup := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancelCleanup()
-		if _, err := db.ExecContext(cleanupCtx, "DROP TRIGGER IF EXISTS reject_item_features ON item_recommend_features"); err != nil {
-			t.Errorf("drop rejection trigger: %v", err)
-		}
-		if _, err := db.ExecContext(cleanupCtx, "DROP FUNCTION IF EXISTS reject_item_features()"); err != nil {
-			t.Errorf("drop rejection function: %v", err)
-		}
-	})
 }
 
 func nullableUUID(value uuid.UUID) any {

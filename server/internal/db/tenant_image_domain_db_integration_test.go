@@ -15,8 +15,9 @@ import (
 // storefront's login has to read it, and the lookup has to keep the order of
 // the candidate hosts the way the domain lookups do.
 func TestDBGetTenantByImageDomainsAnswersThePublicRoleInCandidateOrder(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -47,8 +48,9 @@ func TestDBGetTenantByImageDomainsAnswersThePublicRoleInCandidateOrder(t *testin
 // Two tenants cannot hold the same image host, the way they cannot hold the
 // same admin domain, while any number of them may hold none.
 func TestDBTenantImageDomainIsUniqueWhereSet(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

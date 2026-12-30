@@ -19,8 +19,9 @@ import (
 // the language cannot succeed. That is what keeps a row from quietly landing on
 // one locale.
 func TestDBDefaultLocaleColumnsHaveNoDefault(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -53,6 +54,8 @@ func TestDBDefaultLocaleColumnsHaveNoDefault(t *testing.T) {
 // Both columns carry their own constraint, so both are exercised: dropping
 // either one has to fail here.
 func TestDBDefaultLocaleColumnsRejectBlankValues(t *testing.T) {
+	t.Parallel()
+
 	tables := []struct {
 		name  string
 		write func(ctx context.Context, db *sql.DB, defaultLocale string) error
@@ -63,8 +66,9 @@ func TestDBDefaultLocaleColumnsRejectBlankValues(t *testing.T) {
 
 	for _, tt := range tables {
 		t.Run(tt.name, func(t *testing.T) {
-			pg := testutil.StartPostgres(t)
-			pg.Reset(t)
+			t.Parallel()
+
+			pg := testutil.StartIsolatedPostgres(t)
 
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()

@@ -24,8 +24,9 @@ var royaltySeoul = mustLoadLocation("Asia/Seoul")
 // nothing twice. The tenants that are not the job's — one closing by hand, one
 // that chose automatic closing only after the month ended — are left alone.
 func TestDBRoyaltyStatementCloseRunsOnEachTenantsCloseDay(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	automatic := seedRoyaltyTenant(t, pg, "ROYALTYAUTO1")
@@ -83,8 +84,9 @@ func TestDBRoyaltyStatementCloseRunsOnEachTenantsCloseDay(t *testing.T) {
 // A worker that was down over two close days comes back to two months owed,
 // and a month the tenant closed by hand in the meantime stays as it was closed.
 func TestDBRoyaltyStatementCloseCatchesUpMissedMonths(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	tenant := seedRoyaltyTenant(t, pg, "ROYALTYMISS1")
@@ -143,8 +145,9 @@ func TestDBRoyaltyStatementCloseCatchesUpMissedMonths(t *testing.T) {
 // has April closed from where March ended. A sale late on 31 March in UTC,
 // which Tokyo counted as April's, is then paid in April instead of in neither.
 func TestDBRoyaltyStatementCloseStartsWhereTheClosedMonthEnded(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	tokyo := mustLoadLocation("Asia/Tokyo")
 
@@ -319,8 +322,9 @@ func TestDBRoyaltyStatementClosePassesOverAMonthClosedByHandMeanwhile(t *testing
 // reach every tenant, and a pass that saw none would succeed having closed
 // nothing.
 func TestDBRoyaltyStatementCloseRefusesARoleUnderRowLevelSecurity(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	deps := Deps{DB: pg.OpenAdminDB(t), Logger: discardLogger()}
 	if err := (RoyaltyStatementClose{}).Run(context.Background(), deps); err == nil {
@@ -331,8 +335,9 @@ func TestDBRoyaltyStatementCloseRefusesARoleUnderRowLevelSecurity(t *testing.T) 
 // A pass counts a tenant's owed months from when it chose automatic closing,
 // so the schema refuses an automatic row that does not say when that was.
 func TestDBAutomaticRoyaltyConfigRequiresItsStart(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := seedRoyaltyTenant(t, pg, "ROYALTYNOSN1")
 	if _, err := pg.DB.ExecContext(context.Background(), `

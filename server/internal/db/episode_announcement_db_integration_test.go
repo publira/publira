@@ -36,8 +36,9 @@ func oweAnnouncement(t *testing.T, ctx context.Context, db *sql.DB, episodeIDs .
 // not public: an episode of a public series shown on no surface is not
 // announced later when it is shown, so it owes nothing.
 func TestDBOweEpisodeAnnouncementWhileSeriesHidden(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -96,8 +97,9 @@ func TestDBOweEpisodeAnnouncementWhileSeriesHidden(t *testing.T) {
 // series was public before, one no reader can open, and a draft are left as
 // they are.
 func TestDBRedateEpisodesForSeriesPublication(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -186,8 +188,9 @@ func TestDBRedateEpisodesForSeriesPublication(t *testing.T) {
 // save, so an episode published after that instant keeps its own date rather
 // than being dated before it was published.
 func TestDBRedateEpisodesForSeriesPublicationKeepsALaterEpisodeDate(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

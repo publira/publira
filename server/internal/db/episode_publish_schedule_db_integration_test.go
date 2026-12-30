@@ -32,8 +32,9 @@ func readEpisodeListingSchedule(t *testing.T, ctx context.Context, db *sql.DB, e
 // The statement runs on PostgreSQL here because sqlmock never prepares it, and
 // a parameter the planner cannot type fails only there.
 func TestDBUpdateEpisodePublishScheduleSetsAndClearsTheSchedule(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -84,8 +85,9 @@ func TestDBUpdateEpisodePublishScheduleSetsAndClearsTheSchedule(t *testing.T) {
 // publication back and says so, rather than reading the listing it started on,
 // which was still scheduled.
 func TestDBUpdateEpisodePublishScheduleTakesBackAPublicationCommittedWhileItWaits(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

@@ -20,6 +20,8 @@ import (
 )
 
 func TestDBPublishSuccessNotifiesEachActiveStaffMemberOnce(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	editor, auditor := env.seedStaffOfEveryStatus(t)
 	r := env.runner()
@@ -84,6 +86,8 @@ func TestDBPublishSuccessNotifiesEachActiveStaffMemberOnce(t *testing.T) {
 }
 
 func TestDBPublishSuccessNotifiesEachFollowerOnce(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	episodeFollower := env.seedReader(t, "MEMBERFAIL02", "member2@fail.example.com", "Member Two")
 	env.followEpisode(t, episodeFollower.ID, env.episode.ID)
@@ -110,6 +114,8 @@ func TestDBPublishSuccessNotifiesEachFollowerOnce(t *testing.T) {
 }
 
 func TestDBPublishSuccessNotifiesTheUnionOfFollowTargets(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	creatorFollower := env.seedReader(t, "MEMBERFAIL03", "member3@fail.example.com", "Member Three")
 	env.followCreator(t, creatorFollower.ID, env.creator.ID)
@@ -126,6 +132,8 @@ func TestDBPublishSuccessNotifiesTheUnionOfFollowTargets(t *testing.T) {
 }
 
 func TestDBPublishSuccessNotifiesAReaderWhoFollowsSeveralTargetsOnce(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	env.followCreator(t, env.follower.ID, env.creator.ID)
 	env.followEpisode(t, env.follower.ID, env.episode.ID)
@@ -139,6 +147,8 @@ func TestDBPublishSuccessNotifiesAReaderWhoFollowsSeveralTargetsOnce(t *testing.
 }
 
 func TestDBPublishSuccessWalksEveryPageOfFollowers(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	second := env.seedReader(t, "MEMBERFAIL06", "member6@fail.example.com", "Member Six")
 	env.followSeries(t, second.ID)
@@ -155,6 +165,8 @@ func TestDBPublishSuccessWalksEveryPageOfFollowers(t *testing.T) {
 }
 
 func TestDBPublishSuccessSkipsReadersWhoFollowNothing(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	deleteFollows(t, pg)
 	env.seedReader(t, "MEMBERFAIL08", "member8@fail.example.com", "Member Eight")
@@ -172,6 +184,8 @@ func TestDBPublishSuccessSkipsReadersWhoFollowNothing(t *testing.T) {
 }
 
 func TestDBPublishSuccessSkipsFollowersOfACreatorNotCreditedOnTheEpisode(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	deleteFollows(t, pg)
 	formerCreator := pg.SeedCreator(t, env.tenant.ID, testutil.CreatorSeed{PublicID: "CREATORFAIL2", Name: "Former Creator"})
@@ -191,6 +205,8 @@ func TestDBPublishSuccessSkipsFollowersOfACreatorNotCreditedOnTheEpisode(t *test
 // the notification can lead to, so none of them is, through any of the three
 // follows, while the series is not public or the episode is shown nowhere.
 func TestDBPublishNotifiesNoFollowerOfAnEpisodeReadersCannotOpen(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name   string
 		series string
@@ -220,6 +236,8 @@ func TestDBPublishNotifiesNoFollowerOfAnEpisodeReadersCannotOpen(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			pg, env := newPublishTestEnv(t)
 			creatorFollower := env.seedReader(t, "MEMBERFAIL03", "member3@fail.example.com", "Member Three")
 			env.followCreator(t, creatorFollower.ID, env.creator.ID)
@@ -254,6 +272,8 @@ func TestDBPublishNotifiesNoFollowerOfAnEpisodeReadersCannotOpen(t *testing.T) {
 }
 
 func TestDBPublishRetriesFollowerNotificationsAfterInsertFailure(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	otherFollower := env.seedReader(t, "MEMBERFAIL02", "member2@fail.example.com", "Member Two")
 	env.followSeries(t, otherFollower.ID)
@@ -282,6 +302,8 @@ func TestDBPublishRetriesFollowerNotificationsAfterInsertFailure(t *testing.T) {
 }
 
 func TestDBPublishSuccessSkipsOtherTenantAdmins(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	otherTenant := pg.SeedTenant(t, "TENANTFAIL02", "other.example.com", "Other Tenant")
 	otherAdmin := pg.SeedTenantAdmin(t, otherTenant.ID, "ADMINOTHER01", "admin@other.example.com", "Other Admin")
@@ -301,6 +323,8 @@ func TestDBPublishSuccessSkipsOtherTenantAdmins(t *testing.T) {
 }
 
 func TestDBPublishSuccessSkipsFollowersOfAnotherTenant(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	otherTenant := pg.SeedTenant(t, "TENANTFAIL02", "other.example.com", "Other Tenant")
 	otherSeries := pg.SeedSeries(t, otherTenant.ID, testutil.SeriesSeed{
@@ -326,6 +350,8 @@ func TestDBPublishSuccessSkipsFollowersOfAnotherTenant(t *testing.T) {
 }
 
 func TestDBPublishSuccessDoesNotNotifyOperators(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	r := env.runner()
 
@@ -345,6 +371,8 @@ func TestDBPublishSuccessDoesNotNotifyOperators(t *testing.T) {
 // job reaches it is left as the console saved it, the published_at of one the
 // console published included, and nothing is announced or queued for it.
 func TestDBPublishLeavesAnEpisodeThatStoppedBeingDue(t *testing.T) {
+	t.Parallel()
+
 	publishedAt := time.Now().UTC().Add(-time.Hour).Truncate(time.Microsecond)
 	for _, tc := range []struct {
 		name   string
@@ -366,6 +394,8 @@ func TestDBPublishLeavesAnEpisodeThatStoppedBeingDue(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			pg, env := newPublishTestEnv(t)
 			r := env.runner()
 
@@ -398,6 +428,8 @@ func TestDBPublishLeavesAnEpisodeThatStoppedBeingDue(t *testing.T) {
 }
 
 func TestDBPublishNegativeMaxRetriesRunsOneAttempt(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	r := New(env.ticker, dbmodels.New(env.ticker), nil, slog.New(slog.NewTextHandler(io.Discard, nil)), -1)
 	attempts := 0
@@ -419,6 +451,8 @@ func TestDBPublishNegativeMaxRetriesRunsOneAttempt(t *testing.T) {
 }
 
 func TestDBPublishFinalFailureNotifiesEachOperatorOnce(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	r := env.runner()
 	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
@@ -492,6 +526,8 @@ func TestDBPublishFinalFailureNotifiesEachOperatorOnce(t *testing.T) {
 }
 
 func TestDBPublishFinalFailureNotifiesEachActiveStaffMemberOnce(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	editor, auditor := env.seedStaffOfEveryStatus(t)
 	r := env.runner()
@@ -549,6 +585,8 @@ func TestDBPublishFinalFailureNotifiesEachActiveStaffMemberOnce(t *testing.T) {
 }
 
 func TestDBPublishFinalFailureOnASecondPassLogsNoInsertError(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	editor := pg.SeedTenantUser(t, env.tenant.ID, "EDITORFAIL01", "editor@fail.example.com", "Editor", "tenant_editor")
 	var logs bytes.Buffer
@@ -585,6 +623,8 @@ func TestDBPublishFinalFailureOnASecondPassLogsNoInsertError(t *testing.T) {
 }
 
 func TestDBPublishFinalFailureSkipsUsersWithoutOperatorRole(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	seedPlatformUserWithoutRole(t, pg, "PLATNOROLE01", "norole@example.com", "No Role")
 	r := env.runner()
@@ -620,16 +660,6 @@ type publishTestEnv struct {
 }
 
 func newPublishTestEnv(t *testing.T) (*testutil.PostgresEnv, publishTestEnv) {
-	t.Helper()
-
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
-	return pg, seedPublishTestEnv(t, pg)
-}
-
-// newIsolatedPublishTestEnv is newPublishTestEnv on a database of the test's
-// own, for a test that calls t.Parallel.
-func newIsolatedPublishTestEnv(t *testing.T) (*testutil.PostgresEnv, publishTestEnv) {
 	t.Helper()
 
 	pg := testutil.StartIsolatedPostgres(t)

@@ -14,8 +14,9 @@ import (
 // default locale's, then the oldest, as page_translation_for does, so a site
 // keeps its copy after its tenant moves to a default locale none of it is in.
 func TestDBTenantConfigTranslationForFallsBackToTheDefaultThenTheOldest(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -69,8 +70,9 @@ func TestDBTenantConfigTranslationForFallsBackToTheDefaultThenTheOldest(t *testi
 // A row holds some copy: one whose three fields are all blank is refused, since
 // a locale with no copy is a locale with no row.
 func TestDBTenantConfigTranslationsRefuseARowWithNoCopy(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

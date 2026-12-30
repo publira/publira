@@ -14,7 +14,6 @@ import (
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/outbox"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
-	"github.com/publira/publira/server/internal/testutil"
 )
 
 // refundNoticeEvent is the event the webhook queues for a refund of amount
@@ -56,7 +55,7 @@ func TestDBPurchaseRefundNoticeEmailTellsTheReaderTheEpisodeClosed(t *testing.T)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	purchase := env.purchase(t, ctx, "cs_refund_full", time.Now(), sql.NullTime{})
 
 	mailer := &recordingMailer{}
@@ -104,7 +103,7 @@ func TestDBPurchaseRefundNoticeEmailTellsTheReaderTheEpisodeStaysOpen(t *testing
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	purchase := env.purchase(t, ctx, "cs_refund_part", time.Now(), sql.NullTime{})
 
 	mailer := &recordingMailer{}
@@ -135,7 +134,7 @@ func TestDBPurchaseRefundNoticeEmailDropsAPurchaseWhoseReaderIsGone(t *testing.T
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	purchase := env.purchase(t, ctx, "cs_refund_gone", time.Now(), sql.NullTime{})
 	if _, err := env.pg.DB.ExecContext(ctx, `UPDATE purchases SET user_id = NULL WHERE id = $1`, purchase.ID); err != nil {
 		t.Fatalf("detach the reader: %v", err)
@@ -162,7 +161,7 @@ func TestDBPurchaseRefundNoticeEmailFailsForGoodOnAnEventItCannotWord(t *testing
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	purchase := env.purchase(t, ctx, "cs_refund_bad", time.Now(), sql.NullTime{})
 
 	mailer := &recordingMailer{}
@@ -183,7 +182,7 @@ func TestDBPurchaseRefundNoticeEmailDropsAPurchaseOfAnotherTenant(t *testing.T) 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	purchase := env.purchase(t, ctx, "cs_refund_other", time.Now(), sql.NullTime{})
 	other := env.pg.SeedTenant(t, "OUTBOXPR003", "other-refund.example.test", "Other Press")
 

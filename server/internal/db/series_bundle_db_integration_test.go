@@ -14,8 +14,9 @@ import (
 // A purchase of the rest of a series names its bundle and nothing else, and is
 // sold as a volume is: for good, and never through a store.
 func TestDBPurchaseBuysOneSeriesBundle(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Series", Published: true})
@@ -63,8 +64,9 @@ func TestDBPurchaseBuysOneSeriesBundle(t *testing.T) {
 
 // A series takes a whole percent off its bundle, or nothing; never all of it.
 func TestDBASeriesBundleDiscountIsAWholePercentBelowAHundred(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Series", Published: true})

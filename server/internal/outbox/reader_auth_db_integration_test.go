@@ -54,28 +54,11 @@ func (r *recordingReaderRenderer) Render(_ context.Context, request emailrendere
 // every reader auth mail needs before its own row is looked at.
 func newReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager) {
 	t.Helper()
-	pg := testutil.StartIsolatedPostgres(t)
-	tenant, encryptor := readerEmailEnvOn(t, pg)
-	return pg, tenant, encryptor
-}
-
-// newIsolatedReaderEmailEnv is [newReaderEmailEnv] on a database of the test's
-// own, for a test that calls t.Parallel and asserts no link, so the scheme the
-// shell exports does not matter to it.
-func newIsolatedReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager) {
-	t.Helper()
 
 	pg := testutil.StartIsolatedPostgres(t)
-	tenant, encryptor := readerEmailEnvOn(t, pg)
-	return pg, tenant, encryptor
-}
-
-func readerEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) (testutil.Tenant, secretcrypto.SecretManager) {
-	t.Helper()
-
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
-	return pg.SeedTenant(t, "READEROUT001", "reader-outbox.example.com", "Reader Outbox Tenant"), encryptor
+	return pg, pg.SeedTenant(t, "READEROUT001", "reader-outbox.example.com", "Reader Outbox Tenant"), encryptor
 }
 
 func newReaderOutboxEvent(t *testing.T, tenantID uuid.UUID, eventType string, payload any, idempotencyKey string) dbmodels.OutboxEvent {
@@ -1202,7 +1185,7 @@ func TestDBReaderAuthEmailsDropAStaleRequest(t *testing.T) {
 		t.Helper()
 		return pg.SeedEndUser(t, tenantID, publicID, email, "Reader").ID
 	}
-	assertTenantAuthLinkEmailsDropStaleRows(t, newIsolatedReaderEmailEnv, []tenantAuthLinkEmail{
+	assertTenantAuthLinkEmailsDropStaleRows(t, newReaderEmailEnv, []tenantAuthLinkEmail{
 		{
 			name:       "email verification",
 			newHandler: outbox.NewReaderEmailVerificationEmailHandler,

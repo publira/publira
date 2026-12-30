@@ -49,8 +49,9 @@ func readProviderPurchase(t *testing.T, pg *testutil.PostgresEnv, purchaseID uui
 // would no longer meet the purchase it already created, and a charge.refunded
 // would find nothing to revoke.
 func TestDBPurchaseProviderMigrationKeepsStripePurchases(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// Behind the migrations under test, so the rows seeded below are rows they
 	// find rather than rows written through them.
@@ -62,7 +63,7 @@ func TestDBPurchaseProviderMigrationKeepsStripePurchases(t *testing.T) {
 	paid := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEA0001", Title: "Paid", Status: testutil.EpisodeStatusPublished})
 	granted := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEA0002", Title: "Granted", Status: testutil.EpisodeStatusPublished})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	// The reader is inserted by hand for the same reason the purchases are:

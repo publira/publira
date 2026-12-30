@@ -19,8 +19,9 @@ import (
 // and GetEpisodeImageAccessByIDForUser what image-server serves by it, so both
 // are asked.
 func TestDBStaffGrantFollowsTheThreeStaffRoles(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -92,8 +93,9 @@ func TestDBStaffGrantFollowsTheThreeStaffRoles(t *testing.T) {
 // The episode detail and the series' episode access report in the same order,
 // so both are asked at every step.
 func TestDBEpisodeEntitlementSourceReportsTheStaffGrantLast(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

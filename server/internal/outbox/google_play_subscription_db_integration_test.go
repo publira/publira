@@ -43,8 +43,9 @@ func acknowledgeEvent(t *testing.T, tenantID uuid.UUID) dbmodels.OutboxEvent {
 }
 
 func TestDBGooglePlaySubscriptionAcknowledgeHandlerAcknowledgesTheSubscriptionOnce(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
@@ -150,8 +151,9 @@ func TestDBGooglePlaySubscriptionAcknowledgeHandlerWaitsWhileTheStoreHasNoKey(t 
 }
 
 func TestDBGooglePlaySubscriptionAcknowledgeHandlerDropsASubscriptionGooglePlayDoesNotKnow(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)

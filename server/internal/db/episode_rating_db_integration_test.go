@@ -44,8 +44,9 @@ func ratingCount(t *testing.T, ctx context.Context, db *sql.DB, tenantID, episod
 // tally in episode_rating_counts the only number anybody reads off someone
 // else's ratings.
 func TestDBEpisodeRatingsEnforceTenantAndMemberIsolation(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -99,8 +100,9 @@ func TestDBEpisodeRatingsEnforceTenantAndMemberIsolation(t *testing.T) {
 // The tally is not a member's own row, so it answers every connection scoped to
 // the tenant that owns it and none scoped to another.
 func TestDBEpisodeRatingCountsAreTenantScoped(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -163,8 +165,9 @@ func TestDBEpisodeRatingCountsAreTenantScoped(t *testing.T) {
 // the DML grant back, and the trigger keeps working because it is SECURITY
 // DEFINER.
 func TestDBEpisodeRatingCountsRefuseWritesFromTheAPIRoles(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -212,8 +215,9 @@ func TestDBEpisodeRatingCountsRefuseWritesFromTheAPIRoles(t *testing.T) {
 // deleted account lowers it. The second half is why it is kept by a trigger —
 // that delete is the cascade's, with no handler of ours on the path.
 func TestDBEpisodeRatingCountsCountReadersAndFollowEveryDelete(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -253,8 +257,9 @@ func TestDBEpisodeRatingCountsCountReadersAndFollowEveryDelete(t *testing.T) {
 // aggregate sums what readers gave rather than counting how often they pressed.
 // The event type is the one content_events has always had for a 1-5 score.
 func TestDBInsertRatingEventCarriesThePressPoints(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -316,8 +321,9 @@ func TestDBInsertRatingEventCarriesThePressPoints(t *testing.T) {
 // The press mode is the series' answer when it has one, and the tenant's
 // otherwise. Neither row existing is not a statement either way.
 func TestDBGetEpisodeRatingModeFallsBackFromSeriesToTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

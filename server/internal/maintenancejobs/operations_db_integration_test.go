@@ -34,8 +34,9 @@ var everyKind = []string{
 // start while another run of the same kind is still going, or two passes
 // would rebuild or drain the same rows at once.
 func TestDBTwoWorkersNeverRunOneKindConcurrently(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
@@ -106,8 +107,9 @@ func TestDBTwoWorkersNeverRunOneKindConcurrently(t *testing.T) {
 // beside it, and waiting is not a failure: once the sweep ends, every pass
 // completes with no error recorded against it.
 func TestDBTwoWorkersRunOneMaintenancePassAtATime(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
@@ -203,8 +205,9 @@ func TestDBTwoWorkersRunOneMaintenancePassAtATime(t *testing.T) {
 // tenant it failed on, and is retried rather than dropped. The tenants it did
 // not fail on carry on down the chain in the meantime.
 func TestDBAFailedPassStaysInRiverJobWithItsError(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()

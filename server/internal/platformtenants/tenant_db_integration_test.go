@@ -43,8 +43,9 @@ func inPlatformTx(t *testing.T, pg *testutil.PostgresEnv, fn func(tx *sql.Tx) er
 func ptr(s string) *string { return &s }
 
 func TestDBFindNamesATenantByPublicIDOrDomain(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	seeded := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
 	q := dbmodels.New(pg.DB)
 
@@ -143,8 +144,9 @@ func TestDBListMatchesAPartOfTheNameAndTheDomain(t *testing.T) {
 }
 
 func TestDBUpdateChangesOnlyTheFieldsItIsGiven(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	created, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{
 		Name: "Tenant A", Domain: "tenant-a.example.com", AdminDomain: "console.tenant-a.example.com", DefaultLocale: "en",
 	})
@@ -228,8 +230,9 @@ func TestDBUpdateChangesOnlyTheFieldsItIsGiven(t *testing.T) {
 }
 
 func TestDBUpdateRefusesAHostAnotherTenantServes(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	for _, p := range []CreateParams{
 		{Name: "Stored", Domain: "stored.example.com", AdminDomain: "console.stored.example.com", ImageDomain: "images.stored.example.com", DefaultLocale: "en"},
 		{Name: "Implied", Domain: "implied.example.com", DefaultLocale: "en"},
@@ -313,8 +316,9 @@ func TestDBUpdateRefusesAHostAnotherTenantServes(t *testing.T) {
 }
 
 func TestDBRenameKeepsTheHostsAConcurrentUpdateWrites(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	created, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{
 		Name: "Tenant A", Domain: "tenant-a.example.com", DefaultLocale: "en",
@@ -407,8 +411,9 @@ func storefrontDrops(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID)
 }
 
 func TestDBHostChangesRecordTheStorefrontDrop(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	seeded := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
 	update := func(p UpdateParams) {
 		t.Helper()
@@ -481,8 +486,9 @@ func TestDBHostChangesRecordTheStorefrontDrop(t *testing.T) {
 }
 
 func TestDBSuspendAndResumeFileTheirEntries(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	seeded := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
 
 	for _, step := range []struct {
@@ -567,8 +573,9 @@ func TestDBSuspendAndResumeRecordTheStorefrontDrop(t *testing.T) {
 }
 
 func TestDBInvitationChangesFileTheirEntries(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
 	ctx := context.Background()
 
@@ -613,8 +620,9 @@ func TestDBInvitationChangesFileTheirEntries(t *testing.T) {
 }
 
 func TestDBMemberChangesFileTheirEntries(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	operator := pg.SeedPlatformOperator(t, "PLATOPS01", "operator@platform.example.com", "Operator")
 	actor := auditlog.PlatformActor{UserID: operator.ID, Role: operator.Role, ClientIP: "203.0.113.10"}
 	tenant := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
@@ -658,8 +666,9 @@ func TestDBMemberChangesFileTheirEntries(t *testing.T) {
 // A role change whose entry cannot be written does not land either: an actor
 // naming no operator is refused by the entry's foreign key.
 func TestDBMemberChangeIsNotCommittedWithoutItsEntry(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
 	reader := pg.SeedEndUser(t, tenant.ID, "READER000001", "reader@tenant-a.example.com", "Reader")
 	unknown := auditlog.PlatformActor{UserID: uuid.Must(uuid.NewV7()), Role: auth.RolePlatformOperator}
@@ -684,8 +693,9 @@ func TestDBMemberChangeIsNotCommittedWithoutItsEntry(t *testing.T) {
 // The entry for a created account names the user and nothing that could carry
 // its password.
 func TestDBCreateAccountFilesAnEntryWithoutThePassword(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
 	const password = "never-in-the-audit-log"
 

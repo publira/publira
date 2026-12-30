@@ -22,8 +22,9 @@ const (
 // delivered as it commits, since that release queued its event in the same
 // transaction.
 func TestDBAnnouncementDeliveryScheduleMigrationDeliversWhatWasPosted(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	pg.MigrateTo(t, beforeAnnouncementDeliveryScheduleVersion)
 	t.Cleanup(func() { pg.MigrateUp(t) })

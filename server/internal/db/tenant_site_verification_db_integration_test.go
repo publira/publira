@@ -12,8 +12,9 @@ import (
 // The checks keep out every value that is not a bare code, and with it every
 // character that could close the attribute the storefront writes it into.
 func TestDBTenantSiteVerificationChecks(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

@@ -20,7 +20,7 @@ import (
 func TestDBPublishRecordsTheDropOfTheSeriesDetailAndLists(t *testing.T) {
 	t.Parallel()
 
-	pg, env := newIsolatedPublishTestEnv(t)
+	pg, env := newPublishTestEnv(t)
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 
 	// The requester only records here: it has no pool to mark a send done on,

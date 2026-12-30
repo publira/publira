@@ -24,8 +24,9 @@ const (
 )
 
 func TestDBRunBuildsRankingSnapshotsPerTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "RANKTENANT01", "rankings.example.com", "Ranking Tenant")
 	otherTenant := pg.SeedTenant(t, "RANKTENANT02", "other-rankings.example.com", "Other Ranking Tenant")
@@ -147,8 +148,9 @@ func TestDBRunBuildsRankingSnapshotsPerTenant(t *testing.T) {
 }
 
 func TestDBRunTruncatesItemsToTheConfiguredLimit(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "RANKLIMIT001", "limit-rankings.example.com", "Limit Ranking Tenant")
 	quiet := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "RANKLIMITS01"})
@@ -176,8 +178,9 @@ func TestDBRunTruncatesItemsToTheConfiguredLimit(t *testing.T) {
 }
 
 func TestDBRunRanksTheRemainingTenantsAfterOneFails(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// Tenant ids are UUIDv7 and Run walks them in id order, so the tenant
 	// seeded first is the one that fails first: anything the second tenant
@@ -215,8 +218,9 @@ func TestDBRunRanksTheRemainingTenantsAfterOneFails(t *testing.T) {
 }
 
 func TestDBRunWritesEmptySnapshotsForATenantWithoutSignal(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "RANKEMPTY001", "empty-rankings.example.com", "Empty Ranking Tenant")
 
 	result, err := New(pg.OpenPlatformDB(t)).Run(context.Background(), runOptions())
@@ -234,8 +238,9 @@ func TestDBRunWritesEmptySnapshotsForATenantWithoutSignal(t *testing.T) {
 }
 
 func TestDBRunBuildsARankingPerGenre(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "RANKGENRE001", "genre-rankings.example.com", "Genre Ranking Tenant")
 	action := pg.SeedGenre(t, tenant.ID, testutil.GenreSeed{Name: "Action"})
@@ -361,8 +366,9 @@ func TestDBRunBuildsARankingPerGenre(t *testing.T) {
 }
 
 func TestDBRunRanksSeriesPerSurface(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "RANKSURFACE1", "surface-rankings.example.com", "Surface Ranking Tenant")
 	drama := pg.SeedGenre(t, tenant.ID, testutil.GenreSeed{Name: "Drama"})
@@ -436,8 +442,9 @@ func TestDBRunRanksSeriesPerSurface(t *testing.T) {
 }
 
 func TestDBRunRanksSeriesPerAgeRating(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "RANKRATING01", "rating-rankings.example.com", "Rating Ranking Tenant")
 	adult := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "RANKRATING01", Published: true, AgeRating: "r18"})
@@ -496,8 +503,9 @@ func TestDBRunRanksSeriesPerAgeRating(t *testing.T) {
 }
 
 func TestDBRunMintsUUIDv7Keys(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedTenant(t, "RANKUUID0001", "uuid-rankings.example.com", "UUID Ranking Tenant")
 
 	if _, err := New(pg.OpenPlatformDB(t)).Run(context.Background(), runOptions()); err != nil {
@@ -517,8 +525,9 @@ func TestDBRunMintsUUIDv7Keys(t *testing.T) {
 }
 
 func TestDBRunRejectsTenantScopedRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedTenant(t, "RANKRLS00001", "rls-rankings.example.com", "RLS Ranking Tenant")
 
 	_, err := New(pg.OpenAdminDB(t)).Run(context.Background(), runOptions())
@@ -528,8 +537,9 @@ func TestDBRunRejectsTenantScopedRole(t *testing.T) {
 }
 
 func TestDBSourceQueryHasAnEligibleIndex(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "RANKPLAN0001", "plan-rankings.example.com", "Plan Ranking Tenant")
 
 	// Every content_daily_stats index leads with tenant_id, so any of them can
@@ -661,17 +671,6 @@ func rejectSnapshotsForTenant(t *testing.T, db *sql.DB, tenantID uuid.UUID) {
 	`, tenantID)); err != nil {
 		t.Fatalf("create rejection trigger: %v", err)
 	}
-
-	t.Cleanup(func() {
-		cleanupCtx, cancelCleanup := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancelCleanup()
-		if _, err := db.ExecContext(cleanupCtx, "DROP TRIGGER IF EXISTS reject_ranking_snapshot ON content_ranking_snapshots"); err != nil {
-			t.Errorf("drop rejection trigger: %v", err)
-		}
-		if _, err := db.ExecContext(cleanupCtx, "DROP FUNCTION IF EXISTS reject_ranking_snapshot()"); err != nil {
-			t.Errorf("drop rejection function: %v", err)
-		}
-	})
 }
 
 type snapshotKey struct {

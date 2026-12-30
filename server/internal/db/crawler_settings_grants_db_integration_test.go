@@ -13,8 +13,9 @@ import (
 // confines it to its own tenant, which is exactly the tenant whose exclusion a
 // write from it would lift.
 func TestDBCrawlerSettingsAreReadOnlyToThePublicRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

@@ -13,8 +13,9 @@ import (
 // write would prove ownership of the tenant's site to whoever the code belongs
 // to, so the grant is what keeps it to reading.
 func TestDBSiteVerificationIsReadOnlyToThePublicRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

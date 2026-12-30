@@ -17,8 +17,9 @@ import (
 )
 
 func TestDBRunDeletesOnlyExpiredEvents(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	now := time.Date(2026, time.August, 30, 0, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "PURGETENANT1", "purge.example.com", "Purge Tenant")
@@ -105,8 +106,9 @@ func TestDBRunDeletesOnlyExpiredEvents(t *testing.T) {
 // read the events need. The purge deletes by the bound instead, so it never
 // takes an event younger than that.
 func TestDBRunKeepsEventsYoungerThanTheBoundWhateverIsSaved(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	now := time.Date(2026, time.August, 30, 0, 0, 0, 0, time.UTC)
@@ -147,8 +149,9 @@ func TestDBRunKeepsEventsYoungerThanTheBoundWhateverIsSaved(t *testing.T) {
 // the earlier run took are gone whatever the period says now. A dry run
 // deletes nothing and records nothing.
 func TestDBRunRecordsTheFurthestCutoffItApplied(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	now := time.Date(2026, time.August, 30, 0, 0, 0, 0, time.UTC)
@@ -278,8 +281,9 @@ func TestDBRunStopsAtACancelledContext(t *testing.T) {
 }
 
 func TestDBRunRejectsTenantScopedRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedTenant(t, "PURGERLS0001", "rls-purge.example.com", "RLS Purge")
 
 	_, err := New(pg.OpenAdminDB(t)).Run(context.Background(), Options{Now: time.Now().UTC()})
@@ -289,8 +293,9 @@ func TestDBRunRejectsTenantScopedRole(t *testing.T) {
 }
 
 func TestDBChunkQueryHasEligibleIndex(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

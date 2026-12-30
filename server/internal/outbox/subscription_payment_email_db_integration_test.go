@@ -79,7 +79,7 @@ func TestDBSubscriptionStartedEmailTellsTheReaderWhatTheyHold(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	subscriptionID, payment := env.firstSubscriptionPayment(t, ctx, false)
 
 	mailer := &recordingMailer{}
@@ -130,7 +130,7 @@ func TestDBSubscriptionStartedEmailSaysATestSubscriptionChargedNothing(t *testin
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	subscriptionID, payment := env.firstSubscriptionPayment(t, ctx, true)
 
 	mailer := &recordingMailer{}
@@ -151,7 +151,7 @@ func TestDBSubscriptionStartedEmailDropsASubscriptionWhoseReaderIsGone(t *testin
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	subscriptionID, payment := env.firstSubscriptionPayment(t, ctx, false)
 	if _, err := env.pg.DB.ExecContext(ctx, `UPDATE subscriptions SET user_id = NULL WHERE id = $1`, subscriptionID); err != nil {
 		t.Fatalf("detach the reader: %v", err)
@@ -178,7 +178,7 @@ func TestDBSubscriptionStartedEmailFailsForGoodOnAnEventItCannotWord(t *testing.
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	subscriptionID, payment := env.firstSubscriptionPayment(t, ctx, false)
 	event := env.subscriptionStartedEvent(t, env.tenantID, subscriptionID, payment.ID)
 	event.Payload = []byte(`{"tenant_id":"` + env.tenantID.String() + `","subscription_payment_id":"not-a-uuid"}`)
@@ -202,7 +202,7 @@ func TestDBSubscriptionStartedEmailDropsAPaymentOfAnotherTenant(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	subscriptionID, payment := env.firstSubscriptionPayment(t, ctx, false)
 	other := env.pg.SeedTenant(t, "OUTBOXSS003", "other-subscription.example.test", "Other Press")
 	event := env.subscriptionStartedEvent(t, other.ID, subscriptionID, payment.ID)
@@ -278,7 +278,7 @@ func TestDBSubscriptionRenewedEmailTellsTheReaderTheNewPeriod(t *testing.T) {
 			t.Parallel()
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+			env := newPurchaseReceiptEnv(t, ctx)
 			_, first := env.firstSubscriptionPayment(t, ctx, test)
 			renewal := env.renewalPayment(t, ctx, first)
 

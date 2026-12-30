@@ -15,8 +15,9 @@ import (
 // still writing its purchase waits for that confirmation, and then lands on
 // the purchase rather than in the hold the confirmation has already looked in.
 func TestDBRecordRefundWaitsForTheConfirmationOfTheSameTransaction(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 
 	tenant := pg.SeedTenant(t, "LOCKTENANT01", "lock-tenant.example.com", "Lock Tenant")

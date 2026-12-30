@@ -47,8 +47,9 @@ func seedTaggedSeries(t *testing.T, pg *testutil.PostgresEnv) (tenantID, firstSe
 }
 
 func TestDBUnusedTagSweepKeepsATagAnotherSaveTookWhileItWaited(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -145,8 +146,9 @@ func TestDBUnusedTagSweepKeepsATagAnotherSaveTookWhileItWaited(t *testing.T) {
 }
 
 func TestDBDeletingATagASeriesCarriesIsRefused(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

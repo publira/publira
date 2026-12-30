@@ -56,8 +56,9 @@ func insertLegacyPage(t *testing.T, ctx context.Context, db *sql.DB, tenantID uu
 // published terms page off the storefront or orphan the versions readers
 // agreed to.
 func TestDBPageTranslationMigrationKeepsExistingPages(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// Behind the migrations under test, so the rows seeded below are rows they
 	// find rather than rows written through them.

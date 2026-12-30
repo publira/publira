@@ -17,8 +17,9 @@ import (
 // jobs as it takes: the paging below leaves every job room for one page only.
 // The event finishes without an attempt charged, and no device hears twice.
 func TestDBMemberPushNotificationDeliversAcrossJobs(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

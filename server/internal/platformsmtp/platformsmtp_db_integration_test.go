@@ -63,8 +63,9 @@ func withoutPerMailHeaders(message string) string {
 // the saved ones; given the same settings, the server receives the same message
 // from each.
 func TestDBTheConsoleAndTheSavedSettingsSendTheSameTestMessage(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	encryptor := newEncryptor(t)
 	server := testutil.StartSMTPServer(t)
@@ -119,8 +120,9 @@ func TestDBTheConsoleAndTheSavedSettingsSendTheSameTestMessage(t *testing.T) {
 // A save that states no revision writes over whatever is stored, and keeps the
 // stored password when it states none.
 func TestDBSaveWithoutARevisionWritesOverTheStoredRow(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	encryptor := newEncryptor(t)
 	server := testutil.StartSMTPServer(t)
@@ -166,8 +168,9 @@ func TestDBSaveWithoutARevisionWritesOverTheStoredRow(t *testing.T) {
 }
 
 func TestDBSendSavedWithNothingSaved(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	q := dbmodels.New(pg.OpenPlatformDB(t))
 	tester := platformsmtp.Tester{Encryptor: newEncryptor(t), SMTP: internalsmtp.NewClient(), Recorder: auditlog.New(q, slog.Default())}
 
@@ -179,8 +182,9 @@ func TestDBSendSavedWithNothingSaved(t *testing.T) {
 // A relay that takes no credentials is saved with no username and no password,
 // and both test sends go through it without authenticating.
 func TestDBSettingsWithoutAUsernameSendThroughARelay(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	encryptor := newEncryptor(t)
 	relay := testutil.StartSMTPRelay(t)
@@ -216,8 +220,9 @@ func TestDBSettingsWithoutAUsernameSendThroughARelay(t *testing.T) {
 // A password is refused without a username whether it is given with the save
 // or kept from the stored row, and clearing it lets the username go.
 func TestDBAPasswordWithoutAUsernameIsRefusedOnTheUsername(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	encryptor := newEncryptor(t)
 	server := testutil.StartSMTPServer(t)

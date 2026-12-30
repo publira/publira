@@ -21,8 +21,9 @@ import (
 // no read answers an unusable value with a language of its own. So the seeds are
 // applied here and their stored codes checked against the supported set.
 func TestDBSeedsNameSupportedDefaultLocales(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -60,7 +61,13 @@ func assertStoredSupportedLocalesResolve(ctx context.Context, t *testing.T, db *
 	}
 }
 
-// applySeeds applies the development seed and every scenario on top of it.
+// roleSeeds are the seeds that define the login roles and set their passwords.
+// Roles belong to the cluster, whose databases the tests running in parallel
+// share, and the template those databases are created from already has them.
+var roleSeeds = []string{"prod.sql", "dev/000_role_passwords.sql"}
+
+// applySeeds applies the development seed and every scenario on top of it, but
+// for roleSeeds.
 func applySeeds(ctx context.Context, t *testing.T, db *sql.DB) {
 	t.Helper()
 
@@ -89,17 +96,22 @@ func seedSQLFiles(t *testing.T) []string {
 			t.Fatalf("no seed files found under db/seeds/%s", dir)
 		}
 		slices.Sort(matches)
-		paths = append(paths, matches...)
+		for _, match := range matches {
+			if !slices.Contains(roleSeeds, dir+"/"+filepath.Base(match)) {
+				paths = append(paths, match)
+			}
+		}
 	}
 	return paths
 }
 
 // readSeedSQL reads one seed file the way psql would, as testutil.SeedSQL
-// does. The driver these statements are sent through knows neither directive,
-// so without this a shared block fails to parse.
+// does, but for the roleSeeds it includes. The driver these statements are sent
+// through knows neither directive, so without this a shared block fails to
+// parse.
 func readSeedSQL(t *testing.T, path string, vars map[string]string) string {
 	t.Helper()
-	return testutil.SeedSQL(t, path, vars)
+	return testutil.SeedSQL(t, path, vars, roleSeeds...)
 }
 
 func assertStoredLocalesResolve(ctx context.Context, t *testing.T, db *sql.DB, table, query string) {

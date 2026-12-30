@@ -34,15 +34,7 @@ type purchaseReceiptEnv struct {
 func newPurchaseReceiptEnv(t *testing.T, ctx context.Context) purchaseReceiptEnv {
 	t.Helper()
 
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
-	return newPurchaseReceiptEnvOn(t, ctx, pg)
-}
-
-// newPurchaseReceiptEnvOn seeds the same on pg, a database of the test's own.
-func newPurchaseReceiptEnvOn(t *testing.T, ctx context.Context, pg *testutil.PostgresEnv) purchaseReceiptEnv {
-	t.Helper()
-
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "OUTBOXPR001", "aoto.example.test", "Aoto Press")
 	if _, err := pg.DB.ExecContext(ctx,
 		`UPDATE tenants SET default_locale = 'en', timezone = 'Asia/Tokyo' WHERE id = $1`, tenant.ID); err != nil {
@@ -145,6 +137,8 @@ func (r *recordingRenderer) Render(_ context.Context, request emailrenderer.Requ
 }
 
 func TestDBPurchaseReceiptEmailTellsTheReaderWhatTheyBought(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -209,6 +203,8 @@ func TestDBPurchaseReceiptEmailTellsTheReaderWhatTheyBought(t *testing.T) {
 // A purchase of a volume names the volume where a purchase of an episode
 // names the episode, and hands the renderer the volume's title alone.
 func TestDBPurchaseReceiptEmailNamesTheVolumeBought(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -258,6 +254,8 @@ func TestDBPurchaseReceiptEmailNamesTheVolumeBought(t *testing.T) {
 // A purchase with no reading period is readable for good, and its receipt
 // names no end.
 func TestDBPurchaseReceiptEmailNamesNoEndForAPurchaseWithoutOne(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -279,6 +277,8 @@ func TestDBPurchaseReceiptEmailNamesNoEndForAPurchaseWithoutOne(t *testing.T) {
 // The documented setup ends with a purchase in the provider's test mode, and
 // its receipt must not read as a record of money taken.
 func TestDBPurchaseReceiptEmailSaysATestPurchaseChargedNothing(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -304,6 +304,8 @@ func TestDBPurchaseReceiptEmailSaysATestPurchaseChargedNothing(t *testing.T) {
 // A reader who deleted their account after paying keeps a purchase with no
 // user, and there is nobody to send its receipt to.
 func TestDBPurchaseReceiptEmailDropsAPurchaseWhoseReaderIsGone(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -337,7 +339,7 @@ func TestDBPurchaseReceiptEmailDropsAPurchaseOfAnotherTenant(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	other := env.pg.SeedTenant(t, "OUTBOXPR002", "other.example.test", "Other Press")
 	purchase := env.purchase(t, ctx, "cs_receipt_other", time.Now(), sql.NullTime{})
 
@@ -367,6 +369,8 @@ func TestDBPurchaseReceiptEmailDropsAPurchaseOfAnotherTenant(t *testing.T) {
 // it bought, under the tenant's word for them in its default locale, and until
 // when they can be spent.
 func TestDBPurchaseReceiptEmailNamesTheCoinsAPackBought(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 

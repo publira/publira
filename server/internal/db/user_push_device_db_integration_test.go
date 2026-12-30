@@ -19,8 +19,9 @@ import (
 // member once, in recipient and token order, and nothing of a member who was
 // not notified or of another tenant.
 func TestDBListPushDevicesForNotificationPagesInRecipientOrder(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -119,8 +120,9 @@ func TestDBListPushDevicesForNotificationPagesInRecipientOrder(t *testing.T) {
 // A page is read along the notification's recipients rather than along every
 // device the tenant has.
 func TestDBListPushDevicesForNotificationWalksTheRecipientIndex(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -163,8 +165,9 @@ func TestDBListPushDevicesForNotificationWalksTheRecipientIndex(t *testing.T) {
 // alone: the site's to a Web Push subscription, the app's to an Android or iOS
 // token. One shown everywhere reaches all three.
 func TestDBListPushDevicesForNotificationReachesTheSurfacesItIsShownOn(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

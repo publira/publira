@@ -80,6 +80,8 @@ func (e contactMessageEnv) replyHandler(mailer internalsmtp.RenderedSender) outb
 }
 
 func TestDBContactMessageReplyEmailAnswersTheReaderFromTheTenant(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -129,6 +131,8 @@ func TestDBContactMessageReplyEmailAnswersTheReaderFromTheTenant(t *testing.T) {
 // line break cannot travel in a mail header: the answer's subject is the
 // reader's on one line, so it is sent rather than refused on every attempt.
 func TestDBContactMessageReplyEmailPutsAMultiLineSubjectOnOneLine(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -153,6 +157,8 @@ func TestDBContactMessageReplyEmailPutsAMultiLineSubjectOnOneLine(t *testing.T) 
 // A later answer names the entries before it, so the reader's mail client
 // shows the exchange as one thread.
 func TestDBContactMessageReplyEmailThreadsUnderTheEarlierEntries(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -161,6 +167,7 @@ func TestDBContactMessageReplyEmailThreadsUnderTheEarlierEntries(t *testing.T) {
 		ReplyToEmail: "reader@example.test",
 		Body:         "Which episodes can I read without an account?",
 	})
+	setTenantDefaultLocale(t, env.pg, env.tenantID, "en")
 	author := env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXRPS02", "kei@aoto.example.test", "Kei Arata")
 	first := env.storeStaffAnswer(t, ctx, author, "Every episode marked free.")
 	// A reader entry that came in without a Message-ID has nothing to name.
@@ -183,8 +190,7 @@ func TestDBContactMessageReplyEmailThreadsUnderTheEarlierEntries(t *testing.T) {
 	}
 
 	sent := mailer.sent[0].email
-	// The seeded tenant writes in Japanese.
-	if sent.Subject != "Re: Aoto Pressへのお問い合わせ" {
+	if sent.Subject != "Re: Your message to Aoto Press" {
 		t.Errorf("subject = %q, want the subject for a message the reader titled nothing", sent.Subject)
 	}
 	if sent.InReplyTo != reply.MessageID.String {
@@ -203,7 +209,7 @@ func TestDBContactMessageReplyEmailLeavesOutAnIDTheWriterRefuses(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP008", "aoto.example.test", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnv(t, ctx, "OUTBOXRP008", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTRPL08",
 		ReplyToEmail: "reader@example.test",
 		Body:         "Which episodes can I read without an account?",
@@ -237,8 +243,7 @@ func TestDBContactMessageReplyEmailLeavesOutAnIDTheWriterRefuses(t *testing.T) {
 // An author who can no longer sign in names nobody, and the tenant's own
 // Reply-To takes the reader's reply instead.
 func TestDBContactMessageReplyEmailFallsBackWhenTheAuthorIsGone(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	t.Parallel()
 
 	for _, test := range []struct {
 		name  string
@@ -248,6 +253,11 @@ func TestDBContactMessageReplyEmailFallsBackWhenTheAuthorIsGone(t *testing.T) {
 		{name: "deleted", leave: `DELETE FROM users WHERE id = $1`},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+
 			env := newContactMessageEnv(t, ctx, "OUTBOXRP003", "aoto.example.test", dbmodels.CreateContactMessageParams{
 				PublicID:     "CONTACTRPL03",
 				ReplyToEmail: "reader@example.test",
@@ -271,6 +281,8 @@ func TestDBContactMessageReplyEmailFallsBackWhenTheAuthorIsGone(t *testing.T) {
 }
 
 func TestDBContactMessageReplyEmailRetriesAFailedSend(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -294,6 +306,8 @@ func TestDBContactMessageReplyEmailRetriesAFailedSend(t *testing.T) {
 // A message purged before the send takes its entries with it, so the answer
 // is not mailed, and the event is done with a warning rather than dead.
 func TestDBContactMessageReplyEmailDropsAnAnswerThatIsGone(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -332,7 +346,7 @@ func TestDBContactMessageReplyEmailRefusesAnEntryThatIsNotAStaffAnswer(t *testin
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP009", "aoto.example.test", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnv(t, ctx, "OUTBOXRP009", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTRPL09",
 		ReplyToEmail: "reader@example.test",
 		Body:         "A question.",
@@ -362,7 +376,7 @@ func TestDBContactMessageReplyEmailFailsPermanentlyForATenantThatIsGone(t *testi
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP010", "aoto.example.test", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnv(t, ctx, "OUTBOXRP010", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTRPL10",
 		ReplyToEmail: "reader@example.test",
 		Body:         "A question.",
@@ -393,7 +407,7 @@ func TestDBContactMessageReplyEmailFailsPermanentlyOnAnUnusableLocale(t *testing
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXRP011", "aoto.example.test", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnv(t, ctx, "OUTBOXRP011", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTRPL11",
 		ReplyToEmail: "reader@example.test",
 		Body:         "A question.",
@@ -445,6 +459,8 @@ func (m *flakyMailer) delivered() []internalsmtp.RenderedEmail {
 // the attempt that fails is retried, and the event the retry completes is not
 // sent again, all with the Message-ID the entry stores.
 func TestDBContactMessageReplyEmailIsDeliveredOnceThroughRetries(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 

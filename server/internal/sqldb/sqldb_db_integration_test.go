@@ -271,7 +271,9 @@ func assertServerAttributes(t *testing.T, attributes []attribute.KeyValue, rawUR
 // deadline stand in for a statement_timeout on the roles, as server/README.md
 // decides, so a driver option or an upgrade that drops it fails here.
 func TestDBAStatementWhoseContextEndsStopsOnTheServer(t *testing.T) {
-	env := testutil.StartPostgres(t)
+	t.Parallel()
+
+	env := testutil.StartIsolatedPostgres(t)
 	db := openDB(t, env.PublicURL)
 	db.SetMaxOpenConns(1)
 	observer := openDB(t, env.URL)

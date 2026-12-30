@@ -48,8 +48,9 @@ func mustInsertPinnedAnnouncement(
 }
 
 func TestDBGetPinnedAnnouncementForTenantAnswersTheLastDeliveredOpenWindow(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -78,8 +79,9 @@ func TestDBGetPinnedAnnouncementForTenantAnswersTheLastDeliveredOpenWindow(t *te
 }
 
 func TestDBGetPinnedAnnouncementForTenantAnswersNothingWhenEveryWindowHasClosed(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -95,8 +97,9 @@ func TestDBGetPinnedAnnouncementForTenantAnswersNothingWhenEveryWindowHasClosed(
 }
 
 func TestDBUnpinAnnouncementStopsTheBannerAndKeepsTheRow(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -129,8 +132,9 @@ func TestDBUnpinAnnouncementStopsTheBannerAndKeepsTheRow(t *testing.T) {
 }
 
 func TestDBListPinnedAnnouncementsDueNamesOnlyClosedWindows(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -170,8 +174,9 @@ func TestDBListPinnedAnnouncementsDueNamesOnlyClosedWindows(t *testing.T) {
 // A window the console moved to a later end after the job listed it is left
 // up: the clear checks the window again instead of trusting the listing.
 func TestDBClearAnnouncementPinLeavesAWindowExtendedAfterTheListing(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

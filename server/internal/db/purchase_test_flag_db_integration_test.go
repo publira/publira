@@ -16,8 +16,9 @@ import (
 // admin-issued grant was paid through neither and has no test mode to come
 // from, so the constraint refuses the flag on one.
 func TestDBPurchaseTestFlagNeedsAStoreOrAProvider(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Series", Published: true})
@@ -68,8 +69,9 @@ const beforeProviderTestPurchasesVersion = 20261008124941
 // the flag behind a constraint that does not hold for the row would fail every
 // later update of it, a refund among them.
 func TestDBProviderTestPurchasesBecomeSalesOnRollback(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	t.Cleanup(func() { pg.MigrateUp(t) })
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
@@ -77,7 +79,7 @@ func TestDBProviderTestPurchasesBecomeSalesOnRollback(t *testing.T) {
 	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEA0001", Title: "Paid", Status: testutil.EpisodeStatusPublished})
 	reader := pg.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "reader@tenant-a.example.com", "Reader")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	purchaseID := uuid.Must(uuid.NewV7())

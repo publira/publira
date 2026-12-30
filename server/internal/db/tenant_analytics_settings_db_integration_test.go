@@ -12,8 +12,9 @@ import (
 // otherwise, and the checks keep out every value the storefront could not
 // build a tag from.
 func TestDBTenantAnalyticsSettingsDefaultsAndChecks(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

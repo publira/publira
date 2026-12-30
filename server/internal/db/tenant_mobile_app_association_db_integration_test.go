@@ -14,8 +14,9 @@ import (
 // A tenant has no app on either platform until it states one, and a platform
 // is stored whole or not at all, in the formats the association documents need.
 func TestDBTenantMobileAppAssociationDefaultsAndChecks(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

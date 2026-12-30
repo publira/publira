@@ -19,8 +19,9 @@ const (
 // with every email cell off, so they receive no notification mail without
 // touching their settings, and every other reader with every email cell on.
 func TestDBNotificationEmailPreferencesMigrationKeepsEmailOffForReadersWhoTurnedItOff(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// Behind the migration under test, so the rows seeded below are rows it
 	// finds rather than rows written through it.

@@ -70,8 +70,9 @@ func (c *builtClient) Send(context.Context, push.Message) error { return nil }
 // role; the worker's role then sends each tenant's push with that tenant's key,
 // and stops once one of them removes it.
 func TestDBTenantsSaveAndSendWithTheirOwnCredentials(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenantA := pg.SeedTenant(t, "FCMTNT00000A", "fcm-a.example.com", "FCM Tenant A")
 	tenantB := pg.SeedTenant(t, "FCMTNT00000B", "fcm-b.example.com", "FCM Tenant B")
@@ -173,8 +174,9 @@ func TestDBTenantsSaveAndSendWithTheirOwnCredentials(t *testing.T) {
 // Row-level security keeps one tenant's administrator from reading, replacing
 // or removing another tenant's key.
 func TestDBAdminRoleReachesOnlyItsOwnTenantsCredentials(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenantA := pg.SeedTenant(t, "FCMTNT00000A", "fcm-a.example.com", "FCM Tenant A")
 	tenantB := pg.SeedTenant(t, "FCMTNT00000B", "fcm-b.example.com", "FCM Tenant B")
@@ -214,8 +216,9 @@ func TestDBAdminRoleReachesOnlyItsOwnTenantsCredentials(t *testing.T) {
 // Only the tenant console and the worker have a use for the table, and the
 // worker only reads it.
 func TestDBOnlyTheAdminAndWorkerRolesReachTheCredentials(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -248,8 +251,9 @@ func TestDBOnlyTheAdminAndWorkerRolesReachTheCredentials(t *testing.T) {
 }
 
 func TestDBDatabaseRefusesAPlaintextKey(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "FCMTNT00000P", "fcm-plain.example.com", "FCM Tenant Plain")
 	keyJSON := testutil.ServiceAccountJSON(t, "fcm-plain", "push@fcm-plain.iam.gserviceaccount.com")

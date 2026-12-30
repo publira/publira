@@ -18,8 +18,9 @@ import (
 )
 
 func TestDBRunRebuildsDailyStatsPerTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "STATSTENANT1", "stats.example.com", "Stats Tenant")
@@ -105,8 +106,9 @@ func TestDBRunRebuildsDailyStatsPerTenant(t *testing.T) {
 }
 
 func TestDBRunMintsUUIDv7Keys(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "STATSUUID001", "uuid-stats.example.com", "UUID Stats Tenant")
@@ -129,8 +131,9 @@ func TestDBRunMintsUUIDv7Keys(t *testing.T) {
 }
 
 func TestDBRunCountsTheDayInEachTenantsTimeZone(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// One instant, two tenants. 2026-08-28T20:00Z is already the 29th in Seoul
 	// and still the 28th in Los Angeles, so the same view belongs to a
@@ -176,8 +179,9 @@ func TestDBRunCountsTheDayInEachTenantsTimeZone(t *testing.T) {
 }
 
 func TestDBRunAggregatesTheRemainingTenantsAfterOneFails(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 	// Tenant ids are UUIDv7 and Run walks them in id order, so the tenant
@@ -221,8 +225,9 @@ func TestDBRunAggregatesTheRemainingTenantsAfterOneFails(t *testing.T) {
 }
 
 func TestDBRunReportsEveryFailedTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 	firstBroken := pg.SeedTenant(t, "STATSBROKEN2", "broken2-stats.example.com", "First Broken Stats Tenant")
@@ -255,8 +260,9 @@ func TestDBRunReportsEveryFailedTenant(t *testing.T) {
 }
 
 func TestDBRunStopsAtACancelledContext(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 	// The first tenant blocks on the advisory lock a concurrent run is holding
@@ -296,8 +302,9 @@ func TestDBRunStopsAtACancelledContext(t *testing.T) {
 // events longer. A tenant whose period was lengthened after a purge took the
 // day is skipped too: the period covers the day again, but its events are gone.
 func TestDBRunLeavesADayPastATenantsRetentionAlone(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	year, month, day := testNow.Date()
 	statDate := time.Date(year, month, day, 0, 0, 0, 0, time.UTC).AddDate(0, 0, -retention.MinContentEventDays-5)
@@ -360,8 +367,9 @@ func countTenantStats(stats map[statKey]stat, tenantID uuid.UUID) int {
 // closes their account afterwards must not change what that day earned. The
 // purchase survives the delete without them and keeps counting.
 func TestDBRunCountsAPurchaseWhoseBuyerWasDeleted(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "STATSGONE001", "gone-stats.example.com", "Gone Stats")
@@ -401,8 +409,9 @@ func TestDBRunCountsAPurchaseWhoseBuyerWasDeleted(t *testing.T) {
 // A store's test purchase opens the episode but paid nobody, so the day it was
 // made in counts only the purchase someone paid for.
 func TestDBRunLeavesAStoreTestPurchaseUncounted(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "STATSTEST001", "test-stats.example.com", "Test Stats")
@@ -432,8 +441,9 @@ func TestDBRunLeavesAStoreTestPurchaseUncounted(t *testing.T) {
 // A tip to the Authors of an episode buys none of it, so the day it was given
 // in counts only the episode's purchase.
 func TestDBRunLeavesATipUncounted(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 29, 0, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "STATSTIP0001", "tip-stats.example.com", "Tip Stats")
@@ -522,8 +532,9 @@ func assertEmptyDay(t *testing.T, pg *testutil.PostgresEnv, statDate time.Time) 
 }
 
 func TestDBRunRejectsTenantScopedRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedTenant(t, "STATSRLS001", "rls-stats.example.com", "RLS Stats")
 
 	_, err := newAggregator(pg.OpenAdminDB(t)).Run(context.Background(), Options{StatDate: time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)})
@@ -533,8 +544,9 @@ func TestDBRunRejectsTenantScopedRole(t *testing.T) {
 }
 
 func TestDBSourceQueriesHaveEligibleIndexes(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "STATSPLAN001", "plan-stats.example.com", "Plan Stats")
 	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 
@@ -708,17 +720,6 @@ func rejectDailyStatsForTenants(t *testing.T, db *sql.DB, tenantIDs ...uuid.UUID
 	`, strings.Join(quoted, ", "))); err != nil {
 		t.Fatalf("create rejection trigger: %v", err)
 	}
-
-	t.Cleanup(func() {
-		cleanupCtx, cancelCleanup := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancelCleanup()
-		if _, err := db.ExecContext(cleanupCtx, "DROP TRIGGER IF EXISTS reject_daily_stat ON content_daily_stats"); err != nil {
-			t.Errorf("drop rejection trigger: %v", err)
-		}
-		if _, err := db.ExecContext(cleanupCtx, "DROP FUNCTION IF EXISTS reject_daily_stat()"); err != nil {
-			t.Errorf("drop rejection function: %v", err)
-		}
-	})
 }
 
 type eventSeed struct {
@@ -896,8 +897,9 @@ func assertStat(t *testing.T, stats map[statKey]stat, tenantID uuid.UUID, entity
 }
 
 func TestDBRunCountsOnlyTheCommentsStillPublishedWhenItRebuildsTheDay(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 	nextDate := statDate.AddDate(0, 0, 1)

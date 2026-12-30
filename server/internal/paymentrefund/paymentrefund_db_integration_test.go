@@ -46,7 +46,9 @@ func beginOn(db *sql.DB) func(context.Context) (*sql.Tx, error) {
 // reaches the provider only once that one has been answered, even from the
 // other API's login, as the console and the storefront's notifications do.
 func TestDBSendHoldsARefundBackWhileAnotherOfThePaymentIsAtTheProvider(t *testing.T) {
-	pg := testutil.StartPostgres(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	admin, public := pg.OpenAdminDB(t), pg.OpenPublicDB(t)
 	provider := newGatedProvider()
 	tenantID := uuid.New()
@@ -84,7 +86,9 @@ func TestDBSendHoldsARefundBackWhileAnotherOfThePaymentIsAtTheProvider(t *testin
 
 // The lock is the payment's, so refunds of other payments go on beside it.
 func TestDBSendLetsRefundsOfOtherPaymentsOverlap(t *testing.T) {
-	pg := testutil.StartPostgres(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenAdminDB(t)
 	provider := newGatedProvider()
 	tenantID := uuid.New()

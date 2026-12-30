@@ -26,7 +26,7 @@ func (env publishTestEnv) removePages(t *testing.T) {
 // after its first page is there.
 func TestDBPublishHoldsAnEpisodeUntilItHasAPage(t *testing.T) {
 	t.Parallel()
-	pg, env := newIsolatedPublishTestEnv(t)
+	pg, env := newPublishTestEnv(t)
 	env.removePages(t)
 	var logs bytes.Buffer
 	r := New(env.ticker, dbmodels.New(env.ticker), nil, slog.New(slog.NewTextHandler(&logs, nil)), 0)
@@ -57,7 +57,7 @@ func TestDBPublishHoldsAnEpisodeUntilItHasAPage(t *testing.T) {
 // not make the episode due.
 func TestDBPublishHoldsAnEpisodeWhosePageHasNoRendition(t *testing.T) {
 	t.Parallel()
-	pg, env := newIsolatedPublishTestEnv(t)
+	pg, env := newPublishTestEnv(t)
 	env.removePages(t)
 	if _, err := pg.DB.ExecContext(context.Background(), `
 		INSERT INTO episode_images (id, tenant_id, episode_id, display_order)
@@ -82,7 +82,7 @@ func TestDBPublishHoldsAnEpisodeWhosePageHasNoRendition(t *testing.T) {
 // is left as the console saved it, as one taken back to a draft is.
 func TestDBPublishLeavesAnEpisodeWhosePagesWereRemovedAfterItWasListed(t *testing.T) {
 	t.Parallel()
-	pg, env := newIsolatedPublishTestEnv(t)
+	pg, env := newPublishTestEnv(t)
 	r := env.runner()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

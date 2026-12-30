@@ -32,8 +32,9 @@ const (
 )
 
 func TestDBStorePersistsEncryptedSecretsAndAudit(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -118,8 +119,9 @@ func TestDBStorePersistsEncryptedSecretsAndAudit(t *testing.T) {
 }
 
 func TestDBStoreRLSHidesOtherTenantPaymentConfig(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -205,8 +207,9 @@ func TestDBStoreRLSHidesOtherTenantPaymentConfig(t *testing.T) {
 }
 
 func TestDBStoreRejectsPlaintextAtDatabase(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -237,12 +240,13 @@ const beforeCredentialFieldsVersion = 20260927150050
 // settings held a map of fields keeps both, under the field names Stripe
 // declares, and stays ready to take payments.
 func TestDBCredentialFieldsMigrationKeepsStripeSettingsReady(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.MigrateTo(t, beforeCredentialFieldsVersion)
 	t.Cleanup(func() { pg.MigrateUp(t) })
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	mgr := integrationEncryptor(t)
@@ -328,11 +332,12 @@ func TestDBCredentialFieldsMigrationKeepsStripeSettingsReady(t *testing.T) {
 // accept: Stripe's secrets back in their columns, and a row they cannot hold
 // disabled rather than failing the rollback.
 func TestDBCredentialFieldsMigrationDownKeepsWhatTheOldColumnsCanHold(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	t.Cleanup(func() { pg.MigrateUp(t) })
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	stripeTenant := pg.SeedTenant(t, "PAYDWN000001", "pay-down-a.example.com", "Pay Down A")

@@ -18,8 +18,9 @@ import (
 // composite keys a report could point at another storefront's comment, and the
 // counter it maintains would then be moved from outside the tenant entirely.
 func TestDBEpisodeCommentReportsRejectCrossTenantReferences(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -51,8 +52,9 @@ func TestDBEpisodeCommentReportsRejectCrossTenantReferences(t *testing.T) {
 // error the caller has to tell apart from a failure: the insert simply returns
 // no row.
 func TestDBRepeatedEpisodeCommentReportWritesNothing(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -95,8 +97,9 @@ func TestDBRepeatedEpisodeCommentReportWritesNothing(t *testing.T) {
 // The counter answers the same question after a resolution as after a report,
 // because it is recomputed from the reports rather than incremented.
 func TestDBOpenReportCountFollowsReportsAndResolutions(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -143,8 +146,9 @@ func TestDBOpenReportCountFollowsReportsAndResolutions(t *testing.T) {
 // The report queue keeps a decision after the account that made it is deleted:
 // only the actor column is dropped, so the report stays decided on its tenant.
 func TestDBDeletingAModeratorLeavesTheReportDecided(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -188,8 +192,9 @@ func TestDBDeletingAModeratorLeavesTheReportDecided(t *testing.T) {
 // The columns that describe a decision are required together, so a report
 // cannot claim to be decided with nothing saying when.
 func TestDBEpisodeCommentReportRejectsAHalfDecision(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -217,8 +222,9 @@ func TestDBEpisodeCommentReportRejectsAHalfDecision(t *testing.T) {
 // Purging a comment takes its reports with it. There is nothing left to report
 // on, and audit_logs is what keeps the record of the purge.
 func TestDBPurgingACommentDeletesItsReports(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -253,8 +259,9 @@ func TestDBPurgingACommentDeletesItsReports(t *testing.T) {
 // all — deleting the account takes its reports with it — and the counter
 // catches up on the next write, the way it does after any other drift.
 func TestDBDeletingAReporterTakesTheirReportsWithIt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

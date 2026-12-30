@@ -19,8 +19,9 @@ import (
 // tenant default locale's for a reader who never named a locale or last read
 // in one the announcement was not written in.
 func TestDBAnnouncementNotificationReachesEachReaderInTheirLocaleInTheDatabase(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

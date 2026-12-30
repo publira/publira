@@ -32,8 +32,9 @@ func inPlatformTx(t *testing.T, pg *testutil.PostgresEnv, fn func(tx *sql.Tx) er
 }
 
 func TestDBCreateAccountWritesAnActiveVerifiedMember(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 
 	var member Member
@@ -73,8 +74,9 @@ func TestDBCreateAccountWritesAnActiveVerifiedMember(t *testing.T) {
 }
 
 func TestDBCreateAccountRefusesAnAddressTheTenantHas(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	pg.SeedEndUser(t, tenant.ID, "READER01", "reader@tenant-a.example.com", "Reader")
 
@@ -95,8 +97,9 @@ func TestDBCreateAccountRefusesAnAddressTheTenantHas(t *testing.T) {
 }
 
 func TestDBAddGivesAUserOfTheTenantARole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	byID := pg.SeedProvenEndUser(t, tenant.ID, "READER01", "first@tenant-a.example.com", "First")
 	pg.SeedProvenEndUser(t, tenant.ID, "READER02", "second@tenant-a.example.com", "Second")

@@ -30,8 +30,9 @@ const secondBucket = "publira-test-moved"
 // no process environment edited in between. The tenant console's pool reads
 // the row, as the image server's does.
 func TestDBProviderFollowsTheSavedBucket(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	s3 := testutil.StartRustFS(t)
 	s3.CreateBucket(t)
 	s3.CreateNamedBucket(t, secondBucket)
@@ -124,8 +125,9 @@ func assertKeys(t *testing.T, env *testutil.RustFSEnv, bucket string, want ...st
 // test the saved ones; given the same settings, the store answers each with
 // the same checks, whether it takes the probe or refuses it.
 func TestDBTheConsoleAndTheSavedSettingsRunTheSameChecks(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	s3 := testutil.StartRustFS(t)
 	s3.CreateNamedBucket(t, "platformstorage-checks")
@@ -190,8 +192,9 @@ func TestDBTheConsoleAndTheSavedSettingsRunTheSameChecks(t *testing.T) {
 }
 
 func TestDBTestSavedWithNothingSaved(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	q := dbmodels.New(pg.OpenPlatformDB(t))
 	tester := platformstorage.Tester{Store: s3storage.NewConnectionTester(), Recorder: auditlog.New(q, slog.Default())}
 
@@ -204,8 +207,9 @@ func TestDBTestSavedWithNothingSaved(t *testing.T) {
 // lists and deletes in it, built from the saved row as every process builds
 // it.
 func TestDBProviderAndReclaimersUseASavedCloudStorageBucket(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	env := testutil.StartFakeGCS(t)
 	bucket := env.CreateBucket(t)
 	ctx := context.Background()
@@ -259,8 +263,9 @@ func TestDBProviderAndReclaimersUseASavedCloudStorageBucket(t *testing.T) {
 // A save of one backend drops the other's credential, and a service account
 // key is stored sealed for its own column.
 func TestDBSaveKeepsOnlyTheCredentialOfTheSavedBackend(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	ctx := context.Background()
 	encryptor, err := secretcrypto.NewManager(map[string][]byte{"k1": bytes.Repeat([]byte{1}, 32)}, "k1")
@@ -323,8 +328,9 @@ func TestDBSaveKeepsOnlyTheCredentialOfTheSavedBackend(t *testing.T) {
 // Storage bucket's objects to an S3 endpoint, nor leaves S3 values on a row
 // that names Cloud Storage.
 func TestDBThePreviousReleaseRefusesACloudStorageRow(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	ctx := context.Background()
 	if _, err := platformstorage.Save(ctx, db, slog.Default(), nil, auditlog.SystemPlatformActor, platformstorage.SaveParams{

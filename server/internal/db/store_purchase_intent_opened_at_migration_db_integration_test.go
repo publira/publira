@@ -22,8 +22,9 @@ const (
 // An open intent from before opened_at existed took its terms when it was
 // created, so its lifetime counts from then rather than from the upgrade.
 func TestDBStorePurchaseIntentOpenedAtMigrationStartsAnOpenIntentAtItsCreation(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	pg.MigrateTo(t, beforeIntentOpenedAtVersion)
 	t.Cleanup(func() { pg.MigrateUp(t) })
@@ -33,7 +34,7 @@ func TestDBStorePurchaseIntentOpenedAtMigrationStartsAnOpenIntentAtItsCreation(t
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Published: true})
 	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEA0001", Status: testutil.EpisodeStatusPublished, Price: 300})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	createdAt := time.Now().Add(-30 * 24 * time.Hour).UTC().Truncate(time.Microsecond)

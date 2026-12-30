@@ -33,8 +33,9 @@ func insertCampaignPrice(
 // campaigns on one episode may never cover the same instant, and the database
 // refuses them whichever handler writes the row.
 func TestDBEpisodeCampaignPricesCannotOverlapOnOneEpisode(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -71,8 +72,9 @@ func TestDBEpisodeCampaignPricesCannotOverlapOnOneEpisode(t *testing.T) {
 // both read: a campaign counts while it covers the moment of the read and
 // still undercuts the episode's own price.
 func TestDBOpenEpisodeCampaignPricesAnswersTheCampaignInForce(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -124,8 +126,9 @@ func TestDBOpenEpisodeCampaignPricesAnswersTheCampaignInForce(t *testing.T) {
 }
 
 func TestDBListEpisodeCampaignPriceBoundariesDue(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

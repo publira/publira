@@ -15,8 +15,9 @@ import (
 // The table refuses what the store never writes, so a row written around it
 // cannot hold a credential in plaintext or a domain no address matches.
 func TestDBTableRefusesWhatTheStoreNeverWrites(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

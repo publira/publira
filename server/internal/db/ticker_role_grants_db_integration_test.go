@@ -35,8 +35,9 @@ import (
 // the rows the run was supposed to write: a missing grant leaves them behind.
 
 func TestDBTickerRoleRunsPublishEpisodes(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -136,8 +137,9 @@ func TestDBTickerRoleRunsPublishEpisodes(t *testing.T) {
 // their console, and keeps its category, so the push still answers to their
 // preferences as a reader.
 func TestDBTickerRoleListsTheStaffCopyOfAFollowedEpisode(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -187,8 +189,9 @@ func TestDBTickerRoleListsTheStaffCopyOfAFollowedEpisode(t *testing.T) {
 }
 
 func TestDBTickerRoleRunsApplyFreeWindows(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -218,8 +221,9 @@ func TestDBTickerRoleRunsApplyFreeWindows(t *testing.T) {
 }
 
 func TestDBTickerRoleRunsApplySeriesPublications(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -249,8 +253,9 @@ func TestDBTickerRoleRunsApplySeriesPublications(t *testing.T) {
 // A series carries the tenant's own catalog, and this role bypasses RLS, so the
 // grant names the one column the job writes rather than the table.
 func TestDBTickerRoleCannotRewriteASeries(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -271,8 +276,9 @@ func TestDBTickerRoleCannotRewriteASeries(t *testing.T) {
 }
 
 func TestDBTickerRoleRunsApplyCampaignBanners(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -301,8 +307,9 @@ func TestDBTickerRoleRunsApplyCampaignBanners(t *testing.T) {
 // A banner carries the tenant's own link and schedule, and this role bypasses
 // RLS, so the grant names the two columns the job writes rather than the table.
 func TestDBTickerRoleCannotRewriteACampaignBanner(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -323,8 +330,9 @@ func TestDBTickerRoleCannotRewriteACampaignBanner(t *testing.T) {
 }
 
 func TestDBTickerRoleRunsApplyCampaignPrices(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -356,8 +364,9 @@ func TestDBTickerRoleRunsApplyCampaignPrices(t *testing.T) {
 // A campaign carries the price a tenant sells at, and this role bypasses RLS,
 // so the grant names the two columns the job writes rather than the table.
 func TestDBTickerRoleCannotRepriceACampaign(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -384,8 +393,9 @@ func TestDBTickerRoleCannotRepriceACampaign(t *testing.T) {
 }
 
 func TestDBTickerRoleRunsApplyFreeAfterRules(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -437,8 +447,9 @@ func TestDBTickerRoleRunsApplyFreeAfterRules(t *testing.T) {
 }
 
 func TestDBTickerRoleRunsRollTenantDay(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -473,8 +484,9 @@ func TestDBTickerRoleRunsRollTenantDay(t *testing.T) {
 // a successful run never takes: the operator fan-out publish-episodes files when
 // an episode fails on its last attempt.
 func TestDBTickerRoleWritesPublishFailureNotifications(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -551,8 +563,9 @@ func TestDBTickerRoleReadsOnlyWhoTheOperatorsAre(t *testing.T) {
 }
 
 func TestDBTickerRoleRunsExpirePinnedAnnouncements(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -579,8 +592,9 @@ func TestDBTickerRoleRunsExpirePinnedAnnouncements(t *testing.T) {
 // An announcement carries the tenant's own words, and this role bypasses RLS,
 // so the grant names the one column the job writes rather than the table.
 func TestDBTickerRoleCannotRewriteAnAnnouncement(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

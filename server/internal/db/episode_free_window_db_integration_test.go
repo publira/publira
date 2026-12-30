@@ -32,8 +32,9 @@ func insertFreeWindow(
 // instant, so it is enforced by the database rather than by whichever handler
 // writes the row.
 func TestDBEpisodeFreeWindowsCannotOverlapOnOneEpisode(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -74,8 +75,9 @@ func TestDBEpisodeFreeWindowsCannotOverlapOnOneEpisode(t *testing.T) {
 // a window has to read as public here or its pages stay unreadable while the
 // catalog says they are free.
 func TestDBEpisodeFreeWindowOpensPublicImageAccess(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -111,8 +113,9 @@ func TestDBEpisodeFreeWindowOpensPublicImageAccess(t *testing.T) {
 }
 
 func TestDBListEpisodeFreeWindowBoundariesDue(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

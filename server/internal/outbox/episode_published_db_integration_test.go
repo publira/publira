@@ -16,8 +16,9 @@ import (
 // series and its credited creator, and an episode taken back before the event
 // drains reaches nobody.
 func TestDBEpisodePublishedNotificationReachesTheFollowersInTheDatabase(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -119,8 +120,9 @@ func TestDBEpisodePublishedNotificationReachesTheFollowersInTheDatabase(t *testi
 // so the console can publish an episode that reaches a follower before any
 // reader can open it. Nobody is told about it, and no push is queued.
 func TestDBEpisodePublishedNotificationReachesNobodyWhileReadersCannotOpenTheEpisode(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -209,8 +211,9 @@ func TestDBEpisodePublishedNotificationReachesNobodyWhileReadersCannotOpenTheEpi
 // app or the site is filed for that surface alone, and one shown on both for
 // every surface.
 func TestDBEpisodePublishedNotificationIsFiledForTheSurfacesTheEpisodeIsShownOn(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

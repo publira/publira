@@ -18,8 +18,9 @@ import (
 // and GetEpisodeImageAccessByIDForUser what image-server serves by it, so both
 // are asked.
 func TestDBCreatorGrantFollowsTheEpisodeCredit(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -83,8 +84,9 @@ func TestDBCreatorGrantFollowsTheEpisodeCredit(t *testing.T) {
 // A reader can hold several grants on one episode. The creator grant is the
 // one reported, then a purchase, then a ticket.
 func TestDBEpisodeEntitlementSourcePrefersTheCreatorGrant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

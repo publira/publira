@@ -20,8 +20,9 @@ import (
 // That isolation is the clearing query's job: it is scoped to a single
 // variant_type, and everything else about the eye-catch is untouched.
 func TestDBDeleteSeriesImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -91,8 +92,9 @@ func TestDBDeleteSeriesImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
 // with the instant it rendered. The delivered URL is cache-busted from the
 // variant row, not from this instant, so the other ratios keep their URLs.
 func TestDBTouchSeriesImageMovesUpdatedAt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -127,8 +129,9 @@ func TestDBTouchSeriesImageMovesUpdatedAt(t *testing.T) {
 
 // The genre side of the ratio isolation above, over the genre's own tables.
 func TestDBDeleteGenreImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -195,8 +198,9 @@ func TestDBDeleteGenreImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
 // A genre owns the eye-catches uploaded for it, so deleting the genre leaves
 // no image row or variant row behind.
 func TestDBDeletingAGenreDeletesItsEyeCatch(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -329,8 +333,9 @@ func mustInsertGenreImageVariant(t *testing.T, ctx context.Context, db *sql.DB, 
 // The episode side of the ratio isolation above, over the episode's own
 // eye-catch tables, read back the way every episode response is filled.
 func TestDBDeleteEpisodeEyeCatchImageVariantsByTypeLeavesTheOtherRatios(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -400,8 +405,9 @@ func TestDBDeleteEpisodeEyeCatchImageVariantsByTypeLeavesTheOtherRatios(t *testi
 // An episode owns the eye-catches uploaded for it, so deleting the episode
 // leaves no image row or variant row behind.
 func TestDBDeletingAnEpisodeDeletesItsEyeCatch(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

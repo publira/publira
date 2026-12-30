@@ -12,6 +12,8 @@ import (
 )
 
 func TestDBPublishSuccessEnqueuesOneMemberPushEvent(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	r := env.runner()
 
@@ -54,6 +56,8 @@ func TestDBPublishSuccessEnqueuesOneMemberPushEvent(t *testing.T) {
 }
 
 func TestDBPublishRerunDoesNotEnqueueASecondMemberPushEvent(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	r := env.runner()
 
@@ -73,6 +77,8 @@ func TestDBPublishRerunDoesNotEnqueueASecondMemberPushEvent(t *testing.T) {
 }
 
 func TestDBPublishWithoutFollowersEnqueuesNoMemberPushEvent(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	deleteFollows(t, pg)
 	r := env.runner()

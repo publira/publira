@@ -13,7 +13,7 @@ import (
 
 // The two migration versions this test steps between. The back-fill under test
 // is the tail of the `up` of episodeCreatorsVersion, and it only acts on
-// episodes that are already there — which the shared container has none of by
+// episodes that are already there — which a test database has none of by
 // the time it has been migrated to the head.
 const (
 	creatorRolesVersion    = 20260909162333
@@ -65,8 +65,9 @@ func episodeCreditNames(t *testing.T, pg *testutil.PostgresEnv, episodeID uuid.U
 // because the storefront reads the episode's own rows and never falls back to
 // the series.
 func TestDBEpisodeCreatorsMigrationBackFillsFromTheSeries(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// Behind the migration under test, so the episodes seeded below are rows
 	// it finds rather than rows written through it.

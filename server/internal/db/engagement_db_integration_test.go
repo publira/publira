@@ -162,8 +162,9 @@ func emptyPayload() json.RawMessage {
 }
 
 func TestDBContentEventsRLSHidesOtherTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -234,8 +235,9 @@ func TestDBContentEventsRLSHidesOtherTenant(t *testing.T) {
 }
 
 func TestDBContentEventsSourceUniqueIsIdempotent(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -293,8 +295,9 @@ func TestDBContentEventsSourceUniqueIsIdempotent(t *testing.T) {
 }
 
 func TestDBContentEventsEpisodeViewDebounceUnique(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -361,8 +364,9 @@ func TestDBContentEventsEpisodeViewDebounceUnique(t *testing.T) {
 }
 
 func TestDBContentEventsExplainUsesExpectedIndexes(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -566,8 +570,9 @@ func TestDBGetLatestContentRankingSnapshotReadsTheNewestPeriod(t *testing.T) {
 }
 
 func TestDBContentEventsCompositeFKUsesSeriesTenantUnique(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -620,8 +625,9 @@ func TestDBContentEventsCompositeFKUsesSeriesTenantUnique(t *testing.T) {
 }
 
 func TestDBContentEventsFKDeleteActions(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -675,8 +681,9 @@ func TestDBContentEventsFKDeleteActions(t *testing.T) {
 }
 
 func TestDBContentEventsActorKeyAndTargetChecks(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -800,8 +807,9 @@ func TestDBContentEventsActorKeyAndTargetChecks(t *testing.T) {
 // tenant-scoped connection rewrite its own tenant's rankings and the inputs
 // behind them, so the baseline seed takes the DML grant back.
 func TestDBBatchDerivedTablesRefuseWritesFromTheAPIRoles(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -980,8 +988,9 @@ func insertReadThroughStats(
 }
 
 func TestDBEpisodeReadThroughSumsTheWindowAndPagesByCompletions(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -1114,8 +1123,9 @@ func mustInsertEpisodeComment(
 }
 
 func TestDBProjectCommentContentEventFilesOnePublishedCommentOnce(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

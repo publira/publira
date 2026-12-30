@@ -70,8 +70,9 @@ func loadPageReach(t *testing.T, db *sql.DB, tenantID uuid.UUID, statDate time.T
 // A reader who moves again later leaves the day for the later one the next time
 // it is rebuilt, since the position keeps no history.
 func TestDBRunFilesHowFarTheDaysReadersGot(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	seoul, err := time.LoadLocation("Asia/Seoul")
 	if err != nil {

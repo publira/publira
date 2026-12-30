@@ -331,6 +331,8 @@ func refusesUnbound(t *testing.T, db *sql.DB) bool {
 }
 
 func TestDBRunResealsEveryStoredSecretWithThePrimaryKey(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name            string
 		previousRelease bool
@@ -339,14 +341,15 @@ func TestDBRunResealsEveryStoredSecretWithThePrimaryKey(t *testing.T) {
 		{name: "previous release", previousRelease: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			testRunResealsEveryStoredSecret(t, tc.previousRelease)
 		})
 	}
 }
 
 func testRunResealsEveryStoredSecret(t *testing.T, previousRelease bool) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	var old, saved encrypter = manager(t, "k1", "k1"), manager(t, "k2", "k1", "k2")
 	if previousRelease {
@@ -430,8 +433,9 @@ func testRunResealsEveryStoredSecret(t *testing.T, previousRelease bool) {
 }
 
 func TestDBRunDryRunWritesNothing(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	seedEveryColumn(t, pg, manager(t, "k1", "k1"))
 	before := snapshot(t, pg.DB)
 
@@ -453,8 +457,9 @@ func TestDBRunDryRunWritesNothing(t *testing.T) {
 // A value no configured key opens is counted under the key it names and left
 // as it is, and every other value still moves.
 func TestDBRunLeavesWhatNoKeyOpens(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	old := manager(t, "k1", "k1")
 	rotated := manager(t, "k2", "k1", "k2")
 	seedEveryColumn(t, pg, old)
@@ -519,8 +524,9 @@ func TestDBRunLeavesWhatNoKeyOpens(t *testing.T) {
 // afterwards is left as it is and counted as unreadable, rather than sealed
 // again for the row it was written into.
 func TestDBRunLeavesAV1EnvelopeWrittenInAfterItsRecord(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	mgr := manager(t, "k1", "k1")
 	seedEveryColumn(t, pg, sealedByPreviousRelease("k1"))
 	if _, err := secretreseal.Run(context.Background(), pg.DB, mgr, secretreseal.Options{}); err != nil {
@@ -588,8 +594,9 @@ func (s *copyingSealer) EncryptString(b secretcrypto.Binding, plaintext string) 
 // A v1 envelope copied into a column the run has already read is sealed again
 // by a later pass, and the refusal is recorded only after it.
 func TestDBRunSealsAV1EnvelopeCopiedWhileItRan(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	old := sealedByPreviousRelease("k1")
 	mgr := manager(t, "k1", "k1")
 	bs := seedEveryColumn(t, pg, old)
@@ -619,8 +626,9 @@ func TestDBRunSealsAV1EnvelopeCopiedWhileItRan(t *testing.T) {
 // A save that commits while a run waits on its row is what the run then reads,
 // rather than something the run's own write replaces.
 func TestDBRunDoesNotOverwriteASaveItWaitedFor(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	rotated := manager(t, "k2", "k1", "k2")
 	seedEveryColumn(t, pg, manager(t, "k1", "k1"))

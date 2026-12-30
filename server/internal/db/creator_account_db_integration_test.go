@@ -11,8 +11,9 @@ import (
 // A link names a creator and an account of one tenant, once per pair, and goes
 // with either side when that side is deleted.
 func TestDBCreatorAccountsStayInsideOneTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

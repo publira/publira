@@ -28,8 +28,9 @@ const (
 // messages still go out. Once the tenant is resumed its messages are sent
 // again; the ones dropped while it was suspended stay dropped.
 func TestDBWorkerDropsMessagesToASuspendedTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -76,8 +77,9 @@ func TestDBWorkerDropsMessagesToASuspendedTenant(t *testing.T) {
 // its account: the request is not a message, only the verification mail it
 // queues is, and that mail is what gets dropped.
 func TestDBWorkerCarriesOutASignUpForASuspendedTenantAndDropsItsMail(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

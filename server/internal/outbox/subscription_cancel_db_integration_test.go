@@ -33,8 +33,7 @@ type subscriptionCancelFixture struct {
 
 func newSubscriptionCancelFixture(t *testing.T) *subscriptionCancelFixture {
 	t.Helper()
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor, err := secretcrypto.NewManager(map[string][]byte{"k1": bytes.Repeat([]byte{6}, 32)}, "k1")
 	if err != nil {
 		t.Fatalf("NewManager: %v", err)
@@ -112,6 +111,8 @@ func (f *subscriptionCancelFixture) status(t *testing.T, id string) string {
 }
 
 func TestDBSubscriptionCancelEndsABilledSubscriptionNow(t *testing.T) {
+	t.Parallel()
+
 	f := newSubscriptionCancelFixture(t)
 	handle := f.handler(t)
 	for _, status := range []string{"trialing", "active", "past_due", "unpaid", "paused"} {
@@ -131,6 +132,8 @@ func TestDBSubscriptionCancelEndsABilledSubscriptionNow(t *testing.T) {
 // A delivery that repeats one already sent, or follows a cancellation made
 // meanwhile, finds nothing left to bill and asks Stripe for nothing.
 func TestDBSubscriptionCancelLeavesASubscriptionThatIsNoLongerBilled(t *testing.T) {
+	t.Parallel()
+
 	f := newSubscriptionCancelFixture(t)
 	handle := f.handler(t)
 	f.subscribe("sub_once", "active")
@@ -150,6 +153,8 @@ func TestDBSubscriptionCancelLeavesASubscriptionThatIsNoLongerBilled(t *testing.
 // A read or a cancellation Stripe does not take this time is retried as any
 // failure is.
 func TestDBSubscriptionCancelIsRetriedWhenStripeFails(t *testing.T) {
+	t.Parallel()
+
 	f := newSubscriptionCancelFixture(t)
 	handle := f.handler(t)
 	f.subscribe("sub_retry", "active")
@@ -183,6 +188,8 @@ func TestDBSubscriptionCancelIsRetriedWhenStripeFails(t *testing.T) {
 // switched off, a key Stripe refuses, and a key of another account, which
 // holds no such subscription.
 func TestDBSubscriptionCancelWaitsForTheTenantsSettings(t *testing.T) {
+	t.Parallel()
+
 	f := newSubscriptionCancelFixture(t)
 	handle := f.handler(t)
 	f.subscribe("sub_blocked", "active")
@@ -217,6 +224,8 @@ func TestDBSubscriptionCancelWaitsForTheTenantsSettings(t *testing.T) {
 // A deleted account's subscriptions are canceled by the statuses the provider
 // goes on billing, which billed_subscriptions and paymentprovider spell apart.
 func TestDBQueueSubscriptionCancellationsForUserQueuesTheBilledOnes(t *testing.T) {
+	t.Parallel()
+
 	f := newSubscriptionCancelFixture(t)
 	reader := f.pg.SeedEndUser(t, f.tenantID, "SUBREADER01", "reader@subscription-cancel.example.com", "Reader")
 	other := f.pg.SeedEndUser(t, f.tenantID, "SUBREADER02", "other@subscription-cancel.example.com", "Other")
