@@ -42,7 +42,7 @@ Wrap an icon that lucide already has. It takes five changes, and copying an exis
 
    Name it `<Name>Icon`, following the existing icons. The name may differ from lucide's, and sometimes it should: `Image` collides with `next/image`'s `Image`, so it is exported as `ImageIcon`, and the person icon is lucide's `UserRound` exported as `UserIcon`.
 
-2. **The test** — add `src/<kebab-name>-icon.test.tsx`. Match the two cases the existing tests use: that it renders as an SVG, and that `className` / `width` / `height` / `strokeWidth` are passed through. Do not forget the `// @vitest-environment jsdom` on the first line.
+2. **The test** — add a row to `glyphs` in `src/glyphs.test.tsx`: the component's name, and the name lucide gives the glyph it wraps (`ChevronDownIcon: "chevron-down"`).
 
 3. **The barrel** — add `export { XxxIcon } from "./xxx-icon";` to `src/index.ts` (in alphabetical order).
 
@@ -57,7 +57,7 @@ Wrap an icon that lucide already has. It takes five changes, and copying an exis
    }
    ```
 
-`src/package-entries.test.ts` fails when the barrel, the build entries, and the `exports` map stop naming the same icons. Run `pnpm preflight` at the repository root once you are done.
+`src/package-entries.test.ts` fails when the barrel, the build entries, and the `exports` map stop naming the same icons, and `src/glyphs.test.tsx` when a component wraps another glyph than its row says. Run `pnpm preflight` at the repository root once you are done.
 
 ## How hand-written SVG is kept out
 

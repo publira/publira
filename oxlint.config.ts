@@ -115,7 +115,7 @@ export default defineConfig({
       files: [
         "packages/icons/src/index.ts",
         "packages/icons/src/shapes-icon.tsx",
-        "packages/icons/src/shapes-icon.test.tsx",
+        "packages/icons/src/glyphs.test.tsx",
         "apps/web-admin/components/admin-navigation.tsx",
       ],
       rules: {
