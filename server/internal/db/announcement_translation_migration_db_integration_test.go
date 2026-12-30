@@ -20,8 +20,9 @@ const (
 // migrations as exactly one translation in its tenant's default locale, and the
 // way back puts the copy on announcements again.
 func TestDBAnnouncementTranslationMigrationKeepsExistingCopy(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// Behind the migrations under test, so the rows seeded below are rows they
 	// find rather than rows written through them.

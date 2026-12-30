@@ -13,8 +13,9 @@ import (
 // episode follow the level above until they state otherwise, and no column
 // takes a value naming no surface or a store listing that is not https.
 func TestDBPurchaseAvailabilityDefaultsAndChecks(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -87,8 +88,9 @@ func TestDBPurchaseAvailabilityDefaultsAndChecks(t *testing.T) {
 // states a value, where each level replaces the one above rather than bounding
 // it, and both surfaces for a tenant with no config row.
 func TestDBEpisodePurchaseAvailabilityResolvesTenantSeriesEpisode(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

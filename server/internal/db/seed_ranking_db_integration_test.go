@@ -22,8 +22,9 @@ import (
 // chain sees the day after the one the file was applied on, whatever the time
 // of day the test runs at.
 func TestDBRankingScenarioSurvivesTheTenantsMidnight(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
@@ -69,11 +70,13 @@ func TestDBRankingScenarioSurvivesTheTenantsMidnight(t *testing.T) {
 // UTC, where a day taken in UTC instead of the tenant's own is off by one for
 // most of the day.
 func TestDBRankingScenarioIsComputedAfterItsPeriods(t *testing.T) {
-	pg := testutil.StartPostgres(t)
+	t.Parallel()
 
 	for _, zone := range []string{"Etc/GMT+12", "Etc/GMT-14"} {
 		t.Run(zone, func(t *testing.T) {
-			pg.Reset(t)
+			t.Parallel()
+
+			pg := testutil.StartIsolatedPostgres(t)
 
 			ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 			defer cancel()

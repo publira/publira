@@ -20,23 +20,23 @@ import (
 // adding it is refused. Only accepting the invitation, which takes following
 // the mailed link, hands the account over.
 func TestDBRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.T) {
-	pg := testutil.StartPostgres(t)
+	t.Parallel()
 
 	accounts := []struct {
 		name string
-		seed func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser
+		seed func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email string) testutil.TenantUser
 		// addErr is what Add refuses the account with, nil when it grants.
 		addErr error
 	}{
 		{
 			name: "active, confirmed, and with a proven password",
-			seed: func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser {
+			seed: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email string) testutil.TenantUser {
 				return pg.SeedProvenEndUser(t, tenantID, "READER01", email, "Reader")
 			},
 		},
 		{
 			name: "confirmed and with no password",
-			seed: func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser {
+			seed: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email string) testutil.TenantUser {
 				user := pg.SeedEndUser(t, tenantID, "READER01", email, "Reader")
 				if _, err := pg.DB.Exec(`UPDATE users SET password_hash = NULL WHERE id = $1`, user.ID); err != nil {
 					t.Fatalf("clear the password: %v", err)
@@ -48,7 +48,7 @@ func TestDBRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.
 			// Following a sign-up's link shows who reads the mailbox; the
 			// password is still the one whoever filled in the form chose.
 			name: "signed up and confirmed through the sign-up link",
-			seed: func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser {
+			seed: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email string) testutil.TenantUser {
 				return pg.SeedEndUser(t, tenantID, "READER01", email, "Applicant")
 			},
 			addErr: ErrAccountUnconfirmed,
@@ -57,7 +57,7 @@ func TestDBRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.
 			// Whoever set the password proved the address the account had
 			// then, not the one it moved to.
 			name: "with a proven password and its address changed since",
-			seed: func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser {
+			seed: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email string) testutil.TenantUser {
 				user := pg.SeedProvenEndUser(t, tenantID, "READER01", "before@tenant-a.example.com", "Reader")
 				if _, err := dbmodels.New(pg.DB).UpdateUserEmailByID(context.Background(), dbmodels.UpdateUserEmailByIDParams{TenantID: tenantID, ID: user.ID, Email: email}); err != nil {
 					t.Fatalf("UpdateUserEmailByID: %v", err)
@@ -68,14 +68,14 @@ func TestDBRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.
 		},
 		{
 			name: "signed up and never confirmed",
-			seed: func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser {
+			seed: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email string) testutil.TenantUser {
 				return pg.SeedUnverifiedEndUser(t, tenantID, "READER01", email, "Applicant")
 			},
 			addErr: ErrAccountUnconfirmed,
 		},
 		{
 			name: "active with an address never confirmed",
-			seed: func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser {
+			seed: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email string) testutil.TenantUser {
 				user := pg.SeedUnverifiedEndUser(t, tenantID, "READER01", email, "Applicant")
 				setUserStatus(t, pg, user, "active")
 				return user
@@ -84,7 +84,7 @@ func TestDBRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.
 		},
 		{
 			name: "suspended",
-			seed: func(t *testing.T, tenantID uuid.UUID, email string) testutil.TenantUser {
+			seed: func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, email string) testutil.TenantUser {
 				user := pg.SeedProvenEndUser(t, tenantID, "READER01", email, "Reader")
 				setUserStatus(t, pg, user, "suspended")
 				return user
@@ -97,11 +97,13 @@ func TestDBRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.
 		grants := account.addErr == nil
 
 		t.Run(account.name+"/invite", func(t *testing.T) {
-			pg.Reset(t)
+			t.Parallel()
+
+			pg := testutil.StartIsolatedPostgres(t)
 			ctx := context.Background()
 			tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 			const email = "staff@tenant-a.example.com"
-			user := account.seed(t, tenant.ID, email)
+			user := account.seed(t, pg, tenant.ID, email)
 
 			invited := inTx(t, pg, func(tx *sql.Tx) (Invited, error) {
 				return Invite(ctx, tx, InviteParams{TenantID: tenant.ID, Email: email})
@@ -123,11 +125,13 @@ func TestDBRoleIsGrantedWithoutInvitationOnlyToAnActiveProvenAccount(t *testing.
 		})
 
 		t.Run(account.name+"/add", func(t *testing.T) {
-			pg.Reset(t)
+			t.Parallel()
+
+			pg := testutil.StartIsolatedPostgres(t)
 			ctx := context.Background()
 			tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 			const email = "staff@tenant-a.example.com"
-			user := account.seed(t, tenant.ID, email)
+			user := account.seed(t, pg, tenant.ID, email)
 
 			tx, err := pg.DB.BeginTx(ctx, nil)
 			if err != nil {

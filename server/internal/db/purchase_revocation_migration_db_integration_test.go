@@ -24,8 +24,9 @@ const (
 // reads the revocation does not open its episode again. A partial refund, and a
 // purchase never refunded, stay open.
 func TestDBPurchaseRevocationMigrationRevokesRefundedPurchases(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// Behind the migrations under test, so the rows seeded below are rows they
 	// find rather than rows written through them.
@@ -38,7 +39,7 @@ func TestDBPurchaseRevocationMigrationRevokesRefundedPurchases(t *testing.T) {
 	partial := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEA0002", Title: "Partly refunded", Status: testutil.EpisodeStatusPublished, Price: 500})
 	paid := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODEA0003", Title: "Paid", Status: testutil.EpisodeStatusPublished, Price: 500})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	// The reader and the purchases are inserted by hand: the generated queries

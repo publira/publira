@@ -67,8 +67,9 @@ func sortedActivity(rows ...readerActivity) []readerActivity {
 // they left in it. A signed-out view, a series page, a rating, and a favourite
 // are not activity of this kind, and a rebuild replaces the day.
 func TestDBRunFilesTheDaysActiveReaders(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	seoul, err := time.LoadLocation("Asia/Seoul")
 	if err != nil {
@@ -130,8 +131,9 @@ func TestDBRunFilesTheDaysActiveReaders(t *testing.T) {
 // purge has taken a day's events, a run naming the day leaves its rows as they
 // are rather than rebuilding it empty.
 func TestDBRunKeepsTheActiveReadersOfADayPastTheTenantsRetention(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "ACTVTENANT02", "kept-activity.example.com", "Kept Activity Tenant")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "ACTVSERIES03"})

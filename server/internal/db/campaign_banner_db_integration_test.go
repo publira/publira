@@ -32,8 +32,9 @@ func dueCampaignBanners(t *testing.T, ctx context.Context, q *dbmodels.Queries) 
 }
 
 func TestDBListCampaignBannerBoundariesDue(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -77,8 +78,9 @@ func TestDBListCampaignBannerBoundariesDue(t *testing.T) {
 // The marks re-check the instant, so a banner rescheduled ahead between the
 // listing and the mark keeps its drop owed rather than losing it.
 func TestDBMarkCampaignBannerBoundaryLeavesABoundaryStillAhead(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -110,8 +112,9 @@ func TestDBMarkCampaignBannerBoundaryLeavesABoundaryStillAhead(t *testing.T) {
 // Deleting a banner takes its images and their variants with it, so nothing
 // the orphan sweep reads is left naming its objects.
 func TestDBDeletingACampaignBannerCascadesToItsImages(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

@@ -67,8 +67,9 @@ func resetMFA(t *testing.T, pg *testutil.PostgresEnv, p ResetMFAParams) (dbmodel
 }
 
 func TestDBResetMFARemovesTheAuthenticatorAndEveryRecoveryCode(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	// The address is named as the operator signs in with it, in any case.
 	operator := pg.SeedPlatformSuperAdmin(t, "PLATRESET01", "operator@example.com", "Operator")
 	other := pg.SeedPlatformOperator(t, "PLATRESET02", "other@example.com", "Other")
@@ -105,8 +106,9 @@ func TestDBResetMFARemovesTheAuthenticatorAndEveryRecoveryCode(t *testing.T) {
 // suspended operator may be named, so the factor is not asked for again the
 // day the account is reactivated.
 func TestDBResetMFARemovesASuspendedOperatorsUnconfirmedEnrollment(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	operator := pg.SeedPlatformOperator(t, "PLATRESET01", "operator@example.com", "Operator")
 	seedMFA(t, pg, operator.ID, false)
 	if _, err := pg.DB.ExecContext(context.Background(), `UPDATE platform_users SET status = 'suspended' WHERE id = $1`, operator.ID); err != nil {
@@ -122,8 +124,9 @@ func TestDBResetMFARemovesASuspendedOperatorsUnconfirmedEnrollment(t *testing.T)
 }
 
 func TestDBResetMFARefusals(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedPlatformOperator(t, "PLATRESET01", "operator@example.com", "Operator")
 
 	for _, tc := range []struct {

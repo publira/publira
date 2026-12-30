@@ -71,8 +71,9 @@ func assertFollowChanges(t *testing.T, label string, got []int16, want ...int16)
 // every other reader are hidden, and the tally and the changes still move:
 // the trigger writes them, not the reader.
 func TestDBSeriesFollowerCountFollowsAFollowAndItsUnfollow(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -117,8 +118,9 @@ func TestDBSeriesFollowerCountFollowsAFollowAndItsUnfollow(t *testing.T) {
 // A departing account takes its follows with it in a cascade no handler runs,
 // and the series loses the reader all the same.
 func TestDBSeriesFollowerCountFallsWhenAFollowerLeaves(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -145,8 +147,9 @@ func TestDBSeriesFollowerCountFallsWhenAFollowerLeaves(t *testing.T) {
 // change it would record could name no series, so it records none rather than
 // failing the delete.
 func TestDBDeletingAFollowedSeriesTakesItsFollowerCountsWithIt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -173,8 +176,9 @@ func TestDBDeletingAFollowedSeriesTakesItsFollowerCountsWithIt(t *testing.T) {
 // may not write them: the console's follower line would otherwise be one any
 // request could draw without a follow behind it.
 func TestDBSeriesFollowerCountsAreReadOnlyToTheAPIRoles(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -219,8 +223,9 @@ const (
 // recorded as a follow made when it was made, so the console's line starts
 // from them rather than from zero.
 func TestDBSeriesFollowerCountsMigrationCountsTheFollowsAlreadyStored(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// Behind the migration under test, so the follows seeded below are rows it
 	// finds rather than rows its triggers record.

@@ -36,8 +36,9 @@ const (
 )
 
 func TestDBAppStoresRoundTripBothStoresWithoutRevealingAKey(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -170,8 +171,9 @@ func TestDBAppStoresRoundTripBothStoresWithoutRevealingAKey(t *testing.T) {
 }
 
 func TestDBAppStoresReadATenantThatSavedNothing(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -187,8 +189,9 @@ func TestDBAppStoresReadATenantThatSavedNothing(t *testing.T) {
 }
 
 func TestDBAppStoresRefuseTheStoreRouteWithoutAReadyStore(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -238,8 +241,9 @@ func TestDBAppStoresRefuseTheStoreRouteWithoutAReadyStore(t *testing.T) {
 }
 
 func TestDBAppStoresRejectCredentialsTheStoreWouldNotAccept(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -338,8 +342,9 @@ func TestDBAppStoresRejectCredentialsTheStoreWouldNotAccept(t *testing.T) {
 }
 
 func TestDBAppStoresRejectPlaintextAtDatabase(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -370,8 +375,9 @@ func TestDBAppStoresRejectPlaintextAtDatabase(t *testing.T) {
 }
 
 func TestDBAppStoresRLSHidesOtherTenantStores(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

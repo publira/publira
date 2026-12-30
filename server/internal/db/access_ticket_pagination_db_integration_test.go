@@ -15,8 +15,9 @@ import (
 )
 
 func TestDBListAccessTicketsForTenantPaginatesBothDirections(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -90,8 +91,9 @@ func TestDBListAccessTicketsForTenantPaginatesBothDirections(t *testing.T) {
 // Rows created in the same transaction share created_at, so the id tiebreaker is
 // the only thing keeping the page boundary on exactly one row.
 func TestDBListAccessTicketsForTenantPaginatesRowsSharingCreatedAt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

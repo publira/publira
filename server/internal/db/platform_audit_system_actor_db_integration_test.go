@@ -15,8 +15,9 @@ import (
 // A change made from publiractl names no operator, and the platform console's
 // audit listing still returns it, under the system role.
 func TestDBPlatformAuditLogAcceptsTheSystemActor(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -45,8 +46,9 @@ func TestDBPlatformAuditLogAcceptsTheSystemActor(t *testing.T) {
 // The actor's two halves have to agree, so a handler that forgot the operator
 // cannot file an operator's change as a command's, nor a command claim one.
 func TestDBPlatformAuditLogRejectsAHalfNamedActor(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

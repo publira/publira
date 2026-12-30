@@ -156,8 +156,9 @@ var updatablePlatformTables = map[string][]string{
 // the settings they enforce — an injection or a handler bug on either would
 // otherwise be the ability to create a platform console account for itself.
 func TestDBPlatformTablesAreOutOfReachOfTheTenantRoles(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -200,8 +201,9 @@ func TestDBPlatformTablesAreOutOfReachOfTheTenantRoles(t *testing.T) {
 // The private key must stay out of its reach even sealed: a ciphertext beside
 // the keys that open it is one leak away from the key itself.
 func TestDBPublicRoleReadsOnlyThePublishedWebPushColumns(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -312,8 +314,9 @@ func TestDBMaintenanceRoleReadsNoOperatorLinkSecretWhileItPurges(t *testing.T) {
 // from, which lives in the same row as the relay's credentials, so its grant
 // names that column rather than the table.
 func TestDBAdminRoleReadsOnlyThePlatformSMTPFromAddress(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -336,8 +339,9 @@ func TestDBAdminRoleReadsOnlyThePlatformSMTPFromAddress(t *testing.T) {
 // currency, which the storefront, the tenant console, and the royalty close all
 // resolve, so their grant names that column rather than the table.
 func TestDBTenantRolesReadOnlyThePlatformDefaultCurrency(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -393,8 +397,9 @@ var outboxWritableTables = []string{
 // the lists a boundary: a platform table added later reaches this role only when
 // someone puts it in the seed.
 func TestDBOutboxRoleReachesOnlyThePlatformTablesItsMailNeeds(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -430,8 +435,9 @@ func TestDBOutboxRoleReachesOnlyThePlatformTablesItsMailNeeds(t *testing.T) {
 // The platform API is the one role these tables belong to, so the revoke above
 // must not have reached it.
 func TestDBPlatformRoleKeepsThePlatformTables(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -459,8 +465,9 @@ func TestDBPlatformRoleKeepsThePlatformTables(t *testing.T) {
 // operator saved stays out of its reach, and the worker, which only reads the
 // row to know where to write, may change none of it.
 func TestDBOnlyTheBuildMovesTheServingSearchEngine(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

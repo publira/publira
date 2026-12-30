@@ -20,28 +20,11 @@ import (
 // seeding helpers are shared with the reader tests.
 func newAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager) {
 	t.Helper()
-	pg := testutil.StartIsolatedPostgres(t)
-	tenant, encryptor := adminEmailEnvOn(t, pg)
-	return pg, tenant, encryptor
-}
-
-// newIsolatedAdminEmailEnv is [newAdminEmailEnv] on a database of the test's
-// own, for a test that calls t.Parallel and asserts no link, so the scheme the
-// shell exports does not matter to it.
-func newIsolatedAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager) {
-	t.Helper()
 
 	pg := testutil.StartIsolatedPostgres(t)
-	tenant, encryptor := adminEmailEnvOn(t, pg)
-	return pg, tenant, encryptor
-}
-
-func adminEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) (testutil.Tenant, secretcrypto.SecretManager) {
-	t.Helper()
-
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
-	return pg.SeedTenant(t, "ADMINOUT0001", "admin-outbox.example.com", "Admin Outbox Tenant"), encryptor
+	return pg, pg.SeedTenant(t, "ADMINOUT0001", "admin-outbox.example.com", "Admin Outbox Tenant"), encryptor
 }
 
 func TestDBAdminPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
@@ -133,7 +116,7 @@ func TestDBAdminAuthEmailsDropAStaleRequest(t *testing.T) {
 		t.Helper()
 		return pg.SeedTenantAdmin(t, tenantID, publicID, email, "Admin").ID
 	}
-	assertTenantAuthLinkEmailsDropStaleRows(t, newIsolatedAdminEmailEnv, []tenantAuthLinkEmail{
+	assertTenantAuthLinkEmailsDropStaleRows(t, newAdminEmailEnv, []tenantAuthLinkEmail{
 		{
 			name:        "password reset",
 			newHandler:  outbox.NewAdminPasswordResetEmailHandler,

@@ -20,8 +20,9 @@ import (
 // announcement keeps its copy after its tenant moves to a default locale none
 // of it is in.
 func TestDBAnnouncementTranslationForFallsBackToTheDefaultThenTheOldest(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -67,8 +68,9 @@ func TestDBAnnouncementTranslationForFallsBackToTheDefaultThenTheOldest(t *testi
 // title the reader's last locale picks: their own language where the
 // announcement was written in it, and the tenant default locale's otherwise.
 func TestDBListAnnouncementRecipientsWalksEveryUserOnceInTheirLocale(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -140,8 +142,9 @@ func TestDBListAnnouncementRecipientsWalksEveryUserOnceInTheirLocale(t *testing.
 // A reader's last locale is a locale or nothing: a blank one would pick no
 // translation and read as a locale all the same.
 func TestDBUsersRefuseABlankLastLocale(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -159,8 +162,9 @@ func TestDBUsersRefuseABlankLastLocale(t *testing.T) {
 // and a request in the locale already recorded leaves the row as it was. A
 // token issued before the reader's credentials moved names nobody any more.
 func TestDBSetUserLastLocaleWritesOnlyAChange(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

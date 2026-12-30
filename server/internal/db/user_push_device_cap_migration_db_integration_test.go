@@ -22,15 +22,16 @@ const (
 // A reader who held more push devices than the cap before it existed keeps the
 // 20 updated most recently, and a reader under it keeps every one.
 func TestDBPushDeviceTrimMigrationKeepsTheNewestPerReader(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	pg.MigrateTo(t, beforePushDeviceTrimVersion)
 	t.Cleanup(func() { pg.MigrateUp(t) })
 
 	tenant := pg.SeedTenantOnOlderSchema(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	// Inserted by hand: the generated queries read back every column on the

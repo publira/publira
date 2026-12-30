@@ -29,16 +29,7 @@ type episodeReviewReturnedEnv struct {
 func newEpisodeReviewReturnedEnv(t *testing.T, ctx context.Context, prefix string, submitterRole string) (episodeReviewReturnedEnv, testutil.TenantUser) {
 	t.Helper()
 
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
-	return newEpisodeReviewReturnedEnvOn(t, ctx, pg, prefix, submitterRole)
-}
-
-// newEpisodeReviewReturnedEnvOn seeds the same tenant on pg, for a test that
-// runs on a database of its own.
-func newEpisodeReviewReturnedEnvOn(t *testing.T, ctx context.Context, pg *testutil.PostgresEnv, prefix string, submitterRole string) (episodeReviewReturnedEnv, testutil.TenantUser) {
-	t.Helper()
-
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, prefix+"T1", strings.ToLower(prefix)+".example.com", "Aoto Press")
 	queries := dbmodels.New(pg.DB)
 
@@ -116,6 +107,8 @@ func (e episodeReviewReturnedEnv) notificationCount(t *testing.T, ctx context.Co
 // and by mail, and the mail carries the comment and a link to the episode in
 // the console. A redelivered event files no second row and sends no second mail.
 func TestDBEpisodeReviewReturnedNotificationTellsTheSubmitter(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -157,7 +150,7 @@ func TestDBEpisodeReviewReturnedNotificationRetriesAFailedMail(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env, submitter := newEpisodeReviewReturnedEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OBRRTY", "tenant_editor")
+	env, submitter := newEpisodeReviewReturnedEnv(t, ctx, "OBRRTY", "tenant_editor")
 	mailer := &recordingMailer{fail: errors.New("smtp unavailable")}
 	handler := env.handler(mailer)
 	if err := handler(ctx, env.event(t)); err == nil {
@@ -181,6 +174,8 @@ func TestDBEpisodeReviewReturnedNotificationRetriesAFailedMail(t *testing.T) {
 // A submitter who is no longer a member of the tenant's staff cannot open the
 // episode the notice points at, so nobody is told.
 func TestDBEpisodeReviewReturnedNotificationSkipsASubmitterWhoLeftTheStaff(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -210,7 +205,7 @@ func TestDBEpisodeReviewReturnedNotificationSkipsAnEpisodeThatIsGone(t *testing.
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env, submitter := newEpisodeReviewReturnedEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OBRGON", "tenant_editor")
+	env, submitter := newEpisodeReviewReturnedEnv(t, ctx, "OBRGON", "tenant_editor")
 	if _, err := env.pg.DB.ExecContext(ctx,
 		`DELETE FROM episodes WHERE id = (SELECT episode_id FROM episode_reviews WHERE id = $1)`, env.reviewID); err != nil {
 		t.Fatalf("delete the episode: %v", err)

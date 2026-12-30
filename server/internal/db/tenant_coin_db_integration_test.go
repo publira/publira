@@ -16,8 +16,9 @@ import (
 // default locale's, then the oldest, as series_translation_for picks a series
 // title. The storefront reads it as publira_public, under its own tenant.
 func TestDBTenantCoinNameForFallsBackToTheDefaultThenTheOldest(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -78,8 +79,9 @@ func TestDBTenantCoinNameForFallsBackToTheDefaultThenTheOldest(t *testing.T) {
 // Coins are refused on while any disclosure, the coin's value, or its expiry
 // is missing, whoever writes the row.
 func TestDBTenantCoinConfigRefusesCoinsOnWithoutTheDisclosures(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -113,8 +115,9 @@ func TestDBTenantCoinConfigRefusesCoinsOnWithoutTheDisclosures(t *testing.T) {
 // A sold pack keeps its price and coins, and the fact that it was sold, for
 // every role; its sale state, its order, and its retirement still change.
 func TestDBTenantCoinPacksKeepASoldPacksTerms(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

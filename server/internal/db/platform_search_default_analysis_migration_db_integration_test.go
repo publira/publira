@@ -22,13 +22,14 @@ const beforeDefaultAnalysisVersion = 20261017124715
 // migrations have run they have a build due, which rebuilds them with the one
 // the server ships. Indices built from a saved shared definition stay served.
 func TestDBDefaultAnalysisVersionMigrationRebuildsWhatTheDefaultBuilt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	pg.MigrateTo(t, beforeDefaultAnalysisVersion)
 	t.Cleanup(func() { pg.MigrateUp(t) })
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	// The row is written by hand, serving the revision it was saved at with an

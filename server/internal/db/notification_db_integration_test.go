@@ -16,8 +16,9 @@ import (
 )
 
 func TestDBCreateNotificationIgnoresDuplicateSubject(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -83,8 +84,9 @@ func TestDBCreateNotificationIgnoresDuplicateSubject(t *testing.T) {
 }
 
 func TestDBCreatePlatformNotificationIgnoresDuplicateSubject(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -115,8 +117,9 @@ func TestDBCreatePlatformNotificationIgnoresDuplicateSubject(t *testing.T) {
 }
 
 func TestDBListNotificationsForUserPaginatesBothDirections(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -174,8 +177,9 @@ func TestDBListNotificationsForUserPaginatesBothDirections(t *testing.T) {
 }
 
 func TestDBCountAndMarkNotificationsForUser(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -255,8 +259,9 @@ func TestDBCountAndMarkNotificationsForUser(t *testing.T) {
 // filed for every surface and those filed for it alone — and the tenant
 // console, which names no surface, reads every one.
 func TestDBNotificationsAreListedCountedAndMarkedOnTheirSurface(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -358,8 +363,9 @@ func TestDBNotificationsAreListedCountedAndMarkedOnTheirSurface(t *testing.T) {
 }
 
 func TestDBMarkNotificationAsReadKeepsFirstReadAt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -399,8 +405,9 @@ func TestDBMarkNotificationAsReadKeepsFirstReadAt(t *testing.T) {
 }
 
 func TestDBMarkPlatformNotificationAsReadKeepsFirstReadAt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -446,8 +453,9 @@ func TestDBMarkPlatformNotificationAsReadKeepsFirstReadAt(t *testing.T) {
 }
 
 func TestDBNotificationPayloadMustBeObject(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

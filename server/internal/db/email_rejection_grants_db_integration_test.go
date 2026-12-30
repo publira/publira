@@ -15,8 +15,9 @@ import (
 // would lift, so the grant is what keeps the storefront from switching the
 // list off or emptying it.
 func TestDBEmailRejectionSettingsAreReadOnlyToThePublicRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

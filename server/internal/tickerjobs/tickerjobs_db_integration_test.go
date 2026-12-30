@@ -39,8 +39,9 @@ func TestDBNewRequiresEveryTenantRole(t *testing.T) {
 }
 
 func TestDBWorkerPublishesADueEpisodeAsAPeriodicJob(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -71,8 +72,9 @@ func TestDBWorkerPublishesADueEpisodeAsAPeriodicJob(t *testing.T) {
 }
 
 func TestDBWorkerAppliesAPassedFreeWindowAsAPeriodicJob(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -103,8 +105,9 @@ func TestDBWorkerAppliesAPassedFreeWindowAsAPeriodicJob(t *testing.T) {
 }
 
 func TestDBWorkerAppliesAPassedSeriesPublicationAsAPeriodicJob(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -133,8 +136,9 @@ func TestDBWorkerAppliesAPassedSeriesPublicationAsAPeriodicJob(t *testing.T) {
 }
 
 func TestDBWorkerAppliesAPassedCampaignBannerBoundaryAsAPeriodicJob(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -158,8 +162,9 @@ func TestDBWorkerAppliesAPassedCampaignBannerBoundaryAsAPeriodicJob(t *testing.T
 }
 
 func TestDBWorkerAppliesAPassedCampaignPriceBoundaryAsAPeriodicJob(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -193,8 +198,9 @@ func TestDBWorkerAppliesAPassedCampaignPriceBoundaryAsAPeriodicJob(t *testing.T)
 // is delivered on the first pass once one starts: it reads as delivered, and
 // its notification event is queued.
 func TestDBWorkerDeliversAnAnnouncementWhoseTimePassedWhileItWasDown(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -235,8 +241,9 @@ func TestDBWorkerDeliversAnAnnouncementWhoseTimePassedWhileItWasDown(t *testing.
 // The kinds come from ServiceNames rather than from the schedule, so a job
 // dropped from the schedule is still waited for here.
 func TestDBWorkerEnqueuesEveryTickerJob(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

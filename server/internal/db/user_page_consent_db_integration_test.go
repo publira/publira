@@ -17,8 +17,9 @@ import (
 // names cannot be deleted out from under it. Deleting the reader or the whole
 // tenant takes the record with it.
 func TestDBUserPageConsentsKeepTheAgreedVersion(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -65,8 +66,9 @@ func TestDBUserPageConsentsKeepTheAgreedVersion(t *testing.T) {
 // version published at or after the last request in that version's own
 // translation, and every reader has while no publication has asked at all.
 func TestDBReaderHasAgreedToPageFollowsTheLastRequestInEachTranslation(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -164,8 +166,9 @@ func TestDBReaderHasAgreedToPageFollowsTheLastRequestInEachTranslation(t *testin
 
 // Only a publication asks readers to agree, so a draft cannot carry a request.
 func TestDBPageVersionAgreementRequestNeedsAPublication(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

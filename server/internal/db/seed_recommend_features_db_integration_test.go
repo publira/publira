@@ -19,8 +19,9 @@ import (
 // same features under the same version, or a change to the batch has left the
 // seed describing a shape no build writes any more.
 func TestDBDevSeedRecommendFeaturesMatchTheBatch(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()

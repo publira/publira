@@ -21,8 +21,9 @@ import (
 // preset an account already shows leaves the key unchanged, which PostgreSQL
 // does not check against the preset at all.
 func TestDBPickingAPresetWhileItIsDeletedDoesNotDeadlock(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	for i, tc := range []struct {
 		name string

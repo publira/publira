@@ -249,7 +249,9 @@ func TestDBCaughtUp(t *testing.T) {
 // Copy hands every row to write, in batches small enough to send as one
 // parameter, and adds up what write reports.
 func TestDBCopy(t *testing.T) {
-	pg := testutil.StartPostgres(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenContentStatsDB(t)
 
 	rows, err := db.QueryContext(t.Context(), "SELECT jsonb_build_object('n', n) FROM generate_series(1, 2500) AS n")

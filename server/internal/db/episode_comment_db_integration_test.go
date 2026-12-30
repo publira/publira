@@ -17,8 +17,9 @@ import (
 )
 
 func TestDBEpisodeCommentsRejectCrossTenantReferences(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -65,8 +66,9 @@ func TestDBEpisodeCommentsRejectCrossTenantReferences(t *testing.T) {
 // Deleting the staff account that moderated a comment drops only the actor
 // column. The comment keeps its tenant, its text and the state staff left it in.
 func TestDBDeletingAModeratorLeavesTheCommentOnItsTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -110,8 +112,9 @@ func TestDBDeletingAModeratorLeavesTheCommentOnItsTenant(t *testing.T) {
 // A comment approved, removed by staff, and restored comes back published,
 // while one removed before approval returns to the approval queue.
 func TestDBEpisodeCommentModerationReturnsToTheInterruptedState(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -205,8 +208,9 @@ func TestDBEpisodeCommentModerationReturnsToTheInterruptedState(t *testing.T) {
 // The author's own deletion takes the comment away from them; staff removal
 // does not, because the removal is silent.
 func TestDBWithdrawEpisodeCommentLeavesTheAuthorsOwnList(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -307,8 +311,9 @@ func TestDBWithdrawEpisodeCommentLeavesTheAuthorsOwnList(t *testing.T) {
 }
 
 func TestDBPurgeWithdrawnEpisodeCommentsHonoursCutoffAndChunkSize(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -362,8 +367,9 @@ func TestDBPurgeWithdrawnEpisodeCommentsHonoursCutoffAndChunkSize(t *testing.T) 
 }
 
 func TestDBListPublishedEpisodeCommentsPaginatesBothDirections(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -440,8 +446,9 @@ func TestDBListPublishedEpisodeCommentsPaginatesBothDirections(t *testing.T) {
 }
 
 func TestDBEpisodeCommentsRejectInconsistentTransitionColumns(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -530,8 +537,9 @@ func TestDBEpisodeCommentsRejectInconsistentTransitionColumns(t *testing.T) {
 // episode_comments_tenant_isolation, exercised through the RLS-bound admin role
 // rather than the owning superuser the other tests use.
 func TestDBEpisodeCommentsEnforceTenantIsolation(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -569,8 +577,9 @@ func TestDBEpisodeCommentsEnforceTenantIsolation(t *testing.T) {
 }
 
 func TestDBTenantConfigCommentModeDefaultsToDisabled(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -597,8 +606,9 @@ func TestDBTenantConfigCommentModeDefaultsToDisabled(t *testing.T) {
 }
 
 func TestDBSeriesListingCommentModeIsNullUntilASeriesStatesOne(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

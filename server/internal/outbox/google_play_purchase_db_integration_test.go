@@ -128,8 +128,9 @@ func newConsumeEncryptor(t *testing.T) *secretcrypto.Manager {
 }
 
 func TestDBGooglePlayPurchaseConsumeHandlerConsumesThePurchaseOnce(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
@@ -156,8 +157,9 @@ func TestDBGooglePlayPurchaseConsumeHandlerConsumesThePurchaseOnce(t *testing.T)
 }
 
 func TestDBGooglePlayPurchaseConsumeHandlerLeavesAPurchaseTheAppConsumed(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
@@ -230,8 +232,9 @@ func TestDBGooglePlayPurchaseConsumeHandlerWaitsWhileTheStoreHasNoKey(t *testing
 }
 
 func TestDBGooglePlayPurchaseConsumeHandlerDropsAPurchaseGooglePlayDoesNotKnow(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	encryptor := newConsumeEncryptor(t)
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)

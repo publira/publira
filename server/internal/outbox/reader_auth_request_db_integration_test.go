@@ -33,22 +33,7 @@ type readerRequestEnv struct {
 func newReaderRequestEnv(t *testing.T) readerRequestEnv {
 	t.Helper()
 
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
-	return readerRequestEnvOn(t, pg)
-}
-
-// newIsolatedReaderRequestEnv is [newReaderRequestEnv] on a database of the
-// test's own, for a test that calls t.Parallel.
-func newIsolatedReaderRequestEnv(t *testing.T) readerRequestEnv {
-	t.Helper()
-
-	return readerRequestEnvOn(t, testutil.StartIsolatedPostgres(t))
-}
-
-func readerRequestEnvOn(t *testing.T, pg *testutil.PostgresEnv) readerRequestEnv {
-	t.Helper()
-
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "READERREQ001", "reader-request.example.com", "Reader Request Tenant")
 	return readerRequestEnv{
 		pg:     pg,
@@ -98,6 +83,8 @@ func (e readerRequestEnv) process(t *testing.T, handler outbox.Handler, event db
 }
 
 func TestDBReaderSignupRequestOpensAnInactiveAccountForAFreeAddress(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	terms := env.pg.SeedPage(t, env.tenant.ID, testutil.PageSeed{Slug: "tos", Title: "Terms of Service", Published: true})
 	userID := uuid.Must(uuid.NewV7())
@@ -144,6 +131,8 @@ func TestDBReaderSignupRequestOpensAnInactiveAccountForAFreeAddress(t *testing.T
 // The account a sign-up opens owes the tenant's webhook endpoint that
 // subscribed to it one reader.signed_up, its address not yet confirmed.
 func TestDBReaderSignupRequestOwesTheWebhookEndpointItsSignUp(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	if _, err := env.pg.DB.Exec(`
 		INSERT INTO tenant_webhook_endpoints (id, tenant_id, url, secret_encrypted, secret_hint, event_types)
@@ -177,6 +166,8 @@ func TestDBReaderSignupRequestOwesTheWebhookEndpointItsSignUp(t *testing.T) {
 }
 
 func TestDBReaderSignupRequestNotifiesTheOwnerOfARegisteredAddress(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	member := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "member@reader-request.example.com", "Member")
 	var before string
@@ -212,6 +203,8 @@ func TestDBReaderSignupRequestNotifiesTheOwnerOfARegisteredAddress(t *testing.T)
 // over again when marking it done failed. The retry recognises the account it
 // opened instead of mistaking it for somebody else's.
 func TestDBReaderSignupRequestRetriedAfterItCommittedChangesNothing(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	event := env.signupEvent(t, outbox.ReaderSignupRequestPayload{Email: "newcomer@reader-request.example.com"})
 	handler := outbox.NewReaderSignupRequestHandler(env.cfg)
@@ -234,6 +227,8 @@ func TestDBReaderSignupRequestRetriedAfterItCommittedChangesNothing(t *testing.T
 // finds it, so its owner hears about the second rather than getting a second
 // account.
 func TestDBReaderSignupRequestForAnAddressAnotherRequestJustTookSendsTheNotice(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	handler := outbox.NewReaderSignupRequestHandler(env.cfg)
 	first := env.signupEvent(t, outbox.ReaderSignupRequestPayload{Email: "newcomer@reader-request.example.com"})
@@ -255,6 +250,8 @@ func TestDBReaderSignupRequestForAnAddressAnotherRequestJustTookSendsTheNotice(t
 // account's own address is: by a notice, sent to the address typed, in the
 // form emailaddress.Normalize answers.
 func TestDBReaderSignupRequestForATaggedVariantOfARegisteredAddressSendsTheNotice(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	member := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "john@reader-request.example.com", "John")
 	event := env.signupEvent(t, outbox.ReaderSignupRequestPayload{Email: "John+2@Reader-Request.example.com"})
@@ -280,6 +277,8 @@ func TestDBReaderSignupRequestForATaggedVariantOfARegisteredAddressSendsTheNotic
 // A tag is only a reason to look for the inbox, not a reason to refuse: with no
 // account holding it, the account opens with the address stored as typed.
 func TestDBReaderSignupRequestForATaggedAddressOfAFreeInboxOpensTheAccountAsTyped(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	userID := uuid.Must(uuid.NewV7())
 	event := env.signupEvent(t, outbox.ReaderSignupRequestPayload{UserID: userID.String(), Email: "jane+news@reader-request.example.com"})
@@ -305,6 +304,8 @@ func TestDBReaderSignupRequestForATaggedAddressOfAFreeInboxOpensTheAccountAsType
 // Accounts that already share an inbox stay as they are: a sign-up for either
 // address, or for a third tag of it, opens nothing and removes nothing.
 func TestDBReaderSignupRequestLeavesAccountsThatAlreadyShareAnInbox(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	plain := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "john@reader-request.example.com", "John")
 	tagged := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU02", "john+a@reader-request.example.com", "John A")
@@ -342,6 +343,8 @@ func TestDBReaderSignupRequestLeavesAccountsThatAlreadyShareAnInbox(t *testing.T
 // account between them, which the unique index on the address alone could not
 // guarantee.
 func TestDBReaderSignupRequestsForTagsOfOneInboxOpenOneAccountUnderConcurrentProcessing(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	handler := outbox.NewReaderSignupRequestHandler(env.cfg)
 	events := make([]dbmodels.OutboxEvent, testutil.ConcurrentRequests)
@@ -390,6 +393,8 @@ func (e readerRequestEnv) queuedEvent(t *testing.T, eventType string) dbmodels.O
 }
 
 func TestDBReaderPasswordResetRequestIssuesALinkOnlyForARegisteredAddress(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	member := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "member@reader-request.example.com", "Member")
 	handler := outbox.NewReaderPasswordResetRequestHandler(env.cfg)
@@ -415,6 +420,8 @@ func TestDBReaderPasswordResetRequestIssuesALinkOnlyForARegisteredAddress(t *tes
 }
 
 func TestDBReaderEmailVerificationRequestIssuesALinkOnlyForAnUnconfirmedAccount(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	pending := env.pg.SeedUnverifiedEndUser(t, env.tenant.ID, "READERREQU01", "pending@reader-request.example.com", "Pending")
 	member := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU02", "member@reader-request.example.com", "Member")
@@ -480,7 +487,7 @@ func TestDBReaderAddressRequestsForATaggedVariantReachTheAccountOfTheInbox(t *te
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			env := newIsolatedReaderRequestEnv(t)
+			env := newReaderRequestEnv(t)
 			encryptor := newInvitationEncryptor(t)
 			seedPlatformSMTPConfig(t, env.pg, encryptor)
 			reader := tc.seed(t, env.pg, env.tenant.ID)
@@ -504,7 +511,7 @@ func TestDBReaderAddressRequestsForATaggedVariantReachTheAccountOfTheInbox(t *te
 func TestDBReaderPasswordResetRequestPrefersTheAccountHoldingTheTypedAddress(t *testing.T) {
 	t.Parallel()
 
-	env := newIsolatedReaderRequestEnv(t)
+	env := newReaderRequestEnv(t)
 	plain := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "john@reader-request.example.com", "John")
 	tagged := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU02", "john+a@reader-request.example.com", "John A")
 
@@ -523,6 +530,8 @@ func TestDBReaderPasswordResetRequestPrefersTheAccountHoldingTheTypedAddress(t *
 // worker runs several handlers in parallel, and a reader who submits the form
 // twice is the ordinary way two of them name the same account.
 func TestDBReaderAddressRequestsKeepOneLinkUnderConcurrentProcessing(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name      string
 		eventType string
@@ -544,6 +553,8 @@ func TestDBReaderAddressRequestsKeepOneLinkUnderConcurrentProcessing(t *testing.
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			env := newReaderRequestEnv(t)
 			pending := env.pg.SeedUnverifiedEndUser(t, env.tenant.ID, "READERREQU01", "pending@reader-request.example.com", "Pending")
 			handler := tc.handler(env.cfg)
@@ -566,6 +577,8 @@ func TestDBReaderAddressRequestsKeepOneLinkUnderConcurrentProcessing(t *testing.
 // the next worker opens the account from it. Once the request is done, the
 // password hash and the form's contents it carried are gone from the row.
 func TestDBReaderSignupRequestSurvivesAWorkerThatDiesHoldingIt(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -636,6 +649,8 @@ func assertPayloadDropsFormContents(t *testing.T, payload json.RawMessage) {
 // An address someone typed into the reset or the resend form is not kept once
 // the request is done, whether or not an account holds it.
 func TestDBReaderAddressRequestsDropTheAddressOnceDone(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -681,6 +696,8 @@ func TestDBReaderAddressRequestsDropTheAddressOnceDone(t *testing.T) {
 // Sign-ups for one free address handled at once open one account, and the ones
 // that lost the race reach its owner as notices.
 func TestDBReaderSignupRequestsForOneAddressOpenOneAccountUnderConcurrentProcessing(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	handler := outbox.NewReaderSignupRequestHandler(env.cfg)
 	const email = "newcomer@reader-request.example.com"
@@ -713,7 +730,7 @@ func (e readerRequestEnv) otherTenantReader(t *testing.T, email string) (testuti
 // collision that did not happen.
 func TestDBReaderSignupRequestForAnAddressHeldOnlyInAnotherTenantOpensTheAccount(t *testing.T) {
 	t.Parallel()
-	env := newIsolatedReaderRequestEnv(t)
+	env := newReaderRequestEnv(t)
 	const email = "shared@reader-request.example.com"
 	_, otherReader := env.otherTenantReader(t, email)
 	userID := uuid.Must(uuid.NewV7())
@@ -767,7 +784,7 @@ func TestDBReaderAddressRequestsLeaveAnotherTenantsAccountAlone(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			env := newIsolatedReaderRequestEnv(t)
+			env := newReaderRequestEnv(t)
 			_, otherReader := env.otherTenantReader(t, "shared@reader-request.example.com")
 
 			env.process(t, tc.handler(env.cfg), env.addressEvent(t, tc.eventType, otherReader.Email))
@@ -831,7 +848,7 @@ func TestDBReaderRequestsRejectAMismatchedTenant(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			env := newIsolatedReaderRequestEnv(t)
+			env := newReaderRequestEnv(t)
 			other, otherReader := env.otherTenantReader(t, "shared@reader-request.example.com")
 			event := newReaderOutboxEvent(t, env.tenant.ID, tc.eventType, tc.payload(other.ID, otherReader.Email), "test:"+tc.eventType)
 
@@ -859,7 +876,7 @@ func TestDBReaderRequestsRejectAMismatchedTenant(t *testing.T) {
 // issued in place rather than replacing it.
 func TestDBReaderEmailVerificationRequestRetriedAfterItCommittedChangesNothing(t *testing.T) {
 	t.Parallel()
-	env := newIsolatedReaderRequestEnv(t)
+	env := newReaderRequestEnv(t)
 	pending := env.pg.SeedUnverifiedEndUser(t, env.tenant.ID, "READERREQU01", "pending@reader-request.example.com", "Pending")
 	handler := outbox.NewReaderEmailVerificationRequestHandler(env.cfg)
 	event := env.addressEvent(t, outbox.EventTypeReaderEmailVerificationRequest, pending.Email)

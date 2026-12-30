@@ -21,8 +21,9 @@ const (
 // carrying the title and the synopsis it had, and the way back puts them on
 // the catalog rows again.
 func TestDBCatalogTranslationMigrationKeepsExistingTitles(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	// Behind the migrations under test, so the rows seeded below are rows they
 	// find rather than rows written through them.

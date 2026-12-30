@@ -46,6 +46,8 @@ func platformResetEvent(t *testing.T, email string) dbmodels.OutboxEvent {
 }
 
 func TestDBAdminPasswordResetRequestIssuesALinkOnlyForARegisteredAddress(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	admin := env.pg.SeedTenantAdmin(t, env.tenant.ID, "ADMINREQU001", "admin@reader-request.example.com", "Admin")
 	handler := outbox.NewAdminPasswordResetRequestHandler(env.cfg)
@@ -80,6 +82,8 @@ func TestDBAdminPasswordResetRequestIssuesALinkOnlyForARegisteredAddress(t *test
 // sends a reader's address nothing, and leaves alone the link the storefront
 // may already have sent it.
 func TestDBAdminPasswordResetRequestSendsAReaderNothing(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	reader := env.pg.SeedEndUser(t, env.tenant.ID, "READERREQU01", "reader@reader-request.example.com", "Reader")
 	storefront := newReaderOutboxEvent(t, env.tenant.ID, outbox.EventTypeReaderPasswordResetRequest, outbox.ReaderPasswordResetRequestPayload{
@@ -105,6 +109,8 @@ func TestDBAdminPasswordResetRequestSendsAReaderNothing(t *testing.T) {
 
 // An address held by an account in another tenant is an unknown address here.
 func TestDBAdminPasswordResetRequestLooksOnlyInItsOwnTenant(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	other := env.pg.SeedTenant(t, "READERREQ002", "other-request.example.com", "Other Tenant")
 	admin := env.pg.SeedTenantAdmin(t, other.ID, "ADMINREQU001", "admin@other-request.example.com", "Admin")
@@ -117,6 +123,8 @@ func TestDBAdminPasswordResetRequestLooksOnlyInItsOwnTenant(t *testing.T) {
 }
 
 func TestDBPlatformPasswordResetRequestIssuesALinkOnlyForARegisteredAddress(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	operator := env.pg.SeedPlatformOperator(t, "PLATREQU0001", "operator@platform-request.example.com", "Operator")
 	handler := outbox.NewPlatformPasswordResetRequestHandler(env.cfg)
@@ -147,6 +155,8 @@ func TestDBPlatformPasswordResetRequestIssuesALinkOnlyForARegisteredAddress(t *t
 }
 
 func TestDBPlatformPasswordResetRequestNamingATenantIsRefused(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	event := platformResetEvent(t, "operator@platform-request.example.com")
 	event.TenantID = uuid.NullUUID{UUID: env.tenant.ID, Valid: true}
@@ -160,7 +170,11 @@ func TestDBPlatformPasswordResetRequestNamingATenantIsRefused(t *testing.T) {
 // Requests for one address handled at once still leave one live link, as the
 // reader's do.
 func TestDBConsolePasswordResetRequestsKeepOneLinkUnderConcurrentProcessing(t *testing.T) {
+	t.Parallel()
+
 	t.Run("admin", func(t *testing.T) {
+		t.Parallel()
+
 		env := newReaderRequestEnv(t)
 		admin := env.pg.SeedTenantAdmin(t, env.tenant.ID, "ADMINREQU001", "admin@reader-request.example.com", "Admin")
 		handler := outbox.NewAdminPasswordResetRequestHandler(env.cfg)
@@ -177,6 +191,8 @@ func TestDBConsolePasswordResetRequestsKeepOneLinkUnderConcurrentProcessing(t *t
 		}
 	})
 	t.Run("platform", func(t *testing.T) {
+		t.Parallel()
+
 		env := newReaderRequestEnv(t)
 		operator := env.pg.SeedPlatformOperator(t, "PLATREQU0001", "operator@platform-request.example.com", "Operator")
 		handler := outbox.NewPlatformPasswordResetRequestHandler(env.cfg)
@@ -198,6 +214,8 @@ func TestDBConsolePasswordResetRequestsKeepOneLinkUnderConcurrentProcessing(t *t
 // account holds the address, and one left behind by a worker that died holding
 // it is completed by the next.
 func TestDBConsolePasswordResetRequestsSurviveTheWorkerAndDropTheAddress(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderRequestEnv(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

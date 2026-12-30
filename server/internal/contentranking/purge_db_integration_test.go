@@ -31,8 +31,9 @@ var (
 )
 
 func TestDBPurgeRunDeletesOnlyExpiredSnapshots(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "PURGERANK001", "purge-rankings.example.com", "Purge Ranking Tenant")
 	other := pg.SeedTenant(t, "PURGERANK002", "other-purge-rankings.example.com", "Other Purge Ranking Tenant")
@@ -122,8 +123,9 @@ func TestDBPurgeRunDeletesOnlyExpiredSnapshots(t *testing.T) {
 }
 
 func TestDBPurgeRunDeletesInChunks(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "PURGECHUNK01", "chunked-purge-rankings.example.com", "Chunked Purge Ranking Tenant")
 
 	// Four expired periods plus the newest one, which is never a candidate.
@@ -147,8 +149,9 @@ func TestDBPurgeRunDeletesInChunks(t *testing.T) {
 }
 
 func TestDBPurgeRunDropsGenreSnapshotsOnTheTenantWideCutoffs(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "PURGEGENRE01", "genre-purge-rankings.example.com", "Genre Purge Ranking Tenant")
 	action := pg.SeedGenre(t, tenant.ID, testutil.GenreSeed{Name: "Action"})
 	romance := pg.SeedGenre(t, tenant.ID, testutil.GenreSeed{Name: "Romance"})
@@ -189,8 +192,9 @@ func TestDBPurgeRunDropsGenreSnapshotsOnTheTenantWideCutoffs(t *testing.T) {
 }
 
 func TestDBPurgeRunKeepsTheNewestPeriodOfEachSurface(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "PURGESURF001", "surface-purge-rankings.example.com", "Surface Purge Ranking Tenant")
 	drama := pg.SeedGenre(t, tenant.ID, testutil.GenreSeed{Name: "Drama"})
 
@@ -229,8 +233,9 @@ func TestDBPurgeRunKeepsTheNewestPeriodOfEachSurface(t *testing.T) {
 }
 
 func TestDBPurgeRunKeepsTheNewestPeriodOfEachAgeRating(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "PURGERATE001", "rating-purge-rankings.example.com", "Rating Purge Ranking Tenant")
 
 	var expired, retained []uuid.UUID
@@ -357,8 +362,9 @@ func TestDBPurgeRunStopsAtACancelledContext(t *testing.T) {
 }
 
 func TestDBPurgeRunRejectsTenantScopedRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedTenant(t, "PURGERLS0001", "rls-purge-rankings.example.com", "RLS Purge Ranking Tenant")
 
 	_, err := NewPurger(pg.OpenAdminDB(t)).Run(context.Background(), purgeOptions(false))

@@ -45,8 +45,9 @@ func completeEventCount(t *testing.T, db *sql.DB, sourceID uuid.UUID) int64 {
 }
 
 func TestDBProjectorFilesOneEventPerUnprojectedRead(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	readAt := time.Date(2026, time.August, 30, 12, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "PROJTENANT01", "project.example.com", "Project Tenant")
@@ -119,8 +120,9 @@ func TestDBProjectorFilesOneEventPerUnprojectedRead(t *testing.T) {
 }
 
 func TestDBProjectorLeavesAlreadyProjectedReadsAlone(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	readAt := time.Date(2026, time.August, 30, 12, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "PROJTENANT03", "projected.example.com", "Projected Tenant")
@@ -233,8 +235,9 @@ func TestDBProjectorLeavesReadsThePurgeTookAlone(t *testing.T) {
 }
 
 func TestDBProjectorRejectsTenantScopedRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedTenant(t, "PROJRLS00001", "rls-project.example.com", "RLS Project")
 
 	_, err := NewProjector(pg.OpenAdminDB(t)).Run(context.Background(), ProjectionOptions{})

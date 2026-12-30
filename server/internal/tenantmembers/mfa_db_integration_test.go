@@ -46,8 +46,9 @@ func mfaRows(t *testing.T, pg *testutil.PostgresEnv, userID uuid.UUID) (totp, co
 }
 
 func TestDBResetMFARemovesTheAuthenticatorAndEveryRecoveryCode(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "TAADMIN", "admin@tenant-a.example.com", "Admin")
 	other := pg.SeedTenantAdmin(t, tenant.ID, "TAOTHER", "other@tenant-a.example.com", "Other")
@@ -75,8 +76,9 @@ func TestDBResetMFARemovesTheAuthenticatorAndEveryRecoveryCode(t *testing.T) {
 // An enrollment that was started and never confirmed is removed as well, so
 // the next one starts from nothing.
 func TestDBResetMFARemovesAnUnconfirmedEnrollment(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "TAADMIN", "admin@tenant-a.example.com", "Admin")
 	seedMFA(t, pg, tenant.ID, admin.ID, false)
@@ -93,8 +95,9 @@ func TestDBResetMFARemovesAnUnconfirmedEnrollment(t *testing.T) {
 }
 
 func TestDBResetMFARefusals(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	otherTenant := pg.SeedTenant(t, "TENANTB", "tenant-b.example.com", "Tenant B")
 	pg.SeedTenantAdmin(t, tenant.ID, "TAADMIN", "admin@tenant-a.example.com", "Admin")
@@ -155,8 +158,9 @@ func countRows(t *testing.T, pg *testutil.PostgresEnv, query string, args ...any
 // back. The passkey the account signs in to the storefront with is no factor
 // and stays. The count of refused attempts goes with the factors.
 func TestDBResetMFARemovesEveryPasskeyAndTheLock(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "TAADMIN", "admin@tenant-a.example.com", "Admin")
 	other := pg.SeedTenantAdmin(t, tenant.ID, "TAOTHER", "other@tenant-a.example.com", "Other")

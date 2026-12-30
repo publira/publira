@@ -32,8 +32,9 @@ var purgeKinds = map[string]time.Duration{
 // A restart inside the same interval runs none of them again, so a deploy is
 // not a sweep of the whole bucket.
 func TestDBWorkerRunsEveryPurgeOncePerInterval(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	rustfs := testutil.StartRustFS(t)
 	rustfs.CreateBucket(t)
 	rustfs.SavePlatformStorage(t, pg.DB, rustfs.Bucket)

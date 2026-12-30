@@ -27,8 +27,9 @@ func dueSeriesIDs(t *testing.T, ctx context.Context, q *dbmodels.Queries) []uuid
 }
 
 func TestDBListSeriesPublicationsDue(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -64,8 +65,9 @@ func TestDBListSeriesPublicationsDue(t *testing.T) {
 // says so, and a save that leaves it public does not; the save that takes a
 // public series off the site says that, with the publication it ends.
 func TestDBUpdateSeriesPublicationOwesTheDropOnlyForAnInstantAhead(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -152,8 +154,9 @@ func TestDBUpdateSeriesPublicationOwesTheDropOnlyForAnInstantAhead(t *testing.T)
 // the two keeps its drop owed, or it would become public at the new instant
 // with nothing left to drop the caches.
 func TestDBMarkSeriesPublicationRevalidatedSkipsASeriesRescheduledAhead(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

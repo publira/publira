@@ -18,7 +18,6 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
-	"github.com/publira/publira/server/internal/testutil"
 )
 
 // configureInbound saves the tenant's inbound email settings for SendGrid on
@@ -40,6 +39,8 @@ func (e contactMessageEnv) configureInbound(t *testing.T, ctx context.Context, e
 // Once inbound email is ready, the reader's reply goes to the message's own
 // address, which is how the webhook finds the message it answers.
 func TestDBContactMessageReplyEmailNamesTheMessageAddressOnceInboundIsReady(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -74,6 +75,8 @@ func TestDBContactMessageReplyEmailNamesTheMessageAddressOnceInboundIsReady(t *t
 // so the answer does not name an address whose mail would never be accepted:
 // the reader's reply goes to the author, as while inbound email is disabled.
 func TestDBContactMessageReplyEmailFallsBackWhileTheStoredTokenIsTooShort(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -116,6 +119,8 @@ func TestDBContactMessageReplyEmailFallsBackWhileTheStoredTokenIsTooShort(t *tes
 // A reply the reader mailed back is announced with the mail a new message
 // gets, carrying what the reply says rather than the message it answers.
 func TestDBContactMessageStaffEmailAnnouncesAReaderReply(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -178,7 +183,7 @@ func TestDBContactMessageStaffEmailRefusesAReplyToAnotherMessage(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXIN003", "aoto.example.test", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnv(t, ctx, "OUTBOXIN003", "aoto.example.test", dbmodels.CreateContactMessageParams{
 		PublicID:     "ContactInb03",
 		ReplyToEmail: "reader@example.test",
 		Body:         "Episode 3 is still locked.",

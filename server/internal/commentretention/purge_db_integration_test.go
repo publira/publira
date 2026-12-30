@@ -21,8 +21,9 @@ type commentSeed struct {
 }
 
 func TestDBPurgerRunDeletesOnlyExpiredWithdrawnComments(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	now := time.Date(2026, time.September, 18, 12, 0, 0, 0, time.UTC)
 	first := seedCommentTenant(t, pg, "CMTA", "comment-purge.example.com", "Comment Purge Tenant")
@@ -115,8 +116,9 @@ func TestDBPurgerRunDeletesOnlyExpiredWithdrawnComments(t *testing.T) {
 }
 
 func TestDBPurgerRunRejectsTenantScopedRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	pg.SeedTenant(t, "CMTPURGERLS1", "rls-comment-purge.example.com", "RLS Comment Purge")
 
 	_, err := NewPurger(pg.OpenAdminDB(t)).Run(context.Background(), PurgeOptions{Now: time.Now().UTC()})

@@ -15,7 +15,9 @@ const lockKey = "tenantlock-test:tenant"
 // leave with the transaction: a pooled connection that kept lock_timeout set
 // would impose it on every statement that ran next on it.
 func TestDBTakeBoundsTheWaitForOneTransaction(t *testing.T) {
-	pg := testutil.StartPostgres(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	ctx := context.Background()
 
@@ -58,7 +60,9 @@ func TestDBTakeBoundsTheWaitForOneTransaction(t *testing.T) {
 // The bound must not come at the cost of the exclusion the lock exists for:
 // while one transaction holds the key, nobody else gets it.
 func TestDBTakeHoldsTheKeyUntilTheTransactionEnds(t *testing.T) {
-	pg := testutil.StartPostgres(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)
 	ctx := context.Background()
 

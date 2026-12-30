@@ -14,8 +14,9 @@ import (
 // would be sent to, so the grant is what keeps the storefront from pointing
 // the tag somewhere else.
 func TestDBAnalyticsSettingsAreReadOnlyToThePublicRole(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

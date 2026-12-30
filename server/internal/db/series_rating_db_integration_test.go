@@ -118,8 +118,9 @@ func assertRatingAverage(t *testing.T, got, want float64) {
 // warmly stands above one whose readers mostly finished in silence, however
 // many of them there were.
 func TestDBSeriesRatingIsReactionPointsOverCompletedReads(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -163,8 +164,9 @@ func TestDBSeriesRatingIsReactionPointsOverCompletedReads(t *testing.T) {
 // finished anything, so two readers who both gave everything they could do not
 // put a series above one thousands of readers rated just as warmly.
 func TestDBSeriesRatingShrinksTowardsTheTenantMeanWhileFewReadersFinished(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -214,8 +216,9 @@ func TestDBSeriesRatingShrinksTowardsTheTenantMeanWhileFewReadersFinished(t *tes
 // finishes an episode without reacting counts in the divisor and gives no
 // points, so the rate on its own falls under the bottom of that scale.
 func TestDBSeriesRatingStaysOnTheOneToFiveScale(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -240,8 +243,9 @@ func TestDBSeriesRatingStaysOnTheOneToFiveScale(t *testing.T) {
 // worst one. Both halves of the answer are withheld together, so a page never
 // has a headcount to show beside a figure that is not there.
 func TestDBSeriesWithNoReactionsHasNoRating(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -264,8 +268,9 @@ func TestDBSeriesWithNoReactionsHasNoRating(t *testing.T) {
 // works through a whole series says one thing about it however many episodes
 // they pressed on.
 func TestDBSeriesRatingCountsEachReaderOnce(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -307,8 +312,9 @@ func TestDBSeriesRatingCountsEachReaderOnce(t *testing.T) {
 // the series it read loses exactly one reader however many of its episodes that
 // account had reacted to.
 func TestDBSeriesRatingCountFallsByOneWhenAReaderLeaves(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -350,8 +356,9 @@ func TestDBSeriesRatingCountFallsByOneWhenAReaderLeaves(t *testing.T) {
 // cascade they would arrive after the episode row was gone, and the series
 // would go on counting readers who no longer have a reaction to it.
 func TestDBSeriesRatingCountFollowsARemovedEpisode(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -388,8 +395,9 @@ func TestDBSeriesRatingCountFollowsARemovedEpisode(t *testing.T) {
 // write it: the number every reader of the series page sees would otherwise be
 // one any request could set without a reaction behind it.
 func TestDBSeriesRatingCountsAreReadOnlyToTheAPIRoles(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -424,8 +432,9 @@ func TestDBSeriesRatingCountsAreReadOnlyToTheAPIRoles(t *testing.T) {
 // reacted to and no others: the ones they finished in silence are not in it,
 // and neither are another reader's.
 func TestDBGetMySeriesRatingCoversOnlyTheEpisodesTheReaderReactedTo(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -489,8 +498,9 @@ func TestDBGetMySeriesRatingCoversOnlyTheEpisodesTheReaderReactedTo(t *testing.T
 // the bottom of the scale, so a page can tell a reader who said nothing apart
 // from one who gave the series a single point.
 func TestDBGetMySeriesRatingIsAbsentForAReaderWhoHasNotReacted(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -518,8 +528,9 @@ func TestDBGetMySeriesRatingIsAbsentForAReaderWhoHasNotReacted(t *testing.T) {
 // The figure is one tenant's own: a second tenant's reactions are neither in
 // the series' totals nor in the mean a young series is pulled towards.
 func TestDBSeriesRatingIsScopedToOneTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()

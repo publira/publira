@@ -24,8 +24,9 @@ const (
 // series. A day the purge has begun on is left out, as the rebuild leaves it
 // out.
 func TestDBReaderDailyActivityMigrationFilesTheKeptEvents(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	pg.MigrateTo(t, beforeReaderDailyActivityVersion)
 	t.Cleanup(func() { pg.MigrateUp(t) })
@@ -34,7 +35,7 @@ func TestDBReaderDailyActivityMigrationFilesTheKeptEvents(t *testing.T) {
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "ACTVMIGSER01", Title: "Series"})
 	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "ACTVMIGEP001", Title: "Episode"})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 	if _, err := pg.DB.ExecContext(ctx, "UPDATE tenants SET timezone = 'Asia/Seoul' WHERE id = $1", tenant.ID); err != nil {
 		t.Fatalf("set the tenant's time zone: %v", err)

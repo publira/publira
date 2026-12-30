@@ -23,8 +23,9 @@ import (
 )
 
 func TestDBWorkerProcessesTestEvent(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -43,8 +44,9 @@ func TestDBWorkerProcessesTestEvent(t *testing.T) {
 }
 
 func TestDBWorkerRetriesThenSucceeds(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -62,8 +64,9 @@ func TestDBWorkerRetriesThenSucceeds(t *testing.T) {
 }
 
 func TestDBWorkerMarksDeadAfterMaxAttempts(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -125,8 +128,9 @@ func TestDBWorkerMarksAPermanentFailureDeadOnItsFirstAttempt(t *testing.T) {
 // release writes. It leaves such an event pending for the new release's worker,
 // running beside it, rather than marking it dead, and charges it no attempt.
 func TestDBWorkerLeavesUnknownEventTypeForAWorkerThatHandlesIt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -176,8 +180,9 @@ func TestDBWorkerLeavesUnknownEventTypeForAWorkerThatHandlesIt(t *testing.T) {
 // answers Blocked, and its event waits for that rather than spending the retry
 // budget: with one attempt allowed, an ordinary failure would mark it dead.
 func TestDBWorkerLeavesABlockedEventWaitingWithoutChargingAnAttempt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -212,8 +217,9 @@ func TestDBWorkerLeavesABlockedEventWaitingWithoutChargingAnAttempt(t *testing.T
 // waited out the window, the worker marks it dead as it marks any permanent
 // failure.
 func TestDBWorkerMarksUnknownEventTypeDeadAfterTheWindow(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -246,8 +252,9 @@ func TestDBWorkerMarksUnknownEventTypeDeadAfterTheWindow(t *testing.T) {
 // event of an unknown type does, with no attempt charged: with one attempt
 // allowed, an ordinary failure would mark it dead.
 func TestDBWorkerLeavesAnUnrecognizedEventForAWorkerThatHandlesIt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -281,8 +288,9 @@ func TestDBWorkerLeavesAnUnrecognizedEventForAWorkerThatHandlesIt(t *testing.T) 
 // A value no running release knows cannot wait forever either: past the window
 // an event of an unknown type waits, the worker marks it dead.
 func TestDBWorkerMarksAnUnrecognizedEventDeadAfterTheWindow(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -339,8 +347,9 @@ func insertUnknownTypeEvent(
 }
 
 func TestDBWorkerPicksUpPendingAfterRestart(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -364,8 +373,9 @@ func TestDBWorkerPicksUpPendingAfterRestart(t *testing.T) {
 }
 
 func TestDBWorkerRecoversStaleProcessing(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -570,8 +580,9 @@ func waitJobCompleted(t *testing.T, ctx context.Context, db *sql.DB, id int64) t
 // The reclaim runs on an interval of its own rather than on every drain: the
 // drains keep claiming due rows while a stale one waits for the next reclaim.
 func TestDBWorkerDoesNotReclaimOnEveryDrain(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -610,8 +621,9 @@ func TestDBWorkerDoesNotReclaimOnEveryDrain(t *testing.T) {
 // that always outlasts the timeout spends its budget and dies instead of
 // leaving the row in processing for the stale reclaim.
 func TestDBWorkerMarksAHandlerThatOutlastsTheJobTimeoutDead(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -651,8 +663,9 @@ func TestDBWorkerMarksAHandlerThatOutlastsTheJobTimeoutDead(t *testing.T) {
 // A handler that panics fails its attempt like one that returns an error. Left
 // to River, the panic would fail the job without the row recording anything.
 func TestDBWorkerMarksAPanickingHandlerDead(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -690,8 +703,9 @@ func TestDBWorkerMarksAPanickingHandlerDead(t *testing.T) {
 // each stall to the event's budget, its own where it was registered with one,
 // and the reclaim that exhausts it marks the event dead.
 func TestDBWorkerStaleReclaimMarksACrashLoopDead(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -731,8 +745,9 @@ func TestDBWorkerStaleReclaimMarksACrashLoopDead(t *testing.T) {
 }
 
 func TestDBWorkerKeepsNonAuthTokenWhenDone(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -751,8 +766,9 @@ func TestDBWorkerKeepsNonAuthTokenWhenDone(t *testing.T) {
 }
 
 func TestDBWorkerKeepsNonAuthTokenWhenDead(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -772,8 +788,9 @@ func TestDBWorkerKeepsNonAuthTokenWhenDead(t *testing.T) {
 }
 
 func TestDBWorkerProcessesPlatformEvent(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -798,8 +815,9 @@ func TestDBWorkerProcessesPlatformEvent(t *testing.T) {
 // its cursor kept and no attempt charged, and every run starts where the last
 // recorded one left off.
 func TestDBWorkerResumesAnEventFromItsRecordedProgress(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -997,8 +1015,9 @@ func waitMetric(t *testing.T, ctx context.Context, name string, counter *atomic.
 // what ends that: it charges the retry budget, and the reclaim that exhausts
 // it marks the row dead and drops the token.
 func TestDBWorkerStaleReclaimBoundsAuthMailToken(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

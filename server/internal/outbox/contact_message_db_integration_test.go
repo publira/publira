@@ -84,16 +84,7 @@ type contactMessageEnv struct {
 func newContactMessageEnv(t *testing.T, ctx context.Context, tenantPublicID, domain string, message dbmodels.CreateContactMessageParams) contactMessageEnv {
 	t.Helper()
 
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
-	return newContactMessageEnvOn(t, ctx, pg, tenantPublicID, domain, message)
-}
-
-// newContactMessageEnvOn seeds the same tenants and message on pg, for a test
-// that runs in parallel on a database of its own.
-func newContactMessageEnvOn(t *testing.T, ctx context.Context, pg *testutil.PostgresEnv, tenantPublicID, domain string, message dbmodels.CreateContactMessageParams) contactMessageEnv {
-	t.Helper()
-
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, tenantPublicID, domain, "Aoto Press")
 	other := pg.SeedTenant(t, tenantPublicID+"X", "other-"+domain, "Other Press")
 	pg.SeedTenantAdmin(t, other.ID, "OUTBOXOTH01", "admin@other-press.example.com", "Other Admin")
@@ -194,6 +185,8 @@ func (e contactMessageEnv) handler(mailer internalsmtp.RenderedSender) outbox.Ha
 }
 
 func TestDBContactMessageStaffEmailReachesEveryActiveTenantAdmin(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -260,7 +253,7 @@ func TestDBContactMessageStaffEmailRendersOnceAndSendsOverOneConnection(t *testi
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXCT020", "outbox-contact20.example.com", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnv(t, ctx, "OUTBOXCT020", "outbox-contact20.example.com", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTMSG20",
 		ReplyToEmail: "reader@example.test",
 		Body:         "A question.",
@@ -290,6 +283,8 @@ func TestDBContactMessageStaffEmailRendersOnceAndSendsOverOneConnection(t *testi
 // A subject holding a line break is quoted on one line, the way the template
 // that draws the same mail requires it.
 func TestDBContactMessageStaffEmailPutsAMultiLineSubjectOnOneLine(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -314,6 +309,8 @@ func TestDBContactMessageStaffEmailPutsAMultiLineSubjectOnOneLine(t *testing.T) 
 // editors and auditors, and a retry would find the same empty list. The
 // message itself is stored and waiting.
 func TestDBContactMessageStaffEmailCompletesWithNobodyToTell(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -337,6 +334,8 @@ func TestDBContactMessageStaffEmailCompletesWithNobodyToTell(t *testing.T) {
 // A mail server that is down is an attempt to repeat, not a message to drop:
 // the failure has to reach the worker so the event is retried.
 func TestDBContactMessageStaffEmailRetriesAFailedSend(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -366,7 +365,7 @@ func TestDBContactMessageStaffEmailRefusesAPayloadNamingAnotherTenant(t *testing
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXCT008", "outbox-contact8.example.com", dbmodels.CreateContactMessageParams{
+	env := newContactMessageEnv(t, ctx, "OUTBOXCT008", "outbox-contact8.example.com", dbmodels.CreateContactMessageParams{
 		PublicID:     "CONTACTMSG08",
 		ReplyToEmail: "reader@example.test",
 		Body:         "A question.",
@@ -413,6 +412,8 @@ func TestDBContactMessageStaffEmailRefusesAPayloadNamingAnotherTenant(t *testing
 // announce. That is ordinary operation, not a failure for an operator to look
 // into, so the event is done with a warning rather than dead.
 func TestDBContactMessageStaffEmailDropsAMessageThatIsGone(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -445,6 +446,8 @@ func TestDBContactMessageStaffEmailDropsAMessageThatIsGone(t *testing.T) {
 // admins before it and after it are each mailed once, the refused address is
 // asked about once, and the event is done rather than dead.
 func TestDBContactMessageStaffEmailPassesOverAnAdminRefusedForGood(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -488,6 +491,8 @@ func TestDBContactMessageStaffEmailPassesOverAnAdminRefusedForGood(t *testing.T)
 // A send that fails for one admin fails the event once the others are mailed,
 // and the retry mails only that admin: nobody hears about the message twice.
 func TestDBContactMessageStaffEmailRetryMailsOnlyTheAdminsItFailed(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 

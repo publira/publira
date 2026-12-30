@@ -15,8 +15,9 @@ import (
 // page_translation_for does, so a work keeps a title after its tenant moves to
 // a default locale none of its translations is in.
 func TestDBCatalogTranslationForFallsBackToTheDefaultThenTheOldest(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -79,8 +80,9 @@ func TestDBCatalogTranslationForFallsBackToTheDefaultThenTheOldest(t *testing.T)
 // naming another tenant's series is refused rather than stored where the
 // other tenant's reads would pick it up.
 func TestDBCatalogTranslationsStayWithinTheirTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

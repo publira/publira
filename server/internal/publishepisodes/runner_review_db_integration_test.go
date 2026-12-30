@@ -36,8 +36,12 @@ func (env publishTestEnv) approveEpisode(t *testing.T) {
 // ago its time passed: it is neither published nor reported as a failure, and
 // is published on the first run after it is approved.
 func TestDBPublishHoldsAnEpisodeUntilItIsApproved(t *testing.T) {
+	t.Parallel()
+
 	for _, state := range []string{"", "in_review", "returned"} {
 		t.Run("review state "+state, func(t *testing.T) {
+			t.Parallel()
+
 			pg, env := newPublishTestEnv(t)
 			env.requireEpisodeReview(t)
 			if state != "" {
@@ -75,6 +79,8 @@ func TestDBPublishHoldsAnEpisodeUntilItIsApproved(t *testing.T) {
 // An episode listed as due and sent back to review before the job promotes it
 // is left as the console saved it, as one taken back to a draft is.
 func TestDBPublishLeavesAnEpisodeSentBackToReviewAfterItWasListed(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	env.requireEpisodeReview(t)
 	env.approveEpisode(t)
@@ -107,6 +113,8 @@ func TestDBPublishLeavesAnEpisodeSentBackToReviewAfterItWasListed(t *testing.T) 
 // With review off, an episode is published at its time whatever its review
 // state says: a state left from when review was on holds nothing back.
 func TestDBPublishIgnoresTheReviewStateWhileReviewIsOff(t *testing.T) {
+	t.Parallel()
+
 	pg, env := newPublishTestEnv(t)
 	if _, err := pg.DB.ExecContext(context.Background(),
 		`UPDATE episode_listings SET review_state = 'returned' WHERE episode_id = $1`, env.episode.ID); err != nil {

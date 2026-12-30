@@ -22,13 +22,14 @@ const beforeSupportedLocalesVersion = 20261014105706
 // so it keeps all five: a URL a reader reached the day before the upgrade still
 // resolves the day after it.
 func TestDBSupportedLocalesMigrationKeepsEveryLocaleForExistingTenants(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	pg.MigrateTo(t, beforeSupportedLocalesVersion)
 	t.Cleanup(func() { pg.MigrateUp(t) })
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 
 	// The schema before this one asked only for a default that is not blank,
@@ -95,8 +96,9 @@ func TestDBSupportedLocalesMigrationKeepsEveryLocaleForExistingTenants(t *testin
 // default's own CHECK uses: the CHECK refuses a row written around the handlers
 // that the handlers would refuse.
 func TestDBTenantsSupportedLocalesCheck(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

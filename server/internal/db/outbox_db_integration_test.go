@@ -63,8 +63,9 @@ func insertTenantOutboxEvent(
 // sending the same tags, and marking it done underneath that worker would
 // strand the row it is about to finish.
 func TestDBMarkPendingOutboxEventDoneLeavesAClaimedEventAlone(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -99,8 +100,9 @@ func TestDBMarkPendingOutboxEventDoneLeavesAClaimedEventAlone(t *testing.T) {
 }
 
 func TestDBInsertOutboxEventIgnoresDuplicateIdempotencyKey(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -152,8 +154,9 @@ func TestDBInsertOutboxEventIgnoresDuplicateIdempotencyKey(t *testing.T) {
 }
 
 func TestDBOutboxEventTenantPayloadCheck(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -190,8 +193,9 @@ func TestDBOutboxEventTenantPayloadCheck(t *testing.T) {
 }
 
 func TestDBOutboxEventStatusAndBlankChecks(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -225,8 +229,9 @@ func TestDBOutboxEventStatusAndBlankChecks(t *testing.T) {
 }
 
 func TestDBClaimPendingOutboxEventsSkipsFutureAndTerminal(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -270,8 +275,9 @@ func TestDBClaimPendingOutboxEventsSkipsFutureAndTerminal(t *testing.T) {
 }
 
 func TestDBOutboxEventStatusTransitions(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -338,8 +344,9 @@ func TestDBOutboxEventStatusTransitions(t *testing.T) {
 }
 
 func TestDBMarkOutboxEventDoneAndDeadStripToken(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -413,8 +420,9 @@ func TestDBMarkOutboxEventDoneAndDeadStripToken(t *testing.T) {
 }
 
 func TestDBMarkOutboxEventDoneAndDeadKeepNonAuthToken(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -506,8 +514,9 @@ func assertOutboxPayloadKeepsToken(t *testing.T, payload json.RawMessage, rawTok
 }
 
 func TestDBOutboxEventsExplainUsesPendingIndex(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -606,8 +615,9 @@ func TestDBRecoverStaleProcessingOutboxEventsUsesProcessingIndex(t *testing.T) {
 }
 
 func TestDBOutboxEventsRLSHidesOtherTenantAndPlatformRows(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -681,8 +691,9 @@ func TestDBOutboxEventsRLSHidesOtherTenantAndPlatformRows(t *testing.T) {
 }
 
 func TestDBOutboxEventsRLSHidesEverythingWithoutTenantSetting(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -701,8 +712,9 @@ func TestDBOutboxEventsRLSHidesEverythingWithoutTenantSetting(t *testing.T) {
 }
 
 func TestDBOutboxEventsCascadeOnTenantDelete(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -728,8 +740,9 @@ func TestDBOutboxEventsCascadeOnTenantDelete(t *testing.T) {
 // marks the row dead; for the event types whose payload holds a raw token it
 // strips the token too, and every other type keeps its payload.
 func TestDBRecoverStaleProcessingOutboxEventsChargesTheRetryBudget(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

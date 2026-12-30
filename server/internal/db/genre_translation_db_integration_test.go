@@ -14,8 +14,9 @@ import (
 // locale's, then the oldest, as page_translation_for does, so a genre keeps a
 // name after its tenant moves to a default locale none of its names is in.
 func TestDBGenreTranslationForFallsBackToTheDefaultThenTheOldest(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -63,8 +64,9 @@ func TestDBGenreTranslationForFallsBackToTheDefaultThenTheOldest(t *testing.T) {
 // tenant's genre is refused rather than stored where the other tenant's reads
 // would pick it up, and a genre's names go with it.
 func TestDBGenreTranslationsStayWithTheirGenre(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

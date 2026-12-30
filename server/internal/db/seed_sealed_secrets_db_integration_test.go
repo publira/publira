@@ -19,8 +19,9 @@ import (
 // A seed can store any text in a column the server seals, and the row then
 // fails only on the day a spec reaches the code that opens it.
 func TestDBSeedsSealEverySecretWithTheE2EKey(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()

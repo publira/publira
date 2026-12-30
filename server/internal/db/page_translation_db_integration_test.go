@@ -58,8 +58,9 @@ func seedPageTranslationFixture(t *testing.T, ctx context.Context, pg *testutil.
 // blank: the public lookup picks a translation by locale, so a second one or
 // an empty one would leave it nothing definite to serve.
 func TestDBPageTranslationLocaleIsUniqueAndNotBlank(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -83,8 +84,9 @@ func TestDBPageTranslationLocaleIsUniqueAndNotBlank(t *testing.T) {
 // Each translation numbers its own history from 1, so the same number may
 // appear once in every translation of a page but only once within one.
 func TestDBPageVersionNumbersAreCountedPerTranslation(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -102,8 +104,9 @@ func TestDBPageVersionNumbersAreCountedPerTranslation(t *testing.T) {
 // version is one of its own. Either the other way round would let publishing
 // one language change what another serves.
 func TestDBPageTranslationVersionsStayWithTheirTranslation(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -136,8 +139,9 @@ func TestDBPageTranslationVersionsStayWithTheirTranslation(t *testing.T) {
 // default locale's, then the page's oldest, so a page is still found after its
 // tenant moves to a default locale none of its translations is in.
 func TestDBPageTranslationForFallsBackToTheDefaultThenTheOldest(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -169,8 +173,9 @@ func TestDBPageTranslationForFallsBackToTheDefaultThenTheOldest(t *testing.T) {
 // only among translations whose live version is published and due, so a draft
 // or an embargoed translation never displaces one a reader can read.
 func TestDBPublishedPageTranslationForSkipsTranslationsThatAreNotLive(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

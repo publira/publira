@@ -14,8 +14,9 @@ import (
 )
 
 func TestDBListAnnouncementsForUserPaginatesBothDirections(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -109,8 +110,9 @@ func TestDBListAnnouncementsForUserPaginatesBothDirections(t *testing.T) {
 // Announcements delivered within the same clock tick still have to land on
 // separate pages, which is what the id tiebreaker in the sort key is for.
 func TestDBListAnnouncementsForUserPaginatesRowsSharingDeliveredAt(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -157,8 +159,9 @@ func TestDBListAnnouncementsForUserPaginatesRowsSharingDeliveredAt(t *testing.T)
 }
 
 func TestDBGetAnnouncementForUserStaysInsideTheTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

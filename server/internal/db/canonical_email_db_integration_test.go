@@ -18,7 +18,9 @@ import (
 // one rule written twice, once for the index and once for the comparisons Go
 // makes, so they must agree on every address either one sees.
 func TestDBCanonicalEmailMatchesTheServer(t *testing.T) {
-	pg := testutil.StartPostgres(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -55,8 +57,9 @@ func TestDBCanonicalEmailMatchesTheServer(t *testing.T) {
 // The lookup still answers one of them: the address as given when the tenant
 // holds it, else the oldest, and never an account of another tenant.
 func TestDBGetUserByCanonicalEmailForTenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -121,8 +124,9 @@ func TestDBGetUserByCanonicalEmailForTenant(t *testing.T) {
 // to stay on idx_users_tenant_id_canonical_email rather than scan the tenant's
 // accounts.
 func TestDBGetUserByCanonicalEmailForTenantUsesTheIndex(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

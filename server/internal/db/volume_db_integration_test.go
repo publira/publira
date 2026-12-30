@@ -15,8 +15,9 @@ import (
 // A purchase bought one episode or one volume, never both and never neither,
 // and a volume is sold for good: never rented, and never through a store.
 func TestDBPurchaseBuysOneEpisodeOrOneVolume(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Series", Published: true})
@@ -62,8 +63,9 @@ func TestDBPurchaseBuysOneEpisodeOrOneVolume(t *testing.T) {
 
 // An episode is in at most one volume.
 func TestDBAnEpisodeIsInAtMostOneVolume(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Series", Published: true})
@@ -85,8 +87,9 @@ func TestDBAnEpisodeIsInAtMostOneVolume(t *testing.T) {
 // A purchase of a volume grants every episode the volume holds, as a purchase
 // of each, and nothing outside it; a revoked one grants nothing.
 func TestDBAVolumePurchaseGrantsTheEpisodesOfTheVolume(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Series", Published: true})

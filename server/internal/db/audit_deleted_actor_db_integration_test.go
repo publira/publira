@@ -16,8 +16,9 @@ import (
 // name and public ID, and the tenant's audit listing reads those back. Another
 // member's entries are left alone.
 func TestDBAuditLogKeepsTheActorOfADeletedAccount(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -58,8 +59,9 @@ func TestDBAuditLogKeepsTheActorOfADeletedAccount(t *testing.T) {
 // platform's own with a name beside it. An API key is named under the api_key
 // role and no other, and never beside an account.
 func TestDBAuditLogRejectsAnActorNamedOtherThanOnce(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -108,8 +110,9 @@ func TestDBAuditLogRejectsAnActorNamedOtherThanOnce(t *testing.T) {
 // and name the caller kept, and one whose actor still exists names the account
 // and keeps nothing beside it.
 func TestDBInsertAuditLogFilesALateEntryUnderTheDeletedActor(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

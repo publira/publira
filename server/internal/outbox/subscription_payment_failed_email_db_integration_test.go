@@ -68,7 +68,7 @@ func TestDBSubscriptionPaymentFailedEmailTellsTheReaderUntilWhenTheyCanRead(t *t
 			t.Parallel()
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+			env := newPurchaseReceiptEnv(t, ctx)
 			event, _ := env.subscriptionPaymentFailedEvent(t, env.tenantID, testCase.nextAttempt, testCase.test)
 
 			mailer := &recordingMailer{}
@@ -137,7 +137,7 @@ func TestDBSubscriptionPaymentFailedEmailDropsASubscriptionWhoseReaderIsGone(t *
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	event, subscriptionID := env.subscriptionPaymentFailedEvent(t, env.tenantID, true, false)
 	if _, err := env.pg.DB.ExecContext(ctx, `UPDATE subscriptions SET user_id = NULL WHERE id = $1`, subscriptionID); err != nil {
 		t.Fatalf("detach the reader: %v", err)
@@ -164,7 +164,7 @@ func TestDBSubscriptionPaymentFailedEmailFailsForGoodOnAnEventItCannotWord(t *te
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	event, _ := env.subscriptionPaymentFailedEvent(t, env.tenantID, true, false)
 	rewrite := func(t *testing.T, change func(payload map[string]any)) dbmodels.OutboxEvent {
 		t.Helper()
@@ -209,7 +209,7 @@ func TestDBSubscriptionPaymentFailedEmailDropsASubscriptionOfAnotherTenant(t *te
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	env := newPurchaseReceiptEnvOn(t, ctx, testutil.StartIsolatedPostgres(t))
+	env := newPurchaseReceiptEnv(t, ctx)
 	other := env.pg.SeedTenant(t, "OUTBOXPF001", "other-payment-failed.example.test", "Other Press")
 	event, subscriptionID := env.subscriptionPaymentFailedEvent(t, other.ID, true, false)
 

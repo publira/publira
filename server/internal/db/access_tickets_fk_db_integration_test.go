@@ -19,8 +19,9 @@ import (
 // TestDBAccessTicketsRejectCrossTenantReferences verifies composite FKs on
 // access_tickets prevent user/episode rows from another tenant.
 func TestDBAccessTicketsRejectCrossTenantReferences(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

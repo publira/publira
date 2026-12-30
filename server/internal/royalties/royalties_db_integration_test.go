@@ -157,8 +157,9 @@ func assertBounds(t *testing.T, label string, got Bounds, start, end time.Time) 
 }
 
 func TestDBMonthEndsAtTheNextMidnightInItsZone(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	f := seedRoyaltyTenant(t, pg, "ROYALSEOUL", "Asia/Seoul")
 	july := f.month("2026-07", "Asia/Seoul")
 	endOfJulyInSeoul := utc(2026, time.July, 31, 15)
@@ -175,8 +176,9 @@ func TestDBMonthEndsAtTheNextMidnightInItsZone(t *testing.T) {
 // March is closed, the sale is counted in exactly one of the two months, and
 // April ends at its own midnight in the zone the tenant has now.
 func TestDBMonthAfterAClosedStatementStartsWhereItEnded(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	sale := utc(2026, time.March, 31, 20)
 
 	cases := []struct {
@@ -245,8 +247,9 @@ func TestDBMonthAfterAClosedStatementStartsWhereItEnded(t *testing.T) {
 // where that statement started, not at its own midnight in the zone the
 // tenant has moved to since.
 func TestDBMonthBeforeAClosedStatementEndsWhereItStarted(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	f := seedRoyaltyTenant(t, pg, "ROYALGAP01", "Asia/Tokyo")
 	f.sell(t, utc(2026, time.March, 31, 20))
 
@@ -270,8 +273,9 @@ func TestDBMonthBeforeAClosedStatementEndsWhereItStarted(t *testing.T) {
 // in Tokyo, is about to commit: March is rolled back, runs again, and ends
 // where April starts, so the sale late on 31 March in UTC is counted once.
 func TestDBAdjacentMonthsClosedAtOnceShareTheirBoundary(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	f := seedRoyaltyTenant(t, pg, "ROYALRACE1", "Asia/Tokyo")
 	f.sell(t, utc(2026, time.March, 31, 20))
 
@@ -304,8 +308,9 @@ func TestDBAdjacentMonthsClosedAtOnceShareTheirBoundary(t *testing.T) {
 // currency, which the tenant's later one would misstate. A month still open
 // counts only the sales paid in the tenant's currency as it is now.
 func TestDBStatementKeepsTheCurrencyItWasClosedIn(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	f := seedRoyaltyTenant(t, pg, "ROYALCURRY", "UTC")
 	closedIn := pg.TenantCurrency(t, f.id)
@@ -349,8 +354,9 @@ func TestDBStatementKeepsTheCurrencyItWasClosedIn(t *testing.T) {
 // April carries it while February is about to commit: February is rolled
 // back, runs again, finds the refund carried, and carries nothing.
 func TestDBRefundCarriedByTwoClosesAtOnceIsTakenBackOnce(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	f := seedRoyaltyTenant(t, pg, "ROYALTWICE", "UTC")
 	sale := f.sell(t, utc(2026, time.January, 10, 0))
 	f.close(t, f.month("2026-01", "UTC"))
@@ -384,8 +390,9 @@ func TestDBRefundCarriedByTwoClosesAtOnceIsTakenBackOnce(t *testing.T) {
 // writes its lines: the close waits for the deletion, is rolled back, and runs
 // again without the credit.
 func TestDBCloseWaitsForAnAuthorBeingDeleted(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	f := seedRoyaltyTenant(t, pg, "ROYALGONE0", "UTC")
 	creator := pg.SeedCreator(t, f.id, testutil.CreatorSeed{PublicID: "ROYALGONE0CR", Name: "Author being deleted"})
 	pg.SeedEpisodeCreator(t, f.id, f.episode, creator.ID, "")

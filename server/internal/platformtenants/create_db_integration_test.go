@@ -79,8 +79,9 @@ func platformAuditRows(t *testing.T, pg *testutil.PostgresEnv) []auditRow {
 }
 
 func TestDBCreateWritesTheTenantWithItsRolesAndInvitations(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	operator := pg.SeedPlatformOperator(t, "PLATOPS01", "operator@platform.example.com", "Operator")
 	actor := auditlog.PlatformActor{UserID: operator.ID, Role: operator.Role, ClientIP: "203.0.113.10"}
 
@@ -165,8 +166,9 @@ func TestDBCreateWritesTheTenantWithItsRolesAndInvitations(t *testing.T) {
 
 // publiractl has no session, so its entries name no operator.
 func TestDBCreateFilesTheSystemActorWithNoOperator(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	if _, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{
 		Name:               "Example Comics",
@@ -189,8 +191,9 @@ func TestDBCreateFilesTheSystemActorWithNoOperator(t *testing.T) {
 }
 
 func TestDBCreateRefusesAHostAnotherTenantServes(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	for _, p := range []CreateParams{
 		// A console host of its own, and one implied by the domain.
 		{Name: "Stored", Domain: "stored.example.com", AdminDomain: "console.stored.example.com", ImageDomain: "images.stored.example.com", DefaultLocale: "en"},
@@ -335,8 +338,9 @@ func TestDBCreateStoresTheHostsAsARequestNamesThem(t *testing.T) {
 }
 
 func TestDBCreateRefusesAHostAConcurrentCreateTakes(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	ctx := context.Background()
 	db := pg.OpenPlatformDB(t)
 	validate := func(p CreateParams) Creation {

@@ -80,8 +80,9 @@ func TestDBDevSeedRunsAgainOnTheDatabaseItSeeded(t *testing.T) {
 // again gives such a reader no role and no audit row, and leaves the reader's
 // notifications in place.
 func TestDBSeedsLeaveReadersOfAnotherTenantAlone(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
@@ -129,11 +130,13 @@ func TestDBSeedsLeaveReadersOfAnotherTenantAlone(t *testing.T) {
 	}
 }
 
-// devSeedSQL reads db/seeds/dev.sql with what `PUBLIRA_DB_SEED=dev pnpm seed:db` passes.
+// devSeedSQL reads the whole of db/seeds/dev.sql with what
+// `PUBLIRA_DB_SEED=dev pnpm seed:db` passes. It changes the login roles, which
+// every database of the container shares, so a test that applies it runs alone.
 func devSeedSQL(t *testing.T) string {
 	t.Helper()
 	path := filepath.Join("..", "..", "..", "db", "seeds", "dev.sql")
-	return readSeedSQL(t, path, map[string]string{"tenant_port": "3080"})
+	return testutil.SeedSQL(t, path, map[string]string{"tenant_port": "3080"})
 }
 
 func platformUserState(ctx context.Context, t *testing.T, pg *testutil.PostgresEnv) string {

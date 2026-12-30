@@ -25,8 +25,9 @@ import (
 // because a table added after this test was written is the case it would
 // otherwise miss.
 func TestDBEveryTenantScopedForeignKeyNamesTenantID(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -89,8 +90,9 @@ func TestDBEveryTenantScopedForeignKeyNamesTenantID(t *testing.T) {
 // and refused by the constraint that is supposed to catch it rather than by
 // some other rule that happens to fire first.
 func TestDBCrossTenantParentReferencesAreRejected(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -457,8 +459,9 @@ func TestDBCrossTenantParentReferencesAreRejected(t *testing.T) {
 // The cases are examples of what a deletion leaves behind.
 // TestDBEveryTenantScopedSetNullKeepsTenantID holds every reference to it.
 func TestDBDeletingAnElectedParentNullsOnlyTheReference(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()

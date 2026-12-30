@@ -24,8 +24,9 @@ var sweptPrefixes = []string{"image-masters/", "tenants/"}
 // upload can leave behind: the ones an entity still points at, the one a
 // replacement superseded, and the one a rolled-back transaction abandoned.
 func TestDBReclaimerRun(t *testing.T) {
-	env := testutil.StartPostgres(t)
-	env.Reset(t)
+	t.Parallel()
+
+	env := testutil.StartIsolatedPostgres(t)
 	rustfs := testutil.StartRustFS(t)
 	rustfs.CreateBucket(t)
 

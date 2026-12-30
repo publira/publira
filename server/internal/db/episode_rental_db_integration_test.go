@@ -16,8 +16,9 @@ import (
 // carries both of its columns or neither, priced below an episode that has a
 // price.
 func TestDBEpisodeListingRentalUndercutsThePermanentCopy(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Series", Published: true})
@@ -71,8 +72,9 @@ func TestDBEpisodeListingRentalUndercutsThePermanentCopy(t *testing.T) {
 // purchase recorded before rentals was, a kind naming neither sale is refused,
 // and so is a rental that does not expire.
 func TestDBPurchaseKindDefaultsToThePermanentCopy(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Series", Published: true})
@@ -114,8 +116,9 @@ func TestDBPurchaseKindDefaultsToThePermanentCopy(t *testing.T) {
 // the grants that are no purchase, so a reader holding a rental can still be
 // told apart from one holding the permanent copy.
 func TestDBEpisodeGrantsNameThePurchaseKind(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESA00001", Title: "Series", Published: true})

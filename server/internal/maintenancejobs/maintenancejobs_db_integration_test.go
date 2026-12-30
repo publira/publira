@@ -17,8 +17,9 @@ import (
 // a worker that comes back after days away rebuilds each of them as far as
 // the recommend features without anything else enqueueing a job.
 func TestDBWorkerCatchesUpTheDaysItMissed(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
