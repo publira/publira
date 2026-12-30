@@ -825,13 +825,13 @@ func TestDBStartSubscriptionCheckoutKeepsOneCheckoutPerReader(t *testing.T) {
 	if err != nil {
 		t.Fatalf("StartSubscriptionCheckout of another plan: %v", err)
 	}
-	if other == first || f.stripe.API.CheckoutSessionStatus(checkoutIDOf(first)) != "expired" {
-		t.Fatalf("checkout of another plan = %q, first is %s, want a new one and the first expired", other, f.stripe.API.CheckoutSessionStatus(checkoutIDOf(first)))
+	if other == first || f.stripe.API.CheckoutSessionStatus(f.credentials[stripe.FieldSecretKey], checkoutIDOf(first)) != "expired" {
+		t.Fatalf("checkout of another plan = %q, first is %s, want a new one and the first expired", other, f.stripe.API.CheckoutSessionStatus(f.credentials[stripe.FieldSecretKey], checkoutIDOf(first)))
 	}
 
 	// The reader pays the open checkout, and asks for another before Stripe's
 	// notification has recorded the subscription.
-	f.stripe.API.CompleteCheckoutSession(checkoutIDOf(other), "sub_on_its_way")
+	f.stripe.API.CompleteCheckoutSession(f.credentials[stripe.FieldSecretKey], checkoutIDOf(other), "sub_on_its_way")
 	if _, err := start(monthly.ID); connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("StartSubscriptionCheckout after paying one = %v, want already_exists", err)
 	}

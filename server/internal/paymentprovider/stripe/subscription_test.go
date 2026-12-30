@@ -463,7 +463,7 @@ func TestSubscriptionCheckoutsCanBeReadAndExpired(t *testing.T) {
 	}
 
 	paid := start()
-	api.CompleteCheckoutSession(paid.ID, "sub_paid")
+	api.CompleteCheckoutSession(checkoutCredentials[stripe.FieldSecretKey], paid.ID, "sub_paid")
 	if err := provider.ExpireSubscriptionCheckout(t.Context(), checkoutCredentials, paid.ID); !errors.Is(err, paymentprovider.ErrCheckoutNotOpen) {
 		t.Fatalf("ExpireSubscriptionCheckout of a paid checkout = %v, want ErrCheckoutNotOpen", err)
 	}

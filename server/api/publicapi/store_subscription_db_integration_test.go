@@ -812,12 +812,12 @@ func TestDBStartStoreSubscriptionSettlesTheCheckoutOnTheSite(t *testing.T) {
 
 	open := checkout()
 	env.mustStartSubscription(t, env.token, appStore)
-	if got := fixture.API.CheckoutSessionStatus(open); got != "expired" {
+	if got := fixture.API.CheckoutSessionStatus(credentials[stripe.FieldSecretKey], open); got != "expired" {
 		t.Fatalf("the checkout on the site is %s after the store start, want expired", got)
 	}
 
 	paid := checkout()
-	fixture.API.CompleteCheckoutSession(paid, "sub_paid_on_the_site")
+	fixture.API.CompleteCheckoutSession(credentials[stripe.FieldSecretKey], paid, "sub_paid_on_the_site")
 	if _, err := env.startSubscription(t, env.token, appStore); connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatalf("a store start after paying on the site = %v, want already_exists", err)
 	}

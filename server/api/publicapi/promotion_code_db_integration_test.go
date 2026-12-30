@@ -1020,7 +1020,7 @@ func TestDBStripeCheckoutHoldsAPromotionCodeUntilItsTerminalEvent(t *testing.T) 
 				if err := follow(ctx, event); !outbox.IsBlocked(err) {
 					t.Fatalf("read back an open checkout = %v, want blocked", err)
 				}
-				fixture.API.FailCheckoutSessionPayment(checkoutID)
+				fixture.API.FailCheckoutSessionPayment(testCheckoutSecretKey, checkoutID)
 				if err := follow(ctx, event); err != nil {
 					t.Fatalf("read back a failed checkout: %v", err)
 				}

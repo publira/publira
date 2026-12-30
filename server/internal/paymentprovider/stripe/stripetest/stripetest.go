@@ -133,16 +133,15 @@ type API struct {
 	// rolled or revoked.
 	revoked map[string]bool
 	// sessionStates holds where each Checkout Session the fake made stands,
-	// by its id, the account that made it, and the subscription a completed
-	// one started.
-	sessionStates map[string]sessionState
+	// by secret key and session id, and the subscription a completed one
+	// started.
+	sessionStates map[string]map[string]sessionState
 	// invoicePayments holds the PaymentIntent each paid invoice was paid
 	// through, by secret key and invoice id.
 	invoicePayments map[string]map[string]string
 }
 
 type sessionState struct {
-	secretKey           string
 	status              string
 	subscriptionID      string
 	paymentIntentStatus string
@@ -264,7 +263,7 @@ func NewAPI(t testing.TB) *API {
 		failCancel:    map[string]map[string]bool{},
 		failRead:      map[string]map[string]bool{},
 		revoked:       map[string]bool{},
-		sessionStates: map[string]sessionState{},
+		sessionStates: map[string]map[string]sessionState{},
 
 		invoicePayments: map[string]map[string]string{},
 	}
@@ -493,37 +492,51 @@ func (a *API) createCheckoutSession(w http.ResponseWriter, r *http.Request) {
 		Form:           r.PostForm,
 	})
 	id := fmt.Sprintf("cs_fake%04d", len(a.sessions))
-	a.sessionStates[id] = sessionState{secretKey: secretKey, status: "open"}
+	state := sessionState{status: "open"}
+	a.setSessionState(secretKey, id, state)
 	a.mu.Unlock()
 
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(sessionObject(id, sessionState{status: "open"}, r.PostForm))
+	_ = json.NewEncoder(w).Encode(sessionObject(id, state, r.PostForm))
 }
 
-// CompleteCheckoutSession makes the Checkout Session id one the reader paid,
-// which started subscriptionID, as paying it on Stripe's page does.
-func (a *API) CompleteCheckoutSession(id, subscriptionID string) {
+// setSessionState records where the Checkout Session id of the account of
+// secretKey stands. It needs a.mu held.
+func (a *API) setSessionState(secretKey, id string, state sessionState) {
+	if a.sessionStates[secretKey] == nil {
+		a.sessionStates[secretKey] = map[string]sessionState{}
+	}
+	a.sessionStates[secretKey][id] = state
+}
+
+// CompleteCheckoutSession makes the Checkout Session id, under secretKey, one
+// the reader paid, which started subscriptionID, as paying it on Stripe's page
+// does.
+func (a *API) CompleteCheckoutSession(secretKey, id, subscriptionID string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	state := a.sessionStates[id]
+	state := a.sessionStates[secretKey][id]
 	state.status, state.subscriptionID = "complete", subscriptionID
-	a.sessionStates[id] = state
+	a.setSessionState(secretKey, id, state)
 }
 
-func (a *API) FailCheckoutSessionPayment(id string) {
+// FailCheckoutSessionPayment makes the Checkout Session id, under secretKey,
+// one the reader completed with a payment that then failed.
+func (a *API) FailCheckoutSessionPayment(secretKey, id string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	state := a.sessionStates[id]
+	state := a.sessionStates[secretKey][id]
 	state.status, state.paymentIntentStatus = "complete", "requires_payment_method"
-	a.sessionStates[id] = state
+	a.setSessionState(secretKey, id, state)
 }
 
-// CheckoutSessionStatus answers where the Checkout Session id stands: open,
-// complete, or expired, and empty for one the fake never made.
-func (a *API) CheckoutSessionStatus(id string) string {
+// CheckoutSessionStatus answers where the Checkout Session id, under
+// secretKey, stands: open, complete, or expired, and empty for one the account
+// does not hold.
+func (a *API) CheckoutSessionStatus(secretKey, id string) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.sessionStates[id].status
+	return a.sessionStates[secretKey][id].status
 }
 
 func sessionObject(id string, state sessionState, params url.Values) map[string]any {
@@ -552,11 +565,12 @@ func sessionObject(id string, state sessionState, params url.Values) map[string]
 // getCheckoutSession answers a session of the requesting account. One another
 // account made is missing, as Stripe answers it.
 func (a *API) getCheckoutSession(w http.ResponseWriter, r *http.Request) {
+	secretKey := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	id := r.PathValue("id")
 	a.mu.Lock()
-	state, ok := a.sessionStates[id]
+	state, ok := a.sessionStates[secretKey][id]
 	a.mu.Unlock()
-	if !ok || state.secretKey != strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ") {
+	if !ok {
 		writeError(w, http.StatusNotFound, "resource_missing", "No such checkout.session: '"+id+"'")
 		return
 	}
@@ -564,21 +578,22 @@ func (a *API) getCheckoutSession(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(sessionObject(id, state, r.URL.Query()))
 }
 
-// expireCheckoutSession expires an open session, and refuses one that is not
-// open any more, as Stripe does.
+// expireCheckoutSession expires an open session of the requesting account, and
+// refuses one that is not open any more, as Stripe does. One another account
+// made is missing.
 func (a *API) expireCheckoutSession(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		writeError(w, http.StatusBadRequest, "", err.Error())
 		return
 	}
+	secretKey := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	id := r.PathValue("id")
 	a.mu.Lock()
-	state, ok := a.sessionStates[id]
-	ok = ok && state.secretKey == strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	state, ok := a.sessionStates[secretKey][id]
 	wasOpen := ok && state.status == "open"
 	if wasOpen {
 		state.status = "expired"
-		a.sessionStates[id] = state
+		a.setSessionState(secretKey, id, state)
 	}
 	a.mu.Unlock()
 	switch {
@@ -1383,7 +1398,7 @@ func SubscriptionMetadata(tenantID, readerID, planID uuid.UUID, priceID string) 
 func (f *Fixture) SubscriptionCheckoutCompleted(t testing.TB, credentials paymentprovider.Credentials, checkoutID string, subscription Subscription) ([]byte, http.Header) {
 	t.Helper()
 	f.API.SetSubscription(credentials[stripe.FieldSecretKey], subscription)
-	f.API.CompleteCheckoutSession(checkoutID, subscription.ID)
+	f.API.CompleteCheckoutSession(credentials[stripe.FieldSecretKey], checkoutID, subscription.ID)
 	return recorded(t, credentials, "checkout.session.completed.subscription.json", map[string]any{
 		"id":           checkoutID,
 		"customer":     subscription.CustomerID,
