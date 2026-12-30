@@ -15,8 +15,12 @@
 -- lets a reader see it, so the live group can show it listed and opened for
 -- the member, and absent for a visitor and for the creator reader.
 --
--- Applied by `mobile/scripts/e2e-db-setup.sh` rather than for the whole E2E
--- stack: the Playwright suites read the seed tenant's announcements and the
+-- The member starts with no episode finished or opened and no reaction, as the
+-- development seed leaves them. The live group finishes the first episode of
+-- Seed Series 001 and reacts to it, and no RPC takes either back.
+--
+-- Applied by `mobile/scripts/e2e-live-records.sh` rather than for the whole
+-- E2E stack: the Playwright suites read the seed tenant's announcements and the
 -- member's bell, and a row they do not expect would move what they assert.
 --
 -- Re-applying it puts the rows back to unread. The notifications are deleted
@@ -177,3 +181,18 @@ SELECT
 FROM tenants t
 JOIN users u ON u.tenant_id = t.id AND u.email = 'member@example.com'
 WHERE t.public_id = 'SeedTNNTAAA1';
+
+DELETE FROM episode_reads er
+USING users u
+WHERE er.user_id = u.id
+  AND u.public_id = 'SeedMMBRAAA1';
+
+DELETE FROM episode_reading_positions erp
+USING users u
+WHERE erp.user_id = u.id
+  AND u.public_id = 'SeedMMBRAAA1';
+
+DELETE FROM episode_ratings er
+USING users u
+WHERE er.user_id = u.id
+  AND u.public_id = 'SeedMMBRAAA1';

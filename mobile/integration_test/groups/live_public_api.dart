@@ -1355,7 +1355,9 @@ void livePublicApi() {
         expect(
           await finishedEpisodeIds(member),
           isNot(contains(ConnectFixtureServer.seedEpisodeId)),
-          reason: 'the stack must start from a fresh seed',
+          reason:
+              'the stack must start from '
+              'db/seeds/scenarios/310_mobile_reader_records.sql',
         );
 
         await finishSeedEpisode(tester, member.session);

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Runs e2e-test.sh against stubbed `adb`, `flutter`, and `dart`, and checks
-# which address each kind of device is given, whether the E2E stack's port
-# is reversed onto it, whether its response limit is raised and its error
-# dialogs are hidden, which artifacts a failing run collects from it, and that a
-# run whose app never reports a test is ended.
+# Runs e2e-test.sh against stubbed `adb`, `flutter`, `dart`, and `psql`, and
+# checks which address each kind of device is given, whether the E2E stack's
+# port is reversed onto it, whether its response limit is raised and its error
+# dialogs are hidden, whether the live group's records are put back before it
+# runs, which artifacts a failing run collects from it, and that a run whose app
+# never reports a test is ended.
 # CI's mobile E2E only ever runs on an emulator, so the physical-device and
 # Linux desktop paths are exercised here and nowhere else.
 set -euo pipefail
@@ -74,6 +75,11 @@ EOF
 cat > "${stub_bin}/dart" << 'EOF'
 #!/usr/bin/env bash
 EOF
+cat > "${stub_bin}/psql" << 'EOF'
+#!/usr/bin/env bash
+printf 'psql %s\n' "${@: -1}" >> "${PUBLIRA_STUB_LOG}"
+exit "${PUBLIRA_STUB_PSQL_STATUS:-0}"
+EOF
 # The Linux desktop's session: each wrapper logs itself and runs its command.
 cat > "${stub_bin}/dbus-run-session" << 'EOF'
 #!/usr/bin/env bash
@@ -120,7 +126,7 @@ run_on() {
     PUBLIRA_E2E_RUN_DIR="${artifacts%/artifacts}" \
     PUBLIRA_E2E_MOBILE_DEVICE="$1" \
     PUBLIRA_E2E_PUBLIC_API_PORT="${port}" \
-    PUBLIRA_LIVE_API=true \
+    PUBLIRA_LIVE_API="${PUBLIRA_LIVE_API:-true}" \
     PUBLIRA_MOBILE_GENERATED_DIR="${test_dir}/generated" \
     PUBLIRA_E2E_MOBILE_STALL_SECONDS=2 \
     bash "${MOBILE_SCRIPTS_DIR}/e2e-test.sh" > /dev/null 2>&1 || status=$?
@@ -199,6 +205,26 @@ if [[ "$(grep -oE '^(dbus-run-session|xvfb-run|flutter test)' "${log}")" == $'db
   pass "the Linux desktop runs flutter test under Xvfb in a D-Bus session"
 else
   fail "the Linux desktop ran flutter test outside its session: $(cat "${log}")"
+fi
+
+if [[ "$(grep -oE '^(psql .*|flutter test)' "${log}" | sed 's|/.*/||')" == $'psql 310_mobile_reader_records.sql\npsql 830_mobile_reader_mfa.sql\nflutter test' ]]; then
+  pass "the live group's records are put back before flutter test"
+else
+  fail "the live group's records were not put back before flutter test: $(cat "${log}")"
+fi
+
+PUBLIRA_LIVE_API=false run_on linux
+if grep -q '^psql ' "${log}"; then
+  fail "a run without the live group wrote to the database: $(cat "${log}")"
+else
+  pass "a run without the live group leaves the database alone"
+fi
+
+PUBLIRA_STUB_PSQL_STATUS=2 run_on linux
+if grep -q '^flutter test ' "${log}"; then
+  pass "a run with no database to reach still runs flutter test"
+else
+  fail "a run with no database to reach did not run flutter test: $(cat "${log}")"
 fi
 
 # Any adb command but get-state waits for the device to appear, and the Linux
