@@ -121,14 +121,10 @@ const SettingsPurchaseFormSkeleton = () => (
 );
 
 const SettingsPurchaseForm = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const purchaseSettingsResult = await getTenantPurchaseSettings(
-    tenantId,
-    locale
-  );
-
-  await redirectToLoginIfSessionRejected(purchaseSettingsResult);
+  const [tenantId, purchaseSettingsResult] = await Promise.all([
+    getTenantId(),
+    getTenantPurchaseSettings(),
+  ]);
 
   return (
     <TenantPurchaseSettingsForm
@@ -204,12 +200,10 @@ const SettingsTipForm = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
   const [purchaseSettingsResult, currency, t] = await Promise.all([
-    getTenantPurchaseSettings(tenantId, locale),
+    getTenantPurchaseSettings(),
     getTenantCurrency(tenantId),
     getMessagesFor(locale),
   ]);
-
-  await redirectToLoginIfSessionRejected(purchaseSettingsResult);
 
   let loadErrorMessage: string | undefined;
 

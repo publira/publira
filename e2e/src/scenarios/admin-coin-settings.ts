@@ -10,6 +10,9 @@ export const ADMIN_COIN_SETTINGS_SCENARIO = "710_admin_coin_settings";
 export const ADMIN_COIN_SETTINGS_HOLDER_SCENARIO =
   "711_admin_coin_settings_holder";
 
+/** Tenant whose coins the suite sets up, by `public_id`. */
+export const ADMIN_COIN_SETTINGS_TENANT = "CsetTNNTAAA1";
+
 /** Tenant admin who sets the coins up. Password hash is `adminpass`. */
 export const ADMIN_COIN_SETTINGS_ADMIN = {
   email: "coin-settings-admin@example.com",

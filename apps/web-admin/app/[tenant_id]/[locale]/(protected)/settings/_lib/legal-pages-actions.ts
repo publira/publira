@@ -74,7 +74,7 @@ export const updateTenantLegalPagesAction = async (
     };
   }
 
-  // The settings screen reads the nominations through a private cache. The
+  // The settings screen reads the nominations through a shared cache. The
   // storefront's own cached copy is dropped by the API as the update lands.
   updateTag(tenantLegalPagesCacheTag(tenantId));
 

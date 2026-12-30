@@ -87,9 +87,9 @@ export const updateTenantSignUpSettingsAction = async (
     };
   }
 
-  // The settings screen reads the setting through a private cache, so without
-  // this the operator would keep seeing the previous state in the same
-  // session. The storefront's copy is dropped by the API as the update lands.
+  // The settings screen reads the setting through a shared cache, so without
+  // this every operator would keep seeing the previous state. The storefront's
+  // copy is dropped by the API as the update lands.
   updateTag(tenantSignUpSettingsCacheTag(tenantId));
 
   return {

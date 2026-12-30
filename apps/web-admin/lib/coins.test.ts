@@ -6,11 +6,22 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
   mockGetAccessToken,
   mockGetTenantCoinSettingsApi,
+  mockListCoinPacksApi,
   mockReorderCoinPacksApi,
   mockUpdateTenantCoinSettingsApi,
 } = vi.hoisted(() => ({
@@ -18,6 +29,7 @@ const {
   mockCacheTag: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetTenantCoinSettingsApi: vi.fn(),
+  mockListCoinPacksApi: vi.fn(),
   mockReorderCoinPacksApi: vi.fn(),
   mockUpdateTenantCoinSettingsApi: vi.fn(),
 }));
@@ -35,10 +47,14 @@ vi.mock("./api-client", () => ({
   apiClient: {
     coins: {
       getTenantCoinSettings: mockGetTenantCoinSettingsApi,
+      listCoinPacks: mockListCoinPacksApi,
       reorderCoinPacks: mockReorderCoinPacksApi,
       updateTenantCoinSettings: mockUpdateTenantCoinSettingsApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -92,7 +108,7 @@ describe("coins", () => {
     });
 
     const { getCoinSettings } = await import("./coins");
-    const result = await getCoinSettings("TENANT001", "en");
+    const result = await getCoinSettings();
 
     expect(result).toEqual({
       currency: "JPY",
@@ -100,10 +116,41 @@ describe("coins", () => {
       platformAllowsCoins: true,
       settings: storedSettings,
     });
+    expect(mockGetTenantCoinSettingsApi).toHaveBeenCalledWith(
+      { tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer service-token" } }
+    );
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:coins");
     // The platform's allowance changes in the Platform Console, which clears
     // no tag of this app.
-    expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
+    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+  });
+
+  it("lists the packs with the service credential, for minutes at most", async () => {
+    mockListCoinPacksApi.mockResolvedValueOnce({ packs: [] });
+
+    const { listCoinPacks } = await import("./coins");
+
+    await expect(listCoinPacks()).resolves.toEqual({ ok: true, packs: [] });
+    expect(mockListCoinPacksApi).toHaveBeenCalledWith(
+      { tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer service-token" } }
+    );
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:coins");
+    // A reader's first purchase marks a pack as sold, which clears no tag.
+    expect(mockCacheLife).toHaveBeenCalledWith("minutes");
+  });
+
+  it("confirms the operator of the screen's tenant before getCoinSettings reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    const { getCoinSettings } = await import("./coins");
+
+    await expect(getCoinSettings()).rejects.toBe(redirect);
+    expect(mockGetTenantCoinSettingsApi).not.toHaveBeenCalled();
   });
 
   it("names the readers still holding coins when turning coins off is refused", async () => {

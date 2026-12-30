@@ -21,10 +21,7 @@ import { z } from "zod";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import {
-  isSignedInTenantEditor,
-  redirectToLoginIfSessionRejected,
-} from "#lib/auth-session";
+import { isSignedInTenantEditor } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -111,13 +108,11 @@ const SeriesVolumesData = async ({
   const seriesId = seriesResult.series.id;
 
   const [listResult, canEdit, currency, t] = await Promise.all([
-    listVolumes({ seriesId, tenantId }, locale),
+    listVolumes({ seriesId }),
     isSignedInTenantEditor(tenantId),
     getTenantCurrency(tenantId),
     getMessagesFor(locale),
   ]);
-
-  await redirectToLoginIfSessionRejected(listResult);
 
   let createForm = null;
 

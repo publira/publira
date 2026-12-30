@@ -20,8 +20,9 @@ import {
   settleCachedRead,
 } from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
+import { verifyAdminPageSession } from "./admin-page-session";
 import type {
   AnnouncementAudienceCondition,
   AnnouncementDeliveryValue,
@@ -30,7 +31,11 @@ import type {
   AnnouncementTranslationInput,
   ListAnnouncementsResult,
 } from "./announcement-shared";
-import { apiClient, withSessionHeaders } from "./api-client";
+import {
+  apiClient,
+  withServiceHeaders,
+  withSessionHeaders,
+} from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { CursorPageOptions } from "./cursor-page";
 import {
@@ -309,28 +314,18 @@ const mapAnnouncement = (item: RawAnnouncement): AnnouncementItem => {
   };
 };
 
-const listAnnouncementsForSession = async (
+const listAnnouncementsForTenant = async (
   tenantId: string,
   locale: Locale,
-  options: CursorPageOptions,
-  sessionId: string
+  options: CursorPageOptions
 ): Promise<CachedRead<ListAnnouncementsResult>> => {
-  "use cache: private";
+  "use cache";
+  // The worker delivers a scheduled announcement and takes an expired one off
+  // the banner, and readers open them, none of which clears this tag.
+  cacheLife("minutes");
   cacheTag(announcementsCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
-
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      ...emptyCursorPageTokens,
-      announcements: [],
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-    };
-  }
 
   try {
     const response = await apiClient.announcement.listAnnouncements(
@@ -338,7 +333,7 @@ const listAnnouncementsForSession = async (
         ...cursorPageRequest(options),
         tenant: { tenantId },
       },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     return {
@@ -360,7 +355,6 @@ const listAnnouncementsForSession = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -374,23 +368,23 @@ const listAnnouncementsForSession = async (
  * reads as a broken order as soon as the list spans more than one page.
  */
 export const listAnnouncements = async (
-  tenantId: string,
-  locale: Locale,
   options: CursorPageOptions = {}
-): Promise<ListAnnouncementsResult> =>
-  settleCachedRead(
-    await listAnnouncementsForSession(
-      tenantId,
-      locale,
-      options,
-      await getAccessToken()
-    )
+): Promise<ListAnnouncementsResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
+
+  return settleCachedRead(
+    await listAnnouncementsForTenant(tenantId, locale, options)
   );
+};
 
 export type GetAnnouncementResult =
   | { ok: true; announcement: AnnouncementItem | null }
   | { ok: false; message: string; requiresSignIn: boolean };
 
+/**
+ * Read with the operator's session: the API refuses the service credential on
+ * `GetAnnouncement`.
+ */
 const getAnnouncementForSession = async (
   tenantId: string,
   announcementId: string,

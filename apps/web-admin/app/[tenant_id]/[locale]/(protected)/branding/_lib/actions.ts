@@ -492,7 +492,7 @@ export const updateTenantBrandingImageAction = async (
     };
   }
 
-  // Refresh the public site's tenant read and this screen's own private cache.
+  // Refresh the public site's tenant read and this screen's own cache entry.
   updateTag(tenantSiteCacheTag(tenantId));
   updateTag(tenantThemeCacheTag(tenantId));
 
@@ -563,8 +563,8 @@ export const updateTenantBrandMarkAction = async (
     };
   }
 
-  // The public site's tenant read carries the marks, and this screen reads
-  // them through its own private cache.
+  // The public site's tenant read carries the marks, and this screen reads them
+  // through its own cache entry.
   updateTag(tenantSiteCacheTag(tenantId));
   updateTag(tenantBrandMarksCacheTag(tenantId));
 

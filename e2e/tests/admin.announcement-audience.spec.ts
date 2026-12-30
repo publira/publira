@@ -5,6 +5,7 @@ import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral, runSql } from "../src/db";
 import { fillField, fillInstantInput } from "../src/forms";
 import { outboxCheckpoint, waitForWorker } from "../src/outbox";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import { toSeedTenantDateTimeLocal } from "../src/scenarios/admin-publish";
 import {
   ANNOUNCEMENT_AUDIENCE_EDITOR,
@@ -138,7 +139,8 @@ const columnCell = async (
 /**
  * Reloads the list until the row titled `title` reports `delivered` and
  * `opened`. The list the redirect lands on was read before the worker wrote
- * the notification rows, and the counts are read again only with the list.
+ * the notification rows, and the console keeps it for a minute, so each turn
+ * drops it for the next.
  */
 const expectReaderCounts = async (
   page: Page,
@@ -147,6 +149,7 @@ const expectReaderCounts = async (
   opened: string
 ) => {
   await expect(async () => {
+    await revalidateConsoleTenant(ANNOUNCEMENT_AUDIENCE_TENANT.publicId);
     await page.reload();
 
     const row = announcementRow(page, title);

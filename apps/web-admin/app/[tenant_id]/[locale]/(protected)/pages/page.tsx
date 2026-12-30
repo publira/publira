@@ -12,10 +12,7 @@ import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantEditorOnly } from "#components/tenant-role-gate";
-import {
-  isSignedInTenantEditor,
-  redirectToLoginIfSessionRejected,
-} from "#lib/auth-session";
+import { isSignedInTenantEditor } from "#lib/auth-session";
 import {
   cursorPageHrefs,
   DEFAULT_PAGE_SIZE,
@@ -49,12 +46,10 @@ const PageManagerData = async ({
   const { token } = parseCursorSearchParams(sp);
 
   const [listResult, timeZone, canEdit] = await Promise.all([
-    listPages(tenantId, locale, { token }),
+    listPages({ token }),
     getTenantDisplayTimeZone(tenantId),
     isSignedInTenantEditor(tenantId),
   ]);
-
-  await redirectToLoginIfSessionRejected(listResult);
 
   return (
     <PageManager

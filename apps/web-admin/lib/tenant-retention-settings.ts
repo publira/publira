@@ -4,16 +4,17 @@ import type {
 } from "@publira/api-client/admin/types";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
+import { cacheLife } from "next/cache";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 
@@ -36,7 +37,7 @@ export interface TenantRetentionSettings {
 }
 
 export type GetTenantRetentionSettingsResult =
-  SettingsReadResult<TenantRetentionSettings>;
+  SharedSettingsReadResult<TenantRetentionSettings>;
 
 export type UpdateTenantRetentionSettingsResult = SettingsRequestResult;
 
@@ -81,16 +82,17 @@ const toRetentionOverrides = (
   withdrawnCommentDays: overrides?.withdrawnCommentDays,
 });
 
-const getTenantRetentionSettingsForSession = async (
+const getTenantRetentionSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantRetentionSettingsResult>> => {
-  "use cache: private";
+  "use cache";
+  // The platform's own periods are written outside this console, and nothing
+  // clears this tag when they are.
+  cacheLife("minutes");
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.policy.retention.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantRetentionSettings(
@@ -106,13 +108,9 @@ const getTenantRetentionSettingsForSession = async (
   });
 };
 
-export const getTenantRetentionSettings = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantRetentionSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantRetentionSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantRetentionSettings =
+  (): Promise<GetTenantRetentionSettingsResult> =>
+    settleSharedSettingsRead(getTenantRetentionSettingsForTenant);
 
 export const updateTenantRetentionSettings = (
   input: {

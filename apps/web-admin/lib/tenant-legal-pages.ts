@@ -11,17 +11,17 @@ import { tenantCacheTag } from "./cache-tag";
 import type { AdminMessageAccessor } from "./messages";
 import { pagesCacheTag } from "./page";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 import type { TenantLegalPages } from "./tenant-legal-pages-shared";
 
-export type GetTenantLegalPagesResult = SettingsReadResult<{
+export type GetTenantLegalPagesResult = SharedSettingsReadResult<{
   pages: TenantLegalPages;
 }>;
 
@@ -64,16 +64,14 @@ const toTenantLegalPages = (
   termsPage: toTenantLegalPage(pages?.termsPage),
 });
 
-const getTenantLegalPagesForSession = async (
+const getTenantLegalPagesForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantLegalPagesResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.legal_pages.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantLegalPages(
@@ -85,13 +83,8 @@ const getTenantLegalPagesForSession = async (
   });
 };
 
-export const getTenantLegalPages = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantLegalPagesResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantLegalPagesForSession(tenantId, locale, sessionId)
-  );
+export const getTenantLegalPages = (): Promise<GetTenantLegalPagesResult> =>
+  settleSharedSettingsRead(getTenantLegalPagesForTenant);
 
 /**
  * The server refuses a page that is not a published page of this tenant, which

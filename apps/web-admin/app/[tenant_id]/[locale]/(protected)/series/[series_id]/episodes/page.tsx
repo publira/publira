@@ -31,7 +31,6 @@ import { TenantEditorOnly } from "#components/tenant-role-gate";
 import {
   isSignedInTenantAdmin,
   isSignedInTenantEditor,
-  redirectToLoginIfSessionRejected,
 } from "#lib/auth-session";
 import {
   cursorPageHrefs,
@@ -135,10 +134,9 @@ const SeriesEpisodesListSkeleton = () => (
 const SeriesEpisodeBulkActions = async ({
   params,
 }: Pick<SeriesEpisodesPageProps, "params">) => {
-  const [seriesId, tenantId, locale] = await Promise.all([
+  const [seriesId, tenantId] = await Promise.all([
     resolveSeriesId(params),
     getTenantId(),
-    getLocale(),
   ]);
 
   const [
@@ -152,10 +150,8 @@ const SeriesEpisodeBulkActions = async ({
     readTenantTimeZone(tenantId),
     getTenantCurrency(tenantId),
     isSignedInTenantAdmin(tenantId),
-    getTenantEpisodeReviewSettings(tenantId, locale),
+    getTenantEpisodeReviewSettings(),
   ]);
-
-  await redirectToLoginIfSessionRejected(episodeReviewSettingsResult);
 
   if (!seriesResult.ok) {
     return null;
@@ -295,10 +291,8 @@ const SeriesEpisodesData = async ({
     getMessagesFor(locale),
     isSignedInTenantEditor(tenantId),
     getTenantCurrency(tenantId),
-    getTenantEpisodeReviewSettings(tenantId, locale),
+    getTenantEpisodeReviewSettings(),
   ]);
-
-  await redirectToLoginIfSessionRejected(episodeReviewSettingsResult);
 
   if (!seriesResult.ok) {
     if (seriesResult.notFound) {

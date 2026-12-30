@@ -8,6 +8,9 @@
 
 export const BRAND_SETTINGS_SCENARIO = "960_brand_settings";
 
+/** Tenant whose brand the suite saves, by `public_id`. */
+export const BRAND_SETTINGS_TENANT = "BrndTNNTAAA1";
+
 /** The name the site's header shows while the tenant has no logo. */
 export const BRAND_SETTINGS_TENANT_NAME = "Brand Tenant";
 

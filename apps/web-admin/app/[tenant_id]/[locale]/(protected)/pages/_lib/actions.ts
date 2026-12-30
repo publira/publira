@@ -26,9 +26,9 @@ import {
   createPageVersion,
   deletePage,
   deletePageTranslation,
-  getPage,
+  getPageForTenant,
   getPageVersion,
-  listPageTranslations,
+  listPageTranslationsForTenant,
   pageCacheTag,
   pagesCacheTag,
   publishPageVersion,
@@ -617,7 +617,7 @@ const publishedTranslationPath = async (
   input: { pageId: string; tenantId: string },
   locale: Locale
 ): Promise<string> => {
-  const translations = await listPageTranslations(input, locale);
+  const translations = await listPageTranslationsForTenant(input, locale);
 
   const published = translations.ok
     ? translations.translations.find(
@@ -653,9 +653,12 @@ export const deletePageAction = async (
   }
 
   const { pageId, slugConfirmation } = parsed.data;
+
+  // The tenant comes from the client, and the page is read with the service
+  // credential, which answers for any tenant.
   await verifyAdminSession(tenantId);
 
-  const target = await getPage({ pageId, tenantId }, locale);
+  const target = await getPageForTenant({ pageId, tenantId }, locale);
 
   if (!target.ok) {
     return {

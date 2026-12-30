@@ -85,6 +85,7 @@ vi.mock("../lib/auth", async (importOriginal) => ({
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
+  unstable_rethrow: vi.fn(),
   usePathname: () => "/series",
   useRouter: () => ({ refresh: vi.fn() }),
 }));
@@ -92,6 +93,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("../lib/auth-session", () => ({
   isSignedInTenantAdmin: vi.fn(() => Promise.resolve(true)),
   verifyAdminSession: vi.fn(),
+}));
+
+vi.mock("../lib/coins", () => ({
+  getCoinSettings: () => Promise.resolve({ message: "coins", ok: false }),
 }));
 
 vi.mock("../lib/locale", () => ({

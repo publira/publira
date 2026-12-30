@@ -2,6 +2,16 @@ import { AgeVerification } from "@publira/api-client/admin/types";
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -29,6 +39,9 @@ vi.mock("./api-client", () => ({
       getTenantAgeVerification: mockGetTenantAgeVerificationApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -48,38 +61,29 @@ describe("tenant-age-verification", () => {
     const { getTenantAgeVerification } =
       await import("./tenant-age-verification");
 
-    const result = await getTenantAgeVerification("TENANT001", "en");
+    const result = await getTenantAgeVerification();
 
     expect(result).toEqual({ ageVerification: "r18", ok: true });
     expect(mockGetTenantAgeVerificationApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:age-verification"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
-  it("reports a missing session and drops the cache entry", async () => {
-    mockGetAccessToken.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before getTenantAgeVerification reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { getTenantAgeVerification } =
       await import("./tenant-age-verification");
 
-    const result = await getTenantAgeVerification("TENANT001", "en");
-
-    expect(result).toEqual({
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-      requiresSignIn: true,
-    });
+    await expect(getTenantAgeVerification()).rejects.toBe(redirect);
     expect(mockGetTenantAgeVerificationApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it("treats an unspecified rule as a failed read and drops the cache entry", async () => {
@@ -90,12 +94,11 @@ describe("tenant-age-verification", () => {
     const { getTenantAgeVerification } =
       await import("./tenant-age-verification");
 
-    const result = await getTenantAgeVerification("TENANT001", "en");
+    const result = await getTenantAgeVerification();
 
     expect(result).toEqual({
       message: "Could not load the age verification. Please try again later.",
       ok: false,
-      requiresSignIn: false,
     });
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
@@ -112,7 +115,7 @@ describe("tenant-age-verification", () => {
     const { getTenantAgeVerification } =
       await import("./tenant-age-verification");
 
-    const result = await getTenantAgeVerification("TENANT001", "en");
+    const result = await getTenantAgeVerification();
 
     expect(result.ok).toBe(false);
     expect(result).not.toHaveProperty("ageVerification");
@@ -133,9 +136,7 @@ describe("tenant-age-verification", () => {
     const { getTenantAgeVerification } =
       await import("./tenant-age-verification");
 
-    await expect(getTenantAgeVerification("TENANT001", "en")).rejects.toThrow(
-      Error
-    );
+    await expect(getTenantAgeVerification()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

@@ -7,6 +7,16 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -101,6 +111,7 @@ const storedMark = (
 describe("brand-marks", () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.stubEnv("PUBLIRA_WEB_SERVICE_TOKEN", "service-token");
     mockGetSessionId.mockResolvedValue("session-token");
   });
 
@@ -118,7 +129,7 @@ describe("brand-marks", () => {
 
     const { getTenantBrandMarks } = await import("./brand-marks");
 
-    const result = await getTenantBrandMarks("TENANT001", "en");
+    const result = await getTenantBrandMarks();
 
     expect(result).toEqual({
       marks: {
@@ -130,8 +141,11 @@ describe("brand-marks", () => {
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:brand-marks");
     expect(mockListTenantBrandMarksApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      expect.objectContaining({
+        headers: { Authorization: "Bearer service-token" },
+      })
     );
+    expect(mockGetSessionId).not.toHaveBeenCalled();
   });
 
   // A kind added to the API before the console knows its name has no card to
@@ -153,28 +167,20 @@ describe("brand-marks", () => {
 
     const { getTenantBrandMarks } = await import("./brand-marks");
 
-    expect(await getTenantBrandMarks("TENANT001", "en")).toEqual({
+    expect(await getTenantBrandMarks()).toEqual({
       marks: {},
       ok: true,
     });
   });
 
-  it("reports the read without a session as one that needs signing in", async () => {
-    mockGetSessionId.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before getTenantBrandMarks reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { getTenantBrandMarks } = await import("./brand-marks");
 
-    expect(await getTenantBrandMarks("TENANT001", "en")).toEqual({
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-      requiresSignIn: true,
-    });
+    await expect(getTenantBrandMarks()).rejects.toBe(redirect);
     expect(mockListTenantBrandMarksApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it("reports a failed read without caching it", async () => {
@@ -184,9 +190,8 @@ describe("brand-marks", () => {
 
     const { getTenantBrandMarks } = await import("./brand-marks");
 
-    expect(await getTenantBrandMarks("TENANT001", "en")).toMatchObject({
+    expect(await getTenantBrandMarks()).toMatchObject({
       ok: false,
-      requiresSignIn: false,
     });
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,

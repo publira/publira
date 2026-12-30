@@ -27,12 +27,10 @@ import {
   canWriteCatalogue,
   TenantEditorFieldset,
 } from "#components/tenant-role-gate";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getCampaignBanner } from "#lib/campaign-banner";
 import { campaignBannerNameIssue } from "#lib/campaign-banner-name";
 import { parseEditTab } from "#lib/edit-tab-search-params";
 import { getMessages } from "#lib/get-messages";
-import { getLocale } from "#lib/locale";
 import { getTenantId } from "#lib/tenant-id";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
@@ -152,11 +150,10 @@ const EditCampaignBannerFormData = async ({
   params,
   searchParams,
 }: EditCampaignBannerPageProps) => {
-  const [rawParams, activeTab, tenantId, locale] = await Promise.all([
+  const [rawParams, activeTab, tenantId] = await Promise.all([
     params,
     resolveActiveTab(searchParams),
     getTenantId(),
-    getLocale(),
   ]);
 
   const parsedParams = parseRouteParams(
@@ -169,10 +166,7 @@ const EditCampaignBannerFormData = async ({
   }
 
   const [result, timeZone] = await Promise.all([
-    getCampaignBanner(
-      { publicId: parsedParams.campaign_banner_id, tenantId },
-      locale
-    ),
+    getCampaignBanner({ publicId: parsedParams.campaign_banner_id }),
     readTenantTimeZone(tenantId),
   ]);
 
@@ -182,8 +176,6 @@ const EditCampaignBannerFormData = async ({
       // `(protected)/not-found.tsx` inside the console chrome.
       notFound();
     }
-
-    await redirectToLoginIfSessionRejected(result);
 
     return (
       <SectionError.Root>

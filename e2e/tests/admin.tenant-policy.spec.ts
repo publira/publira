@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import {
   TENANT_POLICY_ADMIN,
   TENANT_POLICY_SCENARIO,
@@ -61,8 +62,9 @@ const savedCommentPostPerDay = (): string =>
     ), 'none');
   `);
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
   applyScenarioSql(TENANT_POLICY_SCENARIO);
+  await revalidateConsoleTenant(TENANT_POLICY_TENANT.publicId);
 });
 
 test.afterAll(() => {

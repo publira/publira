@@ -164,12 +164,10 @@ const CreatorCreditsData = async ({
     return null;
   }
 
-  const result = await listCreatorCredits(
-    { creatorId: creator.creator.id, tenantId, token },
-    locale
-  );
-
-  await redirectToLoginIfSessionRejected(result);
+  const result = await listCreatorCredits({
+    creatorId: creator.creator.id,
+    token,
+  });
 
   return (
     <CreatorCredits

@@ -9,6 +9,16 @@ import type { Mock } from "vitest";
 
 import type * as PageModule from "./page";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -70,6 +80,9 @@ vi.mock("./api-client", () => ({
       updatePage: mockUpdatePage,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -105,7 +118,7 @@ describe("listPages", () => {
 
     const { listPages, pagesCacheTag } = await import("./page");
 
-    const result = await listPages("TENANT001", "en", {
+    const result = await listPages({
       limit: 20,
       token: "current-page",
     });
@@ -116,7 +129,7 @@ describe("listPages", () => {
         tenant: { tenantId: "TENANT001" },
         token: "current-page",
       },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(result).toMatchObject({
       nextToken: "next-page",
@@ -127,13 +140,14 @@ describe("listPages", () => {
     expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
       pagesCacheTag("TENANT001")
     );
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   it("fetches the first page with an empty token", async () => {
     mockListPages.mockResolvedValue({ pages: [] });
 
     const { listPages } = await import("./page");
-    const result = await listPages("TENANT001", "en", {});
+    const result = await listPages({});
 
     expect(mockListPages).toHaveBeenCalledWith(
       {
@@ -141,7 +155,7 @@ describe("listPages", () => {
         tenant: { tenantId: "TENANT001" },
         token: "",
       },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     // A response that names no token still answers with empty strings, so the
     // caller never has to branch on their absence.
@@ -150,6 +164,7 @@ describe("listPages", () => {
       ok: true,
       previousToken: "",
     });
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   it("returns the keyset order of the server without re-sorting it", async () => {
@@ -158,32 +173,9 @@ describe("listPages", () => {
     });
 
     const { listPages } = await import("./page");
-    const result = await listPages("TENANT001", "en", {});
+    const result = await listPages({});
 
     expect(result.pages.map((item) => item.id)).toEqual(["PAGE002", "PAGE001"]);
-  });
-
-  it("returns a result with no token when there is no session", async () => {
-    mockGetAccessToken.mockResolvedValue("");
-
-    const { listPages } = await import("./page");
-
-    const result = await listPages("TENANT001", "en", {
-      token: "current-page",
-    });
-
-    expect(mockListPages).not.toHaveBeenCalled();
-    expect(result).toMatchObject({
-      nextToken: "",
-      ok: false,
-      pages: [],
-      previousToken: "",
-    });
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it("returns a result with no token when the fetch fails", async () => {
@@ -193,7 +185,7 @@ describe("listPages", () => {
 
     const { listPages } = await import("./page");
 
-    const result = await listPages("TENANT001", "en", {
+    const result = await listPages({
       token: "current-page",
     });
 
@@ -217,7 +209,7 @@ describe("listPages", () => {
 
     const { listPages } = await import("./page");
 
-    await expect(listPages("TENANT001", "en")).rejects.toThrow(Error);
+    await expect(listPages()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -255,12 +247,12 @@ describe("listPublishedPages", () => {
       });
 
     const { listPublishedPages, pagesCacheTag } = await import("./page");
-    const result = await listPublishedPages("TENANT001", "en");
+    const result = await listPublishedPages();
 
     expect(mockListPages).toHaveBeenNthCalledWith(
       2,
       { limit: 100, tenant: { tenantId: "TENANT001" }, token: "second" },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(result).toMatchObject({
       ok: true,
@@ -273,6 +265,7 @@ describe("listPublishedPages", () => {
     expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
       pagesCacheTag("TENANT001")
     );
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   // A partial list would read as "these are all the published pages" and hide
@@ -284,28 +277,12 @@ describe("listPublishedPages", () => {
     });
 
     const { listPublishedPages } = await import("./page");
-    const result = await listPublishedPages("TENANT001", "en");
+    const result = await listPublishedPages();
 
     expect(result).toEqual({
       message: "Could not load the page. Please try again later.",
       ok: false,
-      requiresSignIn: false,
     });
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
-  });
-
-  it("asks for a sign-in when there is no session", async () => {
-    mockGetAccessToken.mockResolvedValueOnce("");
-
-    const { listPublishedPages } = await import("./page");
-    const result = await listPublishedPages("TENANT001", "en");
-
-    expect(result).toMatchObject({ ok: false, requiresSignIn: true });
-    expect(mockListPages).not.toHaveBeenCalled();
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -319,9 +296,9 @@ describe("listPublishedPages", () => {
     );
 
     const { listPublishedPages } = await import("./page");
-    const result = await listPublishedPages("TENANT001", "en");
+    const result = await listPublishedPages();
 
-    expect(result).toMatchObject({ ok: false, requiresSignIn: false });
+    expect(result).toMatchObject({ ok: false });
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -336,7 +313,7 @@ describe("listPublishedPages", () => {
 
     const { listPublishedPages } = await import("./page");
 
-    await expect(listPublishedPages("TENANT001", "en")).rejects.toThrow(Error);
+    await expect(listPublishedPages()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -436,6 +413,7 @@ describe("createPage", () => {
 });
 
 const SESSION_HEADERS = { headers: { Authorization: "Bearer session-token" } };
+const SERVICE_HEADERS = { headers: { Authorization: "Bearer service-token" } };
 
 const translation = (locale: string, title: string) => ({
   locale,
@@ -497,14 +475,11 @@ describe("listPageTranslations", () => {
 
     const { listPageTranslations } = await import("./page");
 
-    const result = await listPageTranslations(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await listPageTranslations({ pageId: "PAGE001" });
 
     expect(mockListPageTranslations).toHaveBeenCalledWith(
       { pageId: "PAGE001", tenant: { tenantId: "TENANT001" } },
-      SESSION_HEADERS
+      SERVICE_HEADERS
     );
     expect(result).toEqual({
       ok: true,
@@ -540,10 +515,7 @@ describe("listPageTranslations", () => {
 
     const { listPageTranslations } = await import("./page");
 
-    const result = await listPageTranslations(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await listPageTranslations({ pageId: "PAGE001" });
 
     expect(
       result.ok ? result.translations.map((item) => item.locale) : []
@@ -561,32 +533,10 @@ describe("listPageTranslations", () => {
 
     const { listPageTranslations } = await import("./page");
 
-    const result = await listPageTranslations(
-      { pageId: "PAGE404", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await listPageTranslations({ pageId: "PAGE404" });
 
     expect(result).toEqual({ notFound: true, ok: false });
     expect(mockCacheLife).not.toHaveBeenCalled();
-  });
-
-  it("asks for a sign-in without calling the RPC when there is no session", async () => {
-    mockGetAccessToken.mockResolvedValue("");
-
-    const { listPageTranslations } = await import("./page");
-
-    const result = await listPageTranslations(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
-
-    expect(mockListPageTranslations).not.toHaveBeenCalled();
-    expect(result).toMatchObject({ ok: false, requiresSignIn: true });
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it("reports a failure other than a missing page as a message", async () => {
@@ -596,12 +546,9 @@ describe("listPageTranslations", () => {
 
     const { listPageTranslations } = await import("./page");
 
-    const result = await listPageTranslations(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await listPageTranslations({ pageId: "PAGE001" });
 
-    expect(result).toMatchObject({ ok: false, requiresSignIn: false });
+    expect(result).toMatchObject({ ok: false });
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -618,9 +565,9 @@ describe("listPageTranslations", () => {
 
     const { listPageTranslations } = await import("./page");
 
-    await expect(
-      listPageTranslations({ pageId: "PAGE001", tenantId: "TENANT001" }, "en")
-    ).rejects.toThrow(Error);
+    await expect(listPageTranslations({ pageId: "PAGE001" })).rejects.toThrow(
+      Error
+    );
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -640,10 +587,7 @@ describe("getPage", () => {
 
     const { getPage, pageCacheTag, pagesCacheTag } = await import("./page");
 
-    const result = await getPage(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await getPage({ pageId: "PAGE001" });
 
     expect(result).toMatchObject({ ok: true, page: { id: "PAGE001" } });
     expect(mockCacheLife).not.toHaveBeenCalled();
@@ -651,25 +595,6 @@ describe("getPage", () => {
       [pagesCacheTag("TENANT001")],
       [pageCacheTag("TENANT001", "PAGE001")],
     ]);
-  });
-
-  it("asks for a sign-in without calling the RPC when there is no session", async () => {
-    mockGetAccessToken.mockResolvedValue("");
-
-    const { getPage } = await import("./page");
-
-    const result = await getPage(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
-
-    expect(mockGetPage).not.toHaveBeenCalled();
-    expect(result).toMatchObject({ ok: false, requiresSignIn: true });
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it.each([
@@ -681,10 +606,7 @@ describe("getPage", () => {
 
     const { getPage } = await import("./page");
 
-    const result = await getPage(
-      { pageId: "PAGE404", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await getPage({ pageId: "PAGE404" });
 
     expect(result).toEqual({ notFound: true, ok: false });
     expect(mockCacheLife).not.toHaveBeenCalled();
@@ -700,10 +622,7 @@ describe("getPage", () => {
 
       const { getPage } = await import("./page");
 
-      const result = await getPage(
-        { pageId: "PAGE001", tenantId: "TENANT001" },
-        "en"
-      );
+      const result = await getPage({ pageId: "PAGE001" });
 
       expect(result).toEqual({ notFound: true, ok: false });
       expect(mockCacheLife).not.toHaveBeenCalled();
@@ -717,12 +636,9 @@ describe("getPage", () => {
 
     const { getPage } = await import("./page");
 
-    const result = await getPage(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await getPage({ pageId: "PAGE001" });
 
-    expect(result).toMatchObject({ ok: false, requiresSignIn: false });
+    expect(result).toMatchObject({ ok: false });
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -737,9 +653,7 @@ describe("getPage", () => {
 
     const { getPage } = await import("./page");
 
-    await expect(
-      getPage({ pageId: "PAGE001", tenantId: "TENANT001" }, "en")
-    ).rejects.toThrow(Error);
+    await expect(getPage({ pageId: "PAGE001" })).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -769,17 +683,14 @@ describe("listPageVersions", () => {
       ],
     });
 
-    const { listPageVersions, pageCacheTag } = await import("./page");
+    const { listPageVersions, pageCacheTag, pagesCacheTag } =
+      await import("./page");
 
-    const result = await listPageVersions(
-      {
-        pageId: "PAGE001",
-        tenantId: "TENANT001",
-        token: "current",
-        translationLocale: "en",
-      },
-      "en"
-    );
+    const result = await listPageVersions({
+      pageId: "PAGE001",
+      token: "current",
+      translationLocale: "en",
+    });
 
     expect(mockListVersions).toHaveBeenCalledWith(
       {
@@ -790,7 +701,7 @@ describe("listPageVersions", () => {
         tenant: { tenantId: "TENANT001" },
         token: "current",
       },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(result).toMatchObject({
       nextToken: "older",
@@ -800,9 +711,12 @@ describe("listPageVersions", () => {
     });
     expect(result.versions[0]).not.toHaveProperty("contentMarkdown");
     expect(mockCacheLife).not.toHaveBeenCalled();
-    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
-      pageCacheTag("TENANT001", "PAGE001")
-    );
+    // A new default language changes which translation an unnamed one is.
+    expect(mockCacheTag.mock.calls).toEqual([
+      [pagesCacheTag("TENANT001")],
+      [pageCacheTag("TENANT001", "PAGE001")],
+    ]);
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   // The server of the release before ignores the limit and the token.
@@ -816,39 +730,13 @@ describe("listPageVersions", () => {
 
     const { listPageVersions } = await import("./page");
 
-    const result = await listPageVersions(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await listPageVersions({ pageId: "PAGE001" });
 
     expect(result).toMatchObject({
       nextToken: "",
       ok: true,
       previousToken: "",
       versions: [{ id: "VERSION002" }, { id: "VERSION001" }],
-    });
-  });
-
-  it("asks for a sign-in without calling the RPC when there is no session", async () => {
-    mockGetAccessToken.mockResolvedValue("");
-
-    const { listPageVersions } = await import("./page");
-
-    const result = await listPageVersions(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
-
-    expect(mockListVersions).not.toHaveBeenCalled();
-    expect(result).toMatchObject({
-      ok: false,
-      requiresSignIn: true,
-      versions: [],
-    });
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
     });
   });
 
@@ -859,14 +747,10 @@ describe("listPageVersions", () => {
 
     const { listPageVersions } = await import("./page");
 
-    const result = await listPageVersions(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await listPageVersions({ pageId: "PAGE001" });
 
     expect(result).toMatchObject({
       ok: false,
-      requiresSignIn: false,
       versions: [],
     });
     expect(mockCacheLife).toHaveBeenCalledWith({
@@ -883,9 +767,9 @@ describe("listPageVersions", () => {
 
     const { listPageVersions } = await import("./page");
 
-    await expect(
-      listPageVersions({ pageId: "PAGE001", tenantId: "TENANT001" }, "en")
-    ).rejects.toThrow(Error);
+    await expect(listPageVersions({ pageId: "PAGE001" })).rejects.toThrow(
+      Error
+    );
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -908,12 +792,13 @@ describe("getLatestPageVersion", () => {
       ],
     });
 
-    const { getLatestPageVersion, pageCacheTag } = await import("./page");
+    const { getLatestPageVersion, pageCacheTag, pagesCacheTag } =
+      await import("./page");
 
-    const result = await getLatestPageVersion(
-      { pageId: "PAGE001", tenantId: "TENANT001", translationLocale: "en" },
-      "en"
-    );
+    const result = await getLatestPageVersion({
+      pageId: "PAGE001",
+      translationLocale: "en",
+    });
 
     expect(mockListVersions).toHaveBeenCalledWith(
       {
@@ -922,15 +807,18 @@ describe("getLatestPageVersion", () => {
         pageId: "PAGE001",
         tenant: { tenantId: "TENANT001" },
       },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(result).toMatchObject({
       ok: true,
       version: { contentMarkdown: "# Two", id: "VERSION002" },
     });
-    expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
-      pageCacheTag("TENANT001", "PAGE001")
-    );
+    // A new default language changes which translation an unnamed one is.
+    expect(mockCacheTag.mock.calls).toEqual([
+      [pagesCacheTag("TENANT001")],
+      [pageCacheTag("TENANT001", "PAGE001")],
+    ]);
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   it("takes the first of every version from the server of the release before", async () => {
@@ -943,10 +831,7 @@ describe("getLatestPageVersion", () => {
 
     const { getLatestPageVersion } = await import("./page");
 
-    const result = await getLatestPageVersion(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await getLatestPageVersion({ pageId: "PAGE001" });
 
     expect(result).toMatchObject({ ok: true, version: { id: "VERSION002" } });
   });
@@ -956,10 +841,7 @@ describe("getLatestPageVersion", () => {
 
     const { getLatestPageVersion } = await import("./page");
 
-    const result = await getLatestPageVersion(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await getLatestPageVersion({ pageId: "PAGE001" });
 
     expect(result).toEqual({ ok: true, version: null });
   });
@@ -971,12 +853,9 @@ describe("getLatestPageVersion", () => {
 
     const { getLatestPageVersion } = await import("./page");
 
-    const result = await getLatestPageVersion(
-      { pageId: "PAGE001", tenantId: "TENANT001" },
-      "en"
-    );
+    const result = await getLatestPageVersion({ pageId: "PAGE001" });
 
-    expect(result).toMatchObject({ ok: false, requiresSignIn: false });
+    expect(result).toMatchObject({ ok: false });
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -991,9 +870,9 @@ describe("getLatestPageVersion", () => {
 
     const { getLatestPageVersion } = await import("./page");
 
-    await expect(
-      getLatestPageVersion({ pageId: "PAGE001", tenantId: "TENANT001" }, "en")
-    ).rejects.toThrow(Error);
+    await expect(getLatestPageVersion({ pageId: "PAGE001" })).rejects.toThrow(
+      Error
+    );
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -1111,14 +990,14 @@ describe("the translation a page RPC works on", () => {
 
     const { getPage } = await import("./page");
 
-    const result = await getPage(
-      { pageId: "PAGE001", tenantId: "TENANT001", translationLocale: "en" },
-      "en"
-    );
+    const result = await getPage({
+      pageId: "PAGE001",
+      translationLocale: "en",
+    });
 
     expect(mockGetPage).toHaveBeenCalledWith(
       { locale: "en", pageId: "PAGE001", tenant: { tenantId: "TENANT001" } },
-      SESSION_HEADERS
+      SERVICE_HEADERS
     );
     expect(result).toMatchObject({ ok: true, page: { locale: "en" } });
   });
@@ -1484,7 +1363,7 @@ describe("every write", () => {
   );
 });
 
-describe("a read whose session the API rejects", () => {
+describe("the operator check before a shared read", () => {
   const reads: [
     name: string,
     rpc: Mock,
@@ -1493,41 +1372,21 @@ describe("a read whose session the API rejects", () => {
     [
       "getLatestPageVersion",
       mockListVersions,
-      (lib) =>
-        lib.getLatestPageVersion(
-          { pageId: "PAGE001", tenantId: "TENANT001" },
-          "en"
-        ),
+      (lib) => lib.getLatestPageVersion({ pageId: "PAGE001" }),
     ],
-    [
-      "getPage",
-      mockGetPage,
-      (lib) => lib.getPage({ pageId: "PAGE001", tenantId: "TENANT001" }, "en"),
-    ],
+    ["getPage", mockGetPage, (lib) => lib.getPage({ pageId: "PAGE001" })],
     [
       "listPageTranslations",
       mockListPageTranslations,
-      (lib) =>
-        lib.listPageTranslations(
-          { pageId: "PAGE001", tenantId: "TENANT001" },
-          "en"
-        ),
+      (lib) => lib.listPageTranslations({ pageId: "PAGE001" }),
     ],
-    ["listPages", mockListPages, (lib) => lib.listPages("TENANT001", "en")],
+    ["listPages", mockListPages, (lib) => lib.listPages()],
     [
       "listPageVersions",
       mockListVersions,
-      (lib) =>
-        lib.listPageVersions(
-          { pageId: "PAGE001", tenantId: "TENANT001" },
-          "en"
-        ),
+      (lib) => lib.listPageVersions({ pageId: "PAGE001" }),
     ],
-    [
-      "listPublishedPages",
-      mockListPages,
-      (lib) => lib.listPublishedPages("TENANT001", "en"),
-    ],
+    ["listPublishedPages", mockListPages, (lib) => lib.listPublishedPages()],
   ];
 
   beforeEach(() => {
@@ -1535,15 +1394,14 @@ describe("a read whose session the API rejects", () => {
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
-  it.each(reads)("%s asks for a sign-in", async (_, rpc, read) => {
-    rpc.mockRejectedValueOnce(
-      new ConnectError("session expired", Code.Unauthenticated)
-    );
+  it.each(reads)(
+    "%s confirms the operator of the screen's tenant before reading anything",
+    async (_, rpc, read) => {
+      const redirect = new Error("NEXT_REDIRECT");
+      mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
-    await expect(read(await import("./page"))).resolves.toMatchObject({
-      ok: false,
-      requiresSignIn: true,
-    });
-    expect(rpc).toHaveBeenCalledOnce();
-  });
+      await expect(read(await import("./page"))).rejects.toBe(redirect);
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
 });

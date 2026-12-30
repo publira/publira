@@ -2,7 +2,6 @@ import type { AdminCampaignBanner } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import type { RpcErrorMessageOverrides } from "@publira/api-client/error-messages";
 import {
-  isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
@@ -18,7 +17,12 @@ import {
 } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api-client";
+import { verifyAdminPageSession } from "./admin-page-session";
+import {
+  apiClient,
+  withServiceHeaders,
+  withSessionHeaders,
+} from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { CropRect } from "./crop-rect";
 import {
@@ -54,8 +58,6 @@ export type ListCampaignBannersResult =
       ok: false;
       message: string;
       banners: CampaignBannerItem[];
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
     };
 
 /**
@@ -75,8 +77,6 @@ export type GetCampaignBannerResult =
       message: string;
       notFound?: false;
       ok: false;
-      /** The API rejected the session — the page raises the login redirect. */
-      requiresSignIn: boolean;
     };
 
 export type SaveCampaignBannerResult =
@@ -184,31 +184,19 @@ const mapCampaignBanner = (banner: RawCampaignBanner): CampaignBannerItem => ({
   startsAt: banner.startsAt ?? "",
 });
 
-const listCampaignBannersForSession = async (
+const listCampaignBannersForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<ListCampaignBannersResult>> => {
-  "use cache: private";
+  "use cache";
   cacheTag(campaignBannersCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
 
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      banners: [],
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-    };
-  }
-
   try {
     const response = await apiClient.campaignBanners.listCampaignBanners(
       { tenant: { tenantId } },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     return {
@@ -229,7 +217,6 @@ const listCampaignBannersForSession = async (
         locale,
       }),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -241,22 +228,15 @@ const listCampaignBannersForSession = async (
  *
  * The API caps a tenant at 50 banners and answers them in one response, which
  * is also what lets a reorder post the whole order it was showing.
- *
- * Read with the operator's session, so the read stays private to the operator:
- * the previous release's server refuses the service credential on
- * `ListCampaignBanners`.
  */
-export const listCampaignBanners = async (
-  tenantId: string,
-  locale: Locale
-): Promise<ListCampaignBannersResult> =>
-  settleCachedRead(
-    await listCampaignBannersForSession(
-      tenantId,
-      locale,
-      await getAccessToken()
-    )
-  );
+export const listCampaignBanners =
+  async (): Promise<ListCampaignBannersResult> => {
+    const { locale, tenantId } = await verifyAdminPageSession();
+
+    return settleCachedRead(
+      await listCampaignBannersForTenant(tenantId, locale)
+    );
+  };
 
 /**
  * One banner of the tenant, for the screen it is edited on.
@@ -264,18 +244,13 @@ export const listCampaignBanners = async (
  * Picked out of {@link listCampaignBanners}, which the console already reads
  * whole and files under the same tag, rather than read again by its own RPC.
  */
-export const getCampaignBanner = async (
-  input: { publicId: string; tenantId: string },
-  locale: Locale
-): Promise<GetCampaignBannerResult> => {
-  const result = await listCampaignBanners(input.tenantId, locale);
+export const getCampaignBanner = async (input: {
+  publicId: string;
+}): Promise<GetCampaignBannerResult> => {
+  const result = await listCampaignBanners();
 
   if (!result.ok) {
-    return {
-      message: result.message,
-      ok: false,
-      requiresSignIn: result.requiresSignIn,
-    };
+    return { message: result.message, ok: false };
   }
 
   const banner = result.banners.find(

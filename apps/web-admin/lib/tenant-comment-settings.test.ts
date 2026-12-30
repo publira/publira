@@ -2,6 +2,16 @@ import { CommentMode } from "@publira/api-client/admin/types";
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -29,6 +39,9 @@ vi.mock("./api-client", () => ({
       getTenantCommentSettings: mockGetTenantCommentSettingsApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -49,7 +62,7 @@ describe("tenant-comment-settings", () => {
     const { getTenantCommentSettings } =
       await import("./tenant-comment-settings");
 
-    const result = await getTenantCommentSettings("TENANT001", "en");
+    const result = await getTenantCommentSettings();
 
     expect(result).toEqual({
       autoHideReportThreshold: 3,
@@ -58,33 +71,24 @@ describe("tenant-comment-settings", () => {
     });
     expect(mockGetTenantCommentSettingsApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:comment-settings"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
-  it("reports a missing session and drops the cache entry", async () => {
-    mockGetAccessToken.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before getTenantCommentSettings reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { getTenantCommentSettings } =
       await import("./tenant-comment-settings");
 
-    const result = await getTenantCommentSettings("TENANT001", "en");
-
-    expect(result).toEqual({
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-      requiresSignIn: true,
-    });
+    await expect(getTenantCommentSettings()).rejects.toBe(redirect);
     expect(mockGetTenantCommentSettingsApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it("treats an unspecified mode as a failed read and drops the cache entry", async () => {
@@ -96,12 +100,11 @@ describe("tenant-comment-settings", () => {
     const { getTenantCommentSettings } =
       await import("./tenant-comment-settings");
 
-    const result = await getTenantCommentSettings("TENANT001", "en");
+    const result = await getTenantCommentSettings();
 
     expect(result).toEqual({
       message: "Could not load the comment settings. Please try again later.",
       ok: false,
-      requiresSignIn: false,
     });
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
@@ -118,7 +121,7 @@ describe("tenant-comment-settings", () => {
     const { getTenantCommentSettings } =
       await import("./tenant-comment-settings");
 
-    const result = await getTenantCommentSettings("TENANT001", "en");
+    const result = await getTenantCommentSettings();
 
     expect(result.ok).toBe(false);
     expect(result).not.toHaveProperty("commentMode");
@@ -139,9 +142,7 @@ describe("tenant-comment-settings", () => {
     const { getTenantCommentSettings } =
       await import("./tenant-comment-settings");
 
-    await expect(getTenantCommentSettings("TENANT001", "en")).rejects.toThrow(
-      Error
-    );
+    await expect(getTenantCommentSettings()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

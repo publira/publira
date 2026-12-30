@@ -1,6 +1,16 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -32,6 +42,9 @@ vi.mock("./api-client", () => ({
         mockUpdateTenantEpisodeReviewSettingsApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -51,38 +64,29 @@ describe("tenant-episode-review-settings", () => {
     const { getTenantEpisodeReviewSettings } =
       await import("./tenant-episode-review-settings");
 
-    const result = await getTenantEpisodeReviewSettings("TENANT001", "en");
+    const result = await getTenantEpisodeReviewSettings();
 
     expect(result).toEqual({ episodeReviewRequired: true, ok: true });
     expect(mockGetTenantEpisodeReviewSettingsApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:episode-review-settings"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
-  it("reports a missing session and drops the cache entry", async () => {
-    mockGetAccessToken.mockResolvedValue("");
+  it("confirms the operator of the screen's tenant before getTenantEpisodeReviewSettings reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { getTenantEpisodeReviewSettings } =
       await import("./tenant-episode-review-settings");
 
-    const result = await getTenantEpisodeReviewSettings("TENANT001", "en");
-
-    expect(result).toEqual({
-      message: "Your session is no longer valid. Please sign in again.",
-      ok: false,
-      requiresSignIn: true,
-    });
+    await expect(getTenantEpisodeReviewSettings()).rejects.toBe(redirect);
     expect(mockGetTenantEpisodeReviewSettingsApi).not.toHaveBeenCalled();
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
   });
 
   it("reports a failed read without naming a saved choice", async () => {
@@ -93,7 +97,7 @@ describe("tenant-episode-review-settings", () => {
     const { getTenantEpisodeReviewSettings } =
       await import("./tenant-episode-review-settings");
 
-    const result = await getTenantEpisodeReviewSettings("TENANT001", "en");
+    const result = await getTenantEpisodeReviewSettings();
 
     expect(result.ok).toBe(false);
     expect(result).not.toHaveProperty("episodeReviewRequired");
@@ -114,9 +118,7 @@ describe("tenant-episode-review-settings", () => {
     const { getTenantEpisodeReviewSettings } =
       await import("./tenant-episode-review-settings");
 
-    await expect(
-      getTenantEpisodeReviewSettings("TENANT001", "en")
-    ).rejects.toThrow(Error);
+    await expect(getTenantEpisodeReviewSettings()).rejects.toThrow(Error);
   });
 
   it("saves the choice and answers what the API stored", async () => {

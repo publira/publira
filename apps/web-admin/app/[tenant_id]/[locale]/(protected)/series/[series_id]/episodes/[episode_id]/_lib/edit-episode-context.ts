@@ -6,10 +6,7 @@ import {
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
-import {
-  isSignedInTenantEditorButNotAdmin,
-  redirectToLoginIfSessionRejected,
-} from "#lib/auth-session";
+import { isSignedInTenantEditorButNotAdmin } from "#lib/auth-session";
 import { parseEditTab } from "#lib/edit-tab-search-params";
 import type { EditTab } from "#lib/edit-tab-search-params";
 import { getEpisode } from "#lib/episode";
@@ -97,13 +94,8 @@ export const resolveActiveTab = async (
  * requiring it, which shows the episode screen as it is without review: the
  * API still holds a reviewed episode back, and refuses what this would offer.
  */
-export const readReviewRequired = async ({
-  locale,
-  tenantId,
-}: EditEpisodeContext): Promise<boolean> => {
-  const result = await getTenantEpisodeReviewSettings(tenantId, locale);
-
-  await redirectToLoginIfSessionRejected(result);
+export const readReviewRequired = async (): Promise<boolean> => {
+  const result = await getTenantEpisodeReviewSettings();
 
   return result.ok && result.episodeReviewRequired;
 };
@@ -120,7 +112,7 @@ export const readPublishedEpisodeHeld = async (
 ): Promise<boolean> => {
   const [episodeResult, reviewRequired, editorButNotAdmin] = await Promise.all([
     loadEpisode(context),
-    readReviewRequired(context),
+    readReviewRequired(),
     isSignedInTenantEditorButNotAdmin(context.tenantId),
   ]);
 

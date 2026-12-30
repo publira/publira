@@ -8,6 +8,16 @@ import type { Mock } from "vitest";
 
 import type * as VolumeModule from "./volume";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -59,6 +69,9 @@ vi.mock("./api-client", () => ({
       uploadVolumeCoverImage: mockUploadVolumeCoverImage,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -110,22 +123,21 @@ beforeEach(() => {
 });
 
 describe("listVolumes", () => {
-  // The API admits no service credential on this RPC, so the read is the
-  // operator's own.
-  it("reads the series' volumes with the operator's session, under the series' volume tag", async () => {
+  it("reads the series' volumes with the service credential, under the series' volume tag", async () => {
     mockListVolumes.mockResolvedValueOnce({ volumes: [rawVolume] });
 
     const { listVolumes } = await import("./volume");
-    const result = await listVolumes(series, "en");
+    const result = await listVolumes({ seriesId: SERIES_ID });
 
     expect(result).toEqual({ ok: true, volumes: [mappedVolume] });
     expect(mockListVolumes).toHaveBeenCalledWith(
       { seriesId: SERIES_ID, tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
       `tenant:TENANT001:volumes:${SERIES_ID}`
     );
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   it("drops a cover variant the API sent without a URL", async () => {
@@ -143,24 +155,20 @@ describe("listVolumes", () => {
 
     const { listVolumes } = await import("./volume");
 
-    await expect(listVolumes(series, "en")).resolves.toEqual({
+    await expect(listVolumes({ seriesId: SERIES_ID })).resolves.toEqual({
       ok: true,
       volumes: [mappedVolume],
     });
   });
 
-  it("asks the page to sign the operator in again when the API rejects the session", async () => {
-    mockListVolumes.mockRejectedValue(
-      new ConnectError("session expired", Code.Unauthenticated)
-    );
+  it("confirms the operator of the screen's tenant before listVolumes reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
 
     const { listVolumes } = await import("./volume");
 
-    await expect(listVolumes(series, "en")).resolves.toMatchObject({
-      ok: false,
-      requiresSignIn: true,
-      volumes: [],
-    });
+    await expect(listVolumes({ seriesId: SERIES_ID })).rejects.toBe(redirect);
+    expect(mockListVolumes).not.toHaveBeenCalled();
   });
 
   it("reports a failed read as a message and drops the cache entry", async () => {
@@ -170,7 +178,7 @@ describe("listVolumes", () => {
 
     const { listVolumes } = await import("./volume");
 
-    await expect(listVolumes(series, "en")).resolves.toMatchObject({
+    await expect(listVolumes({ seriesId: SERIES_ID })).resolves.toMatchObject({
       ok: false,
       volumes: [],
     });
@@ -188,7 +196,7 @@ describe("listVolumes", () => {
 
     const { listVolumes } = await import("./volume");
 
-    await expect(listVolumes(series, "en")).rejects.toThrow(Error);
+    await expect(listVolumes({ seriesId: SERIES_ID })).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -204,7 +212,7 @@ describe("getVolume", () => {
     const { getVolume } = await import("./volume");
 
     await expect(
-      getVolume({ ...series, publicId: "VOLUME001" }, "en")
+      getVolume({ seriesId: SERIES_ID, publicId: "VOLUME001" })
     ).resolves.toEqual({
       ok: true,
       volume: mappedVolume,
@@ -218,7 +226,7 @@ describe("getVolume", () => {
     const { getVolume } = await import("./volume");
 
     await expect(
-      getVolume({ ...series, publicId: "VOLUME999" }, "en")
+      getVolume({ seriesId: SERIES_ID, publicId: "VOLUME999" })
     ).resolves.toEqual({ notFound: true, ok: false });
   });
 });

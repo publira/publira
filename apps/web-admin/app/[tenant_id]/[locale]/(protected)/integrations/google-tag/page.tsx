@@ -57,7 +57,7 @@ const GoogleTagSection = async () => {
 
   const [result, legalPages] = await Promise.all([
     getTenantAnalyticsSettings(tenantId, locale),
-    getTenantLegalPages(tenantId, locale),
+    getTenantLegalPages(),
   ]);
 
   await redirectToLoginIfSessionRejected(result);

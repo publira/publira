@@ -407,7 +407,9 @@ describe("updateTenantLocalesAction", () => {
     );
     expect(mockUpdateTag.mock.calls.map(([tag]) => tag).toSorted()).toEqual([
       `tenant:${TENANT_ID}:access-tickets`,
+      `tenant:${TENANT_ID}:console-announcements`,
       `tenant:${TENANT_ID}:console-genres`,
+      `tenant:${TENANT_ID}:console-pages`,
       `tenant:${TENANT_ID}:console-series`,
       `tenant:${TENANT_ID}:episodes`,
       `tenant:${TENANT_ID}:purchases`,

@@ -6,6 +6,16 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -39,6 +49,9 @@ vi.mock("./api-client", () => ({
       updateTenantTipSettings: mockUpdateTenantTipSettingsApi,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -76,7 +89,7 @@ describe("tenant-purchase-settings", () => {
     const { getTenantPurchaseSettings } =
       await import("./tenant-purchase-settings");
 
-    const result = await getTenantPurchaseSettings("TENANT001", "en");
+    const result = await getTenantPurchaseSettings();
 
     expect(result).toEqual({
       ok: true,
@@ -89,12 +102,24 @@ describe("tenant-purchase-settings", () => {
     });
     expect(mockGetTenantPurchaseSettingsApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:purchase-settings"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("confirms the operator of the screen's tenant before getTenantPurchaseSettings reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    const { getTenantPurchaseSettings } =
+      await import("./tenant-purchase-settings");
+
+    await expect(getTenantPurchaseSettings()).rejects.toBe(redirect);
+    expect(mockGetTenantPurchaseSettingsApi).not.toHaveBeenCalled();
   });
 
   // The API always answers the tips. Reading none as off would open the card on
@@ -107,13 +132,12 @@ describe("tenant-purchase-settings", () => {
     const { getTenantPurchaseSettings } =
       await import("./tenant-purchase-settings");
 
-    const result = await getTenantPurchaseSettings("TENANT001", "en");
+    const result = await getTenantPurchaseSettings();
 
     expect(result).toEqual({
       message:
         "Could not load where episodes are sold. Please try again later.",
       ok: false,
-      requiresSignIn: false,
     });
   });
 
@@ -131,31 +155,13 @@ describe("tenant-purchase-settings", () => {
     const { getTenantPurchaseSettings } =
       await import("./tenant-purchase-settings");
 
-    const result = await getTenantPurchaseSettings("TENANT001", "en");
+    const result = await getTenantPurchaseSettings();
 
     expect(result).toEqual({
       message:
         "Could not load where episodes are sold. Please try again later.",
       ok: false,
-      requiresSignIn: false,
     });
-    expect(mockCacheLife).toHaveBeenCalledWith({
-      expire: 0,
-      revalidate: 0,
-      stale: 0,
-    });
-  });
-
-  it("asks for a sign-in when there is no session", async () => {
-    mockGetAccessToken.mockResolvedValueOnce("");
-
-    const { getTenantPurchaseSettings } =
-      await import("./tenant-purchase-settings");
-
-    const result = await getTenantPurchaseSettings("TENANT001", "en");
-
-    expect(result).toMatchObject({ ok: false, requiresSignIn: true });
-    expect(mockGetTenantPurchaseSettingsApi).not.toHaveBeenCalled();
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -171,9 +177,9 @@ describe("tenant-purchase-settings", () => {
     const { getTenantPurchaseSettings } =
       await import("./tenant-purchase-settings");
 
-    const result = await getTenantPurchaseSettings("TENANT001", "en");
+    const result = await getTenantPurchaseSettings();
 
-    expect(result).toMatchObject({ ok: false, requiresSignIn: false });
+    expect(result).toMatchObject({ ok: false });
     expect(result).not.toHaveProperty("settings");
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
@@ -192,9 +198,7 @@ describe("tenant-purchase-settings", () => {
     const { getTenantPurchaseSettings } =
       await import("./tenant-purchase-settings");
 
-    await expect(getTenantPurchaseSettings("TENANT001", "en")).rejects.toThrow(
-      Error
-    );
+    await expect(getTenantPurchaseSettings()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,

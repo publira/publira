@@ -9,18 +9,19 @@ import {
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
 import { findEnumValue } from "@publira/utils/enum-table";
+import { cacheLife } from "next/cache";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { mentionsStorageNotConfigured } from "./image-rejection";
 import type { AdminMessageAccessor } from "./messages";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 import { toTenantBrandingImage } from "./tenant-branding-image";
@@ -67,7 +68,7 @@ export interface TenantBrandMark {
 
 export type TenantBrandMarks = Partial<Record<BrandMarkKind, TenantBrandMark>>;
 
-export type TenantBrandMarksResult = SettingsReadResult<{
+export type TenantBrandMarksResult = SharedSettingsReadResult<{
   marks: TenantBrandMarks;
 }>;
 
@@ -150,16 +151,17 @@ const brandMarkOverrides = (
   };
 };
 
-const getTenantBrandMarksForSession = async (
+const getTenantBrandMarksForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<TenantBrandMarksResult>> => {
-  "use cache: private";
+  "use cache";
+  // A mark names the account that accepted its terms, and an account is
+  // renamed on the storefront, which clears no tag of the console's.
+  cacheLife("minutes");
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.brand_marks.load_failed"),
     request: (options) =>
       apiClient.brandMarks.listTenantBrandMarks(
@@ -184,13 +186,8 @@ const getTenantBrandMarksForSession = async (
 };
 
 /** Every mark the tenant has uploaded, keyed by its kind. */
-export const getTenantBrandMarks = (
-  tenantId: string,
-  locale: Locale
-): Promise<TenantBrandMarksResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantBrandMarksForSession(tenantId, locale, sessionId)
-  );
+export const getTenantBrandMarks = (): Promise<TenantBrandMarksResult> =>
+  settleSharedSettingsRead(getTenantBrandMarksForTenant);
 
 /**
  * Stores the image as the tenant's mark of its kind, recording `termsUrl` as

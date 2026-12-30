@@ -1,3 +1,4 @@
+import { querySql, quoteSqlLiteral } from "./db";
 import {
   WEB_ADMIN_INTERNAL_URL,
   WEB_PLATFORM_INTERNAL_URL,
@@ -74,6 +75,55 @@ export const revalidatePlatformTags = (
 export const revalidateAdminTags = (tags: readonly string[]): Promise<void> =>
   revalidateTags("web-admin", WEB_ADMIN_INTERNAL_URL, tags);
 
+/** What follows `tenant:<id>:` in the tags {@link revalidateConsoleTenant} drops. */
+const consoleTenantSubjects = [
+  "age-verification",
+  "brand-marks",
+  "coins",
+  "comment-settings",
+  "community-limits",
+  "console-announcements",
+  "console-campaign-banners",
+  "console-crawler-settings",
+  "console-mobile-app-association",
+  "console-pages",
+  "creator-page-settings",
+  "episode-review-settings",
+  "legal-pages",
+  "purchase-settings",
+  "reader-icon-policy",
+  "reader-icon-presets",
+  "retention-settings",
+  // The rounds of review an episode has been through.
+  "series:detail",
+  "sign-up-settings",
+  "tax-settings",
+  "theme-settings",
+] as const;
+
+/**
+ * Drop what web-admin holds of one tenant's settings, pages, announcements,
+ * campaign banners, and coins, after a spec wrote them straight to Postgres.
+ * The same stale-while-revalidate caveat applies, to a save as well: a page
+ * read right after one can show what was there before it. A tenant other specs
+ * save on at the same time is therefore left to a narrower tag.
+ */
+export const revalidateConsoleTenant = (
+  tenantPublicId: string
+): Promise<void> => {
+  const tenantId = querySql(
+    `SELECT id FROM tenants WHERE public_id = ${quoteSqlLiteral(tenantPublicId)};`
+  );
+
+  if (!tenantId) {
+    throw new Error(`no tenant has the public id ${tenantPublicId}`);
+  }
+
+  return revalidateAdminTags(
+    consoleTenantSubjects.map((subject) => `tenant:${tenantId}:${subject}`)
+  );
+};
+
 /** The tag web-platform holds the SMTP settings under. */
 export const platformEmailSettingsTag = "platform:email-settings";
 
@@ -143,6 +193,10 @@ export const tenantSeriesTag = (
   tenantId: string,
   seriesPublicId: string
 ): string => `tenant:${tenantId}:series:${seriesPublicId}`;
+
+/** The tag web-admin holds one published page, its translations, and its versions under. */
+export const consolePageTag = (tenantId: string, pageId: string): string =>
+  `tenant:${tenantId}:console-pages:${pageId}`;
 
 /** The tag web-admin holds the providers a tenant's sign-in screen offers under. */
 export const consoleSignInProvidersTag = (tenantId: string): string =>

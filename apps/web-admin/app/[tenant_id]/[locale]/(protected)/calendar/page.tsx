@@ -17,7 +17,6 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { listEpisodePublications } from "#lib/publishing-calendar";
@@ -75,10 +74,8 @@ const CalendarContent = async ({
 
   const [result, reviewSettingsResult] = await Promise.all([
     listEpisodePublications(calendarMonthPeriod(month)),
-    getTenantEpisodeReviewSettings(tenantId, locale),
+    getTenantEpisodeReviewSettings(),
   ]);
-
-  await redirectToLoginIfSessionRejected(reviewSettingsResult);
 
   // Only to show where a release stands in review, so a read that failed
   // leaves that out rather than the schedule.

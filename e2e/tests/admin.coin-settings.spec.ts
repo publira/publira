@@ -6,6 +6,7 @@ import { setTenantCoinsAllowed } from "../src/coins";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
 import { takePaymentsThroughStripe } from "../src/payment-providers";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import {
   ADMIN_COIN_SETTINGS_ADMIN,
   ADMIN_COIN_SETTINGS_AUDITOR,
@@ -13,6 +14,7 @@ import {
   ADMIN_COIN_SETTINGS_HOLDER_SCENARIO,
   ADMIN_COIN_SETTINGS_READER,
   ADMIN_COIN_SETTINGS_SCENARIO,
+  ADMIN_COIN_SETTINGS_TENANT,
 } from "../src/scenarios/admin-coin-settings";
 import { PLATFORM_TENANT_COINS_SCENARIO } from "../src/scenarios/platform-tenant-coins";
 import { serverActionAnswered } from "../src/server-action";
@@ -72,6 +74,9 @@ test.describe("web-admin coin settings", () => {
       await takePaymentsThroughStripe(page, WEB_ADMIN_COIN_SETTINGS_BASE_URL, {
         admin: ADMIN_COIN_SETTINGS_ADMIN,
       });
+      // The console's navigation read the allowance on the way, perhaps from
+      // the API's cache of what it was before.
+      await revalidateConsoleTenant(ADMIN_COIN_SETTINGS_TENANT);
     } finally {
       await page.close();
     }
@@ -101,10 +106,12 @@ test.describe("web-admin coin settings", () => {
       "/coins",
       WEB_ADMIN_COIN_SETTINGS_BASE_URL
     );
-    await page.goto(adminUrl("/coins", WEB_ADMIN_COIN_SETTINGS_BASE_URL));
-    await expect(
-      page.getByRole("navigation").getByRole("link", { name: "Coins" })
-    ).toBeVisible();
+    await expect(async () => {
+      await page.goto(adminUrl("/coins", WEB_ADMIN_COIN_SETTINGS_BASE_URL));
+      await expect(
+        page.getByRole("navigation").getByRole("link", { name: "Coins" })
+      ).toBeVisible({ timeout: 5000 });
+    }).toPass({ timeout: 30_000 });
     await expect(status(page, "Off")).toBeVisible();
 
     // Nothing saved yet: the name readers fall back to is required first.

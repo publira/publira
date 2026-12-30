@@ -9,6 +9,16 @@ import type { Mock } from "vitest";
 
 import type * as CampaignBannerModule from "./campaign-banner";
 
+const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
+  mockVerifyAdminPageSession: vi.fn(() =>
+    Promise.resolve({ locale: "en" as const, tenantId: "TENANT001" })
+  ),
+}));
+
+vi.mock("./admin-page-session", () => ({
+  verifyAdminPageSession: mockVerifyAdminPageSession,
+}));
+
 const {
   mockCacheLife,
   mockCacheTag,
@@ -54,6 +64,9 @@ vi.mock("./api-client", () => ({
       uploadCampaignBannerAspectImage: mockUploadCampaignBannerAspectImage,
     },
   },
+  withServiceHeaders: () => ({
+    headers: { Authorization: "Bearer service-token" },
+  }),
   withSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -112,37 +125,21 @@ beforeEach(() => {
 });
 
 describe("listCampaignBanners", () => {
-  // The API admits no service credential on this RPC, so the read is the
-  // operator's own.
-  it("reads the tenant's banners with the operator's session, under the banner tag", async () => {
+  it("reads the tenant's banners with the service credential, under the banner tag", async () => {
     mockListCampaignBanners.mockResolvedValueOnce({ banners: [rawBanner] });
 
     const { listCampaignBanners } = await import("./campaign-banner");
-    const result = await listCampaignBanners("TENANT001", "en");
+    const result = await listCampaignBanners();
 
     expect(result).toEqual({ banners: [mappedBanner], ok: true });
     expect(mockListCampaignBanners).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
+      { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT001:console-campaign-banners"
     );
-  });
-
-  it("asks the page to sign the operator in again when the API rejects the session", async () => {
-    mockListCampaignBanners.mockRejectedValue(
-      new ConnectError("session expired", Code.Unauthenticated)
-    );
-
-    const { listCampaignBanners } = await import("./campaign-banner");
-    const result = await listCampaignBanners("TENANT001", "en");
-
-    expect(result).toMatchObject({
-      banners: [],
-      ok: false,
-      requiresSignIn: true,
-    });
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
   it("drops a variant the API sent without a URL", async () => {
@@ -159,9 +156,19 @@ describe("listCampaignBanners", () => {
     });
 
     const { listCampaignBanners } = await import("./campaign-banner");
-    const result = await listCampaignBanners("TENANT001", "en");
+    const result = await listCampaignBanners();
 
     expect(result).toEqual({ banners: [mappedBanner], ok: true });
+  });
+
+  it("confirms the operator of the screen's tenant before listCampaignBanners reads anything", async () => {
+    const redirect = new Error("NEXT_REDIRECT");
+    mockVerifyAdminPageSession.mockRejectedValueOnce(redirect);
+
+    const { listCampaignBanners } = await import("./campaign-banner");
+
+    await expect(listCampaignBanners()).rejects.toBe(redirect);
+    expect(mockListCampaignBanners).not.toHaveBeenCalled();
   });
 
   it("reports a failed read as a message and drops the cache entry", async () => {
@@ -170,7 +177,7 @@ describe("listCampaignBanners", () => {
     );
 
     const { listCampaignBanners } = await import("./campaign-banner");
-    const result = await listCampaignBanners("TENANT001", "en");
+    const result = await listCampaignBanners();
 
     expect(result).toMatchObject({ banners: [], ok: false });
     expect(mockCacheLife).toHaveBeenCalledWith({
@@ -187,7 +194,7 @@ describe("listCampaignBanners", () => {
 
     const { listCampaignBanners } = await import("./campaign-banner");
 
-    await expect(listCampaignBanners("TENANT001", "en")).rejects.toThrow(Error);
+    await expect(listCampaignBanners()).rejects.toThrow(Error);
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -204,13 +211,13 @@ describe("getCampaignBanner", () => {
 
     const { getCampaignBanner } = await import("./campaign-banner");
 
-    await expect(
-      getCampaignBanner({ publicId: "BANNER001", tenantId: "TENANT001" }, "en")
-    ).resolves.toEqual({
-      banner: mappedBanner,
-      ok: true,
-      others: [{ ...mappedBanner, publicId: "BANNER002" }],
-    });
+    await expect(getCampaignBanner({ publicId: "BANNER001" })).resolves.toEqual(
+      {
+        banner: mappedBanner,
+        ok: true,
+        others: [{ ...mappedBanner, publicId: "BANNER002" }],
+      }
+    );
   });
 
   it("reports a banner the list does not hold as not found", async () => {
@@ -218,9 +225,9 @@ describe("getCampaignBanner", () => {
 
     const { getCampaignBanner } = await import("./campaign-banner");
 
-    await expect(
-      getCampaignBanner({ publicId: "BANNER999", tenantId: "TENANT001" }, "en")
-    ).resolves.toEqual({ notFound: true, ok: false });
+    await expect(getCampaignBanner({ publicId: "BANNER999" })).resolves.toEqual(
+      { notFound: true, ok: false }
+    );
   });
 });
 

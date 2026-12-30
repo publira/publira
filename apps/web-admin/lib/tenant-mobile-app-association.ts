@@ -13,12 +13,12 @@ import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { AdminMessageAccessor } from "./messages";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 
@@ -40,7 +40,7 @@ export interface TenantMobileAppAssociation {
   ios?: TenantIosAppAssociation;
 }
 
-export type GetTenantMobileAppAssociationResult = SettingsReadResult<{
+export type GetTenantMobileAppAssociationResult = SharedSettingsReadResult<{
   association: TenantMobileAppAssociation;
 }>;
 
@@ -78,16 +78,14 @@ const toTenantMobileAppAssociation = (
     : undefined,
 });
 
-const getTenantMobileAppAssociationForSession = async (
+const getTenantMobileAppAssociationForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantMobileAppAssociationResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.app_links.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantMobileAppAssociation(
@@ -101,13 +99,9 @@ const getTenantMobileAppAssociationForSession = async (
   });
 };
 
-export const getTenantMobileAppAssociation = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantMobileAppAssociationResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantMobileAppAssociationForSession(tenantId, locale, sessionId)
-  );
+export const getTenantMobileAppAssociation =
+  (): Promise<GetTenantMobileAppAssociationResult> =>
+    settleSharedSettingsRead(getTenantMobileAppAssociationForTenant);
 
 /** Which field the API refused, as the form names it to the operator. */
 const refusedFieldMessage = (

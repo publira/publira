@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import {
   LEGAL_PAGE_AGREEMENT_ADMIN,
   LEGAL_PAGE_AGREEMENT_PRIVACY_PAGE,
@@ -60,8 +61,9 @@ const readerAgreedToRevision = (): string =>
 test.describe.configure({ mode: "serial" });
 
 test.describe("web-storefront agreement to revised terms", () => {
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     applyScenarioSql(LEGAL_PAGE_AGREEMENT_SCENARIO);
+    await revalidateConsoleTenant(LEGAL_PAGE_AGREEMENT_TENANT);
   });
 
   test.afterAll(() => {

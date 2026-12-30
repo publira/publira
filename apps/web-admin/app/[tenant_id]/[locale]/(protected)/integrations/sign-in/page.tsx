@@ -84,16 +84,11 @@ const SignInSettingsSection = async () => {
     await Promise.all([
       getTenantSignInSettings(tenantId, locale),
       getTenantForSession(tenantId),
-      getTenantMobileAppAssociation(tenantId, locale),
+      getTenantMobileAppAssociation(),
       getTenantEmailSender(tenantId, locale),
     ]);
 
-  await redirectToLoginIfSessionRejected(
-    result,
-    tenantResult,
-    associationResult,
-    senderResult
-  );
+  await redirectToLoginIfSessionRejected(result, tenantResult, senderResult);
   const domain = tenantResult.ok ? tenantResult.tenant.domain : "";
 
   return (

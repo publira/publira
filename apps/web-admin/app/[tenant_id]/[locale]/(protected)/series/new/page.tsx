@@ -84,9 +84,9 @@ const NewSeriesFormData = async () => {
     // Only to name the tenant's own mode inside the option that follows it, so
     // a read that failed leaves that option unnamed rather than the form
     // unusable.
-    getTenantCommentSettings(tenantId, locale),
+    getTenantCommentSettings(),
     // Likewise for the tenant's default place of sale.
-    getTenantPurchaseSettings(tenantId, locale),
+    getTenantPurchaseSettings(),
     readTenantTimeZone(tenantId),
     // The placeholders are attributes, which cannot stream in as nodes.
     getMessagesFor(locale),

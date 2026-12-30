@@ -79,9 +79,9 @@ export const updateReaderIconPolicyAction = async (
     return { message: result.message, ok: false };
   }
 
-  // The tab reads the policy through a private cache, so without this the
-  // operator would keep seeing the previous choice in the same session. The
-  // storefront's copies are dropped by the API as the save lands.
+  // The tab reads the policy through a shared cache, so without this every
+  // operator would keep seeing the previous choice. The storefront's copies are
+  // dropped by the API as the save lands.
   updateTag(tenantReaderIconPolicyCacheTag(tenantId));
 
   return {

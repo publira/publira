@@ -106,7 +106,6 @@ describe("IntegrationsPaymentPage", () => {
     vi.mocked(getTenantPurchaseSettings).mockResolvedValue({
       message: DENIED,
       ok: false,
-      requiresSignIn: false,
     });
 
     await renderResolvedServerComponent(IntegrationsPaymentPage());
@@ -136,7 +135,6 @@ describe("IntegrationsPaymentPage", () => {
     vi.mocked(getTenantPurchaseSettings).mockResolvedValue({
       message: DENIED,
       ok: false,
-      requiresSignIn: false,
     });
 
     await renderResolvedServerComponent(IntegrationsPaymentPage());

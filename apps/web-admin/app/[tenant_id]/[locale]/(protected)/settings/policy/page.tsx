@@ -11,12 +11,8 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import {
-  isSignedInTenantAdmin,
-  redirectToLoginIfSessionRejected,
-} from "#lib/auth-session";
+import { isSignedInTenantAdmin } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
-import { getLocale } from "#lib/locale";
 import { getTenantCommunityLimitSettings } from "#lib/tenant-community-limits";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantRetentionSettings } from "#lib/tenant-retention-settings";
@@ -48,15 +44,13 @@ const PolicyFormsSkeleton = () => (
 );
 
 const PolicyForms = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
+  const tenantId = await getTenantId();
 
   const [communityResult, retentionResult, canEdit] = await Promise.all([
-    getTenantCommunityLimitSettings(tenantId, locale),
-    getTenantRetentionSettings(tenantId, locale),
+    getTenantCommunityLimitSettings(),
+    getTenantRetentionSettings(),
     isSignedInTenantAdmin(tenantId),
   ]);
-
-  await redirectToLoginIfSessionRejected(communityResult, retentionResult);
 
   return (
     <ConsoleSection.Stack>

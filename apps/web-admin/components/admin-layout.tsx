@@ -42,11 +42,8 @@ const getConsoleTenantName = async (): Promise<string> => {
   return (await getTenantName(tenantId)) ?? "";
 };
 
-const getConsoleLogo = async (): Promise<ImageVariantItem | null> => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  return tenantBrandingVariant(await getTenantThemeLogo(tenantId, locale));
-};
+const getConsoleLogo = async (): Promise<ImageVariantItem | null> =>
+  tenantBrandingVariant(await getTenantThemeLogo());
 
 /**
  * The signed-in operator's menu.

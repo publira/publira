@@ -17,6 +17,7 @@ import type {
   TenantThemeColors,
 } from "@publira/utils/theme-css-variables";
 
+import { verifyAdminPageSession } from "./admin-page-session";
 import type { withSessionHeaders } from "./api-client";
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
@@ -24,13 +25,12 @@ import type { AdminMessageAccessor } from "./messages";
 import type { SettingsRefusalCopy } from "./settings-error";
 import { settingsRefusal } from "./settings-error";
 import {
-  attemptSettingsRead,
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 import { toTenantBrandingImage } from "./tenant-branding-image";
@@ -44,7 +44,7 @@ export interface UpdateTenantThemeSettingsInput extends TenantTheme {
   tenantId: string;
 }
 
-export type GetTenantThemeSettingsResult = SettingsReadResult<{
+export type GetTenantThemeSettingsResult = SharedSettingsReadResult<{
   images: TenantBrandingImages;
   theme: TenantTheme;
 }>;
@@ -64,7 +64,7 @@ interface TenantDarkThemeSettings {
 }
 
 export type GetTenantDarkThemeSettingsResult =
-  SettingsReadResult<TenantDarkThemeSettings>;
+  SharedSettingsReadResult<TenantDarkThemeSettings>;
 
 export type UpdateTenantDarkThemeSettingsResult =
   SettingsRequestResult<TenantDarkThemeSettings>;
@@ -83,7 +83,7 @@ export interface UploadTenantBrandingImageInput {
 /**
  * Tag the branding screen's cached read carries, so `updateTag` in a Server
  * Action makes a saved theme or a replaced icon visible in the same session
- * instead of leaving the previous value in the private cache.
+ * instead of leaving the previous value in the shared cache.
  */
 export const tenantThemeCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "theme-settings");
@@ -291,16 +291,14 @@ const toTenantThemeColors = (
   return colors;
 };
 
-const getTenantThemeSettingsForSession = async (
+const getTenantThemeSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantThemeSettingsResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.theme.load_failed"),
     request: (options) =>
       apiClient.theme.getTenantTheme(
@@ -317,29 +315,22 @@ const getTenantThemeSettingsForSession = async (
   });
 };
 
-export const getTenantThemeSettings = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantThemeSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantThemeSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantThemeSettings =
+  (): Promise<GetTenantThemeSettingsResult> =>
+    settleSharedSettingsRead(getTenantThemeSettingsForTenant);
 
 /**
- * Logo for the console chrome. An unset theme, a classified RPC failure, or
- * an unexpected throw all become `null` — the shell keeps the tenant-name
- * text instead of taking the layout down.
+ * Logo for the console chrome. An unset theme and a read that failed however it
+ * did both become `null` — the shell keeps the tenant-name text instead of
+ * taking the layout down.
  */
-export const getTenantThemeLogo = async (
-  tenantId: string,
-  locale: Locale
-): Promise<TenantBrandingImage | null> => {
-  const result = await attemptSettingsRead((sessionId) =>
-    getTenantThemeSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantThemeLogo =
+  async (): Promise<TenantBrandingImage | null> => {
+    const { locale, tenantId } = await verifyAdminPageSession();
+    const result = await getTenantThemeSettingsForTenant(tenantId, locale);
 
-  return result.ok ? result.images.logo : null;
-};
+    return result.ok ? result.images.logo : null;
+  };
 
 export const updateTenantThemeSettings = (
   input: UpdateTenantThemeSettingsInput,
@@ -393,16 +384,14 @@ export const updateTenantThemeSettings = (
     }),
   });
 
-const getTenantDarkThemeSettingsForSession = async (
+const getTenantDarkThemeSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantDarkThemeSettingsResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.theme.dark.load_failed"),
     request: (options) =>
       apiClient.theme.getTenantDarkTheme({ tenant: { tenantId } }, options),
@@ -417,13 +406,9 @@ const getTenantDarkThemeSettingsForSession = async (
  * A failure the API classifies is worded inside the dark palette's own card,
  * which leaves the light palette, the images, and the marks editable.
  */
-export const getTenantDarkThemeSettings = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantDarkThemeSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantDarkThemeSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantDarkThemeSettings =
+  (): Promise<GetTenantDarkThemeSettingsResult> =>
+    settleSharedSettingsRead(getTenantDarkThemeSettingsForTenant);
 
 export const updateTenantDarkThemeSettings = (
   { tenantId, ...darkTheme }: UpdateTenantDarkThemeSettingsInput,

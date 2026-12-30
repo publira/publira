@@ -21,16 +21,16 @@ import type { AdminMessageAccessor } from "./messages";
 import { READER_ICON_PRESET_LIMIT } from "./reader-icon-settings-shared";
 import type { TenantReaderIconPolicy } from "./reader-icon-settings-shared";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 
-export type GetTenantReaderIconPolicyResult = SettingsReadResult<{
+export type GetTenantReaderIconPolicyResult = SharedSettingsReadResult<{
   policy: TenantReaderIconPolicy;
 }>;
 
@@ -45,7 +45,7 @@ export interface ReaderIconPresetItem {
   variants: IconVariantItem[];
 }
 
-export type ListReaderIconPresetsResult = SettingsReadResult<{
+export type ListReaderIconPresetsResult = SharedSettingsReadResult<{
   presets: ReaderIconPresetItem[];
 }>;
 
@@ -53,8 +53,8 @@ export type ReaderIconPresetWriteResult = SettingsRequestResult;
 
 /**
  * Tag the reader icon tab's cached policy read carries, so `updateTag` in the
- * Server Action makes the saved choice visible in the same session instead of
- * leaving the previous one in the private cache.
+ * Server Action makes the saved choice visible at once instead of
+ * leaving the previous one in the shared cache.
  */
 export const tenantReaderIconPolicyCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "reader-icon-policy");
@@ -93,16 +93,14 @@ const toReaderIconPresetItem = (
   variants: toIconVariants(preset.variants),
 });
 
-const getTenantReaderIconPolicyForSession = async (
+const getTenantReaderIconPolicyForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantReaderIconPolicyResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.reader_icons.policy.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantReaderIconPolicy(
@@ -122,24 +120,18 @@ const getTenantReaderIconPolicyForSession = async (
   });
 };
 
-export const getTenantReaderIconPolicy = (
+export const getTenantReaderIconPolicy =
+  (): Promise<GetTenantReaderIconPolicyResult> =>
+    settleSharedSettingsRead(getTenantReaderIconPolicyForTenant);
+
+const listReaderIconPresetsForTenant = async (
   tenantId: string,
   locale: Locale
-): Promise<GetTenantReaderIconPolicyResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantReaderIconPolicyForSession(tenantId, locale, sessionId)
-  );
-
-const listReaderIconPresetsForSession = async (
-  tenantId: string,
-  locale: Locale,
-  sessionId: string
 ): Promise<CachedRead<ListReaderIconPresetsResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.reader_icons.presets.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.listReaderIconPresets(
@@ -153,13 +145,8 @@ const listReaderIconPresetsForSession = async (
   });
 };
 
-export const listReaderIconPresets = (
-  tenantId: string,
-  locale: Locale
-): Promise<ListReaderIconPresetsResult> =>
-  settleSettingsRead((sessionId) =>
-    listReaderIconPresetsForSession(tenantId, locale, sessionId)
-  );
+export const listReaderIconPresets = (): Promise<ListReaderIconPresetsResult> =>
+  settleSharedSettingsRead(listReaderIconPresetsForTenant);
 
 export const updateTenantReaderIconPolicy = (
   input: { policy: TenantReaderIconPolicy; tenantId: string },

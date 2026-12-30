@@ -6,12 +6,12 @@ import { findEnumValue } from "@publira/utils/enum-table";
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 import { TENANT_COMMENT_MODE_ENUM } from "./tenant-comment-mode-enum";
@@ -25,15 +25,15 @@ export interface TenantCommentSettings {
 }
 
 export type GetTenantCommentSettingsResult =
-  SettingsReadResult<TenantCommentSettings>;
+  SharedSettingsReadResult<TenantCommentSettings>;
 
 export type UpdateTenantCommentSettingsResult =
   SettingsRequestResult<TenantCommentSettings>;
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
- * Action makes the saved values visible in the same session instead of leaving
- * the previous ones in the private cache.
+ * Action makes the saved values visible at once instead of leaving
+ * the previous ones in the shared cache.
  */
 export const tenantCommentSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "comment-settings");
@@ -49,16 +49,14 @@ const toTenantCommentMode = (
 ): TenantCommentMode | undefined =>
   findEnumValue(TENANT_COMMENT_MODE_ENUM, mode);
 
-const getTenantCommentSettingsForSession = async (
+const getTenantCommentSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetTenantCommentSettingsResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.comments.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantCommentSettings(
@@ -83,13 +81,9 @@ const getTenantCommentSettingsForSession = async (
   });
 };
 
-export const getTenantCommentSettings = (
-  tenantId: string,
-  locale: Locale
-): Promise<GetTenantCommentSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantCommentSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantCommentSettings =
+  (): Promise<GetTenantCommentSettingsResult> =>
+    settleSharedSettingsRead(getTenantCommentSettingsForTenant);
 
 export const updateTenantCommentSettings = (
   input: {

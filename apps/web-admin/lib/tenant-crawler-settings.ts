@@ -16,12 +16,12 @@ import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { AdminMessageAccessor } from "./messages";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 import type {
@@ -40,7 +40,7 @@ export interface TenantCrawlerSettings {
   excludedPaths: string[];
 }
 
-export type TenantCrawlerSettingsResult = SettingsReadResult<{
+export type TenantCrawlerSettingsResult = SharedSettingsReadResult<{
   /** Every crawler the setting may name, grouped by purpose. */
   knownCrawlers: KnownCrawler[];
   settings: TenantCrawlerSettings;
@@ -60,8 +60,8 @@ export type UpdateTenantCrawlerSettingsResult = SettingsRequestResult<
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
- * Action makes the saved exclusions visible in the same session instead of
- * leaving the previous ones in the private cache.
+ * Action makes the saved exclusions visible at once instead of
+ * leaving the previous ones in the shared cache.
  */
 export const tenantCrawlerSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "console-crawler-settings");
@@ -100,16 +100,14 @@ const toTenantCrawlerSettings = (
   revision,
 });
 
-const getTenantCrawlerSettingsForSession = async (
+const getTenantCrawlerSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<TenantCrawlerSettingsResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.crawlers.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantCrawlerSettings(
@@ -125,13 +123,9 @@ const getTenantCrawlerSettingsForSession = async (
 };
 
 /** Read by every role the console admits, and saved by a tenant admin alone. */
-export const getTenantCrawlerSettings = (
-  tenantId: string,
-  locale: Locale
-): Promise<TenantCrawlerSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantCrawlerSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantCrawlerSettings =
+  (): Promise<TenantCrawlerSettingsResult> =>
+    settleSharedSettingsRead(getTenantCrawlerSettingsForTenant);
 
 /**
  * Which entry the API refused, as the card names it. The Action checks each

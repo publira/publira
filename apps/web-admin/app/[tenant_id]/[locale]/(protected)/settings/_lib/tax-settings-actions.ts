@@ -145,9 +145,9 @@ export const updateTenantTaxSettingsAction = async (
     };
   }
 
-  // The settings screen reads the settings through a private cache, so
-  // without this the operator would keep seeing the previous ones in the same
-  // session. The storefront's copy is dropped by the API as the update lands.
+  // The settings screen reads the settings through a shared cache, so without
+  // this every operator would keep seeing the previous ones. The storefront's
+  // copy is dropped by the API as the update lands.
   updateTag(tenantTaxSettingsCacheTag(tenantId));
 
   return {

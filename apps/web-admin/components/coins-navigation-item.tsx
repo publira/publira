@@ -1,10 +1,9 @@
 import { WalletIcon } from "@publira/icons";
 import * as ConsoleSidebar from "@publira/layouts/admin/console-sidebar";
+import { unstable_rethrow as rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { getCoinSettings } from "#lib/coins";
-import { getLocale } from "#lib/locale";
-import { getTenantId } from "#lib/tenant-id";
 
 import { Message } from "./message";
 
@@ -13,13 +12,13 @@ import { Message } from "./message";
  * issue coins: until it does, nothing on that screen could take effect.
  */
 export const CoinsNavigationItem = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
   let allowed = false;
 
   try {
-    const result = await getCoinSettings(tenantId, locale);
+    const result = await getCoinSettings();
     allowed = result.ok && result.platformAllowsCoins;
-  } catch {
+  } catch (error) {
+    rethrow(error);
     // Navigation chrome: a failed read leaves the entry out rather than the
     // sidebar, and the screen itself reports the failure when it is opened.
   }

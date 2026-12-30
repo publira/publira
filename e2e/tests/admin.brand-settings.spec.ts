@@ -6,9 +6,11 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
+import { revalidateConsoleTenant } from "../src/revalidate";
 import {
   BRAND_SETTINGS_ADMIN,
   BRAND_SETTINGS_SCENARIO,
+  BRAND_SETTINGS_TENANT,
   BRAND_SETTINGS_TENANT_NAME,
 } from "../src/scenarios/brand-settings";
 import { EYE_CATCH_ASPECT_FIXTURES } from "../src/scenarios/eye-catch";
@@ -466,8 +468,9 @@ test.describe("admin brand settings", () => {
   let restoreIcon = false;
   let restoreSignInImage = false;
 
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     applyScenarioSql(BRAND_SETTINGS_SCENARIO);
+    await revalidateConsoleTenant(BRAND_SETTINGS_TENANT);
     applyScenarioSql(MULTI_TENANT_SCENARIO);
   });
 

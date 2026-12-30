@@ -6,12 +6,12 @@ import type { CachedRead } from "@publira/utils/cached-read";
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
-  readSettings,
+  readSharedSettings,
   requestSettings,
-  settleSettingsRead,
+  settleSharedSettingsRead,
 } from "./settings-request";
 import type {
-  SettingsReadResult,
+  SharedSettingsReadResult,
   SettingsRequestResult,
 } from "./settings-request";
 
@@ -40,7 +40,7 @@ export type TenantTaxSettingsInput = Omit<
   "taxRateAppliesFrom"
 >;
 
-export type TenantTaxSettingsResult = SettingsReadResult<{
+export type TenantTaxSettingsResult = SharedSettingsReadResult<{
   settings: TenantTaxSettings;
 }>;
 
@@ -56,8 +56,8 @@ export type UpdateTenantTaxSettingsResult = SettingsRequestResult<
 
 /**
  * Tag the settings screen's cached read carries, so `updateTag` in the Server
- * Action makes the saved settings visible in the same session instead of
- * leaving the previous ones in the private cache.
+ * Action makes the saved settings visible at once instead of
+ * leaving the previous ones in the shared cache.
  */
 export const tenantTaxSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "tax-settings");
@@ -80,16 +80,14 @@ const toTenantTaxSettings = (
   withholdingRateBps: settings?.withholdingRateBps ?? null,
 });
 
-const getTenantTaxSettingsForSession = async (
+const getTenantTaxSettingsForTenant = async (
   tenantId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<TenantTaxSettingsResult>> => {
-  "use cache: private";
+  "use cache";
 
-  return await readSettings({
+  return await readSharedSettings({
     locale,
-    sessionId,
     failed: (t) => t("admin.settings.tax.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantTaxSettings(
@@ -104,13 +102,8 @@ const getTenantTaxSettingsForSession = async (
 };
 
 /** Every member of staff reads the settings; a tenant admin alone saves them. */
-export const getTenantTaxSettings = (
-  tenantId: string,
-  locale: Locale
-): Promise<TenantTaxSettingsResult> =>
-  settleSettingsRead((sessionId) =>
-    getTenantTaxSettingsForSession(tenantId, locale, sessionId)
-  );
+export const getTenantTaxSettings = (): Promise<TenantTaxSettingsResult> =>
+  settleSharedSettingsRead(getTenantTaxSettingsForTenant);
 
 /** The API's field paths, by the field of the card each names. */
 const REFUSABLE_FIELDS = [
