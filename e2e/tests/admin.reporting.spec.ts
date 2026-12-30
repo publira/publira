@@ -31,6 +31,7 @@ import {
   SEED_TENANT,
 } from "../src/scenarios/multi-tenant";
 import { SEED_ADMIN } from "../src/scenarios/seed-users";
+import { LOADING_PLACEHOLDER } from "../src/screenshots";
 import { uniqueSuffix } from "../src/unique-suffix";
 import {
   adminUrl,
@@ -81,6 +82,18 @@ const auditTargetIds = async (page: Page): Promise<string[]> => {
   const texts = await auditRows(page).allTextContents();
 
   return texts.map((text) => text.match(AUDIT_TARGET_PATTERN)?.[1] ?? "");
+};
+
+/**
+ * The whole text of the listed audit rows, in table order. A row is mounted
+ * before its action and target type, which each stream in behind a skeleton,
+ * so the rows are read only once none of them shows one.
+ */
+const auditRowTexts = async (page: Page): Promise<string[]> => {
+  const rows = auditRows(page);
+  await expect(rows.locator(LOADING_PLACEHOLDER)).toHaveCount(0);
+
+  return rows.allTextContents();
 };
 
 const auditFilterForm = (page: Page) => ({
@@ -569,7 +582,7 @@ test.describe("admin reporting screens", () => {
     await expect(auditPageLink(page, "Previous")).toHaveCount(0);
     // Whole rows rather than targets: the editor's entries share one, while no
     // two entries were made at the same minute.
-    const firstPage = await auditRows(page).allTextContents();
+    const firstPage = await auditRowTexts(page);
     expect(firstPage[0]).toContain(REPORTING_AUDIT.newestTargetId);
 
     await moveAuditPage(page, "Next");
@@ -577,14 +590,14 @@ test.describe("admin reporting screens", () => {
     await expect(page).toHaveURL(/[?&]token=/u);
     await expect(page).toHaveURL(/[?&]from=2026-01-05/u);
     await expect(auditRows(page)).toHaveCount(AUDIT_PAGE_SIZE);
-    const secondPage = await auditRows(page).allTextContents();
+    const secondPage = await auditRowTexts(page);
     expect(secondPage.filter((row) => firstPage.includes(row))).toEqual([]);
 
     await moveAuditPage(page, "Next");
     await expect(auditRows(page)).toHaveCount(
       REPORTING_AUDIT.count - 2 * AUDIT_PAGE_SIZE
     );
-    const lastPage = await auditRows(page).allTextContents();
+    const lastPage = await auditRowTexts(page);
     expect(lastPage.at(-1)).toContain(REPORTING_AUDIT.oldestTargetId);
     expect(lastPage.filter((row) => secondPage.includes(row))).toEqual([]);
     await expect(auditPageLink(page, "Next")).toHaveCount(0);
