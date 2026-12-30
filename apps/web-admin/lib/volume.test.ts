@@ -2,6 +2,7 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
@@ -314,7 +315,86 @@ describe("createVolume", () => {
   });
 });
 
+describe("updateVolume", () => {
+  const input = {
+    currency: "JPY",
+    id: rawVolume.id,
+    price: 1200,
+    tenantId: "TENANT001",
+    title: "Volume 1",
+  };
+
+  it("sends the title, the price, and its currency for the volume", async () => {
+    mockUpdateVolume.mockResolvedValueOnce({ volume: rawVolume });
+
+    const { updateVolume } = await import("./volume");
+
+    await expect(updateVolume(input, "en")).resolves.toEqual({
+      ok: true,
+      volume: mappedVolume,
+    });
+    expect(mockUpdateVolume).toHaveBeenCalledWith(
+      {
+        currency: "JPY",
+        price: 1200,
+        tenant: { tenantId: "TENANT001" },
+        title: "Volume 1",
+        volumeId: rawVolume.id,
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it.each([
+    [
+      "currency",
+      "The tenant's currency changed after this form was opened. Reload the page and enter the price again.",
+    ],
+    [
+      "price",
+      "Enter a price above 0, with no more decimal places than the tenant's currency has.",
+    ],
+    ["title", "Enter a title of at most 255 characters."],
+    ["volume_id", "Please check the information you entered."],
+  ])("words a refused %s", async (field, message) => {
+    mockUpdateVolume.mockRejectedValueOnce(invalidField(field));
+
+    const { updateVolume } = await import("./volume");
+
+    await expect(updateVolume(input, "en")).resolves.toEqual({
+      message,
+      ok: false,
+    });
+  });
+});
+
 describe("publishVolume", () => {
+  it.each([true, false])(
+    "sends whether the volume is on sale (%s)",
+    async (published) => {
+      mockPublishVolume.mockResolvedValueOnce({
+        volume: { ...rawVolume, published },
+      });
+
+      const { publishVolume } = await import("./volume");
+
+      await expect(
+        publishVolume(
+          { published, id: rawVolume.id, tenantId: "TENANT001" },
+          "en"
+        )
+      ).resolves.toEqual({ ok: true, volume: { ...mappedVolume, published } });
+      expect(mockPublishVolume).toHaveBeenCalledWith(
+        {
+          published,
+          tenant: { tenantId: "TENANT001" },
+          volumeId: rawVolume.id,
+        },
+        { headers: { Authorization: "Bearer session-token" } }
+      );
+    }
+  );
+
   it("words the refusal of a volume holding no episodes", async () => {
     mockPublishVolume.mockRejectedValue(
       new ConnectError("empty", Code.FailedPrecondition)
@@ -515,6 +595,61 @@ describe("reorderVolumes", () => {
 });
 
 describe("uploadVolumeCoverImage", () => {
+  it("sends the image and its type for the volume", async () => {
+    mockUploadVolumeCoverImage.mockResolvedValueOnce({ volume: rawVolume });
+
+    const { uploadVolumeCoverImage } = await import("./volume");
+
+    await expect(
+      uploadVolumeCoverImage(
+        {
+          id: rawVolume.id,
+          imageContentType: "image/png",
+          imageData: new Uint8Array([1]),
+          tenantId: "TENANT001",
+        },
+        "en"
+      )
+    ).resolves.toEqual({ ok: true, volume: mappedVolume });
+    expect(mockUploadVolumeCoverImage).toHaveBeenCalledWith(
+      {
+        imageContentType: "image/png",
+        imageData: new Uint8Array([1]),
+        tenant: { tenantId: "TENANT001" },
+        volumeId: rawVolume.id,
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("says no image storage has been set up", async () => {
+    mockUploadVolumeCoverImage.mockRejectedValueOnce(
+      new ConnectError("no storage", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "STORAGE_NOT_CONFIGURED" },
+        },
+      ])
+    );
+
+    const { uploadVolumeCoverImage } = await import("./volume");
+
+    await expect(
+      uploadVolumeCoverImage(
+        {
+          id: rawVolume.id,
+          imageData: new Uint8Array([1]),
+          tenantId: "TENANT001",
+        },
+        "en"
+      )
+    ).resolves.toEqual({
+      message:
+        "Images cannot be uploaded because image storage has not been set up on the platform yet. Ask a platform operator to set it up.",
+      ok: false,
+    });
+  });
+
   it("words an image the API refused", async () => {
     mockUploadVolumeCoverImage.mockRejectedValue(invalidField("image_data"));
 
@@ -585,41 +720,154 @@ describe("deleteVolumeCoverImage", () => {
   });
 });
 
-describe("a failure no copy describes", () => {
-  const calls: [
-    name: string,
-    rpc: Mock,
-    call: (lib: typeof VolumeModule) => Promise<{ ok: boolean }>,
-  ][] = [
-    [
-      "deleteVolumeCoverImage",
-      mockDeleteVolumeCoverImage,
-      (lib) =>
-        lib.deleteVolumeCoverImage(
-          { id: rawVolume.id, tenantId: "TENANT001" },
+describe("every write", () => {
+  interface Write {
+    /** The answer to a response without the volume; absent where none is read. */
+    failure?: string;
+    gone: string;
+    name: string;
+    rpc: Mock;
+    write: (lib: typeof VolumeModule) => Promise<{ ok: boolean }>;
+  }
+
+  const SERIES_GONE = "This series could not be found.";
+
+  const VOLUME_GONE =
+    "This volume could not be found. Reload the page and try again.";
+
+  const volume = { id: rawVolume.id, tenantId: "TENANT001" };
+
+  const writes: Write[] = [
+    {
+      failure: "Could not save the volume. Please try again later.",
+      gone: SERIES_GONE,
+      name: "createVolume",
+      rpc: mockCreateVolume,
+      write: (lib) =>
+        lib.createVolume(
+          { ...series, currency: "JPY", price: 1200, title: "Volume 1" },
           "en"
         ),
-    ],
-    [
-      "reorderVolumes",
-      mockReorderVolumes,
-      (lib) =>
+    },
+    {
+      failure: "Could not save the cover image. Please try again later.",
+      gone: VOLUME_GONE,
+      name: "deleteVolumeCoverImage",
+      rpc: mockDeleteVolumeCoverImage,
+      write: (lib) => lib.deleteVolumeCoverImage(volume, "en"),
+    },
+    {
+      failure:
+        "Could not change whether the volume is on sale. Please try again later.",
+      gone: VOLUME_GONE,
+      name: "publishVolume",
+      rpc: mockPublishVolume,
+      write: (lib) => lib.publishVolume({ ...volume, published: true }, "en"),
+    },
+    {
+      gone: SERIES_GONE,
+      name: "reorderVolumes",
+      rpc: mockReorderVolumes,
+      write: (lib) =>
         lib.reorderVolumes(
           { ...series, expectedIds: ["A", "B"], ids: ["B", "A"] },
           "en"
         ),
-    ],
+    },
+    {
+      failure: "Could not save the bookstore links. Please try again later.",
+      gone: VOLUME_GONE,
+      name: "setVolumeBookstoreLinks",
+      rpc: mockSetVolumeBookstoreLinks,
+      write: (lib) =>
+        lib.setVolumeBookstoreLinks({ ...volume, bookstoreLinks: [] }, "en"),
+    },
+    {
+      failure: "Could not save the episodes. Please try again later.",
+      gone: VOLUME_GONE,
+      name: "setVolumeEpisodes",
+      rpc: mockSetVolumeEpisodes,
+      write: (lib) =>
+        lib.setVolumeEpisodes({ ...volume, episodeIds: [] }, "en"),
+    },
+    {
+      failure: "Could not save the volume. Please try again later.",
+      gone: VOLUME_GONE,
+      name: "updateVolume",
+      rpc: mockUpdateVolume,
+      write: (lib) =>
+        lib.updateVolume(
+          { ...volume, currency: "JPY", price: 1200, title: "Volume 1" },
+          "en"
+        ),
+    },
+    {
+      failure: "Could not save the cover image. Please try again later.",
+      gone: VOLUME_GONE,
+      name: "uploadVolumeCoverImage",
+      rpc: mockUploadVolumeCoverImage,
+      write: (lib) =>
+        lib.uploadVolumeCoverImage(
+          { ...volume, imageData: new Uint8Array([1]) },
+          "en"
+        ),
+    },
   ];
 
-  beforeEach(() => {
-    vi.resetModules();
-    mockGetAccessToken.mockResolvedValue("session-token");
-  });
+  it.each(writes)(
+    "$name answers a missing session without calling the API",
+    async ({ rpc, write }) => {
+      mockGetAccessToken.mockResolvedValue("");
 
-  it.each(calls)("%s rethrows it", async (_, rpc, call) => {
-    const error = new ConnectError("boom", Code.Internal);
-    rpc.mockRejectedValueOnce(error);
+      await expect(write(await import("./volume"))).resolves.toMatchObject({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
 
-    await expect(call(await import("./volume"))).rejects.toBe(error);
-  });
+  it.each(writes)(
+    "$name rethrows a session the API rejects",
+    async ({ rpc, write }) => {
+      const error = new ConnectError("session expired", Code.Unauthenticated);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./volume"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes)(
+    "$name rethrows an error it cannot classify",
+    async ({ rpc, write }) => {
+      const error = new ConnectError("boom", Code.Internal);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./volume"))).rejects.toBe(error);
+    }
+  );
+
+  it.each(writes)(
+    "$name says the series or the volume is gone",
+    async ({ gone, rpc, write }) => {
+      rpc.mockRejectedValueOnce(new ConnectError("not found", Code.NotFound));
+
+      await expect(write(await import("./volume"))).resolves.toMatchObject({
+        message: gone,
+        ok: false,
+      });
+    }
+  );
+
+  it.each(writes.filter(({ failure }) => failure !== undefined))(
+    "$name reports the failure when the API answers no volume",
+    async ({ failure, rpc, write }) => {
+      rpc.mockResolvedValueOnce({});
+
+      await expect(write(await import("./volume"))).resolves.toEqual({
+        message: failure,
+        ok: false,
+      });
+    }
+  );
 });

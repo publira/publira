@@ -1061,6 +1061,72 @@ describe("web-storefront auth", () => {
     );
   });
 
+  it.each([
+    [{ password: "current-pass" }, { password: "current-pass" }],
+    [
+      { passkeyCredential: '{"id":"credential"}' },
+      { passkeyCredentialJson: '{"id":"credential"}' },
+    ],
+  ])(
+    "unlinkMyIdentity: confirms with a password or a passkey (%o)",
+    async (confirmation, fields) => {
+      const { unlinkMyIdentity } = await importAuth();
+      mockUnlinkIdentity.mockResolvedValueOnce({});
+
+      await expect(
+        unlinkMyIdentity("TENANT001", "google", confirmation, "sid_001")
+      ).resolves.toEqual({ ok: true });
+      expect(mockUnlinkIdentity).toHaveBeenCalledWith(
+        {
+          ...fields,
+          provider: IdentityProvider.GOOGLE,
+          tenant: { tenantId: "TENANT001" },
+        },
+        { headers: { Authorization: "Bearer sid_001" } }
+      );
+    }
+  );
+
+  it.each([
+    ["the last way in", Code.FailedPrecondition],
+    ["a provider that is not linked", Code.NotFound],
+    ["a confirmation that does not verify", Code.InvalidArgument],
+  ])(
+    "unlinkMyIdentity: hands a refusal of %s back for the caller to word",
+    async (_, code) => {
+      const { unlinkMyIdentity } = await importAuth();
+      const error = new ConnectError("refused", code);
+      mockUnlinkIdentity.mockRejectedValueOnce(error);
+
+      await expect(
+        unlinkMyIdentity(
+          "TENANT001",
+          "google",
+          { password: "current-pass" },
+          "sid_001"
+        )
+      ).resolves.toEqual({ error, ok: false });
+    }
+  );
+
+  it.each([
+    ["an ended session", Code.Unauthenticated],
+    ["an error it cannot classify", Code.Internal],
+  ])("unlinkMyIdentity: rethrows %s", async (_, code) => {
+    const { unlinkMyIdentity } = await importAuth();
+    const error = new ConnectError("refused", code);
+    mockUnlinkIdentity.mockRejectedValueOnce(error);
+
+    await expect(
+      unlinkMyIdentity(
+        "TENANT001",
+        "google",
+        { password: "current-pass" },
+        "sid_001"
+      )
+    ).rejects.toBe(error);
+  });
+
   it("beginMyPasskeyConfirmation: answers the request options", async () => {
     const { beginMyPasskeyConfirmation } = await importAuth();
     mockBeginPasskeyConfirmation.mockResolvedValueOnce({
@@ -1291,6 +1357,7 @@ describe("web-storefront auth", () => {
       },
       mock: mockRequestPasswordReset,
       name: "requestPublicPasswordReset",
+      request: { email: "reader@example.com" },
       taken: { requested: true },
     },
     {
@@ -1304,6 +1371,7 @@ describe("web-storefront auth", () => {
       },
       mock: mockRequestEmailVerification,
       name: "requestPublicEmailVerification",
+      request: { email: "reader@example.com" },
       taken: { requested: true },
     },
     {
@@ -1314,13 +1382,27 @@ describe("web-storefront auth", () => {
       },
       mock: mockConfirmPasswordReset,
       name: "confirmPublicPasswordReset",
+      request: { newPassword: "new-password", token: "token" },
       taken: { confirmed: true },
     },
-  ])("$name", ({ call, mock, taken }) => {
-    it("reports a request the API took", async () => {
+  ])("$name", ({ call, mock, request, taken }) => {
+    it("sends the request from the reader's address and reports that the API took it", async () => {
       mock.mockResolvedValueOnce(taken);
 
       await expect(call()).resolves.toEqual({ ok: true });
+      expect(mock).toHaveBeenCalledWith(
+        { ...request, tenant: { tenantId: "TENANT001" } },
+        { headers: { "X-Forwarded-For": "203.0.113.7" } }
+      );
+    });
+
+    it("reports an answer that does not say the request was taken as rejected", async () => {
+      mock.mockResolvedValueOnce({});
+
+      await expect(call()).resolves.toEqual({
+        ok: false,
+        refusal: "rejected",
+      });
     });
 
     it.each([
@@ -1374,6 +1456,45 @@ describe("web-storefront auth", () => {
         expiresAt: Temporal.Instant.from("2026-12-13T00:00:00Z"),
       },
     });
+    expect(mockChangePassword).toHaveBeenCalledWith(
+      {
+        currentPassword: "current-pass",
+        newPassword: "new-pass",
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer sid_001" } }
+    );
+  });
+
+  it("changePublicPassword: refuses without a session before calling the API", async () => {
+    const { changePublicPassword } = await importAuth();
+
+    await expect(
+      changePublicPassword("TENANT001", "current-pass", "new-pass", "")
+    ).resolves.toEqual({ ok: false });
+    expect(mockChangePassword).not.toHaveBeenCalled();
+  });
+
+  it("changePublicPassword: reports an answer without the replacing session as a refusal", async () => {
+    const { changePublicPassword } = await importAuth();
+    mockChangePassword.mockResolvedValueOnce({});
+
+    await expect(
+      changePublicPassword("TENANT001", "current-pass", "new-pass", "sid_001")
+    ).resolves.toEqual({ ok: false });
+  });
+
+  it.each([
+    ["an ended session", Code.Unauthenticated],
+    ["an error it cannot classify", Code.Internal],
+  ])("changePublicPassword: rethrows %s", async (_, code) => {
+    const { changePublicPassword } = await importAuth();
+    const error = new ConnectError("refused", code);
+    mockChangePassword.mockRejectedValueOnce(error);
+
+    await expect(
+      changePublicPassword("TENANT001", "current-pass", "new-pass", "sid_001")
+    ).rejects.toBe(error);
   });
 
   it.each([

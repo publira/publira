@@ -6,11 +6,13 @@ const {
   mockCacheTag,
   mockGetAccessToken,
   mockGetTenantCreatorPageSettingsApi,
+  mockUpdateTenantCreatorPageSettingsApi,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetTenantCreatorPageSettingsApi: vi.fn(),
+  mockUpdateTenantCreatorPageSettingsApi: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -26,6 +28,7 @@ vi.mock("./api-client", () => ({
   apiClient: {
     tenantSettings: {
       getTenantCreatorPageSettings: mockGetTenantCreatorPageSettingsApi,
+      updateTenantCreatorPageSettings: mockUpdateTenantCreatorPageSettingsApi,
     },
   },
   withSessionHeaders: (sessionId: string) => ({
@@ -123,5 +126,86 @@ describe("tenant-creator-page-settings", () => {
       revalidate: 0,
       stale: 0,
     });
+  });
+});
+
+const save = async () => {
+  const { updateTenantCreatorPageSettings } =
+    await import("./tenant-creator-page-settings");
+
+  return await updateTenantCreatorPageSettings(
+    {
+      creatorPagesEnabled: true,
+      creatorPagesShowSales: false,
+      tenantId: "TENANT001",
+    },
+    "en"
+  );
+};
+
+describe("updateTenantCreatorPageSettings", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it("sends the settings and answers what was stored", async () => {
+    mockUpdateTenantCreatorPageSettingsApi.mockResolvedValueOnce({
+      creatorPagesEnabled: true,
+      creatorPagesShowSales: false,
+    });
+
+    await expect(save()).resolves.toEqual({
+      creatorPagesEnabled: true,
+      creatorPagesShowSales: false,
+      ok: true,
+    });
+    expect(mockUpdateTenantCreatorPageSettingsApi).toHaveBeenCalledWith(
+      {
+        creatorPagesEnabled: true,
+        creatorPagesShowSales: false,
+        tenant: { tenantId: "TENANT001" },
+      },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it.each([
+    [
+      "a tenant that is gone",
+      Code.NotFound,
+      "The requested item could not be found. Go back and open it from the list.",
+    ],
+    [
+      "a failed precondition",
+      Code.FailedPrecondition,
+      "Could not save the author page settings. Please try again later.",
+    ],
+  ])("words a refusal of %s", async (_, code, message) => {
+    mockUpdateTenantCreatorPageSettingsApi.mockRejectedValueOnce(
+      new ConnectError("refused", code)
+    );
+
+    await expect(save()).resolves.toEqual({ message, ok: false });
+  });
+
+  it("answers a missing session without calling the API", async () => {
+    mockGetAccessToken.mockResolvedValue("");
+
+    await expect(save()).resolves.toEqual({
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+    });
+    expect(mockUpdateTenantCreatorPageSettingsApi).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a session the API rejects", Code.Unauthenticated],
+    ["an error it cannot classify", Code.Internal],
+  ])("rethrows %s", async (_, code) => {
+    const error = new ConnectError("refused", code);
+    mockUpdateTenantCreatorPageSettingsApi.mockRejectedValueOnce(error);
+
+    await expect(save()).rejects.toBe(error);
   });
 });
