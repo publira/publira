@@ -312,7 +312,7 @@ Each submission, approval, and return is recorded in **Audit logs**.
 
 The calendar opens on the current month, with today marked. **Previous month** and **Next month** move a month at a time, and **This month** comes back. **Open calendar**, beside the Dashboard's **Publishing queue**, opens it as well. Every member of the staff can open it, and nothing is changed from it: an episode is rescheduled under its own **Publishing settings**.
 
-![The Calendar for January 2030: Previous month, This month, and Next month beside the month, the note that days are counted in the tenant's time zone, and the month's grid with one scheduled episode on the 11th, under its series' title.](./episodes-calendar.png)
+![The Calendar for January 2099: Previous month, This month, and Next month beside the month, the note that days are counted in the tenant's time zone, and the month's grid with one scheduled episode on the 11th, under its series' title.](./episodes-calendar.png)
 
 ### Taking an episode off the site
 

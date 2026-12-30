@@ -584,13 +584,13 @@ for (const locale of DOCS_LOCALES) {
         consoleSessions,
         page,
       }) => {
-        // The month the moderation tenant's scheduled episode is due in,
-        // years ahead, so no day of it is marked as today on any run.
+        // The month the moderation tenant's scheduled episode is due in, in
+        // 2099, so no day of it is marked as today on any run.
         await openModerationScreen(
           page,
           consoleSessions,
           locale,
-          "/calendar?month=2030-01"
+          "/calendar?month=2099-01"
         );
 
         await expectDocsScreenshot(page, {

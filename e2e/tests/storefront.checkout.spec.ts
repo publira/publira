@@ -159,7 +159,7 @@ const expectNoticeOnce = async (page: Page, notice: string, path: string) => {
 };
 
 /** How every page writes the end of the campaign on episode 4. */
-const CAMPAIGN_UNTIL = "Sale until Sun, Mar 30, 3:00 PM";
+const CAMPAIGN_UNTIL = "Sale until Mon, Mar 30, 3:00 PM";
 
 /** The row that links to `title` in the list or panel `scope` holds. */
 const episodeRow = (page: Page, title: string) =>

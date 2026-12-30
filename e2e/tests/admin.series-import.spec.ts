@@ -165,7 +165,7 @@ test.describe("web-admin series import from a ZIP", () => {
       episodes: [
         {
           pages: ["ep01/001.jpg"],
-          scheduled_at: "2035-01-01T00:00:00+09:00",
+          scheduled_at: Temporal.Now.instant().add({ hours: 24 }).toString(),
           title: "Imported on time",
         },
       ],
