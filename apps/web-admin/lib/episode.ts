@@ -335,14 +335,24 @@ const invalidArgumentMessage = (
     : undefined;
 };
 
+/**
+ * The wording one RPC chooses for itself. The API answers `not_found` without
+ * naming the record, so `notFound` names the one the RPC addresses: the episode
+ * for a read or write of one episode, the series for a list or a creation.
+ */
+interface EpisodeErrorMessages {
+  fallback: string;
+  notFound: string;
+}
+
 const mapErrorToMessage = async (
   cause: unknown,
-  fallbackMessage: string,
+  messages: EpisodeErrorMessages,
   locale: Locale
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
-  return rpcErrorMessage(cause, fallbackMessage, {
+  return rpcErrorMessage(cause, messages.fallback, {
     locale,
     overrides: {
       // The credits would leave a credit paid other than before, which only a
@@ -351,7 +361,7 @@ const mapErrorToMessage = async (
         ? t("admin.series.form.errors.creators_share_refused")
         : undefined,
       "invalid-argument": invalidArgumentMessage(cause, t),
-      "not-found": t("admin.series.episodes.errors.series_not_found"),
+      "not-found": messages.notFound,
     },
   });
 };
@@ -363,7 +373,7 @@ const mapErrorToMessage = async (
  */
 const mapPriceErrorToMessage = async (
   cause: unknown,
-  fallbackMessage: string,
+  messages: EpisodeErrorMessages,
   locale: Locale
 ): Promise<string> => {
   if (rpcErrorHasFieldViolation(cause, "currency")) {
@@ -372,7 +382,7 @@ const mapPriceErrorToMessage = async (
     return t("admin.price.errors.currency_changed");
   }
 
-  return mapErrorToMessage(cause, fallbackMessage, locale);
+  return mapErrorToMessage(cause, messages, locale);
 };
 
 const mapReorderErrorToMessage = async (
@@ -562,7 +572,10 @@ const listEpisodeCreditsForTenant = async (
     return {
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.credits_list_failed"),
+        {
+          fallback: t("admin.series.episodes.credits_list_failed"),
+          notFound: t("admin.series.episodes.errors.episode_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -620,7 +633,10 @@ export const replaceEpisodeCredits = async (
     return {
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.credits_save_failed"),
+        {
+          fallback: t("admin.series.episodes.credits_save_failed"),
+          notFound: t("admin.series.episodes.errors.episode_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -685,6 +701,7 @@ const mapEpisodeUploadErrorMessage = async (
         ? t("admin.series.episodes.errors.page_format_refused")
         : ((await archiveRejectionMessage(cause, locale)) ??
           t("errors.rpc.invalid_argument")),
+      "not-found": t("admin.series.episodes.errors.episode_not_found"),
       precondition: uploadPreconditionMessage(cause, t),
     },
   });
@@ -811,7 +828,10 @@ export const createEpisode = async (
     return {
       message: await mapPriceErrorToMessage(
         error,
-        t("admin.series.episodes.create_failed"),
+        {
+          fallback: t("admin.series.episodes.create_failed"),
+          notFound: t("admin.series.episodes.errors.series_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -858,7 +878,10 @@ const listEpisodesForTenant = async (
       episodes: [],
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.list_failed"),
+        {
+          fallback: t("admin.series.episodes.list_failed"),
+          notFound: t("admin.series.episodes.errors.series_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -954,7 +977,10 @@ const readAllEpisodesForTenant = async (
       episodes: [],
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.list_failed"),
+        {
+          fallback: t("admin.series.episodes.list_failed"),
+          notFound: t("admin.series.episodes.errors.series_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -1067,7 +1093,10 @@ const readEpisodeForTenant = async (
     return {
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.get_failed"),
+        {
+          fallback: t("admin.series.episodes.get_failed"),
+          notFound: t("admin.series.episodes.errors.episode_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -1151,7 +1180,10 @@ export const updateEpisodePublishSchedule = async (
     return {
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.schedule_failed"),
+        {
+          fallback: t("admin.series.episodes.schedule_failed"),
+          notFound: t("admin.series.episodes.errors.episode_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -1211,7 +1243,10 @@ export const updateEpisodeAvailability = async (
     return {
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.availability.failed"),
+        {
+          fallback: t("admin.series.episodes.availability.failed"),
+          notFound: t("admin.series.episodes.errors.episode_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -1271,7 +1306,10 @@ export const updateEpisodePurchaseAvailability = async (
     return {
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.purchase_availability.failed"),
+        {
+          fallback: t("admin.series.episodes.purchase_availability.failed"),
+          notFound: t("admin.series.episodes.errors.episode_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -1344,6 +1382,7 @@ export const updateEpisodeLayout = async (
             )
               ? t("admin.series.episodes.errors.spread_start_past_last_page")
               : t("errors.rpc.invalid_argument"),
+            "not-found": t("admin.series.episodes.errors.episode_not_found"),
           },
         }
       ),
@@ -1461,7 +1500,10 @@ const listEpisodeImagesForSession = async (
       images: [],
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.image_list_failed"),
+        {
+          fallback: t("admin.series.episodes.image_list_failed"),
+          notFound: t("admin.series.episodes.errors.episode_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -1748,7 +1790,10 @@ export const reorderEpisodePage = async (
       conflict: false,
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.reorder_failed"),
+        {
+          fallback: t("admin.series.episodes.reorder_failed"),
+          notFound: t("admin.series.episodes.errors.series_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -1852,7 +1897,10 @@ export const reorderEpisodeImages = async (
       conflict: false,
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.image_reorder_failed"),
+        {
+          fallback: t("admin.series.episodes.image_reorder_failed"),
+          notFound: t("admin.series.episodes.errors.episode_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -2169,7 +2217,10 @@ export const updateEpisodeTitle = async (
     return {
       message: await mapErrorToMessage(
         error,
-        t("admin.series.episodes.rename.failed"),
+        {
+          fallback: t("admin.series.episodes.rename.failed"),
+          notFound: t("admin.series.episodes.errors.episode_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -2302,7 +2353,10 @@ export const updateEpisodePricing = async (
     return {
       message: await mapPriceErrorToMessage(
         error,
-        t("admin.series.episodes.pricing.failed"),
+        {
+          fallback: t("admin.series.episodes.pricing.failed"),
+          notFound: t("admin.series.episodes.errors.episode_not_found"),
+        },
         locale
       ),
       ok: false,
@@ -2337,7 +2391,7 @@ const mapEyeCatchErrorToMessage = async (
     locale,
     overrides: {
       "invalid-argument": invalidArgument(),
-      "not-found": t("admin.series.episodes.validation.episode_missing"),
+      "not-found": t("admin.series.episodes.errors.episode_not_found"),
       precondition: mentionsStorageNotConfigured(cause)
         ? t("admin.errors.storage_not_configured")
         : preconditionMessage,

@@ -81,8 +81,8 @@ const freeWindow = (
   startsAt,
 });
 
-const fieldViolation = (field: string) =>
-  new ConnectError("invalid", Code.InvalidArgument, undefined, [
+const fieldViolation = (field: string, code = Code.InvalidArgument) =>
+  new ConnectError("refused", code, undefined, [
     { desc: BadRequestSchema, value: { fieldViolations: [{ field }] } },
   ]);
 
@@ -316,6 +316,45 @@ describe("createEpisodeFreeWindow", () => {
       });
     }
   );
+});
+
+describe("a schedule for a record that is gone", () => {
+  const period = {
+    endsAt: "2026-10-11T00:00:00Z",
+    startsAt: "2026-10-10T00:00:00Z",
+    tenantId: "TENANT001",
+  };
+
+  it("says the episode is gone when the API names the episode", async () => {
+    mockCreateEpisodeFreeWindow.mockRejectedValue(
+      fieldViolation("episode_id", Code.NotFound)
+    );
+
+    const { createEpisodeFreeWindow } = await import("./episode-free-window");
+
+    await expect(
+      createEpisodeFreeWindow({ ...period, episodeId: "EPISODE-ID" }, "en")
+    ).resolves.toEqual({
+      message: "The episode could not be found. Reload the page and try again.",
+      ok: false,
+    });
+  });
+
+  it("says the series is gone when the API names the series", async () => {
+    mockCreateSeriesFreeWindows.mockRejectedValue(
+      fieldViolation("series_id", Code.NotFound)
+    );
+
+    const { createSeriesFreeWindows } = await import("./episode-free-window");
+
+    await expect(
+      createSeriesFreeWindows({ ...period, seriesId: "SERIES-ID" }, "en")
+    ).resolves.toEqual({
+      message:
+        "The series could not be found. Reload the screen and try again.",
+      ok: false,
+    });
+  });
 });
 
 describe("createSeriesFreeWindows", () => {

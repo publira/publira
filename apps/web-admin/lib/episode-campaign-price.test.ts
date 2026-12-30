@@ -63,8 +63,8 @@ vi.mock("./api-client", () => ({
 }));
 
 /** The same failure, with the field the API names as the one it refused. */
-const invalidField = (field: string) =>
-  new ConnectError("invalid", Code.InvalidArgument, undefined, [
+const fieldViolation = (field: string, code = Code.InvalidArgument) =>
+  new ConnectError("refused", code, undefined, [
     { desc: BadRequestSchema, value: { fieldViolations: [{ field }] } },
   ]);
 
@@ -261,18 +261,23 @@ describe("createEpisodeCampaignPrice", () => {
     ],
     [
       "a refused price as one that has to undercut the episode's",
-      invalidField("price"),
+      fieldViolation("price"),
       "Campaign price must be lower than the episode's price.",
     ],
     [
       "a refused currency as the tenant's currency having changed",
-      invalidField("currency"),
+      fieldViolation("currency"),
       "The tenant's currency changed after this form was opened. Reload the page and enter the price again.",
     ],
     [
       "a refused period as the period the form checks",
-      invalidField("ends_at"),
+      fieldViolation("ends_at"),
       "Enter an end that is after the start and still in the future.",
+    ],
+    [
+      "a missing episode as the episode being gone",
+      fieldViolation("episode_id", Code.NotFound),
+      "The episode could not be found. Reload the page and try again.",
     ],
   ])("words %s", async (_name, error, message) => {
     mockCreateEpisodeCampaignPrice.mockRejectedValue(error);
@@ -337,7 +342,7 @@ describe("createSeriesCampaignPrices", () => {
   });
 
   it("words a refused price as one that has to undercut every chosen episode", async () => {
-    mockCreateSeriesCampaignPrices.mockRejectedValue(invalidField("price"));
+    mockCreateSeriesCampaignPrices.mockRejectedValue(fieldViolation("price"));
 
     const { createSeriesCampaignPrices } =
       await import("./episode-campaign-price");
@@ -353,7 +358,7 @@ describe("createSeriesCampaignPrices", () => {
 
   it("words an episode that left the series as a reason to reload", async () => {
     mockCreateSeriesCampaignPrices.mockRejectedValue(
-      invalidField("episode_ids")
+      fieldViolation("episode_ids")
     );
 
     const { createSeriesCampaignPrices } =
@@ -364,6 +369,23 @@ describe("createSeriesCampaignPrices", () => {
     expect(result).toEqual({
       message:
         "One of the chosen episodes is no longer in this series. Reload the page and try again.",
+      ok: false,
+    });
+  });
+
+  it("says the series is gone when the API names the series", async () => {
+    mockCreateSeriesCampaignPrices.mockRejectedValue(
+      fieldViolation("series_id", Code.NotFound)
+    );
+
+    const { createSeriesCampaignPrices } =
+      await import("./episode-campaign-price");
+
+    await expect(
+      createSeriesCampaignPrices(seriesInput, "en")
+    ).resolves.toEqual({
+      message:
+        "The series could not be found. Reload the screen and try again.",
       ok: false,
     });
   });

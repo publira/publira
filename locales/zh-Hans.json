@@ -2660,6 +2660,7 @@
           "image_reorder_conflict": "页面已在其他地方被更改，因此未能保存新的顺序。列表已更新为当前顺序。",
           "reorder_conflict": "章节已在其他地方被更改，因此未能保存新的顺序。列表已更新为当前顺序。",
           "reorder_too_many": "该系列的章节过多，无法更新顺序。请稍后再试。",
+          "episode_not_found": "找不到该章节。请重新加载页面后再试。",
           "series_not_found": "找不到该系列。请重新加载页面后再试。",
           "epub_invalid": "无法解析该ePub。请选择完整的ePub（.epub）文件。",
           "epub_spine_invalid": "该ePub的内容引用不一致。请检查spine和manifest的引用。",
@@ -3109,8 +3110,7 @@
           "approve_failed": "无法批准章节。请稍后再试。",
           "return_failed": "无法退回章节。请稍后再试。",
           "errors": {
-            "state_changed": "打开页面后，此章节的审核状态已发生变化。请重新加载页面查看当前状态。",
-            "episode_not_found": "找不到该章节。请重新加载页面后再试。"
+            "state_changed": "打开页面后，此章节的审核状态已发生变化。请重新加载页面查看当前状态。"
           },
           "validation": {
             "comment_required": "退回前请在评语中写明需要修改的地方。",
