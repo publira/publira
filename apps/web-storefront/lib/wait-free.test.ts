@@ -28,6 +28,8 @@ vi.mock("./api-client", () => ({
   }),
 }));
 
+const DROPPED_ENTRY = { expire: 0, revalidate: 0, stale: 0 };
+
 const notOffered = () =>
   new ConnectError("off", Code.FailedPrecondition, undefined, [
     {
@@ -107,9 +109,10 @@ describe("getMyWaitFreeTicketState", () => {
     await expect(
       getMyWaitFreeTicketState("TENANT_001", "SERIES_ID", "session", "en")
     ).resolves.toEqual({ ok: true, value: null });
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 30 });
   });
 
-  it("reports a read that failed, worded in the reader's language", async () => {
+  it("words a failed read in the reader's language and drops the entry", async () => {
     mockGetMyTicketState.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
@@ -120,5 +123,6 @@ describe("getMyWaitFreeTicketState", () => {
       message: "Your free ticket for this series could not be checked.",
       ok: false,
     });
+    expect(mockCacheLife).toHaveBeenCalledWith(DROPPED_ENTRY);
   });
 });
