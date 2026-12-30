@@ -31,6 +31,16 @@ func mustSearchCommand(t *testing.T, stdin string, args ...string) string {
 	return stdout
 }
 
+// storedSearchPassword answers the saved password as it is stored, sealed.
+func storedSearchPassword(t *testing.T, pg *testutil.PostgresEnv) string {
+	t.Helper()
+	var encrypted string
+	if err := pg.DB.QueryRowContext(context.Background(), "SELECT COALESCE(password_encrypted, '') FROM platform_search_config").Scan(&encrypted); err != nil {
+		t.Fatalf("read platform_search_config: %v", err)
+	}
+	return encrypted
+}
+
 // An engine the command does not know is refused before anything is written,
 // and the refusal names every engine it does know.
 func TestSearchSetRefusesAnUnknownEngine(t *testing.T) {
@@ -171,10 +181,7 @@ func TestDBSearchSetStoresThePasswordEncrypted(t *testing.T) {
 	}
 
 	mustSearchCommand(t, testSecretValue+"\n", append(settings, "--username", "publira", "--password-stdin")...)
-	var encrypted string
-	if err := pg.DB.QueryRowContext(context.Background(), "SELECT password_encrypted FROM platform_search_config").Scan(&encrypted); err != nil {
-		t.Fatalf("read platform_search_config: %v", err)
-	}
+	encrypted := storedSearchPassword(t, pg)
 	if encrypted == "" || strings.Contains(encrypted, testSecretValue) {
 		t.Fatalf("password_encrypted = %q, want it sealed", encrypted)
 	}
@@ -378,6 +385,35 @@ func TestDBSearchSetSavesALanguagesAnalysisFile(t *testing.T) {
 	}
 	if show := mustSearchCommand(t, "", "show"); !strings.Contains(strings.Join(strings.Fields(show), " "), "Own analysis: none") {
 		t.Fatalf("show = %q, want no language named", show)
+	}
+}
+
+// The saved password stays with the username it was saved for when that
+// username is given again with no password, and goes when the username does.
+func TestDBSearchSetKeepsThePasswordOnlyWithItsUsername(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+	t.Setenv("PUBLIRA_PLATFORM_DB_URL", pg.PlatformURL)
+	setEncryptionKeys(t)
+	settings := []string{"set", "--engine", "opensearch", "--url", "https://search.example.com"}
+	mustSearchCommand(t, testSecretValue, append(settings, "--username", "publira", "--password-stdin")...)
+	saved := storedSearchPassword(t, pg)
+	if saved == "" {
+		t.Fatal("the password was not saved")
+	}
+
+	// The index changes, so this save writes the row rather than leaving it.
+	mustSearchCommand(t, "", append(settings, "--username", "publira", "--index", "catalog")...)
+	if got := countPlatformRows(t, pg, `SELECT revision FROM platform_search_config`); got != 2 {
+		t.Fatalf("revision = %d after a changed index, want 2", got)
+	}
+	if got := storedSearchPassword(t, pg); got != saved {
+		t.Fatal("a set that gave the username and no password replaced the saved password")
+	}
+
+	mustSearchCommand(t, "", append(settings, "--username", "")...)
+	if got := storedSearchPassword(t, pg); got != "" {
+		t.Fatal(`a set with --username "" kept the saved password`)
 	}
 }
 
