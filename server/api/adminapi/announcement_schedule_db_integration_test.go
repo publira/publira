@@ -266,6 +266,22 @@ func TestDBDeleteAnnouncementRemovesAScheduledOne(t *testing.T) {
 	}
 }
 
+// storedAnnouncement reads every column of an announcement and of its
+// translations, so a refused edit can be shown to have changed none of them.
+func storedAnnouncement(t *testing.T, env *adminDBEnv, announcementID uuid.UUID) string {
+	t.Helper()
+
+	var stored string
+	if err := env.PG.DB.QueryRowContext(t.Context(),
+		`SELECT row_to_json(a)::text || (SELECT json_agg(tr ORDER BY tr.locale)::text FROM announcement_translations tr WHERE tr.announcement_id = a.id)
+		FROM announcements a WHERE a.id = $1`,
+		announcementID,
+	).Scan(&stored); err != nil {
+		t.Fatalf("read announcement %s: %v", announcementID, err)
+	}
+	return stored
+}
+
 // A time already passed, and a banner asked to stop before the announcement
 // goes out, are refused on both RPCs that take a time, and store nothing.
 func TestDBAnnouncementRefusesATimeItCannotKeep(t *testing.T) {
@@ -277,16 +293,28 @@ func TestDBAnnouncementRefusesATimeItCannotKeep(t *testing.T) {
 	client := env.announcementClient()
 
 	deliverAt := time.Now().Add(2 * time.Hour)
+	created, err := client.CreateAnnouncement(ctx, &publiraadminv1.CreateAnnouncementRequest{
+		Tenant:       tenant.tenantContext(),
+		Translations: []*publiraadminv1.AnnouncementTranslation{{Title: "Scheduled", Body: "Body."}},
+		DeliverAt:    deliverAt.Format(time.RFC3339),
+	})
+	if err != nil {
+		t.Fatalf("CreateAnnouncement: %v", err)
+	}
+	scheduledID := uuid.MustParse(created.Announcement.Id)
+	before := storedAnnouncement(t, env, scheduledID)
+
 	for _, tc := range []struct {
 		name        string
 		deliverAt   string
 		pinnedUntil string
+		field       string
 	}{
-		{"deliver_at in the past", time.Now().Add(-time.Minute).Format(time.RFC3339), ""},
-		{"deliver_at not an instant", "next monday", ""},
-		{"pinned_until before deliver_at", deliverAt.Format(time.RFC3339), deliverAt.Add(-time.Hour).Format(time.RFC3339)},
+		{"deliver_at in the past", time.Now().Add(-time.Minute).Format(time.RFC3339), "", "deliver_at"},
+		{"deliver_at not an instant", "next monday", "", "deliver_at"},
+		{"pinned_until before deliver_at", deliverAt.Format(time.RFC3339), deliverAt.Add(-time.Hour).Format(time.RFC3339), "pinned_until"},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
+		t.Run("CreateAnnouncement with "+tc.name, func(t *testing.T) {
 			_, err := client.CreateAnnouncement(ctx, &publiraadminv1.CreateAnnouncementRequest{
 				Tenant:       tenant.tenantContext(),
 				Translations: []*publiraadminv1.AnnouncementTranslation{{Title: "Title", Body: "Body"}},
@@ -294,17 +322,54 @@ func TestDBAnnouncementRefusesATimeItCannotKeep(t *testing.T) {
 				PinnedUntil:  tc.pinnedUntil,
 				DeliverAt:    tc.deliverAt,
 			})
-			if connect.CodeOf(err) != connect.CodeInvalidArgument {
-				t.Fatalf("CreateAnnouncement code = %v (err=%v), want invalid_argument", connect.CodeOf(err), err)
+			testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, tc.field, "")
+			if got := env.countRows(t, "SELECT count(*) FROM announcements WHERE tenant_id = $1", tenant.Tenant.ID); got != 1 {
+				t.Fatalf("the tenant has %d announcements, want only the scheduled one", got)
+			}
+		})
+		t.Run("UpdateAnnouncement with "+tc.name, func(t *testing.T) {
+			_, err := client.UpdateAnnouncement(ctx, &publiraadminv1.UpdateAnnouncementRequest{
+				Tenant:         tenant.tenantContext(),
+				AnnouncementId: scheduledID.String(),
+				Translations:   []*publiraadminv1.AnnouncementTranslation{{Title: "Title", Body: "Body"}},
+				Pinned:         tc.pinnedUntil != "",
+				PinnedUntil:    tc.pinnedUntil,
+				DeliverAt:      tc.deliverAt,
+			})
+			testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, tc.field, "")
+			if after := storedAnnouncement(t, env, scheduledID); after != before {
+				t.Fatalf("the refused edit left %s, want %s", after, before)
+			}
+			if got := auditActions(t, env, tenant.Tenant.ID, scheduledID); !slices.Equal(got, []string{"announcement_created"}) {
+				t.Fatalf("audit actions = %v, want only the post", got)
 			}
 		})
 	}
+}
 
-	var count int
-	if err := env.PG.DB.QueryRowContext(t.Context(), "SELECT count(*) FROM announcements WHERE tenant_id = $1", tenant.Tenant.ID).Scan(&count); err != nil {
-		t.Fatalf("count announcements: %v", err)
+// An edit of an announcement that does not exist creates none under the id it
+// names, and records no edit.
+func TestDBUpdateAnnouncementRefusesAnUnknownOne(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "SCHTENANT05", "schedule-unknown.example.com", "Schedule Unknown Tenant", "SCHADMIN0005", "admin@schedule-unknown.example.com")
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+
+	unknownID := uuid.New()
+	_, err := env.announcementClient().UpdateAnnouncement(ctx, &publiraadminv1.UpdateAnnouncementRequest{
+		Tenant:         tenant.tenantContext(),
+		AnnouncementId: unknownID.String(),
+		Translations:   []*publiraadminv1.AnnouncementTranslation{{Title: "Title", Body: "Body."}},
+		DeliverAt:      time.Now().Add(time.Hour).Format(time.RFC3339),
+	})
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("UpdateAnnouncement code = %v (err=%v), want not_found", connect.CodeOf(err), err)
 	}
-	if count != 0 {
-		t.Fatalf("stored %d announcements, want none", count)
+	if got := env.countRows(t, "SELECT count(*) FROM announcements WHERE tenant_id = $1", tenant.Tenant.ID); got != 0 {
+		t.Fatalf("the tenant has %d announcements, want none", got)
+	}
+	if got := auditActions(t, env, tenant.Tenant.ID, unknownID); len(got) != 0 {
+		t.Fatalf("audit actions = %v, want none", got)
 	}
 }
