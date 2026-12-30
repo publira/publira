@@ -11,7 +11,7 @@ import (
 
 const secretKey = "sk_test_fake"
 
-func newClient(api *stripetest.API) *stripego.Client {
+func newClient(api *stripetest.API, secretKey string) *stripego.Client {
 	return stripego.NewClient(secretKey, stripego.WithBackends(stripego.NewBackendsWithConfig(&stripego.BackendConfig{
 		URL:           stripego.String(api.URL()),
 		LeveledLogger: &stripego.LeveledLogger{Level: stripego.LevelNull},
@@ -30,7 +30,7 @@ func TestRefundReplayTakesOnlyTheParametersItsKeyWasFirstUsedWith(t *testing.T) 
 	api := stripetest.NewAPI(t)
 	api.SetPaymentIntent(secretKey, "pi_first", 500, "JPY")
 	api.SetPaymentIntent(secretKey, "pi_other", 500, "JPY")
-	client := newClient(api)
+	client := newClient(api, secretKey)
 	refund := func(paymentIntentID string, amount int64, reason string) (*stripego.Refund, error) {
 		params := &stripego.RefundCreateParams{PaymentIntent: stripego.String(paymentIntentID), Amount: stripego.Int64(amount)}
 		params.AddMetadata("reason", reason)
@@ -72,7 +72,7 @@ func TestRefundReplayTakesOnlyTheParametersItsKeyWasFirstUsedWith(t *testing.T) 
 
 func TestCouponReplayTakesOnlyTheParametersItsKeyWasFirstUsedWith(t *testing.T) {
 	api := stripetest.NewAPI(t)
-	client := newClient(api)
+	client := newClient(api, secretKey)
 	coupon := func(amountOff int64) error {
 		params := &stripego.CouponCreateParams{AmountOff: stripego.Int64(amountOff), Currency: stripego.String("jpy")}
 		params.SetIdempotencyKey("coupon-key")
@@ -95,12 +95,12 @@ func TestCouponReplayTakesOnlyTheParametersItsKeyWasFirstUsedWith(t *testing.T) 
 func TestExpandableFieldsAreIDsUnlessAskedFor(t *testing.T) {
 	api := stripetest.NewAPI(t)
 	api.SetPaymentIntent(secretKey, "pi_paid", 500, "JPY")
-	client := newClient(api)
+	client := newClient(api, secretKey)
 	session, err := client.V1CheckoutSessions.Create(t.Context(), &stripego.CheckoutSessionCreateParams{})
 	if err != nil {
 		t.Fatalf("create Checkout Session: %v", err)
 	}
-	api.FailCheckoutSessionPayment(session.ID)
+	api.FailCheckoutSessionPayment(secretKey, session.ID)
 
 	for _, expand := range []bool{false, true} {
 		intentParams := &stripego.PaymentIntentRetrieveParams{}
@@ -126,5 +126,41 @@ func TestExpandableFieldsAreIDsUnlessAskedFor(t *testing.T) {
 		if paid := session.PaymentIntent; paid == nil || paid.ID != "pi_"+session.ID || paid.Status != status {
 			t.Fatalf("expand %t: payment_intent = %+v, want pi_%s with status %q", expand, paid, session.ID, status)
 		}
+	}
+}
+
+func TestCheckoutSessionIsMissingUnderAnotherAccountsKey(t *testing.T) {
+	const otherSecretKey = "sk_test_other"
+	api := stripetest.NewAPI(t)
+	session, err := newClient(api, secretKey).V1CheckoutSessions.Create(t.Context(), &stripego.CheckoutSessionCreateParams{})
+	if err != nil {
+		t.Fatalf("create Checkout Session: %v", err)
+	}
+	other := newClient(api, otherSecretKey)
+
+	for name, request := range map[string]func() error{
+		"read": func() error {
+			_, err := other.V1CheckoutSessions.Retrieve(t.Context(), session.ID, &stripego.CheckoutSessionRetrieveParams{})
+			return err
+		},
+		"expire": func() error {
+			_, err := other.V1CheckoutSessions.Expire(t.Context(), session.ID, &stripego.CheckoutSessionExpireParams{})
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := request()
+			var stripeErr *stripego.Error
+			if !errors.As(err, &stripeErr) || stripeErr.Code != stripego.ErrorCodeResourceMissing {
+				t.Fatalf("err = %v, want resource_missing", err)
+			}
+		})
+	}
+
+	// Neither the refused expiry nor a session paid on the other account
+	// touches this account's.
+	api.CompleteCheckoutSession(otherSecretKey, session.ID, "sub_other")
+	if status := api.CheckoutSessionStatus(secretKey, session.ID); status != "open" {
+		t.Fatalf("session status = %q, want it still open", status)
 	}
 }
