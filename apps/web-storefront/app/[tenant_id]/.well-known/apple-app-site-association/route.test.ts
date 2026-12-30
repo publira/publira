@@ -1,3 +1,5 @@
+import { Code, ConnectError } from "@publira/api-client/errors";
+import { STATIC_PARAM_PLACEHOLDER } from "@publira/utils/static-param-placeholder";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -90,6 +92,7 @@ describe("GET /.well-known/apple-app-site-association", () => {
     const response = await get(TENANT_A);
 
     expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Retry-After")).toBe("30");
   });
 
@@ -101,5 +104,49 @@ describe("GET /.well-known/apple-app-site-association", () => {
     expect(mockGetAssociation).toHaveBeenCalledWith({
       tenant: { tenantId: TENANT_B },
     });
+  });
+
+  it("answers the 404 of a tenant with no app for a tenant the API does not have", async () => {
+    mockGetAssociation.mockRejectedValueOnce(
+      new ConnectError("missing", Code.NotFound)
+    );
+    // What getTenantSiteInfo answers for the same tenant.
+    mockGetTenantSiteInfo.mockResolvedValueOnce(null);
+
+    const response = await get(TENANT_A);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=30, s-maxage=30, stale-while-revalidate=60"
+    );
+  });
+
+  it("answers 503 when the association cannot be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {
+      /* expected outage log from getTenantMobileAppAssociation */
+    });
+    mockGetAssociation.mockRejectedValueOnce(
+      new ConnectError("upstream", Code.Unavailable)
+    );
+
+    const response = await get(TENANT_A);
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("Retry-After")).toBe("30");
+  });
+
+  it("answers 404 without asking the API for a segment that is not a tenant", async () => {
+    const responses = await Promise.all(
+      ["favicon.ico", STATIC_PARAM_PLACEHOLDER, ""].map((segment) =>
+        get(segment)
+      )
+    );
+
+    expect(responses.map((response) => response.status)).toStrictEqual([
+      404, 404, 404,
+    ]);
+    expect(mockGetAssociation).not.toHaveBeenCalled();
+    expect(mockGetTenantSiteInfo).not.toHaveBeenCalled();
   });
 });
