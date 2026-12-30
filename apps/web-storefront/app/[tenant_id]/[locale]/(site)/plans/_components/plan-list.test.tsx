@@ -132,6 +132,9 @@ const renderList = async () => {
 
 const subscribe = () => screen.queryByRole("button", { name: "Subscribe" });
 
+const signInToSubscribe = () =>
+  screen.queryByRole("link", { name: "Sign in to subscribe" });
+
 describe("PlanList", () => {
   it("names the store when the reader already holds its plan", async () => {
     mockGetMySubscription.mockResolvedValue({
@@ -235,5 +238,49 @@ describe("PlanList", () => {
     await renderList();
 
     expect(screen.getByText("incl. tax")).toBeTruthy();
+  });
+
+  it("says the plans could not be shown when their read fails", async () => {
+    mockGetMySubscription.mockResolvedValue({ ok: true, subscription: null });
+    mockListSubscriptionPlans.mockResolvedValue({
+      message: "The service is unavailable.",
+      ok: false,
+    });
+
+    await renderList();
+
+    expect(
+      screen.getByText("Could not show the subscription plans")
+    ).toBeTruthy();
+    expect(screen.getByText("The service is unavailable.")).toBeTruthy();
+    expect(subscribe()).toBeNull();
+  });
+
+  it("still sells the plans when the reader's own subscription could not be read", async () => {
+    mockGetMySubscription.mockResolvedValue({
+      message: "The service is unavailable.",
+      ok: false,
+      requiresSignIn: false,
+    });
+
+    await renderList();
+
+    expect(subscribe()).toBeTruthy();
+    expect(signInToSubscribe()).toBeNull();
+  });
+
+  it("asks a reader whose session the API rejected to sign in first", async () => {
+    mockGetMySubscription.mockResolvedValue({
+      message: "Please sign in.",
+      ok: false,
+      requiresSignIn: true,
+    });
+
+    await renderList();
+
+    expect(signInToSubscribe()?.getAttribute("href")).toBe(
+      "/login?returnTo=%2Fplans"
+    );
+    expect(subscribe()).toBeNull();
   });
 });

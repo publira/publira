@@ -12,15 +12,24 @@ import type * as SubscriptionsModule from "#lib/subscriptions";
 
 import { SubscriptionSection } from "./subscription-section";
 
-const { mockGetMySubscription, mockGetTenantDisplayTimeZone } = vi.hoisted(
-  () => ({
-    mockGetMySubscription: vi.fn(),
-    mockGetTenantDisplayTimeZone: vi.fn(),
-  })
-);
+const TENANT_ID = "11111111-1111-4111-8111-111111111111";
+
+const {
+  mockGetMySubscription,
+  mockGetTenantDisplayTimeZone,
+  mockGetTenantSiteInfo,
+  mockListSubscriptionPlans,
+  mockRedirectToLogin,
+} = vi.hoisted(() => ({
+  mockGetMySubscription: vi.fn(),
+  mockGetTenantDisplayTimeZone: vi.fn(),
+  mockGetTenantSiteInfo: vi.fn(),
+  mockListSubscriptionPlans: vi.fn(),
+  mockRedirectToLogin: vi.fn(),
+}));
 
 vi.mock("#lib/tenant-id", () => ({
-  getTenantId: () => Promise.resolve("11111111-1111-4111-8111-111111111111"),
+  getTenantId: () => Promise.resolve(TENANT_ID),
 }));
 
 vi.mock("#lib/locale", () => ({
@@ -34,16 +43,17 @@ vi.mock("#lib/subscriptions", async () => {
   return {
     ...actual,
     getMySubscription: mockGetMySubscription,
+    listSubscriptionPlans: mockListSubscriptionPlans,
   };
 });
 
 vi.mock("#lib/tenant", () => ({
   getTenantDisplayTimeZone: mockGetTenantDisplayTimeZone,
-  getTenantSiteInfo: vi.fn(),
+  getTenantSiteInfo: mockGetTenantSiteInfo,
 }));
 
 vi.mock("#lib/auth-session", () => ({
-  redirectToLogin: vi.fn(),
+  redirectToLogin: mockRedirectToLogin,
 }));
 
 vi.mock("../_lib/actions", () => ({
@@ -85,6 +95,10 @@ beforeEach(() => {
   mockGetMySubscription.mockReset();
   mockGetTenantDisplayTimeZone.mockReset();
   mockGetTenantDisplayTimeZone.mockResolvedValue("UTC");
+  mockGetTenantSiteInfo.mockReset();
+  mockListSubscriptionPlans.mockReset();
+  mockRedirectToLogin.mockReset();
+  mockRedirectToLogin.mockRejectedValue(new Error("NEXT_REDIRECT"));
 });
 
 const subscription = (
@@ -106,6 +120,74 @@ const manageBilling = () =>
   screen.queryByRole("button", { name: "Manage billing" });
 
 const seePlans = () => screen.queryByRole("link", { name: "See plans" });
+
+const billers = [
+  ["Stripe", null],
+  ["the App Store", "app_store"],
+  ["Google Play", "google_play"],
+] as const;
+
+type CopyByBiller = Record<(typeof billers)[number][0], string>;
+
+const onEveryBiller = (copy: string): CopyByBiller => ({
+  "Google Play": copy,
+  Stripe: copy,
+  "the App Store": copy,
+});
+
+const pastDue: CopyByBiller = {
+  "Google Play":
+    "Your last payment did not go through. Update your payment method in Google Play to keep reading.",
+  Stripe:
+    "Your last payment did not go through. Update your payment method under Manage billing to keep reading.",
+  "the App Store":
+    "Your last payment did not go through. Update your payment method in the App Store to keep reading.",
+};
+
+const onHold: CopyByBiller = {
+  "Google Play":
+    "Your plan is on hold until a payment goes through. Update your payment method in Google Play.",
+  Stripe:
+    "Your plan is on hold until a payment goes through. Update your payment method under Manage billing.",
+  "the App Store":
+    "Your plan is on hold until a payment goes through. Update your payment method in the App Store.",
+};
+
+const planStates: {
+  copy: CopyByBiller;
+  /** Whether the plan is over, which offers the plans again. */
+  over: boolean;
+  status: SubscriptionsModule.SubscriptionItem["status"];
+}[] = [
+  {
+    copy: onEveryBiller("Renews on Dec 1, 2026."),
+    over: false,
+    status: "active",
+  },
+  {
+    copy: onEveryBiller("Renews on Dec 1, 2026."),
+    over: false,
+    status: "trialing",
+  },
+  { copy: pastDue, over: false, status: "past_due" },
+  { copy: onHold, over: false, status: "paused" },
+  { copy: onHold, over: false, status: "unpaid" },
+  {
+    copy: onEveryBiller("Your first payment has not gone through yet."),
+    over: false,
+    status: "incomplete",
+  },
+  {
+    copy: onEveryBiller("This plan has ended."),
+    over: true,
+    status: "incomplete_expired",
+  },
+  {
+    copy: onEveryBiller("This plan has ended."),
+    over: true,
+    status: "canceled",
+  },
+];
 
 describe("SubscriptionSection", () => {
   it("offers Stripe's billing portal for a subscription Stripe bills", async () => {
@@ -173,26 +255,6 @@ describe("SubscriptionSection", () => {
     expect(manageBilling()).toBeNull();
   });
 
-  it("names the App Store when a plan it bills is on hold", async () => {
-    mockGetMySubscription.mockResolvedValue({
-      ok: true,
-      subscription: subscription({ status: "paused", store: "app_store" }),
-    });
-
-    await renderSection();
-
-    expect(
-      screen.getByText(
-        "Your plan is on hold until a payment goes through. Update your payment method in the App Store."
-      )
-    ).toBeTruthy();
-    expect(
-      screen.queryByText(
-        "Your plan is on hold until a payment goes through. Update your payment method under Manage billing."
-      )
-    ).toBeNull();
-  });
-
   it("offers the plans again when a store subscription has ended", async () => {
     mockGetMySubscription.mockResolvedValue({
       ok: true,
@@ -207,5 +269,137 @@ describe("SubscriptionSection", () => {
     ).toBeTruthy();
     expect(seePlans()).toBeTruthy();
     expect(manageBilling()).toBeNull();
+  });
+
+  describe.each(planStates)(
+    "a plan that is $status",
+    ({ copy, over, status }) => {
+      it.each(billers)(
+        "says where it stands when %s bills it",
+        async (biller, store) => {
+          mockGetMySubscription.mockResolvedValue({
+            ok: true,
+            subscription: subscription({ status, store }),
+          });
+
+          await renderSection();
+
+          expect(screen.getByText(copy[biller])).toBeTruthy();
+          expect(seePlans() !== null).toBe(over);
+        }
+      );
+    }
+  );
+
+  it.each(["active", "trialing"] as const)(
+    "says when a plan that is %s ends once the reader has canceled it",
+    async (status) => {
+      mockGetMySubscription.mockResolvedValue({
+        ok: true,
+        subscription: subscription({ cancelAtPeriodEnd: true, status }),
+      });
+
+      await renderSection();
+
+      expect(
+        screen.getByText(
+          "Ends on Dec 1, 2026. You can keep reading until then."
+        )
+      ).toBeTruthy();
+    }
+  );
+
+  it("dates the renewal in the tenant's time zone", async () => {
+    mockGetTenantDisplayTimeZone.mockResolvedValue("Asia/Tokyo");
+    mockGetMySubscription.mockResolvedValue({
+      ok: true,
+      subscription: subscription({ currentPeriodEnd: "2026-11-30T15:00:00Z" }),
+    });
+
+    await renderSection();
+
+    expect(screen.getByText("Renews on Dec 1, 2026.")).toBeTruthy();
+  });
+
+  it("sends a reader whose session the API rejected to sign in and back to My Page", async () => {
+    mockGetMySubscription.mockResolvedValue({
+      message: "Please sign in.",
+      ok: false,
+      requiresSignIn: true,
+    });
+
+    await expect(SubscriptionSection()).rejects.toThrow("NEXT_REDIRECT");
+    expect(mockRedirectToLogin).toHaveBeenCalledExactlyOnceWith(
+      "en",
+      "/my",
+      TENANT_ID
+    );
+  });
+
+  it("says the plan could not be shown when its read fails", async () => {
+    mockGetMySubscription.mockResolvedValue({
+      message: "The service is unavailable.",
+      ok: false,
+      requiresSignIn: false,
+    });
+
+    await renderSection();
+
+    expect(screen.getByText("Could not show your plan")).toBeTruthy();
+    expect(screen.getByText("The service is unavailable.")).toBeTruthy();
+    expect(mockRedirectToLogin).not.toHaveBeenCalled();
+  });
+
+  describe("a reader who never subscribed", () => {
+    const sellingTenant = { acceptsPayments: true, paymentProviders: [] };
+    const plansOnSale = { ok: true, value: [{ id: "plan-id" }] };
+
+    beforeEach(() => {
+      mockGetMySubscription.mockResolvedValue({ ok: true, subscription: null });
+      mockGetTenantSiteInfo.mockResolvedValue(sellingTenant);
+      mockListSubscriptionPlans.mockResolvedValue(plansOnSale);
+    });
+
+    it("is offered the plans the site sells", async () => {
+      await renderSection();
+
+      expect(
+        screen.getByText(
+          "You do not have a plan. A plan lets you read every episode it covers without buying each one."
+        )
+      ).toBeTruthy();
+      expect(seePlans()?.getAttribute("href")).toBe("/plans");
+      expect(manageBilling()).toBeNull();
+    });
+
+    it.each([
+      {
+        name: "the site has no plan",
+        plans: { ok: true, value: [] },
+        tenant: sellingTenant,
+      },
+      {
+        name: "the plans could not be read",
+        plans: { message: "The service is unavailable.", ok: false },
+        tenant: sellingTenant,
+      },
+      {
+        name: "the tenant could not be read",
+        plans: plansOnSale,
+        tenant: null,
+      },
+      {
+        name: "the site cannot take subscriptions",
+        plans: plansOnSale,
+        tenant: { acceptsPayments: false, paymentProviders: [] },
+      },
+    ])("sees no section when $name", async ({ plans, tenant }) => {
+      mockGetTenantSiteInfo.mockResolvedValue(tenant);
+      mockListSubscriptionPlans.mockResolvedValue(plans);
+
+      await renderSection();
+
+      expect(screen.queryByRole("region")).toBeNull();
+    });
   });
 });
