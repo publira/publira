@@ -80,29 +80,22 @@ func applySeeds(ctx context.Context, t *testing.T, db *sql.DB) {
 	}
 }
 
-// seedSQLFiles lists the seeds that carry application data, in the order
-// db/seeds/dev.sql applies them: the numeric prefixes are the order, and the
-// scenarios go on top of the development set.
+// seedSQLFiles lists db/seeds/dev.sql, which includes the seeds of the
+// development set in the order they depend on each other, and then every file of
+// db/seeds/scenarios in name order.
 func seedSQLFiles(t *testing.T) []string {
 	t.Helper()
 
-	paths := make([]string, 0, 16)
-	for _, dir := range []string{"dev", "scenarios"} {
-		matches, err := filepath.Glob(filepath.Join("..", "..", "..", "db", "seeds", dir, "*.sql"))
-		if err != nil {
-			t.Fatalf("glob %s seeds: %v", dir, err)
-		}
-		if len(matches) == 0 {
-			t.Fatalf("no seed files found under db/seeds/%s", dir)
-		}
-		slices.Sort(matches)
-		for _, match := range matches {
-			if !slices.Contains(roleSeeds, dir+"/"+filepath.Base(match)) {
-				paths = append(paths, match)
-			}
-		}
+	seeds := filepath.Join("..", "..", "..", "db", "seeds")
+	scenarios, err := filepath.Glob(filepath.Join(seeds, "scenarios", "*.sql"))
+	if err != nil {
+		t.Fatalf("glob scenario seeds: %v", err)
 	}
-	return paths
+	if len(scenarios) == 0 {
+		t.Fatal("no seed files found under db/seeds/scenarios")
+	}
+	slices.Sort(scenarios)
+	return append([]string{filepath.Join(seeds, "dev.sql")}, scenarios...)
 }
 
 // readSeedSQL reads one seed file the way psql would, as testutil.SeedSQL
