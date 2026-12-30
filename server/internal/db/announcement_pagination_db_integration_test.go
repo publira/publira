@@ -22,10 +22,14 @@ func TestDBListAnnouncementsForUserPaginatesBothDirections(t *testing.T) {
 
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "NOTIFTENANT1", "notif.example.com", "admin-notif.example.com", "Notification Tenant")
 	userID := mustInsertUser(t, ctx, pg.DB, tenantID, "NOTIFUSER001", "notif-user@example.com", "Notification User")
-	createdAt := time.Now().UTC().Truncate(time.Microsecond)
+	// Scheduled announcements, created in the reverse of the order they were
+	// delivered in: the list follows the delivery.
+	deliveredAt := time.Now().UTC().Truncate(time.Microsecond)
+	createdAt := deliveredAt.Add(-time.Hour)
 	ids := make([]uuid.UUID, 4)
 	for index := range ids {
-		ids[index] = mustInsertAnnouncement(t, ctx, pg.DB, tenantID, createdAt.Add(-time.Duration(index)*time.Minute))
+		offset := time.Duration(index) * time.Minute
+		ids[index] = mustInsertAnnouncement(t, ctx, pg.DB, tenantID, createdAt.Add(offset), deliveredAt.Add(-offset))
 	}
 
 	queries := dbmodels.New(pg.DB)
@@ -45,7 +49,7 @@ func TestDBListAnnouncementsForUserPaginatesBothDirections(t *testing.T) {
 		TenantID:          tenantID,
 		UserID:            uuid.NullUUID{UUID: userID, Valid: true},
 		CursorID:          uuid.NullUUID{UUID: firstPage[1].ID, Valid: true},
-		CursorDeliveredAt: sql.NullTime{Time: firstPage[1].CreatedAt, Valid: true},
+		CursorDeliveredAt: firstPage[1].DeliveredAt,
 		CursorInclusive:   true,
 		Limit:             2,
 	})
@@ -60,7 +64,7 @@ func TestDBListAnnouncementsForUserPaginatesBothDirections(t *testing.T) {
 		TenantID:          tenantID,
 		UserID:            uuid.NullUUID{UUID: userID, Valid: true},
 		CursorID:          uuid.NullUUID{UUID: firstPage[1].ID, Valid: true},
-		CursorDeliveredAt: sql.NullTime{Time: firstPage[1].CreatedAt, Valid: true},
+		CursorDeliveredAt: firstPage[1].DeliveredAt,
 		Limit:             2,
 	})
 	if err != nil {
@@ -74,7 +78,7 @@ func TestDBListAnnouncementsForUserPaginatesBothDirections(t *testing.T) {
 		TenantID:          tenantID,
 		UserID:            uuid.NullUUID{UUID: userID, Valid: true},
 		CursorID:          uuid.NullUUID{UUID: secondPage[0].ID, Valid: true},
-		CursorDeliveredAt: sql.NullTime{Time: secondPage[0].CreatedAt, Valid: true},
+		CursorDeliveredAt: secondPage[0].DeliveredAt,
 		Limit:             2,
 	})
 	if err != nil {
@@ -89,7 +93,7 @@ func TestDBListAnnouncementsForUserPaginatesBothDirections(t *testing.T) {
 		TenantID:          tenantID,
 		UserID:            uuid.NullUUID{UUID: userID, Valid: true},
 		CursorID:          uuid.NullUUID{UUID: secondPage[0].ID, Valid: true},
-		CursorDeliveredAt: sql.NullTime{Time: secondPage[0].CreatedAt, Valid: true},
+		CursorDeliveredAt: secondPage[0].DeliveredAt,
 		CursorInclusive:   true,
 		Limit:             2,
 	})
@@ -102,9 +106,9 @@ func TestDBListAnnouncementsForUserPaginatesBothDirections(t *testing.T) {
 	}
 }
 
-// Announcements created within the same clock tick still have to land on
+// Announcements delivered within the same clock tick still have to land on
 // separate pages, which is what the id tiebreaker in the sort key is for.
-func TestDBListAnnouncementsForUserPaginatesRowsSharingCreatedAt(t *testing.T) {
+func TestDBListAnnouncementsForUserPaginatesRowsSharingDeliveredAt(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
 
@@ -113,10 +117,11 @@ func TestDBListAnnouncementsForUserPaginatesRowsSharingCreatedAt(t *testing.T) {
 
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "NOTIFTENANT2", "notif2.example.com", "admin-notif2.example.com", "Notification Tenant 2")
 	userID := mustInsertUser(t, ctx, pg.DB, tenantID, "NOTIFUSER003", "notif-tie@example.com", "Tie User")
-	createdAt := time.Now().UTC().Truncate(time.Microsecond)
+	deliveredAt := time.Now().UTC().Truncate(time.Microsecond)
+	createdAt := deliveredAt.Add(-time.Hour)
 	ids := make([]uuid.UUID, 3)
 	for index := range ids {
-		ids[index] = mustInsertAnnouncement(t, ctx, pg.DB, tenantID, createdAt)
+		ids[index] = mustInsertAnnouncement(t, ctx, pg.DB, tenantID, createdAt.Add(time.Duration(index)*time.Minute), deliveredAt)
 	}
 
 	queries := dbmodels.New(pg.DB)
@@ -135,7 +140,7 @@ func TestDBListAnnouncementsForUserPaginatesRowsSharingCreatedAt(t *testing.T) {
 		TenantID:          tenantID,
 		UserID:            uuid.NullUUID{UUID: userID, Valid: true},
 		CursorID:          uuid.NullUUID{UUID: firstPage[1].ID, Valid: true},
-		CursorDeliveredAt: sql.NullTime{Time: firstPage[1].CreatedAt, Valid: true},
+		CursorDeliveredAt: firstPage[1].DeliveredAt,
 		Limit:             2,
 	})
 	if err != nil {
@@ -161,10 +166,10 @@ func TestDBGetAnnouncementForUserStaysInsideTheTenant(t *testing.T) {
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "NOTIFTENANT2", "notif2.example.com", "admin-notif2.example.com", "Notification Tenant 2")
 	otherTenantID := mustInsertTenant(t, ctx, pg.DB, "NOTIFTENANT3", "notif3.example.com", "admin-notif3.example.com", "Notification Tenant 3")
 	userID := mustInsertUser(t, ctx, pg.DB, tenantID, "NOTIFUSER011", "notif-user2@example.com", "Notification User")
-	createdAt := time.Now().UTC().Truncate(time.Microsecond)
+	now := time.Now().UTC().Truncate(time.Microsecond)
 
-	ownID := mustInsertAnnouncement(t, ctx, pg.DB, tenantID, createdAt)
-	foreignID := mustInsertAnnouncement(t, ctx, pg.DB, otherTenantID, createdAt)
+	ownID := mustInsertAnnouncement(t, ctx, pg.DB, tenantID, now, now)
+	foreignID := mustInsertAnnouncement(t, ctx, pg.DB, otherTenantID, now, now)
 
 	queries := dbmodels.New(pg.DB)
 	own, err := queries.GetAnnouncementForUser(ctx, dbmodels.GetAnnouncementForUserParams{
@@ -205,14 +210,15 @@ func mustInsertAnnouncement(
 	db *sql.DB,
 	tenantID uuid.UUID,
 	createdAt time.Time,
+	deliveredAt time.Time,
 ) uuid.UUID {
 	t.Helper()
 	id := uuid.Must(uuid.NewV7())
 	_, err := db.ExecContext(ctx, `
 		INSERT INTO announcements (
 			id, tenant_id, announcement_type, created_at, delivered_at
-		) VALUES ($1, $2, 'member_episode_published', $3, $3)
-	`, id, tenantID, createdAt)
+		) VALUES ($1, $2, 'member_episode_published', $3, $4)
+	`, id, tenantID, createdAt, deliveredAt)
 	if err != nil {
 		t.Fatalf("insert announcement: %v", err)
 	}
