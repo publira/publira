@@ -143,22 +143,19 @@ describe("TenantRetentionSettingsForm", () => {
   // A control the tenant is not answering for is disabled, and a disabled
   // control submits nothing — which is how the save says "follow the platform
   // default" rather than writing the figure on screen as the tenant's own.
-  it("leaves the entry of a period that follows the default out of the submission", async () => {
-    await renderForm(
-      <TenantRetentionSettingsForm
-        canEdit
-        initialSettings={{ platformDefaults, overrides: {}, revision: 0n }}
-        tenantId="TENANT001"
-      />
-    );
+  it("sends the tenant's own period and the revision it was read at, and no period that follows the default", async () => {
+    await renderPeriods({ withdrawnCommentDays: 30 });
 
-    expect(
-      withdrawnComments()
-        .getByRole<HTMLInputElement>("spinbutton", {
-          name: "Days kept",
-        })
-        .matches(":disabled")
-    ).toBe(true);
+    pressSave();
+
+    await waitFor(() => {
+      expect(save.formData).toBeDefined();
+    });
+    expect(Object.fromEntries(save.formData ?? [])).toStrictEqual({
+      revision: "4",
+      tenant_id: "TENANT001",
+      withdrawn_comment_days: "30",
+    });
   });
 
   it("shows the tenant's own period as its own, and opens it for editing", async () => {
