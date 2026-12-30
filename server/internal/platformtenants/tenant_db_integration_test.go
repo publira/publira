@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
@@ -786,8 +787,10 @@ func TestDBDeleteMarksASuspendedTenantConfirmedByItsName(t *testing.T) {
 	}
 	// The previous release's resume writes the status without reading the
 	// mark, and the constraint is what refuses it.
-	if _, err := pg.OpenPlatformDB(t).ExecContext(ctx, `UPDATE tenants SET status = 'active' WHERE id = $1`, seeded.ID); err == nil {
-		t.Fatal("a deleting tenant was made active by a write that skipped the check")
+	_, err = pg.OpenPlatformDB(t).ExecContext(ctx, `UPDATE tenants SET status = 'active' WHERE id = $1`, seeded.ID)
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "23514" || pgErr.ConstraintName != "tenants_deletion_requires_suspension_check" {
+		t.Fatalf("making a deleting tenant active without the check: err = %v, want tenants_deletion_requires_suspension_check to refuse it", err)
 	}
 
 	var actions []string

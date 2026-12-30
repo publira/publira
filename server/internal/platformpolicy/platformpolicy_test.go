@@ -75,75 +75,213 @@ func TestDefaultsKeepThePreviousDeploymentDefaults(t *testing.T) {
 }
 
 func TestValidateRefusesALimitNobodyCanLiveWithin(t *testing.T) {
-	for name, adjust := range map[string]func(*Policy){
-		"zero per minute":             func(p *Policy) { p.Community.CommentPost.PerMinute = 0 },
-		"negative per hour":           func(p *Policy) { p.MailRequestsPerAddress.PerHour = -1 },
-		"day below minute":            func(p *Policy) { p.PasswordVerification = MinuteDay{PerMinute: 10, PerDay: 9} },
-		"day below hour":              func(p *Policy) { p.Community.ContactMessagePerClient = HourDay{PerHour: 5, PerDay: 4} },
-		"zero viewer preferences day": func(p *Policy) { p.Community.ViewerPreferencesUpdate.PerDay = 0 },
-		"notification settings day below minute": func(p *Policy) {
-			p.Community.NotificationSettingsUpdate = MinuteDay{PerMinute: 5, PerDay: 4}
+	for name, tc := range map[string]struct {
+		field  string
+		adjust func(*Policy)
+	}{
+		"zero per minute": {
+			field:  "community_limit_defaults.comment_post.per_minute",
+			adjust: func(p *Policy) { p.Community.CommentPost.PerMinute = 0 },
 		},
-		"zero store confirmations":                  func(p *Policy) { p.StorePurchaseConfirmation.PerMinute = 0 },
-		"wait-free day below minute":                func(p *Policy) { p.WaitFreeTicketUse = MinuteDay{PerMinute: 5, PerDay: 4} },
-		"zero legal page agreements":                func(p *Policy) { p.LegalPageAgreement.PerMinute = 0 },
-		"identity links day < minute":               func(p *Policy) { p.IdentityLink = MinuteDay{PerMinute: 5, PerDay: 4} },
-		"zero icon changes":                         func(p *Policy) { p.IconChange.PerMinute = 0 },
-		"passkeys day below minute":                 func(p *Policy) { p.Passkey = MinuteDay{PerMinute: 5, PerDay: 4} },
-		"remainder checkouts at zero":               func(p *Policy) { p.SeriesRemainderCheckout = MinuteDay{PerMinute: 0, PerDay: 10} },
-		"subscription checkouts day below minute":   func(p *Policy) { p.SubscriptionCheckout = MinuteDay{PerMinute: 5, PerDay: 4} },
-		"zero coin payments":                        func(p *Policy) { p.CoinPayment.PerMinute = 0 },
-		"purchase checkouts day below minute":       func(p *Policy) { p.PurchaseCheckout = MinuteDay{PerMinute: 5, PerDay: 4} },
-		"zero promotion code attempts":              func(p *Policy) { p.PromotionCodeAttempt.PerMinute = 0 },
-		"zero API key requests":                     func(p *Policy) { p.APIKeyRequest.PerMinute = 0 },
-		"content views day below minute":            func(p *Policy) { p.ContentViewPerClient = MinuteDay{PerMinute: 5, PerDay: 4} },
-		"zero push device minute":                   func(p *Policy) { p.PushDevice.PerMinute = 0 },
-		"zero follow minute":                        func(p *Policy) { p.Follow.PerMinute = 0 },
-		"profile updates day below minute":          func(p *Policy) { p.ProfileUpdate = MinuteDay{PerMinute: 5, PerDay: 4} },
-		"zero mark as read minute":                  func(p *Policy) { p.MarkAsRead.PerMinute = 0 },
-		"reading progress day below minute":         func(p *Policy) { p.ReadingProgress = MinuteDay{PerMinute: 5, PerDay: 4} },
-		"zero comment withdrawal minute":            func(p *Policy) { p.CommentWithdrawal.PerMinute = 0 },
-		"payment webhooks day below minute":         func(p *Policy) { p.PaymentWebhookPerClient = MinuteDay{PerMinute: 5, PerDay: 4} },
-		"zero inbound replies per message":          func(p *Policy) { p.InboundEmailRepliesPerMessage.PerHour = 0 },
-		"inbound replies per tenant day below hour": func(p *Policy) { p.InboundEmailRepliesPerTenant = HourDay{PerHour: 5, PerDay: 4} },
-		"zero login account minute":                 func(p *Policy) { p.LoginAttemptsPerAccount.PerMinute = 0 },
-		"login source day below hour":               func(p *Policy) { p.LoginAttemptsPerSource = HourDay{PerHour: 5, PerDay: 4} },
-		"data export hour below one":                func(p *Policy) { p.DataExport = HourDay{PerHour: 0, PerDay: 1} },
-		"data export day below hour":                func(p *Policy) { p.DataExport = HourDay{PerHour: 2, PerDay: 1} },
-		"no duplicate window":                       func(p *Policy) { p.Community.DuplicateCommentWindow = 0 },
-		"public API reads below the edge":           func(p *Policy) { p.AnonymousReads.PublicAPI = EdgeReadLimits().PublicAPI - 1 },
-		"search reads below the edge":               func(p *Policy) { p.AnonymousReads.Search = EdgeReadLimits().Search - 1 },
-		"image reads below the edge":                func(p *Policy) { p.AnonymousReads.Images = EdgeReadLimits().Images - 1 },
-		"duplicate window over a week": func(p *Policy) {
-			p.Community.DuplicateCommentWindow = MaxDuplicateCommentWindow + time.Minute
+		"negative per hour": {
+			field:  "mail_requests_per_address.per_hour",
+			adjust: func(p *Policy) { p.MailRequestsPerAddress.PerHour = -1 },
 		},
-		"duplicate window off the minute": func(p *Policy) {
-			p.Community.DuplicateCommentWindow = 90 * time.Second
+		"day below minute": {
+			field:  "password_verification.per_day",
+			adjust: func(p *Policy) { p.PasswordVerification = MinuteDay{PerMinute: 10, PerDay: 9} },
 		},
-		"list URL with no scheme":    func(p *Policy) { p.DisposableEmailDomainsURL = "lists.example.com/disposable.conf" },
-		"list URL on another scheme": func(p *Policy) { p.DisposableEmailDomainsURL = "file:///etc/disposable.conf" },
-		"list URL with no host":      func(p *Policy) { p.DisposableEmailDomainsURL = "https:///disposable.conf" },
-		"list URL padded":            func(p *Policy) { p.DisposableEmailDomainsURL = " https://lists.example.com/disposable.conf" },
-		"list URL past the length": func(p *Policy) {
-			p.DisposableEmailDomainsURL = "https://lists.example.com/" + strings.Repeat("a", MaxDisposableEmailDomainsURLLength)
+		"day below hour": {
+			field:  "community_limit_defaults.contact_message_per_client.per_day",
+			adjust: func(p *Policy) { p.Community.ContactMessagePerClient = HourDay{PerHour: 5, PerDay: 4} },
+		},
+		"mail requests per source day below hour": {
+			field:  "mail_requests_per_source.per_day",
+			adjust: func(p *Policy) { p.MailRequestsPerSource = HourDay{PerHour: 5, PerDay: 4} },
+		},
+		"zero comment reports": {
+			field:  "community_limit_defaults.comment_report.per_minute",
+			adjust: func(p *Policy) { p.Community.CommentReport.PerMinute = 0 },
+		},
+		"episode ratings day below minute": {
+			field:  "community_limit_defaults.episode_rating.per_day",
+			adjust: func(p *Policy) { p.Community.EpisodeRating = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"zero contact messages per account": {
+			field:  "community_limit_defaults.contact_message_per_account.per_hour",
+			adjust: func(p *Policy) { p.Community.ContactMessagePerAccount.PerHour = 0 },
+		},
+		"zero viewer preferences day": {
+			field:  "community_limit_defaults.viewer_preferences.per_day",
+			adjust: func(p *Policy) { p.Community.ViewerPreferencesUpdate.PerDay = 0 },
+		},
+		"notification settings day below minute": {
+			field:  "community_limit_defaults.notification_settings.per_day",
+			adjust: func(p *Policy) { p.Community.NotificationSettingsUpdate = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"zero store confirmations": {
+			field:  "store_purchase_confirmation.per_minute",
+			adjust: func(p *Policy) { p.StorePurchaseConfirmation.PerMinute = 0 },
+		},
+		"wait-free day below minute": {
+			field:  "wait_free_ticket_use.per_day",
+			adjust: func(p *Policy) { p.WaitFreeTicketUse = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"zero legal page agreements": {
+			field:  "legal_page_agreement.per_minute",
+			adjust: func(p *Policy) { p.LegalPageAgreement.PerMinute = 0 },
+		},
+		"identity links day < minute": {
+			field:  "identity_link.per_day",
+			adjust: func(p *Policy) { p.IdentityLink = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"zero icon changes": {
+			field:  "icon_change.per_minute",
+			adjust: func(p *Policy) { p.IconChange.PerMinute = 0 },
+		},
+		"passkeys day below minute": {
+			field:  "passkey.per_day",
+			adjust: func(p *Policy) { p.Passkey = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"remainder checkouts at zero": {
+			field:  "series_remainder_checkout.per_minute",
+			adjust: func(p *Policy) { p.SeriesRemainderCheckout = MinuteDay{PerMinute: 0, PerDay: 10} },
+		},
+		"subscription checkouts day below minute": {
+			field:  "subscription_checkout.per_day",
+			adjust: func(p *Policy) { p.SubscriptionCheckout = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"zero coin payments": {
+			field:  "coin_payment.per_minute",
+			adjust: func(p *Policy) { p.CoinPayment.PerMinute = 0 },
+		},
+		"purchase checkouts day below minute": {
+			field:  "purchase_checkout.per_day",
+			adjust: func(p *Policy) { p.PurchaseCheckout = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"zero promotion code attempts": {
+			field:  "promotion_code_attempt.per_minute",
+			adjust: func(p *Policy) { p.PromotionCodeAttempt.PerMinute = 0 },
+		},
+		"zero API key requests": {
+			field:  "api_key_request.per_minute",
+			adjust: func(p *Policy) { p.APIKeyRequest.PerMinute = 0 },
+		},
+		"content views day below minute": {
+			field:  "content_view_per_client.per_day",
+			adjust: func(p *Policy) { p.ContentViewPerClient = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"zero push device minute": {
+			field:  "push_device.per_minute",
+			adjust: func(p *Policy) { p.PushDevice.PerMinute = 0 },
+		},
+		"zero follow minute": {
+			field:  "follow.per_minute",
+			adjust: func(p *Policy) { p.Follow.PerMinute = 0 },
+		},
+		"profile updates day below minute": {
+			field:  "profile_update.per_day",
+			adjust: func(p *Policy) { p.ProfileUpdate = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"zero mark as read minute": {
+			field:  "mark_as_read.per_minute",
+			adjust: func(p *Policy) { p.MarkAsRead.PerMinute = 0 },
+		},
+		"reading progress day below minute": {
+			field:  "reading_progress.per_day",
+			adjust: func(p *Policy) { p.ReadingProgress = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"zero comment withdrawal minute": {
+			field:  "comment_withdrawal.per_minute",
+			adjust: func(p *Policy) { p.CommentWithdrawal.PerMinute = 0 },
+		},
+		"payment webhooks day below minute": {
+			field:  "payment_webhook_per_client.per_day",
+			adjust: func(p *Policy) { p.PaymentWebhookPerClient = MinuteDay{PerMinute: 5, PerDay: 4} },
+		},
+		"zero inbound replies per message": {
+			field:  "inbound_email_replies_per_message.per_hour",
+			adjust: func(p *Policy) { p.InboundEmailRepliesPerMessage.PerHour = 0 },
+		},
+		"inbound replies per tenant day below hour": {
+			field:  "inbound_email_replies_per_tenant.per_day",
+			adjust: func(p *Policy) { p.InboundEmailRepliesPerTenant = HourDay{PerHour: 5, PerDay: 4} },
+		},
+		"zero login account minute": {
+			field:  "login_attempts_per_account.per_minute",
+			adjust: func(p *Policy) { p.LoginAttemptsPerAccount.PerMinute = 0 },
+		},
+		"login source day below hour": {
+			field:  "login_attempts_per_source.per_day",
+			adjust: func(p *Policy) { p.LoginAttemptsPerSource = HourDay{PerHour: 5, PerDay: 4} },
+		},
+		"data export hour below one": {
+			field:  "data_export.per_hour",
+			adjust: func(p *Policy) { p.DataExport = HourDay{PerHour: 0, PerDay: 1} },
+		},
+		"data export day below hour": {
+			field:  "data_export.per_day",
+			adjust: func(p *Policy) { p.DataExport = HourDay{PerHour: 2, PerDay: 1} },
+		},
+		"public API reads below the edge": {
+			field:  "anonymous_read_limits.public_api",
+			adjust: func(p *Policy) { p.AnonymousReads.PublicAPI = EdgeReadLimits().PublicAPI - 1 },
+		},
+		"search reads below the edge": {
+			field:  "anonymous_read_limits.search",
+			adjust: func(p *Policy) { p.AnonymousReads.Search = EdgeReadLimits().Search - 1 },
+		},
+		"image reads below the edge": {
+			field:  "anonymous_read_limits.images",
+			adjust: func(p *Policy) { p.AnonymousReads.Images = EdgeReadLimits().Images - 1 },
+		},
+		"no duplicate window": {
+			field:  FieldDuplicateCommentWindow,
+			adjust: func(p *Policy) { p.Community.DuplicateCommentWindow = 0 },
+		},
+		"duplicate window over a week": {
+			field:  FieldDuplicateCommentWindow,
+			adjust: func(p *Policy) { p.Community.DuplicateCommentWindow = MaxDuplicateCommentWindow + time.Minute },
+		},
+		"duplicate window off the minute": {
+			field:  FieldDuplicateCommentWindow,
+			adjust: func(p *Policy) { p.Community.DuplicateCommentWindow = 90 * time.Second },
+		},
+		"list URL with no scheme": {
+			field:  FieldDisposableEmailDomainsURL,
+			adjust: func(p *Policy) { p.DisposableEmailDomainsURL = "lists.example.com/disposable.conf" },
+		},
+		"list URL on another scheme": {
+			field:  FieldDisposableEmailDomainsURL,
+			adjust: func(p *Policy) { p.DisposableEmailDomainsURL = "ftp://lists.example.com/disposable.conf" },
+		},
+		"list URL with no host": {
+			field:  FieldDisposableEmailDomainsURL,
+			adjust: func(p *Policy) { p.DisposableEmailDomainsURL = "https:///disposable.conf" },
+		},
+		"list URL padded in front": {
+			field:  FieldDisposableEmailDomainsURL,
+			adjust: func(p *Policy) { p.DisposableEmailDomainsURL = " https://lists.example.com/disposable.conf" },
+		},
+		"list URL padded at the end": {
+			field:  FieldDisposableEmailDomainsURL,
+			adjust: func(p *Policy) { p.DisposableEmailDomainsURL = "https://lists.example.com/disposable.conf " },
+		},
+		"list URL past the length": {
+			field: FieldDisposableEmailDomainsURL,
+			adjust: func(p *Policy) {
+				p.DisposableEmailDomainsURL = "https://lists.example.com/" + strings.Repeat("a", MaxDisposableEmailDomainsURLLength)
+			},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			policy := Defaults()
-			adjust(&policy)
-			if err := policy.Validate(); err == nil {
-				t.Fatal("Validate() = nil, want an error")
+			tc.adjust(&policy)
+			err := policy.Validate()
+			if got := fielderr.Field(err); got != tc.field {
+				t.Fatalf("Validate() = %v naming %q, want an error naming %q", err, got, tc.field)
 			}
 		})
-	}
-}
-
-func TestValidateNamesTheReadLimitBelowTheEdge(t *testing.T) {
-	policy := Defaults()
-	policy.AnonymousReads.Search = EdgeReadLimits().Search - 1
-	var invalid *fielderr.Invalid
-	if err := policy.Validate(); !errors.As(err, &invalid) || invalid.Field != "anonymous_read_limits.search" {
-		t.Fatalf("Validate() = %v, want an error naming anonymous_read_limits.search", err)
 	}
 }
 
