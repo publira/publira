@@ -295,7 +295,7 @@ void main() {
     accessToken = ConnectFixtureServer.memberAccessToken;
     server.myFollows = [row(FollowTargetKind.series, seriesId)];
 
-    final read = repository().listMyFollows();
+    final read = repository().listMyFollows(locale: 'en');
     // Another reader signs in while the tenant lookup is still in flight.
     accessToken = 'next-token';
     final page = await read;
