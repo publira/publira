@@ -3,14 +3,14 @@ import { describe, expect, it } from "vitest";
 import { parsePurchasesSearchParams, purchasesListHref } from "./search-params";
 
 describe("parsePurchasesSearchParams", () => {
-  it("Normalize valid tokens", () => {
+  it("trims the spaces around a base64url token", () => {
     expect(parsePurchasesSearchParams({ token: " djF8Zg-_ " })).toEqual({
       downloadFailed: false,
       token: "djF8Zg-_",
     });
   });
 
-  it("Invalid tokens are returned to the first page", () => {
+  it("drops a token that is not base64url", () => {
     expect(parsePurchasesSearchParams({ token: "not/a/token" })).toEqual({
       downloadFailed: false,
       token: "",
@@ -33,7 +33,7 @@ describe("parsePurchasesSearchParams", () => {
 });
 
 describe("purchasesListHref", () => {
-  it("Assemble purchase list URL with token", () => {
+  it("puts the token in the query, escaped", () => {
     expect(purchasesListHref("next/page")).toBe(
       "/my/library?token=next%2Fpage"
     );

@@ -58,7 +58,7 @@ describe("logoutAction", () => {
     mockResolveAccessToken.mockResolvedValue("tok_abc");
   });
 
-  it("Revoke upstream to clear cookies and redirect to login", async () => {
+  it("revokes the session, deletes its cookie, and redirects to the login page", async () => {
     const { logoutAction } = await import("./logout-action");
 
     await logoutAction(tenantId, "ja");
@@ -76,7 +76,7 @@ describe("logoutAction", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });
 
-  it("Cookie deletion and redirect are performed even if revoke fails", async () => {
+  it("deletes the cookie and redirects even when the revoke fails", async () => {
     mockLogoutPublic.mockRejectedValueOnce(new Error("upstream down"));
 
     const { logoutAction } = await import("./logout-action");

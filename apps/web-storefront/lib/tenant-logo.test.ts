@@ -37,7 +37,7 @@ const logoVariant = (
 });
 
 describe("resolveTenantLogoVariant", () => {
-  it("Returns the first variant if a logo is set", () => {
+  it("answers the first variant of the logo the tenant uploaded", () => {
     const variant = logoVariant();
 
     expect(
@@ -45,12 +45,12 @@ describe("resolveTenantLogoVariant", () => {
     ).toEqual(variant);
   });
 
-  it("null if no logo is set", () => {
+  it("answers null for a tenant without a logo", () => {
     expect(resolveTenantLogoVariant(siteInfo({}))).toBeNull();
     expect(resolveTenantLogoVariant(null)).toBeNull();
   });
 
-  it("URLs containing only blank spaces are treated as unconfigured.", () => {
+  it("reads a logo URL of blank space alone as no logo", () => {
     expect(
       resolveTenantLogoVariant(
         siteInfo({ logoImageVariants: [logoVariant({ url: "  " })] })
@@ -58,7 +58,7 @@ describe("resolveTenantLogoVariant", () => {
     ).toBeNull();
   });
 
-  it("Treat variants with zero width or height as unset", () => {
+  it("reads a variant with no width or no height as no logo", () => {
     expect(
       resolveTenantLogoVariant(
         siteInfo({ logoImageVariants: [logoVariant({ width: 0 })] })

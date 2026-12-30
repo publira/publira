@@ -21,13 +21,13 @@ const schema = z.object({
 });
 
 describe("seriesOrderSchema", () => {
-  it("Takes the three sorts the control offers", () => {
+  it("takes the three sorts the control offers", () => {
     expect(seriesOrderSchema.parse("newest")).toBe("newest");
     expect(seriesOrderSchema.parse("updated")).toBe("updated");
     expect(seriesOrderSchema.parse("title")).toBe("title");
   });
 
-  it("An absent, unknown, or repeated value is the newest sort", () => {
+  it("reads an absent, unknown, or repeated value as the newest sort", () => {
     expect(schema.parse({}).order).toBe("newest");
     expect(seriesOrderSchema.parse("published_at_asc")).toBe("newest");
     expect(seriesOrderSchema.parse(["title", "newest"])).toBe("newest");
@@ -35,13 +35,13 @@ describe("seriesOrderSchema", () => {
 });
 
 describe("seriesSearchOrderSchema", () => {
-  it("Takes the three sorts the series list offers, newest included", () => {
+  it("takes the three sorts the series list offers, newest included", () => {
     expect(seriesSearchOrderSchema.parse("newest")).toBe("newest");
     expect(seriesSearchOrderSchema.parse("updated")).toBe("updated");
     expect(seriesSearchOrderSchema.parse("title")).toBe("title");
   });
 
-  it("An absent, empty, or unknown value is the search's own order", () => {
+  it("reads an absent, empty, or unknown value as the search's own order", () => {
     expect(seriesSearchOrderSchema.parse(undefined)).toBe("");
     expect(seriesSearchOrderSchema.parse("")).toBe("");
     expect(seriesSearchOrderSchema.parse("relevance")).toBe("");
@@ -49,37 +49,37 @@ describe("seriesSearchOrderSchema", () => {
 });
 
 describe("seriesStatusFilterSchema", () => {
-  it("Takes the three serialization states", () => {
+  it("takes the three serialization states", () => {
     expect(seriesStatusFilterSchema.parse("ongoing")).toBe("ongoing");
     expect(seriesStatusFilterSchema.parse("completed")).toBe("completed");
     expect(seriesStatusFilterSchema.parse("hiatus")).toBe("hiatus");
   });
 
-  it("An absent or unknown state applies no filter", () => {
+  it("applies no filter for an absent or unknown state", () => {
     expect(schema.parse({}).status).toBe("");
     expect(seriesStatusFilterSchema.parse("cancelled")).toBe("");
   });
 });
 
 describe("seriesFreeFilterSchema", () => {
-  it("Takes what the checkbox submits, and its negatives", () => {
+  it("takes what the checkbox submits, and its negatives", () => {
     expect(seriesFreeFilterSchema.parse("1")).toBe(true);
     expect(seriesFreeFilterSchema.parse("on")).toBe(true);
     expect(seriesFreeFilterSchema.parse("0")).toBe(false);
   });
 
-  it("An absent or unreadable value keeps the paid series in", () => {
+  it("keeps the paid series in for an absent or unreadable value", () => {
     expect(schema.parse({}).free).toBe(false);
     expect(seriesFreeFilterSchema.parse("maybe")).toBe(false);
   });
 });
 
 describe("genreFilterSchema", () => {
-  it("Passes a 12 character Base58 public_id, trimmed", () => {
+  it("passes a 12 character Base58 public_id, trimmed", () => {
     expect(genreFilterSchema.parse(" SeedGENRAAA1 ")).toBe("SeedGENRAAA1");
   });
 
-  it("Anything else applies no genre filter", () => {
+  it("applies no genre filter for anything else", () => {
     expect(schema.parse({}).genre).toBe("");
     expect(genreFilterSchema.parse("not-a-public-id")).toBe("");
     expect(genreFilterSchema.parse("0OOOOOOOOOOO")).toBe("");
@@ -88,13 +88,13 @@ describe("genreFilterSchema", () => {
 });
 
 describe("seriesListQueryHref", () => {
-  it("Leaves every default out, so the unnarrowed list has one address", () => {
+  it("leaves every default out, so the unnarrowed list has one address", () => {
     expect(
       seriesListQueryHref("/series", { ...schema.parse({}), token: "" })
     ).toBe("/series");
   });
 
-  it("Writes the sort, the filters, and the token in that order", () => {
+  it("writes the sort, the filters, and the token in that order", () => {
     expect(
       seriesListQueryHref("/series", {
         ...schema.parse({
@@ -110,7 +110,7 @@ describe("seriesListQueryHref", () => {
     );
   });
 
-  it("Keeps the screen's own path, which a genre page carries in its URL", () => {
+  it("keeps the screen's own path, which a genre page carries in its URL", () => {
     expect(
       seriesListQueryHref("/genres/SeedGENRAAA1", {
         free: false,
@@ -123,11 +123,11 @@ describe("seriesListQueryHref", () => {
 });
 
 describe("isNarrowedSeriesSearch", () => {
-  it("Is false for the search nobody narrowed", () => {
+  it("is false for the search nobody narrowed", () => {
     expect(isNarrowedSeriesSearch(UNNARROWED_SERIES_SEARCH)).toBe(false);
   });
 
-  it("Is true for a sort or any one filter", () => {
+  it("is true for a sort or any one filter", () => {
     expect(
       isNarrowedSeriesSearch({ ...UNNARROWED_SERIES_SEARCH, order: "newest" })
     ).toBe(true);
@@ -147,14 +147,14 @@ describe("isNarrowedSeriesSearch", () => {
 });
 
 describe("appendSeriesSearchFilters", () => {
-  it("Writes nothing for the search nobody narrowed", () => {
+  it("writes nothing for the search nobody narrowed", () => {
     const params = new URLSearchParams();
     appendSeriesSearchFilters(params, UNNARROWED_SERIES_SEARCH);
 
     expect(params.toString()).toBe("");
   });
 
-  it("Writes a chosen sort out, the newest first included", () => {
+  it("writes a chosen sort out, the newest first included", () => {
     const params = new URLSearchParams();
     appendSeriesSearchFilters(params, {
       free: true,

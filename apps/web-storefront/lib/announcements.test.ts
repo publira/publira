@@ -73,7 +73,7 @@ describe("web-storefront announcements", () => {
     mockResolveAccessToken.mockResolvedValue("sid_001");
   });
 
-  it("listMyAnnouncements: Convert API responses for screen", async () => {
+  it("listMyAnnouncements: maps the announcements and the cursor tokens", async () => {
     const { listMyAnnouncements } = await importAnnouncements();
 
     mockListAnnouncements.mockResolvedValueOnce({
@@ -152,7 +152,7 @@ describe("web-storefront announcements", () => {
     ]);
   });
 
-  it("listMyAnnouncements: If token is not specified, pull the first page with the default number of items.", async () => {
+  it("listMyAnnouncements: asks for the first page of 20 when no token is given", async () => {
     const { listMyAnnouncements } = await importAnnouncements();
     mockListAnnouncements.mockResolvedValueOnce({ announcements: [] });
 
@@ -177,7 +177,7 @@ describe("web-storefront announcements", () => {
     });
   });
 
-  it("listMyAnnouncements: Post the passed cursor and number as is to RPC", async () => {
+  it("listMyAnnouncements: sends the token and the limit as they are", async () => {
     const { listMyAnnouncements } = await importAnnouncements();
     mockListAnnouncements.mockResolvedValueOnce({ announcements: [] });
 
@@ -276,7 +276,7 @@ describe("web-storefront announcements", () => {
     );
   });
 
-  it("getMyAnnouncement: Return 1 approved", async () => {
+  it("getMyAnnouncement: maps the announcement and the locales it is published in", async () => {
     const { getMyAnnouncement } = await importAnnouncements();
 
     mockGetAnnouncement.mockResolvedValueOnce({
@@ -317,7 +317,7 @@ describe("web-storefront announcements", () => {
     expect(vi.mocked(cacheLife)).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
-  it("getMyAnnouncement: Remove leading and trailing spaces and pass to RPC", async () => {
+  it("getMyAnnouncement: trims the ids before it asks the API", async () => {
     const { getMyAnnouncement } = await importAnnouncements();
     mockGetAnnouncement.mockResolvedValueOnce({
       announcement: {
@@ -347,7 +347,7 @@ describe("web-storefront announcements", () => {
     );
   });
 
-  it("getMyAnnouncement: invalid input is null without calling RPC", async () => {
+  it("getMyAnnouncement: answers null for an id that is not a UUID without calling the API", async () => {
     const { getMyAnnouncement } = await importAnnouncements();
 
     await expect(
@@ -368,7 +368,7 @@ describe("web-storefront announcements", () => {
     expect(mockGetAnnouncement).not.toHaveBeenCalled();
   });
 
-  it("getMyAnnouncement: null if no session", async () => {
+  it("getMyAnnouncement: answers null without a session, without calling the API", async () => {
     const { getMyAnnouncement } = await importAnnouncements();
 
     await expect(
@@ -377,7 +377,7 @@ describe("web-storefront announcements", () => {
     expect(mockGetAnnouncement).not.toHaveBeenCalled();
   });
 
-  it("getMyAnnouncement: null for missing rows", async () => {
+  it("getMyAnnouncement: answers null for an announcement the API does not find", async () => {
     const { getMyAnnouncement } = await importAnnouncements();
     mockGetAnnouncement.mockRejectedValueOnce(
       new ConnectError("announcement not found", Code.NotFound)
@@ -394,7 +394,7 @@ describe("web-storefront announcements", () => {
     expect(mockListAnnouncements).not.toHaveBeenCalled();
   });
 
-  it("getMyAnnouncement: null if announcement is missing", async () => {
+  it("getMyAnnouncement: answers null for a response that carries no announcement", async () => {
     const { getMyAnnouncement } = await importAnnouncements();
     mockGetAnnouncement.mockResolvedValueOnce({});
 
@@ -417,7 +417,7 @@ describe("web-storefront announcements", () => {
     });
   });
 
-  it("getMyAnnouncement: a rejected session is thrown as unauthenticated, not as a bug", async () => {
+  it("getMyAnnouncement: throws a rejected session as unauthenticated, not as a bug", async () => {
     const { getMyAnnouncement } = await importAnnouncements();
     const error = new ConnectError("session expired", Code.Unauthenticated);
     mockGetAnnouncement.mockRejectedValueOnce(error);

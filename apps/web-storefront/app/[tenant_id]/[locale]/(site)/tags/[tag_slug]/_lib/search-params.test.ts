@@ -8,7 +8,7 @@ import {
 } from "./search-params";
 
 describe("parseTagDetailSearchParams", () => {
-  it("With nothing in the query, the tag is the newest page one, unnarrowed", () => {
+  it("reads an empty query as the first page of the newest series, unnarrowed", () => {
     expect(parseTagDetailSearchParams({})).toEqual({
       free: false,
       order: "newest",
@@ -17,7 +17,7 @@ describe("parseTagDetailSearchParams", () => {
     });
   });
 
-  it("Reads the sort and the two filters this screen still offers", () => {
+  it("reads the sort and the two filters this screen still offers", () => {
     expect(
       parseTagDetailSearchParams({
         free: "1",
@@ -35,13 +35,13 @@ describe("parseTagDetailSearchParams", () => {
 });
 
 describe("isNarrowedTagSeries", () => {
-  it("The sort alone is not a filter", () => {
+  it("does not count the sort alone as a filter", () => {
     expect(
       isNarrowedTagSeries(parseTagDetailSearchParams({ order: "title" }))
     ).toBe(false);
   });
 
-  it("Either filter narrows the tag", () => {
+  it("counts either filter as narrowing the tag", () => {
     expect(isNarrowedTagSeries(parseTagDetailSearchParams({ free: "1" }))).toBe(
       true
     );
@@ -52,14 +52,14 @@ describe("isNarrowedTagSeries", () => {
 });
 
 describe("tagDetailPath", () => {
-  it("Encodes the segment, which may hold letters of any script", () => {
+  it("encodes the segment, which may hold letters of any script", () => {
     expect(tagDetailPath("time-travel")).toBe("/tags/time-travel");
     expect(tagDetailPath("恋愛")).toBe("/tags/%E6%81%8B%E6%84%9B");
   });
 });
 
 describe("tagDetailHref", () => {
-  it("Construct a query under the tag's own path", () => {
+  it("builds the query under the tag's own path", () => {
     expect(
       tagDetailHref(
         "time-travel",
@@ -68,7 +68,7 @@ describe("tagDetailHref", () => {
     ).toBe("/tags/time-travel?free=1&token=djF8Zg");
   });
 
-  it("The unnarrowed newest page one is the bare path", () => {
+  it("links to the bare path for the first page of the newest series, unnarrowed", () => {
     expect(tagDetailHref("time-travel", parseTagDetailSearchParams({}))).toBe(
       "/tags/time-travel"
     );

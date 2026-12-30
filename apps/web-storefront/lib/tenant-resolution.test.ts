@@ -48,7 +48,7 @@ const setupRevalidation = (revalidatedAt: () => number | undefined) => {
 };
 
 describe("createTenantResolver", () => {
-  it("If the request names no host, do not call the API and return null", async () => {
+  it("answers null for a request that names no host without calling the API", async () => {
     const getTenantByDomain = vi.fn();
 
     const resolver = createTenantResolver(
@@ -60,7 +60,7 @@ describe("createTenantResolver", () => {
     expect(getTenantByDomain).not.toHaveBeenCalled();
   });
 
-  it("Retrieve tenant default locale from same response", async () => {
+  it("answers the tenant's default locale from the same response", async () => {
     const getTenantByDomain = vi.fn().mockResolvedValue({
       defaultLocale: "en",
       supportedLocales: ["en"],
@@ -129,7 +129,7 @@ describe("createTenantResolver", () => {
     );
   });
 
-  it("Cache the resolution result and do not retrieve it again on the second call with the same key", async () => {
+  it("looks a host up once and answers the second call from the cache", async () => {
     const getTenantByDomain = vi.fn().mockResolvedValue({
       defaultLocale: "ja",
       tenantId: " 018f0e6a-1000-7000-8000-000000000001 ",
@@ -154,7 +154,7 @@ describe("createTenantResolver", () => {
     expect(getTenantByDomain).toHaveBeenCalledOnce();
   });
 
-  it("Cache not_found errors as null", async () => {
+  it("holds a host no tenant has as null", async () => {
     const getTenantByDomain = vi
       .fn()
       .mockRejectedValue(new ConnectError("tenant not found", Code.NotFound));
@@ -170,7 +170,7 @@ describe("createTenantResolver", () => {
     expect(getTenantByDomain).toHaveBeenCalledOnce();
   });
 
-  it("Propagate unclassifiable errors and do not cache nulls", async () => {
+  it("passes an error it cannot classify on without holding it as null", async () => {
     const getTenantByDomain = vi
       .fn()
       .mockRejectedValue(new ConnectError("upstream down", Code.Unavailable));

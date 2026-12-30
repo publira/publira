@@ -66,7 +66,7 @@ describe("notification lib", () => {
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
-  it("Pass the cursor token and limit as is and return the response token", async () => {
+  it("sends the token and the limit as they are, and answers the tokens of the response", async () => {
     mockListNotificationsApi.mockResolvedValue({
       nextToken: "next-page",
       notifications: [],
@@ -103,7 +103,7 @@ describe("notification lib", () => {
     );
   });
 
-  it("Get the first page with an empty token and default limit", async () => {
+  it("asks for the first page of 20 when neither a token nor a limit is given", async () => {
     mockListNotificationsApi.mockResolvedValue({ notifications: [] });
 
     const { listNotifications } = await import("./notification");
@@ -124,7 +124,7 @@ describe("notification lib", () => {
     });
   });
 
-  it("Assemble display text and links from type and payload", async () => {
+  it("builds the copy and the link from the kind and the payload", async () => {
     mockListNotificationsApi.mockResolvedValue({
       notifications: [notification("n1", "2026-04-04T00:00:00Z")],
     });
@@ -146,7 +146,7 @@ describe("notification lib", () => {
     ]);
   });
 
-  it("Leave unknown types as generic", async () => {
+  it("words a kind it does not know as a plain notification", async () => {
     mockListNotificationsApi.mockResolvedValue({
       notifications: [
         {
@@ -176,7 +176,7 @@ describe("notification lib", () => {
     ]);
   });
 
-  it("Return server keyset order without sorting", async () => {
+  it("keeps the server's order without sorting", async () => {
     mockListNotificationsApi.mockResolvedValue({
       notifications: [
         notification("n2", "2026-04-01T00:00:00Z"),
@@ -190,7 +190,7 @@ describe("notification lib", () => {
     expect(result.notifications.map((item) => item.id)).toEqual(["n2", "n1"]);
   });
 
-  it("Return permission errors in an easy-to-understand manner", async () => {
+  it("words a refused permission for the reader", async () => {
     mockListNotificationsApi.mockRejectedValue(
       new ConnectError("permission denied", Code.PermissionDenied)
     );
@@ -209,7 +209,7 @@ describe("notification lib", () => {
     });
   });
 
-  it("If unauthenticated, it will be returned as requiring re-login.", async () => {
+  it("asks a reader whose session was rejected to sign in", async () => {
     mockListNotificationsApi.mockRejectedValue(
       new ConnectError("unauthenticated", Code.Unauthenticated)
     );
@@ -223,7 +223,7 @@ describe("notification lib", () => {
     });
   });
 
-  it("InvalidArgument of broken cursor does not cause re-login", async () => {
+  it("does not ask the reader to sign in over a cursor the API refuses", async () => {
     mockListNotificationsApi.mockRejectedValue(
       new ConnectError("invalid cursor", Code.InvalidArgument)
     );
@@ -245,7 +245,7 @@ describe("notification lib", () => {
     });
   });
 
-  it("Errors that cannot be classified are not thrown from the cache function, but re-thrown by the caller.", async () => {
+  it("throws an error it cannot classify", async () => {
     mockListNotificationsApi.mockRejectedValue(
       new ConnectError("boom", Code.Internal)
     );
@@ -257,7 +257,7 @@ describe("notification lib", () => {
     ).rejects.toThrow();
   });
 
-  it("If there is no session, return result without token", async () => {
+  it("asks a guest to sign in without calling the API", async () => {
     mockResolveAccessToken.mockResolvedValue("");
 
     const { listNotifications } = await import("./notification");
@@ -277,7 +277,7 @@ describe("notification lib", () => {
     });
   });
 
-  it("Return number of unread items", async () => {
+  it("answers how many notifications are unread", async () => {
     mockCountUnreadNotificationsApi.mockResolvedValue({ unreadCount: 3 });
 
     const { countUnreadNotifications, notificationsCacheTag } =
@@ -298,7 +298,7 @@ describe("notification lib", () => {
     );
   });
 
-  it("If the number of unread items fails to be retrieved, an empty bell is returned.", async () => {
+  it("answers a count of 0 beside the message when the unread count cannot be read", async () => {
     mockCountUnreadNotificationsApi.mockRejectedValue(
       new ConnectError("upstream down", Code.Unavailable)
     );
@@ -313,7 +313,7 @@ describe("notification lib", () => {
     });
   });
 
-  it("The caller also resends unclassified errors for the number of unread items.", async () => {
+  it("rethrows an error it cannot classify from the unread count", async () => {
     mockCountUnreadNotificationsApi.mockRejectedValue(new Error("boom"));
 
     const { countUnreadNotifications } = await import("./notification");
@@ -321,7 +321,7 @@ describe("notification lib", () => {
     await expect(countUnreadNotifications("TENANT001", "en")).rejects.toThrow();
   });
 
-  it("Pass notification_id to single read item", async () => {
+  it("marks the notification it is given as read", async () => {
     mockMarkNotificationAsReadApi.mockResolvedValue({ marked: true });
 
     const { markNotificationAsRead } = await import("./notification");
@@ -342,7 +342,7 @@ describe("notification lib", () => {
     expect(result).toEqual({ ok: true });
   });
 
-  it("Returns the number of all read items", async () => {
+  it("answers how many notifications it marked as read", async () => {
     mockMarkAllNotificationsAsReadApi.mockResolvedValue({ markedCount: 4 });
 
     const { markAllNotificationsAsRead } = await import("./notification");
@@ -351,7 +351,7 @@ describe("notification lib", () => {
     expect(result).toEqual({ markedCount: 4, ok: true });
   });
 
-  it("A message is returned for a single read permission error.", async () => {
+  it("returns the message of a refused permission when marking one notification as read", async () => {
     mockMarkNotificationAsReadApi.mockRejectedValue(
       new ConnectError("permission denied", Code.PermissionDenied)
     );
@@ -371,7 +371,7 @@ describe("notification lib", () => {
     });
   });
 
-  it("Single read uncategorized errors will be sent again.", async () => {
+  it("rethrows an error it cannot classify when marking one notification as read", async () => {
     mockMarkNotificationAsReadApi.mockRejectedValue(new Error("boom"));
 
     const { markNotificationAsRead } = await import("./notification");
@@ -385,7 +385,7 @@ describe("notification lib", () => {
     ).rejects.toThrow();
   });
 
-  it("If there is no session, do not call the single read API", async () => {
+  it("does not call the API to mark one notification as read without a session", async () => {
     mockResolveAccessToken.mockResolvedValue("");
 
     const { markNotificationAsRead } = await import("./notification");
@@ -403,7 +403,7 @@ describe("notification lib", () => {
     });
   });
 
-  it("A message is returned for permission errors when all items have been read.", async () => {
+  it("returns the message of a refused permission when marking every notification as read", async () => {
     mockMarkAllNotificationsAsReadApi.mockRejectedValue(
       new ConnectError("permission denied", Code.PermissionDenied)
     );
@@ -418,7 +418,7 @@ describe("notification lib", () => {
     });
   });
 
-  it("Resend all uncategorized errors that have already been read.", async () => {
+  it("rethrows an error it cannot classify when marking every notification as read", async () => {
     mockMarkAllNotificationsAsReadApi.mockRejectedValue(new Error("boom"));
 
     const { markAllNotificationsAsRead } = await import("./notification");
@@ -428,7 +428,7 @@ describe("notification lib", () => {
     ).rejects.toThrow();
   });
 
-  it("If there is no session, do not call the all read API", async () => {
+  it("does not call the API to mark every notification as read without a session", async () => {
     mockResolveAccessToken.mockResolvedValue("");
 
     const { markAllNotificationsAsRead } = await import("./notification");

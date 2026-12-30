@@ -24,7 +24,7 @@ const variant = (
 });
 
 describe("EyeCatchThumbnail", () => {
-  it("Draws the square variant rather than cropping the wide one", () => {
+  it("draws the square variant rather than cropping the wide one", () => {
     render(
       <EyeCatchThumbnail
         alt="Published Series"
@@ -47,7 +47,7 @@ describe("EyeCatchThumbnail", () => {
     );
   });
 
-  it("Keeps a flat frame for a work with no artwork", () => {
+  it("keeps a flat frame for a work with no artwork", () => {
     const { container } = render(
       <EyeCatchThumbnail alt="Published Series" variants={undefined} />
     );

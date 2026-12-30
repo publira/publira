@@ -40,7 +40,7 @@ const props = {
 const FREE_UNTIL = "2026-10-11T14:59:00Z";
 
 describe("EpisodeAgeGate", () => {
-  it("Sends a guest to sign in", () => {
+  it("sends a guest to sign in", () => {
     render(<EpisodeAgeGate {...props} hasBirthDate={false} signedIn={false} />);
 
     expect(
@@ -51,7 +51,7 @@ describe("EpisodeAgeGate", () => {
     expect(screen.getByRole("link", { name: "Sign in to read" })).toBeDefined();
   });
 
-  it("Sends a reader who has given no date to their settings", () => {
+  it("sends a reader who has given no date to their settings", () => {
     render(<EpisodeAgeGate {...props} hasBirthDate={false} signedIn />);
 
     expect(
@@ -66,7 +66,7 @@ describe("EpisodeAgeGate", () => {
     ).toBeDefined();
   });
 
-  it("Offers nothing to a reader whose own date is what stops them", () => {
+  it("offers nothing to a reader whose own date is what stops them", () => {
     render(<EpisodeAgeGate {...props} hasBirthDate signedIn />);
 
     expect(
@@ -80,7 +80,7 @@ describe("EpisodeAgeGate", () => {
     expect(screen.getByRole("link", { name: "Open the series" })).toBeDefined();
   });
 
-  it("Offers no other episode to read, since the rule closes all of them", () => {
+  it("offers no other episode to read, since the rule closes all of them", () => {
     render(<EpisodeAgeGate {...props} hasBirthDate={false} signedIn={false} />);
 
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(
@@ -88,7 +88,7 @@ describe("EpisodeAgeGate", () => {
     );
   });
 
-  it("Says until when the episode is free while proving the age can still open it", () => {
+  it("says until when the episode is free while proving the age can still open it", () => {
     render(
       <EpisodeAgeGate
         {...props}
@@ -101,7 +101,7 @@ describe("EpisodeAgeGate", () => {
     expect(screen.getByText("Free until Sun, Oct 11, 11:59 PM")).toBeDefined();
   });
 
-  it("Keeps the free period from a reader who is too young to be let in by it", () => {
+  it("keeps the free period from a reader who is too young to be let in by it", () => {
     render(
       <EpisodeAgeGate {...props} freeUntil={FREE_UNTIL} hasBirthDate signedIn />
     );

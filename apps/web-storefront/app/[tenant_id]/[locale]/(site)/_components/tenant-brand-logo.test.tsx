@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe("TenantBrandLogo", () => {
-  it("Display logo image", () => {
+  it("draws the logo image", () => {
     render(
       <TenantBrandLogo
         alt="Acme Publishing logo"
@@ -36,7 +36,7 @@ describe("TenantBrandLogo", () => {
     ).toBe(true);
   });
 
-  it("Fallback to site name text if loading fails", () => {
+  it("falls back to the site's name when the image does not load", () => {
     render(
       <TenantBrandLogo
         alt="Acme Publishing logo"

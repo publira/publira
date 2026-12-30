@@ -138,7 +138,7 @@ describe("GET /theme.css", () => {
     );
   });
 
-  it("Returns default theme for invalid tenant ID that does not pass through proxy", async () => {
+  it("returns the default theme for a tenant ID that is not a UUID, without reading a tenant's", async () => {
     const response = await GET(
       new NextRequest("https://shop.example.test/theme.css"),
       { params: Promise.resolve({ tenant_id: "not-a-tenant" }) }

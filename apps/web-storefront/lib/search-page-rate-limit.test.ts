@@ -9,7 +9,7 @@ import {
 } from "./search-page-rate-limit";
 
 describe("createSearchPageLimiter", () => {
-  it("Admit a client up to SEARCH_PAGE_LIMIT in a window", async () => {
+  it("admits a client up to SEARCH_PAGE_LIMIT in a window", async () => {
     const counts = new Map<string, number>();
 
     const charge = createSearchPageLimiter({
@@ -37,7 +37,7 @@ describe("createSearchPageLimiter", () => {
 });
 
 describe("SEARCH_PAGE_LIMIT", () => {
-  it("Is the edge's allowance for the search page in the routing contract", async () => {
+  it("is the edge's allowance for the search page in the routing contract", async () => {
     const readme = await readFile(
       new URL("../../../infra/proxy/README.md", import.meta.url),
       "utf-8"
@@ -58,7 +58,7 @@ describe("SEARCH_PAGE_LIMIT", () => {
     ]);
   });
 
-  it("Admits the 80 in 10 seconds the rate limits page states", () => {
+  it("admits the 80 in 10 seconds the rate limits page states", () => {
     expect(SEARCH_PAGE_LIMIT).toBe(80);
   });
 });

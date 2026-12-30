@@ -6,17 +6,17 @@ import {
 } from "./search-params";
 
 describe("parseNotificationsSearchParams", () => {
-  it("The base64url token is passed by removing only the leading and trailing spaces.", () => {
+  it("trims the spaces around a base64url token", () => {
     expect(parseNotificationsSearchParams({ token: " djF8Zg-_ " })).toEqual({
       token: "djF8Zg-_",
     });
   });
 
-  it("If there is no token, treat it as the first page", () => {
+  it("reads a missing token as the first page", () => {
     expect(parseNotificationsSearchParams({})).toEqual({ token: "" });
   });
 
-  it("Discard tokens other than base64url", () => {
+  it("drops a token that is repeated or not base64url", () => {
     expect(parseNotificationsSearchParams({ token: "djF8Zg==" })).toEqual({
       token: "",
     });
@@ -27,13 +27,13 @@ describe("parseNotificationsSearchParams", () => {
 });
 
 describe("notificationsListHref", () => {
-  it("Construct a query with token", () => {
+  it("puts the token in the query, escaped", () => {
     expect(notificationsListHref("next/page")).toBe(
       "/notifications?token=next%2Fpage"
     );
   });
 
-  it("If token is empty, return to first page", () => {
+  it("links to the bare path without a token", () => {
     expect(notificationsListHref("")).toBe("/notifications");
   });
 });

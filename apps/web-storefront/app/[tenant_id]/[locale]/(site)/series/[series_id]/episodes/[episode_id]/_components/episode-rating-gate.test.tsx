@@ -113,7 +113,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("EpisodeRatingGate", () => {
-  it("Shows a reader the tenant's rule stops that gate alone, before asking them to confirm the rating", async () => {
+  it("shows a reader the tenant's rule stops that gate alone, before asking them to confirm the rating", async () => {
     mockGetReaderAgeRestriction.mockResolvedValue({
       hasBirthDate: false,
       signedIn: true,
@@ -134,7 +134,7 @@ describe("EpisodeRatingGate", () => {
     });
   });
 
-  it("Falls to the rating confirmation when the rule does not stop the reader or their own read fails", async () => {
+  it("falls to the rating confirmation when the rule does not stop the reader or their own read fails", async () => {
     await renderGate({ access: "age_restricted", ageRating: "r18" });
 
     expect(mockGetReaderAgeRestriction).toHaveBeenCalledOnce();
@@ -145,7 +145,7 @@ describe("EpisodeRatingGate", () => {
   });
 
   it.each<EpisodeAccessState>(["free", "entitled", "locked"])(
-    "Asks for the rating without reading the reader's restriction when the access is %s",
+    "asks for the rating without reading the reader's restriction when the access is %s",
     async (access) => {
       await renderGate({ access, ageRating: "r18" });
 
@@ -154,7 +154,7 @@ describe("EpisodeRatingGate", () => {
     }
   );
 
-  it("Renders the page once the reader has confirmed the rating", async () => {
+  it("renders the page once the reader has confirmed the rating", async () => {
     mockReadAgeRatingConfirmation.mockResolvedValue({
       named: "r18",
       unknown: false,
@@ -165,7 +165,7 @@ describe("EpisodeRatingGate", () => {
     expect(shown()).toEqual([BODY]);
   });
 
-  it("Renders the page of an unrated series without reading the reader's session or cookie", async () => {
+  it("renders the page of an unrated series without reading the reader's session or cookie", async () => {
     await renderGate({ access: "free" });
 
     expect(shown()).toEqual([BODY]);

@@ -22,7 +22,7 @@ const previewImage = (id: string, displayOrder: number): EpisodeImageItem => ({
 const previewImages = [previewImage("page_1", 1), previewImage("page_2", 2)];
 
 describe("EpisodeGateFrame", () => {
-  it("Draws the gate's card over the preview", () => {
+  it("draws the gate's card over the preview", () => {
     render(
       <EpisodeGateFrame previewImages={previewImages} readingDirection="ltr">
         <button type="button">Buy this episode</button>
@@ -34,7 +34,7 @@ describe("EpisodeGateFrame", () => {
     ).toBeDefined();
   });
 
-  it("Draws each served rendition as it comes, and nothing else", () => {
+  it("draws each served rendition as it comes, and nothing else", () => {
     const { container } = render(
       <EpisodeGateFrame previewImages={previewImages} readingDirection="ltr">
         card
@@ -53,7 +53,7 @@ describe("EpisodeGateFrame", () => {
     }
   });
 
-  it("Keeps the preview away from assistive technology", () => {
+  it("keeps the preview away from assistive technology", () => {
     const { container } = render(
       <EpisodeGateFrame previewImages={previewImages} readingDirection="ltr">
         card
@@ -68,7 +68,7 @@ describe("EpisodeGateFrame", () => {
     }
   });
 
-  it("Lays the opening pages out as a spread in the work's reading direction", () => {
+  it("lays the opening pages out as a spread in the work's reading direction", () => {
     const { container, rerender } = render(
       <EpisodeGateFrame previewImages={previewImages} readingDirection="rtl">
         card
@@ -86,7 +86,7 @@ describe("EpisodeGateFrame", () => {
     expect(spread()?.classList.contains("flex-row-reverse")).toBe(false);
   });
 
-  it("Shows the first page alone on a phone", () => {
+  it("shows the first page alone on a phone", () => {
     const { container } = render(
       <EpisodeGateFrame previewImages={previewImages} readingDirection="ltr">
         card
@@ -98,7 +98,7 @@ describe("EpisodeGateFrame", () => {
     expect(second?.classList.contains("max-sm:hidden")).toBe(true);
   });
 
-  it("Still draws the card when the server sent no preview", () => {
+  it("still draws the card when the server sent no preview", () => {
     const { container } = render(
       <EpisodeGateFrame previewImages={[]} readingDirection="ltr">
         <button type="button">Sign in to read</button>

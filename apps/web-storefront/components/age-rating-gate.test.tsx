@@ -75,7 +75,7 @@ const renderGate = (rating: RestrictedAgeRating) =>
   );
 
 describe("AgeRatingGate", () => {
-  it("Says why the page is closed, and offers both ways out", () => {
+  it("says why the page is closed, and offers both ways out", () => {
     renderGate("r18");
 
     expect(screen.getByText(title)).not.toBeNull();
@@ -92,7 +92,7 @@ describe("AgeRatingGate", () => {
     ).toBe("/");
   });
 
-  it("Words the confirmation of a rating this build does not know on its own", () => {
+  it("words the confirmation of a rating this build does not know on its own", () => {
     renderGate("unknown");
 
     expect(
@@ -112,7 +112,7 @@ describe("AgeRatingGate", () => {
     ["r18", "I am 18 or older"],
     ["unknown", "I am allowed to open this series"],
   ])(
-    "Sends the confirmation of %s to the server, which re-renders the page",
+    "sends the confirmation of %s to the server, which re-renders the page",
     async (rating, name) => {
       mockConfirmAgeRatingAction.mockResolvedValueOnce();
       renderGate(rating);
@@ -128,7 +128,7 @@ describe("AgeRatingGate", () => {
     }
   );
 
-  it("Holds the button while the confirmation is on its way", async () => {
+  it("holds the button while the confirmation is on its way", async () => {
     // Never settles, so the form stays pending.
     const { promise } = Promise.withResolvers<undefined>();
     mockConfirmAgeRatingAction.mockReturnValueOnce(promise);

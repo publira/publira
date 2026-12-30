@@ -12,7 +12,7 @@ afterEach(cleanup);
 const t = bindMessages(sharedCatalog("en"), "en");
 
 describe("PaidPrice", () => {
-  it("Writes the amount alone where no code discounted it", () => {
+  it("writes the amount alone where no code discounted it", () => {
     const { container } = render(
       <PaidPrice
         currency="USD"
@@ -28,7 +28,7 @@ describe("PaidPrice", () => {
     expect(container.querySelector("s")).toBeNull();
   });
 
-  it("Strikes the price before the code through beside what was paid, and names the code", () => {
+  it("strikes the price before the code through beside what was paid, and names the code", () => {
     const { container } = render(
       <PaidPrice
         currency="USD"
@@ -47,7 +47,7 @@ describe("PaidPrice", () => {
     expect(screen.getByText("Code SPRING10")).toBeDefined();
   });
 
-  it("Names no code for a discount taken on the provider's own page", () => {
+  it("names no code for a discount taken on the provider's own page", () => {
     render(
       <PaidPrice
         currency="USD"

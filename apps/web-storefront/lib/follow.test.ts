@@ -76,7 +76,7 @@ describe("getMyFollowStatus", () => {
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
-  it("Guest does not call RPC and returns as not logged in", async () => {
+  it("answers a guest as signed out without calling the API", async () => {
     mockResolveAccessToken.mockResolvedValueOnce("");
 
     const result = await getMyFollowStatus(
@@ -94,7 +94,7 @@ describe("getMyFollowStatus", () => {
     expect(mockGetMyFollowStatus).not.toHaveBeenCalled();
   });
 
-  it("Returns member's follow status", async () => {
+  it("answers whether the reader follows the target", async () => {
     mockGetMyFollowStatus.mockResolvedValueOnce({ isFollowing: true });
 
     const result = await getMyFollowStatus(
@@ -125,7 +125,7 @@ describe("getMyFollowStatus", () => {
     );
   });
 
-  it("Treat expired sessions as non-logged-in sessions and do not reveal their existence", async () => {
+  it("answers a rejected session as signed out", async () => {
     mockGetMyFollowStatus.mockRejectedValueOnce(
       new ConnectError("expired", Code.Unauthenticated)
     );
@@ -144,7 +144,7 @@ describe("getMyFollowStatus", () => {
     });
   });
 
-  it("Use a common not-found wording for non-disclosure/non-existence", async () => {
+  it("says a target that is missing or not published could not be found", async () => {
     mockGetMyFollowStatus.mockRejectedValueOnce(
       new ConnectError("missing", Code.NotFound)
     );
@@ -169,7 +169,7 @@ describe("followTarget / unfollowTarget", () => {
     mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
-  it("Return follow success", async () => {
+  it("follows a series and answers that it is followed", async () => {
     mockFollow.mockResolvedValueOnce({ isFollowing: true });
 
     await expect(
@@ -190,7 +190,7 @@ describe("followTarget / unfollowTarget", () => {
     );
   });
 
-  it("Return successful release", async () => {
+  it("unfollows an author and answers that they are no longer followed", async () => {
     mockUnfollow.mockResolvedValueOnce({ isFollowing: false });
 
     await expect(
@@ -207,7 +207,7 @@ describe("followTarget / unfollowTarget", () => {
     );
   });
 
-  it("Unauthenticated rethrows for reauthentication", async () => {
+  it("rethrows a rejected session so the caller can ask the reader to sign in again", async () => {
     mockFollow.mockRejectedValueOnce(
       new ConnectError("expired", Code.Unauthenticated)
     );

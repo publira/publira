@@ -210,7 +210,7 @@ describe("web-storefront auth", () => {
     mockResolveAccessToken.mockResolvedValue("sid_001");
   });
 
-  it("loginPublic: Refuses the credentials if session information is missing", async () => {
+  it("loginPublic: refuses the credentials when the response carries no session", async () => {
     const { loginPublic } = await importAuth();
     mockLogin.mockResolvedValueOnce({
       accessToken: {},
@@ -224,7 +224,7 @@ describe("web-storefront auth", () => {
     });
   });
 
-  it("loginPublic: Refuses a session whose expiry names no instant", async () => {
+  it("loginPublic: refuses a session whose expiry names no instant", async () => {
     const { loginPublic } = await importAuth();
     mockLogin.mockResolvedValueOnce({
       accessToken: { expiresAt: "2030-01-01T00:00:00", token: "tok" },
@@ -238,7 +238,7 @@ describe("web-storefront auth", () => {
     });
   });
 
-  it("loginPublic: Refuses the credentials on a wrong email or password", async () => {
+  it("loginPublic: refuses the credentials on a wrong email or password", async () => {
     const { loginPublic } = await importAuth();
     mockLogin.mockRejectedValueOnce(
       new ConnectError("invalid credentials", Code.Unauthenticated)
@@ -252,7 +252,7 @@ describe("web-storefront auth", () => {
     });
   });
 
-  it("loginPublic: Reports a suspended account apart from wrong credentials", async () => {
+  it("loginPublic: reports a suspended account apart from wrong credentials", async () => {
     const { loginPublic } = await importAuth();
     mockLogin.mockRejectedValueOnce(accountSuspendedError());
 
@@ -264,7 +264,7 @@ describe("web-storefront auth", () => {
     });
   });
 
-  it("loginPublic: Refuses the credentials on another failed precondition", async () => {
+  it("loginPublic: refuses the credentials on another failed precondition", async () => {
     const { loginPublic } = await importAuth();
     mockLogin.mockRejectedValueOnce(
       new ConnectError("email is not verified", Code.FailedPrecondition)
@@ -278,7 +278,7 @@ describe("web-storefront auth", () => {
     });
   });
 
-  it("loginPublic: Reports too many attempts apart from wrong credentials", async () => {
+  it("loginPublic: reports too many attempts apart from wrong credentials", async () => {
     const { loginPublic } = await importAuth();
     mockLogin.mockRejectedValueOnce(
       new ConnectError("rate limited", Code.ResourceExhausted)
@@ -292,7 +292,7 @@ describe("web-storefront auth", () => {
     });
   });
 
-  it("loginPublic: Answers the session the API issued", async () => {
+  it("loginPublic: answers the session the API issued", async () => {
     const { loginPublic } = await importAuth();
     mockLogin.mockResolvedValueOnce({
       accessToken: { expiresAt: "2030-01-01T00:00:00Z", token: "tok" },
@@ -646,7 +646,7 @@ describe("web-storefront auth", () => {
     );
   });
 
-  it("loginWithIdToken: unclassifiable errors are propagated", async () => {
+  it("loginWithIdToken: lets a failure it cannot classify through", async () => {
     const { loginWithIdToken } = await importAuth();
     mockLoginWithIdToken.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
@@ -860,7 +860,7 @@ describe("web-storefront auth", () => {
     );
   });
 
-  it("listMyPasskeys: null without a session", async () => {
+  it("listMyPasskeys: answers null without a session", async () => {
     const { listMyPasskeys } = await importAuth();
     mockResolveAccessToken.mockResolvedValueOnce("");
 
@@ -1075,14 +1075,14 @@ describe("web-storefront auth", () => {
     });
   });
 
-  it("logoutPublic: accessToken If empty, do not call API", async () => {
+  it("logoutPublic: does not call the API without an access token", async () => {
     const { logoutPublic } = await importAuth();
     await logoutPublic("   ", "TENANT001");
 
     expect(mockLogout).not.toHaveBeenCalled();
   });
 
-  it("getPublicCurrentUser: session null if unresolvable", async () => {
+  it("getPublicCurrentUser: answers null without a session, without calling the API", async () => {
     const { getPublicCurrentUser } = await importAuth();
     mockResolveAccessToken.mockResolvedValueOnce("");
 
@@ -1090,7 +1090,7 @@ describe("web-storefront auth", () => {
     expect(mockGetMe).not.toHaveBeenCalled();
   });
 
-  it("getPublicCurrentUser: expected error is null", async () => {
+  it("getPublicCurrentUser: answers null when the API refuses the read", async () => {
     const { getPublicCurrentUser } = await importAuth();
     mockGetMe.mockRejectedValueOnce(
       new ConnectError("forbidden", Code.PermissionDenied)
@@ -1099,14 +1099,14 @@ describe("web-storefront auth", () => {
     await expect(getPublicCurrentUser("TENANT001")).resolves.toBeNull();
   });
 
-  it("getPublicCurrentUser: Uncategorized RPC errors propagate", async () => {
+  it("getPublicCurrentUser: lets an RPC error it cannot classify through", async () => {
     const { getPublicCurrentUser } = await importAuth();
     mockGetMe.mockRejectedValueOnce(new ConnectError("boom", Code.Internal));
 
     await expect(getPublicCurrentUser("TENANT001")).rejects.toThrow("boom");
   });
 
-  it("getPublicCurrentUser: Returns user information when normal", async () => {
+  it("getPublicCurrentUser: answers the reader's name and public ID", async () => {
     const { getPublicCurrentUser } = await importAuth();
     mockGetMe.mockResolvedValueOnce({
       user: { name: "Alice", publicId: "U001" },
@@ -1471,7 +1471,7 @@ describe("web-storefront auth", () => {
     ).resolves.toEqual({ ok: false, wrongPassword: true });
   });
 
-  it("requestPublicEmailChange: false if no session", async () => {
+  it("requestPublicEmailChange: fails without a session", async () => {
     const { requestPublicEmailChange } = await importAuth();
 
     await expect(
@@ -1515,7 +1515,7 @@ describe("web-storefront auth", () => {
     );
   });
 
-  it("isSessionRejected: true when the API turns the session away", async () => {
+  it("isSessionRejected: answers true when the API turns the session away", async () => {
     const { isSessionRejected } = await importAuth();
     mockGetMe.mockRejectedValueOnce(
       new ConnectError("invalid token", Code.Unauthenticated)
@@ -1525,7 +1525,7 @@ describe("web-storefront auth", () => {
     expect(mockGetMe).toHaveBeenCalledOnce();
   });
 
-  it("isSessionRejected: false when the API still answers for the session", async () => {
+  it("isSessionRejected: answers false when the API still answers for the session", async () => {
     const { isSessionRejected } = await importAuth();
     mockGetMe.mockResolvedValueOnce({
       user: { iconImageVariants: [], name: "Reader" },
@@ -1534,7 +1534,7 @@ describe("web-storefront auth", () => {
     await expect(isSessionRejected("TENANT001")).resolves.toBe(false);
   });
 
-  it("isSessionRejected: false without asking when the browser holds no session", async () => {
+  it("isSessionRejected: answers false without asking when the browser holds no session", async () => {
     const { isSessionRejected } = await importAuth();
     mockResolveAccessToken.mockResolvedValueOnce("");
 
@@ -1542,7 +1542,7 @@ describe("web-storefront auth", () => {
     expect(mockGetMe).not.toHaveBeenCalled();
   });
 
-  it("getMe: Unauthenticated cases are propagated to the caller without retrying.", async () => {
+  it("getMe: passes a rejected session on to the caller without retrying", async () => {
     const { getMe } = await importAuth();
     mockGetMe.mockRejectedValueOnce(
       new ConnectError("invalid credentials", Code.Unauthenticated)
@@ -1554,7 +1554,7 @@ describe("web-storefront auth", () => {
     expect(mockGetMe).toHaveBeenCalledOnce();
   });
 
-  it("getMe: null if followed by expected error", async () => {
+  it("getMe: answers null when the API refuses the retry as well", async () => {
     const { getMe } = await importAuth();
     mockGetMe
       .mockRejectedValueOnce(
@@ -1568,7 +1568,7 @@ describe("web-storefront auth", () => {
     expect(mockGetMe).toHaveBeenCalledTimes(2);
   });
 
-  it("getMe: Sessions that are not visible to the immediate read will be resolved by retrying.", async () => {
+  it("getMe: retries once when a new session is not visible to the read yet", async () => {
     const { getMe } = await importAuth();
     mockGetMe
       .mockRejectedValueOnce(new ConnectError("not found", Code.NotFound))
@@ -1595,7 +1595,7 @@ describe("web-storefront auth", () => {
     expect(mockGetMe).toHaveBeenCalledTimes(2);
   });
 
-  it("getMe: Uncategorized RPC errors are propagated without retrying.", async () => {
+  it("getMe: passes an RPC error it cannot classify on without retrying", async () => {
     const { getMe } = await importAuth();
     const thrown = new ConnectError("boom", Code.Internal);
     mockGetMe.mockRejectedValueOnce(thrown);
@@ -1627,7 +1627,7 @@ describe("web-storefront auth", () => {
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
-  it("getMyAccount: null without asking when the browser holds no session", async () => {
+  it("getMyAccount: answers null without asking when the browser holds no session", async () => {
     const { getMyAccount } = await importAuth();
     mockResolveAccessToken.mockResolvedValueOnce("");
 
@@ -1635,7 +1635,7 @@ describe("web-storefront auth", () => {
     expect(mockGetMe).not.toHaveBeenCalled();
   });
 
-  it("getMyAccount: null for a session the API turns away, kept out of the cache", async () => {
+  it("getMyAccount: answers null for a session the API turns away, kept out of the cache", async () => {
     const { getMyAccount } = await importAuth();
     mockGetMe.mockRejectedValueOnce(
       new ConnectError("expired", Code.Unauthenticated)
@@ -1822,7 +1822,7 @@ describe("web-storefront auth", () => {
     await expect(deleteMyIcon("TENANT001", "sid_001")).rejects.toBe(thrown);
   });
 
-  it("updateMe: expected error is null", async () => {
+  it("updateMe: answers null when the API refuses the change", async () => {
     const { updateMe } = await importAuth();
     mockUpdateMe.mockRejectedValueOnce(
       new ConnectError("name too long", Code.InvalidArgument)
@@ -1833,7 +1833,7 @@ describe("web-storefront auth", () => {
     ).resolves.toBeNull();
   });
 
-  it("deleteMe: Propagate unauthenticated users to prompt them to log in again", async () => {
+  it("deleteMe: rethrows a rejected session so the reader is asked to sign in again", async () => {
     const { deleteMe } = await importAuth();
     mockDeleteMe.mockRejectedValueOnce(
       new ConnectError("invalid credentials", Code.Unauthenticated)
@@ -1876,7 +1876,7 @@ describe("web-storefront auth", () => {
     ).resolves.toBe("wrong_password");
   });
 
-  it("deleteMe: any other refusal fails without a reason", async () => {
+  it("deleteMe: reports any other refusal without a reason", async () => {
     const { deleteMe } = await importAuth();
     mockDeleteMe.mockRejectedValueOnce(
       new ConnectError("invalid password", Code.InvalidArgument)
@@ -1887,7 +1887,7 @@ describe("web-storefront auth", () => {
     ).resolves.toBe("failed");
   });
 
-  it("deleteMe: Unclassifiable errors are propagated", async () => {
+  it("deleteMe: lets a failure it cannot classify through", async () => {
     const { deleteMe } = await importAuth();
     mockDeleteMe.mockRejectedValueOnce(new Error("network"));
 
@@ -1896,7 +1896,7 @@ describe("web-storefront auth", () => {
     ).rejects.toThrow("network");
   });
 
-  it("getNotificationSettings: null if no session", async () => {
+  it("getNotificationSettings: answers null without a session", async () => {
     const { getNotificationSettings } = await importAuth();
     mockResolveAccessToken.mockResolvedValueOnce("");
 

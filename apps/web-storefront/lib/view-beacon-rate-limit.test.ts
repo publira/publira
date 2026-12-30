@@ -6,7 +6,7 @@ import {
 } from "./view-beacon-rate-limit";
 
 describe("createViewBeaconLimiter", () => {
-  it("Admit a client up to VIEW_BEACON_LIMIT in a window", async () => {
+  it("admits a client up to VIEW_BEACON_LIMIT in a window", async () => {
     const counts = new Map<string, number>();
 
     const charge = createViewBeaconLimiter({
@@ -34,7 +34,7 @@ describe("createViewBeaconLimiter", () => {
 });
 
 describe("VIEW_BEACON_LIMIT", () => {
-  it("Admits the 30 in 10 seconds the rate limits page states", () => {
+  it("admits the 30 in 10 seconds the rate limits page states", () => {
     expect(VIEW_BEACON_LIMIT).toBe(30);
   });
 });

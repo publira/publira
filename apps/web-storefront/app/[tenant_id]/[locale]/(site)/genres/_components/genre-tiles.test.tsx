@@ -124,7 +124,7 @@ const genre = (
 const tileLink = (name: RegExp) => screen.getByRole("link", { name });
 
 describe("GenreTiles", () => {
-  it("Links each tile to its genre by the name and the count", () => {
+  it("links each tile to its genre by the name and the count", () => {
     render(<GenreTiles genres={[genre()]} />);
 
     expect(
@@ -132,7 +132,7 @@ describe("GenreTiles", () => {
     ).toBe("/genres/GENRE01");
   });
 
-  it("Marks a name served in another language with that language", () => {
+  it("marks a name served in another language with that language", () => {
     render(
       <GenreTiles
         genres={[
@@ -158,7 +158,7 @@ describe("GenreTiles", () => {
     );
   });
 
-  it("Keeps the tenant's own order", () => {
+  it("keeps the tenant's own order", () => {
     render(
       <GenreTiles
         genres={[
@@ -173,7 +173,7 @@ describe("GenreTiles", () => {
     ).toStrictEqual(["/genres/GENRE02", "/genres/GENRE03"]);
   });
 
-  it("Draws four covers in the order they came, hidden from the link's name", () => {
+  it("draws four covers in the order they came, hidden from the link's name", () => {
     render(
       <GenreTiles
         genres={[
@@ -201,7 +201,7 @@ describe("GenreTiles", () => {
     );
   });
 
-  it("Hides a rated series cover until this browser confirms its rating", () => {
+  it("hides a rated series cover until this browser confirms its rating", () => {
     render(
       <GenreTiles
         genres={[
@@ -218,7 +218,7 @@ describe("GenreTiles", () => {
     ]);
   });
 
-  it("Draws a rated series cover after this browser confirms its rating", () => {
+  it("draws a rated series cover after this browser confirms its rating", () => {
     confirmAgeRating("r18");
 
     render(
@@ -233,7 +233,7 @@ describe("GenreTiles", () => {
     ]);
   });
 
-  it("Leaves the cells a genre cannot fill as flat frames", () => {
+  it("leaves the cells a genre cannot fill as flat frames", () => {
     render(
       <GenreTiles
         genres={[
@@ -250,7 +250,7 @@ describe("GenreTiles", () => {
     expect(flat.every((frame) => frame.textContent === "")).toBe(true);
   });
 
-  it("Draws a series without artwork as a flat cell in its place", () => {
+  it("draws a series without artwork as a flat cell in its place", () => {
     render(
       <GenreTiles
         genres={[
@@ -269,7 +269,7 @@ describe("GenreTiles", () => {
     expect(link.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
   });
 
-  it("Puts the genre's name in one flat frame when none of its series has artwork", () => {
+  it("puts the genre's name in one flat frame when none of its series has artwork", () => {
     render(
       <GenreTiles
         genres={[
@@ -291,7 +291,7 @@ describe("GenreTiles", () => {
     expect(flat[0]?.textContent).toBe("Fantasy");
   });
 
-  it("Draws the uploaded eye-catch's portrait cut in place of the covers", () => {
+  it("draws the uploaded eye-catch's portrait cut in place of the covers", () => {
     render(
       <GenreTiles
         genres={[
@@ -312,7 +312,7 @@ describe("GenreTiles", () => {
     expect(link.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
   });
 
-  it("Draws the uploaded eye-catch for a genre with no cover of its own", () => {
+  it("draws the uploaded eye-catch for a genre with no cover of its own", () => {
     render(
       <GenreTiles
         genres={[
@@ -330,7 +330,7 @@ describe("GenreTiles", () => {
     expect(link.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
   });
 
-  it("Puts the genre's name in one flat frame when it has no cover", () => {
+  it("puts the genre's name in one flat frame when it has no cover", () => {
     render(<GenreTiles genres={[genre({ publishedSeriesCount: 0 })]} />);
 
     const link = tileLink(/Fantasy\s*0 published series/u);

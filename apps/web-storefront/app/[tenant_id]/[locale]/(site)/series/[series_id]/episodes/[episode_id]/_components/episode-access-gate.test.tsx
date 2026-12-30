@@ -124,7 +124,7 @@ const props = {
 const subscribeLink = () => screen.queryByRole("link", { name: "Subscribe" });
 
 describe("EpisodeAccessGate", () => {
-  it("Do not display purchase CTA if payment settings are disabled", () => {
+  it("offers no purchase while the site takes no payments", () => {
     render(<EpisodeAccessGate {...props} acceptsPayments={false} />);
 
     expect(
@@ -141,19 +141,19 @@ describe("EpisodeAccessGate", () => {
   });
 
   describe("the heading", () => {
-    it("Say the episode is closed to a reader signed in", () => {
+    it("says the episode is closed to a reader signed in", () => {
       render(<EpisodeAccessGate {...props} acceptsPayments />);
 
       expect(screen.getByText("You cannot read this episode")).toBeDefined();
     });
 
-    it("Say the episode is paid to a guest", () => {
+    it("says the episode is paid to a guest", () => {
       render(<EpisodeAccessGate {...props} acceptsPayments signedIn={false} />);
 
       expect(screen.getByText("This episode is paid")).toBeDefined();
     });
 
-    it("Say the preview has ended after its pages, signed in or not, and keep the offers", () => {
+    it("says the preview has ended after its pages, signed in or not, and keeps the offers", () => {
       const { unmount } = render(
         <EpisodeAccessGate {...props} acceptsPayments previewEnded />
       );
@@ -180,7 +180,7 @@ describe("EpisodeAccessGate", () => {
     });
   });
 
-  it("Show purchase CTA if payment settings are enabled", () => {
+  it("offers the purchase while the site takes payments", () => {
     render(<EpisodeAccessGate {...props} acceptsPayments />);
 
     expect(
@@ -231,7 +231,7 @@ describe("EpisodeAccessGate", () => {
       purchaseSurface: "app" as const,
     };
 
-    it("Offer each store the tenant lists instead of the checkout", () => {
+    it("offers each store the tenant lists instead of the checkout", () => {
       render(<EpisodeAccessGate {...appOnly} />);
 
       expect(
@@ -252,7 +252,7 @@ describe("EpisodeAccessGate", () => {
       ).toBe("https://play.google.com/store/apps/details?id=test");
     });
 
-    it("Show a QR code for each store only on a screen wide enough to scan it from", () => {
+    it("shows a QR code for each store only on a screen wide enough to scan it from", () => {
       const { container } = render(<EpisodeAccessGate {...appOnly} />);
 
       const codes = [...container.querySelectorAll("svg")];
@@ -264,7 +264,7 @@ describe("EpisodeAccessGate", () => {
       }
     });
 
-    it("Draw the badge the tenant uploaded for a store, keeping its name as the link's", () => {
+    it("draws the badge the tenant uploaded for a store, keeping its name as the link's", () => {
       render(
         <EpisodeAccessGate
           {...appOnly}
@@ -303,7 +303,7 @@ describe("EpisodeAccessGate", () => {
       expect(googlePlay.textContent).toBe("Google Play");
     });
 
-    it("Read each store's name as a text link while no badge is uploaded", () => {
+    it("reads each store's name as a text link while no badge is uploaded", () => {
       render(<EpisodeAccessGate {...appOnly} />);
 
       for (const name of ["App Store", "Google Play"]) {
@@ -313,7 +313,7 @@ describe("EpisodeAccessGate", () => {
       }
     });
 
-    it("Leave out a store the app is not listed in", () => {
+    it("leaves out a store the app is not listed in", () => {
       render(<EpisodeAccessGate {...appOnly} googlePlayUrl={undefined} />);
 
       expect(screen.getByRole("link", { name: "App Store" })).toBeDefined();
@@ -324,7 +324,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeNull();
     });
 
-    it("Still say where the episode is sold when no store is listed", () => {
+    it("still says where the episode is sold when no store is listed", () => {
       render(
         <EpisodeAccessGate
           {...appOnly}
@@ -355,7 +355,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeNull();
     });
 
-    it("Keep the sign-in link for a guest who may have bought it in the app", () => {
+    it("keeps the sign-in link for a guest who may have bought it in the app", () => {
       render(<EpisodeAccessGate {...appOnly} signedIn={false} />);
 
       expect(
@@ -369,7 +369,7 @@ describe("EpisodeAccessGate", () => {
       expect(screen.getByRole("link", { name: "App Store" })).toBeDefined();
     });
 
-    it("Point to the app that sells through the stores without a web payment provider", () => {
+    it("points to the app that sells through the stores without a web payment provider", () => {
       render(<EpisodeAccessGate {...appOnly} acceptsPayments={false} />);
 
       expect(
@@ -385,7 +385,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeDefined();
     });
 
-    it("Leave out a store whose app cannot sell it", () => {
+    it("leaves out a store whose app cannot sell it", () => {
       render(
         <EpisodeAccessGate
           {...appOnly}
@@ -407,7 +407,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeNull();
     });
 
-    it("Say the site cannot take purchases when neither the site nor the app can sell it", () => {
+    it("says the site cannot take purchases when neither the site nor the app can sell it", () => {
       render(
         <EpisodeAccessGate
           {...appOnly}
@@ -428,7 +428,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeNull();
     });
 
-    it("Offer no checkout while the app cannot sell it, even where the site takes payments", () => {
+    it("offers no checkout while the app cannot sell it, even where the site takes payments", () => {
       render(
         <EpisodeAccessGate
           {...appOnly}
@@ -463,7 +463,7 @@ describe("EpisodeAccessGate", () => {
       googlePlayUrl: "https://play.google.com/store/apps/details?id=test",
     };
 
-    it("Point to the app that sells it instead of saying nobody can", () => {
+    it("points to the app that sells it instead of saying nobody can", () => {
       render(<EpisodeAccessGate {...appSells} />);
 
       expect(
@@ -484,7 +484,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeNull();
     });
 
-    it("Offer the checkout instead once the site takes payments", () => {
+    it("offers the checkout instead once the site takes payments", () => {
       render(<EpisodeAccessGate {...appSells} acceptsPayments />);
 
       expect(
@@ -506,7 +506,7 @@ describe("EpisodeAccessGate", () => {
       rentalPrice: 199,
     };
 
-    it("Offer the rental and the permanent copy, each sending its own kind", () => {
+    it("offers the rental and the permanent copy, each sending its own kind", () => {
       render(<EpisodeAccessGate {...rented} />);
 
       expect(kindOf(buyButton("$4.99"))).toBe("purchase");
@@ -518,7 +518,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeNull();
     });
 
-    it("Name each sale's price and the rental's period", () => {
+    it("names each sale's price and the rental's period", () => {
       render(<EpisodeAccessGate {...rented} />);
 
       expect(
@@ -529,7 +529,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeDefined();
     });
 
-    it("Say each sale's price includes tax while the tenant states a rate", () => {
+    it("says each sale's price includes tax while the tenant states a rate", () => {
       render(<EpisodeAccessGate {...rented} taxIncluded />);
 
       const buy = screen.getByRole("button", {
@@ -544,7 +544,7 @@ describe("EpisodeAccessGate", () => {
       expect(kindOf(rent)).toBe("rental");
     });
 
-    it("Keep the Shu on the permanent copy, and give it to a ready ticket", () => {
+    it("keeps the Shu on the permanent copy, and gives it to a ready ticket", () => {
       const { rerender } = render(<EpisodeAccessGate {...rented} />);
 
       expect(buyButton("$4.99").classList.contains("bg-secondary")).toBe(true);
@@ -562,7 +562,7 @@ describe("EpisodeAccessGate", () => {
       expect(rentButton().classList.contains("bg-secondary")).toBe(false);
     });
 
-    it("Sell the permanent copy alone while no currency can quote the prices", () => {
+    it("sells the permanent copy alone while no currency can quote the prices", () => {
       render(<EpisodeAccessGate {...rented} currency={null} />);
 
       const button = screen.getByRole("button", {
@@ -583,7 +583,7 @@ describe("EpisodeAccessGate", () => {
     const campaign = { endsAt: "2026-10-11T23:59:00Z", price: 299 };
     const onCampaign = { ...props, acceptsPayments: true, campaign };
 
-    it("Quote the campaign price over the actions, the regular one struck through, and until when", () => {
+    it("quotes the campaign price over the actions, the regular one struck through, and until when", () => {
       const { container } = render(<EpisodeAccessGate {...onCampaign} />);
 
       expect(screen.getByText("$2.99")).toBeDefined();
@@ -596,7 +596,7 @@ describe("EpisodeAccessGate", () => {
       ).toBe(campaign.endsAt);
     });
 
-    it("Say the campaign price includes tax while the tenant states a rate", () => {
+    it("says the campaign price includes tax while the tenant states a rate", () => {
       render(<EpisodeAccessGate {...onCampaign} taxIncluded />);
 
       expect(screen.getByText("incl. tax")).toBeDefined();
@@ -605,7 +605,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeDefined();
     });
 
-    it("Name the campaign price on the button that buys the permanent copy", () => {
+    it("names the campaign price on the button that buys the permanent copy", () => {
       render(<EpisodeAccessGate {...onCampaign} />);
 
       expect(kindOf(buyButton("$2.99"))).toBe("purchase");
@@ -616,7 +616,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeNull();
     });
 
-    it("Leave the rental at its own price", () => {
+    it("leaves the rental at its own price", () => {
       render(
         <EpisodeAccessGate
           {...onCampaign}
@@ -629,7 +629,7 @@ describe("EpisodeAccessGate", () => {
       expect(rentButton()).toBeDefined();
     });
 
-    it("Quote it to a guest as well", () => {
+    it("quotes it to a guest as well", () => {
       render(<EpisodeAccessGate {...onCampaign} signedIn={false} />);
 
       expect(campaignEnd()).not.toBeNull();
@@ -638,7 +638,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeDefined();
     });
 
-    it("Quote no price for an episode sold in the app, where the store sets it", () => {
+    it("quotes no price for an episode sold in the app, where the store sets it", () => {
       render(
         <EpisodeAccessGate
           {...onCampaign}
@@ -652,7 +652,7 @@ describe("EpisodeAccessGate", () => {
       expect(screen.queryByText("$2.99")).toBeNull();
     });
 
-    it("Quote nothing and sell the permanent copy plainly while no currency can quote it", () => {
+    it("quotes nothing and sells the permanent copy plainly while no currency can quote it", () => {
       render(<EpisodeAccessGate {...onCampaign} currency={null} />);
 
       expect(campaignEnd()).toBeNull();
@@ -662,7 +662,7 @@ describe("EpisodeAccessGate", () => {
     });
   });
 
-  it("Send the permanent copy as the one sale of an episode that is not rented", () => {
+  it("sends the permanent copy as the one sale of an episode that is not rented", () => {
     render(<EpisodeAccessGate {...props} acceptsPayments />);
 
     expect(
@@ -670,7 +670,7 @@ describe("EpisodeAccessGate", () => {
     ).toBe("purchase");
   });
 
-  it("Offer the checkout for an episode sold on the web alone", () => {
+  it("offers the checkout for an episode sold on the web alone", () => {
     render(
       <EpisodeAccessGate {...props} acceptsPayments purchaseSurface="web" />
     );
@@ -690,7 +690,7 @@ describe("EpisodeAccessGate", () => {
       title: "Episode 4",
     };
 
-    it("Link to it beside the purchase, which stays the one filled action", () => {
+    it("links to it beside the purchase, which stays the one filled action", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -714,7 +714,7 @@ describe("EpisodeAccessGate", () => {
       ).toBe(true);
     });
 
-    it("Offer it to a guest as well", () => {
+    it("offers it to a guest as well", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -731,7 +731,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeDefined();
     });
 
-    it("Leave the link out when no later episode is free", () => {
+    it("leaves the link out when no later episode is free", () => {
       render(<EpisodeAccessGate {...props} acceptsPayments />);
 
       expect(
@@ -743,7 +743,7 @@ describe("EpisodeAccessGate", () => {
   });
 
   describe("wait-for-free", () => {
-    it("Offer a ready ticket as the Shu, ahead of the purchase", () => {
+    it("offers a ready ticket as the Shu, ahead of the purchase", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -769,7 +769,7 @@ describe("EpisodeAccessGate", () => {
       ).toBe(props.episodeId);
     });
 
-    it("Head the gate with a ready ticket instead of saying the episode is closed", () => {
+    it("heads the gate with a ready ticket instead of saying the episode is closed", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -789,7 +789,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeNull();
     });
 
-    it("Say when a recharging ticket is ready before why the episode is closed", () => {
+    it("says when a recharging ticket is ready before why the episode is closed", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -808,7 +808,7 @@ describe("EpisodeAccessGate", () => {
       expect(screen.getByText("You cannot read this episode")).toBeDefined();
     });
 
-    it("Count down to a ticket that is still recharging", () => {
+    it("counts down to a ticket that is still recharging", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -832,7 +832,7 @@ describe("EpisodeAccessGate", () => {
       ).toBe(true);
     });
 
-    it("Offer a recharged ticket without taking the Shu from the purchase", () => {
+    it("offers a recharged ticket without taking the Shu from the purchase", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -853,7 +853,7 @@ describe("EpisodeAccessGate", () => {
       ).toBe(true);
     });
 
-    it("Say a ticket cannot open one of the newest episodes", () => {
+    it("says a ticket cannot open one of the newest episodes", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -870,7 +870,7 @@ describe("EpisodeAccessGate", () => {
       expect(ticketButton()).toBeNull();
     });
 
-    it("Tell a guest that signing in brings a ticket", () => {
+    it("tells a guest that signing in brings a ticket", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -893,7 +893,7 @@ describe("EpisodeAccessGate", () => {
       ).toBe(true);
     });
 
-    it("Report a ticket state that could not be read", () => {
+    it("reports a ticket state that could not be read", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -927,7 +927,7 @@ describe("EpisodeAccessGate", () => {
       rentalPrice: 0,
     };
 
-    it("Offer the payment with the coins the reader holds, as the Shu beside the purchase", () => {
+    it("offers the payment with the coins the reader holds, as the Shu beside the purchase", () => {
       render(
         <EpisodeAccessGate {...props} acceptsPayments coinOffer={coinOffer} />
       );
@@ -948,7 +948,7 @@ describe("EpisodeAccessGate", () => {
       expect(screen.getByText("You have 300 Points.")).toBeDefined();
     });
 
-    it("Offer the pack that covers the shortfall, with its expiry and the tenant's disclosures", () => {
+    it("offers the pack that covers the shortfall, with its expiry and the tenant's disclosures", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -992,7 +992,7 @@ describe("EpisodeAccessGate", () => {
       ).toBe("https://example.com/terms");
     });
 
-    it("Offer the rental as the Shu when the coins cover it alone", () => {
+    it("offers the rental as the Shu when the coins cover it alone", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -1015,7 +1015,7 @@ describe("EpisodeAccessGate", () => {
       expect(purchaseButton().classList.contains("bg-secondary")).toBe(false);
     });
 
-    it("Keep the Shu on the purchase when no rental is offered for coins", () => {
+    it("keeps the Shu on the purchase when no rental is offered for coins", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -1033,7 +1033,7 @@ describe("EpisodeAccessGate", () => {
       expect(purchaseButton().classList.contains("bg-secondary")).toBe(true);
     });
 
-    it("Send the reader to every pack when none on sale is large enough", () => {
+    it("sends the reader to every pack when none on sale is large enough", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -1048,7 +1048,7 @@ describe("EpisodeAccessGate", () => {
       ).toBe("/my/coins");
     });
 
-    it("Keep the gate as it was where nothing is offered for coins", () => {
+    it("keeps the gate as it was where nothing is offered for coins", () => {
       render(<EpisodeAccessGate {...props} acceptsPayments />);
 
       expect(coinPayButton()).toBeNull();
@@ -1057,7 +1057,7 @@ describe("EpisodeAccessGate", () => {
       expect(purchaseButton().classList.contains("bg-secondary")).toBe(true);
     });
 
-    it("Leave the Shu with a ready ticket", () => {
+    it("leaves the Shu with a ready ticket", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -1080,13 +1080,13 @@ describe("EpisodeAccessGate", () => {
       rentalPrice: 199,
     };
 
-    it("Is not offered on a tenant that holds no code a reader could enter", () => {
+    it("is not offered on a tenant that holds no code a reader could enter", () => {
       render(<EpisodeAccessGate {...sellable} />);
 
       expect(promotionCodeField()).toBeNull();
     });
 
-    it("Is not offered to a guest, who has no checkout to rewrite", () => {
+    it("is not offered to a guest, who has no checkout to rewrite", () => {
       render(
         <EpisodeAccessGate
           {...sellable}
@@ -1098,7 +1098,7 @@ describe("EpisodeAccessGate", () => {
       expect(promotionCodeField()).toBeNull();
     });
 
-    it("Is offered under the checkout buttons, folded away until used", () => {
+    it("is offered under the checkout buttons, folded away until used", () => {
       render(
         <EpisodeAccessGate {...sellable} promotionCode={{ kind: "none" }} />
       );
@@ -1108,7 +1108,7 @@ describe("EpisodeAccessGate", () => {
       expect(codeOf(buyButton("$4.99"))).toBeUndefined();
     });
 
-    it("Rewrite the price of each sale it applies to and carry it into that checkout", () => {
+    it("rewrites the price of each sale it applies to and carries it into that checkout", () => {
       render(
         <EpisodeAccessGate
           {...sellable}
@@ -1133,7 +1133,7 @@ describe("EpisodeAccessGate", () => {
       expect(promotionCodeField()?.closest("details")?.open).toBe(true);
     });
 
-    it("Say the discounted price includes tax where the tenant states a rate", () => {
+    it("says the discounted price includes tax where the tenant states a rate", () => {
       render(
         <EpisodeAccessGate
           {...sellable}
@@ -1161,7 +1161,7 @@ describe("EpisodeAccessGate", () => {
       ).toBeDefined();
     });
 
-    it("Say why a code was refused and leave the prices as they were", () => {
+    it("says why a code was refused and leaves the prices as they were", () => {
       render(
         <EpisodeAccessGate
           {...sellable}
@@ -1181,7 +1181,7 @@ describe("EpisodeAccessGate", () => {
       { displayName: "PAY.JP", id: "payjp", subscriptions: false },
     ];
 
-    it("Let a signed-in reader choose between the tenant's providers, and send the purchase through the one chosen", () => {
+    it("lets a signed-in reader choose between the tenant's providers, and sends the purchase through the one chosen", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -1195,7 +1195,7 @@ describe("EpisodeAccessGate", () => {
       expect(providerOf(purchaseButton())).toBe("stripe");
     });
 
-    it("Keep the one-step button on a tenant with one provider", () => {
+    it("keeps the one-step button on a tenant with one provider", () => {
       render(
         <EpisodeAccessGate
           {...props}
@@ -1208,7 +1208,7 @@ describe("EpisodeAccessGate", () => {
       expect(providerOf(purchaseButton())).toBeUndefined();
     });
 
-    it("Ask a guest nothing about the provider", () => {
+    it("asks a guest nothing about the provider", () => {
       render(
         <EpisodeAccessGate
           {...props}

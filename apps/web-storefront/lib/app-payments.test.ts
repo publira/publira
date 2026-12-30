@@ -19,7 +19,7 @@ const response = (
 
 describe("toTenantAppPayments", () => {
   describe("through the external checkout", () => {
-    it("Sell on both platforms while the site takes payments", () => {
+    it("sells on both platforms while the site takes payments", () => {
       expect(
         toTenantAppPayments(
           response({
@@ -32,7 +32,7 @@ describe("toTenantAppPayments", () => {
       ).toEqual({ appStore: true, googlePlay: true });
     });
 
-    it("Sell nowhere while the site cannot take payments", () => {
+    it("sells nowhere while the site cannot take payments", () => {
       expect(
         toTenantAppPayments(
           response({
@@ -43,7 +43,7 @@ describe("toTenantAppPayments", () => {
       ).toEqual({ appStore: false, googlePlay: false });
     });
 
-    it("Read a route the response does not name as the external checkout", () => {
+    it("reads a route the response does not name as the external checkout", () => {
       expect(
         toTenantAppPayments(
           response({
@@ -56,7 +56,7 @@ describe("toTenantAppPayments", () => {
   });
 
   describe("through the stores", () => {
-    it("Sell on the platform whose store is ready without a web payment provider", () => {
+    it("sells on the platform whose store is ready without a web payment provider", () => {
       expect(
         toTenantAppPayments(
           response({
@@ -69,7 +69,7 @@ describe("toTenantAppPayments", () => {
       ).toEqual({ appStore: true, googlePlay: false });
     });
 
-    it("Sell nowhere while no store is ready, even where the site takes payments", () => {
+    it("sells nowhere while no store is ready, even where the site takes payments", () => {
       expect(
         toTenantAppPayments(
           response({
@@ -85,13 +85,13 @@ describe("toTenantAppPayments", () => {
 });
 
 describe("appAcceptsPayments", () => {
-  it("Count the app as selling while either platform sells", () => {
+  it("counts the app as selling while either platform sells", () => {
     expect(appAcceptsPayments({ appStore: false, googlePlay: true })).toBe(
       true
     );
   });
 
-  it("Count the app as selling nowhere while neither platform does", () => {
+  it("counts the app as selling nowhere while neither platform does", () => {
     expect(appAcceptsPayments({ appStore: false, googlePlay: false })).toBe(
       false
     );
@@ -99,27 +99,27 @@ describe("appAcceptsPayments", () => {
 });
 
 describe("episodeSaleDestination", () => {
-  it("Sell an episode sold on both through the site while it takes payments", () => {
+  it("sells an episode sold on both through the site while it takes payments", () => {
     expect(episodeSaleDestination("all", { app: true, web: true })).toBe("web");
   });
 
-  it("Send an episode sold on both to the app while only the app can sell it", () => {
+  it("sends an episode sold on both to the app while only the app can sell it", () => {
     expect(episodeSaleDestination("all", { app: true, web: false })).toBe(
       "app"
     );
   });
 
-  it("Send an episode sold in the app alone to the app even where the site takes payments", () => {
+  it("sends an episode sold in the app alone to the app even where the site takes payments", () => {
     expect(episodeSaleDestination("app", { app: true, web: true })).toBe("app");
   });
 
-  it("Never send an episode sold on the web alone to the app", () => {
+  it("never sends an episode sold on the web alone to the app", () => {
     expect(episodeSaleDestination("web", { app: true, web: false })).toBe(
       "none"
     );
   });
 
-  it("Sell an episode nowhere while neither the site nor the app can sell it", () => {
+  it("sells an episode nowhere while neither the site nor the app can sell it", () => {
     expect(episodeSaleDestination("all", { app: false, web: false })).toBe(
       "none"
     );

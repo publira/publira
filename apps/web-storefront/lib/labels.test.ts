@@ -24,7 +24,7 @@ describe("getPublishedLabelDetail", () => {
     mockGetPublishedLabelDetail.mockReset();
   });
 
-  it("Return 1 page of label details and affiliation series", async () => {
+  it("maps the label and one page of its series", async () => {
     mockGetPublishedLabelDetail.mockResolvedValueOnce({
       label: {
         name: "Label A",
@@ -117,7 +117,7 @@ describe("getPublishedLabelDetail", () => {
     });
   });
 
-  it("Drop series lines without publicId", async () => {
+  it("drops a series that has no public ID", async () => {
     mockGetPublishedLabelDetail.mockResolvedValueOnce({
       label: {
         name: "Label A",
@@ -141,7 +141,7 @@ describe("getPublishedLabelDetail", () => {
     ).toEqual(["SERIES_1"]);
   });
 
-  it("Labels with empty publicId are null", async () => {
+  it("answers a label that has no public ID as null", async () => {
     mockGetPublishedLabelDetail.mockResolvedValueOnce({
       label: {
         name: "Label A",
@@ -158,7 +158,7 @@ describe("getPublishedLabelDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("null if label is missing", async () => {
+  it("answers null when the response carries no label", async () => {
     mockGetPublishedLabelDetail.mockResolvedValueOnce({
       label: undefined,
       nextToken: "",
@@ -171,7 +171,7 @@ describe("getPublishedLabelDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("null if the API returns not_found", async () => {
+  it("answers null for a label the API does not find", async () => {
     mockGetPublishedLabelDetail.mockRejectedValueOnce(
       new ConnectError("label not found", Code.NotFound)
     );
@@ -181,7 +181,7 @@ describe("getPublishedLabelDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("null if the API returns permission_denied", async () => {
+  it("answers null for a label the API refuses to serve", async () => {
     mockGetPublishedLabelDetail.mockRejectedValueOnce(
       new ConnectError("label not found", Code.PermissionDenied)
     );
@@ -191,7 +191,7 @@ describe("getPublishedLabelDetail", () => {
     ).resolves.toEqual({ ok: true, value: null });
   });
 
-  it("Errors other than not_found are not thrown and return a failure value.", async () => {
+  it("answers a failed read as a value instead of throwing", async () => {
     mockGetPublishedLabelDetail.mockRejectedValueOnce(
       new ConnectError("connect ECONNREFUSED", Code.Unavailable)
     );

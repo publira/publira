@@ -10,7 +10,7 @@ import {
 // sort and filter schemas in `lib/series-filters.test.ts`; these only pin down
 // that this list is wired to them and points at `/series`.
 describe("parseSeriesListSearchParams", () => {
-  it("The base64url token is passed by removing only the leading and trailing spaces.", () => {
+  it("trims the spaces around a base64url token", () => {
     expect(parseSeriesListSearchParams({ token: " djF8Zg-_ " })).toEqual({
       free: false,
       genre: "",
@@ -20,7 +20,7 @@ describe("parseSeriesListSearchParams", () => {
     });
   });
 
-  it("With nothing in the query, the list is the newest page one, unnarrowed", () => {
+  it("reads an empty query as the first page of the newest series, unnarrowed", () => {
     expect(parseSeriesListSearchParams({})).toEqual({
       free: false,
       genre: "",
@@ -30,7 +30,7 @@ describe("parseSeriesListSearchParams", () => {
     });
   });
 
-  it("Reads the sort and the three filters", () => {
+  it("reads the sort and the three filters", () => {
     expect(
       parseSeriesListSearchParams({
         free: "1",
@@ -47,12 +47,12 @@ describe("parseSeriesListSearchParams", () => {
     });
   });
 
-  it("Discard tokens other than base64url", () => {
+  it("drops a token that is repeated or not base64url", () => {
     expect(parseSeriesListSearchParams({ token: "djF8Zg==" }).token).toBe("");
     expect(parseSeriesListSearchParams({ token: ["a", "b"] }).token).toBe("");
   });
 
-  it("An unknown sort, status, or genre shape narrows nothing", () => {
+  it("narrows nothing for an unknown sort, status, or genre shape", () => {
     expect(
       parseSeriesListSearchParams({
         genre: "not-a-public-id",
@@ -70,13 +70,13 @@ describe("parseSeriesListSearchParams", () => {
 });
 
 describe("isNarrowedSeriesList", () => {
-  it("The sort alone is not a filter", () => {
+  it("does not count the sort alone as a filter", () => {
     expect(
       isNarrowedSeriesList(parseSeriesListSearchParams({ order: "title" }))
     ).toBe(false);
   });
 
-  it("Any of the three filters narrows the list", () => {
+  it("counts any of the three filters as narrowing the list", () => {
     expect(
       isNarrowedSeriesList(parseSeriesListSearchParams({ free: "1" }))
     ).toBe(true);
@@ -92,13 +92,13 @@ describe("isNarrowedSeriesList", () => {
 });
 
 describe("seriesListHref", () => {
-  it("Construct a query with token", () => {
+  it("puts the token in the query", () => {
     expect(
       seriesListHref(parseSeriesListSearchParams({ token: "djF8Zg" }))
     ).toBe("/series?token=djF8Zg");
   });
 
-  it("Carries the sort and the filters alongside the token", () => {
+  it("carries the sort and the filters alongside the token", () => {
     expect(
       seriesListHref(
         parseSeriesListSearchParams({
@@ -114,7 +114,7 @@ describe("seriesListHref", () => {
     );
   });
 
-  it("The unnarrowed newest page one is the bare path", () => {
+  it("links to the bare path for the first page of the newest series, unnarrowed", () => {
     expect(seriesListHref(parseSeriesListSearchParams({}))).toBe("/series");
   });
 });

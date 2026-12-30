@@ -33,7 +33,7 @@ const sellsEverywhere = {
 };
 
 describe("EpisodePrice", () => {
-  it("Quote the price of an episode the web sells", () => {
+  it("quotes the price of an episode the web sells", () => {
     render(
       <EpisodePrice
         sales={sellsEverywhere}
@@ -46,7 +46,7 @@ describe("EpisodePrice", () => {
     expect(screen.getByText("¥1,200")).toBeDefined();
   });
 
-  it("Say that an episode sold in the app alone is sold there", () => {
+  it("says that an episode sold in the app alone is sold there", () => {
     render(
       <EpisodePrice
         sales={sellsEverywhere}
@@ -60,7 +60,7 @@ describe("EpisodePrice", () => {
     expect(screen.queryByText("¥1,200")).toBeNull();
   });
 
-  it("Quote the price of an episode sold in the app alone while the app cannot sell it", () => {
+  it("quotes the price of an episode sold in the app alone while the app cannot sell it", () => {
     render(
       <EpisodePrice
         sales={{
@@ -80,7 +80,7 @@ describe("EpisodePrice", () => {
     expect(screen.queryByText("Sold in the app")).toBeNull();
   });
 
-  it("Say that an episode sold on both is sold in the app while only the app can sell it", () => {
+  it("says that an episode sold on both is sold in the app while only the app can sell it", () => {
     render(
       <EpisodePrice
         locale="en"
@@ -100,7 +100,7 @@ describe("EpisodePrice", () => {
     expect(screen.queryByText("¥1,200")).toBeNull();
   });
 
-  it("Quote the price of an episode nobody can sell right now", () => {
+  it("quotes the price of an episode nobody can sell right now", () => {
     render(
       <EpisodePrice
         locale="en"
@@ -119,7 +119,7 @@ describe("EpisodePrice", () => {
     expect(screen.getByText("¥1,200")).toBeDefined();
   });
 
-  it("Say until when a priced episode is free instead of quoting its price", () => {
+  it("says until when a priced episode is free instead of quoting its price", () => {
     render(
       <EpisodePrice
         sales={sellsEverywhere}
@@ -135,7 +135,7 @@ describe("EpisodePrice", () => {
     expect(screen.queryByText("¥1,200")).toBeNull();
   });
 
-  it("Say only that a priced episode the free-after-publication rule opened is free", () => {
+  it("says only that a priced episode the free-after-publication rule opened is free", () => {
     render(
       <EpisodePrice
         sales={sellsEverywhere}
@@ -152,7 +152,7 @@ describe("EpisodePrice", () => {
     expect(screen.queryByText("¥1,200")).toBeNull();
   });
 
-  it("Quote the price once no free reading period is open", () => {
+  it("quotes the price once no free reading period is open", () => {
     render(
       <EpisodePrice
         sales={sellsEverywhere}
@@ -170,7 +170,7 @@ describe("EpisodePrice", () => {
   describe("an episode under a campaign", () => {
     const campaign = { endsAt: "2026-10-11T14:59:00Z", price: 800 };
 
-    it("Quote the campaign price beside the regular one, and until when", () => {
+    it("quotes the campaign price beside the regular one, and until when", () => {
       const { container } = render(
         <EpisodePrice
           campaign={campaign}
@@ -189,7 +189,7 @@ describe("EpisodePrice", () => {
       ).toBeDefined();
     });
 
-    it("Say until when it is free instead, while a free period is open over the campaign", () => {
+    it("says until when it is free instead, while a free period is open over the campaign", () => {
       render(
         <EpisodePrice
           campaign={campaign}
@@ -208,7 +208,7 @@ describe("EpisodePrice", () => {
       expect(screen.queryByText("¥800")).toBeNull();
     });
 
-    it("Say that it is sold in the app rather than quote a price the web cannot take", () => {
+    it("says that it is sold in the app rather than quote a price the web cannot take", () => {
       render(
         <EpisodePrice
           campaign={campaign}
@@ -224,7 +224,7 @@ describe("EpisodePrice", () => {
       expect(screen.queryByText("¥800")).toBeNull();
     });
 
-    it("Call a neighbouring episode free when it is, whatever campaign it has", () => {
+    it("calls a neighbouring episode free when it is, whatever campaign it has", () => {
       render(
         <EpisodePrice
           campaign={campaign}
@@ -240,7 +240,7 @@ describe("EpisodePrice", () => {
     });
   });
 
-  it("Quote the price in the tenant's currency, from its minor unit", () => {
+  it("quotes the price in the tenant's currency, from its minor unit", () => {
     render(
       <EpisodePrice
         locale="en"
@@ -253,7 +253,7 @@ describe("EpisodePrice", () => {
     expect(screen.getByText("$4.99")).toBeDefined();
   });
 
-  it("Say a quoted price includes tax while the tenant states a rate", () => {
+  it("says a quoted price includes tax while the tenant states a rate", () => {
     const { container } = render(
       <EpisodePrice
         locale="en"
@@ -266,7 +266,7 @@ describe("EpisodePrice", () => {
     expect(container.textContent).toBe("¥1,200incl. tax");
   });
 
-  it("Say nothing of tax beside a free episode or one sold in the app", () => {
+  it("says nothing of tax beside a free episode or one sold in the app", () => {
     const sales = { ...sellsEverywhere, taxIncluded: true };
 
     const { rerender } = render(
@@ -287,7 +287,7 @@ describe("EpisodePrice", () => {
     expect(screen.queryByText("incl. tax")).toBeNull();
   });
 
-  it("Quote no price while the tenant's currency is unknown", () => {
+  it("quotes no price while the tenant's currency is unknown", () => {
     const { container } = render(
       <EpisodePrice
         locale="en"
@@ -306,7 +306,7 @@ describe("EpisodePrice", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("Call a free episode free wherever it is sold", () => {
+  it("calls a free episode free wherever it is sold", () => {
     render(
       <EpisodePrice
         sales={sellsEverywhere}

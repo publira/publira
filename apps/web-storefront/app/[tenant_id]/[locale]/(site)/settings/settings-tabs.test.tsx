@@ -55,7 +55,7 @@ const currentTabNames = () =>
     .map((link) => link.textContent);
 
 describe("SettingsTabs", () => {
-  it("Provide navigation to follow list", () => {
+  it("links to the follow list", () => {
     renderTabs("/settings");
 
     expect(
@@ -84,7 +84,7 @@ describe("SettingsTabs", () => {
 
   // A prerendered shell reports the rewritten pathname, so the selected tab
   // must not depend on which of the two shapes `usePathname()` returns.
-  it("The selected tab does not change even after rewriting the path", () => {
+  it("marks the open tab from the path the proxy rewrote to as well", () => {
     renderTabs("/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/en/settings/follows");
 
     expect(currentTabNames()).toEqual(["Follows"]);

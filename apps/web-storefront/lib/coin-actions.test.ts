@@ -88,7 +88,7 @@ describe("startCoinPackCheckoutAction", () => {
     mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
-  it("Send the reader from their coins to the checkout of the pack", async () => {
+  it("sends the reader from their coins to the checkout of the pack", async () => {
     mockStartCoinPackCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://checkout.stripe.test/pack",
     });
@@ -115,7 +115,7 @@ describe("startCoinPackCheckoutAction", () => {
     );
   });
 
-  it("Send the pack's checkout to the provider the reader chose", async () => {
+  it("sends the pack's checkout to the provider the reader chose", async () => {
     mockStartCoinPackCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://pay.jp.test/pack",
     });
@@ -132,7 +132,7 @@ describe("startCoinPackCheckoutAction", () => {
     });
   });
 
-  it("Have the checkout send a reader from an episode's gate back to it", async () => {
+  it("has the checkout send a reader from an episode's gate back to it", async () => {
     mockStartCoinPackCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://checkout.stripe.test/pack",
     });
@@ -155,7 +155,7 @@ describe("startCoinPackCheckoutAction", () => {
       "/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?coins=pack_error",
     ],
   ])(
-    "Start nothing for a pack the form does not name and say so at %s",
+    "starts nothing for a pack the form does not name and says so at %s",
     async (_, toForm, path) => {
       const form = toForm();
       form.set("coinPackId", "PACK_001");
@@ -170,7 +170,7 @@ describe("startCoinPackCheckoutAction", () => {
     }
   );
 
-  it("Start nothing for a gate form that names half an episode", async () => {
+  it("starts nothing for a gate form that names half an episode", async () => {
     const form = packForm();
     form.set("episodeId", episodeId);
 
@@ -186,7 +186,7 @@ describe("startCoinPackCheckoutAction", () => {
     ["my coins", packForm, "/en/my/coins"],
     ["the gate", gatePackForm, "/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"],
   ])(
-    "Return a reader to %s before asking them to sign in on a site that takes no payments",
+    "returns a reader to %s before asking them to sign in on a site that takes no payments",
     async (_, form, path) => {
       mockGetTenantSiteInfo.mockResolvedValueOnce({ acceptsPayments: false });
 
@@ -200,7 +200,7 @@ describe("startCoinPackCheckoutAction", () => {
     }
   );
 
-  it("Return a reader to their coins when the site could not be read", async () => {
+  it("returns a reader to their coins when the site could not be read", async () => {
     mockGetTenantSiteInfo.mockResolvedValueOnce(null);
 
     const { startCoinPackCheckoutAction } = await import("./coin-actions");
@@ -212,7 +212,7 @@ describe("startCoinPackCheckoutAction", () => {
     expect(mockStartCoinPackCheckout).not.toHaveBeenCalled();
   });
 
-  it("Tell a reader on their coins that the pack is no longer on sale", async () => {
+  it("tells a reader on their coins that the pack is no longer on sale", async () => {
     mockStartCoinPackCheckout.mockRejectedValueOnce(
       new ConnectError("pack not found", Code.NotFound)
     );
@@ -225,7 +225,7 @@ describe("startCoinPackCheckoutAction", () => {
   });
 
   it.each(["episodePublicId", "seriesPublicId"])(
-    "Refuse a %s that would lead the redirect elsewhere",
+    "refuses a %s that would lead the redirect elsewhere",
     async (field) => {
       const { startCoinPackCheckoutAction } = await import("./coin-actions");
       const data = gatePackForm();
@@ -239,7 +239,7 @@ describe("startCoinPackCheckoutAction", () => {
     }
   );
 
-  it("Tell a reader at the gate that the checkout could not be started", async () => {
+  it("tells a reader at the gate that the checkout could not be started", async () => {
     mockStartCoinPackCheckout.mockRejectedValueOnce(
       new ConnectError("down", Code.Unavailable)
     );
@@ -251,7 +251,7 @@ describe("startCoinPackCheckoutAction", () => {
     );
   });
 
-  it("Send a reader whose session was rejected to sign in again", async () => {
+  it("sends a reader whose session was rejected to sign in again", async () => {
     mockStartCoinPackCheckout.mockRejectedValueOnce(endedSessionError());
     await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 

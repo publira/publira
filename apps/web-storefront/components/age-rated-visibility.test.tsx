@@ -58,7 +58,7 @@ afterEach(() => {
 });
 
 describe("AgeRatedVisibility", () => {
-  it("Shows an unrestricted series without a confirmation", () => {
+  it("shows an unrestricted series without a confirmation", () => {
     render(
       <AgeRatedVisibility>
         <p>Open series</p>
@@ -68,7 +68,7 @@ describe("AgeRatedVisibility", () => {
     expect(screen.getByText("Open series")).not.toBeNull();
   });
 
-  it("Hides a rated series until this browser confirms", () => {
+  it("hides a rated series until this browser confirms", () => {
     render(
       <AgeRatedVisibility rating="r18">
         <p>Rated series</p>
@@ -78,7 +78,7 @@ describe("AgeRatedVisibility", () => {
     expect(screen.queryByText("Rated series")).toBeNull();
   });
 
-  it("Shows a rated series after this browser has confirmed", () => {
+  it("shows a rated series after this browser has confirmed", () => {
     confirm("r18");
 
     render(
@@ -90,7 +90,7 @@ describe("AgeRatedVisibility", () => {
     expect(screen.getByText("Rated series")).not.toBeNull();
   });
 
-  it("Keeps a rating this build does not know hidden until it is confirmed itself", () => {
+  it("keeps a rating this build does not know hidden until it is confirmed itself", () => {
     confirm("r18");
 
     const { rerender } = render(
@@ -113,7 +113,7 @@ describe("AgeRatedVisibility", () => {
 });
 
 describe("AgeRatedStandIn", () => {
-  it("Stands in for a rated series until this browser confirms", () => {
+  it("stands in for a rated series until this browser confirms", () => {
     render(
       <AgeRatedStandIn rating="r18">
         <p>Stand-in</p>
@@ -123,7 +123,7 @@ describe("AgeRatedStandIn", () => {
     expect(screen.getByText("Stand-in")).not.toBeNull();
   });
 
-  it("Gives way once this browser has confirmed", () => {
+  it("gives way once this browser has confirmed", () => {
     confirm("r18");
 
     render(
@@ -135,7 +135,7 @@ describe("AgeRatedStandIn", () => {
     expect(screen.queryByText("Stand-in")).toBeNull();
   });
 
-  it("Never stands in for an unrestricted series", () => {
+  it("never stands in for an unrestricted series", () => {
     render(
       <AgeRatedStandIn>
         <p>Stand-in</p>
@@ -147,7 +147,7 @@ describe("AgeRatedStandIn", () => {
 });
 
 describe("AgeRatedHiddenNotice", () => {
-  it("Says rated hits are hidden while this browser has not confirmed", () => {
+  it("says rated hits are hidden while this browser has not confirmed", () => {
     render(<AgeRatedHiddenNotice ratings={[undefined, "r15"]} />);
 
     expect(
@@ -155,7 +155,7 @@ describe("AgeRatedHiddenNotice", () => {
     ).not.toBeNull();
   });
 
-  it("Stays out of the way once every rating on the page is confirmed", () => {
+  it("stays out of the way once every rating on the page is confirmed", () => {
     confirm("r18");
 
     render(<AgeRatedHiddenNotice ratings={["r15", "r18"]} />);

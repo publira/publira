@@ -28,7 +28,7 @@ afterEach(cleanup);
 const FREE_UNTIL = "2026-10-11T14:59:00Z";
 
 describe("FreeUntilBadge", () => {
-  it("Writes the end of the period in the tenant's time zone", () => {
+  it("writes the end of the period in the tenant's time zone", () => {
     render(
       <FreeUntilBadge
         freeUntil={FREE_UNTIL}
@@ -40,7 +40,7 @@ describe("FreeUntilBadge", () => {
     expect(screen.getByText("Free until Sun, Oct 11, 11:59 PM")).toBeDefined();
   });
 
-  it("Moves the weekday and the time with the time zone", () => {
+  it("writes the end at a different hour in another time zone", () => {
     render(
       <FreeUntilBadge
         freeUntil={FREE_UNTIL}
@@ -52,7 +52,7 @@ describe("FreeUntilBadge", () => {
     expect(screen.getByText("Free until Sun, Oct 11, 7:59 AM")).toBeDefined();
   });
 
-  it("Marks the end up as a machine-readable instant", () => {
+  it("marks the end up as a machine-readable instant", () => {
     const { container } = render(
       <FreeUntilBadge
         freeUntil={FREE_UNTIL}
@@ -66,7 +66,7 @@ describe("FreeUntilBadge", () => {
     );
   });
 
-  it("Says only that an episode the free-after-publication rule opened is free", () => {
+  it("says only that an episode the free-after-publication rule opened is free", () => {
     const { container } = render(
       <FreeUntilBadge
         freeUntil="9999-12-31T00:00:00Z"

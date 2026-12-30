@@ -76,7 +76,7 @@ describe("notification actions", () => {
     vi.resetModules();
   });
 
-  it("Update the cache tag when a single item is successfully read", async () => {
+  it("updates the cache tag when one notification is marked as read", async () => {
     mockMarkNotificationAsRead.mockResolvedValueOnce({ ok: true });
 
     const { markNotificationAsReadAction } = await import("./actions");
@@ -107,7 +107,7 @@ describe("notification actions", () => {
     );
   });
 
-  it("Invalid notificationId will not call API", async () => {
+  it("refuses a notificationId that is not a UUID without calling the API", async () => {
     const { markNotificationAsReadAction } = await import("./actions");
 
     const result = await markNotificationAsReadAction(
@@ -127,7 +127,7 @@ describe("notification actions", () => {
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 
-  it("If all items are successfully read, update the cache tag.", async () => {
+  it("updates the cache tag when every notification is marked as read", async () => {
     mockMarkAllNotificationsAsRead.mockResolvedValueOnce({
       markedCount: 2,
       ok: true,
@@ -153,7 +153,7 @@ describe("notification actions", () => {
     );
   });
 
-  it("If the API rejects, return a message and do not update the tag.", async () => {
+  it("returns the message of a refused API call and leaves the cache tag alone", async () => {
     mockMarkAllNotificationsAsRead.mockResolvedValueOnce({
       message:
         "You do not have permission to perform this action. Go back or use an account that does.",

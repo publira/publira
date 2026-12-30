@@ -34,7 +34,7 @@ const iconVariant = (url: string) => ({
 });
 
 describe("resolveTenantIcons", () => {
-  it("If icon is set, it points to the delivery URL", () => {
+  it("points to the icon the tenant uploaded", () => {
     const icons = resolveTenantIcons(
       siteInfo({
         iconImageVariants: [iconVariant("/images/tenants/icon-1")],
@@ -47,12 +47,12 @@ describe("resolveTenantIcons", () => {
     });
   });
 
-  it("Do not declare an icon if icon is not set", () => {
+  it("declares no icon for a tenant without one", () => {
     expect(resolveTenantIcons(siteInfo({}))).toBeUndefined();
     expect(resolveTenantIcons(null)).toBeUndefined();
   });
 
-  it("Values ​​containing only blank spaces are treated as unset.", () => {
+  it("reads an icon URL of blank space alone as no icon", () => {
     expect(
       resolveTenantIcons(siteInfo({ iconImageVariants: [iconVariant("  ")] }))
     ).toBeUndefined();

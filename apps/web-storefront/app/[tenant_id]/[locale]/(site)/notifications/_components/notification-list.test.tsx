@@ -104,7 +104,7 @@ afterEach(() => {
 });
 
 describe("NotificationList", () => {
-  it("The empty notification state is displayed when the first page is empty.", async () => {
+  it("says there are no notifications yet when the first page is empty", async () => {
     await renderList();
 
     expect(screen.getByText("You have no notifications yet.")).toBeDefined();
@@ -112,7 +112,7 @@ describe("NotificationList", () => {
     expect(screen.queryByText(`Mark all as read ${tenantId}`)).toBeNull();
   });
 
-  it("Even if the destination of the page is empty, it will not notify you that the entire list is empty.", async () => {
+  it("says only this page is empty, and links back, when a later page is empty", async () => {
     await renderList({ previousToken: "previous", token: "current" });
 
     expect(
@@ -122,7 +122,7 @@ describe("NotificationList", () => {
     expect(previous.getAttribute("href")).toBe("/notifications?token=previous");
   });
 
-  it("Draw unread lines, links, and read buttons", async () => {
+  it("draws the unread and read rows, their links, and the buttons that mark them as read", async () => {
     await renderList({
       nextToken: "next",
       notifications: [
@@ -162,7 +162,7 @@ describe("NotificationList", () => {
     ).toBe("/notifications?token=next");
   });
 
-  it("If acquisition fails, only an error will be displayed and an empty list will not be displayed.", async () => {
+  it("shows the error alone, without the empty state, when the list cannot be read", async () => {
     await renderList({
       listErrorMessage: "Could not load your notifications.",
       nextToken: "next",
@@ -182,7 +182,7 @@ describe("NotificationList", () => {
     expect(screen.queryByText(`Mark all as read ${tenantId}`)).toBeNull();
   });
 
-  it("Display the creation date and time on the tenant time zone wall clock", async () => {
+  it("shows when a notification was created on the tenant's clock", async () => {
     await renderList({
       notifications: [notification("n1")],
       timeZone: "America/Los_Angeles",
