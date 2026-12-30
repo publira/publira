@@ -176,6 +176,21 @@ void main() {
     }
   });
 
+  test('the list stays with the reader who asked for it', () async {
+    server.notifications = [row('n-1')];
+
+    final read = repository().list();
+    // Another reader signs in while the tenant lookup is still in flight.
+    accessToken = 'next-token';
+    final page = await read;
+
+    expect(
+      server.requestsTo('ListNotifications').single.headers['authorization'],
+      'Bearer ${ConnectFixtureServer.memberAccessToken}',
+    );
+    expect(page.notifications.single.id, 'n-1');
+  });
+
   test('a reader who is signed out asks for nothing', () async {
     accessToken = '';
 

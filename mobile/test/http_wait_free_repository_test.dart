@@ -155,6 +155,18 @@ void main() {
     expect(server.ticketsUsed, isEmpty);
   });
 
+  test('the ticket state stays with the reader who asked for it', () async {
+    final read = repository().ticketState(seriesInternalId);
+    // Another reader signs in while the tenant lookup is still in flight.
+    accessToken = 'next-token';
+    await read;
+
+    expect(
+      server.requestsTo('GetMyTicketState').single.headers['authorization'],
+      'Bearer ${ConnectFixtureServer.memberAccessToken}',
+    );
+  });
+
   test('a guest is answered without a request', () async {
     accessToken = '';
 
