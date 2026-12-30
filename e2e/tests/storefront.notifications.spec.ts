@@ -140,7 +140,10 @@ test.describe("web-storefront notification bell", () => {
     await page.goto(inboxUrl("/notifications"));
     await expect(page).toHaveURL(/\/login\?returnTo=/u);
     await expect(
-      page.getByRole("link", { name: "Notifications, none unread" })
+      page.getByRole("heading", { exact: true, level: 1, name: "Sign in" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^Notifications, /u })
     ).toHaveCount(0);
   });
 });

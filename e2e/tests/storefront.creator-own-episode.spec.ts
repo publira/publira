@@ -62,6 +62,9 @@ test.describe("web-storefront creator's own episode", () => {
     );
 
     await expect(paidFirstPage(page)).toBeVisible();
+    // The page says why the episode is open in one place, which streams in
+    // apart from the viewer. Once it says how long, it has given its answer.
+    await expect(page.getByText("Readable with no expiry")).toBeVisible();
     await expect(page.getByText(CREATOR_ACCESS)).toHaveCount(0);
   });
 
