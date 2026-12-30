@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +20,12 @@ import { EpisodeBody } from "./episode-body";
 const { mockGetEpisodeViewer, mockResolveAccessToken } = vi.hoisted(() => ({
   mockGetEpisodeViewer: vi.fn(),
   mockResolveAccessToken: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
 }));
 
 vi.mock("#lib/session", () => ({
@@ -40,8 +50,17 @@ vi.mock("#lib/wait-free", () => ({
   getMyWaitFreeTicketState: vi.fn(),
 }));
 
+// `<Message>` resolves the locale through `next/root-params`, which only the
+// Next.js compiler can provide. The catalog is the real one, so the assertions
+// stay on the copy a reader actually sees.
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: string }) => message,
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("../_lib/subscription-offer", () => ({
@@ -176,6 +195,7 @@ const renderBody = async (overrides: Partial<typeof props> = {}) =>
 
 describe("EpisodeBody", () => {
   beforeEach(() => {
+    mockGetEpisodeViewer.mockReset();
     mockResolveAccessToken.mockResolvedValue("");
   });
 
@@ -257,6 +277,60 @@ describe("EpisodeBody", () => {
       expect(
         screen.queryByRole("region", { name: "Preview viewer" })
       ).toBeNull();
+    });
+
+    it("reads a free body the age rule kept out of the shared read", async () => {
+      mockGetEpisodeViewer.mockResolvedValueOnce({
+        ok: true,
+        value: {
+          access: "free",
+          images: [page("page_1", 1), page("page_2", 2)],
+          previewPages: [],
+        },
+      });
+
+      await renderBody({ access: "age_restricted" });
+
+      expect(screen.getByRole("region", { name: "Viewer" }).textContent).toBe(
+        "page_1,page_2"
+      );
+    });
+
+    it("asks for the body with their session and the checkout they came back from", async () => {
+      mockGetEpisodeViewer.mockResolvedValueOnce({
+        ok: true,
+        value: { access: "locked", images: [], previewPages: [] },
+      });
+
+      await renderBody({ checkoutSessionId: "cs_test_1" });
+
+      expect(mockGetEpisodeViewer).toHaveBeenCalledExactlyOnceWith(
+        "TENANT_001",
+        "SERIES_001",
+        "EPISODE_010",
+        "session-token",
+        "en",
+        "cs_test_1"
+      );
+    });
+
+    it("says the episode could not be shown when its read fails", async () => {
+      mockGetEpisodeViewer.mockResolvedValueOnce({
+        message: "The service is unavailable.",
+        ok: false,
+      });
+
+      await renderBody();
+
+      expect(screen.getByText("Could not show the episode")).toBeTruthy();
+      expect(screen.getByText("The service is unavailable.")).toBeTruthy();
+      expect(screen.queryByRole("region")).toBeNull();
+    });
+
+    it("answers not found when the episode is gone", async () => {
+      mockGetEpisodeViewer.mockResolvedValueOnce({ ok: true, value: null });
+
+      await expect(EpisodeBody(props)).rejects.toThrow("NEXT_NOT_FOUND");
     });
   });
 });
