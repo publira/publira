@@ -687,6 +687,31 @@ var emailCopyCases = []struct {
 		},
 	},
 	{
+		name: "purchase_refund_notice for a refund of the rest of a series",
+		request: emailrenderer.Request{
+			Template: "purchase_refund_notice",
+			Data: refundNoticeData(map[string]any{
+				"episode_title":               "",
+				"series_bundle_episode_count": int64(12),
+			}),
+		},
+	},
+	{
+		name: "purchase_refund_notice for a refund in part of a pack",
+		request: emailrenderer.Request{
+			Template: "purchase_refund_notice",
+			Data: refundNoticeData(map[string]any{
+				"amount":          int64(200),
+				"refunded_total":  int64(200),
+				"closed":          false,
+				"coin_name":       "Points",
+				"coin_pack_coins": int64(500),
+				"episode_title":   "",
+				"series_title":    "",
+			}),
+		},
+	},
+	{
 		name: "purchase_refund_notice for a tip",
 		request: emailrenderer.Request{
 			Template: "purchase_refund_notice",
@@ -1307,6 +1332,42 @@ func TestEmailCopyWritesAPurchaseRefundNotice(t *testing.T) {
 				"Points: 1,100 (including 100 bonus)\n\n" +
 				"Amount refunded: ¥500 (JPY)\n\n" +
 				"The purchase is refunded in full, so the Points it gave you that are left have been taken back.\n\n" +
+				links,
+		},
+		{
+			name:   "in English for the rest of a series refunded in full",
+			locale: "en",
+			overrides: map[string]any{
+				"amount":                      int64(2700),
+				"refunded_total":              int64(2700),
+				"price":                       int64(2700),
+				"episode_title":               "",
+				"series_bundle_episode_count": int64(12),
+			},
+			wantText: "Aoto Press\n\nYour payment was refunded\n\n" +
+				"Aoto Press has refunded a payment you made.\n\n" +
+				"Series: The Lighthouse Keeper\n\nRemaining episodes: 12 episodes\n\n" +
+				"Amount refunded: ¥2,700 (JPY)\n\n" +
+				"The purchase is refunded in full, so the episodes it opened are closed to you. You can buy them again on the site.\n\n" +
+				links,
+		},
+		{
+			name:   "in English for a pack refunded in part",
+			locale: "en",
+			overrides: map[string]any{
+				"amount":          int64(200),
+				"refunded_total":  int64(200),
+				"closed":          false,
+				"coin_name":       "Points",
+				"coin_pack_coins": int64(500),
+				"episode_title":   "",
+				"series_title":    "",
+			},
+			wantText: "Aoto Press\n\nYour payment was refunded\n\n" +
+				"Aoto Press has refunded a payment you made.\n\n" +
+				"Points: 500\n\n" +
+				"Amount refunded: ¥200 (JPY)\n\n" +
+				"Only part of the price was refunded, so none of the Points it gave you are taken back.\n\n" +
 				links,
 		},
 		{
