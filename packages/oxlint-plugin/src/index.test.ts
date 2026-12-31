@@ -616,6 +616,17 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       `type Copies = { [K in "0" | "1"]: [string, AdminMessageAccessor][K] };
       const label = (props: Pick<Copies, "1">) => null;`,
       "const label = (props: Record<Exclude<1, '1'>, AdminMessageAccessor>) => null;",
+      "const label = (translate: ReturnType<() => AdminMessageAccessor>) => null;",
+      `const load = (locale: string): Promise<Copy> => read(locale);
+      interface Copy { id: string; t: AdminMessageAccessor }
+      const label = (copy: Awaited<ReturnType<typeof load>>) => null;`,
+      `function load(locale: string): { t: AdminMessageAccessor } { return read(locale); }
+      const label = (translate: ReturnType<typeof load>["t"]) => null;`,
+      `type Load<T> = (locale: string) => T;
+      const label = (translate: ReturnType<Load<AdminMessageAccessor>>) => null;`,
+      `type Shown<T> = T extends Kind ? string : number;
+      type Copy<T> = T extends Shown<Kind[]> ? string : AdminMessageAccessor;
+      const label = (copy: Copy<string>) => null;`,
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -815,6 +826,11 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const display = (text: Copy<string[]>) => text;`,
       `type Copies = { [K in "0" | "1"]: [string, AdminMessageAccessor][K] };
       const display = (props: Pick<Copies, "0">) => null;`,
+      `const load = (locale: string): Promise<{ locale: string }> => read(locale);
+      const display = (copy: Awaited<ReturnType<typeof load>>) => copy;`,
+      `const load = (locale: string): Promise<Copy> => read(locale);
+      interface Copy { id: string; t: AdminMessageAccessor }
+      const display = (id: Awaited<ReturnType<typeof load>>["id"]) => id;`,
       `type Grow<T> = { t: Grow<{ t: T }> } & { t: Grow<T> };
       const label = ({ t }: Grow<string>) => t;`,
       `type Loader<T> = () => T;

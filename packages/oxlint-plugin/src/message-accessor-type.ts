@@ -31,6 +31,13 @@ type Referent =
   | { kind: "declared"; types: BoundType[] }
   | { kind: "elsewhere" };
 
+/** What a conditional type may answer. */
+interface Answers {
+  /** Whether this file tells which branch every type it checks takes. */
+  isDecided: boolean;
+  types: BoundType[];
+}
+
 /** The references followed so far, which end a type that leads back to itself. */
 type Seen = ReadonlySet<ESTree.Node>;
 
@@ -120,6 +127,14 @@ const PRIMITIVE_FREE_TYPES = new Set<ESTree.Node["type"]>([
 
 /** The properties every function has. */
 const FUNCTION_MEMBERS = new Set(["", "length", "name"]);
+
+/** The function types, and the functions `typeof` can lead to. */
+const FUNCTIONS = new Set<ESTree.Node["type"]>([
+  "ArrowFunctionExpression",
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "TSFunctionType",
+]);
 
 /** The types whose values are objects, functions included. */
 const OBJECT_TYPES = new Set<ESTree.Node["type"]>([
@@ -486,7 +501,14 @@ export class TypeReader {
       }
 
       case "TSConditionalType": {
-        return all(this.#conditionalTypes(node, bindings, path));
+        const { isDecided, types } = this.#conditionalTypes(
+          node,
+          bindings,
+          path
+        );
+
+        // Both branches of an open condition would read as a union of the two.
+        return isDecided ? all(types) : [type];
       }
 
       case "TSIndexedAccessType": {
@@ -526,7 +548,7 @@ export class TypeReader {
     { checkType, extendsType, falseType, trueType }: ESTree.TSConditionalType,
     bindings: BoundType["bindings"],
     seen: Seen
-  ): BoundType[] {
+  ): Answers {
     const by = this.#branchesOf({ bindings, node: extendsType }, seen);
     const branches = this.#branchesOf({ bindings, node: checkType }, seen);
 
@@ -539,23 +561,31 @@ export class TypeReader {
 
     // What the caller gives may be narrower than the constraint tells.
     if (!parameter && declared?.type === "TSTypeParameter") {
-      return [trueType, falseType].map((node) => ({ bindings, node }));
+      return {
+        isDecided: false,
+        types: [trueType, falseType].map((node) => ({ bindings, node })),
+      };
     }
 
     if (parameter) {
-      return branches.flatMap((branch) => {
-        if (branch.node.type === "TSNeverKeyword") {
-          return [];
-        }
+      const answers = branches.flatMap((branch) =>
+        branch.node.type === "TSNeverKeyword"
+          ? []
+          : [
+              {
+                answer: this.#isAssignableToAny(branch, by, seen),
+                bound: new Map([...bindings, [parameter, branch]]),
+              },
+            ]
+      );
 
-        const answer = this.#isAssignableToAny(branch, by, seen);
-        const bound = new Map([...bindings, [parameter, branch]]);
-
-        return [
+      return {
+        isDecided: answers.every(({ answer }) => answer !== undefined),
+        types: answers.flatMap(({ answer, bound }) => [
           ...(answer === false ? [] : [{ bindings: bound, node: trueType }]),
           ...(answer === true ? [] : [{ bindings: bound, node: falseType }]),
-        ];
-      });
+        ]),
+      };
     }
 
     const answers = branches.map((branch) =>
@@ -565,10 +595,12 @@ export class TypeReader {
     const isAlways =
       answers.length > 0 && answers.every((answer) => answer === true);
 
-    return [
+    const types = [
       ...(answers.includes(false) ? [] : [{ bindings, node: trueType }]),
       ...(isAlways ? [] : [{ bindings, node: falseType }]),
     ];
+
+    return { types, isDecided: types.length === 1 };
   }
 
   /** The declarations, imports included, that {@link name} refers to. */
@@ -746,7 +778,7 @@ export class TypeReader {
 
   #innerTypes({ bindings, node }: BoundType, seen: Seen): BoundType[] {
     return node.type === "TSConditionalType"
-      ? this.#conditionalTypes(node, bindings, seen)
+      ? this.#conditionalTypes(node, bindings, seen).types
       : innerNodes(node).flatMap((inner) =>
           inner ? [{ bindings, node: inner }] : []
         );
@@ -842,7 +874,7 @@ export class TypeReader {
 
     switch (node.type) {
       case "TSConditionalType": {
-        return all(this.#conditionalTypes(node, bindings, path));
+        return all(this.#conditionalTypes(node, bindings, path).types);
       }
 
       case "TSIndexedAccessType": {
@@ -1064,6 +1096,33 @@ export class TypeReader {
     }
 
     return this.#isAccessor(by.node) || takesAccessor(by.node);
+  }
+
+  /**
+   * The types that the function types among {@link types} are written to answer.
+   * `typeof` leads to a function of this file that annotates its answer.
+   */
+  #returnedTypes(types: readonly BoundType[], seen: Seen): BoundType[] {
+    return types.flatMap((type) =>
+      this.#branchesOf(type, seen).flatMap(({ bindings, node }) => {
+        const functions =
+          node.type === "TSTypeQuery"
+            ? this.#declarationsOf(node.exprName).map((found) =>
+                found.type === "VariableDeclarator" && found.init
+                  ? found.init
+                  : found
+              )
+            : [node];
+
+        return functions.flatMap((fn) =>
+          FUNCTIONS.has(fn.type) &&
+          "returnType" in fn &&
+          fn.returnType?.type === "TSTypeAnnotation"
+            ? [{ bindings, node: fn.returnType.typeAnnotation }]
+            : []
+        );
+      })
+    );
   }
 
   /** What kind of array {@link type} is, or `undefined` when it is none. */
@@ -1367,6 +1426,14 @@ export class TypeReader {
   ): BoundType[] {
     const [from = [], by = []] = args.map((arg) => this.#branchesOf(arg, seen));
 
+    if (name === "ReturnType") {
+      const returned = this.#returnedTypes(args, seen);
+
+      return returned.length > 0
+        ? returned.flatMap((inner) => this.#branchesOf(inner, seen))
+        : [type];
+    }
+
     if (name === "NonNullable") {
       return from.filter(({ node }) => !EMPTY_TYPES.has(node.type));
     }
@@ -1501,6 +1568,10 @@ export class TypeReader {
       return all(this.#keptBranches(referent.name, args, seen));
     }
 
+    if (referent.name === "ReturnType") {
+      return all(this.#returnedTypes(args, seen));
+    }
+
     const [first, second] = args;
 
     if (!first || !second) {
@@ -1607,6 +1678,10 @@ export class TypeReader {
 
     if (referent.kind === "built-in" && BRANCH_SELECTIONS.has(referent.name)) {
       return this.#keptBranches(referent.name, args, seen);
+    }
+
+    if (referent.kind === "built-in" && referent.name === "ReturnType") {
+      return this.#returnedTypes(args, seen);
     }
 
     return referent.kind === "built-in" && EXTRACTIONS.has(referent.name)
