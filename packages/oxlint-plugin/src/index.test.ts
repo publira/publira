@@ -10,6 +10,7 @@ import { literalMessageKey } from "./literal-message-key.ts";
 import { noDerivedRpcMessage } from "./no-derived-rpc-message.ts";
 import { noInstantFalse } from "./no-instant-false.ts";
 import { noJsxSvg } from "./no-jsx-svg.ts";
+import { noMessageAccessorParameter } from "./no-message-accessor-parameter.ts";
 import { noNativeDrag } from "./no-native-drag.ts";
 import { noPackageInternals } from "./no-package-internals.ts";
 import { noPrivateCacheProfile } from "./no-private-cache-profile.ts";
@@ -455,6 +456,69 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "matcher.t(name);",
       // Not a component that takes a catalog key.
       "<FormMessage message={text} />;",
+    ],
+  });
+
+  tester.run("no-message-accessor-parameter", noMessageAccessorParameter, {
+    invalid: [
+      // Typed as the accessor, or as an app's alias of it.
+      'const label = (t: MessageAccessor<Messages>) => t("a.b");',
+      "function label(kind: Kind, t: AdminMessageAccessor) {}",
+      "const label = (t?: AdminMessageAccessor | null) => null;",
+      "const label = (translate: AdminMessageAccessor) => null;",
+      "const label = (t: Intl.MessageAccessor) => null;",
+      "const label = ({ locale }: { locale: Locale; t: AdminMessageAccessor }) => null;",
+      "class Labels { constructor(private t: AdminMessageAccessor) {} }",
+      `import type { AdminMessageAccessor as Copy } from "#lib/messages";
+      const label = (copy: Copy) => null;`,
+      `type Translate = AdminMessageAccessor;
+      const label = (translate: Translate) => null;`,
+      // Typed as what the functions that resolve it answer.
+      "const label = (t: Awaited<ReturnType<typeof getMessages>>) => null;",
+      "const label = (t: Awaited<ReturnType<typeof getMessagesFor>>) => null;",
+      "const label = (t: ReturnType<typeof useClientMessages>) => null;",
+      "const label = (messages: ReturnType<typeof getMessages>) => null;",
+      // A prop, taken apart or not.
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const Price = ({ t }: PriceProps) => null;`,
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const Price = (props: Readonly<PriceProps>) => null;`,
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      interface SaleProps extends PriceProps { until: string }
+      const Sale = (props: SaleProps) => null;`,
+      `import type { PriceProps } from "./price";
+      const Price = ({ t }: PriceProps) => <p title={t("a.b")} />;`,
+      `import type { PriceProps } from "./price";
+      const Price = ({ t: translate }: PriceProps) => translate("a.b");`,
+      // A function type's parameter.
+      "type Failed = (t: AdminMessageAccessor) => string;",
+      "interface Rpc { failed: (t: AdminMessageAccessor) => string }",
+      "interface Rpc { failed(t: AdminMessageAccessor): string }",
+      // A callback's parameter, which takes its type from the call.
+      'readSettings({ failed: (t) => t("a.b") });',
+      'readSettings({ refused: (error, t) => ({ message: t("a.b") }) });',
+      "readSettings({ refused: (error, t) => refusedField(error, t) });",
+      "readSettings({ failed: (t) => <Price t={t} /> });",
+      'const label = (t: (key: "a.b") => string) => t("a.b");',
+    ].map((code) => ({ code, errors: [{ messageId: "parameter" }] })),
+    valid: [
+      'const label = async (locale: Locale) => { const t = await getMessagesFor(locale); return t("a.b"); };',
+      'const Price = () => { const t = useClientMessages(); return t("a.b"); };',
+      "export const getMessages: () => Promise<AdminMessageAccessor> = load;",
+      "const load = (read: () => Promise<AdminMessageAccessor>) => null;",
+      "const label = (key: AdminMessageKey) => null;",
+      // A `t` that is something else.
+      "tags.map((t) => t.name);",
+      "tags.map((t) => ({ id: t.id, label: format(t) }));",
+      "tags.filter((t) => t !== current);",
+      "const ease = (t: number) => Math.min(t, 1);",
+      "const name = (t: Tag) => format(t);",
+      `interface TagProps { t: Tag }
+      const TagName = ({ t }: TagProps) => format(t);`,
+      "const label = ({ locale }: Omit<PriceProps, 't'>) => locale;",
+      'const run = (t) => { it("a", () => { t(); }); };',
+      // Another function's `t`, not the one the callback is handed.
+      'const all = async (locale: Locale) => { const t = await getMessagesFor(locale); return kinds.map((kind) => t("a.b")); };',
     ],
   });
 });
