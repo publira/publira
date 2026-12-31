@@ -38,8 +38,8 @@ import {
 } from "./cursor-page";
 import type { EyeCatchImageChange } from "./eye-catch-image";
 import {
+  imageRefusalMessage,
   mentionsAspectImageRejection,
-  mentionsImageFormatRejection,
   mentionsImageRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
@@ -114,8 +114,10 @@ const invalidArgumentMessage = async (
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
-  if (mentionsImageFormatRejection(cause)) {
-    return t("admin.errors.image_format_refused");
+  const refusedImage = imageRefusalMessage(cause, t);
+
+  if (refusedImage) {
+    return refusedImage;
   }
 
   return mentionsImageRejection(cause)

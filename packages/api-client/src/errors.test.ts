@@ -23,6 +23,7 @@ import {
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
   rpcErrorRawMessage,
+  rpcErrorReasonMetadata,
   rpcErrorReasonMetadataNumber,
 } from "./errors";
 
@@ -400,6 +401,27 @@ describe("Connect error details", () => {
         new Error("in use"),
         "CREATOR_ROLE_IN_USE",
         "credit_count"
+      )
+    ).toBeNull();
+  });
+
+  it("reads a metadata value as it is written", () => {
+    const error = creatorRoleInUseError({ filename: "page 01.png" });
+
+    expect(
+      rpcErrorReasonMetadata(error, "CREATOR_ROLE_IN_USE", "filename")
+    ).toBe("page 01.png");
+    expect(
+      rpcErrorReasonMetadata(error, "CREATOR_ROLE_IN_USE", "other")
+    ).toBeNull();
+    expect(
+      rpcErrorReasonMetadata(error, "INVITATION_CANCELED", "filename")
+    ).toBeNull();
+    expect(
+      rpcErrorReasonMetadata(
+        new Error("in use"),
+        "CREATOR_ROLE_IN_USE",
+        "filename"
       )
     ).toBeNull();
   });

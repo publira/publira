@@ -413,6 +413,12 @@ func TestDBDeleteMeRefusesTheLastTenantAdmin(t *testing.T) {
 
 func assertPublicBadRequestField(t *testing.T, err error, wantField string) {
 	t.Helper()
+	publicFieldViolation(t, err, wantField)
+}
+
+// publicFieldViolation is the one field violation err carries, on wantField.
+func publicFieldViolation(t *testing.T, err error, wantField string) *errdetails.BadRequest_FieldViolation {
+	t.Helper()
 	rpcError, ok := errors.AsType[*connect.Error](err)
 	if !ok {
 		t.Fatalf("error type = %T, want *connect.Error", err)
@@ -428,6 +434,7 @@ func assertPublicBadRequestField(t *testing.T, err error, wantField string) {
 	if !ok || len(badRequest.FieldViolations) != 1 || badRequest.FieldViolations[0].Field != wantField {
 		t.Fatalf("field violations = %#v, want %q", badRequest, wantField)
 	}
+	return badRequest.FieldViolations[0]
 }
 
 // A valid session at one storefront must not carry over to another, even though

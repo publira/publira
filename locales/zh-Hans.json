@@ -1682,6 +1682,7 @@
       "suspended_description": "此站点已被停用，因此无法使用管理控制台。详情请联系本服务的运营方。",
       "suspended_title": "此管理控制台目前无法使用",
       "secret_encryption_unavailable": "服务器无法加密或解密凭据。请联系平台运维人员配置凭据加密。",
+      "image_animated": "无法使用包含多帧的图片，例如GIF动画。请选择静态图片。",
       "image_format_refused": "平台尚未设置图片处理服务，因此无法使用HEIC、AVIF和JPEG XL图片。请选择JPEG、PNG或WebP图片。",
       "artwork_format_unsupported": "请选择JPEG、PNG、WebP、HEIC、AVIF或JPEG XL图片。"
     },
@@ -2667,6 +2668,7 @@
           "page_limit": "添加这些图片后，页数将超过单个章节的上限。请减少图片或删除不再需要的页面，然后重试。",
           "archive_path_invalid": "压缩包中包含无效路径。不能使用向上遍历的路径或绝对路径。",
           "spread_start_past_last_page": "跨页不能从章节最后一页之后开始。请指定该章节中的一页。",
+          "page_animated": "{$filename}像动画图片一样包含多帧，无法用作页面。请换成静态图片后重试。",
           "page_format_refused": "平台尚未设置图片处理服务，因此无法使用HEIC、AVIF和JPEG XL图片。请选择JPEG、PNG、GIF或WebP图片。"
         },
         "image_delete": {
@@ -7493,6 +7495,7 @@
         "data_export_in_progress": "您的数据已在准备中。准备好后会通知您。",
         "data_export_storage_unavailable": "此网站目前无法准备您的数据。如果问题持续，请联系网站。",
         "delete_last_tenant_admin": "此账户是本站最后一位租户管理员，因此无法删除。请先将其他成员设为租户管理员。",
+        "icon_animated": "包含多帧的图片（例如GIF动画）无法用作图标。请选择静态图片。",
         "icon_not_allowed": "此网站已不再允许这样更改头像。请重新加载页面。",
         "icon_preset_unavailable": "此头像已无法选择。请重新加载页面并选择其他头像。",
         "icon_refused": "此图片无法用作头像。请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。",

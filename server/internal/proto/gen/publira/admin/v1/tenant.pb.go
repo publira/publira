@@ -1199,7 +1199,8 @@ func (x *ListReaderIconPresetsResponse) GetPresets() []*v1.ReaderIconPreset {
 // The upload is held to what a reader's own icon upload is: an image/* of at
 // most 10 MiB, cut to a square of at least 128 px. Either refusal is
 // invalid_argument on icon_data, or on icon_crop when the rectangle is at
-// fault.
+// fault. An image with more than one frame is refused on icon_data too, with the
+// field violation's reason IMAGE_ANIMATED.
 type UploadReaderIconPresetRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Tenant   *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`

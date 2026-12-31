@@ -430,12 +430,16 @@ fn an_upload_is_inspected_or_refused_by_its_class() {
     assert_eq!((&*inspected.content_type, size), ("image/jpeg", (480, 320)));
 
     let (invalid, exhausted) = ("invalid_argument", "resource_exhausted");
-    let animation = fixture("originals/animation.webp");
+    let animations =
+        ["webp", "gif", "png"].map(|kind| fixture(&format!("originals/animation.{kind}")));
+    let [webp, gif, apng] = &animations;
     for (content_type, image, code, reason) in [
         ("text/plain", &photo[..], invalid, "UNSUPPORTED_FORMAT"),
         ("image/bmp", b"BM", invalid, "UNSUPPORTED_FORMAT"),
         ("image/jpeg", &photo[..99], invalid, "MALFORMED_IMAGE"),
-        ("image/webp", &animation, invalid, "ANIMATED_IMAGE"),
+        ("image/webp", webp, invalid, "ANIMATED_IMAGE"),
+        ("image/gif", gif, invalid, "ANIMATED_IMAGE"),
+        ("image/png", apng, invalid, "ANIMATED_IMAGE"),
         ("image/png", &png(6400), exhausted, "IMAGE_TOO_LARGE"),
         (
             "image/png",

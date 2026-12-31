@@ -278,7 +278,7 @@ func (s *adminServer) readerIconPresetError(ctx context.Context, err error, tena
 	case errors.Is(err, imageproc.ErrInvalidCrop):
 		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "icon_crop")
 	case errors.Is(err, usericon.ErrInvalidImage):
-		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "icon_data")
+		return rpcerrors.NewUploadedImageError(err, "icon_data")
 	case errors.Is(err, storage.ErrNotConfigured):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, storage.ErrNotConfigured, rpcerrors.ReasonStorageNotConfigured)
 	}

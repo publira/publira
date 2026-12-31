@@ -1682,6 +1682,7 @@
       "suspended_description": "이 사이트는 이용이 정지되어 관리자 콘솔을 이용할 수 없습니다. 자세한 내용은 서비스 운영자에게 문의해 주세요.",
       "suspended_title": "이 관리자 콘솔은 현재 이용할 수 없습니다",
       "secret_encryption_unavailable": "서버에서 자격 증명을 암호화하거나 복호화할 수 없습니다. 플랫폼 운영자에게 암호화 설정을 요청하세요.",
+      "image_animated": "애니메이션 GIF처럼 프레임이 둘 이상인 이미지는 사용할 수 없습니다. 정지 이미지를 선택해 주세요.",
       "image_format_refused": "플랫폼에 이미지 처리 서비스가 설정되어 있지 않아 HEIC, AVIF, JPEG XL 이미지는 사용할 수 없습니다. JPEG, PNG, WebP 이미지를 선택해 주세요.",
       "artwork_format_unsupported": "JPEG, PNG, WebP, HEIC, AVIF, JPEG XL 이미지를 선택해 주세요."
     },
@@ -2667,6 +2668,7 @@
           "page_limit": "이 이미지를 추가하면 에피소드 하나에 등록할 수 있는 페이지 수의 상한을 넘습니다. 이미지를 줄이거나 필요 없는 페이지를 삭제한 후 다시 시도해 주세요.",
           "archive_path_invalid": "아카이브에 잘못된 경로가 들어 있습니다. 상위 경로 이동이나 절대 경로는 사용할 수 없습니다.",
           "spread_start_past_last_page": "에피소드의 마지막 페이지보다 뒤에서 펼침면을 시작할 수 없습니다. 이 에피소드의 페이지를 지정하세요.",
+          "page_animated": "{$filename} 파일에는 애니메이션 이미지처럼 프레임이 둘 이상 있어 페이지로 사용할 수 없습니다. 정지 이미지로 바꾼 후 다시 시도해 주세요.",
           "page_format_refused": "플랫폼에 이미지 처리 서비스가 설정되어 있지 않아 HEIC, AVIF, JPEG XL 이미지는 사용할 수 없습니다. JPEG, PNG, GIF, WebP 이미지를 선택해 주세요."
         },
         "image_delete": {
@@ -7493,6 +7495,7 @@
         "data_export_in_progress": "데이터를 이미 준비하고 있습니다. 준비되면 알려 드립니다.",
         "data_export_storage_unavailable": "지금은 이 사이트에서 데이터를 준비할 수 없습니다. 계속되면 사이트에 문의해 주세요.",
         "delete_last_tenant_admin": "이 계정은 이 사이트의 마지막 테넌트 관리자이므로 삭제할 수 없습니다. 먼저 다른 멤버를 테넌트 관리자로 지정하세요.",
+        "icon_animated": "애니메이션 GIF처럼 프레임이 둘 이상인 이미지는 아이콘으로 사용할 수 없습니다. 정지 이미지를 선택해 주세요.",
         "icon_not_allowed": "이 사이트에서는 지금 이 아이콘 변경을 할 수 없습니다. 페이지를 새로고침해 주세요.",
         "icon_preset_unavailable": "이 아이콘은 더 이상 선택할 수 없습니다. 페이지를 새로고침하고 다른 아이콘을 선택해 주세요.",
         "icon_refused": "이 이미지는 아이콘으로 사용할 수 없습니다. JPEG, PNG, WebP 형식으로 10MB 이하, 128x128px 이상인 이미지를 선택해 주세요.",

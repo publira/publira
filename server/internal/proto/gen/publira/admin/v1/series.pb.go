@@ -3826,6 +3826,10 @@ func (x *DeleteEpisodeImageResponse) GetImages() []*v1.EpisodeImage {
 // The new page is a page of its own with an id of its own, rather than new
 // content under the old id: the image URLs name the page, so a copy of the old
 // image a browser or a cache still holds is never answered for the new one.
+//
+// An image with more than one frame is invalid_argument on data, with the field
+// violation's reason IMAGE_ANIMATED. Every other RPC that takes an image refuses
+// one the same way, on the field it takes the image in.
 type ReplaceEpisodeImageRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Tenant    *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`

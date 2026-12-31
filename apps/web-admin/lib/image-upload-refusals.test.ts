@@ -1,4 +1,5 @@
 import {
+  BadRequestSchema,
   Code,
   ConnectError,
   ErrorInfoSchema,
@@ -10,39 +11,51 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { createSeries } from "./series";
 
 const {
+  mockCreateCampaignBanner,
   mockCreateCreator,
   mockCreateLabel,
   mockCreateSeries,
   mockGetAccessToken,
+  mockReplaceEpisodeImage,
   mockUpdateCreator,
   mockUpdateLabel,
   mockUpdateSeries,
+  mockUploadCampaignBannerAspectImage,
   mockUploadEpisodeEyeCatchAspectImage,
   mockUploadEpisodeEyeCatchImage,
   mockUploadEpisodeImages,
   mockUploadGenreEyeCatchAspectImage,
   mockUploadLabelEyeCatchAspectImage,
+  mockUploadReaderIconPreset,
   mockUploadSeriesEyeCatchAspectImage,
+  mockUploadTenantBrandMark,
   mockUploadTenantIcon,
   mockUploadTenantLogo,
   mockUploadTenantSignInImage,
+  mockUploadVolumeCoverImage,
 } = vi.hoisted(() => ({
+  mockCreateCampaignBanner: vi.fn(),
   mockCreateCreator: vi.fn(),
   mockCreateLabel: vi.fn(),
   mockCreateSeries: vi.fn(),
   mockGetAccessToken: vi.fn(),
+  mockReplaceEpisodeImage: vi.fn(),
   mockUpdateCreator: vi.fn(),
   mockUpdateLabel: vi.fn(),
   mockUpdateSeries: vi.fn(),
+  mockUploadCampaignBannerAspectImage: vi.fn(),
   mockUploadEpisodeEyeCatchAspectImage: vi.fn(),
   mockUploadEpisodeEyeCatchImage: vi.fn(),
   mockUploadEpisodeImages: vi.fn(),
   mockUploadGenreEyeCatchAspectImage: vi.fn(),
   mockUploadLabelEyeCatchAspectImage: vi.fn(),
+  mockUploadReaderIconPreset: vi.fn(),
   mockUploadSeriesEyeCatchAspectImage: vi.fn(),
+  mockUploadTenantBrandMark: vi.fn(),
   mockUploadTenantIcon: vi.fn(),
   mockUploadTenantLogo: vi.fn(),
   mockUploadTenantSignInImage: vi.fn(),
+  mockUploadVolumeCoverImage: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -61,6 +74,13 @@ vi.mock("./session", () => ({
 
 vi.mock("./api-client", () => ({
   apiClient: {
+    brandMarks: {
+      uploadTenantBrandMark: mockUploadTenantBrandMark,
+    },
+    campaignBanners: {
+      createCampaignBanner: mockCreateCampaignBanner,
+      uploadCampaignBannerAspectImage: mockUploadCampaignBannerAspectImage,
+    },
     creator: {
       createCreator: mockCreateCreator,
       updateCreator: mockUpdateCreator,
@@ -75,11 +95,16 @@ vi.mock("./api-client", () => ({
     },
     series: {
       createSeries: mockCreateSeries,
+      replaceEpisodeImage: mockReplaceEpisodeImage,
       updateSeries: mockUpdateSeries,
       uploadEpisodeEyeCatchAspectImage: mockUploadEpisodeEyeCatchAspectImage,
       uploadEpisodeEyeCatchImage: mockUploadEpisodeEyeCatchImage,
       uploadEpisodeImages: mockUploadEpisodeImages,
       uploadSeriesEyeCatchAspectImage: mockUploadSeriesEyeCatchAspectImage,
+      uploadVolumeCoverImage: mockUploadVolumeCoverImage,
+    },
+    tenantSettings: {
+      uploadReaderIconPreset: mockUploadReaderIconPreset,
     },
     theme: {
       uploadTenantIcon: mockUploadTenantIcon,
@@ -104,6 +129,30 @@ const storageNotConfiguredError = () =>
       },
     ]
   );
+
+const animatedImageError = (field: string) =>
+  new ConnectError("image is an animation", Code.InvalidArgument, undefined, [
+    {
+      desc: BadRequestSchema,
+      value: { fieldViolations: [{ field, reason: "IMAGE_ANIMATED" }] },
+    },
+  ]);
+
+const animatedPageError = (metadata: Record<string, string>) =>
+  new ConnectError("image is an animation", Code.InvalidArgument, undefined, [
+    {
+      desc: ErrorInfoSchema,
+      value: { metadata, domain: "publira", reason: "IMAGE_ANIMATED" },
+    },
+  ]);
+
+const animatedImageByLocale: Record<Locale, string> = {
+  en: "An image with more than one frame, such as an animated GIF, cannot be used. Choose a still image.",
+  ja: "アニメーションGIFのように複数のフレームを含む画像は使用できません。静止画を選択してください。",
+  ko: "애니메이션 GIF처럼 프레임이 둘 이상인 이미지는 사용할 수 없습니다. 정지 이미지를 선택해 주세요.",
+  "zh-Hans": "无法使用包含多帧的图片，例如GIF动画。请选择静态图片。",
+  "zh-Hant": "無法使用包含多個影格的圖片，例如GIF動畫。請選擇靜態圖片。",
+};
 
 const storageNotConfiguredByLocale: Record<Locale, string> = {
   en: "Images cannot be uploaded because image storage has not been set up on the platform yet. Ask a platform operator to set it up.",
@@ -146,6 +195,8 @@ interface UploadSurface {
   rpc: ReturnType<typeof vi.fn>;
   /** The message the surface showed for a failed precondition before. */
   fallback: string;
+  /** The field the RPC takes the image in, absent for one of several pages. */
+  field?: string;
   /** Calls the surface's `lib/` function, whose result says whether it saved. */
   upload: (locale: Locale) => Promise<{ ok: boolean }>;
 }
@@ -190,6 +241,7 @@ const surfaces: UploadSurface[] = [
   },
   {
     fallback: "Could not save the cover image. Please try again later.",
+    field: "image_data",
     name: "episode eye-catch",
     rpc: mockUploadEpisodeEyeCatchImage,
     upload: async (locale) => {
@@ -208,6 +260,7 @@ const surfaces: UploadSurface[] = [
   {
     fallback:
       "Register a cover image first. Individual ratios can be replaced once the cover image exists.",
+    field: "image_data",
     name: "episode eye-catch aspect ratio",
     rpc: mockUploadEpisodeEyeCatchAspectImage,
     upload: async (locale) => {
@@ -226,6 +279,7 @@ const surfaces: UploadSurface[] = [
   },
   {
     fallback: "Could not save the series. Please try again later.",
+    field: "eye_catch_image_data",
     name: "new series eye-catch",
     rpc: mockCreateSeries,
     upload: async (locale) => {
@@ -236,6 +290,7 @@ const surfaces: UploadSurface[] = [
   },
   {
     fallback: "Could not save the series. Please try again later.",
+    field: "eye_catch_image_data",
     name: "series eye-catch",
     rpc: mockUpdateSeries,
     upload: async (locale) => {
@@ -247,6 +302,7 @@ const surfaces: UploadSurface[] = [
   {
     fallback:
       "Register a cover image first. Individual ratios can be replaced once the cover image exists.",
+    field: "image_data",
     name: "series eye-catch aspect ratio",
     rpc: mockUploadSeriesEyeCatchAspectImage,
     upload: async (locale) => {
@@ -265,6 +321,7 @@ const surfaces: UploadSurface[] = [
   },
   {
     fallback: "Could not save the author. Please try again later.",
+    field: "icon_image_data",
     name: "new creator image",
     rpc: mockCreateCreator,
     upload: async (locale) => {
@@ -284,6 +341,7 @@ const surfaces: UploadSurface[] = [
   },
   {
     fallback: "Could not save the author. Please try again later.",
+    field: "icon_image_data",
     name: "creator image",
     rpc: mockUpdateCreator,
     upload: async (locale) => {
@@ -304,6 +362,7 @@ const surfaces: UploadSurface[] = [
   },
   {
     fallback: "Could not save the label. Please try again later.",
+    field: "eye_catch_image_data",
     name: "new label eye-catch",
     rpc: mockCreateLabel,
     upload: async (locale) => {
@@ -322,6 +381,7 @@ const surfaces: UploadSurface[] = [
   },
   {
     fallback: "Could not save the label. Please try again later.",
+    field: "eye_catch_image_data",
     name: "label eye-catch",
     rpc: mockUpdateLabel,
     upload: async (locale) => {
@@ -342,6 +402,7 @@ const surfaces: UploadSurface[] = [
   {
     fallback:
       "Register a cover image first. Individual ratios can be replaced once the cover image exists.",
+    field: "image_data",
     name: "label eye-catch aspect ratio",
     rpc: mockUploadLabelEyeCatchAspectImage,
     upload: async (locale) => {
@@ -361,6 +422,7 @@ const surfaces: UploadSurface[] = [
   {
     fallback:
       "Register a cover image first. Individual ratios can be replaced once the cover image exists.",
+    field: "image_data",
     name: "genre eye-catch aspect ratio",
     rpc: mockUploadGenreEyeCatchAspectImage,
     upload: async (locale) => {
@@ -379,6 +441,7 @@ const surfaces: UploadSurface[] = [
   },
   {
     fallback: "Could not upload the icon. Please try again later.",
+    field: "icon_data",
     name: "theme icon",
     rpc: mockUploadTenantIcon,
     upload: async (locale) => {
@@ -397,6 +460,7 @@ const surfaces: UploadSurface[] = [
   },
   {
     fallback: "Could not upload the logo. Please try again later.",
+    field: "logo_data",
     name: "theme logo",
     rpc: mockUploadTenantLogo,
     upload: async (locale) => {
@@ -415,6 +479,7 @@ const surfaces: UploadSurface[] = [
   },
   {
     fallback: "Could not upload the sign-in image. Please try again later.",
+    field: "image_data",
     name: "theme sign-in image",
     rpc: mockUploadTenantSignInImage,
     upload: async (locale) => {
@@ -425,6 +490,123 @@ const surfaces: UploadSurface[] = [
           imageContentType: "image/png",
           imageData: image,
           kind: "sign_in_image",
+          tenantId: "TENANT001",
+        },
+        locale
+      );
+    },
+  },
+  {
+    fallback: "Could not replace the page. Please try again later.",
+    field: "data",
+    name: "replaced episode page",
+    rpc: mockReplaceEpisodeImage,
+    upload: async (locale) => {
+      const { replaceEpisodeImage } = await import("./episode");
+
+      return replaceEpisodeImage(
+        {
+          episodeId: "EPISODE001-ID",
+          image: new File([image], "001.png", { type: "image/png" }),
+          imageId: "IMAGE001",
+          tenantId: "TENANT001",
+        },
+        locale
+      );
+    },
+  },
+  {
+    fallback: "Could not save the cover image. Please try again later.",
+    field: "image_data",
+    name: "volume cover",
+    rpc: mockUploadVolumeCoverImage,
+    upload: async (locale) => {
+      const { uploadVolumeCoverImage } = await import("./volume");
+
+      return uploadVolumeCoverImage(
+        {
+          id: "VOLUME001",
+          imageData: image,
+          tenantId: "TENANT001",
+        },
+        locale
+      );
+    },
+  },
+  {
+    fallback: "Could not save the campaign banner. Please try again later.",
+    field: "image_data",
+    name: "new campaign banner",
+    rpc: mockCreateCampaignBanner,
+    upload: async (locale) => {
+      const { createCampaignBanner } = await import("./campaign-banner");
+
+      return createCampaignBanner(
+        {
+          altText: "",
+          endsAt: "2026-12-31T00:00:00Z",
+          imageData: image,
+          linkUrl: "/series/SERIES001",
+          published: true,
+          startsAt: "2026-12-01T00:00:00Z",
+          tenantId: "TENANT001",
+        },
+        locale
+      );
+    },
+  },
+  {
+    fallback: "Could not save the campaign banner. Please try again later.",
+    field: "image_data",
+    name: "campaign banner aspect ratio",
+    rpc: mockUploadCampaignBannerAspectImage,
+    upload: async (locale) => {
+      const { uploadCampaignBannerAspectImage } =
+        await import("./campaign-banner");
+
+      return uploadCampaignBannerAspectImage(
+        {
+          id: "BANNER001",
+          imageData: image,
+          tenantId: "TENANT001",
+          variantType: "square",
+        },
+        locale
+      );
+    },
+  },
+  {
+    fallback: "Could not upload the mark. Please try again later.",
+    field: "image_data",
+    name: "brand mark",
+    rpc: mockUploadTenantBrandMark,
+    upload: async (locale) => {
+      const { uploadTenantBrandMark } = await import("./brand-marks");
+
+      return uploadTenantBrandMark(
+        {
+          imageContentType: "image/png",
+          imageData: image,
+          kind: "x_share",
+          tenantId: "TENANT001",
+          termsUrl: "https://example.com/guidelines",
+        },
+        locale
+      );
+    },
+  },
+  {
+    fallback: "Could not add the preset icon. Please try again later.",
+    field: "icon_data",
+    name: "reader icon preset",
+    rpc: mockUploadReaderIconPreset,
+    upload: async (locale) => {
+      const { uploadReaderIconPreset } = await import("./reader-icon-settings");
+
+      return uploadReaderIconPreset(
+        {
+          iconContentType: "image/png",
+          iconData: image,
           tenantId: "TENANT001",
         },
         locale
@@ -451,6 +633,22 @@ describe.each(surfaces)("an upload of the $name", (surface) => {
     }
   );
 
+  it.each(getLocales())(
+    "asks in %s for a still image in place of an animation",
+    async (locale) => {
+      surface.rpc.mockRejectedValue(
+        surface.field
+          ? animatedImageError(surface.field)
+          : animatedPageError({})
+      );
+
+      await expect(surface.upload(locale)).resolves.toEqual({
+        message: animatedImageByLocale[locale],
+        ok: false,
+      });
+    }
+  );
+
   it("keeps its own message for another failed precondition", async () => {
     surface.rpc.mockRejectedValue(
       new ConnectError("precondition failed", Code.FailedPrecondition)
@@ -462,3 +660,20 @@ describe.each(surfaces)("an upload of the $name", (surface) => {
     });
   });
 });
+
+describe.each(surfaces.filter(({ field }) => !field))(
+  "an animation in an upload of the $name",
+  (surface) => {
+    it("is named by its file", async () => {
+      surface.rpc.mockRejectedValue(
+        animatedPageError({ filename: "chapter 1/002.gif" })
+      );
+
+      await expect(surface.upload("en")).resolves.toEqual({
+        message:
+          "chapter 1/002.gif has more than one frame, as an animated image does, so it cannot be used as a page. Replace it with a still image and try again.",
+        ok: false,
+      });
+    });
+  }
+);

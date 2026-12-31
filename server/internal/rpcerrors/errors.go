@@ -15,6 +15,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/fielderr"
+	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/pagination"
 )
 
@@ -133,6 +134,10 @@ const (
 	// ReasonExportTooLarge refuses a CSV export that would hold more rows
 	// than one file is read with, with the bound in its max_rows metadata.
 	ReasonExportTooLarge = "EXPORT_TOO_LARGE"
+	// ReasonImageAnimated refuses an upload of episode pages for one that is an
+	// animation, with the name of its file in the filename metadata. An image
+	// that has a field of its own carries FieldReasonImageAnimated instead.
+	ReasonImageAnimated = "IMAGE_ANIMATED"
 	// ReasonIdentityLinkedToAnotherAccount refuses linking a provider account
 	// that signs in to another account of the tenant, or another operator.
 	ReasonIdentityLinkedToAnotherAccount = "IDENTITY_LINKED_TO_ANOTHER_ACCOUNT"
@@ -341,6 +346,10 @@ const (
 	// new password has more bytes than auth.MaxPasswordBytes.
 	FieldReasonPasswordTooLong = "PASSWORD_TOO_LONG"
 
+	// FieldReasonImageAnimated is a BadRequest field-violation reason: the
+	// uploaded image holds more than one frame, whatever its frames show.
+	FieldReasonImageAnimated = "IMAGE_ANIMATED"
+
 	FieldReasonCredentialRequired            = "CREDENTIAL_REQUIRED"
 	FieldReasonCredentialTooShort            = "CREDENTIAL_TOO_SHORT"
 	FieldReasonSMTPPasswordServerChanged     = "SMTP_PASSWORD_SERVER_CHANGED"
@@ -353,6 +362,11 @@ const (
 	// still name a creator role that cannot be deleted. The value is a decimal
 	// integer in decimal digits, with no sign or thousands separator.
 	MetadataCreditCount = "credit_count"
+
+	// MetadataFilename is the ErrorInfo metadata key for the name of the file an
+	// upload of several was refused for, or its path in the archive, on
+	// ReasonImageAnimated.
+	MetadataFilename = "filename"
 
 	// MetadataNextAvailableAt is the ErrorInfo metadata key for the RFC3339
 	// instant a reader's next wait-for-free ticket is ready, on
@@ -429,6 +443,15 @@ func NewFieldViolationErrorWithReason(code connect.Code, err error, field, reaso
 	return withDetail(code, err, &errdetails.BadRequest{
 		FieldViolations: []*errdetails.BadRequest_FieldViolation{{Field: field, Reason: reason}},
 	})
+}
+
+// NewUploadedImageError lays the refusal of an uploaded image on field, with a
+// reason where a client words it apart from the image's other refusals.
+func NewUploadedImageError(err error, field string) *connect.Error {
+	if errors.Is(err, imageproc.ErrAnimated) {
+		return NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, err, field, FieldReasonImageAnimated)
+	}
+	return NewFieldViolationError(connect.CodeInvalidArgument, err, field)
 }
 
 // NewErrorInfoError reports a stable reason for a failure that is not tied to a

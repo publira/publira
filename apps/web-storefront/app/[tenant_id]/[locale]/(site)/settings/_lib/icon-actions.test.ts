@@ -135,6 +135,10 @@ describe("uploadIconAction", () => {
 
   it.each([
     [
+      "animated-image",
+      "An image with more than one frame, such as an animated GIF, cannot be used as an icon. Select a still image.",
+    ],
+    [
       "image",
       "This image cannot be used as an icon. Select a JPEG, PNG, or WebP image no larger than 10MB and at least 128x128px.",
     ],

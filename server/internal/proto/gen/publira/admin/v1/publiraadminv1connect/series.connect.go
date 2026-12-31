@@ -660,6 +660,10 @@ type AdminSeriesServiceClient interface {
 	// failed_precondition with the EPISODE_PAGE_LIMIT reason, and one to an
 	// episode whose body is text is failed_precondition with the
 	// EPISODE_HAS_TEXT reason.
+	// An image with more than one frame, whatever its frames show, is
+	// invalid_argument with the IMAGE_ANIMATED reason, and its filename metadata
+	// is the image's filename or its path in the archive. The images before it
+	// stay stored.
 	// A request past what such an upload takes in the JSON encoding is
 	// resource_exhausted, refused while it is read.
 	//
@@ -827,6 +831,10 @@ type AdminSeriesServiceHandler interface {
 	// failed_precondition with the EPISODE_PAGE_LIMIT reason, and one to an
 	// episode whose body is text is failed_precondition with the
 	// EPISODE_HAS_TEXT reason.
+	// An image with more than one frame, whatever its frames show, is
+	// invalid_argument with the IMAGE_ANIMATED reason, and its filename metadata
+	// is the image's filename or its path in the archive. The images before it
+	// stay stored.
 	// A request past what such an upload takes in the JSON encoding is
 	// resource_exhausted, refused while it is read.
 	//

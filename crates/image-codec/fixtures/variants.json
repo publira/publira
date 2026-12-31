@@ -170,34 +170,6 @@
     ]
   },
   {
-    "name": "page-animation-gif",
-    "original": "animation.gif",
-    "contentType": "image/gif",
-    "build": "BuildVariants",
-    "variants": [
-      {
-        "file": "page-animation-gif-w120.png",
-        "contentType": "image/png",
-        "width": 120,
-        "height": 80
-      }
-    ]
-  },
-  {
-    "name": "page-animation-png",
-    "original": "animation.png",
-    "contentType": "image/png",
-    "build": "BuildVariants",
-    "variants": [
-      {
-        "file": "page-animation-png-w120.png",
-        "contentType": "image/png",
-        "width": 120,
-        "height": 80
-      }
-    ]
-  },
-  {
     "name": "page-transparent-webp",
     "original": "transparent.webp",
     "contentType": "image/webp",

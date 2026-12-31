@@ -2167,6 +2167,10 @@ export const DeleteEpisodeImageResponseSchema: GenMessage<DeleteEpisodeImageResp
  * content under the old id: the image URLs name the page, so a copy of the old
  * image a browser or a cache still holds is never answered for the new one.
  *
+ * An image with more than one frame is invalid_argument on data, with the field
+ * violation's reason IMAGE_ANIMATED. Every other RPC that takes an image refuses
+ * one the same way, on the field it takes the image in.
+ *
  * @generated from message publira.admin.v1.ReplaceEpisodeImageRequest
  */
 export type ReplaceEpisodeImageRequest = Message<"publira.admin.v1.ReplaceEpisodeImageRequest"> & {
@@ -5110,6 +5114,10 @@ export const AdminSeriesService: GenService<{
    * failed_precondition with the EPISODE_PAGE_LIMIT reason, and one to an
    * episode whose body is text is failed_precondition with the
    * EPISODE_HAS_TEXT reason.
+   * An image with more than one frame, whatever its frames show, is
+   * invalid_argument with the IMAGE_ANIMATED reason, and its filename metadata
+   * is the image's filename or its path in the archive. The images before it
+   * stay stored.
    * A request past what such an upload takes in the JSON encoding is
    * resource_exhausted, refused while it is read.
    *

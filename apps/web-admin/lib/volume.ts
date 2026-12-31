@@ -23,7 +23,7 @@ import {
 } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
-  mentionsImageFormatRejection,
+  imageRefusalMessage,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
 import { toImageVariants } from "./image-variant";
@@ -628,9 +628,9 @@ const coverOverrides = async (
   const t = await getMessagesFor(locale);
 
   return {
-    "invalid-argument": mentionsImageFormatRejection(cause)
-      ? t("admin.errors.image_format_refused")
-      : t("admin.series.volumes.cover.errors.image_invalid"),
+    "invalid-argument":
+      imageRefusalMessage(cause, t) ??
+      t("admin.series.volumes.cover.errors.image_invalid"),
     "not-found": t("admin.series.volumes.errors.not_found"),
     precondition: mentionsStorageNotConfigured(cause)
       ? t("admin.errors.storage_not_configured")

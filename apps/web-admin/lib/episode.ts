@@ -15,10 +15,12 @@ import {
   isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
+  RPC_ERROR_METADATA,
   RPC_ERROR_REASON,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
+  rpcErrorReasonMetadata,
 } from "@publira/api-client/errors";
 import type { RpcErrorReason } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
@@ -50,8 +52,8 @@ import type { EpisodeReviewStateValue } from "./episode-review-state";
 import { toEpisodeReviewStateValue } from "./episode-review-state-enum";
 import { imageContentType } from "./image-format";
 import {
+  imageRefusalMessage,
   mentionsAspectImageRejection,
-  mentionsImageFormatRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
 import { toImageVariants } from "./image-variant";
@@ -682,6 +684,26 @@ const uploadPreconditionMessage = (
     : undefined;
 };
 
+/** An animation among the pages, named by its file or its path in the archive. */
+const animatedPageMessage = (
+  cause: unknown,
+  t: Awaited<ReturnType<typeof getMessagesFor>>
+): string | undefined => {
+  if (!rpcErrorHasReason(cause, RPC_ERROR_REASON.imageAnimated)) {
+    return undefined;
+  }
+
+  const filename = rpcErrorReasonMetadata(
+    cause,
+    RPC_ERROR_REASON.imageAnimated,
+    RPC_ERROR_METADATA.filename
+  );
+
+  return filename
+    ? t("admin.series.episodes.errors.page_animated", { filename })
+    : t("admin.errors.image_animated");
+};
+
 const mapEpisodeUploadErrorMessage = async (
   cause: unknown,
   pageCount: number,
@@ -699,7 +721,8 @@ const mapEpisodeUploadErrorMessage = async (
     overrides: {
       "invalid-argument": formatRefused
         ? t("admin.series.episodes.errors.page_format_refused")
-        : ((await archiveRejectionMessage(cause, locale)) ??
+        : (animatedPageMessage(cause, t) ??
+          (await archiveRejectionMessage(cause, locale)) ??
           t("errors.rpc.invalid_argument")),
       "not-found": t("admin.series.episodes.errors.episode_not_found"),
       precondition: uploadPreconditionMessage(cause, t),
@@ -2148,7 +2171,8 @@ export const replaceEpisodeImage = async (
             // the image: one it cannot decode, or one over its size.
             "invalid-argument": rpcErrorHasFieldViolation(error, "content_type")
               ? t("admin.series.episodes.errors.page_format_refused")
-              : t("admin.series.episodes.image_replace.errors.invalid"),
+              : (imageRefusalMessage(error, t) ??
+                t("admin.series.episodes.image_replace.errors.invalid")),
             "not-found": t("admin.series.episodes.errors.page_not_found"),
             precondition: mentionsStorageNotConfigured(error)
               ? t("admin.errors.storage_not_configured")
@@ -2378,8 +2402,10 @@ const mapEyeCatchErrorToMessage = async (
   const t = await getMessagesFor(locale);
 
   const invalidArgument = (): string | undefined => {
-    if (mentionsImageFormatRejection(cause)) {
-      return t("admin.errors.image_format_refused");
+    const refusedImage = imageRefusalMessage(cause, t);
+
+    if (refusedImage) {
+      return refusedImage;
     }
 
     return mentionsAspectImageRejection(cause)

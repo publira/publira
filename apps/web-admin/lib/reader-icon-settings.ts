@@ -12,6 +12,7 @@ import { findEnumValue } from "@publira/utils/enum-table";
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
+  imageRefusalMessage,
   mentionsIconRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
@@ -212,10 +213,11 @@ export const uploadReaderIconPreset = (
     failed: (t) => t("admin.settings.reader_icons.presets.upload_failed"),
     overrides: (error, t) => ({
       "invalid-argument":
-        mentionsIconRejection(error) ||
+        imageRefusalMessage(error, t) ??
+        (mentionsIconRejection(error) ||
         rpcErrorHasFieldViolation(error, "icon_crop")
           ? t("admin.settings.reader_icons.presets.errors.rejected")
-          : undefined,
+          : undefined),
       precondition: uploadPreconditionMessage(error, t),
     }),
     request: (options) =>

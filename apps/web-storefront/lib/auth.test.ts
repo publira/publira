@@ -1811,15 +1811,19 @@ describe("web-storefront auth", () => {
   });
 
   it.each([
-    ["icon_data", "image"],
-    ["icon_crop", "image"],
+    ["icon_data", "", "image"],
+    ["icon_crop", "", "image"],
+    ["icon_data", "IMAGE_ANIMATED", "animated-image"],
   ] as const)(
-    "uploadMyIcon: names an image the API refuses (%s)",
-    async (field, refusal) => {
+    "uploadMyIcon: names an image the API refuses (%s %s)",
+    async (field, reason, refusal) => {
       const { uploadMyIcon } = await importAuth();
       mockUploadMyIcon.mockRejectedValueOnce(
         new ConnectError("refused", Code.InvalidArgument, undefined, [
-          { desc: BadRequestSchema, value: { fieldViolations: [{ field }] } },
+          {
+            desc: BadRequestSchema,
+            value: { fieldViolations: [{ field, reason }] },
+          },
         ])
       );
 

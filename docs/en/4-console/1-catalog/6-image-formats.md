@@ -2,6 +2,7 @@
 title: Image formats
 description: The formats an image may be uploaded in, what is kept of one in HDR or in a wide range of colors, and what readers see where it cannot be kept.
 published: 2026-12-29
+updated: 2026-12-31
 ---
 
 What an image may be uploaded as depends on whether the install runs the [image processing service](../../2-deployments/2-installing.md#the-image-processing-service-with-image-processor), which its operator decides:
@@ -18,12 +19,12 @@ This is what the service keeps of an episode page, a cover image, or a campaign 
 | Format | Bits a channel | Kept | Not kept |
 | --- | --- | --- | --- |
 | JPEG | 8 | Wide colors, from its color profile, and HDR, from a gain map as ISO 21496-1 or Ultra HDR writes it | A gain map in Apple's own format, or one that cannot be read: the image is taken without it, in SDR |
-| PNG | 8 or 16 | Wide colors, HDR in PQ or HLG, and transparency | More than 12 bits a channel, which no reader is sent, and an animation past its first image |
-| GIF | 8 | Nothing beyond sRGB | An animation past its first image |
+| PNG | 8 or 16 | Wide colors, HDR in PQ or HLG, and transparency | More than 12 bits a channel, which no reader is sent |
+| GIF | 8 | Nothing beyond sRGB |  |
 | WebP | 8 | Nothing beyond sRGB: it is taken for sRGB whatever its color profile says |  |
 | HEIC | 8 to 12 | Wide colors, HDR in PQ or HLG, and transparency | An image with a gain map is refused, as a photo taken with an iPhone can have |
-| AVIF | 8, 10, or 12 | Wide colors, HDR in PQ or HLG, and transparency | An image with a gain map, with premultiplied transparency, or with more than one frame is refused |
-| JPEG XL | 8 to 16 | Wide colors, HDR in PQ or HLG or from a gain map, and transparency | An animation is refused, and more than 12 bits a channel are not sent to a reader |
+| AVIF | 8, 10, or 12 | Wide colors, HDR in PQ or HLG, and transparency | An image with a gain map or with premultiplied transparency is refused |
+| JPEG XL | 8 to 16 | Wide colors, HDR in PQ or HLG or from a gain map, and transparency | More than 12 bits a channel, which no reader is sent |
 
 ## What readers see
 
@@ -50,6 +51,7 @@ An image is refused, with a message, when it is:
 - damaged or cut off, or in another format than its file says.
 - larger than 20 MiB, or than the smaller limit stated under the file picker.
 - over 40 million pixels, or 65,535 pixels on a side.
+- an animation or any other image with more than one frame, in every format and even when every frame shows the same picture. Export it as a still image, with one frame, and upload that.
 - in a format or with a feature the table above calls refused.
 
 A refused image stores nothing. When it is one of several episode pages in an upload, the message names it, and the pages before it stay stored.

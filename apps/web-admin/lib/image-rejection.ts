@@ -1,8 +1,11 @@
 import {
   RPC_ERROR_REASON,
+  RPC_FIELD_VIOLATION_REASON,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
+
+import type { AdminMessageAccessor } from "./messages";
 
 /**
  * Whether an `invalid_argument` rejection is about the eye-catch image.
@@ -26,9 +29,46 @@ export const mentionsImageRejection = (cause: unknown): boolean =>
  * formats publira server knows, so this is an install without the image
  * processing service refusing a HEIC, an AVIF, or a JPEG XL.
  */
-export const mentionsImageFormatRejection = (cause: unknown): boolean =>
+const mentionsImageFormatRejection = (cause: unknown): boolean =>
   rpcErrorHasFieldViolation(cause, "eye_catch_image_content_type") ||
   rpcErrorHasFieldViolation(cause, "image_content_type");
+
+/** The fields the admin API takes an image in. */
+const IMAGE_FIELDS = [
+  "data",
+  "eye_catch_image_data",
+  "icon_data",
+  "icon_image_data",
+  "image_data",
+  "logo_data",
+] as const;
+
+/** Whether an image was refused because it holds more than one frame. */
+export const mentionsAnimatedImage = (cause: unknown): boolean =>
+  IMAGE_FIELDS.some((field) =>
+    rpcErrorHasFieldViolation(
+      cause,
+      field,
+      RPC_FIELD_VIOLATION_REASON.imageAnimated
+    )
+  );
+
+/**
+ * The copy of a refusal that reads the same on every form, or `undefined` for
+ * one the form words itself, such as an image that is too small for it.
+ */
+export const imageRefusalMessage = (
+  cause: unknown,
+  t: AdminMessageAccessor
+): string | undefined => {
+  if (mentionsAnimatedImage(cause)) {
+    return t("admin.errors.image_animated");
+  }
+
+  return mentionsImageFormatRejection(cause)
+    ? t("admin.errors.image_format_refused")
+    : undefined;
+};
 
 /** Whether an `invalid_argument` rejection is about the uploaded icon. */
 export const mentionsIconRejection = (cause: unknown): boolean =>
@@ -44,10 +84,13 @@ export const mentionsIconRejection = (cause: unknown): boolean =>
  * the ratio's minimum, so a rectangle the API refuses for its size is one the
  * console could not make any larger: the image behind it is the small one, and
  * that is what the slot's wording tells the editor to replace.
+ *
+ * An animation does not count, because no size of it is taken.
  */
 export const mentionsAspectImageRejection = (cause: unknown): boolean =>
-  rpcErrorHasFieldViolation(cause, "image_data") ||
-  rpcErrorHasFieldViolation(cause, "crop");
+  !mentionsAnimatedImage(cause) &&
+  (rpcErrorHasFieldViolation(cause, "image_data") ||
+    rpcErrorHasFieldViolation(cause, "crop"));
 
 /**
  * Whether an upload was refused because the platform has no object store saved

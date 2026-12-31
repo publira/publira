@@ -26,6 +26,18 @@ pub(crate) fn size(gif: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
     read_header(gif, limits).map(|(_, width, height)| (width, height))
 }
 
+/// Whether the GIF holds more than one frame. What cannot be read as one, or
+/// as the frame after it, is left for [`decode`] to refuse or to pass over.
+pub(crate) fn is_animated(gif: &[u8]) -> bool {
+    let mut options = DecodeOptions::new();
+    options.skip_frame_decoding(true);
+    let Ok(mut decoder) = options.read_info(gif) else {
+        return false;
+    };
+    let mut has_frame = || matches!(decoder.next_frame_info(), Ok(Some(_)));
+    has_frame() && has_frame()
+}
+
 /// Decodes the first frame of a GIF onto its canvas.
 pub(crate) fn decode(
     gif: &[u8],

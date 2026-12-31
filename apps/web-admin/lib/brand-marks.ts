@@ -13,7 +13,10 @@ import { cacheLife } from "next/cache";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { mentionsStorageNotConfigured } from "./image-rejection";
+import {
+  imageRefusalMessage,
+  mentionsStorageNotConfigured,
+} from "./image-rejection";
 import type { AdminMessageAccessor } from "./messages";
 import {
   readSharedSettings,
@@ -144,9 +147,11 @@ const brandMarkOverrides = (
   }
 
   return {
-    "invalid-argument": rpcErrorHasFieldViolation(cause, "image_data")
-      ? t("admin.settings.brand_marks.errors.rejected")
-      : undefined,
+    "invalid-argument":
+      imageRefusalMessage(cause, t) ??
+      (rpcErrorHasFieldViolation(cause, "image_data")
+        ? t("admin.settings.brand_marks.errors.rejected")
+        : undefined),
     precondition,
   };
 };

@@ -176,8 +176,8 @@ fn an_inspection_reads_the_format_and_the_upright_size() {
         ("orientation-6.png", "", InputFormat::Png, 120, 80),
         // The bytes name the format, whatever kind of image was declared.
         ("strip.png", "image/x-unknown", InputFormat::Png, 1600, 5),
-        ("animation.png", " image/png ", InputFormat::Png, 120, 80),
-        ("animation.gif", "image/gif", InputFormat::Gif, 120, 80),
+        ("transparent.png", " image/png ", InputFormat::Png, 240, 160),
+        ("still.gif", "image/gif", InputFormat::Gif, 120, 80),
         ("photo.webp", "image/webp", InputFormat::WebP, 480, 320),
         (
             "transparent.webp",
@@ -237,14 +237,94 @@ fn a_cut_upload_is_malformed() {
 }
 
 #[test]
-fn an_animated_webp_is_refused_from_its_header() {
-    let animation = original("animation.webp");
-    let error = Error::Animated {
-        format: InputFormat::WebP,
-    };
-    let limits = Limits::default();
-    assert_eq!(inspect(&animation, "", &limits), Err(error.clone()));
-    assert_eq!(refusal(&animation, "", &limits), Some(error));
+fn an_animated_upload_is_refused_from_its_header() {
+    for (name, content_type, format) in [
+        ("animation.gif", "image/gif", InputFormat::Gif),
+        ("animation.png", "image/png", InputFormat::Png),
+        ("animation.webp", "image/webp", InputFormat::WebP),
+    ] {
+        let error = Error::Animated { format };
+        let (image, limits) = (original(name), Limits::default());
+        for declared in [content_type, "image/jpeg"] {
+            assert_eq!(
+                inspect(&image, declared, &limits),
+                Err(error.clone()),
+                "{name}"
+            );
+            let refused = refusal(&image, declared, &limits);
+            assert_eq!(refused, Some(error.clone()), "{name}");
+        }
+    }
+}
+
+/// A PNG of 4 x 4 pixels with an animation of `frames`, all of one color. The
+/// image every decoder shows is one of them, or is beside them.
+fn animated_png(frames: u32, is_first_frame: bool) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut bytes, 4, 4);
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_animated(frames, 0).expect("an animation");
+    encoder
+        .set_sep_def_img(!is_first_frame)
+        .expect("a default image");
+    let mut writer = encoder.write_header().expect("a header");
+    for _ in 0..frames + u32::from(!is_first_frame) {
+        writer.write_image_data(&[200; 48]).expect("a frame");
+    }
+    writer.finish().expect("an image");
+    bytes
+}
+
+/// A GIF of 4 x 4 pixels with `frames`, all of one color.
+fn animated_gif(frames: usize) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut encoder = gif::Encoder::new(&mut bytes, 4, 4, &[200, 200, 200]).expect("a header");
+    for _ in 0..frames {
+        let frame = gif::Frame::from_indexed_pixels(4, 4, vec![0; 16], None);
+        encoder.write_frame(&frame).expect("a frame");
+    }
+    drop(encoder);
+    bytes
+}
+
+#[test]
+fn an_upload_is_an_animation_by_its_number_of_images() {
+    for (name, image, content_type, is_animated) in [
+        ("a GIF of one frame", animated_gif(1), "image/gif", false),
+        ("a GIF of two frames", animated_gif(2), "image/gif", true),
+        ("a PNG of one", animated_png(1, true), "image/png", false),
+        ("a PNG of two", animated_png(2, true), "image/png", true),
+        (
+            "a PNG beside one",
+            animated_png(1, false),
+            "image/png",
+            true,
+        ),
+    ] {
+        let limits = Limits::default();
+        let is_refused = |error: Option<Error>| matches!(error, Some(Error::Animated { .. }));
+        let inspected = inspect(&image, content_type, &limits);
+        assert_eq!(inspected.is_ok(), !is_animated, "{name}");
+        assert_eq!(is_refused(inspected.err()), is_animated, "{name}");
+        let refused = refusal(&image, content_type, &limits);
+        assert_eq!(refused.is_some(), is_animated, "{name}");
+        assert_eq!(is_refused(refused), is_animated, "{name}");
+    }
+}
+
+/// An earlier release stored an animation it was given, so a preview is still made
+/// of one.
+#[test]
+fn a_preview_shows_the_first_image_of_a_stored_animation() {
+    for name in ["animation.gif", "animation.png"] {
+        let preview = episode_preview(
+            &original(name),
+            &Limits::default(),
+            &Cancellation::default(),
+        )
+        .expect("a preview");
+        assert_eq!((preview.width, preview.height), (64, 43), "{name}");
+    }
 }
 
 #[test]

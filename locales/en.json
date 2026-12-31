@@ -1682,6 +1682,7 @@
       "suspended_description": "This site has been suspended, so its admin console cannot be used. Contact the operator of this service for details.",
       "suspended_title": "This admin console is unavailable",
       "secret_encryption_unavailable": "The server cannot encrypt or decrypt credentials. Ask a platform operator to set up secret encryption.",
+      "image_animated": "An image with more than one frame, such as an animated GIF, cannot be used. Choose a still image.",
       "image_format_refused": "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose a JPEG, PNG, or WebP image.",
       "artwork_format_unsupported": "Select a JPEG, PNG, WebP, HEIC, AVIF, or JPEG XL image."
     },
@@ -2667,6 +2668,7 @@
           "page_limit": "These images would take the episode past the most pages it may have. Add fewer images, or delete pages it no longer needs, then try again.",
           "archive_path_invalid": "The archive contains an invalid path. Traversal and absolute paths cannot be used.",
           "spread_start_past_last_page": "Spreads cannot start past the episode's last page. Choose one of its pages.",
+          "page_animated": "{$filename} has more than one frame, as an animated image does, so it cannot be used as a page. Replace it with a still image and try again.",
           "page_format_refused": "HEIC, AVIF, and JPEG XL images are not accepted here, because the platform has no image processing service set up. Choose JPEG, PNG, GIF, or WebP images."
         },
         "image_delete": {
@@ -7493,6 +7495,7 @@
         "data_export_in_progress": "A copy of your data is already being prepared. You are told when it is ready.",
         "data_export_storage_unavailable": "Copies of your data cannot be prepared on this site right now. Contact the site if this continues.",
         "delete_last_tenant_admin": "This account is the last tenant admin of this site, so it cannot be deleted. Make another member a tenant admin first.",
+        "icon_animated": "An image with more than one frame, such as an animated GIF, cannot be used as an icon. Select a still image.",
         "icon_not_allowed": "This site no longer allows this change to your icon. Reload the page.",
         "icon_preset_unavailable": "This icon is no longer available. Reload the page and choose another.",
         "icon_refused": "This image cannot be used as an icon. Select a JPEG, PNG, or WebP image no larger than 10MB and at least 128x128px.",
