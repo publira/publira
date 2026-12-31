@@ -121,6 +121,7 @@ const DISTINCT_TYPES = new Set<ESTree.Node["type"]>([
 const PRIMITIVE_FREE_TYPES = new Set<ESTree.Node["type"]>([
   "TSArrayType",
   "TSFunctionType",
+  "TSNeverKeyword",
   "TSObjectKeyword",
   "TSTupleType",
 ]);
@@ -941,23 +942,34 @@ export class TypeReader {
       }
 
       case "TSIntersectionType": {
-        const constituents = node.types.map((inner) => here([inner]));
+        const constituents = node.types.map((inner) => ({
+          branches: this.#branchesOf({ bindings, node: inner }, path).map(
+            (branch) => this.#membersOf(branch, path)
+          ),
+          members: here([inner]),
+        }));
 
         const names = new Set(
-          constituents.flatMap((found) => [...found.keys()])
+          constituents.flatMap(({ members }) => [...members.keys()])
         );
 
         return new Map(
-          [...names].map((name) => [
-            name,
-            this.#narrowedTypes(
-              constituents.flatMap((found) => {
-                const types = found.get(name);
+          [...names].map((name) => {
+            const declaring = constituents.filter(({ members }) =>
+              members.has(name)
+            );
 
-                return types ? [types] : [];
-              })
-            ),
-          ])
+            const types = declaring.map(({ members }) =>
+              typesOf(members, name)
+            );
+
+            // A branch without the member leaves it as the others declare it.
+            const isShared = declaring.every(({ branches }) =>
+              branches.every((members) => members.has(name))
+            );
+
+            return [name, isShared ? this.#narrowedTypes(types) : types.flat()];
+          })
         );
       }
 
@@ -1117,7 +1129,11 @@ export class TypeReader {
       );
     }
 
-    if (TOP_TYPES.has(by.node.type) || this.#isSame(branch, by)) {
+    if (
+      branch.node.type === "TSNeverKeyword" ||
+      TOP_TYPES.has(by.node.type) ||
+      this.#isSame(branch, by)
+    ) {
       return true;
     }
 
@@ -1284,12 +1300,17 @@ export class TypeReader {
    * object type, where this file declares them in full.
    */
   #isObjectAssignable(branch: BoundType, by: BoundType): boolean | undefined {
-    if (this.#primitiveOf(branch.node) && !EMPTY_TYPES.has(branch.node.type)) {
+    const to = this.#propertiesOf(by.node);
+
+    if (EMPTY_TYPES.has(branch.node.type)) {
+      return to ? false : undefined;
+    }
+
+    if (this.#primitiveOf(branch.node)) {
       return this.#isBuiltInAssignable(by.node);
     }
 
     const from = this.#propertiesOf(branch.node);
-    const to = this.#propertiesOf(by.node);
 
     if (!from || !to) {
       return undefined;
