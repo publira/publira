@@ -1,7 +1,6 @@
 package secretcrypto
 
 import (
-	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -11,8 +10,6 @@ import (
 	"io"
 	"sort"
 	"strings"
-	"sync"
-	"time"
 )
 
 const (
@@ -49,42 +46,18 @@ var (
 	// for, so nothing tells a value stored where it is by an earlier release
 	// from one copied there from another row.
 	ErrUnboundRefused = errors.New("secretcrypto: a v1 envelope is refused until publiractl db reseal seals it again")
-	// ErrPlaintextRefused is a value in no envelope, opened on an install that
-	// records every value it stores as sealed.
-	ErrPlaintextRefused = errors.New("secretcrypto: a value that is not sealed is refused once every stored value is sealed")
-	// ErrPlaintextUndecided is a value in no envelope refused because whether
-	// the install refuses them could not be read. Unlike the other errors, it is
-	// not the value's own: the same value may open once the question is
-	// answered.
-	ErrPlaintextUndecided = errors.New("secretcrypto: could not read whether values that are not sealed are refused")
-)
-
-// Refusal reports whether the install refuses values of one kind, which it
-// does once it records that it stores none.
-type Refusal func(ctx context.Context) (bool, error)
-
-const (
-	// refusalRecheck is how long a value opens on the last answer that the
-	// install has not refused its kind yet, so an install still holding them
-	// asks once a minute rather than once for every value it opens, and an
-	// install that has just refused them does so within a minute without a
-	// restart.
-	refusalRecheck = time.Minute
-	// refusalTimeout bounds the question, which [Manager.DecryptString] asks
-	// with no context of its caller's to bound it by.
-	refusalTimeout = 5 * time.Second
+	// ErrPlaintextRefused is a value in no envelope, which may have been written
+	// into the row by anyone who can write to the database.
+	ErrPlaintextRefused = errors.New("secretcrypto: a value that is not sealed is refused until publiractl db reseal seals it")
 )
 
 // SecretManager seals the secrets a package stores and opens them again.
 // [*Manager] is one, and a nil SecretManager is a process started without the
 // encryption keys, which [ErrUnavailable] reports.
 //
-// DecryptString decides whether a stored value that is no envelope opens, so
-// a package that reads one need not check it with [IsEncryptedEnvelope]: a
-// check of its own would refuse, before publiractl db reseal has sealed them,
-// the values an earlier release stored unsealed, and DecryptString refuses
-// every such value once it has. The packages that do check answer an error of
-// their own.
+// DecryptString refuses a stored value that is no envelope, so a package that
+// reads one need not check it with [IsEncryptedEnvelope]. The packages that do
+// check answer an error of their own.
 type SecretManager interface {
 	EncryptString(b Binding, plaintext string) (string, error)
 	DecryptString(b Binding, value string) (string, error)
@@ -93,63 +66,6 @@ type SecretManager interface {
 type Manager struct {
 	primaryKeyID string
 	aeadByKeyID  map[string]cipher.AEAD
-	// plaintext admits a value in no envelope.
-	plaintext refusalGate
-}
-
-// refusalGate decides whether a value of a kind an earlier release may have
-// stored opens. A refusal, once given, stands for as long as the process runs:
-// an install refuses a kind only once it holds none, and stores none again.
-type refusalGate struct {
-	mu      sync.Mutex
-	refusal Refusal
-	refused bool
-	// openUntil is when the last answer that the values open runs out.
-	openUntil time.Time
-}
-
-// RefusePlaintextWhen has [Manager.DecryptString] refuse a value in no
-// envelope once refusal reports that the install refuses them. Without it,
-// such a value is returned as it is. On a nil Manager, which opens nothing, it
-// does nothing.
-func (m *Manager) RefusePlaintextWhen(refusal Refusal) {
-	if m != nil {
-		m.plaintext.refuseWhen(refusal)
-	}
-}
-
-func (g *refusalGate) refuseWhen(refusal Refusal) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	g.refusal = refusal
-	g.openUntil = time.Time{}
-}
-
-// admit reports whether a value of the gate's kind may be opened: nil while
-// the install has not refused them, and errRefused once it has. A failure to
-// ask refuses it too, as errUndecided, since what it would open may be a value
-// written in from somewhere else.
-func (g *refusalGate) admit(errRefused, errUndecided error) error {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.refused {
-		return errRefused
-	}
-	if g.refusal == nil || time.Now().Before(g.openUntil) {
-		return nil
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), refusalTimeout)
-	defer cancel()
-	refused, err := g.refusal(ctx)
-	if err != nil {
-		return fmt.Errorf("%w: %w", errUndecided, err)
-	}
-	if refused {
-		g.refused = true
-		return errRefused
-	}
-	g.openUntil = time.Now().Add(refusalRecheck)
-	return nil
 }
 
 func NewManager(keys map[string][]byte, primaryKeyID string) (*Manager, error) {
@@ -222,9 +138,8 @@ func (m *Manager) seal(version string, b Binding, nonce []byte, plaintext string
 }
 
 // DecryptString opens value, sealed for b, with whichever configured key
-// sealed it. A v2 envelope sealed for any other binding does not open, and no
-// v1 envelope does. A value that is no envelope is returned as it is until the
-// install refuses those, as [Manager.RefusePlaintextWhen] asks, an empty one
+// sealed it. A v2 envelope sealed for any other binding does not open, and
+// neither does a v1 envelope or a value that is no envelope, an empty one
 // included.
 func (m *Manager) DecryptString(b Binding, value string) (string, error) {
 	if m == nil {
@@ -233,16 +148,18 @@ func (m *Manager) DecryptString(b Binding, value string) (string, error) {
 	if b.Purpose == "" {
 		return "", ErrNoPurpose
 	}
-	if !IsEncryptedEnvelope(value) {
-		if err := m.plaintext.admit(ErrPlaintextRefused, ErrPlaintextUndecided); err != nil {
-			return "", err
-		}
-		return value, nil
-	}
-	if strings.HasPrefix(value, EnvelopeV1Prefix) {
+	switch {
+	case strings.HasPrefix(value, EnvelopeV2Prefix):
+		return m.open(value, b.additionalData)
+	case strings.HasPrefix(value, EnvelopeV1Prefix):
 		return "", ErrUnboundRefused
+	case strings.HasPrefix(value, EnvelopePrefix):
+		// publiractl db reseal leaves an envelope of a later release as it is,
+		// so the error does not name it as the way out.
+		return "", ErrInvalidCiphertext
+	default:
+		return "", ErrPlaintextRefused
 	}
-	return m.open(value, b.additionalData)
 }
 
 // DecryptUnbound opens value, a v1 envelope, with whichever configured key

@@ -177,7 +177,6 @@ func setupSearchSet(f *commandFlags) func(context.Context, *commandEnv) error {
 			return named(&fielderr.Invalid{Field: platformsearch.FieldUsername, Err: platformsearch.ErrUsernameRequired})
 		}
 
-		refuseUnsealed(secrets, db)
 		saved, err := platformsearch.Save(ctx, db, env.logger, secrets, auditlog.SystemPlatformActor, params)
 		if err != nil {
 			return named(err)
@@ -292,7 +291,6 @@ func setupSearchTest(_ *commandFlags) func(context.Context, *commandEnv) error {
 			return err
 		}
 		defer db.Close() //nolint:errcheck
-		refuseUnsealed(secrets, db)
 		q := dbmodels.New(db)
 		tester := platformsearch.Tester{Secrets: secrets, Recorder: auditlog.New(q, env.logger)}
 		result, err := tester.TestSaved(ctx, q, auditlog.SystemPlatformActor)
@@ -368,7 +366,6 @@ func setupSearchReindex(f *commandFlags) func(context.Context, *commandEnv) erro
 			return err
 		}
 		defer db.Close() //nolint:errcheck
-		refuseUnsealed(secrets, db)
 
 		if *ref != "" {
 			return syncSearchTenant(ctx, env, db, secrets, *ref)

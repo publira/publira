@@ -17,7 +17,7 @@ import (
 
 func refusesPlaintext(t *testing.T, db *sql.DB) bool {
 	t.Helper()
-	refused, err := secretreseal.RefusesPlaintext(db)(context.Background())
+	refused, err := secretreseal.RefusesPlaintext(context.Background(), db)
 	if err != nil {
 		t.Fatalf("RefusesPlaintext: %v", err)
 	}

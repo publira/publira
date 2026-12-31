@@ -10,10 +10,10 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// secret_seal_state is what refuses a value that is not sealed, and what the
-// processes of v0.9.2 refuse a v1 envelope by, so every role that opens a
-// sealed value reads it, and none can take the refusal back: a connection that
-// can write a value into a row could otherwise clear the record first.
+// The processes of v0.10 refuse a value that is not sealed by
+// secret_seal_state, so every role that opens a sealed value reads it, and none
+// can take the refusal back: a connection that can write a value into a row
+// could otherwise clear the record first, and have db reseal seal the value.
 func TestDBAppRolesReadButCannotWriteTheSecretSealState(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
@@ -32,14 +32,14 @@ func TestDBAppRolesReadButCannotWriteTheSecretSealState(t *testing.T) {
 		"publira_outbox":        pg.OpenOutboxDB(t),
 		"publira_content_stats": pg.OpenContentStatsDB(t),
 	} {
-		refused, err := secretreseal.RefusesUnbound(conn)(ctx)
+		refused, err := secretreseal.RefusesUnbound(ctx, conn)
 		if err != nil {
 			t.Fatalf("read the refusal as %s: %v", role, err)
 		}
 		if !refused {
 			t.Errorf("%s reads no refusal, want the one recorded", role)
 		}
-		if refused, err := secretreseal.RefusesPlaintext(conn)(ctx); err != nil || !refused {
+		if refused, err := secretreseal.RefusesPlaintext(ctx, conn); err != nil || !refused {
 			t.Errorf("%s reads the refusal of unsealed values as %t, %v; want the one recorded", role, refused, err)
 		}
 		assertRefused(t, ctx, conn, role, "DELETE FROM secret_seal_state")
@@ -69,14 +69,14 @@ func TestDBTheSecretSealStateIsNotShadowedByATemporaryTable(t *testing.T) {
 	if _, err := admin.ExecContext(ctx, "CREATE TEMP TABLE secret_seal_state (singleton boolean)"); err != nil {
 		t.Fatalf("create the temporary table as publira_admin: %v", err)
 	}
-	refused, err := secretreseal.RefusesUnbound(admin)(ctx)
+	refused, err := secretreseal.RefusesUnbound(ctx, admin)
 	if err != nil {
 		t.Fatalf("read the refusal: %v", err)
 	}
 	if !refused {
 		t.Fatal("the temporary table answered that v1 envelopes still open")
 	}
-	if refused, err := secretreseal.RefusesPlaintext(admin)(ctx); err != nil || !refused {
+	if refused, err := secretreseal.RefusesPlaintext(ctx, admin); err != nil || !refused {
 		t.Fatalf("the refusal of unsealed values = %t, %v; want the one recorded", refused, err)
 	}
 }

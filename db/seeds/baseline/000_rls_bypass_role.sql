@@ -324,12 +324,12 @@ $$;
 REVOKE UPDATE, DELETE ON audit_logs, platform_audit_logs FROM publira_platform, publira_content_stats, publira_outbox, publira_admin, publira_public;
 
 -- secret_seal_state records that every stored value is sealed for what it is
--- stored for, and the processes read it to refuse a value that is not sealed,
--- those of v0.9.2 to refuse one that is sealed for nothing.
--- Every app role that opens a sealed value reads it, and none writes it: a
--- connection that can write sealed values could otherwise take the refusal
--- back before writing one. `publiractl db reseal` writes it as the schema's
--- owner.
+-- stored for. `publiractl db reseal` writes it as the schema's owner, and
+-- leaves a value of any other kind as it is from then on. The processes of
+-- v0.10 read it to refuse a value that is not sealed, so every app role that
+-- opens a sealed value reads it, and none writes it: a connection that can
+-- write sealed values could otherwise take the refusal back before writing
+-- one.
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON secret_seal_state FROM publira_platform, publira_content_stats, publira_outbox, publira_admin, publira_public;
 
 -- A closed royalty statement is what a publisher pays from, and Publira only

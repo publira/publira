@@ -42,10 +42,6 @@ type shared struct {
 	// call. A process started without keys has to report an unusable manager,
 	// so a handler can retry once an operator restarts it with them.
 	encryptor secretcrypto.SecretManager
-	// secrets is the manager encryptor holds, and nil when the process has no
-	// keys, for a half to tell it where the install records that it refuses
-	// values that are not sealed once the half has a pool to read that on.
-	secrets *secretcrypto.Manager
 }
 
 // half is what the server or the worker contributes to the process that
@@ -187,7 +183,6 @@ func newShared(logger *slog.Logger) (shared, error) {
 			return shared{}, failed("failed to initialize secret encryption manager", err)
 		}
 		deps.encryptor = manager
-		deps.secrets = manager
 	}
 	return deps, nil
 }
