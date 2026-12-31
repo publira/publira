@@ -4,7 +4,6 @@ import { defineRule } from "@oxlint/plugins";
 import {
   annotationOf,
   memberName,
-  patternOf,
   TypeReader,
 } from "./message-accessor-type.ts";
 import type { BoundType } from "./message-accessor-type.ts";
@@ -13,24 +12,59 @@ import { isStringLiteral } from "./string-literal.ts";
 /** A key of the catalog, whose copy is always filed under a section. */
 const CATALOG_KEY = /^\w+(?:\.\w+)+$/u;
 
-/** A name a parameter binds, with what its type is known to be. */
-interface Binding {
-  name: ESTree.Node;
+/** The expressions whose value is never a function. */
+const VALUES = new Set<ESTree.Node["type"]>([
+  "ArrayExpression",
+  "BinaryExpression",
+  "Literal",
+  "NewExpression",
+  "ObjectExpression",
+  "TemplateLiteral",
+  "UnaryExpression",
+]);
+
+/** What is known of a value a parameter receives. */
+interface Received {
+  /** What it is when the caller leaves it out, which types it as well. */
+  fallback: ESTree.Node | undefined;
   types: readonly BoundType[];
 }
+
+/** A name a parameter binds, with what is known of its value. */
+interface Binding extends Received {
+  name: ESTree.Node;
+}
+
+/** What the member {@link name} of an object literal is written as. */
+const writtenMember = (
+  object: ESTree.Node | undefined,
+  name: string | undefined
+): ESTree.Node | undefined =>
+  object?.type === "ObjectExpression" && name !== undefined
+    ? object.properties.flatMap((property) =>
+        property.type === "Property" &&
+        memberName(property.key, property.computed) === name
+          ? [property.value]
+          : []
+      )[0]
+    : undefined;
 
 /** The names a parameter binds to a `t` it is handed. */
 const boundToT = (
   pattern: ESTree.Node,
-  types: readonly BoundType[],
+  { fallback, types }: Received,
   reader: TypeReader
 ): Binding[] => {
-  if (pattern.type === "Identifier") {
-    return pattern.name === "t" ? [{ name: pattern, types }] : [];
+  if (pattern.type === "TSParameterProperty") {
+    return boundToT(pattern.parameter, { fallback, types }, reader);
   }
 
   if (pattern.type === "AssignmentPattern") {
-    return boundToT(pattern.left, types, reader);
+    return boundToT(pattern.left, { types, fallback: pattern.right }, reader);
+  }
+
+  if (pattern.type === "Identifier") {
+    return pattern.name === "t" ? [{ fallback, types, name: pattern }] : [];
   }
 
   if (pattern.type !== "ObjectPattern") {
@@ -43,16 +77,18 @@ const boundToT = (
     }
 
     const key = memberName(property.key, property.computed);
-    const inner = reader.memberTypes(types, key);
+    const { value } = property;
+    const isDefaulted = value.type === "AssignmentPattern";
+    const target = isDefaulted ? value.left : value;
 
-    const value =
-      property.value.type === "AssignmentPattern"
-        ? property.value.left
-        : property.value;
+    const received = {
+      fallback: isDefaulted ? value.right : writtenMember(fallback, key),
+      types: reader.memberTypes(types, key),
+    };
 
-    return key === "t" && value.type === "Identifier"
-      ? [{ name: value, types: inner }]
-      : boundToT(value, inner, reader);
+    return key === "t" && target.type === "Identifier"
+      ? [{ ...received, name: target }]
+      : boundToT(target, received, reader);
   });
 };
 
@@ -76,7 +112,7 @@ const isHandedOn = (node: ESTree.Node): boolean => {
 const isUsedAsAccessor = (
   source: SourceCode,
   fn: ESTree.Node,
-  { name, types }: Binding
+  { fallback, name, types }: Binding
 ): boolean => {
   const references =
     source
@@ -107,6 +143,7 @@ const isUsedAsAccessor = (
   return (
     isCalledWithKey ||
     (types.length === 0 &&
+      !(fallback && VALUES.has(fallback.type)) &&
       references.some(isHandedOn) &&
       !references.some(({ parent }) => parent?.type === "MemberExpression"))
   );
@@ -130,9 +167,11 @@ export const noMessageAccessorParameter = defineRule({
 
         if (
           annotation.some((type) => reader.carriesAccessor(type)) ||
-          boundToT(patternOf(param), annotation, reader).some((bound) =>
-            isUsedAsAccessor(source, node, bound)
-          )
+          boundToT(
+            param,
+            { fallback: undefined, types: annotation },
+            reader
+          ).some((bound) => isUsedAsAccessor(source, node, bound))
         ) {
           context.report({ messageId: "parameter", node: param });
         }

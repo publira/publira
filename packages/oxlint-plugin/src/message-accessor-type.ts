@@ -153,7 +153,7 @@ export const memberName = (
 };
 
 /** The pattern of a parameter, without its default, modifier, or `...`. */
-export const patternOf = (param: ESTree.Node): ESTree.Node => {
+const patternOf = (param: ESTree.Node): ESTree.Node => {
   if (param.type === "TSParameterProperty") {
     return patternOf(param.parameter);
   }
@@ -380,16 +380,39 @@ export class TypeReader {
     }
   }
 
-  /** The branches a conditional type may answer, for all this file tells. */
+  /**
+   * The types a conditional type may answer, for all this file tells. One that
+   * checks a type parameter is decided for each branch of its argument alone.
+   */
   #conditionalTypes(
     { checkType, extendsType, falseType, trueType }: ESTree.TSConditionalType,
     bindings: BoundType["bindings"],
     seen: Seen
   ): BoundType[] {
     const by = this.#branchesOf({ bindings, node: extendsType }, seen);
+    const branches = this.#branchesOf({ bindings, node: checkType }, seen);
 
-    const answers = this.#branchesOf({ bindings, node: checkType }, seen).map(
-      (branch) => this.#isAssignableToAny(branch.node, by)
+    const [parameter] =
+      checkType.type === "TSTypeReference"
+        ? this.#declarationsOf(checkType.typeName).filter((found) =>
+            bindings.has(found)
+          )
+        : [];
+
+    if (parameter) {
+      return branches.flatMap((branch) => {
+        const answer = this.#isAssignableToAny(branch, by);
+        const bound = new Map([...bindings, [parameter, branch]]);
+
+        return [
+          ...(answer === false ? [] : [{ bindings: bound, node: trueType }]),
+          ...(answer === true ? [] : [{ bindings: bound, node: falseType }]),
+        ];
+      });
+    }
+
+    const answers = branches.map((branch) =>
+      this.#isAssignableToAny(branch, by)
     );
 
     const isAlways = (answer: boolean): boolean =>
@@ -656,20 +679,64 @@ export class TypeReader {
    * Whether the branch {@link branch} of a union is assignable to {@link by},
    * or `undefined` where this file does not tell.
    */
-  #isAssignable(branch: ESTree.Node, by: ESTree.Node): boolean | undefined {
-    if (
-      TOP_TYPES.has(by.type) ||
-      this.#source.getText(branch) === this.#source.getText(by)
-    ) {
+  #isAssignable(branch: BoundType, by: BoundType): boolean | undefined {
+    const answer = this.#isPlainlyAssignable(branch, by);
+
+    if (answer !== undefined || !OBJECT_TYPES.has(branch.node.type)) {
+      return answer;
+    }
+
+    const members = this.#membersOf(branch);
+
+    const isRefused = [...this.#membersOf(by)].some(([name, types]) => {
+      const own = typesOf(members, name);
+
+      return (
+        own.length > 0 &&
+        own.every((type) =>
+          types.every(
+            (other) => this.#isPlainlyAssignable(type, other) === false
+          )
+        )
+      );
+    });
+
+    return isRefused ? false : undefined;
+  }
+
+  /** {@link TypeReader.#isAssignable}, to any branch of a union. */
+  #isAssignableToAny(
+    branch: BoundType,
+    by: readonly BoundType[]
+  ): boolean | undefined {
+    const answers = new Set(by.map((type) => this.#isAssignable(branch, type)));
+
+    if (answers.has(true)) {
       return true;
     }
 
-    const isAccessor = this.#isAccessor(branch);
+    return answers.has(undefined) ? undefined : false;
+  }
+
+  /** {@link TypeReader.#isAssignable}, without comparing any member. */
+  #isPlainlyAssignable(type: BoundType, other: BoundType): boolean | undefined {
+    const [branch] = this.#branchesOf(type, new Set());
+    const [by, ...rest] = this.#branchesOf(other, new Set());
+
+    if (!branch || !by || rest.length > 0) {
+      return undefined;
+    }
+
+    if (TOP_TYPES.has(by.node.type) || this.#isSame(branch, by)) {
+      return true;
+    }
+
+    const isAccessor = this.#isAccessor(branch.node);
 
     if (
-      (PRIMITIVE_TYPES.has(by.type) &&
-        (isAccessor || OBJECT_TYPES.has(branch.type))) ||
-      (DISTINCT_TYPES.has(by.type) && DISTINCT_TYPES.has(branch.type))
+      (PRIMITIVE_TYPES.has(by.node.type) &&
+        (isAccessor || OBJECT_TYPES.has(branch.node.type))) ||
+      (DISTINCT_TYPES.has(by.node.type) && DISTINCT_TYPES.has(branch.node.type))
     ) {
       return false;
     }
@@ -678,23 +745,19 @@ export class TypeReader {
       return undefined;
     }
 
-    return this.#isAccessor(by) || takesAccessor(by);
+    return this.#isAccessor(by.node) || takesAccessor(by.node);
   }
 
-  /** {@link TypeReader.#isAssignable}, to any branch of a union. */
-  #isAssignableToAny(
-    branch: ESTree.Node,
-    by: readonly BoundType[]
-  ): boolean | undefined {
-    const answers = new Set(
-      by.map(({ node }) => this.#isAssignable(branch, node))
+  /** Whether two types are written alike, their arguments included. */
+  #isSame(type: BoundType, other: BoundType): boolean {
+    return (
+      this.#source.getText(type.node) === this.#source.getText(other.node) &&
+      [...type.bindings].every(([parameter, bound]) => {
+        const given = other.bindings.get(parameter);
+
+        return given !== undefined && this.#isSame(bound, given);
+      })
     );
-
-    if (answers.has(true)) {
-      return true;
-    }
-
-    return answers.has(undefined) ? undefined : false;
   }
 
   /**
@@ -711,7 +774,7 @@ export class TypeReader {
     );
 
     return from.filter(
-      ({ node }) => this.#isAssignableToAny(node, by) !== (name === "Exclude")
+      (branch) => this.#isAssignableToAny(branch, by) !== (name === "Exclude")
     );
   }
 

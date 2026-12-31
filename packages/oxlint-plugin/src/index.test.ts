@@ -540,6 +540,12 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const label = (copy: Copy<number>) => null;`,
       `type Copy<T> = T extends string ? string : AdminMessageAccessor;
       const label = (copy: Copy<string | number>) => null;`,
+      `type Text<T> = T extends string ? never : T;
+      const label = (copy: Text<string | AdminMessageAccessor>) => null;`,
+      `type Box<T> = { value: T };
+      const label = (box: Exclude<Box<AdminMessageAccessor>, Box<string>>) => null;`,
+      "const label = (t = defaultAccessor) => format(t);",
+      'const label = ({ t = defaultAccessor } = {}) => t("a.b");',
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -645,6 +651,15 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const ease = ({ t }: EaseProps) => Math.min(t, 1);`,
       `type Copy<T> = T extends string ? string : AdminMessageAccessor;
       const display = (text: Copy<string>) => text;`,
+      `type Text<T> = T extends string ? T : never;
+      const display = (text: Text<string | AdminMessageAccessor>) => text;`,
+      `type Box<T> = { value: T };
+      const display = (box: Extract<Box<AdminMessageAccessor>, Box<string>>) => box;`,
+      `type Box<T> = { value: T };
+      const display = (box: Exclude<Box<AdminMessageAccessor>, Box<AdminMessageAccessor>>) => box;`,
+      "const ease = (t = 0) => Math.min(t, 1);",
+      "const ease = ({ t = -1 }) => Math.min(t, 1);",
+      "const ease = ({ t } = { t: 0 }) => Math.min(t, 1);",
       `type Loader<T> = () => T;
       const label = (read: Loader<AdminMessageAccessor>) => null;`,
       "const ease = ({ position: { t } }: { position: { t: number } }) => Math.min(t, 1);",
