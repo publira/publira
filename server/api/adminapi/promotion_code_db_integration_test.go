@@ -286,9 +286,6 @@ func TestDBListPromotionCodeRedemptionsPagesTheNewestFirst(t *testing.T) {
 		got.Title != "Promo Episode" || got.ListPriceAmount != 500 || got.PriceAmount != 250 || got.Kind != publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE {
 		t.Fatalf("newest redemption = %+v", got)
 	}
-	if got.ListPrice != 500 || got.Price != 250 { //nolint:staticcheck // what a console of v0.10.0 reads
-		t.Fatalf("deprecated prices = %d and %d, want 500 and 250", got.ListPrice, got.Price) //nolint:staticcheck // what a console of v0.10.0 reads
-	}
 	second := list(first.NextToken)
 	if len(second.Redemptions) != 1 || second.NextToken != "" || second.PreviousToken == "" {
 		t.Fatalf("second page = %+v", second)

@@ -197,9 +197,7 @@ type RawPromotionCodeRedemption = Pick<
   | "currency"
   | "id"
   | "kind"
-  | "listPrice"
   | "listPriceAmount"
-  | "price"
   | "priceAmount"
   | "purchaseId"
   | "readerEmail"
@@ -213,9 +211,8 @@ const mapRedemption = (
 ): PromotionCodeRedemptionItem => ({
   currency: redemption.currency,
   id: redemption.id,
-  // A server of v0.10.0 or earlier sends only the `int32` prices.
-  listPrice: redemption.listPriceAmount || BigInt(redemption.listPrice),
-  price: redemption.priceAmount || BigInt(redemption.price),
+  listPrice: redemption.listPriceAmount,
+  price: redemption.priceAmount,
   purchaseId: redemption.purchaseId,
   readerEmail: redemption.readerEmail,
   readerPublicId: redemption.readerPublicId,
