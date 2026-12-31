@@ -500,6 +500,17 @@ const read = async () => { "use cache"; return redirect("/"); };`,
         interface PriceProps { t: StorefrontMessageAccessor }
         return (props: PriceProps) => null;
       };`,
+      `type Box<T> = { value: T };
+      const label = (box: Box<AdminMessageAccessor>) => null;`,
+      `type Tree<T> = T | Tree<T>[];
+      const label = (tree: Tree<AdminMessageAccessor>) => null;`,
+      "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
+      "const label = (props: { [name: string]: AdminMessageAccessor }) => null;",
+      "const label = (props: Record<string, AdminMessageAccessor>) => null;",
+      'const label = (props: { [K in "t"]: AdminMessageAccessor }) => null;',
+      "const label = <K,>(copy: K extends string ? AdminMessageAccessor : null) => null;",
+      'const label = ({ copy: { t } }: { copy: Copy }) => t("a.b");',
+      'const label = ({ translate: t }: Copy) => t("a.b");',
       // An element of an array or a tuple.
       "const label = (args: readonly AdminMessageAccessor[]) => null;",
       "const label = (args: [AdminMessageAccessor]) => null;",
@@ -550,6 +561,11 @@ const read = async () => { "use cache"; return redirect("/"); };`,
         interface PriceProps { id: string }
         return (props: PriceProps) => props.id;
       };`,
+      `type Loader<T> = () => T;
+      const label = (read: Loader<AdminMessageAccessor>) => null;`,
+      "const ease = ({ position: { t } }: { position: { t: number } }) => Math.min(t, 1);",
+      "const ease = ({ t }: { [name: string]: number }) => Math.min(t, 1);",
+      "const ease = ({ t }: Record<string, number>) => Math.min(t, 1);",
       "const field = (key: keyof { t: AdminMessageAccessor }) => key;",
       `interface PriceProps { id: string; t: StorefrontMessageAccessor }
       const label = (id: PriceProps["id"]) => null;`,
