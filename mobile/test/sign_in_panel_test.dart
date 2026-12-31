@@ -110,7 +110,6 @@ void main() {
   });
 
   testWidgets('the panel is left out of the semantics tree', (tester) async {
-    final semantics = tester.ensureSemantics();
     await pumpSignIn(tester, _withImage);
 
     expect(
@@ -124,7 +123,6 @@ void main() {
     );
     expect(tester.widget<Image>(image).excludeFromSemantics, isTrue);
     expect(tester.widget<Image>(image).semanticLabel, isNull);
-    semantics.dispose();
   });
 
   for (final size in _sizes) {
