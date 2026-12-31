@@ -108,7 +108,6 @@ void main() {
   testWidgets('announces each shelf card as one button with its position', (
     tester,
   ) async {
-    final semantics = tester.ensureSemantics();
     await pumpLoadedApp(tester);
 
     for (final (card, label) in [
@@ -126,7 +125,6 @@ void main() {
         isSemantics(label: label, isButton: true, hasTapAction: true),
       );
     }
-    semantics.dispose();
   });
 
   testWidgets('a tenant the ranking batch has not run for is shown no chart', (

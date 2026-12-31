@@ -83,7 +83,6 @@ void main() {
   testWidgets('a screen reader hears the state, and can switch it by name', (
     tester,
   ) async {
-    final semantics = tester.ensureSemantics();
     await pumpField(tester);
 
     expect(
@@ -104,11 +103,9 @@ void main() {
 
     expect(obscured(tester), isFalse);
     expect(tester.getSemantics(toggle).label, 'Hide password');
-    semantics.dispose();
   });
 
   testWidgets("the button's name follows the app's locale", (tester) async {
-    final semantics = tester.ensureSemantics();
     await pumpField(tester, locale: const Locale('ja'));
 
     expect(tester.getSemantics(toggle).label, 'パスワードを表示');
@@ -119,6 +116,5 @@ void main() {
 
     expect(tester.getSemantics(toggle).label, 'パスワードを隠す');
     expect(findTooltip('パスワードを隠す'), findsOneWidget);
-    semantics.dispose();
   });
 }

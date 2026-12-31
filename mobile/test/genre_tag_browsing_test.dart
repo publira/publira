@@ -365,7 +365,6 @@ void main() {
     testWidgets('announces each tile as one button naming the genre once', (
       tester,
     ) async {
-      final semantics = tester.ensureSemantics();
       catalog.genres = [
         genreWith(fantasy, [featuredWithCover('SERIES01')]),
         // The name frame repeats the name the tile already reads out.
@@ -399,7 +398,6 @@ void main() {
         find.byKey(const ValueKey('genre-body')),
       );
       expect(router.state.uri.path, AppRoutes.genreDetailPath(romance.id));
-      semantics.dispose();
     });
 
     testWidgets('draws an uploaded eye-catch in place of the covers', (
