@@ -267,7 +267,6 @@ void main() {
     testWidgets('names the target it acts on, and can be activated by name', (
       tester,
     ) async {
-      final semantics = tester.ensureSemantics();
       await openSeries(tester, session: fakeSession);
       await pumpUntilFound(
         tester,
@@ -290,7 +289,6 @@ void main() {
       );
 
       expect(follows.followed, ['creator:${fixtureInternalId(creator.id)}']);
-      semantics.dispose();
     });
 
     testWidgets('reads again when its row is recycled onto another target', (

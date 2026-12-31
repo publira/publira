@@ -2568,7 +2568,6 @@ void main() {
     testWidgets('a screen reader hears the page and adjusts one screen', (
       tester,
     ) async {
-      final semantics = tester.ensureSemantics();
       await pumpApp(tester);
       await pumpUntilFound(tester, pageView);
 
@@ -2583,7 +2582,6 @@ void main() {
       tester.semantics.performAction(slider, SemanticsAction.decrease);
       await pumpUntilFound(tester, find.text('1 / 3'));
       await pumpUntilNoPendingFrameCallbacks(tester);
-      semantics.dispose();
     });
 
     testWidgets('an arrow key turns one screen the way the track fills', (

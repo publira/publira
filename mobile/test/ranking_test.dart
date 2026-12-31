@@ -170,7 +170,6 @@ void main() {
     });
 
     testWidgets('draws each position beside its series', (tester) async {
-      final semantics = tester.ensureSemantics();
       await pumpApp(tester, location: AppRoutes.rankingPath());
       await pumpUntilFound(tester, rowOf('daily-1'));
 
@@ -189,7 +188,6 @@ void main() {
       );
       // The figure alone is drawn, and a screen reader is told what it is.
       expect(find.bySemanticsLabel(RegExp(r'^No\. 1\n')), findsOneWidget);
-      semantics.dispose();
     });
 
     testWidgets('pages through the chart and opens a series', (tester) async {

@@ -216,7 +216,6 @@ void main() {
   testWidgets('leaves the plain text and the semantics label unchanged', (
     tester,
   ) async {
-    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       _app(const Locale('ja'), const AutospacedText('Summer Days外伝')),
     );
@@ -229,7 +228,6 @@ void main() {
       tester.getSemantics(find.byType(RichText)),
       matchesSemantics(label: 'Summer Days外伝'),
     );
-    semantics.dispose();
   });
 
   testWidgets('copies the original string', (tester) async {
@@ -367,7 +365,6 @@ void main() {
   testWidgets('taps a navigation destination, labelled as a tab', (
     tester,
   ) async {
-    final semantics = tester.ensureSemantics();
     var taps = 0;
     await tester.pumpWidget(
       _app(
@@ -403,7 +400,6 @@ void main() {
       tester.getSemantics(find.byKey(const Key('second'))),
       isSemantics(label: 'Search\nTab 2 of 2', isButton: true),
     );
-    semantics.dispose();
   });
 
   testWidgets('spaces a snack bar action and closes the bar on a press', (

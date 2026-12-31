@@ -118,7 +118,6 @@ void main() {
     testWidgets('announces each label and author card as one button', (
       tester,
     ) async {
-      final semantics = tester.ensureSemantics();
       await pumpApp(tester);
       await pumpUntilFound(
         tester,
@@ -134,7 +133,6 @@ void main() {
           isSemantics(label: label, isButton: true, hasTapAction: true),
         );
       }
-      semantics.dispose();
     });
 
     testWidgets('opens the author or the label behind a card', (tester) async {
