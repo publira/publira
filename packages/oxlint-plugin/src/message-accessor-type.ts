@@ -301,6 +301,15 @@ const innerNodes = (node: ESTree.Node): (ESTree.Node | null)[] => {
   }
 };
 
+/** The name of a type parameter, or of the key of a mapped type. */
+const parameterName = (parameter: ESTree.Node): string => {
+  if (parameter.type === "TSTypeParameter") {
+    return parameter.name.name;
+  }
+
+  return parameter.type === "TSMappedType" ? parameter.key.name : "";
+};
+
 /**
  * Reads the types of one file, following the names it declares, their members,
  * and the built-in types listed above. It is no type checker: oxlint gives a
@@ -748,15 +757,25 @@ export class TypeReader {
     return this.#isAccessor(by.node) || takesAccessor(by.node);
   }
 
-  /** Whether two types are written alike, their arguments included. */
+  /** Whether two types are written alike, the arguments they use included. */
   #isSame(type: BoundType, other: BoundType): boolean {
-    return (
-      this.#source.getText(type.node) === this.#source.getText(other.node) &&
-      [...type.bindings].every(([parameter, bound]) => {
-        const given = other.bindings.get(parameter);
+    const text = this.#source.getText(type.node);
+    const words = new Set(text.split(/\W+/u));
 
-        return given !== undefined && this.#isSame(bound, given);
-      })
+    const isGivenAlike = (from: BoundType, to: BoundType): boolean =>
+      [...from.bindings].every(([parameter, bound]) => {
+        const given = to.bindings.get(parameter);
+
+        return (
+          !words.has(parameterName(parameter)) ||
+          (given !== undefined && this.#isSame(bound, given))
+        );
+      });
+
+    return (
+      text === this.#source.getText(other.node) &&
+      isGivenAlike(type, other) &&
+      isGivenAlike(other, type)
     );
   }
 

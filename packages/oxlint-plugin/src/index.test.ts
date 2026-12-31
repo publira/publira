@@ -546,6 +546,8 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const label = (box: Exclude<Box<AdminMessageAccessor>, Box<string>>) => null;`,
       "const label = (t = defaultAccessor) => format(t);",
       'const label = ({ t = defaultAccessor } = {}) => t("a.b");',
+      `type Copy<T> = string extends T ? string : AdminMessageAccessor;
+      const label = (copy: Copy<number>) => null;`,
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -660,6 +662,10 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "const ease = (t = 0) => Math.min(t, 1);",
       "const ease = ({ t = -1 }) => Math.min(t, 1);",
       "const ease = ({ t } = { t: 0 }) => Math.min(t, 1);",
+      `type Copy<T> = string extends T ? string : AdminMessageAccessor;
+      const display = (text: Copy<string>) => text;`,
+      `type Copy<T> = "a" extends T ? string : AdminMessageAccessor;
+      const display = (text: Copy<"a">) => text;`,
       `type Loader<T> = () => T;
       const label = (read: Loader<AdminMessageAccessor>) => null;`,
       "const ease = ({ position: { t } }: { position: { t: number } }) => Math.min(t, 1);",
