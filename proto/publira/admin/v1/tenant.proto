@@ -985,6 +985,53 @@ message UpdateTenantSignUpSettingsResponse {
   TenantSignUpSettings settings = 1;
 }
 
+// How the image routes deliver the pages of the tenant's episodes.
+message TenantEpisodeImageSettings {
+  // Off until the tenant turns it on, and every page is delivered whole then.
+  //
+  // On, a page is delivered to every client as an atlas of shuffled tiles, with
+  // the X-Publira-Image-Puzzle header a client composes the page by, on the
+  // storefront, the image host, and the console host alike. A page no atlas is
+  // made of, such as an animation, is still delivered as it is stored. Each
+  // EpisodeImage.image_url of a page, here and in publira.v1, changes with the
+  // setting, so a copy kept from before it changed is not used after it.
+  bool pages_shuffled = 1;
+}
+
+message GetTenantEpisodeImageSettingsRequest {
+  publira.types.v1.TenantContext tenant = 1;
+}
+
+message GetTenantEpisodeImageSettingsResponse {
+  TenantEpisodeImageSettings settings = 1;
+  // Version of the saved row the settings were read at. Zero when the tenant has
+  // saved nothing yet.
+  int64 revision = 2;
+  // Whether this install has the image processing service, which makes the
+  // atlases. While it is false, pages_shuffled cannot be turned on, and the pages
+  // of a tenant that has it on from before are delivered whole.
+  bool page_shuffling_available = 3;
+}
+
+message UpdateTenantEpisodeImageSettingsRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // Required. Turning pages_shuffled on is refused with failed_precondition and
+  // the ErrorInfo reason IMAGE_PROCESSOR_NOT_CONFIGURED on an install without the
+  // image processing service. Turning it off never is.
+  TenantEpisodeImageSettings settings = 2;
+  // Required: the revision the settings in this request were derived from, as
+  // read from GetTenantEpisodeImageSettingsResponse.revision. Zero states that
+  // nothing is expected to be saved yet. The write is refused with
+  // failed_precondition and the reason TENANT_SETTINGS_CHANGED when the stored
+  // row moved on.
+  int64 expected_revision = 3;
+}
+
+message UpdateTenantEpisodeImageSettingsResponse {
+  TenantEpisodeImageSettings settings = 1;
+  int64 revision = 2;
+}
+
 // Per-tenant operational settings, separate from TenantConfig (site copy) and
 // TenantTheme (colors).
 service TenantSettingsService {
@@ -1092,4 +1139,8 @@ service TenantSettingsService {
   // publira.v1.CreateUserRequest states.
   // Minimum role: tenant_admin.
   rpc UpdateTenantSignUpSettings(UpdateTenantSignUpSettingsRequest) returns (UpdateTenantSignUpSettingsResponse) {}
+  // Minimum role: tenant_auditor.
+  rpc GetTenantEpisodeImageSettings(GetTenantEpisodeImageSettingsRequest) returns (GetTenantEpisodeImageSettingsResponse) {}
+  // Minimum role: tenant_admin.
+  rpc UpdateTenantEpisodeImageSettings(UpdateTenantEpisodeImageSettingsRequest) returns (UpdateTenantEpisodeImageSettingsResponse) {}
 }

@@ -2043,6 +2043,14 @@ type TenantEmailRejectionSetting struct {
 	Revision                int64     `json:"revision"`
 }
 
+type TenantEpisodeImageSetting struct {
+	TenantID      uuid.UUID `json:"tenant_id"`
+	PagesShuffled bool      `json:"pages_shuffled"`
+	Revision      int64     `json:"revision"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
 type TenantFcmConfig struct {
 	TenantID                    uuid.UUID `json:"tenant_id"`
 	ProjectID                   string    `json:"project_id"`

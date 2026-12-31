@@ -264,6 +264,9 @@ const (
 	ReasonSMTPTestTLS               = "SMTP_TEST_TLS"
 	ReasonSMTPTestTimeout           = "SMTP_TEST_TIMEOUT"
 	ReasonSMTPTestUnknown           = "SMTP_TEST_UNKNOWN"
+	// ReasonImageProcessorNotConfigured refuses a setting that needs the image
+	// processing service on an install that has none.
+	ReasonImageProcessorNotConfigured = "IMAGE_PROCESSOR_NOT_CONFIGURED"
 	// ReasonStorageNotConfigured refuses an upload on a platform whose
 	// operator has saved no object store yet.
 	ReasonStorageNotConfigured = "STORAGE_NOT_CONFIGURED"

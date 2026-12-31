@@ -807,6 +807,12 @@ const settingsActionName = (action: string) => {
       );
     }
 
+    case "tenant_episode_image_settings_updated": {
+      return (
+        <Message message="admin.audit.actions.tenant_episode_image_settings_updated" />
+      );
+    }
+
     case "tenant_sign_up_settings_updated": {
       return (
         <Message message="admin.audit.actions.tenant_sign_up_settings_updated" />
@@ -1275,6 +1281,12 @@ const siteSettingTargetName = (targetType: string) => {
 
     case "tenant_crawler_settings": {
       return <Message message="admin.audit.targets.tenant_crawler_settings" />;
+    }
+
+    case "tenant_episode_image_settings": {
+      return (
+        <Message message="admin.audit.targets.tenant_episode_image_settings" />
+      );
     }
 
     case "tenant_console_sign_in_settings": {

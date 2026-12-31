@@ -7,6 +7,7 @@ import (
 
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/episodeimagesettings"
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/ownerimages"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -378,10 +379,12 @@ func EpisodeFromListPublishedEpisodesRow(row dbmodels.ListPublishedEpisodesDescR
 	})
 }
 
-func EpisodeImageFromEpisodeImage(origin ImageOrigin, row dbmodels.ListEpisodeImagesByEpisodeIDRow) *publiratypesv1.EpisodeImage {
+// EpisodeImageFromEpisodeImage describes a page of an episode, which the image
+// routes deliver as a puzzle when puzzle says so.
+func EpisodeImageFromEpisodeImage(origin ImageOrigin, row dbmodels.ListEpisodeImagesByEpisodeIDRow, puzzle bool) *publiratypesv1.EpisodeImage {
 	return &publiratypesv1.EpisodeImage{
 		Id:            row.ID.String(),
-		ImageUrl:      origin.imageURL("/images/episodes/%s", row.ID.String()),
+		ImageUrl:      origin.imageURL("/images/episodes/%s", row.ID.String()) + episodeimagesettings.PageQuery(puzzle),
 		ContentType:   row.ContentType,
 		FileSizeBytes: row.FileSizeBytes,
 		DisplayOrder:  row.DisplayOrder,
@@ -407,10 +410,12 @@ func EpisodePreviewImageFromRow(origin ImageOrigin, row dbmodels.ListEpisodePrev
 	}
 }
 
-func EpisodeImageFromImageAndVariant(origin ImageOrigin, image dbmodels.EpisodeImage, variant dbmodels.EpisodeImageVariant) *publiratypesv1.EpisodeImage {
+// EpisodeImageFromImageAndVariant is [EpisodeImageFromEpisodeImage] for a page
+// that was just stored.
+func EpisodeImageFromImageAndVariant(origin ImageOrigin, image dbmodels.EpisodeImage, variant dbmodels.EpisodeImageVariant, puzzle bool) *publiratypesv1.EpisodeImage {
 	return &publiratypesv1.EpisodeImage{
 		Id:            image.ID.String(),
-		ImageUrl:      origin.imageURL("/images/episodes/%s", image.ID.String()),
+		ImageUrl:      origin.imageURL("/images/episodes/%s", image.ID.String()) + episodeimagesettings.PageQuery(puzzle),
 		ContentType:   variant.ContentType,
 		FileSizeBytes: variant.FileSizeBytes,
 		DisplayOrder:  image.DisplayOrder,

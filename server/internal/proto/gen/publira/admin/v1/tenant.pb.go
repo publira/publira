@@ -6724,6 +6724,288 @@ func (x *UpdateTenantSignUpSettingsResponse) GetSettings() *TenantSignUpSettings
 	return nil
 }
 
+// How the image routes deliver the pages of the tenant's episodes.
+type TenantEpisodeImageSettings struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Off until the tenant turns it on, and every page is delivered whole then.
+	//
+	// On, a page is delivered to every client as an atlas of shuffled tiles, with
+	// the X-Publira-Image-Puzzle header a client composes the page by, on the
+	// storefront, the image host, and the console host alike. A page no atlas is
+	// made of, such as an animation, is still delivered as it is stored. Each
+	// EpisodeImage.image_url of a page, here and in publira.v1, changes with the
+	// setting, so a copy kept from before it changed is not used after it.
+	PagesShuffled bool `protobuf:"varint,1,opt,name=pages_shuffled,json=pagesShuffled,proto3" json:"pages_shuffled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TenantEpisodeImageSettings) Reset() {
+	*x = TenantEpisodeImageSettings{}
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[117]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TenantEpisodeImageSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TenantEpisodeImageSettings) ProtoMessage() {}
+
+func (x *TenantEpisodeImageSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[117]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TenantEpisodeImageSettings.ProtoReflect.Descriptor instead.
+func (*TenantEpisodeImageSettings) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{117}
+}
+
+func (x *TenantEpisodeImageSettings) GetPagesShuffled() bool {
+	if x != nil {
+		return x.PagesShuffled
+	}
+	return false
+}
+
+type GetTenantEpisodeImageSettingsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tenant        *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTenantEpisodeImageSettingsRequest) Reset() {
+	*x = GetTenantEpisodeImageSettingsRequest{}
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[118]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTenantEpisodeImageSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTenantEpisodeImageSettingsRequest) ProtoMessage() {}
+
+func (x *GetTenantEpisodeImageSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[118]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTenantEpisodeImageSettingsRequest.ProtoReflect.Descriptor instead.
+func (*GetTenantEpisodeImageSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{118}
+}
+
+func (x *GetTenantEpisodeImageSettingsRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+type GetTenantEpisodeImageSettingsResponse struct {
+	state    protoimpl.MessageState      `protogen:"open.v1"`
+	Settings *TenantEpisodeImageSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	// Version of the saved row the settings were read at. Zero when the tenant has
+	// saved nothing yet.
+	Revision int64 `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Whether this install has the image processing service, which makes the
+	// atlases. While it is false, pages_shuffled cannot be turned on, and the pages
+	// of a tenant that has it on from before are delivered whole.
+	PageShufflingAvailable bool `protobuf:"varint,3,opt,name=page_shuffling_available,json=pageShufflingAvailable,proto3" json:"page_shuffling_available,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *GetTenantEpisodeImageSettingsResponse) Reset() {
+	*x = GetTenantEpisodeImageSettingsResponse{}
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[119]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTenantEpisodeImageSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTenantEpisodeImageSettingsResponse) ProtoMessage() {}
+
+func (x *GetTenantEpisodeImageSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[119]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTenantEpisodeImageSettingsResponse.ProtoReflect.Descriptor instead.
+func (*GetTenantEpisodeImageSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{119}
+}
+
+func (x *GetTenantEpisodeImageSettingsResponse) GetSettings() *TenantEpisodeImageSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *GetTenantEpisodeImageSettingsResponse) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *GetTenantEpisodeImageSettingsResponse) GetPageShufflingAvailable() bool {
+	if x != nil {
+		return x.PageShufflingAvailable
+	}
+	return false
+}
+
+type UpdateTenantEpisodeImageSettingsRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// Required. Turning pages_shuffled on is refused with failed_precondition and
+	// the ErrorInfo reason IMAGE_PROCESSOR_NOT_CONFIGURED on an install without the
+	// image processing service. Turning it off never is.
+	Settings *TenantEpisodeImageSettings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
+	// Required: the revision the settings in this request were derived from, as
+	// read from GetTenantEpisodeImageSettingsResponse.revision. Zero states that
+	// nothing is expected to be saved yet. The write is refused with
+	// failed_precondition and the reason TENANT_SETTINGS_CHANGED when the stored
+	// row moved on.
+	ExpectedRevision int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *UpdateTenantEpisodeImageSettingsRequest) Reset() {
+	*x = UpdateTenantEpisodeImageSettingsRequest{}
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[120]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTenantEpisodeImageSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTenantEpisodeImageSettingsRequest) ProtoMessage() {}
+
+func (x *UpdateTenantEpisodeImageSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[120]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTenantEpisodeImageSettingsRequest.ProtoReflect.Descriptor instead.
+func (*UpdateTenantEpisodeImageSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{120}
+}
+
+func (x *UpdateTenantEpisodeImageSettingsRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *UpdateTenantEpisodeImageSettingsRequest) GetSettings() *TenantEpisodeImageSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *UpdateTenantEpisodeImageSettingsRequest) GetExpectedRevision() int64 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
+type UpdateTenantEpisodeImageSettingsResponse struct {
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Settings      *TenantEpisodeImageSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	Revision      int64                       `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateTenantEpisodeImageSettingsResponse) Reset() {
+	*x = UpdateTenantEpisodeImageSettingsResponse{}
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[121]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTenantEpisodeImageSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTenantEpisodeImageSettingsResponse) ProtoMessage() {}
+
+func (x *UpdateTenantEpisodeImageSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_admin_v1_tenant_proto_msgTypes[121]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTenantEpisodeImageSettingsResponse.ProtoReflect.Descriptor instead.
+func (*UpdateTenantEpisodeImageSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_publira_admin_v1_tenant_proto_rawDescGZIP(), []int{121}
+}
+
+func (x *UpdateTenantEpisodeImageSettingsResponse) GetSettings() *TenantEpisodeImageSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *UpdateTenantEpisodeImageSettingsResponse) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
 var File_publira_admin_v1_tenant_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_tenant_proto_rawDesc = "" +
@@ -7124,12 +7406,27 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12B\n" +
 	"\bsettings\x18\x02 \x01(\v2&.publira.admin.v1.TenantSignUpSettingsR\bsettings\"h\n" +
 	"\"UpdateTenantSignUpSettingsResponse\x12B\n" +
-	"\bsettings\x18\x01 \x01(\v2&.publira.admin.v1.TenantSignUpSettingsR\bsettings*\x96\x01\n" +
+	"\bsettings\x18\x01 \x01(\v2&.publira.admin.v1.TenantSignUpSettingsR\bsettings\"C\n" +
+	"\x1aTenantEpisodeImageSettings\x12%\n" +
+	"\x0epages_shuffled\x18\x01 \x01(\bR\rpagesShuffled\"_\n" +
+	"$GetTenantEpisodeImageSettingsRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"\xc7\x01\n" +
+	"%GetTenantEpisodeImageSettingsResponse\x12H\n" +
+	"\bsettings\x18\x01 \x01(\v2,.publira.admin.v1.TenantEpisodeImageSettingsR\bsettings\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevision\x128\n" +
+	"\x18page_shuffling_available\x18\x03 \x01(\bR\x16pageShufflingAvailable\"\xd9\x01\n" +
+	"'UpdateTenantEpisodeImageSettingsRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12H\n" +
+	"\bsettings\x18\x02 \x01(\v2,.publira.admin.v1.TenantEpisodeImageSettingsR\bsettings\x12+\n" +
+	"\x11expected_revision\x18\x03 \x01(\x03R\x10expectedRevision\"\x90\x01\n" +
+	"(UpdateTenantEpisodeImageSettingsResponse\x12H\n" +
+	"\bsettings\x18\x01 \x01(\v2,.publira.admin.v1.TenantEpisodeImageSettingsR\bsettings\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevision*\x96\x01\n" +
 	"\x0eCrawlerPurpose\x12\x1f\n" +
 	"\x1bCRAWLER_PURPOSE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bCRAWLER_PURPOSE_AI_TRAINING\x10\x01\x12 \n" +
 	"\x1cCRAWLER_PURPOSE_AI_ASSISTANT\x10\x02\x12 \n" +
-	"\x1cCRAWLER_PURPOSE_IMAGE_SEARCH\x10\x032\xb60\n" +
+	"\x1cCRAWLER_PURPOSE_IMAGE_SEARCH\x10\x032\xe92\n" +
 	"\x15TenantSettingsService\x12n\n" +
 	"\x11GetTenantTimezone\x12*.publira.admin.v1.GetTenantTimezoneRequest\x1a+.publira.admin.v1.GetTenantTimezoneResponse\"\x00\x12w\n" +
 	"\x14UpdateTenantTimezone\x12-.publira.admin.v1.UpdateTenantTimezoneRequest\x1a..publira.admin.v1.UpdateTenantTimezoneResponse\"\x00\x12}\n" +
@@ -7174,7 +7471,9 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\x18GetTenantCrawlerSettings\x121.publira.admin.v1.GetTenantCrawlerSettingsRequest\x1a2.publira.admin.v1.GetTenantCrawlerSettingsResponse\"\x00\x12\x8c\x01\n" +
 	"\x1bUpdateTenantCrawlerSettings\x124.publira.admin.v1.UpdateTenantCrawlerSettingsRequest\x1a5.publira.admin.v1.UpdateTenantCrawlerSettingsResponse\"\x00\x12\x80\x01\n" +
 	"\x17GetTenantSignUpSettings\x120.publira.admin.v1.GetTenantSignUpSettingsRequest\x1a1.publira.admin.v1.GetTenantSignUpSettingsResponse\"\x00\x12\x89\x01\n" +
-	"\x1aUpdateTenantSignUpSettings\x123.publira.admin.v1.UpdateTenantSignUpSettingsRequest\x1a4.publira.admin.v1.UpdateTenantSignUpSettingsResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1b\x06proto3"
+	"\x1aUpdateTenantSignUpSettings\x123.publira.admin.v1.UpdateTenantSignUpSettingsRequest\x1a4.publira.admin.v1.UpdateTenantSignUpSettingsResponse\"\x00\x12\x92\x01\n" +
+	"\x1dGetTenantEpisodeImageSettings\x126.publira.admin.v1.GetTenantEpisodeImageSettingsRequest\x1a7.publira.admin.v1.GetTenantEpisodeImageSettingsResponse\"\x00\x12\x9b\x01\n" +
+	" UpdateTenantEpisodeImageSettings\x129.publira.admin.v1.UpdateTenantEpisodeImageSettingsRequest\x1a:.publira.admin.v1.UpdateTenantEpisodeImageSettingsResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1b\x06proto3"
 
 var (
 	file_publira_admin_v1_tenant_proto_rawDescOnce sync.Once
@@ -7189,7 +7488,7 @@ func file_publira_admin_v1_tenant_proto_rawDescGZIP() []byte {
 }
 
 var file_publira_admin_v1_tenant_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_publira_admin_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 117)
+var file_publira_admin_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 122)
 var file_publira_admin_v1_tenant_proto_goTypes = []any{
 	(CrawlerPurpose)(0),                                // 0: publira.admin.v1.CrawlerPurpose
 	(*GetTenantTimezoneRequest)(nil),                   // 1: publira.admin.v1.GetTenantTimezoneRequest
@@ -7309,248 +7608,262 @@ var file_publira_admin_v1_tenant_proto_goTypes = []any{
 	(*GetTenantSignUpSettingsResponse)(nil),            // 115: publira.admin.v1.GetTenantSignUpSettingsResponse
 	(*UpdateTenantSignUpSettingsRequest)(nil),          // 116: publira.admin.v1.UpdateTenantSignUpSettingsRequest
 	(*UpdateTenantSignUpSettingsResponse)(nil),         // 117: publira.admin.v1.UpdateTenantSignUpSettingsResponse
-	(*v1.TenantContext)(nil),                           // 118: publira.types.v1.TenantContext
-	(v1.CommentMode)(0),                                // 119: publira.types.v1.CommentMode
-	(v1.ReaderIconPolicy)(0),                           // 120: publira.types.v1.ReaderIconPolicy
-	(*v1.ReaderIconPreset)(nil),                        // 121: publira.types.v1.ReaderIconPreset
-	(*v1.ImageCropRect)(nil),                           // 122: publira.types.v1.ImageCropRect
-	(v1.AgeVerification)(0),                            // 123: publira.types.v1.AgeVerification
-	(v1.SurfaceAvailability)(0),                        // 124: publira.types.v1.SurfaceAvailability
-	(v1.SecretUpdateMode)(0),                           // 125: publira.types.v1.SecretUpdateMode
-	(*v1.RetentionPeriods)(nil),                        // 126: publira.types.v1.RetentionPeriods
-	(*v11.MinuteDayLimit)(nil),                         // 127: publira.platform.v1.MinuteDayLimit
-	(*v11.HourDayLimit)(nil),                           // 128: publira.platform.v1.HourDayLimit
-	(*v11.CommunityLimitDefaults)(nil),                 // 129: publira.platform.v1.CommunityLimitDefaults
-	(v1.GoogleTagServingMode)(0),                       // 130: publira.types.v1.GoogleTagServingMode
-	(v1.GoogleTagConsentMode)(0),                       // 131: publira.types.v1.GoogleTagConsentMode
+	(*TenantEpisodeImageSettings)(nil),                 // 118: publira.admin.v1.TenantEpisodeImageSettings
+	(*GetTenantEpisodeImageSettingsRequest)(nil),       // 119: publira.admin.v1.GetTenantEpisodeImageSettingsRequest
+	(*GetTenantEpisodeImageSettingsResponse)(nil),      // 120: publira.admin.v1.GetTenantEpisodeImageSettingsResponse
+	(*UpdateTenantEpisodeImageSettingsRequest)(nil),    // 121: publira.admin.v1.UpdateTenantEpisodeImageSettingsRequest
+	(*UpdateTenantEpisodeImageSettingsResponse)(nil),   // 122: publira.admin.v1.UpdateTenantEpisodeImageSettingsResponse
+	(*v1.TenantContext)(nil),                           // 123: publira.types.v1.TenantContext
+	(v1.CommentMode)(0),                                // 124: publira.types.v1.CommentMode
+	(v1.ReaderIconPolicy)(0),                           // 125: publira.types.v1.ReaderIconPolicy
+	(*v1.ReaderIconPreset)(nil),                        // 126: publira.types.v1.ReaderIconPreset
+	(*v1.ImageCropRect)(nil),                           // 127: publira.types.v1.ImageCropRect
+	(v1.AgeVerification)(0),                            // 128: publira.types.v1.AgeVerification
+	(v1.SurfaceAvailability)(0),                        // 129: publira.types.v1.SurfaceAvailability
+	(v1.SecretUpdateMode)(0),                           // 130: publira.types.v1.SecretUpdateMode
+	(*v1.RetentionPeriods)(nil),                        // 131: publira.types.v1.RetentionPeriods
+	(*v11.MinuteDayLimit)(nil),                         // 132: publira.platform.v1.MinuteDayLimit
+	(*v11.HourDayLimit)(nil),                           // 133: publira.platform.v1.HourDayLimit
+	(*v11.CommunityLimitDefaults)(nil),                 // 134: publira.platform.v1.CommunityLimitDefaults
+	(v1.GoogleTagServingMode)(0),                       // 135: publira.types.v1.GoogleTagServingMode
+	(v1.GoogleTagConsentMode)(0),                       // 136: publira.types.v1.GoogleTagConsentMode
 }
 var file_publira_admin_v1_tenant_proto_depIdxs = []int32{
-	118, // 0: publira.admin.v1.GetTenantTimezoneRequest.tenant:type_name -> publira.types.v1.TenantContext
-	118, // 1: publira.admin.v1.UpdateTenantTimezoneRequest.tenant:type_name -> publira.types.v1.TenantContext
-	118, // 2: publira.admin.v1.GetTenantDefaultLocaleRequest.tenant:type_name -> publira.types.v1.TenantContext
-	118, // 3: publira.admin.v1.UpdateTenantDefaultLocaleRequest.tenant:type_name -> publira.types.v1.TenantContext
-	118, // 4: publira.admin.v1.GetTenantCommentSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	119, // 5: publira.admin.v1.GetTenantCommentSettingsResponse.comment_mode:type_name -> publira.types.v1.CommentMode
-	118, // 6: publira.admin.v1.UpdateTenantCommentSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	119, // 7: publira.admin.v1.UpdateTenantCommentSettingsRequest.comment_mode:type_name -> publira.types.v1.CommentMode
-	119, // 8: publira.admin.v1.UpdateTenantCommentSettingsResponse.comment_mode:type_name -> publira.types.v1.CommentMode
-	118, // 9: publira.admin.v1.GetTenantCreatorPageSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	118, // 10: publira.admin.v1.UpdateTenantCreatorPageSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	118, // 11: publira.admin.v1.GetTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
-	120, // 12: publira.admin.v1.GetTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
-	118, // 13: publira.admin.v1.UpdateTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
-	120, // 14: publira.admin.v1.UpdateTenantReaderIconPolicyRequest.policy:type_name -> publira.types.v1.ReaderIconPolicy
-	120, // 15: publira.admin.v1.UpdateTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
-	118, // 16: publira.admin.v1.ListReaderIconPresetsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	121, // 17: publira.admin.v1.ListReaderIconPresetsResponse.presets:type_name -> publira.types.v1.ReaderIconPreset
-	118, // 18: publira.admin.v1.UploadReaderIconPresetRequest.tenant:type_name -> publira.types.v1.TenantContext
-	122, // 19: publira.admin.v1.UploadReaderIconPresetRequest.icon_crop:type_name -> publira.types.v1.ImageCropRect
-	121, // 20: publira.admin.v1.UploadReaderIconPresetResponse.preset:type_name -> publira.types.v1.ReaderIconPreset
-	118, // 21: publira.admin.v1.DeleteReaderIconPresetRequest.tenant:type_name -> publira.types.v1.TenantContext
-	118, // 22: publira.admin.v1.GetTenantAgeVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	123, // 23: publira.admin.v1.GetTenantAgeVerificationResponse.age_verification:type_name -> publira.types.v1.AgeVerification
-	118, // 24: publira.admin.v1.UpdateTenantAgeVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
-	123, // 25: publira.admin.v1.UpdateTenantAgeVerificationRequest.age_verification:type_name -> publira.types.v1.AgeVerification
-	123, // 26: publira.admin.v1.UpdateTenantAgeVerificationResponse.age_verification:type_name -> publira.types.v1.AgeVerification
-	118, // 27: publira.admin.v1.GetTenantEpisodeReviewSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	118, // 28: publira.admin.v1.UpdateTenantEpisodeReviewSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	124, // 29: publira.admin.v1.TenantPurchaseSettings.purchase_availability:type_name -> publira.types.v1.SurfaceAvailability
+	123, // 0: publira.admin.v1.GetTenantTimezoneRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 1: publira.admin.v1.UpdateTenantTimezoneRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 2: publira.admin.v1.GetTenantDefaultLocaleRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 3: publira.admin.v1.UpdateTenantDefaultLocaleRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 4: publira.admin.v1.GetTenantCommentSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	124, // 5: publira.admin.v1.GetTenantCommentSettingsResponse.comment_mode:type_name -> publira.types.v1.CommentMode
+	123, // 6: publira.admin.v1.UpdateTenantCommentSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	124, // 7: publira.admin.v1.UpdateTenantCommentSettingsRequest.comment_mode:type_name -> publira.types.v1.CommentMode
+	124, // 8: publira.admin.v1.UpdateTenantCommentSettingsResponse.comment_mode:type_name -> publira.types.v1.CommentMode
+	123, // 9: publira.admin.v1.GetTenantCreatorPageSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 10: publira.admin.v1.UpdateTenantCreatorPageSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 11: publira.admin.v1.GetTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
+	125, // 12: publira.admin.v1.GetTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
+	123, // 13: publira.admin.v1.UpdateTenantReaderIconPolicyRequest.tenant:type_name -> publira.types.v1.TenantContext
+	125, // 14: publira.admin.v1.UpdateTenantReaderIconPolicyRequest.policy:type_name -> publira.types.v1.ReaderIconPolicy
+	125, // 15: publira.admin.v1.UpdateTenantReaderIconPolicyResponse.policy:type_name -> publira.types.v1.ReaderIconPolicy
+	123, // 16: publira.admin.v1.ListReaderIconPresetsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	126, // 17: publira.admin.v1.ListReaderIconPresetsResponse.presets:type_name -> publira.types.v1.ReaderIconPreset
+	123, // 18: publira.admin.v1.UploadReaderIconPresetRequest.tenant:type_name -> publira.types.v1.TenantContext
+	127, // 19: publira.admin.v1.UploadReaderIconPresetRequest.icon_crop:type_name -> publira.types.v1.ImageCropRect
+	126, // 20: publira.admin.v1.UploadReaderIconPresetResponse.preset:type_name -> publira.types.v1.ReaderIconPreset
+	123, // 21: publira.admin.v1.DeleteReaderIconPresetRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 22: publira.admin.v1.GetTenantAgeVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	128, // 23: publira.admin.v1.GetTenantAgeVerificationResponse.age_verification:type_name -> publira.types.v1.AgeVerification
+	123, // 24: publira.admin.v1.UpdateTenantAgeVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	128, // 25: publira.admin.v1.UpdateTenantAgeVerificationRequest.age_verification:type_name -> publira.types.v1.AgeVerification
+	128, // 26: publira.admin.v1.UpdateTenantAgeVerificationResponse.age_verification:type_name -> publira.types.v1.AgeVerification
+	123, // 27: publira.admin.v1.GetTenantEpisodeReviewSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 28: publira.admin.v1.UpdateTenantEpisodeReviewSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	129, // 29: publira.admin.v1.TenantPurchaseSettings.purchase_availability:type_name -> publira.types.v1.SurfaceAvailability
 	36,  // 30: publira.admin.v1.TenantPurchaseSettings.tips:type_name -> publira.admin.v1.TenantTipSettings
-	118, // 31: publira.admin.v1.GetTenantPurchaseSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 31: publira.admin.v1.GetTenantPurchaseSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	35,  // 32: publira.admin.v1.GetTenantPurchaseSettingsResponse.settings:type_name -> publira.admin.v1.TenantPurchaseSettings
-	118, // 33: publira.admin.v1.UpdateTenantPurchaseSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 33: publira.admin.v1.UpdateTenantPurchaseSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	35,  // 34: publira.admin.v1.UpdateTenantPurchaseSettingsRequest.settings:type_name -> publira.admin.v1.TenantPurchaseSettings
 	35,  // 35: publira.admin.v1.UpdateTenantPurchaseSettingsResponse.settings:type_name -> publira.admin.v1.TenantPurchaseSettings
-	118, // 36: publira.admin.v1.UpdateTenantTipSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 36: publira.admin.v1.UpdateTenantTipSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	36,  // 37: publira.admin.v1.UpdateTenantTipSettingsRequest.tips:type_name -> publira.admin.v1.TenantTipSettings
 	35,  // 38: publira.admin.v1.UpdateTenantTipSettingsResponse.settings:type_name -> publira.admin.v1.TenantPurchaseSettings
 	43,  // 39: publira.admin.v1.TenantTaxSettings.tax_rate:type_name -> publira.admin.v1.TenantTaxRate
-	118, // 40: publira.admin.v1.GetTenantTaxSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 40: publira.admin.v1.GetTenantTaxSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	44,  // 41: publira.admin.v1.GetTenantTaxSettingsResponse.settings:type_name -> publira.admin.v1.TenantTaxSettings
-	118, // 42: publira.admin.v1.UpdateTenantTaxSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 42: publira.admin.v1.UpdateTenantTaxSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	44,  // 43: publira.admin.v1.UpdateTenantTaxSettingsResponse.settings:type_name -> publira.admin.v1.TenantTaxSettings
 	49,  // 44: publira.admin.v1.TenantLegalPages.terms_page:type_name -> publira.admin.v1.TenantLegalPage
 	49,  // 45: publira.admin.v1.TenantLegalPages.privacy_page:type_name -> publira.admin.v1.TenantLegalPage
-	118, // 46: publira.admin.v1.GetTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 46: publira.admin.v1.GetTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
 	50,  // 47: publira.admin.v1.GetTenantLegalPagesResponse.pages:type_name -> publira.admin.v1.TenantLegalPages
-	118, // 48: publira.admin.v1.UpdateTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 48: publira.admin.v1.UpdateTenantLegalPagesRequest.tenant:type_name -> publira.types.v1.TenantContext
 	50,  // 49: publira.admin.v1.UpdateTenantLegalPagesResponse.pages:type_name -> publira.admin.v1.TenantLegalPages
 	55,  // 50: publira.admin.v1.TenantMobileAppAssociation.android:type_name -> publira.admin.v1.TenantAndroidAppAssociation
 	56,  // 51: publira.admin.v1.TenantMobileAppAssociation.ios:type_name -> publira.admin.v1.TenantIosAppAssociation
-	118, // 52: publira.admin.v1.GetTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 52: publira.admin.v1.GetTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
 	57,  // 53: publira.admin.v1.GetTenantMobileAppAssociationResponse.association:type_name -> publira.admin.v1.TenantMobileAppAssociation
-	118, // 54: publira.admin.v1.UpdateTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 54: publira.admin.v1.UpdateTenantMobileAppAssociationRequest.tenant:type_name -> publira.types.v1.TenantContext
 	57,  // 55: publira.admin.v1.UpdateTenantMobileAppAssociationRequest.association:type_name -> publira.admin.v1.TenantMobileAppAssociation
 	57,  // 56: publira.admin.v1.UpdateTenantMobileAppAssociationResponse.association:type_name -> publira.admin.v1.TenantMobileAppAssociation
 	62,  // 57: publira.admin.v1.TenantSignInSettings.apple:type_name -> publira.admin.v1.TenantAppleSignInSettings
 	63,  // 58: publira.admin.v1.TenantSignInSettings.google:type_name -> publira.admin.v1.TenantGoogleSignInSettings
 	64,  // 59: publira.admin.v1.TenantSignInSettings.microsoft:type_name -> publira.admin.v1.TenantMicrosoftSignInSettings
-	118, // 60: publira.admin.v1.GetTenantSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 60: publira.admin.v1.GetTenantSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	65,  // 61: publira.admin.v1.GetTenantSignInSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignInSettings
-	125, // 62: publira.admin.v1.AppleSignInSettingsUpdate.private_key_update_mode:type_name -> publira.types.v1.SecretUpdateMode
-	125, // 63: publira.admin.v1.MicrosoftSignInSettingsUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
-	118, // 64: publira.admin.v1.UpdateTenantSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	130, // 62: publira.admin.v1.AppleSignInSettingsUpdate.private_key_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	130, // 63: publira.admin.v1.MicrosoftSignInSettingsUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	123, // 64: publira.admin.v1.UpdateTenantSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	68,  // 65: publira.admin.v1.UpdateTenantSignInSettingsRequest.apple:type_name -> publira.admin.v1.AppleSignInSettingsUpdate
 	69,  // 66: publira.admin.v1.UpdateTenantSignInSettingsRequest.google:type_name -> publira.admin.v1.GoogleSignInSettingsUpdate
 	70,  // 67: publira.admin.v1.UpdateTenantSignInSettingsRequest.microsoft:type_name -> publira.admin.v1.MicrosoftSignInSettingsUpdate
 	65,  // 68: publira.admin.v1.UpdateTenantSignInSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignInSettings
 	73,  // 69: publira.admin.v1.TenantConsoleSignInSettings.google:type_name -> publira.admin.v1.TenantConsoleGoogleSignInClient
 	74,  // 70: publira.admin.v1.TenantConsoleSignInSettings.microsoft:type_name -> publira.admin.v1.TenantConsoleMicrosoftSignInClient
-	118, // 71: publira.admin.v1.GetTenantConsoleSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 71: publira.admin.v1.GetTenantConsoleSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	75,  // 72: publira.admin.v1.GetTenantConsoleSignInSettingsResponse.settings:type_name -> publira.admin.v1.TenantConsoleSignInSettings
-	125, // 73: publira.admin.v1.TenantConsoleGoogleSignInClientUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
-	125, // 74: publira.admin.v1.TenantConsoleMicrosoftSignInClientUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
-	118, // 75: publira.admin.v1.UpdateTenantConsoleSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	130, // 73: publira.admin.v1.TenantConsoleGoogleSignInClientUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	130, // 74: publira.admin.v1.TenantConsoleMicrosoftSignInClientUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	123, // 75: publira.admin.v1.UpdateTenantConsoleSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	78,  // 76: publira.admin.v1.UpdateTenantConsoleSignInSettingsRequest.google:type_name -> publira.admin.v1.TenantConsoleGoogleSignInClientUpdate
 	79,  // 77: publira.admin.v1.UpdateTenantConsoleSignInSettingsRequest.microsoft:type_name -> publira.admin.v1.TenantConsoleMicrosoftSignInClientUpdate
 	75,  // 78: publira.admin.v1.UpdateTenantConsoleSignInSettingsResponse.settings:type_name -> publira.admin.v1.TenantConsoleSignInSettings
-	118, // 79: publira.admin.v1.GetTenantRetentionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 79: publira.admin.v1.GetTenantRetentionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	82,  // 80: publira.admin.v1.GetTenantRetentionSettingsResponse.overrides:type_name -> publira.admin.v1.TenantRetentionOverrides
-	126, // 81: publira.admin.v1.GetTenantRetentionSettingsResponse.platform_defaults:type_name -> publira.types.v1.RetentionPeriods
-	126, // 82: publira.admin.v1.GetTenantRetentionSettingsResponse.effective:type_name -> publira.types.v1.RetentionPeriods
-	118, // 83: publira.admin.v1.UpdateTenantRetentionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	131, // 81: publira.admin.v1.GetTenantRetentionSettingsResponse.platform_defaults:type_name -> publira.types.v1.RetentionPeriods
+	131, // 82: publira.admin.v1.GetTenantRetentionSettingsResponse.effective:type_name -> publira.types.v1.RetentionPeriods
+	123, // 83: publira.admin.v1.UpdateTenantRetentionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	82,  // 84: publira.admin.v1.UpdateTenantRetentionSettingsRequest.overrides:type_name -> publira.admin.v1.TenantRetentionOverrides
 	82,  // 85: publira.admin.v1.UpdateTenantRetentionSettingsResponse.overrides:type_name -> publira.admin.v1.TenantRetentionOverrides
-	126, // 86: publira.admin.v1.UpdateTenantRetentionSettingsResponse.platform_defaults:type_name -> publira.types.v1.RetentionPeriods
-	126, // 87: publira.admin.v1.UpdateTenantRetentionSettingsResponse.effective:type_name -> publira.types.v1.RetentionPeriods
-	127, // 88: publira.admin.v1.TenantCommunityLimitOverrides.comment_post:type_name -> publira.platform.v1.MinuteDayLimit
-	127, // 89: publira.admin.v1.TenantCommunityLimitOverrides.comment_report:type_name -> publira.platform.v1.MinuteDayLimit
-	127, // 90: publira.admin.v1.TenantCommunityLimitOverrides.episode_rating:type_name -> publira.platform.v1.MinuteDayLimit
-	128, // 91: publira.admin.v1.TenantCommunityLimitOverrides.contact_message_per_account:type_name -> publira.platform.v1.HourDayLimit
-	128, // 92: publira.admin.v1.TenantCommunityLimitOverrides.contact_message_per_client:type_name -> publira.platform.v1.HourDayLimit
-	127, // 93: publira.admin.v1.TenantCommunityLimitOverrides.viewer_preferences:type_name -> publira.platform.v1.MinuteDayLimit
-	127, // 94: publira.admin.v1.TenantCommunityLimitOverrides.notification_settings:type_name -> publira.platform.v1.MinuteDayLimit
-	118, // 95: publira.admin.v1.GetTenantCommunityLimitSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	131, // 86: publira.admin.v1.UpdateTenantRetentionSettingsResponse.platform_defaults:type_name -> publira.types.v1.RetentionPeriods
+	131, // 87: publira.admin.v1.UpdateTenantRetentionSettingsResponse.effective:type_name -> publira.types.v1.RetentionPeriods
+	132, // 88: publira.admin.v1.TenantCommunityLimitOverrides.comment_post:type_name -> publira.platform.v1.MinuteDayLimit
+	132, // 89: publira.admin.v1.TenantCommunityLimitOverrides.comment_report:type_name -> publira.platform.v1.MinuteDayLimit
+	132, // 90: publira.admin.v1.TenantCommunityLimitOverrides.episode_rating:type_name -> publira.platform.v1.MinuteDayLimit
+	133, // 91: publira.admin.v1.TenantCommunityLimitOverrides.contact_message_per_account:type_name -> publira.platform.v1.HourDayLimit
+	133, // 92: publira.admin.v1.TenantCommunityLimitOverrides.contact_message_per_client:type_name -> publira.platform.v1.HourDayLimit
+	132, // 93: publira.admin.v1.TenantCommunityLimitOverrides.viewer_preferences:type_name -> publira.platform.v1.MinuteDayLimit
+	132, // 94: publira.admin.v1.TenantCommunityLimitOverrides.notification_settings:type_name -> publira.platform.v1.MinuteDayLimit
+	123, // 95: publira.admin.v1.GetTenantCommunityLimitSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	87,  // 96: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.overrides:type_name -> publira.admin.v1.TenantCommunityLimitOverrides
-	129, // 97: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.platform_defaults:type_name -> publira.platform.v1.CommunityLimitDefaults
-	129, // 98: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.effective:type_name -> publira.platform.v1.CommunityLimitDefaults
-	118, // 99: publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	134, // 97: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.platform_defaults:type_name -> publira.platform.v1.CommunityLimitDefaults
+	134, // 98: publira.admin.v1.GetTenantCommunityLimitSettingsResponse.effective:type_name -> publira.platform.v1.CommunityLimitDefaults
+	123, // 99: publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	87,  // 100: publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest.overrides:type_name -> publira.admin.v1.TenantCommunityLimitOverrides
 	87,  // 101: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.overrides:type_name -> publira.admin.v1.TenantCommunityLimitOverrides
-	129, // 102: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.platform_defaults:type_name -> publira.platform.v1.CommunityLimitDefaults
-	129, // 103: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.effective:type_name -> publira.platform.v1.CommunityLimitDefaults
-	118, // 104: publira.admin.v1.GetTenantEmailRejectionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	134, // 102: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.platform_defaults:type_name -> publira.platform.v1.CommunityLimitDefaults
+	134, // 103: publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse.effective:type_name -> publira.platform.v1.CommunityLimitDefaults
+	123, // 104: publira.admin.v1.GetTenantEmailRejectionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	92,  // 105: publira.admin.v1.GetTenantEmailRejectionSettingsResponse.settings:type_name -> publira.admin.v1.TenantEmailRejectionSettings
-	118, // 106: publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 106: publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	92,  // 107: publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest.settings:type_name -> publira.admin.v1.TenantEmailRejectionSettings
 	92,  // 108: publira.admin.v1.UpdateTenantEmailRejectionSettingsResponse.settings:type_name -> publira.admin.v1.TenantEmailRejectionSettings
-	130, // 109: publira.admin.v1.TenantAnalyticsSettings.serving_mode:type_name -> publira.types.v1.GoogleTagServingMode
-	131, // 110: publira.admin.v1.TenantAnalyticsSettings.consent_mode:type_name -> publira.types.v1.GoogleTagConsentMode
-	118, // 111: publira.admin.v1.GetTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	135, // 109: publira.admin.v1.TenantAnalyticsSettings.serving_mode:type_name -> publira.types.v1.GoogleTagServingMode
+	136, // 110: publira.admin.v1.TenantAnalyticsSettings.consent_mode:type_name -> publira.types.v1.GoogleTagConsentMode
+	123, // 111: publira.admin.v1.GetTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	97,  // 112: publira.admin.v1.GetTenantAnalyticsSettingsResponse.settings:type_name -> publira.admin.v1.TenantAnalyticsSettings
-	118, // 113: publira.admin.v1.UpdateTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 113: publira.admin.v1.UpdateTenantAnalyticsSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	97,  // 114: publira.admin.v1.UpdateTenantAnalyticsSettingsRequest.settings:type_name -> publira.admin.v1.TenantAnalyticsSettings
 	97,  // 115: publira.admin.v1.UpdateTenantAnalyticsSettingsResponse.settings:type_name -> publira.admin.v1.TenantAnalyticsSettings
-	118, // 116: publira.admin.v1.GetTenantSiteVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 116: publira.admin.v1.GetTenantSiteVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
 	102, // 117: publira.admin.v1.GetTenantSiteVerificationResponse.site_verification:type_name -> publira.admin.v1.TenantSiteVerification
-	118, // 118: publira.admin.v1.UpdateTenantSiteVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 118: publira.admin.v1.UpdateTenantSiteVerificationRequest.tenant:type_name -> publira.types.v1.TenantContext
 	102, // 119: publira.admin.v1.UpdateTenantSiteVerificationRequest.site_verification:type_name -> publira.admin.v1.TenantSiteVerification
 	102, // 120: publira.admin.v1.UpdateTenantSiteVerificationResponse.site_verification:type_name -> publira.admin.v1.TenantSiteVerification
 	0,   // 121: publira.admin.v1.KnownCrawler.purpose:type_name -> publira.admin.v1.CrawlerPurpose
-	118, // 122: publira.admin.v1.GetTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 122: publira.admin.v1.GetTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	108, // 123: publira.admin.v1.GetTenantCrawlerSettingsResponse.settings:type_name -> publira.admin.v1.TenantCrawlerSettings
 	107, // 124: publira.admin.v1.GetTenantCrawlerSettingsResponse.known_crawlers:type_name -> publira.admin.v1.KnownCrawler
-	118, // 125: publira.admin.v1.UpdateTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 125: publira.admin.v1.UpdateTenantCrawlerSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	108, // 126: publira.admin.v1.UpdateTenantCrawlerSettingsRequest.settings:type_name -> publira.admin.v1.TenantCrawlerSettings
 	108, // 127: publira.admin.v1.UpdateTenantCrawlerSettingsResponse.settings:type_name -> publira.admin.v1.TenantCrawlerSettings
-	118, // 128: publira.admin.v1.GetTenantSignUpSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 128: publira.admin.v1.GetTenantSignUpSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	113, // 129: publira.admin.v1.GetTenantSignUpSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignUpSettings
-	118, // 130: publira.admin.v1.UpdateTenantSignUpSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	123, // 130: publira.admin.v1.UpdateTenantSignUpSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	113, // 131: publira.admin.v1.UpdateTenantSignUpSettingsRequest.settings:type_name -> publira.admin.v1.TenantSignUpSettings
 	113, // 132: publira.admin.v1.UpdateTenantSignUpSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignUpSettings
-	1,   // 133: publira.admin.v1.TenantSettingsService.GetTenantTimezone:input_type -> publira.admin.v1.GetTenantTimezoneRequest
-	3,   // 134: publira.admin.v1.TenantSettingsService.UpdateTenantTimezone:input_type -> publira.admin.v1.UpdateTenantTimezoneRequest
-	5,   // 135: publira.admin.v1.TenantSettingsService.GetTenantDefaultLocale:input_type -> publira.admin.v1.GetTenantDefaultLocaleRequest
-	7,   // 136: publira.admin.v1.TenantSettingsService.UpdateTenantDefaultLocale:input_type -> publira.admin.v1.UpdateTenantDefaultLocaleRequest
-	9,   // 137: publira.admin.v1.TenantSettingsService.GetTenantCommentSettings:input_type -> publira.admin.v1.GetTenantCommentSettingsRequest
-	11,  // 138: publira.admin.v1.TenantSettingsService.UpdateTenantCommentSettings:input_type -> publira.admin.v1.UpdateTenantCommentSettingsRequest
-	13,  // 139: publira.admin.v1.TenantSettingsService.GetTenantCreatorPageSettings:input_type -> publira.admin.v1.GetTenantCreatorPageSettingsRequest
-	15,  // 140: publira.admin.v1.TenantSettingsService.UpdateTenantCreatorPageSettings:input_type -> publira.admin.v1.UpdateTenantCreatorPageSettingsRequest
-	17,  // 141: publira.admin.v1.TenantSettingsService.GetTenantReaderIconPolicy:input_type -> publira.admin.v1.GetTenantReaderIconPolicyRequest
-	19,  // 142: publira.admin.v1.TenantSettingsService.UpdateTenantReaderIconPolicy:input_type -> publira.admin.v1.UpdateTenantReaderIconPolicyRequest
-	21,  // 143: publira.admin.v1.TenantSettingsService.ListReaderIconPresets:input_type -> publira.admin.v1.ListReaderIconPresetsRequest
-	23,  // 144: publira.admin.v1.TenantSettingsService.UploadReaderIconPreset:input_type -> publira.admin.v1.UploadReaderIconPresetRequest
-	25,  // 145: publira.admin.v1.TenantSettingsService.DeleteReaderIconPreset:input_type -> publira.admin.v1.DeleteReaderIconPresetRequest
-	27,  // 146: publira.admin.v1.TenantSettingsService.GetTenantAgeVerification:input_type -> publira.admin.v1.GetTenantAgeVerificationRequest
-	29,  // 147: publira.admin.v1.TenantSettingsService.UpdateTenantAgeVerification:input_type -> publira.admin.v1.UpdateTenantAgeVerificationRequest
-	31,  // 148: publira.admin.v1.TenantSettingsService.GetTenantEpisodeReviewSettings:input_type -> publira.admin.v1.GetTenantEpisodeReviewSettingsRequest
-	33,  // 149: publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeReviewSettings:input_type -> publira.admin.v1.UpdateTenantEpisodeReviewSettingsRequest
-	37,  // 150: publira.admin.v1.TenantSettingsService.GetTenantPurchaseSettings:input_type -> publira.admin.v1.GetTenantPurchaseSettingsRequest
-	39,  // 151: publira.admin.v1.TenantSettingsService.UpdateTenantPurchaseSettings:input_type -> publira.admin.v1.UpdateTenantPurchaseSettingsRequest
-	41,  // 152: publira.admin.v1.TenantSettingsService.UpdateTenantTipSettings:input_type -> publira.admin.v1.UpdateTenantTipSettingsRequest
-	45,  // 153: publira.admin.v1.TenantSettingsService.GetTenantTaxSettings:input_type -> publira.admin.v1.GetTenantTaxSettingsRequest
-	47,  // 154: publira.admin.v1.TenantSettingsService.UpdateTenantTaxSettings:input_type -> publira.admin.v1.UpdateTenantTaxSettingsRequest
-	51,  // 155: publira.admin.v1.TenantSettingsService.GetTenantLegalPages:input_type -> publira.admin.v1.GetTenantLegalPagesRequest
-	53,  // 156: publira.admin.v1.TenantSettingsService.UpdateTenantLegalPages:input_type -> publira.admin.v1.UpdateTenantLegalPagesRequest
-	58,  // 157: publira.admin.v1.TenantSettingsService.GetTenantMobileAppAssociation:input_type -> publira.admin.v1.GetTenantMobileAppAssociationRequest
-	60,  // 158: publira.admin.v1.TenantSettingsService.UpdateTenantMobileAppAssociation:input_type -> publira.admin.v1.UpdateTenantMobileAppAssociationRequest
-	66,  // 159: publira.admin.v1.TenantSettingsService.GetTenantSignInSettings:input_type -> publira.admin.v1.GetTenantSignInSettingsRequest
-	71,  // 160: publira.admin.v1.TenantSettingsService.UpdateTenantSignInSettings:input_type -> publira.admin.v1.UpdateTenantSignInSettingsRequest
-	76,  // 161: publira.admin.v1.TenantSettingsService.GetTenantConsoleSignInSettings:input_type -> publira.admin.v1.GetTenantConsoleSignInSettingsRequest
-	80,  // 162: publira.admin.v1.TenantSettingsService.UpdateTenantConsoleSignInSettings:input_type -> publira.admin.v1.UpdateTenantConsoleSignInSettingsRequest
-	83,  // 163: publira.admin.v1.TenantSettingsService.GetTenantRetentionSettings:input_type -> publira.admin.v1.GetTenantRetentionSettingsRequest
-	85,  // 164: publira.admin.v1.TenantSettingsService.UpdateTenantRetentionSettings:input_type -> publira.admin.v1.UpdateTenantRetentionSettingsRequest
-	88,  // 165: publira.admin.v1.TenantSettingsService.GetTenantCommunityLimitSettings:input_type -> publira.admin.v1.GetTenantCommunityLimitSettingsRequest
-	90,  // 166: publira.admin.v1.TenantSettingsService.UpdateTenantCommunityLimitSettings:input_type -> publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest
-	93,  // 167: publira.admin.v1.TenantSettingsService.GetTenantEmailRejectionSettings:input_type -> publira.admin.v1.GetTenantEmailRejectionSettingsRequest
-	95,  // 168: publira.admin.v1.TenantSettingsService.UpdateTenantEmailRejectionSettings:input_type -> publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest
-	98,  // 169: publira.admin.v1.TenantSettingsService.GetTenantAnalyticsSettings:input_type -> publira.admin.v1.GetTenantAnalyticsSettingsRequest
-	100, // 170: publira.admin.v1.TenantSettingsService.UpdateTenantAnalyticsSettings:input_type -> publira.admin.v1.UpdateTenantAnalyticsSettingsRequest
-	103, // 171: publira.admin.v1.TenantSettingsService.GetTenantSiteVerification:input_type -> publira.admin.v1.GetTenantSiteVerificationRequest
-	105, // 172: publira.admin.v1.TenantSettingsService.UpdateTenantSiteVerification:input_type -> publira.admin.v1.UpdateTenantSiteVerificationRequest
-	109, // 173: publira.admin.v1.TenantSettingsService.GetTenantCrawlerSettings:input_type -> publira.admin.v1.GetTenantCrawlerSettingsRequest
-	111, // 174: publira.admin.v1.TenantSettingsService.UpdateTenantCrawlerSettings:input_type -> publira.admin.v1.UpdateTenantCrawlerSettingsRequest
-	114, // 175: publira.admin.v1.TenantSettingsService.GetTenantSignUpSettings:input_type -> publira.admin.v1.GetTenantSignUpSettingsRequest
-	116, // 176: publira.admin.v1.TenantSettingsService.UpdateTenantSignUpSettings:input_type -> publira.admin.v1.UpdateTenantSignUpSettingsRequest
-	2,   // 177: publira.admin.v1.TenantSettingsService.GetTenantTimezone:output_type -> publira.admin.v1.GetTenantTimezoneResponse
-	4,   // 178: publira.admin.v1.TenantSettingsService.UpdateTenantTimezone:output_type -> publira.admin.v1.UpdateTenantTimezoneResponse
-	6,   // 179: publira.admin.v1.TenantSettingsService.GetTenantDefaultLocale:output_type -> publira.admin.v1.GetTenantDefaultLocaleResponse
-	8,   // 180: publira.admin.v1.TenantSettingsService.UpdateTenantDefaultLocale:output_type -> publira.admin.v1.UpdateTenantDefaultLocaleResponse
-	10,  // 181: publira.admin.v1.TenantSettingsService.GetTenantCommentSettings:output_type -> publira.admin.v1.GetTenantCommentSettingsResponse
-	12,  // 182: publira.admin.v1.TenantSettingsService.UpdateTenantCommentSettings:output_type -> publira.admin.v1.UpdateTenantCommentSettingsResponse
-	14,  // 183: publira.admin.v1.TenantSettingsService.GetTenantCreatorPageSettings:output_type -> publira.admin.v1.GetTenantCreatorPageSettingsResponse
-	16,  // 184: publira.admin.v1.TenantSettingsService.UpdateTenantCreatorPageSettings:output_type -> publira.admin.v1.UpdateTenantCreatorPageSettingsResponse
-	18,  // 185: publira.admin.v1.TenantSettingsService.GetTenantReaderIconPolicy:output_type -> publira.admin.v1.GetTenantReaderIconPolicyResponse
-	20,  // 186: publira.admin.v1.TenantSettingsService.UpdateTenantReaderIconPolicy:output_type -> publira.admin.v1.UpdateTenantReaderIconPolicyResponse
-	22,  // 187: publira.admin.v1.TenantSettingsService.ListReaderIconPresets:output_type -> publira.admin.v1.ListReaderIconPresetsResponse
-	24,  // 188: publira.admin.v1.TenantSettingsService.UploadReaderIconPreset:output_type -> publira.admin.v1.UploadReaderIconPresetResponse
-	26,  // 189: publira.admin.v1.TenantSettingsService.DeleteReaderIconPreset:output_type -> publira.admin.v1.DeleteReaderIconPresetResponse
-	28,  // 190: publira.admin.v1.TenantSettingsService.GetTenantAgeVerification:output_type -> publira.admin.v1.GetTenantAgeVerificationResponse
-	30,  // 191: publira.admin.v1.TenantSettingsService.UpdateTenantAgeVerification:output_type -> publira.admin.v1.UpdateTenantAgeVerificationResponse
-	32,  // 192: publira.admin.v1.TenantSettingsService.GetTenantEpisodeReviewSettings:output_type -> publira.admin.v1.GetTenantEpisodeReviewSettingsResponse
-	34,  // 193: publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeReviewSettings:output_type -> publira.admin.v1.UpdateTenantEpisodeReviewSettingsResponse
-	38,  // 194: publira.admin.v1.TenantSettingsService.GetTenantPurchaseSettings:output_type -> publira.admin.v1.GetTenantPurchaseSettingsResponse
-	40,  // 195: publira.admin.v1.TenantSettingsService.UpdateTenantPurchaseSettings:output_type -> publira.admin.v1.UpdateTenantPurchaseSettingsResponse
-	42,  // 196: publira.admin.v1.TenantSettingsService.UpdateTenantTipSettings:output_type -> publira.admin.v1.UpdateTenantTipSettingsResponse
-	46,  // 197: publira.admin.v1.TenantSettingsService.GetTenantTaxSettings:output_type -> publira.admin.v1.GetTenantTaxSettingsResponse
-	48,  // 198: publira.admin.v1.TenantSettingsService.UpdateTenantTaxSettings:output_type -> publira.admin.v1.UpdateTenantTaxSettingsResponse
-	52,  // 199: publira.admin.v1.TenantSettingsService.GetTenantLegalPages:output_type -> publira.admin.v1.GetTenantLegalPagesResponse
-	54,  // 200: publira.admin.v1.TenantSettingsService.UpdateTenantLegalPages:output_type -> publira.admin.v1.UpdateTenantLegalPagesResponse
-	59,  // 201: publira.admin.v1.TenantSettingsService.GetTenantMobileAppAssociation:output_type -> publira.admin.v1.GetTenantMobileAppAssociationResponse
-	61,  // 202: publira.admin.v1.TenantSettingsService.UpdateTenantMobileAppAssociation:output_type -> publira.admin.v1.UpdateTenantMobileAppAssociationResponse
-	67,  // 203: publira.admin.v1.TenantSettingsService.GetTenantSignInSettings:output_type -> publira.admin.v1.GetTenantSignInSettingsResponse
-	72,  // 204: publira.admin.v1.TenantSettingsService.UpdateTenantSignInSettings:output_type -> publira.admin.v1.UpdateTenantSignInSettingsResponse
-	77,  // 205: publira.admin.v1.TenantSettingsService.GetTenantConsoleSignInSettings:output_type -> publira.admin.v1.GetTenantConsoleSignInSettingsResponse
-	81,  // 206: publira.admin.v1.TenantSettingsService.UpdateTenantConsoleSignInSettings:output_type -> publira.admin.v1.UpdateTenantConsoleSignInSettingsResponse
-	84,  // 207: publira.admin.v1.TenantSettingsService.GetTenantRetentionSettings:output_type -> publira.admin.v1.GetTenantRetentionSettingsResponse
-	86,  // 208: publira.admin.v1.TenantSettingsService.UpdateTenantRetentionSettings:output_type -> publira.admin.v1.UpdateTenantRetentionSettingsResponse
-	89,  // 209: publira.admin.v1.TenantSettingsService.GetTenantCommunityLimitSettings:output_type -> publira.admin.v1.GetTenantCommunityLimitSettingsResponse
-	91,  // 210: publira.admin.v1.TenantSettingsService.UpdateTenantCommunityLimitSettings:output_type -> publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse
-	94,  // 211: publira.admin.v1.TenantSettingsService.GetTenantEmailRejectionSettings:output_type -> publira.admin.v1.GetTenantEmailRejectionSettingsResponse
-	96,  // 212: publira.admin.v1.TenantSettingsService.UpdateTenantEmailRejectionSettings:output_type -> publira.admin.v1.UpdateTenantEmailRejectionSettingsResponse
-	99,  // 213: publira.admin.v1.TenantSettingsService.GetTenantAnalyticsSettings:output_type -> publira.admin.v1.GetTenantAnalyticsSettingsResponse
-	101, // 214: publira.admin.v1.TenantSettingsService.UpdateTenantAnalyticsSettings:output_type -> publira.admin.v1.UpdateTenantAnalyticsSettingsResponse
-	104, // 215: publira.admin.v1.TenantSettingsService.GetTenantSiteVerification:output_type -> publira.admin.v1.GetTenantSiteVerificationResponse
-	106, // 216: publira.admin.v1.TenantSettingsService.UpdateTenantSiteVerification:output_type -> publira.admin.v1.UpdateTenantSiteVerificationResponse
-	110, // 217: publira.admin.v1.TenantSettingsService.GetTenantCrawlerSettings:output_type -> publira.admin.v1.GetTenantCrawlerSettingsResponse
-	112, // 218: publira.admin.v1.TenantSettingsService.UpdateTenantCrawlerSettings:output_type -> publira.admin.v1.UpdateTenantCrawlerSettingsResponse
-	115, // 219: publira.admin.v1.TenantSettingsService.GetTenantSignUpSettings:output_type -> publira.admin.v1.GetTenantSignUpSettingsResponse
-	117, // 220: publira.admin.v1.TenantSettingsService.UpdateTenantSignUpSettings:output_type -> publira.admin.v1.UpdateTenantSignUpSettingsResponse
-	177, // [177:221] is the sub-list for method output_type
-	133, // [133:177] is the sub-list for method input_type
-	133, // [133:133] is the sub-list for extension type_name
-	133, // [133:133] is the sub-list for extension extendee
-	0,   // [0:133] is the sub-list for field type_name
+	123, // 133: publira.admin.v1.GetTenantEpisodeImageSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	118, // 134: publira.admin.v1.GetTenantEpisodeImageSettingsResponse.settings:type_name -> publira.admin.v1.TenantEpisodeImageSettings
+	123, // 135: publira.admin.v1.UpdateTenantEpisodeImageSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	118, // 136: publira.admin.v1.UpdateTenantEpisodeImageSettingsRequest.settings:type_name -> publira.admin.v1.TenantEpisodeImageSettings
+	118, // 137: publira.admin.v1.UpdateTenantEpisodeImageSettingsResponse.settings:type_name -> publira.admin.v1.TenantEpisodeImageSettings
+	1,   // 138: publira.admin.v1.TenantSettingsService.GetTenantTimezone:input_type -> publira.admin.v1.GetTenantTimezoneRequest
+	3,   // 139: publira.admin.v1.TenantSettingsService.UpdateTenantTimezone:input_type -> publira.admin.v1.UpdateTenantTimezoneRequest
+	5,   // 140: publira.admin.v1.TenantSettingsService.GetTenantDefaultLocale:input_type -> publira.admin.v1.GetTenantDefaultLocaleRequest
+	7,   // 141: publira.admin.v1.TenantSettingsService.UpdateTenantDefaultLocale:input_type -> publira.admin.v1.UpdateTenantDefaultLocaleRequest
+	9,   // 142: publira.admin.v1.TenantSettingsService.GetTenantCommentSettings:input_type -> publira.admin.v1.GetTenantCommentSettingsRequest
+	11,  // 143: publira.admin.v1.TenantSettingsService.UpdateTenantCommentSettings:input_type -> publira.admin.v1.UpdateTenantCommentSettingsRequest
+	13,  // 144: publira.admin.v1.TenantSettingsService.GetTenantCreatorPageSettings:input_type -> publira.admin.v1.GetTenantCreatorPageSettingsRequest
+	15,  // 145: publira.admin.v1.TenantSettingsService.UpdateTenantCreatorPageSettings:input_type -> publira.admin.v1.UpdateTenantCreatorPageSettingsRequest
+	17,  // 146: publira.admin.v1.TenantSettingsService.GetTenantReaderIconPolicy:input_type -> publira.admin.v1.GetTenantReaderIconPolicyRequest
+	19,  // 147: publira.admin.v1.TenantSettingsService.UpdateTenantReaderIconPolicy:input_type -> publira.admin.v1.UpdateTenantReaderIconPolicyRequest
+	21,  // 148: publira.admin.v1.TenantSettingsService.ListReaderIconPresets:input_type -> publira.admin.v1.ListReaderIconPresetsRequest
+	23,  // 149: publira.admin.v1.TenantSettingsService.UploadReaderIconPreset:input_type -> publira.admin.v1.UploadReaderIconPresetRequest
+	25,  // 150: publira.admin.v1.TenantSettingsService.DeleteReaderIconPreset:input_type -> publira.admin.v1.DeleteReaderIconPresetRequest
+	27,  // 151: publira.admin.v1.TenantSettingsService.GetTenantAgeVerification:input_type -> publira.admin.v1.GetTenantAgeVerificationRequest
+	29,  // 152: publira.admin.v1.TenantSettingsService.UpdateTenantAgeVerification:input_type -> publira.admin.v1.UpdateTenantAgeVerificationRequest
+	31,  // 153: publira.admin.v1.TenantSettingsService.GetTenantEpisodeReviewSettings:input_type -> publira.admin.v1.GetTenantEpisodeReviewSettingsRequest
+	33,  // 154: publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeReviewSettings:input_type -> publira.admin.v1.UpdateTenantEpisodeReviewSettingsRequest
+	37,  // 155: publira.admin.v1.TenantSettingsService.GetTenantPurchaseSettings:input_type -> publira.admin.v1.GetTenantPurchaseSettingsRequest
+	39,  // 156: publira.admin.v1.TenantSettingsService.UpdateTenantPurchaseSettings:input_type -> publira.admin.v1.UpdateTenantPurchaseSettingsRequest
+	41,  // 157: publira.admin.v1.TenantSettingsService.UpdateTenantTipSettings:input_type -> publira.admin.v1.UpdateTenantTipSettingsRequest
+	45,  // 158: publira.admin.v1.TenantSettingsService.GetTenantTaxSettings:input_type -> publira.admin.v1.GetTenantTaxSettingsRequest
+	47,  // 159: publira.admin.v1.TenantSettingsService.UpdateTenantTaxSettings:input_type -> publira.admin.v1.UpdateTenantTaxSettingsRequest
+	51,  // 160: publira.admin.v1.TenantSettingsService.GetTenantLegalPages:input_type -> publira.admin.v1.GetTenantLegalPagesRequest
+	53,  // 161: publira.admin.v1.TenantSettingsService.UpdateTenantLegalPages:input_type -> publira.admin.v1.UpdateTenantLegalPagesRequest
+	58,  // 162: publira.admin.v1.TenantSettingsService.GetTenantMobileAppAssociation:input_type -> publira.admin.v1.GetTenantMobileAppAssociationRequest
+	60,  // 163: publira.admin.v1.TenantSettingsService.UpdateTenantMobileAppAssociation:input_type -> publira.admin.v1.UpdateTenantMobileAppAssociationRequest
+	66,  // 164: publira.admin.v1.TenantSettingsService.GetTenantSignInSettings:input_type -> publira.admin.v1.GetTenantSignInSettingsRequest
+	71,  // 165: publira.admin.v1.TenantSettingsService.UpdateTenantSignInSettings:input_type -> publira.admin.v1.UpdateTenantSignInSettingsRequest
+	76,  // 166: publira.admin.v1.TenantSettingsService.GetTenantConsoleSignInSettings:input_type -> publira.admin.v1.GetTenantConsoleSignInSettingsRequest
+	80,  // 167: publira.admin.v1.TenantSettingsService.UpdateTenantConsoleSignInSettings:input_type -> publira.admin.v1.UpdateTenantConsoleSignInSettingsRequest
+	83,  // 168: publira.admin.v1.TenantSettingsService.GetTenantRetentionSettings:input_type -> publira.admin.v1.GetTenantRetentionSettingsRequest
+	85,  // 169: publira.admin.v1.TenantSettingsService.UpdateTenantRetentionSettings:input_type -> publira.admin.v1.UpdateTenantRetentionSettingsRequest
+	88,  // 170: publira.admin.v1.TenantSettingsService.GetTenantCommunityLimitSettings:input_type -> publira.admin.v1.GetTenantCommunityLimitSettingsRequest
+	90,  // 171: publira.admin.v1.TenantSettingsService.UpdateTenantCommunityLimitSettings:input_type -> publira.admin.v1.UpdateTenantCommunityLimitSettingsRequest
+	93,  // 172: publira.admin.v1.TenantSettingsService.GetTenantEmailRejectionSettings:input_type -> publira.admin.v1.GetTenantEmailRejectionSettingsRequest
+	95,  // 173: publira.admin.v1.TenantSettingsService.UpdateTenantEmailRejectionSettings:input_type -> publira.admin.v1.UpdateTenantEmailRejectionSettingsRequest
+	98,  // 174: publira.admin.v1.TenantSettingsService.GetTenantAnalyticsSettings:input_type -> publira.admin.v1.GetTenantAnalyticsSettingsRequest
+	100, // 175: publira.admin.v1.TenantSettingsService.UpdateTenantAnalyticsSettings:input_type -> publira.admin.v1.UpdateTenantAnalyticsSettingsRequest
+	103, // 176: publira.admin.v1.TenantSettingsService.GetTenantSiteVerification:input_type -> publira.admin.v1.GetTenantSiteVerificationRequest
+	105, // 177: publira.admin.v1.TenantSettingsService.UpdateTenantSiteVerification:input_type -> publira.admin.v1.UpdateTenantSiteVerificationRequest
+	109, // 178: publira.admin.v1.TenantSettingsService.GetTenantCrawlerSettings:input_type -> publira.admin.v1.GetTenantCrawlerSettingsRequest
+	111, // 179: publira.admin.v1.TenantSettingsService.UpdateTenantCrawlerSettings:input_type -> publira.admin.v1.UpdateTenantCrawlerSettingsRequest
+	114, // 180: publira.admin.v1.TenantSettingsService.GetTenantSignUpSettings:input_type -> publira.admin.v1.GetTenantSignUpSettingsRequest
+	116, // 181: publira.admin.v1.TenantSettingsService.UpdateTenantSignUpSettings:input_type -> publira.admin.v1.UpdateTenantSignUpSettingsRequest
+	119, // 182: publira.admin.v1.TenantSettingsService.GetTenantEpisodeImageSettings:input_type -> publira.admin.v1.GetTenantEpisodeImageSettingsRequest
+	121, // 183: publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeImageSettings:input_type -> publira.admin.v1.UpdateTenantEpisodeImageSettingsRequest
+	2,   // 184: publira.admin.v1.TenantSettingsService.GetTenantTimezone:output_type -> publira.admin.v1.GetTenantTimezoneResponse
+	4,   // 185: publira.admin.v1.TenantSettingsService.UpdateTenantTimezone:output_type -> publira.admin.v1.UpdateTenantTimezoneResponse
+	6,   // 186: publira.admin.v1.TenantSettingsService.GetTenantDefaultLocale:output_type -> publira.admin.v1.GetTenantDefaultLocaleResponse
+	8,   // 187: publira.admin.v1.TenantSettingsService.UpdateTenantDefaultLocale:output_type -> publira.admin.v1.UpdateTenantDefaultLocaleResponse
+	10,  // 188: publira.admin.v1.TenantSettingsService.GetTenantCommentSettings:output_type -> publira.admin.v1.GetTenantCommentSettingsResponse
+	12,  // 189: publira.admin.v1.TenantSettingsService.UpdateTenantCommentSettings:output_type -> publira.admin.v1.UpdateTenantCommentSettingsResponse
+	14,  // 190: publira.admin.v1.TenantSettingsService.GetTenantCreatorPageSettings:output_type -> publira.admin.v1.GetTenantCreatorPageSettingsResponse
+	16,  // 191: publira.admin.v1.TenantSettingsService.UpdateTenantCreatorPageSettings:output_type -> publira.admin.v1.UpdateTenantCreatorPageSettingsResponse
+	18,  // 192: publira.admin.v1.TenantSettingsService.GetTenantReaderIconPolicy:output_type -> publira.admin.v1.GetTenantReaderIconPolicyResponse
+	20,  // 193: publira.admin.v1.TenantSettingsService.UpdateTenantReaderIconPolicy:output_type -> publira.admin.v1.UpdateTenantReaderIconPolicyResponse
+	22,  // 194: publira.admin.v1.TenantSettingsService.ListReaderIconPresets:output_type -> publira.admin.v1.ListReaderIconPresetsResponse
+	24,  // 195: publira.admin.v1.TenantSettingsService.UploadReaderIconPreset:output_type -> publira.admin.v1.UploadReaderIconPresetResponse
+	26,  // 196: publira.admin.v1.TenantSettingsService.DeleteReaderIconPreset:output_type -> publira.admin.v1.DeleteReaderIconPresetResponse
+	28,  // 197: publira.admin.v1.TenantSettingsService.GetTenantAgeVerification:output_type -> publira.admin.v1.GetTenantAgeVerificationResponse
+	30,  // 198: publira.admin.v1.TenantSettingsService.UpdateTenantAgeVerification:output_type -> publira.admin.v1.UpdateTenantAgeVerificationResponse
+	32,  // 199: publira.admin.v1.TenantSettingsService.GetTenantEpisodeReviewSettings:output_type -> publira.admin.v1.GetTenantEpisodeReviewSettingsResponse
+	34,  // 200: publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeReviewSettings:output_type -> publira.admin.v1.UpdateTenantEpisodeReviewSettingsResponse
+	38,  // 201: publira.admin.v1.TenantSettingsService.GetTenantPurchaseSettings:output_type -> publira.admin.v1.GetTenantPurchaseSettingsResponse
+	40,  // 202: publira.admin.v1.TenantSettingsService.UpdateTenantPurchaseSettings:output_type -> publira.admin.v1.UpdateTenantPurchaseSettingsResponse
+	42,  // 203: publira.admin.v1.TenantSettingsService.UpdateTenantTipSettings:output_type -> publira.admin.v1.UpdateTenantTipSettingsResponse
+	46,  // 204: publira.admin.v1.TenantSettingsService.GetTenantTaxSettings:output_type -> publira.admin.v1.GetTenantTaxSettingsResponse
+	48,  // 205: publira.admin.v1.TenantSettingsService.UpdateTenantTaxSettings:output_type -> publira.admin.v1.UpdateTenantTaxSettingsResponse
+	52,  // 206: publira.admin.v1.TenantSettingsService.GetTenantLegalPages:output_type -> publira.admin.v1.GetTenantLegalPagesResponse
+	54,  // 207: publira.admin.v1.TenantSettingsService.UpdateTenantLegalPages:output_type -> publira.admin.v1.UpdateTenantLegalPagesResponse
+	59,  // 208: publira.admin.v1.TenantSettingsService.GetTenantMobileAppAssociation:output_type -> publira.admin.v1.GetTenantMobileAppAssociationResponse
+	61,  // 209: publira.admin.v1.TenantSettingsService.UpdateTenantMobileAppAssociation:output_type -> publira.admin.v1.UpdateTenantMobileAppAssociationResponse
+	67,  // 210: publira.admin.v1.TenantSettingsService.GetTenantSignInSettings:output_type -> publira.admin.v1.GetTenantSignInSettingsResponse
+	72,  // 211: publira.admin.v1.TenantSettingsService.UpdateTenantSignInSettings:output_type -> publira.admin.v1.UpdateTenantSignInSettingsResponse
+	77,  // 212: publira.admin.v1.TenantSettingsService.GetTenantConsoleSignInSettings:output_type -> publira.admin.v1.GetTenantConsoleSignInSettingsResponse
+	81,  // 213: publira.admin.v1.TenantSettingsService.UpdateTenantConsoleSignInSettings:output_type -> publira.admin.v1.UpdateTenantConsoleSignInSettingsResponse
+	84,  // 214: publira.admin.v1.TenantSettingsService.GetTenantRetentionSettings:output_type -> publira.admin.v1.GetTenantRetentionSettingsResponse
+	86,  // 215: publira.admin.v1.TenantSettingsService.UpdateTenantRetentionSettings:output_type -> publira.admin.v1.UpdateTenantRetentionSettingsResponse
+	89,  // 216: publira.admin.v1.TenantSettingsService.GetTenantCommunityLimitSettings:output_type -> publira.admin.v1.GetTenantCommunityLimitSettingsResponse
+	91,  // 217: publira.admin.v1.TenantSettingsService.UpdateTenantCommunityLimitSettings:output_type -> publira.admin.v1.UpdateTenantCommunityLimitSettingsResponse
+	94,  // 218: publira.admin.v1.TenantSettingsService.GetTenantEmailRejectionSettings:output_type -> publira.admin.v1.GetTenantEmailRejectionSettingsResponse
+	96,  // 219: publira.admin.v1.TenantSettingsService.UpdateTenantEmailRejectionSettings:output_type -> publira.admin.v1.UpdateTenantEmailRejectionSettingsResponse
+	99,  // 220: publira.admin.v1.TenantSettingsService.GetTenantAnalyticsSettings:output_type -> publira.admin.v1.GetTenantAnalyticsSettingsResponse
+	101, // 221: publira.admin.v1.TenantSettingsService.UpdateTenantAnalyticsSettings:output_type -> publira.admin.v1.UpdateTenantAnalyticsSettingsResponse
+	104, // 222: publira.admin.v1.TenantSettingsService.GetTenantSiteVerification:output_type -> publira.admin.v1.GetTenantSiteVerificationResponse
+	106, // 223: publira.admin.v1.TenantSettingsService.UpdateTenantSiteVerification:output_type -> publira.admin.v1.UpdateTenantSiteVerificationResponse
+	110, // 224: publira.admin.v1.TenantSettingsService.GetTenantCrawlerSettings:output_type -> publira.admin.v1.GetTenantCrawlerSettingsResponse
+	112, // 225: publira.admin.v1.TenantSettingsService.UpdateTenantCrawlerSettings:output_type -> publira.admin.v1.UpdateTenantCrawlerSettingsResponse
+	115, // 226: publira.admin.v1.TenantSettingsService.GetTenantSignUpSettings:output_type -> publira.admin.v1.GetTenantSignUpSettingsResponse
+	117, // 227: publira.admin.v1.TenantSettingsService.UpdateTenantSignUpSettings:output_type -> publira.admin.v1.UpdateTenantSignUpSettingsResponse
+	120, // 228: publira.admin.v1.TenantSettingsService.GetTenantEpisodeImageSettings:output_type -> publira.admin.v1.GetTenantEpisodeImageSettingsResponse
+	122, // 229: publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeImageSettings:output_type -> publira.admin.v1.UpdateTenantEpisodeImageSettingsResponse
+	184, // [184:230] is the sub-list for method output_type
+	138, // [138:184] is the sub-list for method input_type
+	138, // [138:138] is the sub-list for extension type_name
+	138, // [138:138] is the sub-list for extension extendee
+	0,   // [0:138] is the sub-list for field type_name
 }
 
 func init() { file_publira_admin_v1_tenant_proto_init() }
@@ -7573,7 +7886,7 @@ func file_publira_admin_v1_tenant_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_admin_v1_tenant_proto_rawDesc), len(file_publira_admin_v1_tenant_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   117,
+			NumMessages:   122,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

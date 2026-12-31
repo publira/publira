@@ -146,7 +146,7 @@ func (c *memoryCache) removeLocked(key string) {
 // of the other.
 func cacheKey(renditions, storeVersion, objectKey string, r *http.Request) string {
 	q := r.URL.Query()
-	if asksForPuzzle(r) {
+	if statesPuzzle(r) {
 		renditions += "/" + puzzleKeyPart()
 	}
 	return digest(renditions, storeVersion, objectKey, r.Header.Get("Accept"), q.Get("w"), q.Get("h"), q.Get("fit"), q.Get("q"))

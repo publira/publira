@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/ageverification"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/episodeimagesettings"
 	"github.com/publira/publira/server/internal/imageprocessor"
 	"github.com/publira/publira/server/internal/readguard"
 	"github.com/publira/publira/server/internal/requestmeta"
@@ -111,6 +113,7 @@ type TenantScopedQuerier interface {
 	GetEpisodeImageAccessByIDForUser(ctx context.Context, arg dbmodels.GetEpisodeImageAccessByIDForUserParams) (dbmodels.GetEpisodeImageAccessByIDForUserRow, error)
 	GetEpisodeImageByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeImageByIDForTenantParams) (dbmodels.GetEpisodeImageByIDForTenantRow, error)
 	GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeImagePublicAccessByIDForTenantParams) (dbmodels.GetEpisodeImagePublicAccessByIDForTenantRow, error)
+	episodeimagesettings.Querier
 	GetEpisodePreviewImageByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodePreviewImageByIDForTenantParams) (dbmodels.GetEpisodePreviewImageByIDForTenantRow, error)
 	GetUserByPublicID(ctx context.Context, arg dbmodels.GetUserByPublicIDParams) (dbmodels.User, error)
 	ListTenantUserRoles(ctx context.Context, arg dbmodels.ListTenantUserRolesParams) ([]string, error)
@@ -186,6 +189,8 @@ type Handler struct {
 	reads *readguard.Guard
 	// tenantURLScheme is the scheme the tenants' origins are built on.
 	tenantURLScheme tenantorigin.Scheme
+	// unshuffled holds the tenants deliversPuzzle has warned of.
+	unshuffled sync.Map
 }
 
 type imageCredential struct {
@@ -340,6 +345,12 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
+		puzzle, err := h.deliversPuzzle(ctx, tenantQueries, tenant.ID)
+		if err != nil {
+			h.logRequestError(ctx, "failed to read the episode image settings", err, "media_id", mediaID.String())
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+			return
+		}
 		cleanup()
 		h.serveRendition(w, r, adminHost, storedImage{
 			ObjectKey:         access.ObjectKey,
@@ -352,7 +363,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			MasterY:           access.MasterY,
 			MasterWidth:       access.MasterWidth,
 			MasterHeight:      access.MasterHeight,
-		}, "private, max-age=60", nil, asksForPuzzle(r))
+		}, pageCacheControl(r, puzzle, "private, max-age=60"), nil, puzzle)
 		return
 	}
 
@@ -453,9 +464,15 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 		cipher = freeCipher
 	}
 
-	// The row is read; the conversion below runs without the connection.
+	puzzle, err := h.deliversPuzzle(ctx, tenantQueries, tenant.ID)
+	if err != nil {
+		h.logRequestError(ctx, "failed to read the episode image settings", err, "media_id", mediaID.String())
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	// The rows are read; the conversion below runs without the connection.
 	cleanup()
-	h.serveRendition(w, r, adminHost, image, cacheControl, cipher, asksForPuzzle(r))
+	h.serveRendition(w, r, adminHost, image, pageCacheControl(r, puzzle, cacheControl), cipher, puzzle)
 }
 
 // freeEpisodeImageCipher picks the key material a free body's response is

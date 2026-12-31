@@ -917,9 +917,13 @@ func (s *adminServer) UploadEpisodeImages(
 	if err != nil {
 		return nil, s.episodeImageError(ctx, "failed to upload episode images", err, "tenant_id", tenant.ID.String(), "episode_id", requestEpisodeID.String())
 	}
+	puzzle, err := s.deliversPagesAsPuzzles(ctx, tenant.ID)
+	if err != nil {
+		return nil, err
+	}
 	items := make([]*publiratypesv1.EpisodeImage, 0, len(pages))
 	for _, page := range pages {
-		items = append(items, protomapper.EpisodeImageFromImageAndVariant(protomapper.HostRelative, page.Image, page.Variant))
+		items = append(items, protomapper.EpisodeImageFromImageAndVariant(protomapper.HostRelative, page.Image, page.Variant, puzzle))
 	}
 	if err := s.attachAdminMediaToken(ctx, tenant.ID, episodeID, items); err != nil {
 		return nil, err
@@ -959,19 +963,10 @@ func (s *adminServer) ListEpisodeImages(
 		}
 		return nil, s.internalDBError(ctx, "failed to get episode for list episode images", err, "tenant_id", tenant.ID.String())
 	}
-	rows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episode.ID})
+	images, err := s.episodeImages(ctx, tenant.ID, episode.ID)
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to list episode images", err, "tenant_id", tenant.ID.String())
-	}
-
-	images := make([]*publiratypesv1.EpisodeImage, 0, len(rows))
-	for _, row := range rows {
-		images = append(images, protomapper.EpisodeImageFromEpisodeImage(protomapper.HostRelative, row))
-	}
-	if err := s.attachAdminMediaToken(ctx, tenant.ID, episode.ID, images); err != nil {
 		return nil, err
 	}
-
 	return &publiraadminv1.ListEpisodeImagesResponse{Images: images}, nil
 }
 
@@ -1053,18 +1048,10 @@ func (s *adminServer) ReorderEpisodeImages(
 		return nil, err
 	}
 
-	updatedRows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenant.ID, EpisodeID: episode.ID})
+	images, err := s.episodeImages(ctx, tenant.ID, episode.ID)
 	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to list episode images after reorder", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
-	}
-	images := make([]*publiratypesv1.EpisodeImage, 0, len(updatedRows))
-	for _, row := range updatedRows {
-		images = append(images, protomapper.EpisodeImageFromEpisodeImage(protomapper.HostRelative, row))
-	}
-	if err := s.attachAdminMediaToken(ctx, tenant.ID, episode.ID, images); err != nil {
 		return nil, err
 	}
-
 	return &publiraadminv1.ReorderEpisodeImagesResponse{Images: images}, nil
 }
 
@@ -1222,16 +1209,20 @@ func (s *adminServer) ReplaceEpisodeImage(
 	return &publiraadminv1.ReplaceEpisodeImageResponse{Images: images}, nil
 }
 
-// episodeImages answers the episode's pages in reading order, as
-// ListEpisodeImages does.
+// episodeImages answers the episode's pages in reading order, each with the URL
+// the caller's session opens it at.
 func (s *adminServer) episodeImages(ctx context.Context, tenantID, episodeID uuid.UUID) ([]*publiratypesv1.EpisodeImage, error) {
 	rows, err := s.queriesFor(ctx).ListEpisodeImagesByEpisodeID(ctx, dbmodels.ListEpisodeImagesByEpisodeIDParams{TenantID: tenantID, EpisodeID: episodeID})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode images", err, "tenant_id", tenantID.String(), "episode_id", episodeID.String())
 	}
+	puzzle, err := s.deliversPagesAsPuzzles(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
 	images := make([]*publiratypesv1.EpisodeImage, 0, len(rows))
 	for _, row := range rows {
-		images = append(images, protomapper.EpisodeImageFromEpisodeImage(protomapper.HostRelative, row))
+		images = append(images, protomapper.EpisodeImageFromEpisodeImage(protomapper.HostRelative, row, puzzle))
 	}
 	if err := s.attachAdminMediaToken(ctx, tenantID, episodeID, images); err != nil {
 		return nil, err

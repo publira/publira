@@ -32,10 +32,6 @@ const (
 	// largest an upload stores.
 	maxOriginalBytes = imageproc.MaxUploadBytes
 	noStore          = "no-store"
-	// statusNextFormat is what [Handler.render] answers in the place of a status
-	// when it has nothing to deliver in the first format a request names, or no
-	// puzzle to deliver.
-	statusNextFormat = 0
 )
 
 var errOriginalTooLarge = errors.New("original image exceeds size limit")
@@ -65,10 +61,12 @@ func (h *Handler) renditions() string {
 //   - A service that is unreachable, overloaded, or too slow may convert the
 //     next request, so nothing keeps this answer.
 //
-// It writes nothing and answers false when the service does not make the first
-// format r names of this original, and r names another: see [nextFormat]. So it
-// does when the service refuses a puzzle, whose image it may make whole.
-func (h *Handler) serveMiss(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl string, cipher *imageCipher, key, entryKey string) bool {
+// It writes nothing and answers the refusal when the service does not make the
+// first format r names of this original, and r names another: see [nextFormat]. So
+// it does of a puzzle the service refuses, which it may make in another request,
+// unless the original is an animation. A puzzle that fails for any other reason is
+// answered 503, since the original is the page whole.
+func (h *Handler) serveMiss(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl string, cipher *imageCipher, key, entryKey string) error {
 	if !h.takeConversionSlot(ctx) {
 		// The original is not read without a slot, which is what bounds the
 		// originals in memory, so there is none to answer with.
@@ -76,46 +74,46 @@ func (h *Handler) serveMiss(ctx context.Context, w http.ResponseWriter, r *http.
 			h.logger.ErrorContext(ctx, "no conversion slot was free in time", "object_key", objectKey)
 		}
 		writeConversionError(w, http.StatusServiceUnavailable, "image conversion is unavailable")
-		return true
+		return nil
 	}
-	entry, status, cacheControl := func() (CacheEntry, int, string) {
+	entry, status, cacheControl, refusal := func() (CacheEntry, int, string, error) {
 		defer h.freeConversionSlot()
 		return h.render(ctx, r, objects, objectKey, contentType, cacheControl, key, entryKey)
 	}()
-	switch status {
-	case http.StatusOK:
+	switch {
+	case refusal != nil:
+		return refusal
+	case status == http.StatusOK:
 		h.writeConvertedImage(w, entry, cacheControl, "miss", cipher, key)
-	case statusNextFormat:
-		return false
 	default:
 		writeConversionError(w, status, string(entry.Data))
 	}
-	return true
+	return nil
 }
 
 // render reads the original and has it converted. It answers what to deliver
 // and the Cache-Control to deliver it with, or a status other than 200 and its
-// message, and caches what may be answered again. The status is
-// [statusNextFormat] when r is to be answered in the next format it names, or
-// with the image whole.
-func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl, key, entryKey string) (CacheEntry, int, string) {
+// message, and caches what may be answered again. With a refusal there is neither,
+// and r is to be answered by another request.
+func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl, key, entryKey string) (entry CacheEntry, status int, control string, refusal error) {
 	original, err := loadOriginal(ctx, objects, objectKey, contentType)
 	if err != nil {
 		status, message := h.originalFailure(ctx, r, err, objectKey)
-		return CacheEntry{Data: []byte(message)}, status, ""
+		return CacheEntry{Data: []byte(message)}, status, "", nil
 	}
 
 	if h.processor == nil {
 		entry := h.scale(ctx, r, original, objectKey)
 		h.cacheRendition(r.Context(), entryKey, entry)
-		return entry, http.StatusOK, cacheControl
+		return entry, http.StatusOK, cacheControl, nil
 	}
 	request, ok := processorRequest(r, original)
 	if !ok {
 		h.cacheRendition(r.Context(), entryKey, original)
-		return original, http.StatusOK, cacheControl
+		return original, http.StatusOK, cacheControl, nil
 	}
-	if asksForPuzzle(r) {
+	puzzle := statesPuzzle(r)
+	if puzzle {
 		request.PuzzleSeed = puzzleSeed(key)
 	}
 	rendition, err := h.processor.Convert(ctx, request)
@@ -123,23 +121,28 @@ func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectSto
 	case err == nil:
 		entry := entryOf(rendition)
 		h.cacheRendition(r.Context(), entryKey, entry)
-		return entry, http.StatusOK, cacheControl
+		return entry, http.StatusOK, cacheControl, nil
 	case r.Context().Err() != nil:
-		return CacheEntry{Data: []byte("request canceled")}, http.StatusServiceUnavailable, ""
+		return CacheEntry{Data: []byte("request canceled")}, http.StatusServiceUnavailable, "", nil
+	case puzzle && errors.Is(err, imageproc.ErrDeliverAsStored):
+		return CacheEntry{}, 0, "", err
 	case errors.Is(err, imageprocessor.ErrAnimated), errors.Is(err, imageproc.ErrDeliverAsStored):
 		h.cacheRendition(r.Context(), entryKey, original)
-		return original, http.StatusOK, cacheControl
+		return original, http.StatusOK, cacheControl, nil
 	case errors.Is(err, imageprocessor.ErrUnsupportedConversion) && nextFormat(r) != nil:
-		return CacheEntry{}, statusNextFormat, cacheControl
+		return CacheEntry{}, 0, "", err
 	case errors.Is(err, imageprocessor.ErrRefused):
-		h.logger.ErrorContext(ctx, "the image processing service refused an image", "error", err, "object_key", objectKey)
-		if asksForPuzzle(r) {
-			return CacheEntry{}, statusNextFormat, cacheControl
+		h.logger.ErrorContext(ctx, "the image processing service refused an image", "error", err, "object_key", objectKey, "puzzle", puzzle)
+		if puzzle {
+			return CacheEntry{}, 0, "", err
 		}
-		return original, http.StatusOK, cacheControl
+		return original, http.StatusOK, cacheControl, nil
 	default:
 		h.logger.ErrorContext(ctx, "failed to convert through the image processing service", "error", err, "object_key", objectKey)
-		return original, http.StatusOK, noStore
+		if puzzle {
+			return CacheEntry{Data: []byte("image conversion is unavailable")}, http.StatusServiceUnavailable, "", nil
+		}
+		return original, http.StatusOK, noStore, nil
 	}
 }
 
@@ -264,7 +267,7 @@ func loadOriginal(ctx context.Context, objects ObjectStore, objectKey, contentTy
 func processorRequest(r *http.Request, original CacheEntry) (imageprocessor.Request, bool) {
 	q := r.URL.Query()
 	width, height := restatedInt(q, "w"), restatedInt(q, "h")
-	formats := candidateFormats(r.Header.Get("Accept"), original.ContentType, asksForPuzzle(r) || width > 0 || height > 0)
+	formats := candidateFormats(r.Header.Get("Accept"), original.ContentType, statesPuzzle(r) || width > 0 || height > 0)
 	if len(formats) == 0 {
 		return imageprocessor.Request{}, false
 	}

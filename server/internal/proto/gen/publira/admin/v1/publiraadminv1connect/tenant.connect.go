@@ -156,6 +156,12 @@ const (
 	// TenantSettingsServiceUpdateTenantSignUpSettingsProcedure is the procedure name of the
 	// TenantSettingsService's UpdateTenantSignUpSettings RPC.
 	TenantSettingsServiceUpdateTenantSignUpSettingsProcedure = "/publira.admin.v1.TenantSettingsService/UpdateTenantSignUpSettings"
+	// TenantSettingsServiceGetTenantEpisodeImageSettingsProcedure is the procedure name of the
+	// TenantSettingsService's GetTenantEpisodeImageSettings RPC.
+	TenantSettingsServiceGetTenantEpisodeImageSettingsProcedure = "/publira.admin.v1.TenantSettingsService/GetTenantEpisodeImageSettings"
+	// TenantSettingsServiceUpdateTenantEpisodeImageSettingsProcedure is the procedure name of the
+	// TenantSettingsService's UpdateTenantEpisodeImageSettings RPC.
+	TenantSettingsServiceUpdateTenantEpisodeImageSettingsProcedure = "/publira.admin.v1.TenantSettingsService/UpdateTenantEpisodeImageSettings"
 )
 
 var (
@@ -467,6 +473,20 @@ var (
 			Procedure:  TenantSettingsServiceUpdateTenantSignUpSettingsProcedure,
 		}
 	})
+	tenantSettingsServiceGetTenantEpisodeImageSettingsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_tenant_proto.Services().ByName("TenantSettingsService").Methods().ByName("GetTenantEpisodeImageSettings"),
+			Procedure:  TenantSettingsServiceGetTenantEpisodeImageSettingsProcedure,
+		}
+	})
+	tenantSettingsServiceUpdateTenantEpisodeImageSettingsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_tenant_proto.Services().ByName("TenantSettingsService").Methods().ByName("UpdateTenantEpisodeImageSettings"),
+			Procedure:  TenantSettingsServiceUpdateTenantEpisodeImageSettingsProcedure,
+		}
+	})
 )
 
 // TenantSettingsServiceClient is a client for the publira.admin.v1.TenantSettingsService service.
@@ -575,6 +595,10 @@ type TenantSettingsServiceClient interface {
 	// publira.v1.CreateUserRequest states.
 	// Minimum role: tenant_admin.
 	UpdateTenantSignUpSettings(context.Context, *v1.UpdateTenantSignUpSettingsRequest) (*v1.UpdateTenantSignUpSettingsResponse, error)
+	// Minimum role: tenant_auditor.
+	GetTenantEpisodeImageSettings(context.Context, *v1.GetTenantEpisodeImageSettingsRequest) (*v1.GetTenantEpisodeImageSettingsResponse, error)
+	// Minimum role: tenant_admin.
+	UpdateTenantEpisodeImageSettings(context.Context, *v1.UpdateTenantEpisodeImageSettingsRequest) (*v1.UpdateTenantEpisodeImageSettingsResponse, error)
 }
 
 // NewTenantSettingsServiceClient constructs a client for the publira.admin.v1.TenantSettingsService
@@ -690,6 +714,10 @@ type TenantSettingsServiceHandler interface {
 	// publira.v1.CreateUserRequest states.
 	// Minimum role: tenant_admin.
 	UpdateTenantSignUpSettings(context.Context, *v1.UpdateTenantSignUpSettingsRequest) (*v1.UpdateTenantSignUpSettingsResponse, error)
+	// Minimum role: tenant_auditor.
+	GetTenantEpisodeImageSettings(context.Context, *v1.GetTenantEpisodeImageSettingsRequest) (*v1.GetTenantEpisodeImageSettingsResponse, error)
+	// Minimum role: tenant_admin.
+	UpdateTenantEpisodeImageSettings(context.Context, *v1.UpdateTenantEpisodeImageSettingsRequest) (*v1.UpdateTenantEpisodeImageSettingsResponse, error)
 }
 
 // RegisterTenantSettingsServiceHandler registers svc as the publira.admin.v1.TenantSettingsService
@@ -741,6 +769,8 @@ func RegisterTenantSettingsServiceHandler(server *connect.Server, svc TenantSett
 		connect.Method{Spec: tenantSettingsServiceUpdateTenantCrawlerSettingsSpec(), Handler: adapter.updateTenantCrawlerSettings},
 		connect.Method{Spec: tenantSettingsServiceGetTenantSignUpSettingsSpec(), Handler: adapter.getTenantSignUpSettings},
 		connect.Method{Spec: tenantSettingsServiceUpdateTenantSignUpSettingsSpec(), Handler: adapter.updateTenantSignUpSettings},
+		connect.Method{Spec: tenantSettingsServiceGetTenantEpisodeImageSettingsSpec(), Handler: adapter.getTenantEpisodeImageSettings},
+		connect.Method{Spec: tenantSettingsServiceUpdateTenantEpisodeImageSettingsSpec(), Handler: adapter.updateTenantEpisodeImageSettings},
 	)
 }
 
@@ -921,6 +951,14 @@ func (UnimplementedTenantSettingsServiceHandler) GetTenantSignUpSettings(context
 
 func (UnimplementedTenantSettingsServiceHandler) UpdateTenantSignUpSettings(context.Context, *v1.UpdateTenantSignUpSettingsRequest) (*v1.UpdateTenantSignUpSettingsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.TenantSettingsService.UpdateTenantSignUpSettings is not implemented")
+}
+
+func (UnimplementedTenantSettingsServiceHandler) GetTenantEpisodeImageSettings(context.Context, *v1.GetTenantEpisodeImageSettingsRequest) (*v1.GetTenantEpisodeImageSettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.TenantSettingsService.GetTenantEpisodeImageSettings is not implemented")
+}
+
+func (UnimplementedTenantSettingsServiceHandler) UpdateTenantEpisodeImageSettings(context.Context, *v1.UpdateTenantEpisodeImageSettingsRequest) (*v1.UpdateTenantEpisodeImageSettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.TenantSettingsService.UpdateTenantEpisodeImageSettings is not implemented")
 }
 
 type tenantSettingsServiceClient struct {
@@ -1274,6 +1312,22 @@ func (c *tenantSettingsServiceClient) GetTenantSignUpSettings(ctx context.Contex
 func (c *tenantSettingsServiceClient) UpdateTenantSignUpSettings(ctx context.Context, req *v1.UpdateTenantSignUpSettingsRequest) (*v1.UpdateTenantSignUpSettingsResponse, error) {
 	var res v1.UpdateTenantSignUpSettingsResponse
 	if err := c.client.CallUnary(ctx, tenantSettingsServiceUpdateTenantSignUpSettingsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tenantSettingsServiceClient) GetTenantEpisodeImageSettings(ctx context.Context, req *v1.GetTenantEpisodeImageSettingsRequest) (*v1.GetTenantEpisodeImageSettingsResponse, error) {
+	var res v1.GetTenantEpisodeImageSettingsResponse
+	if err := c.client.CallUnary(ctx, tenantSettingsServiceGetTenantEpisodeImageSettingsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *tenantSettingsServiceClient) UpdateTenantEpisodeImageSettings(ctx context.Context, req *v1.UpdateTenantEpisodeImageSettingsRequest) (*v1.UpdateTenantEpisodeImageSettingsResponse, error) {
+	var res v1.UpdateTenantEpisodeImageSettingsResponse
+	if err := c.client.CallUnary(ctx, tenantSettingsServiceUpdateTenantEpisodeImageSettingsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1803,6 +1857,30 @@ func (h tenantSettingsServiceHandler) updateTenantSignUpSettings(ctx context.Con
 		return err
 	}
 	res, err := h.svc.UpdateTenantSignUpSettings(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tenantSettingsServiceHandler) getTenantEpisodeImageSettings(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetTenantEpisodeImageSettingsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetTenantEpisodeImageSettings(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h tenantSettingsServiceHandler) updateTenantEpisodeImageSettings(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateTenantEpisodeImageSettingsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateTenantEpisodeImageSettings(ctx, &req)
 	if err != nil {
 		return err
 	}

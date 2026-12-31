@@ -1,0 +1,1 @@
+DROP TABLE tenant_episode_image_settings;

@@ -2850,6 +2850,12 @@ class EpisodeImage extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearId() => $_clearField(1);
 
+  /// Requested as it is handed out, with what a client adds to its query, such as
+  /// the width it asks for. On the pages of a tenant that has its episode pages
+  /// delivered as shuffled tiles the query has `puzzle` with the version of their
+  /// layout. What a response holds is told by its headers alone: one with
+  /// X-Publira-Image-Puzzle is an atlas to compose the page of, and one without is
+  /// the image whole, for either URL.
   @$pb.TagNumber(2)
   $core.String get imageUrl => $_getSZ(1);
   @$pb.TagNumber(2)

@@ -127,6 +127,7 @@ export type {
   TenantConsoleSignInSettings,
   TenantCrawlerSettings,
   TenantEmailRejectionSettings,
+  TenantEpisodeImageSettings,
   TenantGoogleSignInSettings,
   TenantMicrosoftSignInSettings,
   TenantIosAppAssociation,

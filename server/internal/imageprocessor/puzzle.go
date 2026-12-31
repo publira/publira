@@ -32,11 +32,14 @@ func puzzleRequest(seed *uint64) *publiraimagev1.PuzzleRequest {
 	return &publiraimagev1.PuzzleRequest{Version: PuzzleVersion, Seed: *seed}
 }
 
+// puzzledRendition reads answer. One that is whole although a puzzle was asked for
+// is an error, so that no caller takes it for an atlas: it is what a service of a
+// release before puzzles answers.
 func puzzledRendition(answer interface {
 	GetImage() []byte
 	GetContentType() string
 	GetPuzzle() *publiraimagev1.Puzzle
-}) (Rendition, error) {
+}, asked bool) (Rendition, error) {
 	rendition, err := renditionOf(answer)
 	if err != nil {
 		return Rendition{}, err
@@ -45,8 +48,13 @@ func puzzledRendition(answer interface {
 	if err != nil {
 		return Rendition{}, err
 	}
+	if asked && rendition.Puzzle == nil {
+		return Rendition{}, errNoPuzzle
+	}
 	return rendition, nil
 }
+
+var errNoPuzzle = errors.New("the image processing service answered a request for a puzzle with the image whole")
 
 var errPuzzle = errors.New("the image processing service answered with a puzzle that cannot be composed")
 

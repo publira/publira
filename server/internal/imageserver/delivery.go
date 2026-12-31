@@ -83,9 +83,9 @@ func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHo
 // serveRendition answers asked with the rendition it asks for of image: that of its
 // master for a client that shows HDR, and an SDR one for every other.
 //
-// With puzzle, the rendition is cut into tiles where the image processing service
-// does it. Where it does not, the answer is the one asked would get without, which
-// is encrypted for the same clients.
+// With puzzle, the rendition is cut into tiles, and a failure to do so is one to
+// answer the request. An image no atlas is made of, whatever is asked for, is
+// answered as without puzzle, which is encrypted for the same clients.
 func (h *Handler) serveRendition(w http.ResponseWriter, asked *http.Request, adminHost bool, image storedImage, cacheControl string, cipher *imageCipher, puzzle bool) {
 	r, err := h.restate(asked, image.ContentType, puzzle)
 	if err != nil {
@@ -121,19 +121,23 @@ func (h *Handler) serveRendition(w http.ResponseWriter, asked *http.Request, adm
 		cacheControl = h.sdrCacheControl(r, err, master.objectKey, cacheControl)
 	}
 
-	if h.serveFormats(ctx, w, r, objects, storeVersion, image, cacheControl, cipher) || !puzzle {
-		return
+	if puzzle {
+		if h.servePuzzle(ctx, w, asked, r, objects, storeVersion, image, cacheControl, cipher) == nil {
+			return
+		}
+		// The sizes it asks for were read above.
+		if r, err = h.restate(asked, image.ContentType, false); err != nil {
+			return
+		}
 	}
-	// The sizes it asks for were read above.
-	if whole, err := h.restate(asked, image.ContentType, false); err == nil {
-		h.serveFormats(ctx, w, whole, objects, storeVersion, image, cacheControl, cipher)
-	}
+	_ = h.serveFormats(ctx, w, r, objects, storeVersion, image, cacheControl, cipher)
 }
 
 // serveFormats answers r, which restate made, in the first of the formats it names
-// that is made of image. It answers false, with nothing written, when none is,
-// which only a puzzle ends in.
-func (h *Handler) serveFormats(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, storeVersion string, image storedImage, cacheControl string, cipher *imageCipher) bool {
+// that is made of image. When none is, which only a puzzle ends in, it writes
+// nothing and answers the refusal of the last.
+func (h *Handler) serveFormats(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, storeVersion string, image storedImage, cacheControl string, cipher *imageCipher) error {
+	var refusal error
 	// Each format is delivered and cached under a key of its own, which is also
 	// what encrypts it, so one key never stands for the bytes of two.
 	for ; r != nil; r = nextFormat(r) {
@@ -141,13 +145,14 @@ func (h *Handler) serveFormats(ctx context.Context, w http.ResponseWriter, r *ht
 		entryKey := imagecachekey.Entry(image.ObjectKey, key)
 		if entry, ok := h.cache.Get(r.Context(), entryKey); ok {
 			h.writeConvertedImage(w, entry, cacheControl, "hit", cipher, key)
-			return true
+			return nil
 		}
-		if h.serveMiss(ctx, w, r, objects, image.ObjectKey, image.ContentType, cacheControl, cipher, key, entryKey) {
-			return true
+		refusal = h.serveMiss(ctx, w, r, objects, image.ObjectKey, image.ContentType, cacheControl, cipher, key, entryKey)
+		if refusal == nil {
+			return nil
 		}
 	}
-	return false
+	return refusal
 }
 
 // takeConversionSlot waits for a conversion slot, and reports false when ctx
