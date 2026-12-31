@@ -485,6 +485,18 @@ func TestDBGetEpisodeDetailHidesEpisodesThatAreNotPubliclyReadable(t *testing.T)
 		PublicID: "EPISODEDRF01",
 		Title:    "Unpublished Chapter",
 	})
+	scheduledEpisode := env.PG.SeedEpisode(t, tenant.ID, published.ID, testutil.EpisodeSeed{
+		PublicID:    "EPISODESCH01",
+		Title:       "Scheduled Chapter",
+		Status:      testutil.EpisodeStatusScheduled,
+		ScheduledAt: time.Now().Add(24 * time.Hour),
+	})
+	embargoedEpisode := env.PG.SeedEpisode(t, tenant.ID, published.ID, testutil.EpisodeSeed{
+		PublicID:    "EPISODEFUT01",
+		Title:       "Chapter Published Tomorrow",
+		Status:      testutil.EpisodeStatusPublished,
+		PublishedAt: time.Now().Add(24 * time.Hour),
+	})
 	// A published episode is still unreachable while its series is not public.
 	hiddenBySeries := env.PG.SeedEpisode(t, tenant.ID, draftSeries.ID, testutil.EpisodeSeed{
 		PublicID: "EPISODEHID01",
@@ -493,7 +505,7 @@ func TestDBGetEpisodeDetailHidesEpisodesThatAreNotPubliclyReadable(t *testing.T)
 	})
 
 	client := env.catalogClient()
-	for _, publicID := range []string{draftEpisode.PublicID, hiddenBySeries.PublicID} {
+	for _, publicID := range []string{draftEpisode.PublicID, scheduledEpisode.PublicID, embargoedEpisode.PublicID, hiddenBySeries.PublicID} {
 		_, err := client.GetEpisodeDetail(context.Background(), &publirav1.GetEpisodeDetailRequest{
 			Tenant:   tenantContext(tenant),
 			PublicId: publicID,
