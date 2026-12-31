@@ -511,6 +511,15 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const label = (copy: Props["copy"]) => null;`,
       `type Props = { copy: string } | { copy: AdminMessageAccessor };
       const label = (props: Pick<Props, "copy">) => null;`,
+      `type Failed<T> = (copy: T) => string;
+      const configure = (failed: Failed<AdminMessageAccessor>) => null;`,
+      `interface Rpc<T> { failed(copy: T): string }
+      const configure = (rpc: Rpc<AdminMessageAccessor>) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (props: { [K in keyof PriceProps]: PriceProps[K] }) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      type Shown = "id" | "t";
+      const label = (props: Pick<PriceProps, Shown>) => null;`,
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -537,6 +546,10 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "type Failed = (t: AdminMessageAccessor) => string;",
       "interface Rpc { failed: (t: AdminMessageAccessor) => string }",
       "interface Rpc { failed(t: AdminMessageAccessor): string }",
+      // Reported once, where the parameter is written.
+      "const configure = (failed: (t: AdminMessageAccessor) => string) => null;",
+      `interface Rpc<T> { data: T; failed: (t: AdminMessageAccessor) => string }
+      const configure = (rpc: Rpc<string>) => null;`,
       // A callback's parameter, which takes its type from the call.
       'readSettings({ failed: (t) => t("a.b") });',
       'readSettings({ refused: (error, t) => ({ message: t("a.b") }) });',
@@ -584,6 +597,15 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "const label = <T extends U, U extends T>(value: T) => null;",
       `interface Loop extends Loop { id: string }
       const label = ({ id }: Loop) => id;`,
+      `type Failed<T> = (copy: T) => string;
+      const configure = (failed: Failed<string>) => null;`,
+      'const ease = ({ t }: { [K in "t"]: number }) => Math.min(t, 1);',
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (props: { [K in "id"]: PriceProps[K] }) => null;`,
+      `import type { PropsWithChildren } from "react";
+      const ease = ({ t }: PropsWithChildren<{ t: number }>) => Math.min(t, 1);`,
+      "const label = <K extends K>(key: K) => null;",
+      "type Key = Key; const label = (props: Pick<Props, Key>) => null;",
       `type Loader<T> = () => T;
       const label = (read: Loader<AdminMessageAccessor>) => null;`,
       "const ease = ({ position: { t } }: { position: { t: number } }) => Math.min(t, 1);",

@@ -2,9 +2,10 @@ import type { ESTree, SourceCode } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
 import {
-  carriesAccessor,
+  annotationOf,
   memberName,
-  memberTypes,
+  patternOf,
+  TypeReader,
 } from "./message-accessor-type.ts";
 import type { BoundType } from "./message-accessor-type.ts";
 import { isStringLiteral } from "./string-literal.ts";
@@ -22,14 +23,14 @@ interface Binding {
 const boundToT = (
   pattern: ESTree.Node,
   types: readonly BoundType[],
-  source: SourceCode
+  reader: TypeReader
 ): Binding[] => {
   if (pattern.type === "Identifier") {
     return pattern.name === "t" ? [{ name: pattern, types }] : [];
   }
 
   if (pattern.type === "AssignmentPattern") {
-    return boundToT(pattern.left, types, source);
+    return boundToT(pattern.left, types, reader);
   }
 
   if (pattern.type !== "ObjectPattern") {
@@ -42,7 +43,7 @@ const boundToT = (
     }
 
     const key = memberName(property.key, property.computed);
-    const inner = memberTypes(types, key, source);
+    const inner = reader.memberTypes(types, key);
 
     const value =
       property.value.type === "AssignmentPattern"
@@ -51,7 +52,7 @@ const boundToT = (
 
     return key === "t" && value.type === "Identifier"
       ? [{ name: value, types: inner }]
-      : boundToT(value, inner, source);
+      : boundToT(value, inner, reader);
   });
 };
 
@@ -111,22 +112,6 @@ const isUsedAsAccessor = (
   );
 };
 
-/** The pattern of a parameter, without its default, modifier, or `...`. */
-const patternOf = (param: ESTree.Node): ESTree.Node => {
-  if (param.type === "TSParameterProperty") {
-    return patternOf(param.parameter);
-  }
-
-  return param.type === "AssignmentPattern" ? param.left : param;
-};
-
-/** What {@link pattern} is annotated with, or nothing when it is not. */
-const annotationOf = (pattern: ESTree.Node): BoundType[] =>
-  "typeAnnotation" in pattern &&
-  pattern.typeAnnotation?.type === "TSTypeAnnotation"
-    ? [{ bindings: new Map(), node: pattern.typeAnnotation.typeAnnotation }]
-    : [];
-
 /**
  * Copy worded through an accessor someone else resolved is not visible at the
  * call that shows it. A type another file declares is known by its name alone,
@@ -135,17 +120,17 @@ const annotationOf = (pattern: ESTree.Node): BoundType[] =>
 export const noMessageAccessorParameter = defineRule({
   create: (context) => {
     const { sourceCode: source } = context;
+    const reader = new TypeReader(source);
 
     const check = (
       node: ESTree.Node & { params: readonly ESTree.Node[] }
     ): void => {
       for (const param of node.params) {
-        const pattern = patternOf(param);
-        const annotation = annotationOf(pattern);
+        const annotation = annotationOf(param);
 
         if (
-          annotation.some((type) => carriesAccessor(type, source)) ||
-          boundToT(pattern, annotation, source).some((bound) =>
+          annotation.some((type) => reader.carriesAccessor(type)) ||
+          boundToT(patternOf(param), annotation, reader).some((bound) =>
             isUsedAsAccessor(source, node, bound)
           )
         ) {

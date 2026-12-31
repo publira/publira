@@ -11,7 +11,13 @@ export interface BoundType {
 /** What a member that only an index signature describes is filed under. */
 const ANY_NAME = Symbol("any name");
 
-type MemberName = string | typeof ANY_NAME;
+/** What the call and construct signatures of an object type are filed under. */
+const CALLED = Symbol("called");
+
+type MemberName = string | typeof ANY_NAME | typeof CALLED;
+
+/** The names of the members of a type whose keys are not spelled out. */
+const UNKNOWN_NAMES: ReadonlySet<MemberName> = new Set([ANY_NAME]);
 
 /**
  * The types of each member of an object type, by its name: one for every
@@ -25,6 +31,7 @@ type Referent =
   | { kind: "declared"; types: BoundType[] }
   | { kind: "elsewhere" };
 
+/** The references followed so far, which end a type that leads back to itself. */
 type Seen = ReadonlySet<ESTree.Node>;
 
 /** The types through which a type can lead back to itself. */
@@ -45,7 +52,12 @@ const ACCESSOR_SOURCES = new Set([
 ]);
 
 /** The built-in types whose members are those of their argument. */
-const MEMBER_WRAPPERS = new Set(["Partial", "Readonly", "Required"]);
+const MEMBER_WRAPPERS = new Set([
+  "NonNullable",
+  "Partial",
+  "Readonly",
+  "Required",
+]);
 
 /** The built-in types that keep some of the members of their argument. */
 const MEMBER_SELECTIONS = new Set(["Omit", "Pick"]);
@@ -59,45 +71,6 @@ const EXTRACTIONS = new Set([
   "ThisParameterType",
 ]);
 
-/** The declarations, imports included, that {@link name} refers to. */
-const declarationsOf = (
-  name: ESTree.Node,
-  source: SourceCode
-): ESTree.Node[] => {
-  if (name.type !== "Identifier") {
-    return [];
-  }
-
-  let scope: ReturnType<SourceCode["getScope"]> | null = source.getScope(name);
-
-  while (scope && !scope.set.has(name.name)) {
-    scope = scope.upper;
-  }
-
-  return scope?.set.get(name.name)?.defs.map(({ node }) => node) ?? [];
-};
-
-/** The name {@link name} is exported under, or the one it is written as. */
-const exportedName = (
-  name: ESTree.Node,
-  source: SourceCode
-): string | undefined => {
-  if (name.type === "TSQualifiedName") {
-    return name.right.name;
-  }
-
-  if (name.type !== "Identifier") {
-    return undefined;
-  }
-
-  const [declaration] = declarationsOf(name, source);
-
-  return declaration?.type === "ImportSpecifier" &&
-    declaration.imported.type === "Identifier"
-    ? declaration.imported.name
-    : name.name;
-};
-
 /** The name of a member, unless it is computed. */
 export const memberName = (
   key: ESTree.Node,
@@ -110,21 +83,26 @@ export const memberName = (
   return key.type === "Identifier" && !computed ? key.name : undefined;
 };
 
-/** The names a string literal type, or a union of them, spells out. */
-const spelledNames = (
-  node: ESTree.Node
-): ReadonlySet<MemberName> | undefined => {
-  const names = new Set<string>();
-
-  for (const type of node.type === "TSUnionType" ? node.types : [node]) {
-    if (type.type !== "TSLiteralType" || !isStringLiteral(type.literal)) {
-      return undefined;
-    }
-
-    names.add(type.literal.value);
+/** The pattern of a parameter, without its default, modifier, or `...`. */
+export const patternOf = (param: ESTree.Node): ESTree.Node => {
+  if (param.type === "TSParameterProperty") {
+    return patternOf(param.parameter);
   }
 
-  return names;
+  return param.type === "AssignmentPattern" ? param.left : param;
+};
+
+/** What the parameter {@link param} is annotated with, or nothing. */
+export const annotationOf = (
+  param: ESTree.Node,
+  bindings: BoundType["bindings"] = new Map()
+): BoundType[] => {
+  const pattern = patternOf(param);
+
+  return "typeAnnotation" in pattern &&
+    pattern.typeAnnotation?.type === "TSTypeAnnotation"
+    ? [{ bindings, node: pattern.typeAnnotation.typeAnnotation }]
+    : [];
 };
 
 const merge = (all: readonly Members[]): Members => {
@@ -145,33 +123,43 @@ const typesOf = (
   members.get(ANY_NAME) ??
   [];
 
+const signatureName = (
+  signature: ESTree.TSSignature
+): MemberName | undefined => {
+  switch (signature.type) {
+    case "TSIndexSignature": {
+      return ANY_NAME;
+    }
+
+    case "TSMethodSignature":
+    case "TSPropertySignature": {
+      return memberName(signature.key, signature.computed);
+    }
+
+    default: {
+      return CALLED;
+    }
+  }
+};
+
 const writtenMembers = (
   signatures: readonly ESTree.TSSignature[],
   bindings: BoundType["bindings"]
 ): Members =>
   merge(
     signatures.map((signature): Members => {
-      if (
-        (signature.type !== "TSIndexSignature" &&
-          signature.type !== "TSPropertySignature") ||
-        !signature.typeAnnotation
-      ) {
-        return new Map();
-      }
+      const name = signatureName(signature);
 
-      const name =
-        signature.type === "TSIndexSignature"
-          ? ANY_NAME
-          : memberName(signature.key, signature.computed);
+      // A method is a function type of its own.
+      const node =
+        signature.type === "TSIndexSignature" ||
+        signature.type === "TSPropertySignature"
+          ? signature.typeAnnotation?.typeAnnotation
+          : signature;
 
-      return name === undefined
-        ? new Map()
-        : new Map([
-            [
-              name,
-              [{ bindings, node: signature.typeAnnotation.typeAnnotation }],
-            ],
-          ]);
+      return name !== undefined && node
+        ? new Map([[name, [{ bindings, node }]]])
+        : new Map();
     })
   );
 
@@ -199,40 +187,6 @@ const bind = (
   return { bindings, node };
 };
 
-const referentOf = (
-  name: ESTree.Node,
-  args: readonly BoundType[],
-  bindings: BoundType["bindings"],
-  source: SourceCode
-): Referent => {
-  const declarations = declarationsOf(name, source);
-
-  if (declarations.length === 0) {
-    return name.type === "Identifier"
-      ? { kind: "built-in", name: name.name }
-      : { kind: "elsewhere" };
-  }
-
-  const types = declarations.flatMap((node): BoundType[] => {
-    if (node.type === "TSTypeParameter") {
-      const bound =
-        bindings.get(node) ??
-        (node.constraint ? { bindings, node: node.constraint } : undefined);
-
-      return bound ? [bound] : [];
-    }
-
-    return node.type === "TSInterfaceDeclaration" ||
-      node.type === "TSTypeAliasDeclaration"
-      ? [bind(node, args)]
-      : [];
-  });
-
-  return declarations.some(({ type }) => type === "ImportSpecifier")
-    ? { kind: "elsewhere" }
-    : { kind: "declared", types };
-};
-
 /** The arguments of a type reference, or of what an interface extends. */
 const argumentsOf = (
   node: ESTree.TSInterfaceHeritage | ESTree.TSTypeReference,
@@ -242,163 +196,6 @@ const argumentsOf = (
     bindings,
     node: argument,
   }));
-
-/**
- * {@link seen} with {@link node}, or `undefined` when a recursive type has led
- * back to it. A type parameter with an argument is no step of a recursion: it
- * is written once and read again for every use of its type.
- */
-const enter = (
-  { bindings, node }: BoundType,
-  seen: Seen,
-  source: SourceCode
-): Seen | undefined => {
-  if (!REFERENCES.has(node.type)) {
-    return seen;
-  }
-
-  const isBound =
-    node.type === "TSTypeReference" &&
-    declarationsOf(node.typeName, source).some((found) => bindings.has(found));
-
-  if (isBound) {
-    return seen;
-  }
-
-  return seen.has(node) ? undefined : new Set([...seen, node]);
-};
-
-/**
- * The members of a type that this file spells out, inherited and selected ones
- * included. A type another file declares adds none.
- */
-const membersOf = (
-  type: BoundType,
-  source: SourceCode,
-  seen: Seen = new Set()
-): Members => {
-  const { bindings, node } = type;
-  const path = enter(type, seen, source);
-
-  if (!path) {
-    return new Map();
-  }
-
-  const all = (types: readonly BoundType[]): Members =>
-    merge(types.map((inner) => membersOf(inner, source, path)));
-
-  const here = (nodes: readonly ESTree.Node[]): Members =>
-    all(nodes.map((inner) => ({ bindings, node: inner })));
-
-  const referenced = (
-    name: ESTree.Node,
-    args: readonly BoundType[]
-  ): Members => {
-    const referent = referentOf(name, args, bindings, source);
-
-    if (referent.kind !== "built-in") {
-      return referent.kind === "declared" ? all(referent.types) : new Map();
-    }
-
-    if (MEMBER_WRAPPERS.has(referent.name)) {
-      return all(args.slice(0, 1));
-    }
-
-    const [first, second] = args;
-
-    if (referent.name === "Record" && first && second) {
-      return new Map(
-        [...(spelledNames(first.node) ?? [ANY_NAME])].map((key) => [
-          key,
-          [second],
-        ])
-      );
-    }
-
-    const names = second && spelledNames(second.node);
-
-    return names && MEMBER_SELECTIONS.has(referent.name)
-      ? new Map(
-          [...all(args.slice(0, 1))].filter(
-            ([member]) => names.has(member) === (referent.name === "Pick")
-          )
-        )
-      : new Map();
-  };
-
-  switch (node.type) {
-    case "TSIndexedAccessType": {
-      const members = here([node.objectType]);
-
-      return all(
-        [...(spelledNames(node.indexType) ?? [])].flatMap((name) =>
-          typesOf(members, name)
-        )
-      );
-    }
-
-    case "TSInterfaceDeclaration": {
-      return merge([
-        here(node.extends),
-        writtenMembers(node.body.body, bindings),
-      ]);
-    }
-
-    case "TSInterfaceHeritage": {
-      return referenced(node.expression, argumentsOf(node, bindings));
-    }
-
-    case "TSIntersectionType":
-    case "TSUnionType": {
-      return here(node.types);
-    }
-
-    case "TSParenthesizedType":
-    case "TSTypeAliasDeclaration": {
-      return here([node.typeAnnotation]);
-    }
-
-    case "TSTypeLiteral": {
-      return writtenMembers(node.members, bindings);
-    }
-
-    case "TSTypeReference": {
-      return referenced(node.typeName, argumentsOf(node, bindings));
-    }
-
-    default: {
-      return new Map();
-    }
-  }
-};
-
-/** The types {@link types} give the member {@link name}, as far as is known. */
-export const memberTypes = (
-  types: readonly BoundType[],
-  name: string | undefined,
-  source: SourceCode
-): readonly BoundType[] =>
-  typesOf(merge(types.map((type) => membersOf(type, source))), name);
-
-/**
- * Whether {@link node} names the accessor: by its type, or as what one of the
- * functions that resolve it answers.
- */
-const isAccessor = (node: ESTree.Node, source: SourceCode): boolean => {
-  if (node.type !== "TSTypeReference") {
-    return false;
-  }
-
-  const name = exportedName(node.typeName, source) ?? "";
-  const [argument] = node.typeArguments?.params ?? [];
-
-  return (
-    ACCESSOR_TYPE.test(name) ||
-    (name === "ReturnType" &&
-      argument?.type === "TSTypeQuery" &&
-      ACCESSOR_SOURCES.has(exportedName(argument.exprName, source) ?? ""))
-  );
-};
 
 /** The nodes a type other than a reference or an object is made of. */
 const innerNodes = (node: ESTree.Node): (ESTree.Node | null)[] => {
@@ -417,7 +214,6 @@ const innerNodes = (node: ESTree.Node): (ESTree.Node | null)[] => {
       return node.types;
     }
 
-    case "TSMappedType":
     case "TSOptionalType":
     case "TSParenthesizedType":
     case "TSRestType":
@@ -440,72 +236,428 @@ const innerNodes = (node: ESTree.Node): (ESTree.Node | null)[] => {
   }
 };
 
-/** The types a value of the type {@link type} is made of. */
-const partsOf = (
-  type: BoundType,
-  source: SourceCode,
-  seen: Seen
-): readonly BoundType[] => {
-  const { bindings, node } = type;
+/** Reads the types of one file, following the names it declares. */
+export class TypeReader {
+  readonly #source: SourceCode;
 
-  if (node.type === "TSInterfaceDeclaration" || node.type === "TSTypeLiteral") {
-    return [...membersOf(type, source, seen).values()].flat();
+  constructor(source: SourceCode) {
+    this.#source = source;
   }
 
-  if (node.type === "TSIndexedAccessType") {
-    const members = membersOf(
-      { bindings, node: node.objectType },
-      source,
-      seen
-    );
+  /**
+   * Whether a value of the type {@link type} is the accessor or holds it, or
+   * is a function a generic type hands it to. Any other function is reported
+   * where its parameters are written.
+   */
+  carriesAccessor(type: BoundType, seen: Seen = new Set()): boolean {
+    if (this.#isAccessor(type.node)) {
+      return true;
+    }
 
-    return [...(spelledNames(node.indexType) ?? [])].flatMap((name) =>
-      typesOf(members, name)
-    );
-  }
+    const path = this.#enter(type, seen);
 
-  if (node.type !== "TSTypeReference") {
-    return innerNodes(node).flatMap((inner) =>
-      inner ? [{ bindings, node: inner }] : []
+    return (
+      path !== undefined &&
+      this.#partsOf(type, path).some((part) => this.carriesAccessor(part, path))
     );
   }
 
-  const args = argumentsOf(node, bindings);
-  const referent = referentOf(node.typeName, args, bindings, source);
-
-  if (referent.kind === "declared") {
-    return referent.types;
+  /** The types {@link types} give the member {@link name}, as far as is known. */
+  memberTypes(
+    types: readonly BoundType[],
+    name: string | undefined
+  ): readonly BoundType[] {
+    return typesOf(merge(types.map((type) => this.#membersOf(type))), name);
   }
 
-  if (referent.kind === "built-in" && MEMBER_SELECTIONS.has(referent.name)) {
-    return [...membersOf(type, source).values()].flat();
+  /** The declarations, imports included, that {@link name} refers to. */
+  #declarationsOf(name: ESTree.Node): ESTree.Node[] {
+    if (name.type !== "Identifier") {
+      return [];
+    }
+
+    let scope: ReturnType<SourceCode["getScope"]> | null =
+      this.#source.getScope(name);
+
+    while (scope && !scope.set.has(name.name)) {
+      scope = scope.upper;
+    }
+
+    return scope?.set.get(name.name)?.defs.map(({ node }) => node) ?? [];
   }
 
-  return referent.kind === "built-in" && EXTRACTIONS.has(referent.name)
-    ? []
-    : args;
-};
+  /**
+   * {@link seen} with the node of {@link type}, or `undefined` when a recursive
+   * type has led back to it. A type parameter with an argument is no step of a
+   * recursion: it is written once and read again for every use of its type.
+   */
+  #enter({ bindings, node }: BoundType, seen: Seen): Seen | undefined {
+    if (
+      !REFERENCES.has(node.type) ||
+      (node.type === "TSTypeReference" &&
+        this.#declarationsOf(node.typeName).some((found) =>
+          bindings.has(found)
+        ))
+    ) {
+      return seen;
+    }
 
-/**
- * Whether a value of the type {@link type} is the accessor or holds it. A
- * function type is not followed: its own parameters are reported where it is
- * written.
- */
-export const carriesAccessor = (
-  type: BoundType,
-  source: SourceCode,
-  seen: Seen = new Set()
-): boolean => {
-  if (isAccessor(type.node, source)) {
-    return true;
+    return seen.has(node) ? undefined : new Set([...seen, node]);
   }
 
-  const path = enter(type, seen, source);
+  /** The name {@link name} is exported under, or the one it is written as. */
+  #exportedName(name: ESTree.Node): string | undefined {
+    if (name.type === "TSQualifiedName") {
+      return name.right.name;
+    }
 
-  return (
-    path !== undefined &&
-    partsOf(type, source, path).some((part) =>
-      carriesAccessor(part, source, path)
-    )
-  );
-};
+    if (name.type !== "Identifier") {
+      return undefined;
+    }
+
+    const [declaration] = this.#declarationsOf(name);
+
+    return declaration?.type === "ImportSpecifier" &&
+      declaration.imported.type === "Identifier"
+      ? declaration.imported.name
+      : name.name;
+  }
+
+  /**
+   * The parameters of a function type that take the accessor through what a
+   * type parameter stands for, and so do not show it where they are written.
+   */
+  #handedTypes(
+    params: readonly ESTree.Node[],
+    bindings: BoundType["bindings"],
+    seen: Seen
+  ): BoundType[] {
+    return bindings.size === 0
+      ? []
+      : params.flatMap((param) =>
+          annotationOf(param).some((type) => this.carriesAccessor(type, seen))
+            ? []
+            : annotationOf(param, bindings)
+        );
+  }
+
+  /** The types `Props["name"]` names, or those of every member it may name. */
+  #indexedTypes(
+    { indexType, objectType }: ESTree.TSIndexedAccessType,
+    bindings: BoundType["bindings"],
+    seen: Seen
+  ): BoundType[] {
+    const members = this.#membersOf({ bindings, node: objectType }, seen);
+    const names = this.#namesOf({ bindings, node: indexType }, seen);
+
+    return names
+      ? [...names].flatMap((name) => typesOf(members, name))
+      : [...members.values()].flat();
+  }
+
+  /**
+   * Whether {@link node} names the accessor: by its type, or as what one of the
+   * functions that resolve it answers.
+   */
+  #isAccessor(node: ESTree.Node): boolean {
+    if (node.type !== "TSTypeReference") {
+      return false;
+    }
+
+    const name = this.#exportedName(node.typeName) ?? "";
+    const [argument] = node.typeArguments?.params ?? [];
+
+    return (
+      ACCESSOR_TYPE.test(name) ||
+      (name === "ReturnType" &&
+        argument?.type === "TSTypeQuery" &&
+        ACCESSOR_SOURCES.has(this.#exportedName(argument.exprName) ?? ""))
+    );
+  }
+
+  /** The members of a mapped type, whose key stands for all of its names. */
+  #mappedMembers(
+    node: ESTree.TSMappedType,
+    bindings: BoundType["bindings"],
+    seen: Seen
+  ): Members {
+    if (!node.typeAnnotation) {
+      return new Map();
+    }
+
+    const key = { bindings, node: node.constraint };
+    const names = node.nameType ? undefined : this.#namesOf(key, seen);
+
+    const value = {
+      bindings: new Map([...bindings, [node, key]]),
+      node: node.typeAnnotation,
+    };
+
+    return new Map(
+      [...(names ?? UNKNOWN_NAMES)].map((name) => [name, [value]])
+    );
+  }
+
+  /**
+   * The members of a type that this file spells out, inherited and selected
+   * ones included. What another file declares adds those of its arguments.
+   */
+  #membersOf(type: BoundType, seen: Seen = new Set()): Members {
+    const { bindings, node } = type;
+    const path = this.#enter(type, seen);
+
+    if (!path) {
+      return new Map();
+    }
+
+    const all = (types: readonly BoundType[]): Members =>
+      merge(types.map((inner) => this.#membersOf(inner, path)));
+
+    const here = (nodes: readonly ESTree.Node[]): Members =>
+      all(nodes.map((inner) => ({ bindings, node: inner })));
+
+    switch (node.type) {
+      case "TSConditionalType": {
+        return here([node.trueType, node.falseType]);
+      }
+
+      case "TSIndexedAccessType": {
+        return all(this.#indexedTypes(node, bindings, path));
+      }
+
+      case "TSInterfaceDeclaration": {
+        return merge([
+          here(node.extends),
+          writtenMembers(node.body.body, bindings),
+        ]);
+      }
+
+      case "TSInterfaceHeritage":
+      case "TSTypeReference": {
+        return this.#referencedMembers(node, bindings, path);
+      }
+
+      case "TSIntersectionType":
+      case "TSUnionType": {
+        return here(node.types);
+      }
+
+      case "TSMappedType": {
+        return this.#mappedMembers(node, bindings, path);
+      }
+
+      case "TSParenthesizedType":
+      case "TSTypeAliasDeclaration": {
+        return here([node.typeAnnotation]);
+      }
+
+      case "TSTypeLiteral": {
+        return writtenMembers(node.members, bindings);
+      }
+
+      default: {
+        return new Map();
+      }
+    }
+  }
+
+  /** The names a type of strings spells out, or `undefined` when it does not. */
+  #namesOf(type: BoundType, seen: Seen): ReadonlySet<MemberName> | undefined {
+    const { bindings, node } = type;
+    const path = this.#enter(type, seen);
+
+    if (!path) {
+      return undefined;
+    }
+
+    if (node.type === "TSLiteralType") {
+      return isStringLiteral(node.literal)
+        ? new Set([node.literal.value])
+        : undefined;
+    }
+
+    if (node.type === "TSTypeOperator" && node.operator === "keyof") {
+      const members = this.#membersOf(
+        { bindings, node: node.typeAnnotation },
+        path
+      );
+
+      return members.size === 0 || members.has(ANY_NAME)
+        ? undefined
+        : new Set(members.keys());
+    }
+
+    if (node.type === "TSTypeReference") {
+      const referent = this.#referentOf(node.typeName, [], bindings);
+
+      return referent.kind === "declared"
+        ? this.#unionOfNames(referent.types, path)
+        : undefined;
+    }
+
+    if (node.type === "TSTypeOperator") {
+      return undefined;
+    }
+
+    return this.#unionOfNames(
+      innerNodes(node).flatMap((inner) =>
+        inner ? [{ bindings, node: inner }] : []
+      ),
+      path
+    );
+  }
+
+  /** The types a value of the type {@link type} is made of. */
+  #partsOf(type: BoundType, seen: Seen): readonly BoundType[] {
+    const { bindings, node } = type;
+
+    switch (node.type) {
+      case "TSCallSignatureDeclaration":
+      case "TSConstructSignatureDeclaration":
+      case "TSConstructorType":
+      case "TSFunctionType":
+      case "TSMethodSignature": {
+        return this.#handedTypes(node.params, bindings, seen);
+      }
+
+      case "TSIndexedAccessType": {
+        return this.#indexedTypes(node, bindings, seen);
+      }
+
+      case "TSInterfaceDeclaration":
+      case "TSMappedType":
+      case "TSTypeLiteral": {
+        return [...this.#membersOf(type, seen).values()].flat();
+      }
+
+      case "TSTypeReference": {
+        return this.#referencedTypes(node, bindings);
+      }
+
+      default: {
+        return innerNodes(node).flatMap((inner) =>
+          inner ? [{ bindings, node: inner }] : []
+        );
+      }
+    }
+  }
+
+  #referencedMembers(
+    node: ESTree.TSInterfaceHeritage | ESTree.TSTypeReference,
+    bindings: BoundType["bindings"],
+    seen: Seen
+  ): Members {
+    const args = argumentsOf(node, bindings);
+
+    const referent = this.#referentOf(
+      node.type === "TSTypeReference" ? node.typeName : node.expression,
+      args,
+      bindings
+    );
+
+    const all = (types: readonly BoundType[]): Members =>
+      merge(types.map((type) => this.#membersOf(type, seen)));
+
+    if (referent.kind !== "built-in") {
+      return all(referent.kind === "declared" ? referent.types : args);
+    }
+
+    if (MEMBER_WRAPPERS.has(referent.name)) {
+      return all(args.slice(0, 1));
+    }
+
+    const [first, second] = args;
+
+    if (!first || !second) {
+      return new Map();
+    }
+
+    if (referent.name === "Record") {
+      return new Map(
+        [...(this.#namesOf(first, seen) ?? UNKNOWN_NAMES)].map((name) => [
+          name,
+          [second],
+        ])
+      );
+    }
+
+    const names = MEMBER_SELECTIONS.has(referent.name)
+      ? this.#namesOf(second, seen)
+      : undefined;
+
+    return new Map(
+      [...(names ? all([first]) : [])].filter(
+        ([name]) => names?.has(name) === (referent.name === "Pick")
+      )
+    );
+  }
+
+  #referencedTypes(
+    node: ESTree.TSTypeReference,
+    bindings: BoundType["bindings"]
+  ): readonly BoundType[] {
+    const args = argumentsOf(node, bindings);
+    const referent = this.#referentOf(node.typeName, args, bindings);
+
+    if (referent.kind === "declared") {
+      return referent.types;
+    }
+
+    if (referent.kind === "built-in" && MEMBER_SELECTIONS.has(referent.name)) {
+      return [...this.#membersOf({ bindings, node }).values()].flat();
+    }
+
+    return referent.kind === "built-in" && EXTRACTIONS.has(referent.name)
+      ? []
+      : args;
+  }
+
+  #referentOf(
+    name: ESTree.Node,
+    args: readonly BoundType[],
+    bindings: BoundType["bindings"]
+  ): Referent {
+    const declarations = this.#declarationsOf(name);
+
+    if (declarations.length === 0) {
+      return name.type === "Identifier"
+        ? { kind: "built-in", name: name.name }
+        : { kind: "elsewhere" };
+    }
+
+    if (declarations.some(({ type }) => type === "ImportSpecifier")) {
+      return { kind: "elsewhere" };
+    }
+
+    const types = declarations.flatMap((node): BoundType[] => {
+      const bound = bindings.get(node);
+
+      if (bound) {
+        return [bound];
+      }
+
+      if (node.type === "TSTypeParameter") {
+        return node.constraint ? [{ bindings, node: node.constraint }] : [];
+      }
+
+      return node.type === "TSInterfaceDeclaration" ||
+        node.type === "TSTypeAliasDeclaration"
+        ? [bind(node, args)]
+        : [];
+    });
+
+    return { kind: "declared", types };
+  }
+
+  #unionOfNames(
+    types: readonly BoundType[],
+    seen: Seen
+  ): ReadonlySet<MemberName> | undefined {
+    const all = types.map((type) => this.#namesOf(type, seen));
+    const names = all.flatMap((found) => (found ? [...found] : []));
+
+    return all.length > 0 && !all.includes(undefined)
+      ? new Set(names)
+      : undefined;
+  }
+}
