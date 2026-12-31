@@ -12,6 +12,7 @@ import (
 const (
 	formatAVIF = "image/avif"
 	formatJPEG = "image/jpeg"
+	formatPNG  = "image/png"
 	formatWebP = "image/webp"
 )
 
@@ -33,7 +34,7 @@ func conversionRequest(r *http.Request, contentType string) (*http.Request, erro
 	if err != nil {
 		return nil, err
 	}
-	formats := candidateFormats(r.Header.Get("Accept"), strings.TrimSpace(contentType))
+	formats := candidateFormats(r.Header.Get("Accept"), strings.TrimSpace(contentType), width > 0 || height > 0)
 	out := url.Values{}
 	// An original passed through as it is gets neither a resize nor a quality,
 	// so the transform it asked for names no rendition.
@@ -105,28 +106,41 @@ func resizeDimension(q url.Values, name string) (int, error) {
 
 // candidateFormats lists the formats an original of contentType may be converted
 // into for accept, in the order they are tried: the first Accept entry that
-// starts with image/avif or image/webp, for a JPEG, a PNG, or a GIF alone, and
-// never AVIF for a PNG or a GIF. An empty list is the original passed through as
-// it is.
+// starts with image/avif or image/webp, and never AVIF for anything but a JPEG.
+// An empty list is the original passed through as it is.
 //
-// With contentType known the list holds at most one format. With it unknown,
-// AVIF named before WebP lists both, since which one applies depends on the type
-// the object store reports.
-func candidateFormats(accept, contentType string) []string {
+// An Accept that names neither gets a JPEG or a PNG, which every client shows,
+// when the request asks for a smaller size: scaled says that it does. So does a
+// WebP get converted only then, since converting it makes it no smaller.
+//
+// With contentType known the list holds at most one format, and both JPEG and
+// PNG for a WebP, whose transparency decides between them. With it unknown, AVIF
+// named before WebP lists both, since which one applies depends on the type the
+// object store reports.
+func candidateFormats(accept, contentType string, scaled bool) []string {
 	avifAllowed := true
 	switch contentType {
-	case "":
-	case "image/jpeg":
-	case "image/png", "image/gif":
+	case "", formatJPEG:
+	case formatPNG, "image/gif":
+		avifAllowed = false
+	case formatWebP:
+		if !scaled {
+			return nil
+		}
 		avifAllowed = false
 	default:
 		return nil
 	}
 	var formats []string
+	namesAVIF := false
 	for entry := range strings.SplitSeq(accept, ",") {
 		entry = strings.TrimSpace(entry)
 		switch {
-		case avifAllowed && strings.HasPrefix(entry, formatAVIF):
+		case strings.HasPrefix(entry, formatAVIF):
+			namesAVIF = true
+			if !avifAllowed {
+				continue
+			}
 			if contentType != "" {
 				return []string{formatAVIF}
 			}
@@ -137,7 +151,17 @@ func candidateFormats(accept, contentType string) []string {
 			return append(formats, formatWebP)
 		}
 	}
-	return formats
+	if namesAVIF || !scaled {
+		return formats
+	}
+	switch contentType {
+	case formatJPEG, formatPNG:
+		return []string{contentType}
+	case "image/gif":
+		return nil
+	default:
+		return []string{formatJPEG, formatPNG}
+	}
 }
 
 // qualityFor restates the q values of a request as the quality each of formats
@@ -146,7 +170,7 @@ func candidateFormats(accept, contentType string) []string {
 //
 // A bare number is the quality of every format, and a webp:N, avif:N, or jpeg:N
 // that format's own, the latter winning. Each is clamped to 1-100, and one that
-// cannot be read is skipped.
+// cannot be read is skipped. A PNG has no quality.
 func qualityFor(values []string, formats []string) string {
 	universal, own := 0, map[string]int{}
 	for _, value := range values {
@@ -170,6 +194,9 @@ func qualityFor(values []string, formats []string) string {
 
 	pairs := make([]string, 0, len(formats))
 	for _, format := range formats {
+		if format == formatPNG {
+			continue
+		}
 		name := strings.TrimPrefix(format, "image/")
 		if n := cmp.Or(own[name], universal); n > 0 {
 			pairs = append(pairs, name+":"+strconv.Itoa(n))

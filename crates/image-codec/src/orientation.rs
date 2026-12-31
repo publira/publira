@@ -1,6 +1,6 @@
 use std::io::Cursor;
 
-use exif::{In, Reader, Tag};
+use exif::{Exif, In, Reader, Tag};
 
 /// How a stored image is turned to be displayed, as EXIF numbers it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -19,11 +19,19 @@ impl Orientation {
     /// Reads the orientation a JPEG or a PNG records. An image without one, or
     /// with one that cannot be read, is displayed as it is stored.
     pub(crate) fn read(image: &[u8]) -> Self {
+        Self::found(|reader| reader.read_from_container(&mut Cursor::new(image)))
+    }
+
+    /// Reads the orientation of EXIF data that is out of its container.
+    pub(crate) fn of_exif(data: &[u8]) -> Self {
+        Self::found(|reader| reader.read_raw(data.to_vec()))
+    }
+
+    fn found(read: impl FnOnce(&Reader) -> Result<Exif, exif::Error>) -> Self {
         let mut reader = Reader::new();
         // A tag that cannot be read does not take the orientation with it.
         reader.continue_on_error(true);
-        reader
-            .read_from_container(&mut Cursor::new(image))
+        read(&reader)
             .or_else(|error| error.distill_partial_result(|_| ()))
             .ok()
             .and_then(|exif| {

@@ -82,6 +82,9 @@ impl From<Error> for Refusal {
                 (ErrorCode::InvalidArgument, Some("UNSUPPORTED_FEATURE"))
             }
             Error::Animated { .. } => (ErrorCode::InvalidArgument, Some("ANIMATED_IMAGE")),
+            Error::DeliverAsStored { .. } => {
+                (ErrorCode::InvalidArgument, Some("DELIVER_AS_STORED"))
+            }
             Error::Malformed { .. } => (ErrorCode::InvalidArgument, Some("MALFORMED_IMAGE")),
             Error::InvalidCrop { .. } => (ErrorCode::InvalidArgument, Some("INVALID_CROP")),
             Error::LimitExceeded {

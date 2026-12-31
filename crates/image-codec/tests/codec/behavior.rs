@@ -103,7 +103,7 @@ fn a_type_that_is_not_what_the_bytes_hold_is_refused() {
         ),
         (
             b"RIFF\x00\x00\x00\x00WEBPVP8 ",
-            "image/webp",
+            "image/png",
             Some(InputFormat::WebP),
         ),
         (b"", "image/jpeg", None),

@@ -52,9 +52,10 @@ pub use variant::{
     page_variants,
 };
 
+use color::CodePoints;
 use orientation::Orientation;
 use plan::{Bounds, Plan};
-use raster::Raster;
+use raster::{Channels, Raster};
 
 /// A format an image is decoded from.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -62,7 +63,6 @@ pub enum InputFormat {
     Jpeg,
     Png,
     Gif,
-    /// Not taken by [`convert`].
     WebP,
     /// Not taken by [`convert`], as are the two after it.
     Heic,
@@ -86,7 +86,10 @@ impl InputFormat {
 
     /// The format [`convert`] takes `content_type` for.
     fn declared(content_type: &str) -> Option<Self> {
-        Self::among(&[Self::Jpeg, Self::Png, Self::Gif], content_type)
+        Self::among(
+            &[Self::Jpeg, Self::Png, Self::Gif, Self::WebP],
+            content_type,
+        )
     }
 
     /// The one of `formats` that `content_type` names.
@@ -151,14 +154,18 @@ pub enum OutputFormat {
     WebP,
     /// Made of a JPEG only.
     Avif,
+    /// What every client shows: a JPEG of a JPEG, a PNG of a PNG, and of a WebP a
+    /// PNG when it has transparency and a JPEG otherwise. None is made of a GIF.
+    JpegOrPng,
 }
 
 impl OutputFormat {
-    #[must_use]
-    pub fn content_type(self) -> &'static str {
+    /// The content types a rendition in this format can have, for a message.
+    fn content_types(self) -> &'static str {
         match self {
             Self::WebP => "image/webp",
             Self::Avif => "image/avif",
+            Self::JpegOrPng => "image/jpeg or image/png",
         }
     }
 
@@ -169,6 +176,7 @@ impl OutputFormat {
         match self {
             Self::WebP => Quality(90),
             Self::Avif => Quality(60),
+            Self::JpegOrPng => variant::JPEG_QUALITY,
         }
     }
 }
@@ -260,7 +268,7 @@ fn decode(
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Converted {
     pub bytes: Vec<u8>,
-    pub format: OutputFormat,
+    pub content_type: &'static str,
     pub width: u32,
     pub height: u32,
 }
@@ -272,6 +280,12 @@ pub struct Converted {
 /// that format too. The image comes out upright, with its orientation applied
 /// to the pixels. An RGB color profile is carried over; CMYK is converted to
 /// sRGB. An animation is not converted: [`Error::Animated`].
+///
+/// A WebP, and an original asked for as [`OutputFormat::JpegOrPng`], is only
+/// scaled down. Whoever cannot be sent a smaller one that looks the same is
+/// better served the original, which is [`Error::DeliverAsStored`]: one that fits
+/// the box already, one in CMYK or HDR, one with a gray profile that is not
+/// opaque and gray, and a WebP that records an orientation.
 ///
 /// A conversion `cancellation` stops ends with [`Error::Cancelled`] once the
 /// step it is in is over. Encoding a WebP stops partway; decoding, resizing,
@@ -299,7 +313,12 @@ pub fn convert(
             declared: content_type.to_owned(),
             sniffed,
         })?;
-    if transform.format == OutputFormat::Avif && input != InputFormat::Jpeg {
+    let is_made = match transform.format {
+        OutputFormat::WebP => true,
+        OutputFormat::Avif => input == InputFormat::Jpeg,
+        OutputFormat::JpegOrPng => input != InputFormat::Gif,
+    };
+    if !is_made {
         return Err(Error::UnsupportedConversion {
             input,
             output: transform.format,
@@ -308,16 +327,35 @@ pub fn convert(
 
     let orientation = match input {
         InputFormat::Jpeg | InputFormat::Png => Orientation::read(original),
+        InputFormat::WebP => webp::orientation(original),
         _ => Orientation::default(),
     };
-    let (raster, plan) = decode(
-        original,
-        input,
-        orientation,
-        transform.into(),
-        Animation::Refused,
-        limits,
-    )?;
+    let is_only_scaled = transform.format == OutputFormat::JpegOrPng || input == InputFormat::WebP;
+    if is_only_scaled {
+        check_header(original, input, orientation, transform.into(), limits)?;
+    }
+    let bounds = transform.into();
+    let (mut raster, plan) = if input == InputFormat::WebP {
+        // `decode` leaves the color profile out, as an upload is read.
+        let raster = webp::decode_with_profile(original, limits)?;
+        let plan = Plan::new(raster.width, raster.height, orientation, bounds);
+        (raster, plan)
+    } else {
+        decode(
+            original,
+            input,
+            orientation,
+            bounds,
+            Animation::Refused,
+            limits,
+        )?
+    };
+    if is_only_scaled {
+        check_colors(&raster, transform.format)?;
+    }
+    if transform.format == OutputFormat::JpegOrPng && input == InputFormat::WebP {
+        raster = raster.without_unused_alpha();
+    }
     cancellation.check()?;
     let raster = raster.resized(plan.width, plan.height)?;
     cancellation.check()?;
@@ -327,16 +365,80 @@ pub fn convert(
     let quality = transform
         .quality
         .unwrap_or_else(|| transform.format.default_quality());
-    let rendition = raster.to_eight_bit();
-    let bytes = match transform.format {
-        OutputFormat::WebP => webp::encode(&rendition, quality, limits, cancellation)?,
-        OutputFormat::Avif => avif::encode(&rendition, quality, limits)?,
+    let mut rendition = raster.to_eight_bit();
+    let (bytes, output) = match transform.format {
+        OutputFormat::WebP => (
+            webp::encode(&rendition, quality, limits, cancellation)?,
+            InputFormat::WebP,
+        ),
+        OutputFormat::Avif => (
+            avif::encode(&rendition, quality, limits)?,
+            InputFormat::Avif,
+        ),
+        OutputFormat::JpegOrPng => {
+            let gray_profile = raster.color.gray_profile.as_deref();
+            rendition.profile = rendition.profile.or(gray_profile);
+            if input == InputFormat::Png || rendition.channels == Channels::Rgba {
+                let color = png::stored_color(original);
+                let png = png::encode_with_color(&rendition, &color, limits, cancellation)?;
+                (png, InputFormat::Png)
+            } else {
+                let jpeg = jpeg::encode_whole(&rendition, quality, limits)?;
+                (jpeg, InputFormat::Jpeg)
+            }
+        }
     };
     cancellation.check()?;
     Ok(Converted {
         bytes,
-        format: transform.format,
+        content_type: output.content_type(),
         width: raster.width,
         height: raster.height,
     })
+}
+
+/// Refuses an original that is only to be scaled down when its header tells that
+/// it is better served as it is stored.
+fn check_header(
+    original: &[u8],
+    input: InputFormat,
+    orientation: Orientation,
+    bounds: Bounds,
+    limits: &Limits,
+) -> Result<(), Error> {
+    let as_stored = |reason| Err(Error::DeliverAsStored { reason });
+    let (width, height) = match input {
+        InputFormat::Jpeg => jpeg::size(original, limits)?,
+        InputFormat::Png => png::size(original, limits)?,
+        InputFormat::WebP => webp::size(original, limits)?,
+        _ => return Err(input.refused()),
+    };
+    if Plan::new(width, height, orientation, bounds).factor <= 1.0 {
+        return as_stored("it is within the size asked for");
+    }
+    if input == InputFormat::WebP && !orientation.is_upright() {
+        // Not everything that shows a WebP turns it.
+        return as_stored("it is a WebP that records an orientation");
+    }
+    if input == InputFormat::Jpeg && jpeg::is_cmyk(original, limits)? {
+        return as_stored("it is in CMYK");
+    }
+    Ok(())
+}
+
+/// [`check_header`] for what the decoded image tells.
+fn check_colors(raster: &Raster, format: OutputFormat) -> Result<(), Error> {
+    let as_stored = |reason| Err(Error::DeliverAsStored { reason });
+    if raster.color.code_points.is_some_and(CodePoints::are_hdr) {
+        return as_stored("it is in HDR");
+    }
+    let is_written_gray = || {
+        format == OutputFormat::JpegOrPng
+            && raster.channels == Channels::Rgb
+            && raster.to_eight_bit().is_gray()
+    };
+    if raster.color.gray_profile.is_some() && !is_written_gray() {
+        return as_stored("its color profile describes gray samples alone");
+    }
+    Ok(())
 }

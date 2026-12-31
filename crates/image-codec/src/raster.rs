@@ -256,6 +256,15 @@ impl Raster {
         self.scaled(part, width, height, FilterType::CatmullRom)
     }
 
+    /// Drops the transparency of an image that has none in any pixel.
+    pub(crate) fn without_unused_alpha(self) -> Self {
+        let is_opaque = match &self.samples {
+            Samples::U8(samples) => is_opaque(samples, self.channels),
+            Samples::U16(samples) => is_opaque(samples, self.channels),
+        };
+        if is_opaque { self.flattened(0) } else { self }
+    }
+
     pub(crate) fn resized(self, width: u32, height: u32) -> Result<Self, Error> {
         if (width, height) == (self.width, self.height) {
             return Ok(self);
@@ -420,6 +429,11 @@ impl GainMap {
             metadata: Arc::clone(&self.metadata),
         })
     }
+}
+
+fn is_opaque<S: Sample + PartialEq>(samples: &[S], channels: Channels) -> bool {
+    let mut pixels = samples.chunks_exact(channels.count());
+    pixels.all(|pixel| pixel.get(3).is_none_or(|alpha| *alpha == S::MAX))
 }
 
 /// Mixes RGBA samples with a background, and leaves RGB.

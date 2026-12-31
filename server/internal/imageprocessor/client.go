@@ -75,6 +75,9 @@ type Format int
 const (
 	FormatWebP Format = iota + 1
 	FormatAVIF
+	// FormatJPEGOrPNG is what every client shows. The original decides which of
+	// the two is made of it, and the [Rendition] names it.
+	FormatJPEGOrPNG
 )
 
 // Request is an original as it is stored, and the rendition to make of it.
@@ -156,9 +159,9 @@ func NewClient(baseURL string, connections, maxImages int) *Client {
 }
 
 // Convert asks the service for the rendition input names. The error wraps
-// [ErrAnimated] or [ErrRefused] when the image is why there is none; any other
-// error, [ErrNotStarted] among them, says nothing about the image. The request
-// takes as long as ctx lets it.
+// [ErrAnimated], [imageproc.ErrDeliverAsStored], or [ErrRefused] when the image is
+// why there is none; any other error, [ErrNotStarted] among them, says nothing
+// about the image. The request takes as long as ctx lets it.
 func (c *Client) Convert(ctx context.Context, input Request) (Rendition, error) {
 	response, err := c.converter.ConvertImage(ctx, &publiraimagev1.ConvertImageRequest{
 		Original:    input.Original,
@@ -169,6 +172,11 @@ func (c *Client) Convert(ctx context.Context, input Request) (Rendition, error) 
 		Quality:     uint32(input.Quality),
 	})
 	if err != nil {
+		// A service of the previous release does not know the format, and says so
+		// without a reason. It gives every such request the same answer.
+		if input.Format == FormatJPEGOrPNG && connect.CodeOf(err) == connect.CodeInvalidArgument && reasonOf(err) == "" {
+			return Rendition{}, fmt.Errorf("%w: %w", ErrRefused, err)
+		}
 		return Rendition{}, classify(err)
 	}
 	return renditionOf(response)
@@ -379,6 +387,8 @@ func (f Format) proto() publiraimagev1.OutputFormat {
 		return publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP
 	case FormatAVIF:
 		return publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF
+	case FormatJPEGOrPNG:
+		return publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG
 	default:
 		return publiraimagev1.OutputFormat_OUTPUT_FORMAT_UNSPECIFIED
 	}
@@ -406,6 +416,8 @@ func classify(err error) error {
 		switch reasonOf(err) {
 		case "ANIMATED_IMAGE":
 			return fmt.Errorf("%w: %w", ErrAnimated, err)
+		case "DELIVER_AS_STORED":
+			return fmt.Errorf("%w: %w", imageproc.ErrDeliverAsStored, err)
 		case "UNSUPPORTED_FORMAT", "UNSUPPORTED_CONVERSION", "UNSUPPORTED_FEATURE", "MALFORMED_IMAGE":
 			return fmt.Errorf("%w: %w", ErrRefused, err)
 		}

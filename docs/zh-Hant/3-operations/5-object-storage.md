@@ -140,7 +140,7 @@ aws s3 sync s3://publira-images s3://publira-images-new
 讀者的瀏覽器和應用程式會從租戶本身主機名稱下的`/images`取得圖片，邊緣會將這些請求送往`publira server`，如[路由](../2-deployments/4-edge/index.md#路由)所要求。伺服器對每個請求會：
 
 1. 確認讀者可以檢視該圖片。章節頁面只會顯示給該章節對其免費、或已解鎖該章節的讀者，未發布章節的頁面則只會在主控台中顯示給租戶的工作人員。
-2. 從儲存貯體讀取原圖，縮小成頁面要求的尺寸，產生JPEG或PNG。啟用[`image-processor`](../2-deployments/2-installing.md#使用image-processor的圖片處理服務)後，縮小由該處理程序完成，它也會將圖片轉換為WebP與AVIF中瀏覽器接受的格式，檔案更小。
+2. 從儲存貯體讀取原圖，縮小成頁面要求的尺寸，產生JPEG或PNG。啟用[`image-processor`](../2-deployments/2-installing.md#使用image-processor的圖片處理服務)後，縮小由該處理程序完成，它也會將圖片轉換為WebP與AVIF中瀏覽器接受的格式，檔案更小。如果瀏覽器兩種格式都不接受，圖片則仍為JPEG或PNG。
 3. 將轉換結果保存在轉換快取中，使下一次以相同尺寸請求相同圖片時，不必再讀取儲存貯體或重新轉換。
 4. 在將章節頁面傳送給讀者前加以加密，讓瀏覽器收到的不是可以儲存並在別處開啟的圖片檔案。封面、標誌和其他圖片則按原樣傳送。
 

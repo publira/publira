@@ -8,9 +8,11 @@ use std::slice;
 
 use libwebp_sys as native;
 
+use crate::color::ColorDescription;
+use crate::orientation::Orientation;
 use crate::raster::{Channels, EightBit, Raster};
 use crate::sink::Sink;
-use crate::{Cancellation, Error, InputFormat, Limit, Limits, OutputFormat, Quality};
+use crate::{Cancellation, Error, InputFormat, Limit, Limits, Quality};
 
 /// Reads the size of a still image, and whether it has transparency.
 fn read_header(webp: &[u8], limits: &Limits) -> Result<(u32, u32, Channels), Error> {
@@ -52,11 +54,30 @@ pub(crate) fn size(webp: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
 
 /// Decodes a still image at its own size, without its color profile.
 pub(crate) fn decode(webp: &[u8], limits: &Limits) -> Result<Raster, Error> {
+    decode_beside(0, webp, limits)
+}
+
+/// Decodes a still image as [`decode`] does, with its color profile.
+pub(crate) fn decode_with_profile(webp: &[u8], limits: &Limits) -> Result<Raster, Error> {
+    let profile = chunk(webp, *b"ICCP");
+    let copied = profile.map_or(0, |profile| profile.len() as u64);
+    let raster = decode_beside(copied, webp, limits)?;
+    Ok(Raster {
+        color: ColorDescription::of_profile(profile),
+        ..raster
+    })
+}
+
+/// Decodes a still image while `held` bytes are held for it elsewhere.
+fn decode_beside(held: u64, webp: &[u8], limits: &Limits) -> Result<Raster, Error> {
     let (width, height, channels) = read_header(webp, limits)?;
     let row = width as usize * channels.count();
     // A lossless image is decoded into four bytes a pixel of libwebp's own.
     let pixels = u64::from(width) * u64::from(height);
-    limits.check(Limit::DecodedBytes, pixels * (channels.count() as u64 + 4))?;
+    limits.check(
+        Limit::DecodedBytes,
+        held + pixels * (channels.count() as u64 + 4),
+    )?;
     let decode = match channels {
         Channels::Rgb => native::WebPDecodeRGBInto,
         Channels::Rgba => native::WebPDecodeRGBAInto,
@@ -80,6 +101,31 @@ pub(crate) fn decode(webp: &[u8], limits: &Limits) -> Result<Raster, Error> {
     Ok(Raster::new(width, height, channels, pixels))
 }
 
+/// The orientation a WebP records, which not everything that shows one applies.
+pub(crate) fn orientation(webp: &[u8]) -> Orientation {
+    // Some writers put the name a JPEG segment starts with ahead of the data.
+    chunk(webp, *b"EXIF")
+        .map(|exif| exif.strip_prefix(b"Exif\0\0").unwrap_or(exif))
+        .map_or_else(Orientation::default, Orientation::of_exif)
+}
+
+/// The payload of the first chunk of a WebP named `name`.
+fn chunk(webp: &[u8], name: [u8; 4]) -> Option<&[u8]> {
+    let mut rest = webp.get(12..)?;
+    loop {
+        let (header, body) = rest.split_first_chunk::<8>()?;
+        let (found, length) = header.split_first_chunk::<4>()?;
+        let length = u32::from_le_bytes(length.try_into().ok()?);
+        let length = usize::try_from(length).ok()?;
+        let payload = body.get(..length)?;
+        if *found == name {
+            return Some(payload);
+        }
+        // A chunk of an odd length is padded to an even one.
+        rest = body.get(length.checked_next_multiple_of(2)?..)?;
+    }
+}
+
 struct Picture(native::WebPPicture);
 
 impl Drop for Picture {
@@ -97,7 +143,7 @@ pub(crate) fn encode(
     cancellation: &Cancellation,
 ) -> Result<Vec<u8>, Error> {
     let unencodable = Error::UnencodableSize {
-        content_type: OutputFormat::WebP.content_type(),
+        content_type: InputFormat::WebP.content_type(),
         width: raster.width,
         height: raster.height,
     };

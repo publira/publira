@@ -16,32 +16,50 @@ func TestCandidateFormatsFollowAcceptAndTheOriginal(t *testing.T) {
 
 	for _, tc := range []struct {
 		accept, contentType string
+		scaled              bool
 		want                string
 	}{
-		{"image/avif,image/webp,*/*", "image/jpeg", "image/avif"},
-		{"image/webp,image/avif", "image/jpeg", "image/webp"},
-		{"image/avif;q=0.9, image/webp", "image/png", "image/webp"},
-		{"image/avif", "image/gif", ""},
-		{"image/webp;x=1", "image/jpeg", "image/webp"},
-		{"text/html, image/webp;x=2", "image/jpeg", "image/webp"},
-		{"*/*", "image/jpeg", ""},
-		{"", "image/jpeg", ""},
-		{"image/avif,image/webp", "image/webp", ""},
-		{"image/avif,image/webp", "image/svg+xml", ""},
-		{"image/avif, text/html, image/webp", "", "image/avif,image/webp"},
-		{"image/avif", "", "image/avif"},
-		{"image/webp, image/avif", "", "image/webp"},
-		{"text/html", "", ""},
+		{"image/avif,image/webp,*/*", "image/jpeg", false, "image/avif"},
+		{"image/webp,image/avif", "image/jpeg", false, "image/webp"},
+		{"image/avif;q=0.9, image/webp", "image/png", false, "image/webp"},
+		{"image/avif", "image/gif", false, ""},
+		{"image/webp;x=1", "image/jpeg", false, "image/webp"},
+		{"text/html, image/webp;x=2", "image/jpeg", false, "image/webp"},
+		{"*/*", "image/jpeg", false, ""},
+		{"", "image/jpeg", false, ""},
+		{"image/avif,image/webp", "image/webp", false, ""},
+		{"image/avif,image/webp", "image/svg+xml", false, ""},
+		{"image/avif, text/html, image/webp", "", false, "image/avif,image/webp"},
+		{"image/avif", "", false, "image/avif"},
+		{"image/webp, image/avif", "", false, "image/webp"},
+		{"text/html", "", false, ""},
+
+		{"image/avif,image/webp", "image/jpeg", true, "image/avif"},
+		{"image/webp", "image/png", true, "image/webp"},
+		{"image/webp", "image/gif", true, "image/webp"},
+		{"image/webp", "image/webp", true, "image/webp"},
+		{"image/avif,image/webp", "image/webp", true, "image/webp"},
+		{"image/avif,image/webp", "", true, "image/avif,image/webp"},
+		{"*/*", "image/jpeg", true, "image/jpeg"},
+		{"image/png", "image/jpeg", true, "image/jpeg"},
+		{"", "image/png", true, "image/png"},
+		{"", "image/webp", true, "image/jpeg,image/png"},
+		{"", "", true, "image/jpeg,image/png"},
+		{"", "image/gif", true, ""},
+		{"", "image/svg+xml", true, ""},
+		{"image/avif", "image/png", true, ""},
+		{"image/avif", "image/gif", true, ""},
+		{"image/avif", "image/webp", true, ""},
 	} {
 		got := ""
-		for i, format := range candidateFormats(tc.accept, tc.contentType) {
+		for i, format := range candidateFormats(tc.accept, tc.contentType, tc.scaled) {
 			if i > 0 {
 				got += ","
 			}
 			got += format
 		}
 		if got != tc.want {
-			t.Errorf("candidateFormats(%q, %q) = %q, want %q", tc.accept, tc.contentType, got, tc.want)
+			t.Errorf("candidateFormats(%q, %q, %v) = %q, want %q", tc.accept, tc.contentType, tc.scaled, got, tc.want)
 		}
 	}
 }
@@ -71,6 +89,8 @@ func TestQualityForStatesEachFormatsQuality(t *testing.T) {
 		{[]string{"-3"}, webp, "webp:1"},
 		{[]string{"abc", ",,", "jpeg:30"}, webp, ""},
 		{[]string{"webp:70", "80"}, []string{formatJPEG}, "jpeg:80"},
+		{[]string{"80"}, []string{formatJPEG, formatPNG}, "jpeg:80"},
+		{[]string{"80", "png:70"}, []string{formatPNG}, ""},
 	} {
 		if got := qualityFor(tc.values, tc.formats); got != tc.want {
 			t.Errorf("qualityFor(%q, %q) = %q, want %q", tc.values, tc.formats, got, tc.want)
@@ -129,8 +149,13 @@ func TestEquivalentRequestsShareOneCacheEntry(t *testing.T) {
 		}},
 		{"no format to convert to", []imageRequest{
 			{"", ""},
-			{"*/*", "?w=16"},
-			{"text/html", "?w=8&q=10"},
+			{"*/*", "?q=10"},
+			{"text/html", "?fit=cover"},
+		}},
+		{"a format every client shows", []imageRequest{
+			{"", "?w=16&q=50"},
+			{"*/*", "?w=016&q=50"},
+			{"image/png", "?w=16&q=webp:10,jpeg:50"},
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -181,9 +206,9 @@ func TestPassedThroughOriginalIsOneCacheEntry(t *testing.T) {
 	path := "/images/creators/" + mediaID.String()
 	for i, req := range []imageRequest{
 		{"image/webp", ""},
-		{"image/avif,image/webp", "?w=16"},
-		{"image/webp", "?w=17&q=40"},
-		{"", "?h=3"},
+		{"image/avif,image/webp", "?q=16"},
+		{"image/avif", "?w=17&q=40"},
+		{"", "?q=3"},
 	} {
 		rec := getImageAccepting(srv, path+req.query, req.accept)
 		if rec.Code != http.StatusOK {

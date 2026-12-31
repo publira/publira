@@ -7,12 +7,21 @@ use png::{
     BitDepth, ColorType, DecodingError, Filter, Info, SourceChromaticities, Transformations,
 };
 
-use crate::color::{CodePoints, ColorDescription, ContentLight, Luminance, MasteringDisplay};
+use crate::color::{
+    CodePoints, ColorDescription, ContentLight, Luminance, MasteringDisplay, describes_gray,
+};
 use crate::orientation::Orientation;
 use crate::plan::{Bounds, Plan};
 use crate::raster::{Channels, EightBit, Raster, Samples, each_depth, narrowed, widened};
 use crate::sink::Sink;
 use crate::{Animation, Cancellation, Error, InputFormat, Limit, Limits};
+
+/// Where the chunks of a PNG start.
+const SIGNATURE_BYTES: usize = 8;
+
+/// The signature and the header chunk, which comes first and is always 13 bytes
+/// long.
+const HEADER_BYTES: usize = SIGNATURE_BYTES + 4 + 4 + 13 + 4;
 
 type Decoder<'a> = png::Decoder<Cursor<&'a [u8]>>;
 
@@ -223,7 +232,18 @@ enum Layout {
 }
 
 impl Layout {
-    fn of(raster: &EightBit<'_>) -> Self {
+    /// The layout of an image written with its color profile, which describes
+    /// either gray samples or RGB ones.
+    fn with_profile(raster: &EightBit<'_>) -> Self {
+        match raster.profile {
+            Some(profile) if describes_gray(profile) => Self::Gray,
+            profile => Self::of(raster, profile.is_none()),
+        }
+    }
+
+    /// The most compact layout, among them that of gray samples when
+    /// `may_be_gray`.
+    fn of(raster: &EightBit<'_>, may_be_gray: bool) -> Self {
         let mut colors = Vec::new();
         let mut indexes = HashMap::new();
         let mut last = None;
@@ -248,7 +268,7 @@ impl Layout {
         }
         let is_opaque = raster.channels == Channels::Rgb
             || pixels(&raster.pixels, raster.channels).all(|color| color[3] == 255);
-        if is_opaque && raster.is_gray() {
+        if may_be_gray && is_opaque && raster.is_gray() {
             Self::Gray
         } else if has_palette {
             Self::Palette { colors, indexes }
@@ -324,20 +344,64 @@ pub(crate) fn encode(
     used: u64,
     cancellation: &Cancellation,
 ) -> Result<Vec<u8>, Error> {
-    let layout = Layout::of(raster);
+    let layout = Layout::of(raster, true);
     let mut sink = Sink::new(limits, used);
-    let written = write(raster, &layout, &mut sink, cancellation);
+    let written = write(raster, &layout, None, &mut sink, cancellation);
     cancellation.check()?;
     sink.finish(written.err().map(Error::processing))
+}
+
+/// Encodes an image with its color profile and with `color`, the
+/// [`stored_color`] of the PNG it was made of. An image whose profile describes
+/// gray samples is opaque and gray.
+pub(crate) fn encode_with_color(
+    raster: &EightBit<'_>,
+    color: &[u8],
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Vec<u8>, Error> {
+    let layout = Layout::with_profile(raster);
+    let mut sink = Sink::new(limits, color.len() as u64);
+    let written = write(raster, &layout, raster.profile, &mut sink, cancellation);
+    cancellation.check()?;
+    let mut png = sink.finish(written.err().map(Error::processing))?;
+    png.splice(HEADER_BYTES..HEADER_BYTES, color.iter().copied());
+    Ok(png)
+}
+
+/// The chunks, each whole, that say what the samples of a PNG stand for beside
+/// its color profile. What they say holds for the image at any size.
+pub(crate) fn stored_color(png: &[u8]) -> Vec<u8> {
+    let mut found = Vec::new();
+    let mut rest = png.get(SIGNATURE_BYTES..).unwrap_or_default();
+    while let Some((length, named)) = rest.split_first_chunk::<4>() {
+        // The name and the checksum are not in the length.
+        let whole = usize::try_from(u32::from_be_bytes(*length))
+            .ok()
+            .and_then(|length| length.checked_add(12));
+        let Some((chunk, after)) = whole.and_then(|whole| rest.split_at_checked(whole)) else {
+            break;
+        };
+        match &named[..4] {
+            b"IDAT" => break,
+            b"cICP" | b"cHRM" | b"gAMA" | b"sRGB" => found.extend_from_slice(chunk),
+            _ => {}
+        }
+        rest = after;
+    }
+    found
 }
 
 fn write(
     raster: &EightBit<'_>,
     layout: &Layout,
+    profile: Option<&[u8]>,
     sink: &mut Sink,
     cancellation: &Cancellation,
 ) -> Result<(), png::EncodingError> {
-    let mut encoder = png::Encoder::new(sink, raster.width, raster.height);
+    let mut info = Info::with_size(raster.width, raster.height);
+    info.icc_profile = profile.map(Cow::Borrowed);
+    let mut encoder = png::Encoder::with_info(sink, info)?;
     encoder.set_color(layout.color());
     encoder.set_depth(layout.depth());
     if let Layout::Palette { colors, .. } = layout {

@@ -34,10 +34,12 @@ func scaleRequest(r *http.Request, contentType string) (*http.Request, error) {
 	out := url.Values{}
 	if (width > 0 || height > 0) && scalable(contentType) {
 		setBox(out, width, height)
-		if contentType != "image/png" {
-			if quality := qualityFor(q["q"], []string{formatJPEG}); quality != "" {
-				out.Set("q", quality)
-			}
+		format := formatJPEG
+		if contentType == formatPNG {
+			format = formatPNG
+		}
+		if quality := qualityFor(q["q"], []string{format}); quality != "" {
+			out.Set("q", quality)
 		}
 	}
 	return restated(r, out, nil), nil
@@ -47,7 +49,7 @@ func scaleRequest(r *http.Request, contentType string) (*http.Request, error) {
 // process. The type is empty when only the object store knows it.
 func scalable(contentType string) bool {
 	switch contentType {
-	case "", formatJPEG, "image/png", formatWebP:
+	case "", formatJPEG, formatPNG, formatWebP:
 		return true
 	}
 	return false

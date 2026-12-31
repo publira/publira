@@ -9,7 +9,7 @@ use std::slice;
 
 use publira_image_native_sys as native;
 
-use crate::color::{ColorDescription, cmyk_to_srgb};
+use crate::color::{ColorDescription, cmyk_to_srgb, describes_gray};
 use crate::orientation::Orientation;
 use crate::plan::{Bounds, Plan};
 use crate::raster::{Channels, EightBit, Raster};
@@ -134,6 +134,14 @@ impl TurboJpeg {
             });
         }
         Ok((width, height))
+    }
+
+    /// Whether the header read last is of an image in CMYK.
+    fn is_cmyk(&self) -> bool {
+        let color_space = self.get(native::TJPARAM_COLORSPACE);
+        [native::TJCS_CMYK, native::TJCS_YCCK]
+            .into_iter()
+            .any(|cmyk| cmyk == color_space)
     }
 
     /// The color profile of the header read last.
@@ -267,6 +275,13 @@ pub(crate) fn size(jpeg: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
     TurboJpeg::decoder(limits)?.read_header(&without_stray_bytes(jpeg), limits)
 }
 
+/// Whether an image is in CMYK, which [`decode`] converts to sRGB.
+pub(crate) fn is_cmyk(jpeg: &[u8], limits: &Limits) -> Result<bool, Error> {
+    let decoder = TurboJpeg::decoder(limits)?;
+    decoder.read_header(&without_stray_bytes(jpeg), limits)?;
+    Ok(decoder.is_cmyk())
+}
+
 pub(crate) fn decode(
     jpeg: &[u8],
     orientation: Orientation,
@@ -281,10 +296,7 @@ pub(crate) fn decode(
     let decoder = TurboJpeg::decoder(limits)?;
     let (width, height) = decoder.read_header(&jpeg, limits)?;
 
-    let color_space = decoder.get(native::TJPARAM_COLORSPACE);
-    let is_cmyk = [native::TJCS_CMYK, native::TJCS_YCCK]
-        .into_iter()
-        .any(|cmyk| cmyk == color_space);
+    let is_cmyk = decoder.is_cmyk();
     let (format, samples) = if is_cmyk {
         (native::TJPF_CMYK, 4)
     } else {
@@ -414,7 +426,8 @@ fn compress(
             height: raster.height,
         });
     }
-    let subsampling = if raster.is_gray() {
+    // A profile of RGB samples does not describe the one channel of a gray image.
+    let subsampling = if raster.is_gray() && raster.profile.is_none_or(describes_gray) {
         native::TJSAMP_GRAY
     } else {
         subsampling

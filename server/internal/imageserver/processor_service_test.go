@@ -38,6 +38,53 @@ func TestImageProcessorDeliversWhatImageDeliveryMakes(t *testing.T) {
 	}
 }
 
+// A client that names neither WebP nor AVIF is delivered the same with the
+// service as without it.
+func TestImageProcessorDeliversWhatEveryClientShows(t *testing.T) {
+	url := imageprocessortest.Start(t)
+	assertImagesAreScaled(t, url, "*/*")
+	for _, tc := range scaledDeliveries() {
+		d := delivery{Original: tc.original, ContentType: tc.contentType, Format: tc.delivered, Width: tc.width, Accept: "*/*"}
+		body := deliver(t, d, url).Body.Bytes()
+		if stored := bytes.Equal(body, readFixture(t, "originals/"+tc.original)); stored != tc.stored {
+			t.Errorf("%s at w=%d: delivered as stored = %v, want %v", tc.original, tc.width, stored, tc.stored)
+		}
+		if tc.stored {
+			continue
+		}
+		got, _, err := image.Decode(bytes.NewReader(body))
+		if err != nil {
+			t.Fatalf("%s: decode the rendition: %v", tc.original, err)
+		}
+		want, _, err := image.Decode(bytes.NewReader(deliver(t, d, "").Body.Bytes()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Bounds() != want.Bounds() {
+			t.Fatalf("%s: %v, want %v", tc.original, got.Bounds(), want.Bounds())
+		}
+		if difference := meanDifference(got, want); difference > 2.5 {
+			t.Errorf("%s: mean difference from the image scaled without the service = %.2f, want at most 2.5", tc.original, difference)
+		}
+	}
+}
+
+// A WebP asked for smaller stays one for a client that shows it.
+func TestImageProcessorScalesAWebP(t *testing.T) {
+	url := imageprocessortest.Start(t)
+	for _, name := range []string{"photo.webp", "transparent.webp"} {
+		d := delivery{Original: name, ContentType: formatWebP, Format: formatWebP, Width: 100}
+		scaled := decodeWebP(t, deliver(t, d, url).Body.Bytes())
+		if size := scaled.Bounds().Size(); size != image.Pt(100, 67) {
+			t.Errorf("%s: size = %v, want 100x67", name, size)
+		}
+		d.Width = 0
+		if !bytes.Equal(deliver(t, d, url).Body.Bytes(), readFixture(t, "originals/"+name)) {
+			t.Errorf("%s asked for at no size was changed", name)
+		}
+	}
+}
+
 // The preview the service renders is the one this process does without it, at
 // the size the API reports.
 func TestImageProcessorRendersTheEpisodePreview(t *testing.T) {
