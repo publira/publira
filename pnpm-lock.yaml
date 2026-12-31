@@ -939,10 +939,11 @@ importers:
         version: 7.1.2
 
   emulators/stripe:
-    devDependencies:
+    dependencies:
       '@publira/emulator-shared':
         specifier: workspace:*
         version: link:../../packages/emulator-shared
+    devDependencies:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
