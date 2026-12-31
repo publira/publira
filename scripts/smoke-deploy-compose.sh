@@ -285,12 +285,12 @@ png_width() {
   echo $((b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]))
 }
 
-# Prints the width of a baseline JPEG file, from its frame header (SOF0), or
-# nothing for anything else.
+# Prints the width of a baseline JPEG file, from its frame header (SOF0), which
+# is 11 bytes long in gray and 17 in color, or nothing for anything else.
 jpeg_width() {
   local file="$1" offset b
   [ "$(od -An -tx1 -N3 "${file}")" = " ff d8 ff" ] || return 0
-  offset="$(LC_ALL=C grep -obUaP '\xff\xc0\x00\x11' "${file}" | head -n 1 | cut -d: -f1)"
+  offset="$(LC_ALL=C grep -obUaP '\xff\xc0\x00[\x0b\x11]\x08' "${file}" | head -n 1 | cut -d: -f1)"
   [ -n "${offset}" ] || return 0
   read -ra b <<< "$(od -An -tu1 -j$((offset + 7)) -N2 "${file}")"
   echo $((b[0] << 8 | b[1]))
