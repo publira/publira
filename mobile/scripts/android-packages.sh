@@ -10,7 +10,7 @@
 #   android-packages.sh install [--emulator]  installs them
 #
 # Both write to GITHUB_OUTPUT:
-#   plan     jdk, the Corretto release to set up; sdk-root; ndk and cmake, the
+#   plan     jdk, the Temurin release to set up; sdk-root; ndk and cmake, the
 #            versions, and ndk-installed and cmake-installed, whether the
 #            runner image already has them; with --emulator, system-image-dir,
 #            where the image lives under the SDK, system-image-key, a cache key
