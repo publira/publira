@@ -7,7 +7,6 @@ import type { AdminAnnouncement } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   isMissingResourceRpcError,
-  isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
@@ -379,37 +378,25 @@ export const listAnnouncements = async (
 
 export type GetAnnouncementResult =
   | { ok: true; announcement: AnnouncementItem | null }
-  | { ok: false; message: string; requiresSignIn: boolean };
+  | { ok: false; message: string };
 
-/**
- * Read with the operator's session until #8941: the server of the previous
- * release refuses the service credential on `GetAnnouncement`.
- */
-const getAnnouncementForSession = async (
+const getAnnouncementForTenant = async (
   tenantId: string,
   announcementId: string,
-  locale: Locale,
-  sessionId: string
+  locale: Locale
 ): Promise<CachedRead<GetAnnouncementResult>> => {
-  "use cache: private";
+  "use cache";
+  // The worker delivers a scheduled announcement and readers open it, neither
+  // of which clears this tag.
+  cacheLife("minutes");
   cacheTag(announcementsCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
 
-  if (!sessionId) {
-    dropFailedCacheEntry();
-
-    return {
-      message: t("errors.rpc.unauthenticated"),
-      ok: false,
-      requiresSignIn: true,
-    };
-  }
-
   try {
     const { announcement } = await apiClient.announcement.getAnnouncement(
       { announcementId, tenant: { tenantId } },
-      withSessionHeaders(sessionId)
+      withServiceHeaders()
     );
 
     if (!announcement) {
@@ -418,7 +405,6 @@ const getAnnouncementForSession = async (
       return {
         message: t("admin.announcements.list_failed"),
         ok: false,
-        requiresSignIn: false,
       };
     }
 
@@ -437,7 +423,6 @@ const getAnnouncementForSession = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -445,20 +430,17 @@ const getAnnouncementForSession = async (
 
 /**
  * One announcement of the tenant, for the screen it is edited on; `null` when
- * the tenant has none by that id, or the caller may not see it.
+ * the tenant has none by that id.
  */
-export const getAnnouncement = async (
-  input: { tenantId: string; announcementId: string },
-  locale: Locale
-): Promise<GetAnnouncementResult> =>
-  settleCachedRead(
-    await getAnnouncementForSession(
-      input.tenantId,
-      input.announcementId,
-      locale,
-      await getAccessToken()
-    )
+export const getAnnouncement = async (input: {
+  announcementId: string;
+}): Promise<GetAnnouncementResult> => {
+  const { locale, tenantId } = await verifyAdminPageSession();
+
+  return settleCachedRead(
+    await getAnnouncementForTenant(tenantId, input.announcementId, locale)
   );
+};
 
 /** Every field of an announcement a create or a save of a scheduled one sends. */
 export interface AnnouncementInput {

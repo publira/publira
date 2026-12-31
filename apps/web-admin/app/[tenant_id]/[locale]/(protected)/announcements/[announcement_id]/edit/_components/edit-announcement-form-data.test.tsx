@@ -10,21 +10,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EditAnnouncementFormData } from "./edit-announcement-form-data";
 
-const { mockGetAnnouncement, mockRedirectToLoginIfSessionRejected } =
-  vi.hoisted(() => ({
-    mockGetAnnouncement: vi.fn(),
-    mockRedirectToLoginIfSessionRejected: vi.fn(),
-  }));
+const { mockGetAnnouncement } = vi.hoisted(() => ({
+  mockGetAnnouncement: vi.fn(),
+}));
 
 vi.mock("#lib/announcement", () => ({
   getAnnouncement: mockGetAnnouncement,
 }));
-
-vi.mock("#lib/auth-session", () => ({
-  redirectToLoginIfSessionRejected: mockRedirectToLoginIfSessionRejected,
-}));
-
-vi.mock("#lib/locale", () => ({ getLocale: () => Promise.resolve("en") }));
 
 vi.mock("#lib/tenant-id", () => ({
   getTenantId: () => Promise.resolve("tenant-1"),
@@ -68,7 +60,6 @@ describe("EditAnnouncementFormData", () => {
     mockGetAnnouncement.mockResolvedValue({
       message: "The announcement could not be loaded.",
       ok: false,
-      requiresSignIn: false,
     });
 
     render(
@@ -77,10 +68,7 @@ describe("EditAnnouncementFormData", () => {
       })
     );
 
-    expect(mockGetAnnouncement).toHaveBeenCalledWith(
-      { announcementId, tenantId: "tenant-1" },
-      "en"
-    );
+    expect(mockGetAnnouncement).toHaveBeenCalledWith({ announcementId });
     expect(screen.getByText("Could not display the announcement")).toBeTruthy();
     expect(
       screen.queryByText("Could not display the announcements")
