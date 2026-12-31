@@ -153,6 +153,28 @@ const literalValue = (
     ? node.literal.value
     : undefined;
 
+/** Whether all of {@link answers} hold, as far as they tell. */
+const whetherAll = (
+  answers: readonly (boolean | undefined)[]
+): boolean | undefined => {
+  if (answers.includes(false)) {
+    return false;
+  }
+
+  return answers.includes(undefined) ? undefined : true;
+};
+
+/** Whether any of {@link answers} holds, as far as they tell. */
+const whetherAny = (
+  answers: readonly (boolean | undefined)[]
+): boolean | undefined => {
+  if (answers.includes(true)) {
+    return true;
+  }
+
+  return answers.includes(undefined) ? undefined : false;
+};
+
 /** The names that all of the sets have, or `undefined` when one is unknown. */
 const intersect = (
   all: readonly (ReadonlySet<MemberName> | undefined)[]
@@ -1015,7 +1037,9 @@ export class TypeReader {
     const members = this.#membersOf(branch, seen);
 
     const isRefused = [...this.#membersOf(by, seen)].some(([name, types]) => {
-      const own = typesOf(members, name);
+      const own = typesOf(members, name).flatMap((type) =>
+        this.#branchesOf(type, seen)
+      );
 
       return (
         own.length > 0 &&
@@ -1036,15 +1060,7 @@ export class TypeReader {
     by: readonly BoundType[],
     seen: Seen
   ): boolean | undefined {
-    const answers = new Set(
-      by.map((type) => this.#isAssignable(branch, type, seen))
-    );
-
-    if (answers.has(true)) {
-      return true;
-    }
-
-    return answers.has(undefined) ? undefined : false;
+    return whetherAny(by.map((type) => this.#isAssignable(branch, type, seen)));
   }
 
   /** {@link TypeReader.#isAssignable}, without comparing any member. */
@@ -1064,8 +1080,18 @@ export class TypeReader {
     const [branch] = branches;
     const [by] = others;
 
-    if (!branch || !by || branches.length > 1 || others.length > 1) {
+    if (!branch || !by) {
       return undefined;
+    }
+
+    if (branches.length > 1 || others.length > 1) {
+      return whetherAll(
+        branches.map((one) =>
+          whetherAny(
+            others.map((given) => this.#isPlainlyAssignable(one, given))
+          )
+        )
+      );
     }
 
     if (TOP_TYPES.has(by.node.type) || this.#isSame(branch, by)) {
@@ -1122,6 +1148,20 @@ export class TypeReader {
             : []
         );
       })
+    );
+  }
+
+  /** Whether {@link type} may be more than the members read from it tell. */
+  #isOpen({ bindings, node }: BoundType): boolean {
+    if (node.type !== "TSTypeReference") {
+      return node.type === "TSConditionalType";
+    }
+
+    const referent = this.#referentOf(node.typeName, [], bindings);
+
+    return (
+      referent.kind === "elsewhere" ||
+      (referent.kind === "built-in" && BRANCH_SELECTIONS.has(referent.name))
     );
   }
 
@@ -1188,11 +1228,7 @@ export class TypeReader {
           )
         );
 
-    if (answers.includes(false)) {
-      return false;
-    }
-
-    return answers.includes(undefined) ? undefined : true;
+    return whetherAll(answers);
   }
 
   /**
@@ -1216,7 +1252,7 @@ export class TypeReader {
       return false;
     }
 
-    const answers = new Set(
+    return whetherAll(
       [...to].map(([name, wanted]) => {
         const given = from.get(name);
 
@@ -1230,21 +1266,24 @@ export class TypeReader {
 
         const own = given.typeAnnotation?.typeAnnotation;
         const other = wanted.typeAnnotation?.typeAnnotation;
+        const type = own && { bindings: branch.bindings, node: own };
 
-        return own && other
-          ? this.#isPlainlyAssignable(
-              { bindings: branch.bindings, node: own },
-              { bindings: by.bindings, node: other }
-            )
-          : undefined;
+        const answer =
+          type && other
+            ? this.#isPlainlyAssignable(type, {
+                bindings: by.bindings,
+                node: other,
+              })
+            : undefined;
+
+        // Each branch of the property may meet another branch of a union.
+        return type &&
+          answer === false &&
+          this.#branchesOf(type, new Set()).length > 1
+          ? undefined
+          : answer;
       })
     );
-
-    if (answers.has(false)) {
-      return false;
-    }
-
-    return answers.has(undefined) ? undefined : true;
   }
 
   /**
@@ -1519,7 +1558,10 @@ export class TypeReader {
         );
 
         return [
-          ...types.filter((inner) => this.#membersOf(inner, seen).size === 0),
+          ...types.filter(
+            (inner) =>
+              this.#isOpen(inner) || this.#membersOf(inner, seen).size === 0
+          ),
           ...[...this.#membersOf(type, seen).values()].flat(),
         ];
       }
