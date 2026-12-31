@@ -572,6 +572,16 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const label = (copy: Copy<boolean>) => null;`,
       "const label = (translate: NonNullable<AdminMessageAccessor | undefined>) => null;",
       "const label = (translate: Exclude<AdminMessageAccessor, Extract<AdminMessageAccessor, Kind>>) => null;",
+      "const label = (translate: { 0: AdminMessageAccessor; id: string }[0]) => null;",
+      "const label = (props: { [KEY]: AdminMessageAccessor }) => null;",
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      type Without<T> = { [K in keyof T as Exclude<K, "id">]: T[K] };
+      const label = (props: Without<PriceProps>) => null;`,
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      type Renamed<T> = { [K in keyof T as Capitalize<K>]: T[K] };
+      const label = (props: Renamed<PriceProps>) => null;`,
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      const label = (props: { [K in keyof PriceProps & string]: PriceProps[K] }) => null;`,
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -725,6 +735,16 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const display = (text: Copy<"plain">) => text;`,
       "const display = (text: Extract<string | AdminMessageAccessor, NonNullable<string | null>>) => text;",
       "const display = (text: Exclude<string | AdminMessageAccessor, NonNullable<AdminMessageAccessor | null>>) => text;",
+      "const display = (value: { 0: string; t: AdminMessageAccessor }[0]) => value;",
+      'const display = (props: { [K in "t" as never]: AdminMessageAccessor }) => null;',
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      type Without<T> = { [K in keyof T as Exclude<K, "t">]: T[K] };
+      const display = (props: Without<PriceProps>) => null;`,
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      type Without<T> = { [K in keyof T as K extends "t" ? never : K]: T[K] };
+      const display = (props: Without<PriceProps>) => null;`,
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      const display = (props: Pick<PriceProps, Extract<keyof PriceProps, string> & "id">) => null;`,
       `type Grow<T> = { t: Grow<{ t: T }> } & { t: Grow<T> };
       const label = ({ t }: Grow<string>) => t;`,
       `type Loader<T> = () => T;

@@ -1,7 +1,5 @@
 import type { ESTree, SourceCode } from "@oxlint/plugins";
 
-import { isStringLiteral } from "./string-literal.ts";
-
 /** A type as it is written, and what its type parameters stand for there. */
 export interface BoundType {
   bindings: ReadonlyMap<ESTree.Node, BoundType>;
@@ -13,7 +11,7 @@ export interface BoundType {
 /** What a member that only an index signature describes is filed under. */
 const ANY_NAME = Symbol("any name");
 
-/** What the call and construct signatures of an object type are filed under. */
+/** What call and construct signatures, and computed members, are filed under. */
 const CALLED = Symbol("called");
 
 type MemberName = string | typeof ANY_NAME | typeof CALLED;
@@ -139,6 +137,27 @@ const literalValue = (
     ? node.literal.value
     : undefined;
 
+/** Whether a key is assignable to another type, or the other way around. */
+const isNameAssignable = (
+  branch: BoundType,
+  by: BoundType
+): boolean | undefined => {
+  const given = branch.name ?? literalValue(branch.node);
+  const value = by.name ?? literalValue(by.node);
+
+  if (given === undefined || given === ANY_NAME || given === CALLED) {
+    return undefined;
+  }
+
+  if (by.name === undefined && by.node.type === "TSStringKeyword") {
+    return true;
+  }
+
+  return value === undefined || value === ANY_NAME || value === CALLED
+    ? undefined
+    : String(given) === String(value);
+};
+
 /** The type a tuple gives an element, without the name or the `?` beside it. */
 const writtenType = (element: ESTree.Node): ESTree.Node => {
   if (element.type === "TSNamedTupleMember") {
@@ -201,8 +220,8 @@ export const memberName = (
   key: ESTree.Node,
   computed: boolean
 ): string | undefined => {
-  if (isStringLiteral(key)) {
-    return key.value;
+  if (key.type === "Literal") {
+    return String(key.value);
   }
 
   return key.type === "Identifier" && !computed ? key.name : undefined;
@@ -248,9 +267,7 @@ const typesOf = (
   members.get(ANY_NAME) ??
   [];
 
-const signatureName = (
-  signature: ESTree.TSSignature
-): MemberName | undefined => {
+const signatureName = (signature: ESTree.TSSignature): MemberName => {
   switch (signature.type) {
     case "TSIndexSignature": {
       return ANY_NAME;
@@ -258,7 +275,7 @@ const signatureName = (
 
     case "TSMethodSignature":
     case "TSPropertySignature": {
-      return memberName(signature.key, signature.computed);
+      return memberName(signature.key, signature.computed) ?? CALLED;
     }
 
     default: {
@@ -282,9 +299,7 @@ const writtenMembers = (
           ? signature.typeAnnotation?.typeAnnotation
           : signature;
 
-      return name !== undefined && node
-        ? new Map([[name, [{ bindings, node }]]])
-        : new Map();
+      return node ? new Map([[name, [{ bindings, node }]]]) : new Map();
     })
   );
 
@@ -432,7 +447,7 @@ export class TypeReader {
   #readBranchesOf(type: BoundType, seen: Seen): BoundType[] {
     const { bindings, node } = type;
 
-    if (this.#isAccessor(node)) {
+    if (type.name !== undefined || this.#isAccessor(node)) {
       return [type];
     }
 
@@ -751,16 +766,29 @@ export class TypeReader {
       return new Map();
     }
 
-    const key = { bindings, node: node.constraint };
-    const names = node.nameType ? undefined : this.#namesOf(key, seen);
+    const key: BoundType = { bindings, node: node.constraint };
+    const names = this.#namesOf(key, seen);
 
-    const valueFor = (bound: BoundType): BoundType[] => [
-      { bindings: new Map([...bindings, [node, bound]]), node: annotation },
-    ];
+    const keys: BoundType[] = names
+      ? [...names].map((name) => ({ ...key, name }))
+      : [key];
 
-    return names
-      ? new Map([...names].map((name) => [name, valueFor({ ...key, name })]))
-      : new Map([[ANY_NAME, valueFor(key)]]);
+    return merge(
+      keys.map((bound): Members => {
+        const inside = new Map([...bindings, [node, bound]]);
+        const value: BoundType = { bindings: inside, node: annotation };
+
+        const own: ReadonlySet<MemberName> =
+          bound.name === undefined ? UNKNOWN_NAMES : new Set([bound.name]);
+
+        const given = node.nameType
+          ? (this.#namesOf({ bindings: inside, node: node.nameType }, seen) ??
+            UNKNOWN_NAMES)
+          : own;
+
+        return new Map([...given].map((name) => [name, [value]]));
+      })
+    );
   }
 
   /**
@@ -872,9 +900,20 @@ export class TypeReader {
     }
 
     if (node.type === "TSLiteralType") {
-      return isStringLiteral(node.literal)
-        ? new Set([node.literal.value])
+      return node.literal.type === "Literal"
+        ? new Set([String(node.literal.value)])
         : undefined;
+    }
+
+    if (node.type === "TSNeverKeyword") {
+      return new Set();
+    }
+
+    if (node.type === "TSIntersectionType") {
+      return this.#sharedNames(
+        node.types.map((inner) => ({ bindings, node: inner })),
+        path
+      );
     }
 
     if (node.type === "TSTypeOperator" && node.operator === "keyof") {
@@ -962,6 +1001,10 @@ export class TypeReader {
 
     if (TOP_TYPES.has(by.node.type) || this.#isSame(branch, by)) {
       return true;
+    }
+
+    if (branch.name !== undefined || by.name !== undefined) {
+      return isNameAssignable(branch, by);
     }
 
     const isAccessor = this.#isAccessor(branch.node);
@@ -1061,6 +1104,7 @@ export class TypeReader {
       });
 
     return (
+      type.name === other.name &&
       text === this.#source.getText(other.node) &&
       isGivenAlike(type, other) &&
       isGivenAlike(other, type)
@@ -1260,14 +1304,14 @@ export class TypeReader {
       return undefined;
     }
 
+    if (referent.name === "Extract") {
+      return this.#sharedNames(args, seen);
+    }
+
     const [from, by] = args.map((type) => this.#namesOf(type, seen));
 
     return from && by
-      ? new Set(
-          [...from].filter(
-            (name) => by.has(name) === (referent.name === "Extract")
-          )
-        )
+      ? new Set([...from].filter((name) => !by.has(name)))
       : undefined;
   }
 
@@ -1331,6 +1375,25 @@ export class TypeReader {
     });
 
     return { kind: "declared", types };
+  }
+
+  /** The names every one of {@link types} has. `string` has them all. */
+  #sharedNames(
+    types: readonly BoundType[],
+    seen: Seen
+  ): ReadonlySet<MemberName> | undefined {
+    const all = types.flatMap((type) =>
+      type.node.type === "TSStringKeyword" ? [] : [this.#namesOf(type, seen)]
+    );
+
+    const known = all.flatMap((names) => (names ? [names] : []));
+    const [first] = known;
+
+    return first && known.length === all.length
+      ? new Set(
+          [...first].filter((name) => known.every((names) => names.has(name)))
+        )
+      : undefined;
   }
 
   #unionOfNames(
