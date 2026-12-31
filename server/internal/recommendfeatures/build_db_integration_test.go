@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -166,6 +167,54 @@ func TestDBRunTruncatesTheAffinityListToTheConfiguredLimit(t *testing.T) {
 	})
 }
 
+// The window opens and closes at the tenant's own midnight. In Asia/Tokyo that
+// is 15:00 UTC the day before, so each end of the window has events that a
+// window bounded in UTC would place on the other side.
+func TestDBRunBoundsTheWindowInTheTenantsTimeZone(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+
+	tenant := pg.SeedTenant(t, "FEATTOKYO001", "tokyo-features.example.com", "Tokyo Feature Tenant")
+	setTenantTimeZone(t, pg.DB, tenant.ID, "Asia/Tokyo")
+	before := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "FEATTOKSER01"})
+	first := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "FEATTOKSER02"})
+	last := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "FEATTOKSER03"})
+	after := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "FEATTOKSER04"})
+	reader := pg.SeedEndUser(t, tenant.ID, "FEATTOKRDR01", "reader@tokyo-features.example.com", "Tokyo Reader")
+
+	// One series per instant, so top_series names the events the build counted.
+	insertEvent(t, pg.DB, eventSeed{tenantID: tenant.ID, eventType: "series_view", userID: reader.ID, seriesID: before.ID, debounceBucket: 1, occurredAt: at("2026-08-21T14:59:59Z")})
+	insertEvent(t, pg.DB, eventSeed{tenantID: tenant.ID, eventType: "series_view", userID: reader.ID, seriesID: first.ID, debounceBucket: 2, occurredAt: at("2026-08-21T15:00:00Z")})
+	insertEvent(t, pg.DB, eventSeed{tenantID: tenant.ID, eventType: "series_view", userID: reader.ID, seriesID: last.ID, debounceBucket: 3, occurredAt: at("2026-08-28T14:59:59Z")})
+	insertEvent(t, pg.DB, eventSeed{tenantID: tenant.ID, eventType: "series_view", userID: reader.ID, seriesID: after.ID, debounceBucket: 4, occurredAt: at("2026-08-28T15:00:00Z")})
+
+	// This tenant's only event is past its window but inside the UTC one. Run
+	// fails a tenant whose counted events yield no user row, so it finishes
+	// only if the count is bounded in the tenant's time zone as well.
+	quiet := pg.SeedTenant(t, "FEATTOKYO002", "quiet-tokyo-features.example.com", "Quiet Tokyo Feature Tenant")
+	setTenantTimeZone(t, pg.DB, quiet.ID, "Asia/Tokyo")
+	quietSeries := pg.SeedSeries(t, quiet.ID, testutil.SeriesSeed{PublicID: "FEATTOKSER05"})
+	quietReader := pg.SeedEndUser(t, quiet.ID, "FEATTOKRDR02", "reader@quiet-tokyo-features.example.com", "Quiet Tokyo Reader")
+	insertEvent(t, pg.DB, eventSeed{tenantID: quiet.ID, eventType: "series_view", userID: quietReader.ID, seriesID: quietSeries.ID, debounceBucket: 1, occurredAt: at("2026-08-28T15:00:00Z")})
+
+	result, err := New(pg.OpenPlatformDB(t)).Run(context.Background(), buildOptions())
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if want := (Result{TenantCount: 2, UserRowCount: 1}); result != want {
+		t.Fatalf("result = %+v, want %+v", result, want)
+	}
+	assertUser(t, loadUserFeatures(t, pg.DB), userKey{tenantID: tenant.ID, userID: reader.ID}, userFeatures{
+		WindowDays: windowDays, WindowStart: windowStart, WindowEnd: referenceDate,
+		EventCount: 2, ViewCount: 2, SeriesCount: 2, LastEventAt: "2026-08-28T14:59:59Z",
+		TopSeries: []topSeriesEntry{
+			{SeriesID: first.ID, EventCount: 1, ViewCount: 1, LastEventAt: "2026-08-21T15:00:00Z"},
+			{SeriesID: last.ID, EventCount: 1, ViewCount: 1, LastEventAt: "2026-08-28T14:59:59Z"},
+		},
+	})
+}
+
 func TestDBRunLeavesEmptySnapshotsForATenantWithoutSignal(t *testing.T) {
 	t.Parallel()
 
@@ -319,14 +368,57 @@ func TestDBSourceQueriesHaveEligibleIndexes(t *testing.T) {
 
 	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "FEATPLAN0001", "plan-features.example.com", "Plan Feature Tenant")
+	seedPlannedHistory(t, pg, tenant.ID)
 
 	// Both content_daily_stats indexes lead with (tenant_id, stat_date), so
 	// either one answers the window scan; which of them the planner picks
 	// depends on how much data the table holds.
-	assertPlanUsesIndex(t, pg.DB, dbmodels.CountRecommendFeatureSources, tenant.ID,
-		"idx_content_daily_stats_tenant_date", "idx_content_daily_stats_unique")
-	assertPlanUsesIndex(t, pg.DB, dbmodels.CountRecommendFeatureSources, tenant.ID,
-		"idx_content_events_tenant_user_occurred_at")
+	dailyStats := windowScan{column: "stat_date", indexes: []string{"idx_content_daily_stats_tenant_date", "idx_content_daily_stats_unique"}}
+	events := windowScan{column: "occurred_at", indexes: []string{"idx_content_events_tenant_occurred_at"}}
+
+	const timeZone = "Asia/Tokyo"
+	date := at(referenceDate + "T00:00:00Z")
+	for _, tc := range []struct {
+		name  string
+		query string
+		args  []any
+		scans []windowScan
+	}{
+		{
+			name:  "count sources",
+			query: dbmodels.CountRecommendFeatureSources,
+			args:  []any{tenant.ID, date, windowDays, timeZone},
+			scans: []windowScan{dailyStats, events},
+		},
+		{
+			name:  "rebuild items",
+			query: dbmodels.RebuildItemRecommendFeatures,
+			args:  []any{date, windowDays, tenant.ID, FeatureVersion},
+			scans: []windowScan{dailyStats},
+		},
+		{
+			name:  "rebuild users",
+			query: dbmodels.RebuildUserRecommendFeatures,
+			args:  []any{date, windowDays, tenant.ID, timeZone, DefaultTopSeriesLimit, FeatureVersion},
+			scans: []windowScan{events},
+		},
+		{
+			name:  "read users on the replica",
+			query: dbmodels.ReadRebuiltUserRecommendFeatures,
+			args:  []any{date, windowDays, tenant.ID, timeZone, DefaultTopSeriesLimit},
+			scans: []windowScan{events},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plan := explain(t, pg.DB, tc.query, tc.args...)
+			for _, scan := range tc.scans {
+				if !scan.in(plan) {
+					t.Errorf("plan does not bound %s through any of %s:\n%s",
+						scan.column, strings.Join(scan.indexes, ", "), strings.Join(plan, "\n"))
+				}
+			}
+		})
+	}
 }
 
 func buildOptions() Options {
@@ -341,9 +433,70 @@ func at(value string) time.Time {
 	return parsed
 }
 
-// assertPlanUsesIndex fails unless the plan reaches the rows through one of
-// the named indexes rather than a sequential scan.
-func assertPlanUsesIndex(t *testing.T, db *sql.DB, query string, tenantID uuid.UUID, indexes ...string) {
+func setTenantTimeZone(t *testing.T, db *sql.DB, tenantID uuid.UUID, zone string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := db.ExecContext(ctx, "UPDATE tenants SET timezone = $2 WHERE id = $1", tenantID, zone); err != nil {
+		t.Fatalf("set the time zone of tenant %s: %v", tenantID, err)
+	}
+}
+
+// seedPlannedHistory gives one tenant 200 days of events and daily stats
+// around the window and analyzes both tables. On empty tables every index that
+// leads with tenant_id costs the same, and the planner reads a tenant's whole
+// history as readily as its window.
+func seedPlannedHistory(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID) {
+	t.Helper()
+	series := pg.SeedSeries(t, tenantID, testutil.SeriesSeed{PublicID: "FEATPLANSER1"})
+	reader := pg.SeedEndUser(t, tenantID, "FEATPLANRDR1", "reader@plan-features.example.com", "Plan Reader")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO content_events (id, tenant_id, event_type, user_id, series_id, debounce_bucket, occurred_at)
+		SELECT gen_random_uuid(), $1, 'series_view', $2, $3, hour, '2026-05-01T00:00:00Z'::timestamptz + hour * interval '1 hour'
+		FROM generate_series(1, 200 * 24) AS hour
+	`, tenantID, reader.ID, series.ID); err != nil {
+		t.Fatalf("insert events: %v", err)
+	}
+	if _, err := pg.DB.ExecContext(ctx, `
+		INSERT INTO content_daily_stats (id, tenant_id, stat_date, entity_type, entity_id, view_count)
+		SELECT gen_random_uuid(), $1, '2026-05-01'::date + day, 'series', gen_random_uuid(), 1
+		FROM generate_series(1, 200) AS day, generate_series(1, 20)
+	`, tenantID); err != nil {
+		t.Fatalf("insert daily stats: %v", err)
+	}
+	if _, err := pg.DB.ExecContext(ctx, "ANALYZE content_events, content_daily_stats"); err != nil {
+		t.Fatalf("analyze: %v", err)
+	}
+}
+
+// windowScan is a read of the build's window: the column that bounds it and
+// the indexes that can answer it.
+type windowScan struct {
+	column  string
+	indexes []string
+}
+
+// in reports whether plan reaches the rows through one of the indexes with
+// both ends of the window in the index condition. EXPLAIN prints a scan's
+// condition on the line after the one that names its index.
+func (s windowScan) in(plan []string) bool {
+	for i, line := range plan[:len(plan)-1] {
+		condition := plan[i+1]
+		if slices.ContainsFunc(s.indexes, func(index string) bool { return slices.Contains(strings.Fields(line), index) }) &&
+			strings.Contains(condition, "Index Cond:") &&
+			strings.Contains(condition, "("+s.column+" >= ") &&
+			strings.Contains(condition, "("+s.column+" <") {
+			return true
+		}
+	}
+	return false
+}
+
+// explain plans query with sequential scans off and returns the plan's lines.
+func explain(t *testing.T, db *sql.DB, query string, args ...any) []string {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -355,30 +508,27 @@ func assertPlanUsesIndex(t *testing.T, db *sql.DB, query string, tenantID uuid.U
 	if _, err := tx.ExecContext(ctx, "SET LOCAL enable_seqscan = off"); err != nil {
 		t.Fatalf("disable sequential scans: %v", err)
 	}
-	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+query, tenantID, at(referenceDate+"T00:00:00Z"), windowDays, "UTC")
+	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+query, args...)
 	if err != nil {
 		t.Fatalf("explain query: %v", err)
 	}
 	defer rows.Close() //nolint:errcheck
 
-	var plan strings.Builder
+	var plan []string
 	for rows.Next() {
 		var line string
 		if err := rows.Scan(&line); err != nil {
 			t.Fatalf("scan plan: %v", err)
 		}
-		plan.WriteString(line)
-		plan.WriteByte('\n')
+		plan = append(plan, line)
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatalf("iterate plan: %v", err)
 	}
-	for _, index := range indexes {
-		if strings.Contains(plan.String(), index) {
-			return
-		}
+	if len(plan) == 0 {
+		t.Fatal("EXPLAIN answered no plan")
 	}
-	t.Fatalf("plan does not use any of %s:\n%s", strings.Join(indexes, ", "), plan.String())
+	return plan
 }
 
 type dailyStatSeed struct {
