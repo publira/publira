@@ -594,6 +594,20 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "const label = (props: Record<keyof Labels, AdminMessageAccessor>) => null;",
       `interface Named extends Labels {}
       const label = (props: Record<keyof Named, AdminMessageAccessor>) => null;`,
+      `type Copy = (string | number) extends string ? string : AdminMessageAccessor;
+      const label = (copy: Copy) => null;`,
+      "const label = (props: Record<keyof ({ a: string; t: string } | { t: number }), AdminMessageAccessor>) => null;",
+      `type Value = string;
+      type Box = { value: Value };
+      const setUp = () => {
+        type Value = AdminMessageAccessor;
+        type OtherBox = { value: Value };
+        const label = (box: Exclude<OtherBox, Box>) => null;
+      };`,
+      "const label = <K extends string | number,>(copy: K extends 1 ? AdminMessageAccessor : null) => null;",
+      "const label = (props: Pick<{ id: string; t: AdminMessageAccessor }, Shown>) => null;",
+      "const label = (props: Omit<{ id: string; t: AdminMessageAccessor }, Hidden>) => null;",
+      'const label = (props: Pick<{ id: string; t: AdminMessageAccessor }, Exclude<"id" | "t", "id" | number>>) => null;',
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -777,6 +791,11 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       type Lists = Lists[];
       type Copy = Rows extends Lists ? string : string[];
       const display = (text: Copy) => text;`,
+      `type Copy = (string | number) extends string ? AdminMessageAccessor : string;
+      const display = (text: Copy) => text;`,
+      "const display = (props: Record<keyof ({ a: string } | { b: number }), AdminMessageAccessor>) => null;",
+      'const display = (props: Record<Exclude<"t", string>, AdminMessageAccessor>) => null;',
+      'const display = (props: Pick<{ id: string; t: AdminMessageAccessor }, Exclude<"id" | "t", "t">>) => null;',
       `type Grow<T> = { t: Grow<{ t: T }> } & { t: Grow<T> };
       const label = ({ t }: Grow<string>) => t;`,
       `type Loader<T> = () => T;

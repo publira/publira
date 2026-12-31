@@ -138,6 +138,20 @@ const literalValue = (
     ? node.literal.value
     : undefined;
 
+/** The names that all of the sets have, or `undefined` when one is unknown. */
+const intersect = (
+  all: readonly (ReadonlySet<MemberName> | undefined)[]
+): ReadonlySet<MemberName> | undefined => {
+  const known = all.flatMap((names) => (names ? [names] : []));
+  const [first] = known;
+
+  return first && known.length === all.length
+    ? new Set(
+        [...first].filter((name) => known.every((names) => names.has(name)))
+      )
+    : undefined;
+};
+
 /** Whether a key is assignable to another type, or the other way around. */
 const isNameAssignable = (
   branch: BoundType,
@@ -150,8 +164,11 @@ const isNameAssignable = (
     return undefined;
   }
 
-  if (by.name === undefined && by.node.type === "TSStringKeyword") {
-    return true;
+  // A key written as a number is no string, and its name does not tell.
+  if (by.name === undefined && DISTINCT_TYPES.has(by.node.type)) {
+    return /^\d/u.test(String(given))
+      ? undefined
+      : by.node.type === "TSStringKeyword";
   }
 
   return value === undefined || value === ANY_NAME || value === CALLED
@@ -526,12 +543,17 @@ export class TypeReader {
     const by = this.#branchesOf({ bindings, node: extendsType }, seen);
     const branches = this.#branchesOf({ bindings, node: checkType }, seen);
 
-    const [parameter] =
+    const [declared] =
       checkType.type === "TSTypeReference"
-        ? this.#declarationsOf(checkType.typeName).filter((found) =>
-            bindings.has(found)
-          )
+        ? this.#declarationsOf(checkType.typeName)
         : [];
+
+    const parameter = declared && bindings.has(declared) ? declared : undefined;
+
+    // What the caller gives may be narrower than the constraint tells.
+    if (!parameter && declared?.type === "TSTypeParameter") {
+      return [trueType, falseType].map((node) => ({ bindings, node }));
+    }
 
     if (parameter) {
       return branches.flatMap((branch) => {
@@ -549,29 +571,32 @@ export class TypeReader {
       this.#isAssignableToAny(branch, by, seen)
     );
 
-    const isAlways = (answer: boolean): boolean =>
-      answers.length > 0 && answers.every((given) => given === answer);
+    const isAlways =
+      answers.length > 0 && answers.every((answer) => answer === true);
 
     return [
-      ...(isAlways(false) ? [] : [{ bindings, node: trueType }]),
-      ...(isAlways(true) ? [] : [{ bindings, node: falseType }]),
+      ...(answers.includes(false) ? [] : [{ bindings, node: trueType }]),
+      ...(isAlways ? [] : [{ bindings, node: falseType }]),
     ];
   }
 
   /** The declarations, imports included, that {@link name} refers to. */
   #declarationsOf(name: ESTree.Node): ESTree.Node[] {
-    if (name.type !== "Identifier") {
-      return [];
-    }
+    return name.type === "Identifier"
+      ? this.#declarationsAt(name, name.name)
+      : [];
+  }
 
+  /** The declarations, imports included, that {@link word} names at {@link node}. */
+  #declarationsAt(node: ESTree.Node, word: string): ESTree.Node[] {
     let scope: ReturnType<SourceCode["getScope"]> | null =
-      this.#source.getScope(name);
+      this.#source.getScope(node);
 
-    while (scope && !scope.set.has(name.name)) {
+    while (scope && !scope.set.has(word)) {
       scope = scope.upper;
     }
 
-    return scope?.set.get(name.name)?.defs.map(({ node }) => node) ?? [];
+    return scope?.set.get(word)?.defs.map((found) => found.node) ?? [];
   }
 
   /**
@@ -926,13 +951,12 @@ export class TypeReader {
     }
 
     if (node.type === "TSTypeOperator" && node.operator === "keyof") {
-      const object = { bindings, node: node.typeAnnotation };
-      const members = this.#membersOf(object, path);
+      const branches = this.#branchesOf(
+        { bindings, node: node.typeAnnotation },
+        path
+      );
 
-      return members.has(ANY_NAME) ||
-        (members.size === 0 && !this.#isEmpty(object, path))
-        ? undefined
-        : new Set(members.keys());
+      return intersect(branches.map((branch) => this.#keysOf(branch, path)));
     }
 
     if (node.type === "TSTypeReference") {
@@ -1270,7 +1294,10 @@ export class TypeReader {
     return text.endsWith("n") ? "TSBigIntKeyword" : "TSNumberKeyword";
   }
 
-  /** Whether two types are written alike, the arguments they use included. */
+  /**
+   * Whether two types are written alike, with the names in them standing for the
+   * same declarations and the same arguments.
+   */
   #isSame(type: BoundType, other: BoundType): boolean {
     const text = this.#source.getText(type.node);
     const words = new Set(text.split(/\W+/u));
@@ -1285,9 +1312,17 @@ export class TypeReader {
         );
       });
 
+    const isNamedAlike = (word: string): boolean => {
+      const [own] = this.#declarationsAt(type.node, word);
+      const [given] = this.#declarationsAt(other.node, word);
+
+      return own === given;
+    };
+
     return (
       type.name === other.name &&
       text === this.#source.getText(other.node) &&
+      [...words].every(isNamedAlike) &&
       isGivenAlike(type, other) &&
       isGivenAlike(other, type)
     );
@@ -1455,15 +1490,17 @@ export class TypeReader {
       );
     }
 
-    const names = MEMBER_SELECTIONS.has(referent.name)
-      ? this.#namesOf(second, seen)
-      : undefined;
-
-    if (!names) {
+    if (!MEMBER_SELECTIONS.has(referent.name)) {
       return new Map();
     }
 
     const members = all([first]);
+    const names = this.#namesOf(second, seen);
+
+    // Keys this file does not tell may be those of any member.
+    if (!names) {
+      return members;
+    }
 
     return referent.name === "Pick"
       ? new Map([...names].map((name) => [name, typesOf(members, name)]))
@@ -1486,15 +1523,29 @@ export class TypeReader {
       return undefined;
     }
 
-    if (referent.name === "Extract") {
-      return this.#sharedNames(args, seen);
+    const [first, second] = args;
+    const from = first && this.#namesOf(first, seen);
+
+    if (!from || !second) {
+      return undefined;
     }
 
-    const [from, by] = args.map((type) => this.#namesOf(type, seen));
+    const by = this.#namesOf(second, seen);
+    const others = this.#branchesOf(second, seen);
 
-    return from && by
-      ? new Set([...from].filter((name) => !by.has(name)))
-      : undefined;
+    const answers = [...from].map((name): [MemberName, boolean | undefined] => [
+      name,
+      by?.has(name) ??
+        this.#isAssignableToAny({ ...first, name }, others, seen),
+    ]);
+
+    return answers.some(([, answer]) => answer === undefined)
+      ? undefined
+      : new Set(
+          answers.flatMap(([name, answer]) =>
+            answer === (referent.name === "Extract") ? [name] : []
+          )
+        );
   }
 
   #referencedTypes(
@@ -1567,18 +1618,21 @@ export class TypeReader {
     types: readonly BoundType[],
     seen: Seen
   ): ReadonlySet<MemberName> | undefined {
-    const all = types.flatMap((type) =>
-      type.node.type === "TSStringKeyword" ? [] : [this.#namesOf(type, seen)]
+    return intersect(
+      types.flatMap((type) =>
+        type.node.type === "TSStringKeyword" ? [] : [this.#namesOf(type, seen)]
+      )
     );
+  }
 
-    const known = all.flatMap((names) => (names ? [names] : []));
-    const [first] = known;
+  /** The names of the members of an object type, which is no union. */
+  #keysOf(type: BoundType, seen: Seen): ReadonlySet<MemberName> | undefined {
+    const members = this.#membersOf(type, seen);
 
-    return first && known.length === all.length
-      ? new Set(
-          [...first].filter((name) => known.every((names) => names.has(name)))
-        )
-      : undefined;
+    return members.has(ANY_NAME) ||
+      (members.size === 0 && !this.#isEmpty(type, seen))
+      ? undefined
+      : new Set(members.keys());
   }
 
   #unionOfNames(
