@@ -554,6 +554,18 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "const label = (translate: AdminMessageAccessor[][number]) => null;",
       "const label = (props: { id: string } & { t: AdminMessageAccessor }) => null;",
       "const label = (translate: AdminMessageAccessor & { brand: true }) => null;",
+      "const label = (translate: [string, ...AdminMessageAccessor[]][2]) => null;",
+      "const label = (translate: [string, ...string[], AdminMessageAccessor][1]) => null;",
+      'const labels = pairs.map(([t]) => t("a.b"));',
+      'const labels = pairs.map(([, { t }]) => t("a.b"));',
+      "const labels = pairs.map(([kind, t = defaultAccessor]) => format(kind, t));",
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const label = (copy: Copy<1>) => null;`,
+      `type Text<T> = T extends AdminMessageAccessor ? T : string;
+      const label = (copy: Text<string | AdminMessageAccessor>) => null;`,
+      "const label = (translate: AdminMessageAccessor & (() => number)) => null;",
+      "const label = (props: { t: AdminMessageAccessor } & { t: { brand: true } }) => null;",
+      "const label = (named: Extract<AdminMessageAccessor, { name: string }>) => null;",
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -683,6 +695,22 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       `interface Loop extends Narrowed { id: string }
       type Narrowed = { t: Loop } & { t: { id: string } };
       const label = (loop: Loop) => null;`,
+      "const display = (text: [string, ...AdminMessageAccessor[]][0]) => text;",
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const display = (text: Copy<"hello">) => text;`,
+      `type Copy<T> = T extends number ? string : AdminMessageAccessor;
+      const display = (text: Copy<-1>) => text;`,
+      `type Copy<T> = T extends boolean ? string : AdminMessageAccessor;
+      const display = (text: Copy<true>) => text;`,
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const display = (text: Copy<[id: "hello"][0]>) => text;`,
+      `type Copy<T> = T extends AdminMessageAccessor ? T : string;
+      const display = (text: Copy<"hello">) => text;`,
+      "const ease = ([t]: [number]) => Math.min(t, 1);",
+      "const ease = ([t] = [0]) => Math.min(t, 1);",
+      "const ease = ([, t = 0]) => Math.min(t, 1);",
+      "const display = (kind: Extract<Kind | AdminMessageAccessor, { id: string }>) => kind;",
+      "const display = (kinds: Extract<AdminMessageAccessor, readonly string[] | [Kind]>) => kinds;",
       `type Grow<T> = { t: Grow<{ t: T }> } & { t: Grow<T> };
       const label = ({ t }: Grow<string>) => t;`,
       `type Loader<T> = () => T;

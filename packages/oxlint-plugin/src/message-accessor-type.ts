@@ -99,10 +99,22 @@ const PRIMITIVE_TYPES = new Set<ESTree.Node["type"]>([
 const DISTINCT_TYPES = new Set<ESTree.Node["type"]>([
   "TSBigIntKeyword",
   "TSBooleanKeyword",
+  "TSNullKeyword",
   "TSNumberKeyword",
   "TSStringKeyword",
   "TSSymbolKeyword",
+  "TSUndefinedKeyword",
 ]);
+
+/** The types that take no primitive. */
+const PRIMITIVE_FREE_TYPES = new Set<ESTree.Node["type"]>([
+  "TSArrayType",
+  "TSFunctionType",
+  "TSTupleType",
+]);
+
+/** The properties every function has. */
+const FUNCTION_MEMBERS = new Set(["", "length", "name"]);
 
 /** The types whose values are objects, functions included. */
 const OBJECT_TYPES = new Set<ESTree.Node["type"]>([
@@ -113,11 +125,34 @@ const OBJECT_TYPES = new Set<ESTree.Node["type"]>([
   "TSTypeLiteral",
 ]);
 
+/** The type a tuple gives an element, without the name or the `?` beside it. */
+const writtenType = (element: ESTree.Node): ESTree.Node => {
+  if (element.type === "TSNamedTupleMember") {
+    return writtenType(element.elementType);
+  }
+
+  return element.type === "TSOptionalType" ? element.typeAnnotation : element;
+};
+
 /**
  * Whether the accessor, which requires a key and answers a string, is
  * assignable to {@link node}, or `undefined` where that takes knowing the keys.
  */
 const takesAccessor = (node: ESTree.Node): boolean | undefined => {
+  if (
+    node.type === "TSArrayType" ||
+    node.type === "TSTupleType" ||
+    (node.type === "TSTypeLiteral" &&
+      node.members.some(
+        (member) =>
+          member.type === "TSPropertySignature" &&
+          !member.optional &&
+          !FUNCTION_MEMBERS.has(memberName(member.key, member.computed) ?? "")
+      ))
+  ) {
+    return false;
+  }
+
   if (node.type === "TSFunctionType") {
     const answer = node.returnType?.typeAnnotation.type;
 
@@ -363,6 +398,18 @@ export class TypeReader {
     return typesOf(merge(types.map((type) => this.#membersOf(type))), name);
   }
 
+  /** The types {@link types} give the element at {@link position}. */
+  elementTypes(
+    types: readonly BoundType[],
+    position: number
+  ): readonly BoundType[] {
+    return types.flatMap((type) =>
+      this.#branchesOf(type, new Set()).flatMap((branch) =>
+        this.#elementTypes(branch, String(position))
+      )
+    );
+  }
+
   /** The branches of a union, through the names it is declared under. */
   #branchesOf(type: BoundType, seen: Seen): BoundType[] {
     return this.#limited(() => this.#readBranchesOf(type, seen), []);
@@ -388,6 +435,22 @@ export class TypeReader {
       case "TSParenthesizedType":
       case "TSTypeAliasDeclaration": {
         return all([{ bindings, node: node.typeAnnotation }]);
+      }
+
+      case "TSConditionalType": {
+        return all(this.#conditionalTypes(node, bindings, path));
+      }
+
+      case "TSIndexedAccessType": {
+        const types = this.#indexedTypes(node, bindings, path);
+
+        return types.length > 0 ? all(types) : [type];
+      }
+
+      case "TSTypeOperator": {
+        return node.operator === "readonly"
+          ? all([{ bindings, node: node.typeAnnotation }])
+          : [type];
       }
 
       case "TSTypeReference": {
@@ -497,15 +560,24 @@ export class TypeReader {
       return [];
     }
 
-    const position = /^["']?(?<digits>\d+)["']?$/u.exec(index)?.groups?.digits;
-    const isOpen = node.elementTypes.some(({ type }) => type === "TSRestType");
+    const { elementTypes } = node;
+    const digits = /^["']?(?<digits>\d+)["']?$/u.exec(index)?.groups?.digits;
+    const rest = elementTypes.findIndex(({ type }) => type === "TSRestType");
+    const position = Number(digits);
 
     const elements =
-      position === undefined || isOpen
-        ? node.elementTypes
-        : node.elementTypes.slice(Number(position), Number(position) + 1);
+      digits === undefined
+        ? elementTypes
+        : elementTypes.slice(
+            ...(rest === -1 || position < rest
+              ? [position, position + 1]
+              : [rest])
+          );
 
-    return elements.map((element) => ({ bindings, node: element }));
+    return elements.map((element) => ({
+      bindings,
+      node: writtenType(element),
+    }));
   }
 
   /**
@@ -875,18 +947,65 @@ export class TypeReader {
     const isAccessor = this.#isAccessor(branch.node);
 
     if (
-      (PRIMITIVE_TYPES.has(by.node.type) &&
-        (isAccessor || OBJECT_TYPES.has(branch.node.type))) ||
-      (DISTINCT_TYPES.has(by.node.type) && DISTINCT_TYPES.has(branch.node.type))
+      PRIMITIVE_TYPES.has(by.node.type) &&
+      (isAccessor || OBJECT_TYPES.has(branch.node.type))
     ) {
       return false;
     }
 
     if (!isAccessor) {
-      return undefined;
+      return this.#isPrimitiveAssignable(branch.node, by.node);
     }
 
     return this.#isAccessor(by.node) || takesAccessor(by.node);
+  }
+
+  /** {@link TypeReader.#isAssignable}, for a primitive or a literal of one. */
+  #isPrimitiveAssignable(
+    branch: ESTree.Node,
+    by: ESTree.Node
+  ): boolean | undefined {
+    const kind = this.#primitiveOf(branch);
+    const other = this.#primitiveOf(by);
+
+    if (!kind || !other) {
+      return kind && (PRIMITIVE_FREE_TYPES.has(by.type) || this.#isAccessor(by))
+        ? false
+        : undefined;
+    }
+
+    if (kind !== other) {
+      return false;
+    }
+
+    return DISTINCT_TYPES.has(by.type) || undefined;
+  }
+
+  /** The primitive type that {@link node} is, or is a literal of. */
+  #primitiveOf(node: ESTree.Node): ESTree.Node["type"] | undefined {
+    if (DISTINCT_TYPES.has(node.type)) {
+      return node.type;
+    }
+
+    if (node.type === "TSTemplateLiteralType") {
+      return "TSStringKeyword";
+    }
+
+    if (node.type !== "TSLiteralType") {
+      return undefined;
+    }
+
+    const text = this.#source.getText(node);
+
+    if (/^["'`]/u.test(text)) {
+      return "TSStringKeyword";
+    }
+
+    if (text === "true" || text === "false") {
+      return "TSBooleanKeyword";
+    }
+
+    return text.endsWith("n") ? "TSBigIntKeyword" : "TSNumberKeyword";
   }
 
   /** Whether two types are written alike, the arguments they use included. */
@@ -932,7 +1051,8 @@ export class TypeReader {
 
   /**
    * What is left of the types that a value has to meet at once: the branches of
-   * each that none of the others is known to refuse.
+   * each that none of the others is known to refuse. Only a primitive refuses
+   * one here, because a function can have the members of an object type as well.
    */
   #narrowedTypes(all: readonly (readonly BoundType[])[]): BoundType[] {
     const groups = all.map((types) =>
@@ -944,7 +1064,11 @@ export class TypeReader {
       others: readonly BoundType[]
     ): boolean =>
       others.length > 0 &&
-      others.every((type) => this.#isPlainlyAssignable(branch, type) === false);
+      others.every(
+        (type) =>
+          PRIMITIVE_TYPES.has(type.node.type) &&
+          this.#isPlainlyAssignable(branch, type) === false
+      );
 
     return groups.flatMap((group) =>
       group.filter(

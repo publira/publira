@@ -49,6 +49,21 @@ const writtenMember = (
       )[0]
     : undefined;
 
+/** What the element at {@link position} of an array literal is written as. */
+const writtenElement = (
+  array: ESTree.Node | undefined,
+  position: number
+): ESTree.Node | undefined => {
+  const elements =
+    array?.type === "ArrayExpression"
+      ? array.elements.slice(0, position + 1)
+      : [];
+
+  return elements.some((element) => element?.type === "SpreadElement")
+    ? undefined
+    : (elements[position] ?? undefined);
+};
+
 /** The names a parameter binds to a `t` it is handed. */
 const boundToT = (
   pattern: ESTree.Node,
@@ -65,6 +80,21 @@ const boundToT = (
 
   if (pattern.type === "Identifier") {
     return pattern.name === "t" ? [{ fallback, types, name: pattern }] : [];
+  }
+
+  if (pattern.type === "ArrayPattern") {
+    return pattern.elements.flatMap((element, position) =>
+      element
+        ? boundToT(
+            element,
+            {
+              fallback: writtenElement(fallback, position),
+              types: reader.elementTypes(types, position),
+            },
+            reader
+          )
+        : []
+    );
   }
 
   if (pattern.type !== "ObjectPattern") {
