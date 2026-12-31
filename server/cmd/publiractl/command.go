@@ -14,7 +14,6 @@ import (
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/logging"
 	"github.com/publira/publira/server/internal/secretcrypto"
-	"github.com/publira/publira/server/internal/secretreseal"
 )
 
 // commandGroup is a group of commands, dispatched by the word that names it. A
@@ -157,15 +156,6 @@ func (e *commandEnv) secretManager() (*secretcrypto.Manager, error) {
 		return nil, errNoEncryptionKeys
 	}
 	return secretcrypto.NewManager(cfg.Encryption.Keys, cfg.Encryption.PrimaryKeyID)
-}
-
-// refuseUnsealed has secrets refuse a value in no envelope once db records that
-// it stores none, as the serving processes do. secrets is what a command opens
-// sealed values with, and nil when it was given no keys.
-func refuseUnsealed(secrets any, db *sql.DB) {
-	if m, ok := secrets.(*secretcrypto.Manager); ok {
-		m.RefusePlaintextWhen(secretreseal.RefusesPlaintext(db))
-	}
 }
 
 // runGroup dispatches args through g. It exits 0 on success, 1 on a failure

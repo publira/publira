@@ -293,20 +293,17 @@ func SealedColumns(ctx context.Context, db *sql.DB) ([]Column, error) {
 // sealed in a v2 envelope, after which [Run] leaves a v1 envelope as it is.
 // The processes of v0.9.2 read the same record before they open one. Every app
 // role may read the record, and none may write it.
-func RefusesUnbound(db *sql.DB) secretcrypto.Refusal {
-	return func(ctx context.Context) (bool, error) {
-		return dbmodels.New(db).RefusesUnboundSecrets(ctx)
-	}
+func RefusesUnbound(ctx context.Context, db *sql.DB) (bool, error) {
+	return dbmodels.New(db).RefusesUnboundSecrets(ctx)
 }
 
 // RefusesPlaintext reports whether db records that every value it stores is
-// sealed, after which [secretcrypto.Manager.DecryptString] refuses one that is
-// not. It is a record of its own beside [RefusesUnbound]'s, which a run of an
-// earlier release wrote without looking for such a value.
-func RefusesPlaintext(db *sql.DB) secretcrypto.Refusal {
-	return func(ctx context.Context) (bool, error) {
-		return dbmodels.New(db).RefusesPlaintextSecrets(ctx)
-	}
+// sealed, after which [Run] leaves one that is not as it is. The processes of
+// v0.10 read the same record before they open one. It is a record of its own
+// beside [RefusesUnbound]'s, which a run of an earlier release wrote without
+// looking for such a value.
+func RefusesPlaintext(ctx context.Context, db *sql.DB) (bool, error) {
+	return dbmodels.New(db).RefusesPlaintextSecrets(ctx)
 }
 
 // Run opens every sealed value in every column [SealedColumns] lists and seals
@@ -340,11 +337,11 @@ func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, 
 	if err != nil {
 		return Report{}, err
 	}
-	refused, err := RefusesUnbound(db)(ctx)
+	refused, err := RefusesUnbound(ctx, db)
 	if err != nil {
 		return Report{}, fmt.Errorf("read whether v1 envelopes are refused: %w", err)
 	}
-	refusedPlaintext, err := RefusesPlaintext(db)(ctx)
+	refusedPlaintext, err := RefusesPlaintext(ctx, db)
 	if err != nil {
 		return Report{}, fmt.Errorf("read whether values that are not sealed are refused: %w", err)
 	}
@@ -391,12 +388,17 @@ func resealColumns(ctx context.Context, db *sql.DB, sealer Sealer, opts Options,
 	return report, nil
 }
 
-// errWrittenIn is a v1 envelope found once db records that it holds none.
-// Sealing it again would bind it to the row it was written into.
-var errWrittenIn = errors.New("a v1 envelope written in after every stored value was bound; enter the value again where it is saved")
+// errUnboundWrittenIn and errPlaintextWrittenIn are a v1 envelope and a value in
+// no envelope found once db records that it holds none. Sealing one would bind
+// it to the row it was written into.
+var (
+	errUnboundWrittenIn   = errors.New("a v1 envelope written in after every stored value was bound; enter the value again where it is saved")
+	errPlaintextWrittenIn = errors.New("a value that is not sealed, written in after every stored value was sealed; enter it again where it is saved")
+)
 
 // refusing is a [Sealer] that opens no value of a kind db records that it
-// holds none of.
+// holds none of. Until then it returns a value in no envelope as it is, which
+// the Sealer it wraps refuses, for the run to seal.
 type refusing struct {
 	Sealer
 	unbound   bool
@@ -404,15 +406,18 @@ type refusing struct {
 }
 
 func (s refusing) DecryptString(b secretcrypto.Binding, value string) (string, error) {
-	if s.plaintext && !secretcrypto.IsEncryptedEnvelope(value) {
-		return "", secretcrypto.ErrPlaintextRefused
+	if !secretcrypto.IsEncryptedEnvelope(value) {
+		if s.plaintext {
+			return "", errPlaintextWrittenIn
+		}
+		return value, nil
 	}
 	return s.Sealer.DecryptString(b, value)
 }
 
 func (s refusing) DecryptUnbound(value string) (string, error) {
 	if s.unbound {
-		return "", errWrittenIn
+		return "", errUnboundWrittenIn
 	}
 	return s.Sealer.DecryptUnbound(value)
 }

@@ -2,7 +2,7 @@
 title: Rotating secrets
 description: Replace an install's secret encryption keys, a database role's password, and its signing keys and tokens without losing what they protect.
 published: 2026-10-21
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 These procedures replace each secret that [Where each secret may go](./index.md#where-each-secret-may-go) names. Read them before you need them — each is easier to run on a quiet day than during an incident.
@@ -54,7 +54,9 @@ k2 (primary)  0         3           0
 
 Releases before `v0.9.1` did not bind the values they stored, and `db reseal` is all that still opens one of those. An install upgraded from such a release, or restored from a backup of one, has to run `db reseal` for this alone, even when no key is rotated. Until it exits `0`, whatever needs a value it has not sealed again fails as it does with [a key that is gone](#4-remove-the-old-key-only-when-nothing-uses-it), and the server or the worker logs `secretcrypto: a v1 envelope is refused until publiractl db reseal seals it again`.
 
-When it runs without `--dry-run` and exits `0`, `db reseal` also records in the database that every stored value is sealed, and bound to the tenant and the setting it belongs to. The install stores no other kind of value any more, so one that is not sealed, or not bound, and turns up after that can only have been written into the database from elsewhere, such as from a backup taken before. Every process refuses a value that is not sealed from then on, within a minute and without a restart. A later `db reseal` counts a value of either kind under `UNREADABLE` and leaves it as it is; it has to be entered again where it was saved. An install that last ran `db reseal` on v0.9.2 or earlier, or never has, can run it for this alone, without rotating a key.
+`db reseal` is also all that opens a value stored without being sealed. Publira never stores one, so an install holds one only where somebody wrote it into the database by hand. Such an install has to run `db reseal` too, even when no key is rotated: until then, whatever needs that value fails the same way, and the log says `secretcrypto: a value that is not sealed is refused until publiractl db reseal seals it`.
+
+When it runs without `--dry-run` and exits `0`, `db reseal` also records in the database that every stored value is sealed, and bound to the tenant and the setting it belongs to. The install stores no other kind of value any more, so one that is not sealed, or not bound, and turns up after that can only have been written into the database from elsewhere, such as from a backup taken before. A later `db reseal` counts a value of either kind under `UNREADABLE` and leaves it as it is; it has to be entered again where it was saved. An install that last ran `db reseal` on v0.9.2 or earlier, or never has, can run it for this alone, without rotating a key.
 
 On a [Docker Compose](../../2-deployments/3-docker-compose.md) install, the `publiractl` service already has the administrative connection and the keys from `.env`:
 

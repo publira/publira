@@ -35,7 +35,6 @@ import (
 	"github.com/publira/publira/server/internal/publicaddr"
 	"github.com/publira/publira/server/internal/redisurl"
 	"github.com/publira/publira/server/internal/revalidate"
-	"github.com/publira/publira/server/internal/secretreseal"
 	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/sqldb"
@@ -265,7 +264,6 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 	}()
 	db := pools.outbox
 	encryptor := deps.encryptor
-	deps.secrets.RefusePlaintextWhen(secretreseal.RefusesPlaintext(db))
 
 	var periodic []outbox.PeriodicRegistrar
 

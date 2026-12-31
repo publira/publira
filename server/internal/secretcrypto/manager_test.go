@@ -119,23 +119,6 @@ func TestManagerDecryptTamperedCiphertext(t *testing.T) {
 	}
 }
 
-func TestManagerDecryptLegacyPlaintext(t *testing.T) {
-	mgr, err := NewManager(map[string][]byte{
-		"k1": fixedKey(1),
-	}, "k1")
-	if err != nil {
-		t.Fatalf("NewManager: %v", err)
-	}
-
-	got, err := mgr.DecryptString(testBinding, "legacy-plain-text")
-	if err != nil {
-		t.Fatalf("DecryptString: %v", err)
-	}
-	if got != "legacy-plain-text" {
-		t.Fatalf("DecryptString = %q, want legacy plaintext", got)
-	}
-}
-
 func TestNilManagerEncryptString(t *testing.T) {
 	var mgr *Manager
 	_, err := mgr.EncryptString(testBinding, "secret")

@@ -45,7 +45,6 @@ func setupWebPushInit(f *commandFlags) func(context.Context, *commandEnv) error 
 			return err
 		}
 		defer db.Close() //nolint:errcheck
-		refuseUnsealed(secrets, db)
 		saved, err := webpushsettings.SaveSubject(ctx, db, env.logger, secrets, auditlog.SystemPlatformActor, params)
 		if errors.Is(err, secretcrypto.ErrUnavailable) {
 			return errNoEncryptionKeys

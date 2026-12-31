@@ -323,7 +323,7 @@ func countByKey(values map[string]string) map[string]int {
 // ones its primary key sealed included.
 func refusesUnbound(t *testing.T, db *sql.DB) bool {
 	t.Helper()
-	refused, err := secretreseal.RefusesUnbound(db)(context.Background())
+	refused, err := secretreseal.RefusesUnbound(context.Background(), db)
 	if err != nil {
 		t.Fatalf("RefusesUnbound: %v", err)
 	}
