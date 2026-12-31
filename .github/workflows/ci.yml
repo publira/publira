@@ -350,6 +350,7 @@ jobs:
               - 'e2e/scripts/**'
               # Started by e2e/scripts/lib_test.sh.
               - 'emulators/**'
+              - 'packages/emulator-shared/**'
               # Read by scripts/check-proto-compat_test.sh.
               - 'buf.yaml'
               - '.github/workflows/ci.yml'
@@ -567,6 +568,7 @@ jobs:
               # surface.
               - 'apps/**'
               - 'packages/**'
+              - '!packages/emulator-shared/**'
               - 'server/**'
               - *rust_workspace
               - 'package.json'
@@ -648,6 +650,7 @@ jobs:
               - *tests_excluded
               - 'apps/**'
               - 'packages/**'
+              - '!packages/emulator-shared/**'
               - 'server/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -663,6 +666,7 @@ jobs:
               - *tests_excluded
               - 'apps/**'
               - 'packages/**'
+              - '!packages/emulator-shared/**'
               - 'locales/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -698,6 +702,7 @@ jobs:
               - *tests_excluded
               - 'apps/email-renderer/**'
               - 'packages/**'
+              - '!packages/emulator-shared/**'
               - 'locales/**'
               - 'package.json'
               - 'pnpm-lock.yaml'

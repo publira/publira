@@ -178,10 +178,10 @@ Why a pull request builds only the representatives of the roles it touches: [`AG
 
 | Role | Representative target | Watched paths (summary) |
 | --- | --- | --- |
-| web | `web-storefront` | `apps/**`, `packages/**`, `locales/**`, lockfile / turbo, `infra/docker/web/**` |
+| web | `web-storefront` | `apps/**`, `packages/**` except `packages/emulator-shared/**`, `locales/**`, lockfile / turbo, `infra/docker/web/**` |
 | server | `publira` | `server/**`, `infra/docker/server/**` |
 | publiractl | `publiractl` | `server/**`, `infra/docker/publiractl/**` |
-| node | `email-renderer` | `apps/email-renderer/**`, `packages/**`, `locales/**`, lockfile / turbo, `infra/docker/node/**` |
+| node | `email-renderer` | `apps/email-renderer/**`, `packages/**` except `packages/emulator-shared/**`, `locales/**`, lockfile / turbo, `infra/docker/node/**` |
 | image-processor | `image-processor`, on amd64 and on arm64 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `crates/**`, `proto/publira/image/**`, `LICENSE`, `infra/docker/image-processor/**` |
 
 The image-processor job runs on a runner of each architecture, because the codecs it compiles have assembly of their own for each. Every other job runs on amd64.

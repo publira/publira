@@ -848,7 +848,7 @@ importers:
     devDependencies:
       '@publira/emulator-shared':
         specifier: workspace:*
-        version: link:../shared
+        version: link:../../packages/emulator-shared
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
@@ -863,7 +863,7 @@ importers:
     dependencies:
       '@publira/emulator-shared':
         specifier: workspace:*
-        version: link:../shared
+        version: link:../../packages/emulator-shared
     devDependencies:
       '@publira/tsconfig':
         specifier: workspace:*
@@ -879,7 +879,7 @@ importers:
     dependencies:
       '@publira/emulator-shared':
         specifier: workspace:*
-        version: link:../shared
+        version: link:../../packages/emulator-shared
     devDependencies:
       '@publira/tsconfig':
         specifier: workspace:*
@@ -895,19 +895,7 @@ importers:
     dependencies:
       '@publira/emulator-shared':
         specifier: workspace:*
-        version: link:../shared
-    devDependencies:
-      '@publira/tsconfig':
-        specifier: workspace:*
-        version: link:../../packages/tsconfig
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-
-  emulators/shared:
+        version: link:../../packages/emulator-shared
     devDependencies:
       '@publira/tsconfig':
         specifier: workspace:*
@@ -923,7 +911,7 @@ importers:
     devDependencies:
       '@publira/emulator-shared':
         specifier: workspace:*
-        version: link:../shared
+        version: link:../../packages/emulator-shared
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
@@ -938,7 +926,7 @@ importers:
     dependencies:
       '@publira/emulator-shared':
         specifier: workspace:*
-        version: link:../shared
+        version: link:../../packages/emulator-shared
     devDependencies:
       '@publira/tsconfig':
         specifier: workspace:*
@@ -954,7 +942,7 @@ importers:
     devDependencies:
       '@publira/emulator-shared':
         specifier: workspace:*
-        version: link:../shared
+        version: link:../../packages/emulator-shared
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
@@ -1143,6 +1131,18 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/emulator-shared:
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
 
   packages/i18n:
     dependencies:

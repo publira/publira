@@ -8,10 +8,11 @@ The processes that stand in for the outside services publira calls, one workspac
 - [`paidy/`](./paidy/README.md): Paidy, and a fake of Paidy Checkout
 - [`payjp/`](./payjp/README.md): PAY.JP
 - [`paypay/`](./paypay/README.md): PayPay
-- [`shared/`](./shared/README.md): what the emulators and their tests share
 - [`sign-in-provider/`](./sign-in-provider/README.md): Apple's, Google's, and Microsoft's signing keys, and a disposable-domain list
 - [`stores/`](./stores/README.md): the App Store and Google Play
 - [`stripe/`](./stripe/README.md): Stripe
+
+What the emulators and their tests share is [`@publira/emulator-shared`](../packages/emulator-shared/README.md).
 
 The system a tenant runs behind a webhook endpoint is not an outside service, so what stands in for it stays in [`e2e/scripts/webhook-receiver.ts`](../e2e/scripts/webhook-receiver.ts).
 

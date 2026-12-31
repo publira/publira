@@ -9,6 +9,7 @@ The packages shared across the Node.js side of the repository.
 - `comic-viewer-shell/`: the comic reader `web-storefront` and `web-admin` mount around `@publira/comic-viewer`
 - `cookie-name/`: the names of the web apps' cookies, and whether they are written `Secure`
 - `email-templates/`: the shared React Email layout and templates (`email-renderer` turns them into HTML and text)
+- `emulator-shared/`: what the stand-ins for outside services in [`emulators/`](../emulators/README.md) and their tests share
 - `i18n/`: the message catalog loader that reads the root `locales/`, and the generated message types (the `./catalog` / `./messages` subpaths)
 - `icons/`: the shared icon components wrapping `lucide-react`
 - `layouts/`: the layout components shared by several web apps
