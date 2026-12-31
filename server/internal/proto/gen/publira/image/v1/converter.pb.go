@@ -28,6 +28,10 @@ const (
 	OutputFormat_OUTPUT_FORMAT_UNSPECIFIED OutputFormat = 0
 	OutputFormat_OUTPUT_FORMAT_WEBP        OutputFormat = 1
 	OutputFormat_OUTPUT_FORMAT_AVIF        OutputFormat = 2
+	// For a client that shows neither of the two above. A JPEG is made of a JPEG,
+	// a PNG of a PNG, and of a WebP a PNG when it has transparency and a JPEG
+	// otherwise. The answer names the one it holds.
+	OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG OutputFormat = 3
 )
 
 // Enum value maps for OutputFormat.
@@ -36,11 +40,13 @@ var (
 		0: "OUTPUT_FORMAT_UNSPECIFIED",
 		1: "OUTPUT_FORMAT_WEBP",
 		2: "OUTPUT_FORMAT_AVIF",
+		3: "OUTPUT_FORMAT_JPEG_OR_PNG",
 	}
 	OutputFormat_value = map[string]int32{
 		"OUTPUT_FORMAT_UNSPECIFIED": 0,
 		"OUTPUT_FORMAT_WEBP":        1,
 		"OUTPUT_FORMAT_AVIF":        2,
+		"OUTPUT_FORMAT_JPEG_OR_PNG": 3,
 	}
 )
 
@@ -81,10 +87,10 @@ type ConvertImageRequest struct {
 	Format      OutputFormat `protobuf:"varint,3,opt,name=format,proto3,enum=publira.image.v1.OutputFormat" json:"format,omitempty"`
 	// The box to scale the original down to, in pixels, with its proportions
 	// kept. Zero leaves that side unbounded, and an original that fits the box
-	// keeps its size.
+	// keeps its size, or is refused as DELIVER_AS_STORED.
 	Width  uint32 `protobuf:"varint,4,opt,name=width,proto3" json:"width,omitempty"`
 	Height uint32 `protobuf:"varint,5,opt,name=height,proto3" json:"height,omitempty"`
-	// From 1 to 100. Zero is the default of the format.
+	// From 1 to 100. Zero is the default of the format, and a PNG has none.
 	Quality       uint32 `protobuf:"varint,6,opt,name=quality,proto3" json:"quality,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -392,11 +398,12 @@ const file_publira_image_v1_converter_proto_rawDesc = "" +
 	"\x0epolicy_version\x18\a \x01(\rR\rpolicyVersion\"P\n" +
 	"\x15ConvertMasterResponse\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\fR\x05image\x12!\n" +
-	"\fcontent_type\x18\x02 \x01(\tR\vcontentType*]\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType*|\n" +
 	"\fOutputFormat\x12\x1d\n" +
 	"\x19OUTPUT_FORMAT_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12OUTPUT_FORMAT_WEBP\x10\x01\x12\x16\n" +
-	"\x12OUTPUT_FORMAT_AVIF\x10\x022\xdc\x01\n" +
+	"\x12OUTPUT_FORMAT_AVIF\x10\x02\x12\x1d\n" +
+	"\x19OUTPUT_FORMAT_JPEG_OR_PNG\x10\x032\xdc\x01\n" +
 	"\x15ImageConverterService\x12_\n" +
 	"\fConvertImage\x12%.publira.image.v1.ConvertImageRequest\x1a&.publira.image.v1.ConvertImageResponse\"\x00\x12b\n" +
 	"\rConvertMaster\x12&.publira.image.v1.ConvertMasterRequest\x1a'.publira.image.v1.ConvertMasterResponse\"\x00BVZTgithub.com/publira/publira/server/internal/proto/gen/publira/image/v1;publiraimagev1b\x06proto3"

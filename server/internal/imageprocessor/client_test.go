@@ -135,6 +135,7 @@ func TestConvertTellsARefusedImageFromAFailedService(t *testing.T) {
 		{"an original past a limit", refused(connect.CodeResourceExhausted, "IMAGE_TOO_LARGE"), ErrTooLarge},
 		{"a rendition past a limit", connect.NewError(connect.CodeResourceExhausted, "too large"), ErrOutputTooLarge},
 		{"animated", refused(connect.CodeInvalidArgument, "ANIMATED_IMAGE"), ErrAnimated},
+		{"better as it is stored", refused(connect.CodeInvalidArgument, "DELIVER_AS_STORED"), imageproc.ErrDeliverAsStored},
 		{"a request that makes no sense", connect.NewError(connect.CodeInvalidArgument, "quality"), nil},
 		{"overloaded", refused(connect.CodeUnavailable, "OVERLOADED"), ErrNotStarted},
 		{"stopping", refused(connect.CodeUnavailable, "SHUTTING_DOWN"), ErrNotStarted},
@@ -150,7 +151,7 @@ func TestConvertTellsARefusedImageFromAFailedService(t *testing.T) {
 			if err == nil {
 				t.Fatal("no error")
 			}
-			for _, sentinel := range []error{ErrRefused, ErrTooLarge, ErrOutputTooLarge, ErrAnimated, ErrNotStarted} {
+			for _, sentinel := range []error{ErrRefused, ErrTooLarge, ErrOutputTooLarge, ErrAnimated, imageproc.ErrDeliverAsStored, ErrNotStarted} {
 				if got, want := errors.Is(err, sentinel), tc.want != nil && errors.Is(tc.want, sentinel); got != want {
 					t.Errorf("errors.Is(%v, %v) = %v, want %v", err, sentinel, got, want)
 				}
@@ -159,6 +160,20 @@ func TestConvertTellsARefusedImageFromAFailedService(t *testing.T) {
 				t.Errorf("code = %v, want %v", connect.CodeOf(err), connect.CodeOf(tc.err))
 			}
 		})
+	}
+}
+
+// A service that does not know the format answers as it does to a request that
+// makes no sense, and every time.
+func TestConvertTakesAFormatTheServiceDoesNotKnowForARefusal(t *testing.T) {
+	var got publiraimagev1.OutputFormat
+	url := newService(t, func(req *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+		got = req.GetFormat()
+		return nil, connect.NewError(connect.CodeInvalidArgument, "format names no output format")
+	}, nil)
+	_, err := NewClient(url, 1, 1<<20).Convert(t.Context(), Request{Format: FormatJPEGOrPNG})
+	if !errors.Is(err, ErrRefused) || got != publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG {
+		t.Fatalf("asked for %v: error = %v, want ErrRefused", got, err)
 	}
 }
 

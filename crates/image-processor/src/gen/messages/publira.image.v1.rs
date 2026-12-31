@@ -1921,6 +1921,10 @@ pub enum OutputFormat {
     OUTPUT_FORMAT_UNSPECIFIED = 0i32,
     OUTPUT_FORMAT_WEBP = 1i32,
     OUTPUT_FORMAT_AVIF = 2i32,
+    /// For a client that shows neither of the two above. A JPEG is made of a JPEG,
+    /// a PNG of a PNG, and of a WebP a PNG when it has transparency and a JPEG
+    /// otherwise. The answer names the one it holds.
+    OUTPUT_FORMAT_JPEG_OR_PNG = 3i32,
 }
 impl OutputFormat {
     ///Idiomatic alias for [`Self::OUTPUT_FORMAT_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -1932,6 +1936,9 @@ impl OutputFormat {
     ///Idiomatic alias for [`Self::OUTPUT_FORMAT_AVIF`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const Avif: Self = Self::OUTPUT_FORMAT_AVIF;
+    ///Idiomatic alias for [`Self::OUTPUT_FORMAT_JPEG_OR_PNG`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const JpegOrPng: Self = Self::OUTPUT_FORMAT_JPEG_OR_PNG;
 }
 impl ::core::default::Default for OutputFormat {
     fn default() -> Self {
@@ -1944,6 +1951,7 @@ impl ::buffa::Enumeration for OutputFormat {
             0i32 => ::core::option::Option::Some(Self::OUTPUT_FORMAT_UNSPECIFIED),
             1i32 => ::core::option::Option::Some(Self::OUTPUT_FORMAT_WEBP),
             2i32 => ::core::option::Option::Some(Self::OUTPUT_FORMAT_AVIF),
+            3i32 => ::core::option::Option::Some(Self::OUTPUT_FORMAT_JPEG_OR_PNG),
             _ => ::core::option::Option::None,
         }
     }
@@ -1955,6 +1963,7 @@ impl ::buffa::Enumeration for OutputFormat {
             Self::OUTPUT_FORMAT_UNSPECIFIED => "OUTPUT_FORMAT_UNSPECIFIED",
             Self::OUTPUT_FORMAT_WEBP => "OUTPUT_FORMAT_WEBP",
             Self::OUTPUT_FORMAT_AVIF => "OUTPUT_FORMAT_AVIF",
+            Self::OUTPUT_FORMAT_JPEG_OR_PNG => "OUTPUT_FORMAT_JPEG_OR_PNG",
         }
     }
     fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -1968,6 +1977,9 @@ impl ::buffa::Enumeration for OutputFormat {
             "OUTPUT_FORMAT_AVIF" => {
                 ::core::option::Option::Some(Self::OUTPUT_FORMAT_AVIF)
             }
+            "OUTPUT_FORMAT_JPEG_OR_PNG" => {
+                ::core::option::Option::Some(Self::OUTPUT_FORMAT_JPEG_OR_PNG)
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -1976,6 +1988,7 @@ impl ::buffa::Enumeration for OutputFormat {
             Self::OUTPUT_FORMAT_UNSPECIFIED,
             Self::OUTPUT_FORMAT_WEBP,
             Self::OUTPUT_FORMAT_AVIF,
+            Self::OUTPUT_FORMAT_JPEG_OR_PNG,
         ]
     }
 }
@@ -1994,13 +2007,13 @@ pub struct ConvertImageRequest {
     pub format: ::buffa::EnumValue<OutputFormat>,
     /// The box to scale the original down to, in pixels, with its proportions
     /// kept. Zero leaves that side unbounded, and an original that fits the box
-    /// keeps its size.
+    /// keeps its size, or is refused as DELIVER_AS_STORED.
     ///
     /// Field 4: `width`
     pub width: u32,
     /// Field 5: `height`
     pub height: u32,
-    /// From 1 to 100. Zero is the default of the format.
+    /// From 1 to 100. Zero is the default of the format, and a PNG has none.
     ///
     /// Field 6: `quality`
     pub quality: u32,
@@ -6546,13 +6559,13 @@ pub mod __buffa {
             pub format: ::buffa::EnumValue<super::super::OutputFormat>,
             /// The box to scale the original down to, in pixels, with its proportions
             /// kept. Zero leaves that side unbounded, and an original that fits the box
-            /// keeps its size.
+            /// keeps its size, or is refused as DELIVER_AS_STORED.
             ///
             /// Field 4: `width`
             pub width: u32,
             /// Field 5: `height`
             pub height: u32,
-            /// From 1 to 100. Zero is the default of the format.
+            /// From 1 to 100. Zero is the default of the format, and a PNG has none.
             ///
             /// Field 6: `quality`
             pub quality: u32,
@@ -6865,7 +6878,7 @@ pub mod __buffa {
             }
             /// The box to scale the original down to, in pixels, with its proportions
             /// kept. Zero leaves that side unbounded, and an original that fits the box
-            /// keeps its size.
+            /// keeps its size, or is refused as DELIVER_AS_STORED.
             ///
             /// Field 4: `width`
             #[must_use]
@@ -6877,7 +6890,7 @@ pub mod __buffa {
             pub fn height(&self) -> u32 {
                 self.0.reborrow().height
             }
-            /// From 1 to 100. Zero is the default of the format.
+            /// From 1 to 100. Zero is the default of the format, and a PNG has none.
             ///
             /// Field 6: `quality`
             #[must_use]

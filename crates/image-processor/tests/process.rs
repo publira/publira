@@ -210,6 +210,30 @@ fn every_conversion_of_the_codecs_is_reachable() {
 }
 
 #[test]
+fn an_answer_names_the_one_of_jpeg_and_png_it_holds() {
+    let service = Process::start(&[]);
+    for (name, content_type, expected) in [
+        ("photo.jpg", "image/jpeg", "image/jpeg"),
+        ("transparent.png", "image/png", "image/png"),
+        ("photo.webp", "image/webp", "image/jpeg"),
+        ("transparent.webp", "image/webp", "image/png"),
+    ] {
+        let request = ConvertImageRequest {
+            format: Format::OUTPUT_FORMAT_JPEG_OR_PNG.into(),
+            width: 100,
+            ..webp(content_type, &fixture(&format!("originals/{name}")))
+        };
+        let converted = convert(service.address, &request).converted();
+        assert_eq!(converted.content_type, expected, "{name}");
+        let start: &[u8] = match expected {
+            "image/png" => b"\x89PNG",
+            _ => b"\xff\xd8\xff",
+        };
+        assert!(converted.image.starts_with(start), "{name}");
+    }
+}
+
+#[test]
 fn an_image_that_cannot_be_converted_is_refused_by_its_class() {
     let service = Process::start(&[("PUBLIRA_IMAGE_PROCESSOR_MAX_ORIGINAL_BYTES", "1000000")]);
     let photo = fixture("originals/photo.jpg");
@@ -230,6 +254,14 @@ fn an_image_that_cannot_be_converted_is_refused_by_its_class() {
             "UNSUPPORTED_CONVERSION",
         ),
         (webp("image/gif", &animation), invalid, "ANIMATED_IMAGE"),
+        (
+            ConvertImageRequest {
+                format: Format::OUTPUT_FORMAT_JPEG_OR_PNG.into(),
+                ..webp("image/jpeg", &photo)
+            },
+            invalid,
+            "DELIVER_AS_STORED",
+        ),
         (
             webp("image/jpeg", &photo[..photo.len() / 2]),
             invalid,

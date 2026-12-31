@@ -398,13 +398,15 @@ After checking permissions, the image routes of `publira server` deliver an imag
 
 | Stored image | With the service | Without it |
 | --- | --- | --- |
-| JPEG | AVIF or WebP, whichever the `Accept` prefers | JPEG, scaled down to the size asked for |
-| PNG | WebP, when the `Accept` lists it | PNG, scaled down to the size asked for |
-| WebP | As it is stored | JPEG, or PNG when it has transparency, scaled down to the size asked for |
+| JPEG | AVIF or WebP, whichever the `Accept` prefers; for one that names neither, JPEG, scaled down to the size asked for | JPEG, scaled down to the size asked for |
+| PNG | WebP, when the `Accept` lists it; for one that names neither it nor AVIF, PNG, scaled down to the size asked for | PNG, scaled down to the size asked for |
+| WebP | WebP, when the `Accept` lists it; for one that names neither it nor AVIF, JPEG, or PNG when it has transparency; both scaled down to the size asked for | JPEG, or PNG when it has transparency, scaled down to the size asked for |
 | GIF | WebP, when the `Accept` lists it | As it is stored |
 | Animation | As it is stored | As it is stored |
 
-Without the service the server scales in Go (`imageproc.ScaleDown`) and converts no image to another format to make it smaller, so its answers do not depend on `Accept`. An image that is asked for at no size, or is within the size asked for, is delivered as it is stored. The orientation a JPEG or a PNG records is applied, and the color profile is kept. An image whose colors a JPEG or a PNG of 8 bits cannot keep, which is one in CMYK or in HDR, a WebP that records an orientation, and one that cannot be decoded or comes out over 20 MiB, are delivered as they are stored too.
+Without the service the server scales in Go (`imageproc.ScaleDown`) and converts no image to another format to make it smaller, so its answers do not depend on `Accept`.
+
+An image that is only scaled down, which is every one without the service and, with it, a WebP or an image asked for by an `Accept` that names neither WebP nor AVIF, is delivered as it is stored when it is asked for at no size or is within the size asked for. The orientation a JPEG or a PNG records is applied, and the color profile is kept. An image whose colors a JPEG or a PNG of 8 bits cannot keep, which is one in CMYK or in HDR, a WebP that records an orientation, and one that cannot be decoded or comes out over 20 MiB, are delivered as they are stored too.
 
 A resize never goes past the original's own size: whatever `fit` a request names, it is converted as `scale-down`, and a `w` or `h` above 16383, the longest side WebP encodes, is answered 400 without the original being read. At most one image per available CPU (`GOMAXPROCS`) is scaled at once in this process, and a request beyond them waits for one to finish. The result is kept in an intermediate cache, so the same request does not hit S3 or run the conversion again.
 
@@ -451,7 +453,7 @@ No failure is kept in the conversion cache. What the reader gets:
 | The object is missing, or no object store is configured | `404`, `503` | `no-store` |
 | The reader hangs up | Nothing; the conversion is stopped |  |
 
-An animated GIF or PNG is not a failure: it is delivered as it is stored, and cached.
+An animation is not a failure, and neither is an image that is only scaled down and that no smaller one can stand in for, as [Image delivery](#image-delivery) lists: both are delivered as they are stored, and cached. A service of the previous release scales no JPEG, PNG, or WebP for an `Accept` that names neither WebP nor AVIF, and no WebP at all. It refuses them, so they are delivered as the table says of an image it refuses.
 
 An episode preview is never answered with the page as it is stored, which its reader may not be allowed to open. Where the table names the original, a preview is answered `503` when the service is unreachable, overloaded, stopping, or too slow, or fails, and `500` when it refuses the page, both `no-store`.
 

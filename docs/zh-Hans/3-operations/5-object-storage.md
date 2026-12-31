@@ -140,7 +140,7 @@ aws s3 sync s3://publira-images s3://publira-images-new
 读者的浏览器和应用从租户自身主机名下的`/images`获取图片，边缘按照[路由](../2-deployments/4-edge/index.md#路由)的要求将其转发给`publira server`。对于每个请求，服务器会：
 
 1. 检查读者是否可以查看该图片。章节页面只向该章节对其免费或已解锁该章节的读者显示，未发布章节的页面只向租户在控制台中的工作人员显示。
-2. 从存储桶读取原图，缩小到页面请求的尺寸，生成JPEG或PNG。启用[`image-processor`](../2-deployments/2-installing.md#使用image-processor提供图片处理服务)后，缩小由该进程完成，它还会把图片转换为WebP与AVIF中浏览器支持的格式，体积更小。
+2. 从存储桶读取原图，缩小到页面请求的尺寸，生成JPEG或PNG。启用[`image-processor`](../2-deployments/2-installing.md#使用image-processor提供图片处理服务)后，缩小由该进程完成，它还会把图片转换为WebP与AVIF中浏览器支持的格式，体积更小。如果浏览器两种格式都不支持，图片则仍为JPEG或PNG。
 3. 将转换结果保存在转换缓存中，这样下次以相同尺寸请求同一图片时，无需再次读取存储桶或重新转换。
 4. 向读者发送章节页面前对其加密，因此浏览器收到的并不是可以另存并在别处打开的图片文件。封面、徽标和其他图片按原样发送。
 

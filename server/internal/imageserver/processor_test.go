@@ -185,12 +185,72 @@ func TestProcessorNegotiatesByTheStoredTypeWhenTheRowNamesNone(t *testing.T) {
 	}
 }
 
+// Only the original tells which of JPEG and PNG it becomes, and the service is
+// the one to look.
+func TestProcessorIsAskedForWhatEveryClientShows(t *testing.T) {
+	for _, tc := range []struct {
+		row, stored, accept string
+		format              publiraimagev1.OutputFormat
+		quality             uint32
+	}{
+		{"image/jpeg", "image/jpeg", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 40},
+		{"image/png", "image/png", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 0},
+		{"image/webp", "image/webp", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 40},
+		{"image/webp", "image/webp", "image/avif,image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP, 80},
+		{"", "image/jpeg", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 40},
+		{"", "image/webp", "image/avif,image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP, 80},
+	} {
+		processor := &stubProcessor{convert: func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+			return &publiraimagev1.ConvertImageResponse{Image: []byte("rendition"), ContentType: "image/png"}, nil
+		}}
+		h, store := newProcessingHandler(processor.start(t), &syncBuffer{})
+		store.objects[processedKey] = storedObject{data: testJPEG(), contentType: tc.stored}
+		req := httptest.NewRequest(http.MethodGet, "/images/creators/x?w=16&q=jpeg:40,webp:80", nil)
+		req.Header.Set("Accept", tc.accept)
+		rec := httptest.NewRecorder()
+		h.serveConverted(rec, req, false, storedImage{ObjectKey: processedKey, ContentType: tc.row}, publicImageCacheControl, nil)
+		if rec.Code != http.StatusOK || rec.Body.String() != "rendition" || rec.Header().Get("Content-Type") != "image/png" {
+			t.Fatalf("%+v: status = %d, headers = %v", tc, rec.Code, rec.Header())
+		}
+		requests := processor.received()
+		if len(requests) != 1 {
+			t.Fatalf("%+v: the service was asked %d times, want 1", tc, len(requests))
+		}
+		if got := requests[0]; got.GetFormat() != tc.format || got.GetContentType() != tc.stored || got.GetWidth() != 16 || got.GetQuality() != tc.quality {
+			t.Errorf("%+v: the service was asked for %v of %s at w=%d q=%d", tc, got.GetFormat(), got.GetContentType(), got.GetWidth(), got.GetQuality())
+		}
+	}
+}
+
+// The service of the previous release refuses the format as a request it cannot
+// read, and a WebP as a format it does not take.
+func TestAnOlderServiceLeavesTheOriginalDelivered(t *testing.T) {
+	for contentType, refusal := range map[string]error{
+		"image/jpeg": connect.NewError(connect.CodeInvalidArgument, "format names no output format"),
+		"image/webp": rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "UNSUPPORTED_FORMAT"),
+	} {
+		processor := &stubProcessor{convert: func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+			return nil, refusal
+		}}
+		h, _ := newProcessingHandler(processor.start(t), &syncBuffer{})
+		req := httptest.NewRequest(http.MethodGet, "/images/creators/x?w=16", nil)
+		rec := httptest.NewRecorder()
+		h.serveConverted(rec, req, false, storedImage{ObjectKey: processedKey, ContentType: contentType}, publicImageCacheControl, nil)
+		if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), testJPEG()) || rec.Header().Get("Content-Type") != contentType {
+			t.Fatalf("%s: status = %d, headers = %v, want the original", contentType, rec.Code, rec.Header())
+		}
+		if got := rec.Header().Get("Cache-Control"); got != publicImageCacheControl || cachedEntries(h) != 0 {
+			t.Errorf("%s: Cache-Control = %q with %d cached, want the route's own and none", contentType, got, cachedEntries(h))
+		}
+	}
+}
+
 func TestProcessorIsNotAskedForAnOriginalNothingConverts(t *testing.T) {
 	processor := &stubProcessor{}
 	h, store := newProcessingHandler(processor.start(t), &syncBuffer{})
 	store.objects[processedKey] = storedObject{data: []byte("RIFF-stored"), contentType: "image/webp"}
 	for _, want := range []string{"miss", "hit"} {
-		rec := serveProcessedKey(t.Context(), h, "?w=16", "image/webp", nil)
+		rec := serveProcessedKey(t.Context(), h, "?q=16", "image/webp", nil)
 		if rec.Code != http.StatusOK || rec.Body.String() != "RIFF-stored" || rec.Header().Get("Content-Type") != "image/webp" {
 			t.Fatalf("status = %d, headers = %v, body = %q", rec.Code, rec.Header(), rec.Body.String())
 		}
@@ -332,6 +392,12 @@ func TestProcessorFailures(t *testing.T) {
 		{
 			name:         "animated",
 			processor:    &stubProcessor{convert: failing(reason(connect.CodeInvalidArgument, "ANIMATED_IMAGE"))},
+			cacheControl: publicImageCacheControl,
+			cached:       1,
+		},
+		{
+			name:         "better as it is stored",
+			processor:    &stubProcessor{convert: failing(reason(connect.CodeInvalidArgument, "DELIVER_AS_STORED"))},
 			cacheControl: publicImageCacheControl,
 			cached:       1,
 		},

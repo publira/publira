@@ -52,7 +52,7 @@ impl Running {
             move |original: &[u8], _: &str, _: &_, _: &_, cancellation: &Cancellation| {
                 convert(original, cancellation).map(|bytes| Converted {
                     bytes,
-                    format: OutputFormat::WebP,
+                    content_type: "image/webp",
                     width: 1,
                     height: 1,
                 })
@@ -369,6 +369,11 @@ fn each_codec_error_has_an_answer_of_its_class() {
             Error::Animated { format },
             ErrorCode::InvalidArgument,
             Some("ANIMATED_IMAGE"),
+        ),
+        (
+            Error::DeliverAsStored { reason: "a reason" },
+            ErrorCode::InvalidArgument,
+            Some("DELIVER_AS_STORED"),
         ),
         (
             Error::Malformed {

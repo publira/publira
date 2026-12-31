@@ -88,6 +88,27 @@ const conversions = [
     sha256: "98f448acc72cf0de2b2e0f06bd723b16621e9297eda6c8ecd04b58d70f0d45a4",
     width: 60,
   },
+  {
+    contentType: "image/jpeg",
+    format: "OUTPUT_FORMAT_JPEG_OR_PNG",
+    original: "photo.jpg",
+    sha256: "6e354dd3073bb4bc7bca013ceb7af7e9924f6d281fff85cc6bf475bd22051ead",
+    width: 200,
+  },
+  {
+    contentType: "image/png",
+    format: "OUTPUT_FORMAT_JPEG_OR_PNG",
+    original: "transparent.png",
+    sha256: "4b7851c5091a3ea4661ad9ed1d5b8f28a3eebd8cc1032ce4c8fbed0ec6df5047",
+    width: 100,
+  },
+  {
+    contentType: "image/webp",
+    format: "OUTPUT_FORMAT_JPEG_OR_PNG",
+    original: "photo.webp",
+    sha256: "285490a6833bc229f0e16ce130f4af4b42a6bc8c82a0add28586abd4c9309e78",
+    width: 200,
+  },
 ];
 
 for (const { original, sha256, ...request } of conversions) {

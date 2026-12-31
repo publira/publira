@@ -14,10 +14,10 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// ErrDeliverAsStored marks an image ScaleDown makes nothing of by design, and
-// which is delivered as it is stored: one in a format it does not scale, an
-// animation, one within the size asked for, and one whose colors what it writes
-// cannot hold. Its other errors say what is wrong with the image.
+// ErrDeliverAsStored marks an image that ScaleDown, or the image processing
+// service in its place, makes nothing of by design, and which is delivered as it
+// is stored: one in a format it does not scale, an animation, one within the size
+// asked for, and one whose colors what it writes cannot hold. Its other errors say what is wrong with the image.
 var ErrDeliverAsStored = errors.New("the image is delivered as it is stored")
 
 // ErrScaledTooLarge marks a scaled image over the byte limit it was asked for
@@ -40,8 +40,8 @@ func ScaleDown(raw []byte, width, height, quality, maxBytes int) (Variant, error
 	case "image/png":
 		orientation = pngOrientation(raw)
 	case "image/webp":
-		// The image processing service leaves a WebP as it is stored, and its
-		// turn, if it records one, to whoever shows it.
+		// Not everything that shows a WebP turns it, so its turn is left to whoever
+		// does, as the image processing service leaves it.
 		if webpOrientation(raw) != 1 {
 			return Variant{}, ErrDeliverAsStored
 		}

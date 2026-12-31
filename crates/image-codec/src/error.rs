@@ -21,6 +21,9 @@ pub enum Error {
     /// the caller to serve as it is stored. The other operations read the first
     /// image of one, but of a WebP, whose animations are not decoded.
     Animated { format: InputFormat },
+    /// [`convert`](crate::convert) makes nothing of the image that is better to
+    /// serve than the image as it is stored.
+    DeliverAsStored { reason: &'static str },
     /// The image is valid, and uses a part of its format that is not decoded.
     UnsupportedFeature {
         format: InputFormat,
@@ -95,10 +98,13 @@ impl fmt::Display for Error {
                 f,
                 "{} is not converted to {}",
                 input.content_type(),
-                output.content_type()
+                output.content_types()
             ),
             Self::Animated { format } => {
                 write!(f, "an animated {} is not converted", format.content_type())
+            }
+            Self::DeliverAsStored { reason } => {
+                write!(f, "the image is delivered as it is stored: {reason}")
             }
             Self::UnsupportedFeature { format, feature } => {
                 write!(f, "unsupported {}: {feature}", format.content_type())

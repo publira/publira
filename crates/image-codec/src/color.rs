@@ -24,6 +24,9 @@ pub(crate) struct ColorDescription {
     /// Whether the original has a color profile that describes no RGB samples,
     /// and is not carried.
     pub(crate) lacks_profile: bool,
+    /// That profile when it describes gray samples, for an encoder that writes
+    /// them.
+    pub(crate) gray_profile: Option<Arc<[u8]>>,
     /// Whether the original states another gamma or other primaries than those of
     /// sRGB as bare numbers, as a PNG can, which are not carried.
     pub(crate) lacks_gamma: bool,
@@ -72,9 +75,10 @@ pub(crate) struct MasteringDisplay {
 impl ColorDescription {
     /// That of an image which has at most a color profile.
     pub(crate) fn of_profile(profile: Option<&[u8]>) -> Self {
-        let rgb = rgb_profile(profile);
+        let rgb = profile_of(b"RGB ", profile);
         Self {
             lacks_profile: profile.is_some() && rgb.is_none(),
+            gray_profile: profile_of(b"GRAY", profile),
             profile: rgb,
             ..Self::default()
         }
@@ -117,20 +121,25 @@ impl CodePoints {
     }
 }
 
-/// Keeps `profile` when it describes RGB pixels, which is all an encoder is
-/// handed: a gray original's own profile would be read against the wrong
-/// number of channels.
-fn rgb_profile(profile: Option<&[u8]>) -> Option<Arc<[u8]>> {
+/// Keeps `profile` when it describes samples of `color_space`. RGB is what most
+/// encoders are handed, and a gray original's own profile would be read against
+/// the wrong number of channels there.
+fn profile_of(color_space: &[u8; 4], profile: Option<&[u8]>) -> Option<Arc<[u8]>> {
     let profile = profile.filter(|profile| {
         let declared = profile
             .first_chunk::<4>()
             .map(|size| u32::from_be_bytes(*size) as usize);
         profile.len() >= 128
             && declared == Some(profile.len())
-            && &profile[16..20] == b"RGB "
+            && &profile[16..20] == color_space
             && &profile[36..40] == b"acsp"
     });
     profile.map(Arc::from)
+}
+
+/// Whether a profile an image carries describes gray samples.
+pub(crate) fn describes_gray(profile: &[u8]) -> bool {
+    profile.get(16..20) == Some(b"GRAY")
 }
 
 /// Converts the CMYK samples of a JPEG to sRGB. They are read as inverted ink

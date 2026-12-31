@@ -14,8 +14,9 @@ use crate::{
 };
 use crate::{gif, heif, jpeg, jxl, png, webp};
 
-/// The quality of a stored JPEG.
-const JPEG_QUALITY: Quality = Quality(82);
+/// The quality of a stored JPEG, and of a delivered one that no other is asked
+/// for.
+pub(crate) const JPEG_QUALITY: Quality = Quality(82);
 
 /// The longest side of an episode preview. It is what makes the preview safe to
 /// hand to anyone: the lettering of a page this small is about a pixel tall,

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/image/v1/converter.proto.
  */
 export const file_publira_image_v1_converter: GenFile = /*@__PURE__*/
-  fileDesc("CiBwdWJsaXJhL2ltYWdlL3YxL2NvbnZlcnRlci5wcm90bxIQcHVibGlyYS5pbWFnZS52MSKdAQoTQ29udmVydEltYWdlUmVxdWVzdBIQCghvcmlnaW5hbBgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkSLgoGZm9ybWF0GAMgASgOMh4ucHVibGlyYS5pbWFnZS52MS5PdXRwdXRGb3JtYXQSDQoFd2lkdGgYBCABKA0SDgoGaGVpZ2h0GAUgASgNEg8KB3F1YWxpdHkYBiABKA0iOwoUQ29udmVydEltYWdlUmVzcG9uc2USDQoFaW1hZ2UYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJIq4BChRDb252ZXJ0TWFzdGVyUmVxdWVzdBIOCgZtYXN0ZXIYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEigKBHBhcnQYAyABKAsyGi5wdWJsaXJhLmltYWdlLnYxLkNyb3BSZWN0Eg0KBXdpZHRoGAQgASgNEg4KBmhlaWdodBgFIAEoDRIPCgdxdWFsaXR5GAYgASgNEhYKDnBvbGljeV92ZXJzaW9uGAcgASgNIjwKFUNvbnZlcnRNYXN0ZXJSZXNwb25zZRINCgVpbWFnZRgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkqXQoMT3V0cHV0Rm9ybWF0Eh0KGU9VVFBVVF9GT1JNQVRfVU5TUEVDSUZJRUQQABIWChJPVVRQVVRfRk9STUFUX1dFQlAQARIWChJPVVRQVVRfRk9STUFUX0FWSUYQAjLcAQoVSW1hZ2VDb252ZXJ0ZXJTZXJ2aWNlEl8KDENvbnZlcnRJbWFnZRIlLnB1YmxpcmEuaW1hZ2UudjEuQ29udmVydEltYWdlUmVxdWVzdBomLnB1YmxpcmEuaW1hZ2UudjEuQ29udmVydEltYWdlUmVzcG9uc2UiABJiCg1Db252ZXJ0TWFzdGVyEiYucHVibGlyYS5pbWFnZS52MS5Db252ZXJ0TWFzdGVyUmVxdWVzdBonLnB1YmxpcmEuaW1hZ2UudjEuQ29udmVydE1hc3RlclJlc3BvbnNlIgBCVlpUZ2l0aHViLmNvbS9wdWJsaXJhL3B1YmxpcmEvc2VydmVyL2ludGVybmFsL3Byb3RvL2dlbi9wdWJsaXJhL2ltYWdlL3YxO3B1YmxpcmFpbWFnZXYxYgZwcm90bzM", [file_publira_image_v1_variant]);
+  fileDesc("CiBwdWJsaXJhL2ltYWdlL3YxL2NvbnZlcnRlci5wcm90bxIQcHVibGlyYS5pbWFnZS52MSKdAQoTQ29udmVydEltYWdlUmVxdWVzdBIQCghvcmlnaW5hbBgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkSLgoGZm9ybWF0GAMgASgOMh4ucHVibGlyYS5pbWFnZS52MS5PdXRwdXRGb3JtYXQSDQoFd2lkdGgYBCABKA0SDgoGaGVpZ2h0GAUgASgNEg8KB3F1YWxpdHkYBiABKA0iOwoUQ29udmVydEltYWdlUmVzcG9uc2USDQoFaW1hZ2UYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJIq4BChRDb252ZXJ0TWFzdGVyUmVxdWVzdBIOCgZtYXN0ZXIYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEigKBHBhcnQYAyABKAsyGi5wdWJsaXJhLmltYWdlLnYxLkNyb3BSZWN0Eg0KBXdpZHRoGAQgASgNEg4KBmhlaWdodBgFIAEoDRIPCgdxdWFsaXR5GAYgASgNEhYKDnBvbGljeV92ZXJzaW9uGAcgASgNIjwKFUNvbnZlcnRNYXN0ZXJSZXNwb25zZRINCgVpbWFnZRgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkqfAoMT3V0cHV0Rm9ybWF0Eh0KGU9VVFBVVF9GT1JNQVRfVU5TUEVDSUZJRUQQABIWChJPVVRQVVRfRk9STUFUX1dFQlAQARIWChJPVVRQVVRfRk9STUFUX0FWSUYQAhIdChlPVVRQVVRfRk9STUFUX0pQRUdfT1JfUE5HEAMy3AEKFUltYWdlQ29udmVydGVyU2VydmljZRJfCgxDb252ZXJ0SW1hZ2USJS5wdWJsaXJhLmltYWdlLnYxLkNvbnZlcnRJbWFnZVJlcXVlc3QaJi5wdWJsaXJhLmltYWdlLnYxLkNvbnZlcnRJbWFnZVJlc3BvbnNlIgASYgoNQ29udmVydE1hc3RlchImLnB1YmxpcmEuaW1hZ2UudjEuQ29udmVydE1hc3RlclJlcXVlc3QaJy5wdWJsaXJhLmltYWdlLnYxLkNvbnZlcnRNYXN0ZXJSZXNwb25zZSIAQlZaVGdpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9pbWFnZS92MTtwdWJsaXJhaW1hZ2V2MWIGcHJvdG8z", [file_publira_image_v1_variant]);
 
 /**
  * @generated from message publira.image.v1.ConvertImageRequest
@@ -41,7 +41,7 @@ export type ConvertImageRequest = Message<"publira.image.v1.ConvertImageRequest"
   /**
    * The box to scale the original down to, in pixels, with its proportions
    * kept. Zero leaves that side unbounded, and an original that fits the box
-   * keeps its size.
+   * keeps its size, or is refused as DELIVER_AS_STORED.
    *
    * @generated from field: uint32 width = 4;
    */
@@ -53,7 +53,7 @@ export type ConvertImageRequest = Message<"publira.image.v1.ConvertImageRequest"
   height: number;
 
   /**
-   * From 1 to 100. Zero is the default of the format.
+   * From 1 to 100. Zero is the default of the format, and a PNG has none.
    *
    * @generated from field: uint32 quality = 6;
    */
@@ -194,6 +194,15 @@ export enum OutputFormat {
    * @generated from enum value: OUTPUT_FORMAT_AVIF = 2;
    */
   AVIF = 2,
+
+  /**
+   * For a client that shows neither of the two above. A JPEG is made of a JPEG,
+   * a PNG of a PNG, and of a WebP a PNG when it has transparency and a JPEG
+   * otherwise. The answer names the one it holds.
+   *
+   * @generated from enum value: OUTPUT_FORMAT_JPEG_OR_PNG = 3;
+   */
+  JPEG_OR_PNG = 3,
 }
 
 /**
@@ -220,6 +229,10 @@ export const ImageConverterService: GenService<{
    * - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
    *   decoded
    * - ANIMATED_IMAGE: the original is an animation
+   * - DELIVER_AS_STORED: a WebP, or an original asked for as
+   *   OUTPUT_FORMAT_JPEG_OR_PNG, is only ever scaled down, and this one fits the
+   *   box, has colors that the output does not hold, or is a WebP that records an
+   *   orientation
    * - MALFORMED_IMAGE: the original is damaged or cut short
    *
    * invalid_argument without a reason is a request that asks for no conversion

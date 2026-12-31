@@ -19,7 +19,7 @@ const (
 	// processorRenditions names what the image processing service makes, in the
 	// cache key. Changing what it makes of the same request changes this name
 	// too, so a cache still holding the old renditions is not answered from.
-	processorRenditions = "image-processor/v1"
+	processorRenditions = "image-processor/v2"
 	// processorPreviewRendition is the same name for the preview of a page.
 	processorPreviewRendition = "image-processor/episode-preview/v1"
 	// maxProcessorRequests bounds the originals and renditions held for the
@@ -51,8 +51,9 @@ func (h *Handler) renditions() string {
 // page in a heavier format is still a page. When the service made nothing, what
 // the failure is decides how long that answer lives:
 //
-//   - An animation is delivered as it is stored by design, and is cached like
-//     an original nobody asked to convert.
+//   - An animation, and an image that is only to be scaled down and that
+//     nothing smaller can stand in for, are delivered as they are stored by
+//     design, and are cached like an original nobody asked to convert.
 //   - An image the service refuses is refused again next time, so the answer
 //     keeps the route's Cache-Control. It stays out of the conversion cache,
 //     where a service that has learned to convert it would not replace it.
@@ -107,7 +108,7 @@ func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectSto
 		return entry, http.StatusOK, cacheControl
 	case r.Context().Err() != nil:
 		return CacheEntry{Data: []byte("request canceled")}, http.StatusServiceUnavailable, ""
-	case errors.Is(err, imageprocessor.ErrAnimated):
+	case errors.Is(err, imageprocessor.ErrAnimated), errors.Is(err, imageproc.ErrDeliverAsStored):
 		h.cacheRendition(r.Context(), entryKey, original)
 		return original, http.StatusOK, cacheControl
 	case errors.Is(err, imageprocessor.ErrRefused):
@@ -230,21 +231,25 @@ func loadOriginal(ctx context.Context, objects ObjectStore, objectKey, contentTy
 // false when it asks for none. r names at most one format per type of
 // original, and only now is that type certain.
 func processorRequest(r *http.Request, original CacheEntry) (imageprocessor.Request, bool) {
-	formats := candidateFormats(r.Header.Get("Accept"), original.ContentType)
+	q := r.URL.Query()
+	width, height := restatedInt(q, "w"), restatedInt(q, "h")
+	formats := candidateFormats(r.Header.Get("Accept"), original.ContentType, width > 0 || height > 0)
 	if len(formats) == 0 {
 		return imageprocessor.Request{}, false
 	}
-	format, name := imageprocessor.FormatWebP, "webp"
-	if formats[0] == formatAVIF {
+	format, name := imageprocessor.FormatJPEGOrPNG, "jpeg"
+	switch formats[0] {
+	case formatAVIF:
 		format, name = imageprocessor.FormatAVIF, "avif"
+	case formatWebP:
+		format, name = imageprocessor.FormatWebP, "webp"
 	}
-	q := r.URL.Query()
 	return imageprocessor.Request{
 		Original:    original.Data,
 		ContentType: original.ContentType,
 		Format:      format,
-		Width:       restatedInt(q, "w"),
-		Height:      restatedInt(q, "h"),
+		Width:       width,
+		Height:      height,
 		Quality:     restatedQuality(q.Get("q"), name),
 	}, true
 }

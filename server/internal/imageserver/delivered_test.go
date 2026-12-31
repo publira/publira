@@ -33,6 +33,8 @@ type delivery struct {
 	Quality     int    `json:"quality"`
 	Delivered   string `json:"delivered"`
 	Size        [2]int `json:"size"`
+	// Accept is the one that names Format when it is empty.
+	Accept string `json:"-"`
 }
 
 func readDeliveries(t *testing.T) []delivery {
@@ -80,9 +82,12 @@ func deliver(t *testing.T, d delivery, processorURL string) *httptest.ResponseRe
 			query.Set(name, strconv.Itoa(value))
 		}
 	}
-	accept := formatWebP
-	if d.Format == formatAVIF {
-		accept = formatAVIF
+	accept := d.Accept
+	if accept == "" {
+		accept = formatWebP
+		if d.Format == formatAVIF {
+			accept = formatAVIF
+		}
 	}
 	rec := getImageAccepting(srv, "/images/creators/"+mediaID.String()+"?"+query.Encode(), accept)
 	if rec.Code != http.StatusOK {

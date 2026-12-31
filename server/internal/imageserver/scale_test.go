@@ -60,6 +60,13 @@ func assertScaledUpright(t *testing.T, data []byte) {
 // Without the image processing service, both sites deliver what is asked
 // smaller scaled down, and an episode body encrypted as any other rendition is.
 func TestImagesAreScaledWithoutTheService(t *testing.T) {
+	assertImagesAreScaled(t, "", "image/avif,image/webp")
+}
+
+// assertImagesAreScaled asks both sites, which convert through the service at
+// processorURL when it is given, for a JPEG scaled down.
+func assertImagesAreScaled(t *testing.T, processorURL, accept string) {
+	t.Helper()
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	creatorID := uuid.MustParse("55555555-5555-5555-5555-555555555555")
 	mediaID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
@@ -85,14 +92,15 @@ func TestImagesAreScaledWithoutTheService(t *testing.T) {
 
 	for name, console := range map[string]bool{"storefront": false, "console": true} {
 		t.Run(name, func(t *testing.T) {
-			srv := newTestServerWithTokens(t,
+			srv := newTestServerWithProcessor(t,
 				stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}, console: console},
 				stubFactory{q: queries},
 				&countingStore{objects: map[string]storedObject{key: {data: splitJPEG(t), contentType: "image/jpeg"}}},
-				tokens,
+				nil,
+				processorURL,
 			)
 			for _, want := range []string{"miss", "hit"} {
-				rec := getImageAccepting(srv, "/images/creators/"+creatorID.String()+"?w=12", "image/avif,image/webp")
+				rec := getImageAccepting(srv, "/images/creators/"+creatorID.String()+"?w=12", accept)
 				if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/jpeg" || rec.Header().Get(imageCacheHeader) != want {
 					t.Fatalf("status = %d, headers = %v, want a %s of image/jpeg", rec.Code, rec.Header(), want)
 				}
@@ -102,7 +110,7 @@ func TestImagesAreScaledWithoutTheService(t *testing.T) {
 			if console {
 				return
 			}
-			rec := getImageAccepting(srv, "/images/episodes/"+mediaID.String()+"?w=12&"+auth.MediaTokenQueryParam+"="+url.QueryEscape(token), "image/webp")
+			rec := getImageAccepting(srv, "/images/episodes/"+mediaID.String()+"?w=12&"+auth.MediaTokenQueryParam+"="+url.QueryEscape(token), accept)
 			if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "application/octet-stream" || rec.Header().Get(imageContentTypeHeader) != "image/jpeg" {
 				t.Fatalf("status = %d, headers = %v, want an encrypted image/jpeg", rec.Code, rec.Header())
 			}
@@ -115,12 +123,16 @@ func TestImagesAreScaledWithoutTheService(t *testing.T) {
 	}
 }
 
-func TestWhatIsDeliveredWithoutTheService(t *testing.T) {
-	for _, tc := range []struct {
-		original, contentType, delivered string
-		width                            int
-		stored                           bool
-	}{
+// scaledDelivery is what a client that names neither WebP nor AVIF is delivered,
+// with the image processing service and without it.
+type scaledDelivery struct {
+	original, contentType, delivered string
+	width                            int
+	stored                           bool
+}
+
+func scaledDeliveries() []scaledDelivery {
+	return []scaledDelivery{
 		{"photo.jpg", "image/jpeg", "image/jpeg", 100, false},
 		{"transparent.png", "image/png", "image/png", 100, false},
 		{"photo.webp", "image/webp", "image/jpeg", 100, false},
@@ -132,7 +144,11 @@ func TestWhatIsDeliveredWithoutTheService(t *testing.T) {
 		{"animation.png", "image/png", "image/png", 60, true},
 		{"animation.webp", "image/webp", "image/webp", 60, true},
 		{"cmyk.jpg", "image/jpeg", "image/jpeg", 60, true},
-	} {
+	}
+}
+
+func TestWhatIsDeliveredWithoutTheService(t *testing.T) {
+	for _, tc := range scaledDeliveries() {
 		body := deliver(t, delivery{Original: tc.original, ContentType: tc.contentType, Format: tc.delivered, Width: tc.width}, "").Body.Bytes()
 		if stored := bytes.Equal(body, readFixture(t, "originals/"+tc.original)); stored != tc.stored {
 			t.Errorf("%s at w=%d: delivered as stored = %v, want %v", tc.original, tc.width, stored, tc.stored)

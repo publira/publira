@@ -184,7 +184,7 @@ impl ImageConverterService for Service {
         admitted.answer(self.converted(request, admitted).await, |converted| {
             ConvertImageResponse {
                 image: converted.bytes,
-                content_type: converted.format.content_type().into(),
+                content_type: converted.content_type.into(),
                 ..Default::default()
             }
         })
@@ -210,6 +210,7 @@ fn transform(request: ServiceRequest<'_, ConvertImageRequest>) -> Result<Transfo
     let format = match request.format.as_known() {
         Some(proto::OutputFormat::OUTPUT_FORMAT_WEBP) => OutputFormat::WebP,
         Some(proto::OutputFormat::OUTPUT_FORMAT_AVIF) => OutputFormat::Avif,
+        Some(proto::OutputFormat::OUTPUT_FORMAT_JPEG_OR_PNG) => OutputFormat::JpegOrPng,
         Some(proto::OutputFormat::OUTPUT_FORMAT_UNSPECIFIED) | None => {
             return Err(Refusal::invalid_argument("format names no output format"));
         }
