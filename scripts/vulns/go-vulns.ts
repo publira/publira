@@ -28,8 +28,9 @@ import { readFileSync } from "node:fs";
 import { text } from "node:stream/consumers";
 import { parseArgs } from "node:util";
 
-import { isJsonObject, stringField } from "../shared/json-value.ts";
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
+import { isJsonObject, stringField } from "@publira/scripts-shared/json-value";
+import type { JsonObject, JsonValue } from "@publira/scripts-shared/json-value";
+
 import {
   judgeEntries,
   printProblem,

@@ -18,7 +18,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { annotationCommand } from "../shared/workflow-command.ts";
+import { annotationCommand } from "@publira/scripts-shared/workflow-command";
+
 import { headingAnchors } from "./check-docs.ts";
 
 const DOCS = "docs";

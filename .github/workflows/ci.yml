@@ -180,9 +180,9 @@ jobs:
               - '**/*.md'
               - 'scripts/docs/check-docs.ts'
               - 'scripts/docs/check-help-links.ts'
-              - 'scripts/shared/half-width-parentheses.ts'
-              - 'scripts/shared/json-value.ts'
-              - 'scripts/shared/workflow-command.ts'
+              - 'packages/scripts-shared/src/half-width-parentheses.ts'
+              - 'packages/scripts-shared/src/json-value.ts'
+              - 'packages/scripts-shared/src/workflow-command.ts'
               # A script holds the commands a page quotes from it.
               - '**/*.sh'
               - deleted|renamed: '**'
@@ -242,14 +242,17 @@ jobs:
               - 'server/**'
               - 'scripts/check-go-vulns.sh'
               - 'scripts/vulns/go-vulns.ts'
-              - 'scripts/shared/json-value.ts'
+              - 'packages/scripts-shared/src/json-value.ts'
               - 'scripts/vulns/vuln-ignore.ts'
-              - 'scripts/shared/workflow-command.ts'
+              - 'packages/scripts-shared/src/workflow-command.ts'
               - '.github/workflows/ci.yml'
               - '.github/workflows/scan.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             # osv-scanner reads only the three lock files and the native
             # releases native.env pins, so a change to a manifest alone, which
             # leaves the resolved versions as they are, does not start it.
@@ -264,10 +267,10 @@ jobs:
               - 'scripts/check-cargo-licenses.sh'
               - 'scripts/check-dependency-vulns.sh'
               - 'scripts/vulns/dependency-vulns.ts'
-              - 'scripts/shared/json-value.ts'
+              - 'packages/scripts-shared/src/json-value.ts'
               - 'scripts/vulns/vuln-ignore.ts'
               - 'scripts/vulns/package.json'
-              - 'scripts/shared/workflow-command.ts'
+              - 'packages/scripts-shared/src/workflow-command.ts'
               - 'package.json'
               - '.github/workflows/ci.yml'
               - '.github/workflows/scan.yml'
@@ -366,7 +369,7 @@ jobs:
               - 'sqlc.yaml'
               - 'scripts/check-migration-order.sh'
               - 'scripts/checks/check-migration-locks.ts'
-              - 'scripts/shared/workflow-command.ts'
+              - 'packages/scripts-shared/src/workflow-command.ts'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/pnpm-setup/**'
@@ -465,6 +468,7 @@ jobs:
               # every mail it delivers through it.
               - 'apps/email-renderer/**'
               - 'packages/**'
+              - '!packages/scripts-shared/**'
               # The apps' copy, which every screen the suite photographs or
               # locates by name renders: @publira/i18n imports the catalogs.
               - 'locales/**'
@@ -569,6 +573,7 @@ jobs:
               - 'apps/**'
               - 'packages/**'
               - '!packages/emulator-shared/**'
+              - '!packages/scripts-shared/**'
               - 'server/**'
               - *rust_workspace
               - 'package.json'
@@ -651,6 +656,7 @@ jobs:
               - 'apps/**'
               - 'packages/**'
               - '!packages/emulator-shared/**'
+              - '!packages/scripts-shared/**'
               - 'server/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -667,6 +673,7 @@ jobs:
               - 'apps/**'
               - 'packages/**'
               - '!packages/emulator-shared/**'
+              - '!packages/scripts-shared/**'
               - 'locales/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -703,6 +710,7 @@ jobs:
               - 'apps/email-renderer/**'
               - 'packages/**'
               - '!packages/emulator-shared/**'
+              - '!packages/scripts-shared/**'
               - 'locales/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -1181,20 +1189,14 @@ jobs:
         if: matrix.postgres == '18'
         run: scripts/check-migration-order.sh
 
-      - name: Setup / Node.js
-        if: matrix.postgres == '18'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: package.json
+      - name: Setup / pnpm
+        uses: ./.github/actions/pnpm-setup
 
       # scripts/checks/check-migration-locks.ts carries the reasoning; run it locally
       # before pushing. It reads only the migrations the branch adds.
       - name: Validate / Migrations Lock No Existing Table For A Scan
         if: matrix.postgres == '18'
         run: node scripts/checks/check-migration-locks.ts
-
-      - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
 
       - name: Validate / Migrate Up (empty DB)
         run: |

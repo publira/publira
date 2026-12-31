@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
+import type { JsonObject, JsonValue } from "@publira/scripts-shared/json-value";
+
 import {
   describe as describeFinding,
   evaluate,

@@ -6,10 +6,10 @@
  * way by every scan.
  */
 
-import { isJsonObject, stringField } from "../shared/json-value.ts";
-import type { JsonValue } from "../shared/json-value.ts";
-import { annotationCommand } from "../shared/workflow-command.ts";
-import type { AnnotationLevel } from "../shared/workflow-command.ts";
+import { isJsonObject, stringField } from "@publira/scripts-shared/json-value";
+import type { JsonValue } from "@publira/scripts-shared/json-value";
+import { annotationCommand } from "@publira/scripts-shared/workflow-command";
+import type { AnnotationLevel } from "@publira/scripts-shared/workflow-command";
 
 /** One accepted finding in an ignore file. */
 export interface IgnoreEntry {

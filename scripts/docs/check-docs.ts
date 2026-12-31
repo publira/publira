@@ -48,6 +48,10 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
+import { gluedParentheses } from "@publira/scripts-shared/half-width-parentheses";
+import { isJsonObject, isJsonString } from "@publira/scripts-shared/json-value";
+import type { JsonObject, JsonValue } from "@publira/scripts-shared/json-value";
+import { annotationCommand } from "@publira/scripts-shared/workflow-command";
 import type {
   Definition,
   ImageReference,
@@ -59,11 +63,6 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 import { parse as parseYaml } from "yaml";
-
-import { gluedParentheses } from "../shared/half-width-parentheses.ts";
-import { isJsonObject, isJsonString } from "../shared/json-value.ts";
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
-import { annotationCommand } from "../shared/workflow-command.ts";
 
 /** The directory every locale's tree sits in, relative to the repository root. */
 const DOCS = "docs";

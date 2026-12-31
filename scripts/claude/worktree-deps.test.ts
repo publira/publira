@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 
-import type { JsonValue } from "../shared/json-value.ts";
+import type { JsonValue } from "@publira/scripts-shared/json-value";
+
 import { findWorktree } from "./worktree-deps.ts";
 
 const SCRIPT = path.join(import.meta.dirname, "worktree-deps.ts");

@@ -9,6 +9,9 @@
     "directory": "e2e"
   },
   "type": "module",
+  "exports": {
+    "./tenant-hosts": "./src/tenant-hosts.ts"
+  },
   "scripts": {
     "test:e2e": "playwright test",
     "test:ui": "playwright test --ui",

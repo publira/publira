@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { isJsonObject, isJsonString } from "@publira/scripts-shared/json-value";
+import type { JsonObject, JsonValue } from "@publira/scripts-shared/json-value";
 import { parse } from "yaml";
-
-import { isJsonObject, isJsonString } from "../shared/json-value.ts";
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
 
 export const root = path.resolve(import.meta.dirname, "../..");
 

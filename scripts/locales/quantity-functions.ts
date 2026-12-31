@@ -1,6 +1,5 @@
 import type { MessageTree } from "@publira/intl";
-
-import { isJsonString } from "../shared/json-value.ts";
+import { isJsonString } from "@publira/scripts-shared/json-value";
 
 /**
  * The variable names that stand for a quantity in every message, and so carry

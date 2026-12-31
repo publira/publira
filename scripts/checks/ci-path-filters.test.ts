@@ -3,8 +3,9 @@ import { existsSync, globSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { isJsonString } from "../shared/json-value.ts";
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
+import { isJsonString } from "@publira/scripts-shared/json-value";
+import type { JsonObject, JsonValue } from "@publira/scripts-shared/json-value";
+
 import {
   arrayAt,
   objectAt,
@@ -86,9 +87,30 @@ const covers = (filter: string[], file: string): boolean => {
 };
 
 /**
- * `entry` and every module of the repository that it imports, directly or not.
- * Only a relative `*.ts` specifier counts, so an import the script writes into
- * its output is not mistaken for one of its own.
+ * The file each specifier names that the packages the scripts import list in
+ * their `exports`.
+ */
+const workspaceModules = new Map(
+  ["e2e", "packages/scripts-shared"].flatMap((directory) => {
+    const manifest = objectAt(
+      readYaml(read(`${directory}/package.json`)),
+      `${directory}/package.json`
+    );
+
+    return Object.entries(objectAt(manifest.exports, "exports")).map(
+      ([subpath, file]) =>
+        [
+          path.posix.join(stringAt(manifest.name, "name"), subpath),
+          path.posix.join(directory, stringAt(file, subpath)),
+        ] as const
+    );
+  })
+);
+
+/**
+ * `entry` and every module of the repository it imports, directly or not. Only
+ * a relative `*.ts` specifier and one of `workspaceModules` count, so an import
+ * the script writes into its output is not mistaken for one of its own.
  */
 const localImports = (entry: string): string[] => {
   const seen = new Set<string>();
@@ -101,11 +123,16 @@ const localImports = (entry: string): string[] => {
     seen.add(file);
 
     for (const match of read(file).matchAll(
-      /\b(?:from|import)\s*["'](?<specifier>\.{1,2}\/[\w./-]+\.ts)["']/gu
+      /\b(?:from|import)\s*["'](?<specifier>[^"']+)["']/gu
     )) {
       const specifier = match.groups?.specifier ?? "";
+      const workspaceModule = workspaceModules.get(specifier);
 
-      visit(path.posix.join(path.posix.dirname(file), specifier));
+      if (workspaceModule !== undefined) {
+        visit(workspaceModule);
+      } else if (/^\.{1,2}\/[\w./-]+\.ts$/u.test(specifier)) {
+        visit(path.posix.join(path.posix.dirname(file), specifier));
+      }
     }
   };
 
@@ -164,7 +191,8 @@ describe("CI path filters", () => {
 
   // The stack starts the emulators and no image contains one or what they
   // share, so a change to either runs its unit tests, the stack's own check, and
-  // the suite.
+  // the suite. What the scripts share is in no image and no stack, so a
+  // change to it runs its unit tests and the jobs of the scripts importing it.
   for (const [file, expected] of [
     [
       "emulators/stripe/src/server.ts",
@@ -175,6 +203,34 @@ describe("CI path filters", () => {
       "packages/emulator-shared/src/stand-in.ts",
       ["check", "format", "test_bash", "test_e2e", "test_ts"],
     ],
+    [
+      "packages/scripts-shared/src/half-width-parentheses.ts",
+      ["check", "check_docs", "format", "test_ts"],
+    ],
+    [
+      "packages/scripts-shared/src/json-value.ts",
+      [
+        "check",
+        "check_docs",
+        "format",
+        "scan_dependencies",
+        "scan_go",
+        "test_ts",
+      ],
+    ],
+    [
+      "packages/scripts-shared/src/workflow-command.ts",
+      [
+        "check",
+        "check_docs",
+        "format",
+        "scan_dependencies",
+        "scan_go",
+        "test_db_migrations",
+        "test_ts",
+      ],
+    ],
+    ["packages/scripts-shared/package.json", ["check", "format", "test_ts"]],
   ] as const) {
     it(`starts only the jobs that run ${file} for a change to it`, () => {
       assert.ok(existsSync(path.join(root, file)), `${file} does not exist`);

@@ -9,13 +9,13 @@ import path from "node:path";
 
 import type { MessageTree } from "@publira/intl";
 import { validateCatalogs } from "@publira/intl/validation";
-
 import {
   catalogGluedParentheses,
   spacesParentheses,
-} from "../shared/half-width-parentheses.ts";
-import { isJsonObject, isJsonString } from "../shared/json-value.ts";
-import type { JsonValue } from "../shared/json-value.ts";
+} from "@publira/scripts-shared/half-width-parentheses";
+import { isJsonObject, isJsonString } from "@publira/scripts-shared/json-value";
+import type { JsonValue } from "@publira/scripts-shared/json-value";
+
 import {
   cjkLatinSpaces,
   leavesSpacingToRenderer,

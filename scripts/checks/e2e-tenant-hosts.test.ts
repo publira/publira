@@ -6,7 +6,8 @@ import {
   adminHostname,
   SCENARIO_TENANTS,
   siteHostname,
-} from "../../e2e/src/tenant-hosts.ts";
+} from "@publira/e2e/tenant-hosts";
+
 import { read, root } from "./repository-yaml.ts";
 
 const listFile = "e2e/src/tenant-hosts.ts";
