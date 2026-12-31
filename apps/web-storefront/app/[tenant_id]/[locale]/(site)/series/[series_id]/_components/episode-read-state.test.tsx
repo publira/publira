@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
 import { Code, ConnectError } from "@publira/api-client/errors";
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -25,10 +29,17 @@ vi.mock("#lib/locale", () => ({
   getLocale: vi.fn(() => Promise.resolve("en")),
 }));
 
-// `<Message>` is an async Server Component only the Next.js compiler can
-// provide; these tests assert on the mark, not on its copy.
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: string }) => message,
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 afterEach(() => {

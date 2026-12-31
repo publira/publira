@@ -2,6 +2,10 @@
 
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { CreatorStatementLineSource } from "@publira/api-client/public/types";
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,16 +54,23 @@ vi.mock("#lib/tenant", () => ({
   getTenantDisplayTimeZone: () => Promise.resolve("UTC"),
 }));
 
-vi.mock("#lib/messages", () => ({
-  getMessagesFor: () => Promise.resolve((key: string) => key),
-}));
-
+// `getMessages()` reads `next/root-params`, which only the Next.js compiler can
+// provide. The catalog is the real one.
 vi.mock("#lib/get-messages", () => ({
-  getMessages: () => Promise.resolve((key: string) => key),
+  getMessages: () => Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
 }));
 
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: string }) => <span>{message}</span>,
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("#components/locale-link", () => ({
@@ -150,14 +161,13 @@ const sectionErrors = () =>
 
 const backLink = () =>
   screen.queryByRole("link", {
-    name: "storefront.my_creator.back_to_creator",
+    name: "Back to Night Author",
   });
 
 const downloadFailed = () =>
-  screen.queryByText("storefront.my_creator.download_failed");
+  screen.queryByText("Could not download the lines.");
 
-const download = () =>
-  screen.queryByRole("link", { name: "storefront.my_creator.download_csv" });
+const download = () => screen.queryByRole("link", { name: "Download CSV" });
 
 describe("StatementPage", () => {
   it("shows the month with its Author and the way back when both reads succeed", async () => {
@@ -174,17 +184,15 @@ describe("StatementPage", () => {
 
     await renderPage();
 
-    expect(sectionErrors()).toEqual(["storefront.my_creator.statement_error"]);
+    expect(sectionErrors()).toEqual(["Could not show the statement"]);
     expect(screen.getByText("Night Author")).toBeTruthy();
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "storefront.my_creator.statement_title",
+        name: "December 2025 statement",
       })
     ).toBeTruthy();
-    expect(
-      screen.queryByText("storefront.my_creator.statement_closed_at")
-    ).toBeNull();
+    expect(screen.queryByText(/^Closed on/u)).toBeNull();
     expect(download()).toBeNull();
     expect(backLink()).toBeTruthy();
   });
@@ -194,9 +202,9 @@ describe("StatementPage", () => {
 
     await renderPage();
 
-    expect(sectionErrors()).toEqual(["storefront.my_creator.load_error"]);
+    expect(sectionErrors()).toEqual(["Could not show your author pages"]);
     expect(
-      screen.getByText("storefront.my_creator.statement_closed_at")
+      screen.getByText("Closed on Jan 5, 2026. Amounts are in JPY.")
     ).toBeTruthy();
     expect(screen.getByRole("table")).toBeTruthy();
     expect(download()).toBeTruthy();

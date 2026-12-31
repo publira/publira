@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -15,8 +19,10 @@ vi.mock("#lib/locale", () => ({
   getLocale: () => Promise.resolve("en"),
 }));
 
+// `getMessages()` reads `next/root-params`, which only the Next.js compiler can
+// provide. The catalog is the real one.
 vi.mock("#lib/get-messages", () => ({
-  getMessages: () => Promise.resolve((key: string) => key),
+  getMessages: () => Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
 }));
 
 vi.mock("#lib/tenant", () => ({
@@ -32,8 +38,17 @@ vi.mock("#lib/site-open-graph-card", () => ({
     Promise.resolve({ description: "", image: undefined, siteName: "Site" }),
 }));
 
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: string }) => message,
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("#components/locale-link", () => ({
@@ -62,10 +77,11 @@ describe("ContactSentPage", () => {
   it("shows the reference with a control that copies it", async () => {
     await renderPage("7K3MA-9QXTB");
 
+    expect(screen.getByText("Reference")).toBeDefined();
     expect(screen.getByText("7K3MA-9QXTB")).toBeDefined();
     expect(
       screen.getByRole("button", {
-        name: "storefront.contact.sent_reference_copy",
+        name: "Copy the reference",
       })
     ).toBeDefined();
   });
@@ -76,10 +92,8 @@ describe("ContactSentPage", () => {
   ])("only confirms the message when %s", async (_name, reference) => {
     await renderPage(reference);
 
-    expect(screen.getByText("storefront.contact.sent_heading")).toBeDefined();
-    expect(
-      screen.queryByText("storefront.contact.sent_reference_label")
-    ).toBeNull();
+    expect(screen.getByText("Your message has been sent")).toBeDefined();
+    expect(screen.queryByText("Reference")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
 });

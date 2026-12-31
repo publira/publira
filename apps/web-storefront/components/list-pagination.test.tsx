@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,8 +16,17 @@ vi.mock("#components/locale-link", () => ({
   ),
 }));
 
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: string }) => message,
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 afterEach(() => {
@@ -33,14 +46,10 @@ describe("ListPagination", () => {
       screen.getByRole("navigation", { name: "Series pagination" })
     ).toBeDefined();
     expect(
-      screen
-        .getByRole("link", { name: "storefront.common.previous_page" })
-        .getAttribute("href")
+      screen.getByRole("link", { name: "Previous page" }).getAttribute("href")
     ).toBe("/series?token=PREVIOUS");
     expect(
-      screen
-        .getByRole("link", { name: "storefront.common.next_page" })
-        .getAttribute("href")
+      screen.getByRole("link", { name: "Next page" }).getAttribute("href")
     ).toBe("/series?token=NEXT");
   });
 
@@ -53,7 +62,7 @@ describe("ListPagination", () => {
     );
 
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByText("storefront.common.previous_page")).toBeDefined();
-    expect(screen.getByText("storefront.common.next_page")).toBeDefined();
+    expect(screen.getByText("Previous page")).toBeDefined();
+    expect(screen.getByText("Next page")).toBeDefined();
   });
 });

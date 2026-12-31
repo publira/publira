@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,15 +25,10 @@ vi.mock("#lib/locale", () => ({
   getLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("#lib/messages", () => ({
-  getMessagesFor: () => Promise.resolve((key: string) => key),
-}));
-
+// `getMessages()` reads `next/root-params`, which only the Next.js compiler can
+// provide. The catalog is the real one.
 vi.mock("#lib/get-messages", () => ({
-  getMessages: () =>
-    Promise.resolve((key: string, values?: Record<string, string>) =>
-      values ? `${key} ${JSON.stringify(values)}` : key
-    ),
+  getMessages: () => Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
 }));
 
 vi.mock("#lib/catalog", () => ({
@@ -62,14 +61,17 @@ vi.mock("#lib/site-open-graph-card", () => ({
     Promise.resolve({ description: "", image: undefined, siteName: "Site" }),
 }));
 
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
 vi.mock("#components/message", () => ({
   Message: ({
     message,
     values,
   }: {
-    message: string;
-    values?: Record<string, string>;
-  }) => (values ? `${message} ${JSON.stringify(values)}` : message),
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 vi.mock("#components/locale-link", () => ({
@@ -134,13 +136,10 @@ const documentTitle = async (searchParams: Record<string, string>) => {
 
 describe("RankingPage", () => {
   it.each([
-    [{}, "storefront.ranking.list_title"],
-    [{ rating: "r15" }, "storefront.ranking.list_title_r15"],
-    [{ rating: "r18" }, "storefront.ranking.list_title_r18"],
-    [
-      { genre: "fantasy" },
-      'storefront.ranking.list_title_genre {"genre":"Fantasy"}',
-    ],
+    [{}, "Ranking"],
+    [{ rating: "r15" }, "R15 ranking"],
+    [{ rating: "r18" }, "R18 ranking"],
+    [{ genre: "fantasy" }, "Fantasy ranking"],
   ])(
     "heads the chart %j with the title the browser shows",
     async (searchParams, title) => {

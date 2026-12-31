@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
-import type { MessageValues } from "@publira/i18n";
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -35,25 +38,17 @@ vi.mock("#lib/coins", () => ({
   getMyCoinBalance: mockGetMyCoinBalance,
 }));
 
+// `<Message>` is an async Server Component, which the client renderer cannot
+// mount. It resolves through the real catalog here, so the assertions stay on
+// the copy a reader actually sees.
 vi.mock("#components/message", () => ({
   Message: ({
     message,
     values,
   }: {
-    message: string;
+    message: MessageKey<SharedMessages>;
     values?: MessageValues;
-  }) => (
-    <span
-      data-values={new URLSearchParams(
-        Object.entries(values ?? {}).map(([name, value]) => [
-          name,
-          String(value),
-        ])
-      ).toString()}
-    >
-      {message}
-    </span>
-  ),
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
 afterEach(cleanup);
@@ -91,25 +86,20 @@ const renderConsequences = async () => {
   render(<div>{await DeleteAccountConsequences()}</div>);
 };
 
-const subscriptionLines = () =>
-  screen
-    .queryAllByText(/^storefront\.settings\.delete_consequence_subscription/u)
-    .map((node) => node.textContent);
+const PURCHASES =
+  "You can no longer read what you bought, and none of it is refunded.";
+
+const RECORDS =
+  "Your reading history, follows, ratings, and comments are deleted for good. To keep a copy, choose Cancel and request one under Download your data first.";
+
+const consequences = () =>
+  screen.getAllByRole("listitem").map((item) => item.textContent);
 
 describe("DeleteAccountConsequences", () => {
   it("tells every reader that purchases stay unreadable and records are deleted", async () => {
     await renderConsequences();
 
-    expect(
-      screen.getByText("storefront.settings.delete_consequence_purchases")
-    ).toBeTruthy();
-    expect(
-      screen.getByText("storefront.settings.delete_consequence_records")
-    ).toBeTruthy();
-    expect(subscriptionLines()).toEqual([]);
-    expect(
-      screen.queryByText("storefront.settings.delete_consequence_coins")
-    ).toBeNull();
+    expect(consequences()).toEqual([PURCHASES, RECORDS]);
   });
 
   it("says a plan the site bills is canceled with the account", async () => {
@@ -120,8 +110,10 @@ describe("DeleteAccountConsequences", () => {
 
     await renderConsequences();
 
-    expect(subscriptionLines()).toEqual([
-      "storefront.settings.delete_consequence_subscription",
+    expect(consequences()).toEqual([
+      "Your plan is canceled at once, and the period you have already paid for is not refunded.",
+      PURCHASES,
+      RECORDS,
     ]);
     expect(screen.queryByRole("link")).toBeNull();
   });
@@ -134,12 +126,14 @@ describe("DeleteAccountConsequences", () => {
 
     await renderConsequences();
 
-    expect(subscriptionLines()).toEqual([
-      "storefront.settings.delete_consequence_subscription_app_store",
+    expect(consequences()).toEqual([
+      "Your plan is billed through the App Store, and deleting your account does not cancel it. Cancel it in the App Store first, or you will go on being billed. Manage in the App Store",
+      PURCHASES,
+      RECORDS,
     ]);
 
     const link = screen.getByRole("link", {
-      name: "storefront.my.manage_in_app_store",
+      name: "Manage in the App Store",
     });
 
     expect(link.getAttribute("href")).toBe(
@@ -156,12 +150,14 @@ describe("DeleteAccountConsequences", () => {
 
     await renderConsequences();
 
-    expect(subscriptionLines()).toEqual([
-      "storefront.settings.delete_consequence_subscription_google_play",
+    expect(consequences()).toEqual([
+      "Your plan is billed through Google Play, and deleting your account does not cancel it. Cancel it in Google Play first, or you will go on being billed. Manage in Google Play",
+      PURCHASES,
+      RECORDS,
     ]);
     expect(
       screen
-        .getByRole("link", { name: "storefront.my.manage_in_google_play" })
+        .getByRole("link", { name: "Manage in Google Play" })
         .getAttribute("href")
     ).toBe("https://play.google.com/store/account/subscriptions");
   });
@@ -177,8 +173,10 @@ describe("DeleteAccountConsequences", () => {
 
     await renderConsequences();
 
-    expect(subscriptionLines()).toEqual([
-      "storefront.settings.delete_consequence_subscription_canceled",
+    expect(consequences()).toEqual([
+      "Your plan, which you have already canceled, ends at once instead of at the end of its period, and the time left is not refunded.",
+      PURCHASES,
+      RECORDS,
     ]);
     expect(screen.queryByRole("link")).toBeNull();
   });
@@ -191,7 +189,7 @@ describe("DeleteAccountConsequences", () => {
 
     await renderConsequences();
 
-    expect(subscriptionLines()).toEqual([]);
+    expect(consequences()).toEqual([PURCHASES, RECORDS]);
   });
 
   it("warns about store billing when the plan cannot be read", async () => {
@@ -203,8 +201,10 @@ describe("DeleteAccountConsequences", () => {
 
     await renderConsequences();
 
-    expect(subscriptionLines()).toEqual([
-      "storefront.settings.delete_consequence_subscription_unknown",
+    expect(consequences()).toEqual([
+      "Deleting your account cancels a plan billed on this site, but not one you subscribed to in the app. Cancel that one in the App Store or Google Play first, or you will go on being billed.",
+      PURCHASES,
+      RECORDS,
     ]);
   });
 
@@ -213,10 +213,11 @@ describe("DeleteAccountConsequences", () => {
 
     await renderConsequences();
 
-    expect(
-      screen.getByText("storefront.settings.delete_consequence_coins").dataset
-        .values
-    ).toBe("coin_name=gems&count=120");
+    expect(consequences()).toEqual([
+      "Your balance of 120 gems is lost.",
+      PURCHASES,
+      RECORDS,
+    ]);
   });
 
   it("leaves out an empty coin balance", async () => {
@@ -224,8 +225,6 @@ describe("DeleteAccountConsequences", () => {
 
     await renderConsequences();
 
-    expect(
-      screen.queryByText("storefront.settings.delete_consequence_coins")
-    ).toBeNull();
+    expect(consequences()).toEqual([PURCHASES, RECORDS]);
   });
 });

@@ -43,7 +43,7 @@ vi.mock("#lib/series-purchases", () => ({
 }));
 
 vi.mock("#components/client-message", () => ({
-  useClientMessages: () => (message: string) => message,
+  useClientMessages: () => bindMessages(sharedCatalog("en"), "en"),
 }));
 
 vi.mock("../_lib/actions", () => ({
