@@ -557,6 +557,10 @@ export class TypeReader {
 
     if (parameter) {
       return branches.flatMap((branch) => {
+        if (branch.node.type === "TSNeverKeyword") {
+          return [];
+        }
+
         const answer = this.#isAssignableToAny(branch, by, seen);
         const bound = new Map([...bindings, [parameter, branch]]);
 
@@ -1499,7 +1503,16 @@ export class TypeReader {
 
     // Keys this file does not tell may be those of any member.
     if (!names) {
-      return members;
+      const others = this.#branchesOf(second, seen);
+      const dropped = referent.name === "Omit";
+
+      return new Map(
+        [...members].filter(
+          ([name]) =>
+            this.#isAssignableToAny({ ...first, name }, others, seen) !==
+            dropped
+        )
+      );
     }
 
     return referent.name === "Pick"
