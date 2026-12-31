@@ -502,6 +502,15 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       };`,
       `type Box<T> = { value: T };
       const label = (box: Box<AdminMessageAccessor>) => null;`,
+      `type Box<T> = { value: T };
+      const label = (box: Box<Box<AdminMessageAccessor>>) => null;`,
+      `interface Base<T> { value: T }
+      interface Props extends Base<AdminMessageAccessor> { id: string }
+      const label = (props: Props) => null;`,
+      `type Props = { copy: AdminMessageAccessor } | { copy: string };
+      const label = (copy: Props["copy"]) => null;`,
+      `type Props = { copy: string } | { copy: AdminMessageAccessor };
+      const label = (props: Pick<Props, "copy">) => null;`,
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -543,6 +552,7 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "const label = (key: AdminMessageKey) => null;",
       // A `t` that is something else.
       "tags.map((t) => t.name);",
+      'const run = (t: (name: string) => void) => t("adds a tag");',
       "tags.map((t) => ({ id: t.id, label: format(t) }));",
       "tags.filter((t) => t !== current);",
       "const ease = (t: number) => Math.min(t, 1);",
@@ -561,6 +571,19 @@ const read = async () => { "use cache"; return redirect("/"); };`,
         interface PriceProps { id: string }
         return (props: PriceProps) => props.id;
       };`,
+      `interface Base<T> { value: T }
+      interface Props extends Base<string> { id: string }
+      const label = (props: Props) => props.value;`,
+      `interface Base<T, U = T> { load: () => T; value: U }
+      const label = (props: Base<AdminMessageAccessor, string>) => null;`,
+      `interface Props { position: { t: number } }
+      const ease = ({ t }: Props["position"]) => Math.min(t, 1);`,
+      // A type that leads back to itself, which TypeScript reports.
+      `interface Loop { a: Loop["b"]; b: Loop["a"] }
+      const label = (loop: Loop) => null;`,
+      "const label = <T extends U, U extends T>(value: T) => null;",
+      `interface Loop extends Loop { id: string }
+      const label = ({ id }: Loop) => id;`,
       `type Loader<T> = () => T;
       const label = (read: Loader<AdminMessageAccessor>) => null;`,
       "const ease = ({ position: { t } }: { position: { t: number } }) => Math.min(t, 1);",
