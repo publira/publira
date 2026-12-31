@@ -470,6 +470,12 @@ GRANT SELECT, INSERT, UPDATE ON tenant_site_verification TO publira_admin;
 REVOKE DELETE ON tenant_sign_up_settings FROM publira_admin;
 GRANT SELECT, INSERT, UPDATE ON tenant_sign_up_settings TO publira_admin;
 
+-- Whether a tenant's episode pages leave as shuffled tiles is the tenant
+-- console's to set. The storefront's images and URLs follow it, and must not be
+-- able to have the pages of its own tenant delivered whole again.
+REVOKE DELETE ON tenant_episode_image_settings FROM publira_admin;
+GRANT SELECT, INSERT, UPDATE ON tenant_episode_image_settings TO publira_admin;
+
 -- A tenant is created, suspended, renamed, given its domains, marked for
 -- deletion, and deleted from the platform console and by the maintenance
 -- role, and deleting its row deletes everything the tenant holds. The

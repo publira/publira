@@ -1,30 +1,107 @@
 package imageserver
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"math"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
+
+	"github.com/publira/publira/server/internal/episodeimagesettings"
 	"github.com/publira/publira/server/internal/imageprocessor"
 )
 
 const (
-	// puzzleParam is the query parameter by which a client says that it composes a
-	// page of its tiles, with the version of the layout it knows as the value. It is
-	// in the URL for the reason [hdrParam] is, and because a header would have the
-	// browser ask an image host for permission before every page.
+	// puzzleParam is the parameter by which conversionRequest states that a rendition
+	// is cut into tiles, with the version of the layout as its value. What a client
+	// sends under the same name decides nothing: the tenant's setting does.
 	puzzleParam = "puzzle"
 	// imagePuzzleHeader carries how the tiles are composed, and is set only on a
 	// response whose body is an atlas.
 	imagePuzzleHeader = "X-Publira-Image-Puzzle"
 )
 
-// asksForPuzzle reports whether r names the version of the layout that is made
-// here. Any other is a client that gets the page whole, as one that names none
-// does.
-func asksForPuzzle(r *http.Request) bool {
-	return r.URL.Query().Get(puzzleParam) == strconv.Itoa(imageprocessor.PuzzleVersion)
+// maxFallbackPixels bounds the page of [smallerPuzzle], well below the 24 million
+// pixels of the largest AVIF with transparency and the 40 million of any other
+// atlas.
+const maxFallbackPixels = 16_000_000
+
+// deliversPuzzle reports whether the tenant's episode pages are delivered as
+// puzzles. A tenant that has them so on an install whose image processing service
+// was taken away gets them whole, which is logged once for each tenant.
+func (h *Handler) deliversPuzzle(ctx context.Context, q episodeimagesettings.Querier, tenantID uuid.UUID) (bool, error) {
+	settings, err := episodeimagesettings.Get(ctx, q, tenantID)
+	if err != nil || !settings.PagesShuffled {
+		return false, err
+	}
+	if h.processor != nil {
+		return true, nil
+	}
+	if _, warned := h.unshuffled.LoadOrStore(tenantID, struct{}{}); !warned {
+		h.logger.WarnContext(ctx, "episode pages are delivered whole although the tenant has them shuffled, because "+imageprocessor.URLEnv+" is not set", "tenant_id", tenantID.String())
+	}
+	return false, nil
+}
+
+// pageCacheControl is cacheControl for a page whose URL is the one the APIs hand
+// out while puzzle is how it is delivered. Nothing keeps the answer to any other
+// URL, which would be the page in the wrong form once the setting has changed.
+func pageCacheControl(r *http.Request, puzzle bool, cacheControl string) string {
+	if !episodeimagesettings.IsPageQuery(r.URL.Query(), puzzle) {
+		return noStore
+	}
+	return cacheControl
+}
+
+// statesPuzzle reports whether r, which conversionRequest made, is for a rendition
+// that is cut into tiles.
+func statesPuzzle(r *http.Request) bool {
+	return r.URL.Query().Has(puzzleParam)
+}
+
+// servePuzzle answers r, which restate made of asked, with an atlas, and answers
+// the refusal when the service makes none of image, with nothing written.
+//
+// The service may refuse an atlas for what the client asks for rather than for
+// what the image is: the format, the size, or the quality. None of them may be a
+// way to the page whole, so a WebP is tried where r names none, which every client
+// that composes a page shows, and then a smaller one.
+func (h *Handler) servePuzzle(ctx context.Context, w http.ResponseWriter, asked, r *http.Request, objects ObjectStore, storeVersion string, image storedImage, cacheControl string, cipher *imageCipher) error {
+	serve := func(r *http.Request) error {
+		return h.serveFormats(ctx, w, r, objects, storeVersion, image, cacheControl, cipher)
+	}
+	refusal := serve(r)
+	if refusal != nil && !strings.Contains(r.Header.Get("Accept"), formatWebP) {
+		webP, err := conversionRequest(restated(asked, asked.URL.Query(), []string{formatWebP}), image.ContentType, true)
+		if err != nil {
+			return err
+		}
+		refusal = serve(webP)
+	}
+	if errors.Is(refusal, imageprocessor.ErrTooLarge) || errors.Is(refusal, imageprocessor.ErrOutputTooLarge) {
+		refusal = serve(smallerPuzzle(asked, image))
+	}
+	return refusal
+}
+
+// smallerPuzzle is asked for a WebP of image at the default quality and with at
+// most [maxFallbackPixels], or no larger than it asks for if that is less.
+func smallerPuzzle(asked *http.Request, image storedImage) *http.Request {
+	q := asked.URL.Query()
+	width, height := scaledDown(int(image.Width), int(image.Height), restatedInt(q, "w"), restatedInt(q, "h"))
+	if pixels := width * height; pixels > maxFallbackPixels {
+		factor := math.Sqrt(float64(maxFallbackPixels) / float64(pixels))
+		width, height = max(int(float64(width)*factor), 1), max(int(float64(height)*factor), 1)
+	}
+	out := url.Values{}
+	setBox(out, width, height)
+	out.Set(puzzleParam, strconv.Itoa(imageprocessor.PuzzleVersion))
+	return restated(asked, out, []string{formatWebP})
 }
 
 // puzzleKeyPart names a puzzle in the cache key of a rendition, so that an atlas

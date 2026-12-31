@@ -1,6 +1,7 @@
 package imageprocessor
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 
@@ -62,5 +63,18 @@ func TestAPuzzleThatCannotBeComposedIsRefused(t *testing.T) {
 		if puzzle, err := puzzleOf(answer); err == nil {
 			t.Errorf("%s: read as %+v", name, puzzle)
 		}
+	}
+}
+
+// A service of a release before puzzles does not know the field, and answers with
+// the image whole.
+func TestAWholeAnswerToARequestForAPuzzleIsAnError(t *testing.T) {
+	url := newService(t, func(*publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+		return &publiraimagev1.ConvertImageResponse{Image: []byte("whole"), ContentType: "image/webp"}, nil
+	}, nil)
+	seed := uint64(1)
+	rendition, err := NewClient(url, 1, 1<<20).Convert(t.Context(), Request{Original: []byte("original"), Format: FormatWebP, PuzzleSeed: &seed})
+	if !errors.Is(err, errNoPuzzle) || errors.Is(err, ErrRefused) {
+		t.Fatalf("Convert = (%v, %v), want %v", rendition, err, errNoPuzzle)
 	}
 }

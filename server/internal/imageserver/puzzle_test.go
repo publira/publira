@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -114,11 +116,16 @@ func decodeImage(t *testing.T, data []byte) image.Image {
 	return decoded
 }
 
+// servePage serves a page of a tenant that has them delivered as puzzles.
 func servePage(h *Handler, image storedImage, query, accept string, cipher *imageCipher) *httptest.ResponseRecorder {
+	return servePageAs(h, image, query, accept, cipher, true)
+}
+
+func servePageAs(h *Handler, image storedImage, query, accept string, cipher *imageCipher, puzzle bool) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodGet, "/images/episodes/x"+query, nil)
 	req.Header.Set("Accept", accept)
 	rec := httptest.NewRecorder()
-	h.serveRendition(rec, req, false, image, publicImageCacheControl, cipher, asksForPuzzle(req))
+	h.serveRendition(rec, req, false, image, publicImageCacheControl, cipher, puzzle)
 	return rec
 }
 
@@ -160,13 +167,20 @@ func TestAPuzzleIsDeliveredWithItsAtlas(t *testing.T) {
 	cipher := &imageCipher{rawToken: "token", subject: "reader"}
 	keyIDs := map[string]bool{}
 	for _, status := range []string{"miss", "hit"} {
-		for query, want := range map[string]struct{ body, contentType, puzzle string }{
-			"?w=400":                {"rendition", formatWebP, ""},
-			"?w=400&hdr=1":          {"hdr rendition", formatAVIF, ""},
-			"?w=400&puzzle=1":       {"atlas", formatWebP, layout.Header},
-			"?w=400&hdr=1&puzzle=1": {"hdr atlas", formatAVIF, layout.Header},
+		for _, want := range []struct {
+			query, body, contentType string
+			shuffled                 bool
+		}{
+			{"?w=400", "rendition", formatWebP, false},
+			{"?w=400&hdr=1", "hdr rendition", formatAVIF, false},
+			{"?w=400", "atlas", formatWebP, true},
+			{"?w=400&hdr=1", "hdr atlas", formatAVIF, true},
 		} {
-			rec := servePage(h, masteredImage(), query, browserAccept, cipher)
+			query, header := want.query, ""
+			if want.shuffled {
+				header = layout.Header
+			}
+			rec := servePageAs(h, masteredImage(), query, browserAccept, cipher, want.shuffled)
 			keyID := rec.Header().Get(imageKeyIDHeader)
 			plain, err := cipher.xor(rec.Body.Bytes(), keyID)
 			if err != nil {
@@ -176,7 +190,7 @@ func TestAPuzzleIsDeliveredWithItsAtlas(t *testing.T) {
 				t.Fatalf("%s: status = %d, body = %q, want %q", query, rec.Code, plain, want.body)
 			}
 			for name, value := range map[string]string{
-				imagePuzzleHeader:      want.puzzle,
+				imagePuzzleHeader:      header,
 				imageContentTypeHeader: want.contentType,
 				imageEncryptionHeader:  imageEncryptionAlgorithm,
 				imageCacheHeader:       status,
@@ -223,17 +237,20 @@ func answeredPuzzle() *publiraimagev1.Puzzle {
 	return &publiraimagev1.Puzzle{Version: 1, Width: 40, Height: 20, Tile: 16, Bleed: 8, Columns: 3, Slots: []uint32{1, 2, 3, 4, 5, 0}}
 }
 
-func TestAPageStaysWholeForAClientThatDoesNotAsk(t *testing.T) {
-	for _, query := range []string{"", "?puzzle=", "?puzzle=0", "?puzzle=2", "?puzzle=true"} {
+// What the query says of a puzzle decides neither what is delivered nor which
+// entry of the cache it is.
+func TestTheQueryDoesNotDecideWhetherAPageIsAPuzzle(t *testing.T) {
+	for shuffled, body := range map[bool]string{false: "rendition", true: "atlas"} {
 		processor := puzzling(answeredPuzzle())
 		h, _ := newMasterHandler(processor.start(t), &syncBuffer{})
-		rec := servePage(h, masteredImage(), query, browserAccept, nil)
-		if rec.Body.String() != "rendition" || rec.Header().Get(imagePuzzleHeader) != "" {
-			t.Errorf("%q: body = %q, puzzle = %q", query, rec.Body.String(), rec.Header().Get(imagePuzzleHeader))
-		}
-		// Nor does the parameter split the entry of the page.
-		if got := servePage(h, masteredImage(), "", browserAccept, nil).Header().Get(imageCacheHeader); got != "hit" {
-			t.Errorf("%q: %s of the page = %q, want hit", query, imageCacheHeader, got)
+		for i, query := range []string{"", "?puzzle=1", "?puzzle=", "?puzzle=0", "?puzzle=2", "?puzzle=true", "?puzzle=2&puzzle=1"} {
+			rec := servePageAs(h, masteredImage(), query, browserAccept, nil, shuffled)
+			if rec.Body.String() != body || (rec.Header().Get(imagePuzzleHeader) != "") != shuffled {
+				t.Errorf("shuffled = %v, %q: body = %q, puzzle = %q", shuffled, query, rec.Body.String(), rec.Header().Get(imagePuzzleHeader))
+			}
+			if got := rec.Header().Get(imageCacheHeader); i > 0 && got != "hit" {
+				t.Errorf("shuffled = %v, %q: %s = %q, want hit", shuffled, query, imageCacheHeader, got)
+			}
 		}
 	}
 }
@@ -268,43 +285,38 @@ func TestAPuzzleIsMadeOfAPageAtItsOwnSize(t *testing.T) {
 	}
 }
 
-// Without a puzzle to deliver, the page leaves as it does for a client that asks
-// for none, encrypted and without the header.
-func TestAPuzzleThatIsNotMadeLeavesThePageProtected(t *testing.T) {
-	refusal := func(code connect.Code, reason string) error {
-		return rpcerrors.NewErrorInfoError(code, errors.New("refused"), reason)
-	}
+func refusal(code connect.Code, reason string) error {
+	return rpcerrors.NewErrorInfoError(code, errors.New("refused"), reason)
+}
+
+// An image no atlas is made of leaves as it does while pages are whole, encrypted
+// and without the header.
+func TestAPageNoAtlasIsMadeOfLeavesProtected(t *testing.T) {
 	for _, tc := range []struct {
-		name         string
-		err          error
-		body         string
-		cacheControl string
+		name string
+		err  error
+		body string
 		// puzzled is how many puzzles the service is asked for.
 		puzzled int
 	}{
-		{"an atlas past a limit", refusal(connect.CodeResourceExhausted, "IMAGE_TOO_LARGE"), "rendition", publicImageCacheControl, 2},
-		{"a format it is not made in", refusal(connect.CodeInvalidArgument, "UNSUPPORTED_CONVERSION"), "rendition", publicImageCacheControl, 2},
-		{"an animation", refusal(connect.CodeInvalidArgument, "ANIMATED_IMAGE"), "page", publicImageCacheControl, 1},
-		{"colors no rendition holds", refusal(connect.CodeInvalidArgument, "DELIVER_AS_STORED"), "page", publicImageCacheControl, 1},
-		{"an overloaded service", refusal(connect.CodeUnavailable, "OVERLOADED"), "page", noStore, 1},
-		{"a puzzle that cannot be composed", nil, "page", noStore, 1},
+		{"past a limit at every size", refusal(connect.CodeResourceExhausted, "IMAGE_TOO_LARGE"), "rendition", 3},
+		{"malformed", refusal(connect.CodeInvalidArgument, "MALFORMED_IMAGE"), "rendition", 2},
+		{"an animation", refusal(connect.CodeInvalidArgument, "ANIMATED_IMAGE"), "page", 1},
+		{"colors no rendition holds", refusal(connect.CodeInvalidArgument, "DELIVER_AS_STORED"), "rendition", 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			processor := &stubProcessor{}
-			processor.convert = func(_ context.Context, req *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
-				if req.GetPuzzle() != nil && tc.err != nil {
+			processor := puzzling(nil)
+			whole := processor.convert
+			processor.convert = func(ctx context.Context, req *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+				if req.GetPuzzle() != nil {
 					return nil, tc.err
 				}
-				answer := &publiraimagev1.ConvertImageResponse{Image: []byte("rendition"), ContentType: formatWebP}
-				if req.GetPuzzle() != nil {
-					answer.Puzzle = &publiraimagev1.Puzzle{Version: 1}
-				}
-				return answer, nil
+				return whole(ctx, req)
 			}
 			h, store := newProcessingHandler(processor.start(t), &syncBuffer{})
 			store.objects[processedKey] = storedObject{data: []byte("page"), contentType: formatPNG}
 			cipher := &imageCipher{rawToken: "token", subject: "reader"}
-			rec := servePage(h, storedImage{ObjectKey: processedKey, ContentType: formatPNG}, "?puzzle=1", browserAccept, cipher)
+			rec := servePage(h, storedImage{ObjectKey: processedKey, ContentType: formatPNG, Width: 800, Height: 600}, "?puzzle=1", "image/avif,image/webp", cipher)
 			plain, err := cipher.xor(rec.Body.Bytes(), rec.Header().Get(imageKeyIDHeader))
 			if err != nil {
 				t.Fatal(err)
@@ -315,45 +327,189 @@ func TestAPuzzleThatIsNotMadeLeavesThePageProtected(t *testing.T) {
 			if got := rec.Header().Get(imagePuzzleHeader); got != "" {
 				t.Errorf("%s = %q on a page that is whole", imagePuzzleHeader, got)
 			}
-			if got := rec.Header().Get("Cache-Control"); got != tc.cacheControl {
-				t.Errorf("Cache-Control = %q, want %q", got, tc.cacheControl)
+			if got := rec.Header().Get("Cache-Control"); got != publicImageCacheControl {
+				t.Errorf("Cache-Control = %q, want %q", got, publicImageCacheControl)
 			}
-			puzzled := 0
-			for _, req := range processor.received() {
-				if req.GetPuzzle() != nil {
-					puzzled++
-				}
-			}
-			if puzzled != tc.puzzled {
-				t.Errorf("puzzles asked for = %d, want %d", puzzled, tc.puzzled)
+			if got := puzzlesAskedFor(processor); got != tc.puzzled {
+				t.Errorf("puzzles asked for = %d, want %d", got, tc.puzzled)
 			}
 		})
 	}
 }
 
-// A service of the previous release reads no puzzle in the request, and answers
-// with the page whole.
-func TestAnOlderServiceLeavesThePageWhole(t *testing.T) {
-	h, _ := newMasterHandler((&stubProcessor{}).start(t), &syncBuffer{})
-	for query, body := range map[string]string{"?puzzle=1": "rendition", "?puzzle=1&hdr=1": "hdr rendition"} {
-		rec := servePage(h, masteredImage(), query, browserAccept, nil)
-		if rec.Code != http.StatusOK || rec.Body.String() != body || rec.Header().Get(imagePuzzleHeader) != "" {
-			t.Errorf("%s: status = %d, body = %q, puzzle = %q", query, rec.Code, rec.Body.String(), rec.Header().Get(imagePuzzleHeader))
+func puzzlesAskedFor(processor *stubProcessor) int {
+	puzzled := 0
+	for _, req := range processor.received() {
+		if req.GetPuzzle() != nil {
+			puzzled++
+		}
+	}
+	return puzzled
+}
+
+// The page whole must not be what a client gets by asking for a format, a size, or
+// a quality that no atlas of the page is made in.
+func TestNoRequestIsRefusedItsWayToThePageWhole(t *testing.T) {
+	const pixels = 6000 * 6600
+	for _, tc := range []struct {
+		name, contentType, query, accept string
+		refuses                          func(*publiraimagev1.ConvertImageRequest) error
+	}{
+		{
+			"an AVIF with transparency", formatPNG, "", formatAVIF,
+			func(req *publiraimagev1.ConvertImageRequest) error {
+				if req.GetFormat() == publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF {
+					return refusal(connect.CodeInvalidArgument, "UNSUPPORTED_CONVERSION")
+				}
+				return nil
+			},
+		},
+		{
+			"an AVIF of an AVIF in HDR", formatAVIF, "", "image/avif,image/webp",
+			func(req *publiraimagev1.ConvertImageRequest) error {
+				if req.GetFormat() == publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF {
+					return refusal(connect.CodeInvalidArgument, "DELIVER_AS_STORED")
+				}
+				return nil
+			},
+		},
+		{
+			"a JPEG of one in CMYK", formatJPEG, "?w=400", "*/*",
+			func(req *publiraimagev1.ConvertImageRequest) error {
+				if req.GetFormat() == publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG {
+					return refusal(connect.CodeInvalidArgument, "DELIVER_AS_STORED")
+				}
+				return nil
+			},
+		},
+		{
+			"an atlas of too many pixels", formatJPEG, "", browserAccept,
+			func(req *publiraimagev1.ConvertImageRequest) error {
+				if width, height := int(req.GetWidth()), int(req.GetHeight()); width == 0 || width*height > maxFallbackPixels {
+					return refusal(connect.CodeResourceExhausted, "IMAGE_TOO_LARGE")
+				}
+				return nil
+			},
+		},
+		{
+			"an atlas of too many bytes", formatJPEG, "?w=400&q=100", browserAccept,
+			func(req *publiraimagev1.ConvertImageRequest) error {
+				if req.GetQuality() == 100 {
+					return refusal(connect.CodeResourceExhausted, "OUTPUT_TOO_LARGE")
+				}
+				return nil
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			processor := puzzling(answeredPuzzle())
+			answer := processor.convert
+			processor.convert = func(ctx context.Context, req *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+				if err := tc.refuses(req); err != nil {
+					return nil, err
+				}
+				return answer(ctx, req)
+			}
+			h, store := newProcessingHandler(processor.start(t), &syncBuffer{})
+			store.objects[processedKey] = storedObject{data: []byte("page"), contentType: tc.contentType}
+			image := storedImage{ObjectKey: processedKey, ContentType: tc.contentType, Width: 6000, Height: pixels / 6000}
+			for range 2 {
+				rec := servePage(h, image, tc.query, tc.accept, nil)
+				if rec.Code != http.StatusOK || rec.Body.String() != "atlas" || rec.Header().Get(imagePuzzleHeader) == "" {
+					t.Fatalf("status = %d, body = %q, puzzle = %q", rec.Code, rec.Body.String(), rec.Header().Get(imagePuzzleHeader))
+				}
+				if got := rec.Header().Get("Cache-Control"); got != publicImageCacheControl {
+					t.Errorf("Cache-Control = %q, want %q", got, publicImageCacheControl)
+				}
+			}
+			for _, req := range processor.received() {
+				if req.GetPuzzle() == nil {
+					t.Error("the service was asked for the page whole")
+				}
+			}
+		})
+	}
+}
+
+func TestASmallerPuzzleKeepsTheShapeOfThePage(t *testing.T) {
+	for _, tc := range []struct {
+		width, height int32
+		query         string
+		w, h          int
+	}{
+		{6000, 6000, "", 4000, 4000},
+		{6000, 6000, "?w=300&q=90", 300, 300},
+		{800, 40000, "", 565, 28284},
+		{800, 1200, "", 800, 1200},
+	} {
+		asked := httptest.NewRequest(http.MethodGet, "/images/episodes/x"+tc.query, nil)
+		q := smallerPuzzle(asked, storedImage{Width: tc.width, Height: tc.height}).URL.Query()
+		if w, h := restatedInt(q, "w"), restatedInt(q, "h"); w != tc.w || h != tc.h || q.Has("q") {
+			t.Errorf("%dx%d%s: %v, want %dx%d", tc.width, tc.height, tc.query, q, tc.w, tc.h)
 		}
 	}
 }
 
-func TestAPageStaysWholeWithoutTheImageProcessingService(t *testing.T) {
-	processed, _ := newMasterHandler("http://unused.test", &syncBuffer{})
-	h := &Handler{public: processed.public, cache: processed.cache, logger: processed.logger, conversions: newConversionSlots()}
-	rec := servePage(h, masteredImage(), "?puzzle=1", browserAccept, nil)
-	if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), testJPEG()) || rec.Header().Get(imagePuzzleHeader) != "" {
-		t.Fatalf("status = %d with %d bytes, puzzle = %q", rec.Code, rec.Body.Len(), rec.Header().Get(imagePuzzleHeader))
+// A failure that says nothing about the image must not hand out the page whole.
+func TestAPuzzleThatFailsIsAnError(t *testing.T) {
+	whole := func(*publiraimagev1.Puzzle) (*publiraimagev1.ConvertImageResponse, error) {
+		return &publiraimagev1.ConvertImageResponse{Image: []byte("rendition"), ContentType: formatWebP}, nil
 	}
+	for name, answer := range map[string]func(*publiraimagev1.Puzzle) (*publiraimagev1.ConvertImageResponse, error){
+		"an overloaded service": func(*publiraimagev1.Puzzle) (*publiraimagev1.ConvertImageResponse, error) {
+			return nil, refusal(connect.CodeUnavailable, "OVERLOADED")
+		},
+		"a failing service": func(*publiraimagev1.Puzzle) (*publiraimagev1.ConvertImageResponse, error) {
+			return nil, connect.NewError(connect.CodeInternal, "failed")
+		},
+		"a puzzle that cannot be composed": func(*publiraimagev1.Puzzle) (*publiraimagev1.ConvertImageResponse, error) {
+			return &publiraimagev1.ConvertImageResponse{Image: []byte("rendition"), ContentType: formatWebP, Puzzle: &publiraimagev1.Puzzle{Version: 1}}, nil
+		},
+		"a service that knows no puzzle": whole,
+	} {
+		t.Run(name, func(t *testing.T) {
+			failing := true
+			processor := puzzling(answeredPuzzle())
+			working, workingMaster := processor.convert, processor.master
+			processor.convert = func(ctx context.Context, req *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+				if failing {
+					return answer(nil)
+				}
+				return working(ctx, req)
+			}
+			processor.master = func(ctx context.Context, req *publiraimagev1.ConvertMasterRequest) (*publiraimagev1.ConvertMasterResponse, error) {
+				if failing {
+					made, err := answer(nil)
+					return &publiraimagev1.ConvertMasterResponse{Image: made.GetImage(), ContentType: made.GetContentType(), Puzzle: made.GetPuzzle()}, err
+				}
+				return workingMaster(ctx, req)
+			}
+			h, _ := newMasterHandler(processor.start(t), &syncBuffer{})
+			for _, query := range []string{"?puzzle=1", "?puzzle=1&hdr=1", ""} {
+				rec := servePage(h, masteredImage(), query, browserAccept, &imageCipher{rawToken: "token", subject: "reader"})
+				if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Cache-Control") != noStore || rec.Header().Get(imagePuzzleHeader) != "" {
+					t.Errorf("%q: status = %d, Cache-Control = %q, body = %q", query, rec.Code, rec.Header().Get("Cache-Control"), rec.Body.String())
+				}
+			}
+			// The failure is over with the next request.
+			failing = false
+			if rec := servePage(h, masteredImage(), "?puzzle=1", browserAccept, nil); rec.Body.String() != "atlas" {
+				t.Errorf("after the failure: status = %d, body = %q", rec.Code, rec.Body.String())
+			}
+		})
+	}
+	t.Run("an unreachable service", func(t *testing.T) {
+		h, _ := newMasterHandler("http://127.0.0.1:1", &syncBuffer{})
+		if rec := servePage(h, masteredImage(), "?puzzle=1", browserAccept, nil); rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Cache-Control") != noStore {
+			t.Errorf("status = %d, Cache-Control = %q", rec.Code, rec.Header().Get("Cache-Control"))
+		}
+	})
 }
 
-// Only the page of an episode is cut into tiles, for whoever may read it.
-func TestOnlyAPageAReaderMayOpenIsAPuzzle(t *testing.T) {
+// The setting decides what every host delivers of the page of an episode, to
+// whoever may read it, and of no other image. A URL that is not the one the APIs
+// hand out under the setting is answered the same, and kept by no cache.
+func TestTheSettingDecidesWhetherAPageIsAPuzzle(t *testing.T) {
 	tenantID, mediaID := uuid.New(), uuid.New()
 	episodeID, userID := uuid.New(), uuid.New()
 	tokens := auth.NewTokenManager([]byte(testMediaJWTSecret))
@@ -380,50 +536,117 @@ func TestOnlyAPageAReaderMayOpenIsAPuzzle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	page := "/images/episodes/" + mediaID.String() + "?puzzle=1"
+	page := "/images/episodes/" + mediaID.String()
+	const private = "private, max-age=60"
 	for _, tc := range []struct {
-		name, path   string
-		queries      stubTenantQueries
-		console      bool
-		status       int
-		puzzle       bool
-		encrypted    bool
-		cacheControl string
+		name, path, token string
+		queries           stubTenantQueries
+		resolver          stubResolver
+		status            int
+		encrypted         bool
+		cacheControl      string
+		// whole is an image the setting is not about.
+		whole bool
 	}{
-		{"free page", page, free, false, http.StatusOK, true, true, publicImageCacheControl},
-		{"unlocked page", page + "&t=" + readerToken, granted, false, http.StatusOK, true, true, "private, max-age=60"},
-		{"page in the console", page + "&t=" + staffToken, staff, true, http.StatusOK, true, false, "private, max-age=60"},
-		{"locked page", page + "&t=" + readerToken, refused, false, http.StatusForbidden, false, false, noStore},
-		{"locked page without a credential", page, granted, false, http.StatusForbidden, false, false, noStore},
-		{"icon of a creator", "/images/creators/" + mediaID.String() + "?puzzle=1", stubTenantQueries{
+		{"free page", page, "", free, stubResolver{}, http.StatusOK, true, publicImageCacheControl, false},
+		{"free page on the image host", page, "", free, stubResolver{images: true}, http.StatusOK, true, publicImageCacheControl, false},
+		{"unlocked page", page, readerToken, granted, stubResolver{}, http.StatusOK, true, private, false},
+		{"unlocked page on the image host", page, readerToken, granted, stubResolver{images: true}, http.StatusOK, true, private, false},
+		{"page in the console", page, staffToken, staff, stubResolver{console: true}, http.StatusOK, false, private, false},
+		{"locked page", page, readerToken, refused, stubResolver{}, http.StatusForbidden, false, noStore, false},
+		{"locked page without a credential", page, "", granted, stubResolver{}, http.StatusForbidden, false, noStore, false},
+		{"icon of a creator", "/images/creators/" + mediaID.String(), "", stubTenantQueries{
 			creator:    dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: processedKey, ContentType: formatJPEG},
 			creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
-		}, false, http.StatusOK, false, false, publicImageCacheControl},
+		}, stubResolver{}, http.StatusOK, false, publicImageCacheControl, true},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			processor := puzzling(answeredPuzzle())
-			store := &countingStore{objects: map[string]storedObject{processedKey: {data: testJPEG(), contentType: formatJPEG}}}
-			srv := newTestServerWithProcessor(t,
-				stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test", Timezone: "UTC"}, console: tc.console},
-				stubFactory{q: tc.queries}, store, nil, processor.start(t),
-			)
-			rec := getImageAccepting(srv, tc.path, browserAccept)
-			if rec.Code != tc.status {
-				t.Fatalf("status = %d, body = %q, want %d", rec.Code, rec.Body.String(), tc.status)
+		for _, shuffled := range []bool{false, true} {
+			for _, asks := range []bool{false, true} {
+				t.Run(fmt.Sprintf("%s/shuffled=%v/asks=%v", tc.name, shuffled, asks), func(t *testing.T) {
+					q := url.Values{}
+					if asks {
+						q.Set("puzzle", "1")
+					}
+					if tc.token != "" {
+						q.Set("t", tc.token)
+					}
+					processor := puzzling(answeredPuzzle())
+					store := &countingStore{objects: map[string]storedObject{processedKey: {data: testJPEG(), contentType: formatJPEG}}}
+					resolver, queries := tc.resolver, tc.queries
+					resolver.tenant = dbmodels.Tenant{ID: tenantID, Domain: "example.test", Timezone: "UTC"}
+					queries.shuffled = shuffled
+					srv := newTestServerWithProcessor(t, resolver, stubFactory{q: queries}, store, nil, processor.start(t))
+					rec := getImageAccepting(srv, tc.path+"?"+q.Encode(), browserAccept)
+					if rec.Code != tc.status {
+						t.Fatalf("status = %d, body = %q, want %d", rec.Code, rec.Body.String(), tc.status)
+					}
+					if got, want := rec.Header().Get(imagePuzzleHeader) != "", shuffled && !tc.whole && tc.status == http.StatusOK; got != want {
+						t.Errorf("a puzzle was delivered = %v, want %v", got, want)
+					}
+					if got := rec.Header().Get(imageEncryptionHeader) != ""; got != tc.encrypted {
+						t.Errorf("the body is encrypted = %v, want %v", got, tc.encrypted)
+					}
+					cacheControl := tc.cacheControl
+					if asks != shuffled && !tc.whole {
+						cacheControl = noStore
+					}
+					if got := rec.Header().Get("Cache-Control"); tc.status == http.StatusOK && got != cacheControl {
+						t.Errorf("Cache-Control = %q, want %q", got, cacheControl)
+					}
+					if tc.status != http.StatusOK && (store.getCount() != 0 || len(processor.received()) != 0) {
+						t.Error("a page its reader may not open was read")
+					}
+				})
 			}
-			if got := rec.Header().Get(imagePuzzleHeader) != ""; got != tc.puzzle {
-				t.Errorf("a puzzle was delivered = %v, want %v", got, tc.puzzle)
+		}
+	}
+}
+
+// Without the service nothing makes an atlas, so a tenant that has its pages
+// shuffled from before gets them whole, and the operator is told.
+func TestAPageStaysWholeWithoutTheImageProcessingService(t *testing.T) {
+	tenantID, mediaID := uuid.New(), uuid.New()
+	for shuffled, warnings := range map[bool]int{false: 0, true: 1} {
+		logs := &syncBuffer{}
+		store := &countingStore{objects: map[string]storedObject{processedKey: {data: testJPEG(), contentType: formatJPEG}}}
+		srv := newTestServerWithProcessor(t,
+			stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test", Timezone: "UTC"}},
+			stubFactory{q: stubTenantQueries{
+				public: dbmodels.GetEpisodeImagePublicAccessByIDForTenantRow{
+					ID: mediaID, ObjectKey: processedKey, ContentType: formatJPEG, IsPublished: true, HasPublicAccess: true,
+				},
+				userErr:  sql.ErrNoRows,
+				shuffled: shuffled,
+			}}, store, slog.New(slog.NewTextHandler(logs, nil)), "")
+		for query, cacheControl := range map[string]string{"": publicImageCacheControl, "?puzzle=1": noStore} {
+			rec := getImageAccepting(srv, "/images/episodes/"+mediaID.String()+query, browserAccept)
+			if rec.Code != http.StatusOK || rec.Body.Len() != len(testJPEG()) || rec.Header().Get(imagePuzzleHeader) != "" {
+				t.Errorf("shuffled = %v, %q: status = %d with %d bytes, puzzle = %q", shuffled, query, rec.Code, rec.Body.Len(), rec.Header().Get(imagePuzzleHeader))
 			}
-			if got := rec.Header().Get(imageEncryptionHeader) != ""; got != tc.encrypted {
-				t.Errorf("the body is encrypted = %v, want %v", got, tc.encrypted)
+			if got := rec.Header().Get("Cache-Control"); got != cacheControl {
+				t.Errorf("shuffled = %v, %q: Cache-Control = %q, want %q", shuffled, query, got, cacheControl)
 			}
-			if got := rec.Header().Get("Cache-Control"); tc.status == http.StatusOK && got != tc.cacheControl {
-				t.Errorf("Cache-Control = %q, want %q", got, tc.cacheControl)
-			}
-			if tc.status != http.StatusOK && (store.getCount() != 0 || len(processor.received()) != 0) {
-				t.Error("a page its reader may not open was read")
-			}
-		})
+		}
+		if got := strings.Count(logs.String(), "level=WARN"); got != warnings {
+			t.Errorf("shuffled = %v: warnings = %d, want %d: %s", shuffled, got, warnings, logs.String())
+		}
+	}
+}
+
+func TestAPageIsNotDeliveredWithoutItsSetting(t *testing.T) {
+	mediaID := uuid.New()
+	store := &countingStore{objects: map[string]storedObject{processedKey: {data: testJPEG(), contentType: formatJPEG}}}
+	srv := newTestServerWithProcessor(t,
+		stubResolver{tenant: dbmodels.Tenant{ID: uuid.New(), Domain: "example.test", Timezone: "UTC"}},
+		stubFactory{q: stubTenantQueries{
+			public: dbmodels.GetEpisodeImagePublicAccessByIDForTenantRow{
+				ID: mediaID, ObjectKey: processedKey, ContentType: formatJPEG, IsPublished: true, HasPublicAccess: true,
+			},
+			userErr:     sql.ErrNoRows,
+			shuffledErr: errors.New("the settings cannot be read"),
+		}}, store, nil, puzzling(answeredPuzzle()).start(t))
+	if rec := getImageAccepting(srv, "/images/episodes/"+mediaID.String(), browserAccept); rec.Code != http.StatusInternalServerError || store.getCount() != 0 {
+		t.Errorf("status = %d with %d objects read, want 500 with none", rec.Code, store.getCount())
 	}
 }
 
@@ -441,8 +664,8 @@ func TestImageProcessorMakesAPuzzleOfAPage(t *testing.T) {
 	h, store := newProcessingHandler(imageprocessortest.Start(t), &syncBuffer{})
 	h.processorTimeout = imageprocessor.RequestTimeout
 	cipher := &imageCipher{rawToken: "token", subject: "reader"}
-	deliver := func(query, accept, contentType string) (string, image.Image) {
-		rec := servePage(h, storedImage{ObjectKey: processedKey, ContentType: contentType}, query, accept, cipher)
+	deliver := func(query, accept, contentType string, puzzle bool) (string, image.Image) {
+		rec := servePageAs(h, storedImage{ObjectKey: processedKey, ContentType: contentType}, query, accept, cipher, puzzle)
 		plain, err := cipher.xor(rec.Body.Bytes(), rec.Header().Get(imageKeyIDHeader))
 		if err != nil {
 			t.Fatal(err)
@@ -452,13 +675,13 @@ func TestImageProcessorMakesAPuzzleOfAPage(t *testing.T) {
 
 	page := readFixture(t, "puzzle/"+readPuzzleContract(t).Images.Page)
 	store.objects[processedKey] = storedObject{data: page, contentType: formatPNG}
-	header, atlas := deliver("?puzzle=1", "*/*", formatPNG)
+	header, atlas := deliver("", "*/*", formatPNG, true)
 	assertSamePixels(t, composePage(t, header, atlas), decodeImage(t, page))
 
 	store.objects[processedKey] = storedObject{data: readFixture(t, "originals/photo.jpg"), contentType: formatJPEG}
 	for _, accept := range []string{"*/*", formatWebP} {
-		header, atlas := deliver("?w=200&q=95&puzzle=1", accept, formatJPEG)
-		noHeader, whole := deliver("?w=200&q=95", accept, formatJPEG)
+		header, atlas := deliver("?w=200&q=95", accept, formatJPEG, true)
+		noHeader, whole := deliver("?w=200&q=95", accept, formatJPEG, false)
 		if noHeader != "" {
 			t.Fatalf("%s: %s = %q on a page that is whole", accept, imagePuzzleHeader, noHeader)
 		}

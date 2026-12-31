@@ -93,7 +93,8 @@ type apiServer struct {
 	// as an object store not yet configured.
 	storage storage.Provider
 	// imageProcessor makes the icon stored of an upload, nil where this process
-	// makes it itself.
+	// makes it itself. An episode page is delivered as a puzzle only where there
+	// is one.
 	imageProcessor *ownerimages.Processor
 	// objects reads the readers' archives back out of the same bucket. A nil
 	// one refuses every download as an object store not yet configured.

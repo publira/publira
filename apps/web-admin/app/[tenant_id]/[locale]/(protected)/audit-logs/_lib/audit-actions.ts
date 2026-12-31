@@ -175,6 +175,7 @@ export const auditActions = [
   "tenant_email_rejection_settings_updated",
   "tenant_analytics_settings_updated",
   "tenant_crawler_settings_updated",
+  "tenant_episode_image_settings_updated",
   "tenant_sign_up_settings_updated",
   "tenant_site_verification_updated",
   "admin_identity_signed_in",

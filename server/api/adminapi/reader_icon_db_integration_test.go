@@ -22,7 +22,7 @@ import (
 // newReaderIconDBEnv is an admin API server whose cache invalidations are
 // recorded for the outbox worker to send, so a test reads back which storefront
 // lists a reader action left owing a drop.
-func newReaderIconDBEnv(t *testing.T) *adminDBEnv {
+func newReaderIconDBEnv(t *testing.T, configure ...func(*adminServer)) *adminDBEnv {
 	t.Helper()
 
 	// The client only has to exist for the requester to record: with no pool
@@ -31,12 +31,12 @@ func newReaderIconDBEnv(t *testing.T) *adminDBEnv {
 	if err != nil {
 		t.Fatalf("revalidate.NewClientWithTargets: %v", err)
 	}
-	return newAdminDBEnvWith(t, &testStorageProvider{}, openMailGuard(), nil, nil, func(server *adminServer) {
+	return newAdminDBEnvWith(t, &testStorageProvider{}, openMailGuard(), nil, nil, append(configure, func(server *adminServer) {
 		server.reval = revalidate.NewRequester(revalidate.RequesterConfig{
 			Client:  client,
 			Queries: dbmodels.New(server.db),
 		})
-	})
+	})...)
 }
 
 // seedReaderIcon stores an icon for the account the way the reader's own

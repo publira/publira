@@ -1994,6 +1994,9 @@ type Querier interface {
 	// Returns no rows for a tenant that has saved nothing, which reads as the
 	// disposable-domain list off.
 	GetTenantEmailRejectionSettings(ctx context.Context, tenantID uuid.UUID) (TenantEmailRejectionSetting, error)
+	// Returns no rows for a tenant that has saved nothing, which reads as every page
+	// delivered whole.
+	GetTenantEpisodeImageSettings(ctx context.Context, tenantID uuid.UUID) (TenantEpisodeImageSetting, error)
 	// A tenant with no config row requires no review, as the column's default
 	// says.
 	GetTenantEpisodeReviewRequired(ctx context.Context, tenantID uuid.UUID) (bool, error)
@@ -2419,6 +2422,7 @@ type Querier interface {
 	// The entries arrive validated, lowercased, and without duplicates.
 	InsertTenantEmailRejectionEntries(ctx context.Context, arg InsertTenantEmailRejectionEntriesParams) error
 	InsertTenantEmailRejectionSettings(ctx context.Context, arg InsertTenantEmailRejectionSettingsParams) (TenantEmailRejectionSetting, error)
+	InsertTenantEpisodeImageSettings(ctx context.Context, arg InsertTenantEpisodeImageSettingsParams) (TenantEpisodeImageSetting, error)
 	// No ON CONFLICT clause: an absent row leaves LockTenantMailEventConfig nothing
 	// to lock, so a losing racer must fail on the primary key rather than
 	// overwrite the row the winner just created.
@@ -4794,6 +4798,7 @@ type Querier interface {
 	// the same tenant go on.
 	LockTenantCurrencyShared(ctx context.Context, tenantID uuid.UUID) error
 	LockTenantEmailRejectionSettings(ctx context.Context, tenantID uuid.UUID) (TenantEmailRejectionSetting, error)
+	LockTenantEpisodeImageSettings(ctx context.Context, tenantID uuid.UUID) (TenantEpisodeImageSetting, error)
 	// Serializes the saves of one tenant's settings, so a save compared against
 	// the row as unchanged cannot answer a value a concurrent save replaced, and
 	// two first saves in gateway mode cannot each generate a path of their own.
@@ -6120,6 +6125,7 @@ type Querier interface {
 	// reason UpdateTenantTimezone gives.
 	UpdateTenantDefaultLocale(ctx context.Context, arg UpdateTenantDefaultLocaleParams) (Tenant, error)
 	UpdateTenantEmailRejectionSettings(ctx context.Context, arg UpdateTenantEmailRejectionSettingsParams) (TenantEmailRejectionSetting, error)
+	UpdateTenantEpisodeImageSettings(ctx context.Context, arg UpdateTenantEpisodeImageSettingsParams) (TenantEpisodeImageSetting, error)
 	// Update the tenant name and its domains.
 	UpdateTenantInfo(ctx context.Context, arg UpdateTenantInfoParams) (Tenant, error)
 	UpdateTenantMailEventConfig(ctx context.Context, arg UpdateTenantMailEventConfigParams) (TenantMailEventConfig, error)

@@ -116,8 +116,8 @@ type MasterRequest struct {
 type Rendition struct {
 	Data        []byte
 	ContentType string
-	// Puzzle is set when Data is an atlas. A service of the previous release makes
-	// none, and answers with the rendition whole.
+	// Puzzle is set when Data is an atlas, which it is for a request with a
+	// PuzzleSeed and no other.
 	Puzzle *Puzzle
 }
 
@@ -192,7 +192,7 @@ func (c *Client) Convert(ctx context.Context, input Request) (Rendition, error) 
 		}
 		return Rendition{}, classify(err)
 	}
-	return puzzledRendition(response)
+	return puzzledRendition(response, input.PuzzleSeed != nil)
 }
 
 // ConvertMaster asks the service for the rendition input names, an AVIF that keeps
@@ -212,7 +212,7 @@ func (c *Client) ConvertMaster(ctx context.Context, input MasterRequest) (Rendit
 	if err != nil {
 		return Rendition{}, classify(err)
 	}
-	return puzzledRendition(response)
+	return puzzledRendition(response, input.PuzzleSeed != nil)
 }
 
 // RenderEpisodePreview asks the service for the preview of page, a stored page

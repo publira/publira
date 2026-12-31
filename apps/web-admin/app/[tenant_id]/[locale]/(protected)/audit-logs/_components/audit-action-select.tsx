@@ -757,6 +757,12 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "tenant_crawler_settings_updated",
             },
             {
+              label: t(
+                "admin.audit.actions.tenant_episode_image_settings_updated"
+              ),
+              value: "tenant_episode_image_settings_updated",
+            },
+            {
               label: t("admin.audit.actions.tenant_sign_up_settings_updated"),
               value: "tenant_sign_up_settings_updated",
             },

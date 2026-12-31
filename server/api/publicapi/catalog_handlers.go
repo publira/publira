@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/episodeimagesettings"
 	"github.com/publira/publira/server/internal/episodetext"
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/pagination"
@@ -953,6 +954,19 @@ func (s *apiServer) GetSeriesDetail(
 	return res, nil
 }
 
+// deliversPagesAsPuzzles reports whether the image routes deliver the tenant's
+// episode pages as puzzles, which decides the URLs of the pages.
+func (s *apiServer) deliversPagesAsPuzzles(ctx context.Context, tenantID uuid.UUID) (bool, error) {
+	if s.imageProcessor == nil {
+		return false, nil
+	}
+	settings, err := episodeimagesettings.Get(ctx, s.queriesFor(ctx), tenantID)
+	if err != nil {
+		return false, s.internalDBError(ctx, "failed to get tenant episode image settings", err, "tenant_id", tenantID.String())
+	}
+	return settings.PagesShuffled, nil
+}
+
 func (s *apiServer) GetEpisodeDetail(
 	ctx context.Context,
 	req *publirav1.GetEpisodeDetailRequest,
@@ -1161,9 +1175,13 @@ func (s *apiServer) GetEpisodeDetail(
 		if listErr != nil {
 			return nil, s.internalDBError(ctx, "failed to list episode images", listErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 		}
+		puzzle, puzzleErr := s.deliversPagesAsPuzzles(ctx, tenant.ID)
+		if puzzleErr != nil {
+			return nil, puzzleErr
+		}
 		res.Images = make([]*publiratypesv1.EpisodeImage, 0, len(pages))
 		for _, page := range pages {
-			mapped := protomapper.EpisodeImageFromEpisodeImage(images, page)
+			mapped := protomapper.EpisodeImageFromEpisodeImage(images, page, puzzle)
 			mapped.ImageUrl = auth.WithMediaTokenQuery(mapped.ImageUrl, mediaToken)
 			res.Images = append(res.Images, mapped)
 		}
@@ -1199,9 +1217,13 @@ func (s *apiServer) GetEpisodeDetail(
 			if tokenErr != nil {
 				return nil, s.internalError(ctx, "failed to issue episode preview media token", tokenErr, "tenant_id", tenant.ID.String(), "episode_public_id", req.PublicId)
 			}
+			puzzle, puzzleErr := s.deliversPagesAsPuzzles(ctx, tenant.ID)
+			if puzzleErr != nil {
+				return nil, puzzleErr
+			}
 			res.PreviewPages = make([]*publiratypesv1.EpisodeImage, 0, len(pages))
 			for _, page := range pages {
-				mapped := protomapper.EpisodeImageFromEpisodeImage(images, dbmodels.ListEpisodeImagesByEpisodeIDRow(page))
+				mapped := protomapper.EpisodeImageFromEpisodeImage(images, dbmodels.ListEpisodeImagesByEpisodeIDRow(page), puzzle)
 				mapped.ImageUrl = auth.WithMediaTokenQuery(mapped.ImageUrl, token)
 				res.PreviewPages = append(res.PreviewPages, mapped)
 			}

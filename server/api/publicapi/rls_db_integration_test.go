@@ -416,6 +416,7 @@ func TestDBPublicRoleSeesNothingWithoutTenantSetting(t *testing.T) {
 	seed("site verification", "INSERT INTO tenant_site_verification (tenant_id, google_site_verification) VALUES ($1, 'TenantACode')", first.ID)
 	seed("crawler settings", "INSERT INTO tenant_crawler_settings (tenant_id, excluded_user_agents, excluded_paths) VALUES ($1, '{GPTBot}', '{/drafts}')", first.ID)
 	seed("sign-up settings", "INSERT INTO tenant_sign_up_settings (tenant_id, sign_up_open, closed_message) VALUES ($1, false, 'Closed')", first.ID)
+	seed("episode image settings", "INSERT INTO tenant_episode_image_settings (tenant_id, pages_shuffled) VALUES ($1, true)", first.ID)
 	seed("linked identity", "INSERT INTO user_identities (id, tenant_id, user_id, provider, subject, email_at_link, refresh_token_encrypted, refresh_token_client_id) VALUES ($1, $2, $3, 'apple', 'apple-subject', 'member@tenant-a.example.com', 'enc:probe', 'com.example.tenant-a.web')", uuid.Must(uuid.NewV7()), first.ID, member.ID)
 	seed("sign-in nonce", "INSERT INTO sign_in_nonces (tenant_id, nonce_hash, expires_at) VALUES ($1, 'nonce-hash', NOW() + INTERVAL '1 hour')", first.ID)
 	seed("signed-out session", "INSERT INTO user_signed_out_sessions (jti, tenant_id, user_id, expires_at) VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')", uuid.Must(uuid.NewV7()), first.ID, member.ID)

@@ -2,6 +2,7 @@ package imageserver
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"database/sql"
 	"image"
@@ -97,6 +98,17 @@ type stubTenantQueries struct {
 	preview          dbmodels.GetEpisodePreviewImageByIDForTenantRow
 	previewErr       error
 	signedOut        bool
+	shuffled         bool
+	shuffledErr      error
+}
+
+// GetTenantEpisodeImageSettings answers no row for a tenant that is not
+// shuffled, as for one that has saved nothing.
+func (s stubTenantQueries) GetTenantEpisodeImageSettings(context.Context, uuid.UUID) (dbmodels.TenantEpisodeImageSetting, error) {
+	if s.shuffledErr != nil || !s.shuffled {
+		return dbmodels.TenantEpisodeImageSetting{}, cmp.Or(s.shuffledErr, sql.ErrNoRows)
+	}
+	return dbmodels.TenantEpisodeImageSetting{PagesShuffled: true, Revision: 1}, nil
 }
 
 // GetCreatorImageByIDForTenant answers only for the exact image and tenant
