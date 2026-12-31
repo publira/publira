@@ -11,7 +11,9 @@ import {
   snapshotPlatformSettingsRow,
 } from "../src/db";
 import { fillField } from "../src/forms";
+import { stubGoogleSignIn } from "../src/google-sign-in";
 import { tokenFromLink, waitForMessageTo } from "../src/mail";
+import { stubMicrosoftSignIn } from "../src/microsoft-sign-in";
 import {
   signInAsSeedPlatformSuperAdmin,
   signOutPlatform,
@@ -30,7 +32,6 @@ import {
   platformMicrosoftAccount,
 } from "../src/scenarios/platform-sign-in";
 import { fillLoginForm } from "../src/session";
-import { stubGoogleSignIn, stubMicrosoftSignIn } from "../src/sign-in-provider";
 import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
@@ -40,8 +41,8 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
  * with the password sign-in turned off.
  *
  * The providers are played by routes that answer their authorization endpoints
- * with an ID token the stack's sign-in-provider stand-in signs; everything
- * after that is the console and the API as deployed.
+ * with an ID token the provider's stand-in in the stack signs; everything after
+ * that is the console and the API as deployed.
  */
 
 const SETTINGS_PATH = "/services/sign-in";

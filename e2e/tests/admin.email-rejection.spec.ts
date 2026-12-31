@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
+import { disposableEmailDomains } from "../src/disposable-email-domains";
 import { fillField } from "../src/forms";
 import {
   EMAIL_REJECTION_ADMIN,
@@ -11,7 +12,6 @@ import {
   EMAIL_REJECTION_SCENARIO,
   EMAIL_REJECTION_TENANT,
 } from "../src/scenarios/email-rejection";
-import { disposableEmailDomains } from "../src/sign-in-provider";
 import {
   storefrontPath,
   WEB_ADMIN_EMAIL_REJECTION_BASE_URL,
@@ -22,8 +22,8 @@ import {
  * A tenant administrator decides from `/settings` which addresses readers
  * cannot sign up with, and the storefront's sign-up form is where that is
  * measured. The disposable-domain list is the one the stack names in the
- * platform policy, served by the sign-in-provider stand-in, so switching it on
- * is what turns a sign-up the stack accepted into one it refuses.
+ * platform policy, served by a stand-in of its own, so switching it on is what
+ * turns a sign-up the stack accepted into one it refuses.
  */
 
 const signupUrl = `${WEB_STOREFRONT_EMAIL_REJECTION_BASE_URL}${storefrontPath("/signup")}`;

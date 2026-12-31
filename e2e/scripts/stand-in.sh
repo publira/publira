@@ -33,7 +33,7 @@ start_stand_in() {
 
   # Not only for the stand-in that serves each: both are kept once written, and
   # a list of who needs which would name the stand-ins a second time.
-  ensure_store_keys
+  ensure_app_store_chain
   ensure_webhook_receiver_cert
 
   e2e_log "starting ${name} (${readyz_url})"

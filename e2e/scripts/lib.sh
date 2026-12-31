@@ -30,38 +30,38 @@ export PUBLIRA_E2E_IMAGE_PROCESSOR_PORT="${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT:-809
 export PUBLIRA_E2E_EMAIL_RENDERER_PORT="${PUBLIRA_E2E_EMAIL_RENDERER_PORT:-8300}"
 # The processes that stand in for the services outside the stack, one row each:
 #
-#   <name> <tag> <port variable>=<default port>...
+#   <name> <port variable>=<default port>...
 #
 # `<name>` is the process's package under `emulators/`, or `scripts/<name>.ts`
 # when there is none, and names its pid file and its log. Its first port answers
-# `/readyz`. The tag comes before the ports in the run directory's name (below),
-# which has to stay within the 255 bytes a file name may have. start-apps.sh,
-# wait-ready.sh, and stop-apps.sh take every row, and stand-in.sh one by its
-# name.
+# `/readyz`. start-apps.sh, wait-ready.sh, and stop-apps.sh take every row, and
+# stand-in.sh one by its name.
 E2E_STAND_INS=(
-  "sign-in-provider sp PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT=8400"
-  "stripe st PUBLIRA_E2E_STRIPE_PORT=8500"
-  "paidy pd PUBLIRA_E2E_PAIDY_PORT=8800"
-  "payjp pj PUBLIRA_E2E_PAYJP_PORT=8900"
-  "paypay pp PUBLIRA_E2E_PAYPAY_PORT=8910"
-  "stores sr PUBLIRA_E2E_STORES_PORT=8920"
-  "google-tag-gateway gt PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT=8600"
-  "webhook-receiver wr PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT=8700 PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT=8701"
+  "disposable-email-domains PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT=8400"
+  "apple-sign-in PUBLIRA_E2E_APPLE_SIGN_IN_PORT=8410"
+  "google-sign-in PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT=8420"
+  "microsoft-sign-in PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT=8430"
+  "stripe PUBLIRA_E2E_STRIPE_PORT=8500"
+  "paidy PUBLIRA_E2E_PAIDY_PORT=8800"
+  "payjp PUBLIRA_E2E_PAYJP_PORT=8900"
+  "paypay PUBLIRA_E2E_PAYPAY_PORT=8910"
+  "app-store PUBLIRA_E2E_APP_STORE_PORT=8920"
+  "google-play PUBLIRA_E2E_GOOGLE_PLAY_PORT=8930"
+  "google-tag-gateway PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT=8600"
+  "webhook-receiver PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT=8700 PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT=8701"
 )
 
 # Exports the port variables of E2E_STAND_INS, and sets what the scripts read
-# off the table: the names, every port, whether all of them are the defaults,
-# and their part of the run directory's name.
+# off the table: the names, every port, and whether all of them are the
+# defaults.
 _e2e_read_stand_ins() {
-  local row name tag ports port variable
+  local row name ports port variable
   E2E_STAND_IN_NAMES=()
   E2E_STAND_IN_PORTS=()
   _e2e_stand_in_ports_are_default=1
-  _e2e_stand_in_run_dir_part=""
   for row in "${E2E_STAND_INS[@]}"; do
-    read -r name tag ports <<< "${row}"
+    read -r name ports <<< "${row}"
     E2E_STAND_IN_NAMES+=("${name}")
-    _e2e_stand_in_run_dir_part+="-${tag}"
     for port in ${ports}; do
       variable="${port%%=*}"
       export "${variable}=${!variable:-${port#*=}}"
@@ -69,9 +69,7 @@ _e2e_read_stand_ins() {
       if [[ "${!variable}" != "${port#*=}" ]]; then
         _e2e_stand_in_ports_are_default=0
       fi
-      _e2e_stand_in_run_dir_part+="${!variable}-"
     done
-    _e2e_stand_in_run_dir_part="${_e2e_stand_in_run_dir_part%-}"
   done
 }
 _e2e_read_stand_ins
@@ -129,8 +127,12 @@ export PUBLIRA_E2E_PUBLIC_API_BASE_URL="${PUBLIRA_E2E_PUBLIC_API_BASE_URL:-http:
 # Mailpit's HTTP API. A spec reads the confirmation link out of the message a
 # flow mailed, because the database keeps only the token's hash.
 export PUBLIRA_E2E_MAILPIT_BASE_URL="${PUBLIRA_E2E_MAILPIT_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_MAILPIT_HTTP_PORT}}"
-# The sign-in-provider stand-in, which a spec signs the ID tokens it posts with.
-export PUBLIRA_E2E_SIGN_IN_PROVIDER_BASE_URL="${PUBLIRA_E2E_SIGN_IN_PROVIDER_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}}"
+# The sign-in providers' stand-ins, which a spec signs the ID tokens it posts
+# with, and the one that serves the disposable email domain list.
+export PUBLIRA_E2E_APPLE_SIGN_IN_BASE_URL="${PUBLIRA_E2E_APPLE_SIGN_IN_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_APPLE_SIGN_IN_PORT}}"
+export PUBLIRA_E2E_GOOGLE_SIGN_IN_BASE_URL="${PUBLIRA_E2E_GOOGLE_SIGN_IN_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT}}"
+export PUBLIRA_E2E_MICROSOFT_SIGN_IN_BASE_URL="${PUBLIRA_E2E_MICROSOFT_SIGN_IN_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT}}"
+export PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_BASE_URL="${PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT}}"
 # The Stripe stand-in, which a spec registers the storefront's webhook with.
 export PUBLIRA_E2E_STRIPE_BASE_URL="${PUBLIRA_E2E_STRIPE_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_STRIPE_PORT}}"
 # The Paidy stand-in, which serves the fake of Paidy Checkout a spec routes the
@@ -140,9 +142,10 @@ export PUBLIRA_E2E_PAIDY_BASE_URL="${PUBLIRA_E2E_PAIDY_BASE_URL:-http://127.0.0.
 # webhook URL with.
 export PUBLIRA_E2E_PAYJP_BASE_URL="${PUBLIRA_E2E_PAYJP_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_PAYJP_PORT}}"
 export PUBLIRA_E2E_PAYPAY_BASE_URL="${PUBLIRA_E2E_PAYPAY_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_PAYPAY_PORT}}"
-# The stand-in for the stores, which a spec asks for the keys a tenant stores
-# and for what a store hands the app once a reader has paid.
-export PUBLIRA_E2E_STORES_BASE_URL="${PUBLIRA_E2E_STORES_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_STORES_PORT}}"
+# The App Store and Google Play stand-ins, which a spec asks for the keys a
+# tenant stores and for what the store hands the app once a reader has paid.
+export PUBLIRA_E2E_APP_STORE_BASE_URL="${PUBLIRA_E2E_APP_STORE_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_APP_STORE_PORT}}"
+export PUBLIRA_E2E_GOOGLE_PLAY_BASE_URL="${PUBLIRA_E2E_GOOGLE_PLAY_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_PLAY_PORT}}"
 # The stand-in for Google's tag gateway, which a spec reads what the storefront
 # forwarded from.
 export PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_BASE_URL="${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}}"
@@ -272,13 +275,13 @@ export PUBLIRA_EMAIL_RENDERER_URL="http://127.0.0.1:${PUBLIRA_E2E_EMAIL_RENDERER
 # service, which the outage scenario stops.
 export PUBLIRA_IMAGE_PROCESSOR_URL="http://127.0.0.1:${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}"
 
-# Where publira server reads the sign-in providers' signing keys. All name the
-# stand-in emulators/sign-in-provider serves, so a spec can sign the ID token a
-# provider would have issued. Microsoft's keys name their issuer, so they have a
-# path of their own.
-export PUBLIRA_SIGN_IN_APPLE_KEYS_URL="http://127.0.0.1:${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}/keys"
-export PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL="${PUBLIRA_SIGN_IN_APPLE_KEYS_URL}"
-export PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL="${PUBLIRA_SIGN_IN_APPLE_KEYS_URL}/microsoft"
+# Where publira server reads the sign-in providers' signing keys: the stand-ins
+# emulators/apple-sign-in, emulators/google-sign-in, and
+# emulators/microsoft-sign-in serve, each with a key of its own, so a spec can
+# sign the ID token a provider would have issued.
+export PUBLIRA_SIGN_IN_APPLE_KEYS_URL="http://127.0.0.1:${PUBLIRA_E2E_APPLE_SIGN_IN_PORT}/keys"
+export PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL="http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT}/keys"
+export PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL="http://127.0.0.1:${PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT}/keys"
 
 # Where publira server and publira worker call Stripe's API: the stand-in
 # emulators/stripe serves, so a checkout is paid on its page and reported by
@@ -302,12 +305,12 @@ export PUBLIRA_PAYPAY_API_URL="http://127.0.0.1:${PUBLIRA_E2E_PAYPAY_PORT}"
 # Where publira server and publira worker call the App Store Server API, the
 # Google Play Developer API and its token endpoint, and read the key set a
 # Google Play notification's token is signed with: the stand-in
-# emulators/stores serves all four. Always built from the E2E port, never
-# inherited.
-export PUBLIRA_APP_STORE_API_URL="http://127.0.0.1:${PUBLIRA_E2E_STORES_PORT}"
-export PUBLIRA_GOOGLE_PLAY_API_URL="${PUBLIRA_APP_STORE_API_URL}"
-export PUBLIRA_GOOGLE_PLAY_TOKEN_URL="${PUBLIRA_APP_STORE_API_URL}/token"
-export PUBLIRA_GOOGLE_PLAY_PUSH_KEYS_URL="${PUBLIRA_APP_STORE_API_URL}/google-play/certs"
+# emulators/app-store serves the first, and emulators/google-play the others.
+# Always built from the E2E ports, never inherited.
+export PUBLIRA_APP_STORE_API_URL="http://127.0.0.1:${PUBLIRA_E2E_APP_STORE_PORT}"
+export PUBLIRA_GOOGLE_PLAY_API_URL="http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_PLAY_PORT}"
+export PUBLIRA_GOOGLE_PLAY_TOKEN_URL="${PUBLIRA_GOOGLE_PLAY_API_URL}/token"
+export PUBLIRA_GOOGLE_PLAY_PUSH_KEYS_URL="${PUBLIRA_GOOGLE_PLAY_API_URL}/certs"
 
 # Where web-storefront forwards a tenant's Google tag gateway path in place of
 # `https://<tag ID>.fps.goog`: the stand-in emulators/google-tag-gateway
@@ -372,24 +375,30 @@ else
     export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run"
   else
     # Directory name encodes the override set so start/stop/wait in one session
-    # share state, while a different port set gets its own directory.
-    export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run/${COMPOSE_PROJECT_NAME}-pg${PUBLIRA_E2E_POSTGRES_PORT}-rd${PUBLIRA_E2E_REDIS_PORT}-s3${PUBLIRA_E2E_RUSTFS_PORT}-mp${PUBLIRA_E2E_MAILPIT_SMTP_PORT}-${PUBLIRA_E2E_MAILPIT_HTTP_PORT}-h${PUBLIRA_E2E_WEB_STOREFRONT_PORT}-a${PUBLIRA_E2E_WEB_ADMIN_PORT}-p${PUBLIRA_E2E_WEB_PLATFORM_PORT}-api${PUBLIRA_E2E_PUBLIC_API_PORT}-w${PUBLIRA_E2E_WORKER_PORT}-ip${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}-er${PUBLIRA_E2E_EMAIL_RENDERER_PORT}${_e2e_stand_in_run_dir_part}-os${PUBLIRA_E2E_OPENSEARCH_PORT}-jg${PUBLIRA_E2E_JAEGER_OTLP_PORT}-${PUBLIRA_E2E_JAEGER_QUERY_PORT}-br${PUBLIRA_E2E_BROWSER_PORT}-edge${PUBLIRA_E2E_EDGE_PORT}"
+    # share state, while a different port set gets its own directory. The
+    # stand-ins' ports are a checksum in it, since a file name may have 255
+    # bytes and the table of them grows.
+    _e2e_stand_in_ports_sum="$(cksum <<< "${E2E_STAND_IN_PORTS[*]}")"
+    export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run/${COMPOSE_PROJECT_NAME}-pg${PUBLIRA_E2E_POSTGRES_PORT}-rd${PUBLIRA_E2E_REDIS_PORT}-s3${PUBLIRA_E2E_RUSTFS_PORT}-mp${PUBLIRA_E2E_MAILPIT_SMTP_PORT}-${PUBLIRA_E2E_MAILPIT_HTTP_PORT}-h${PUBLIRA_E2E_WEB_STOREFRONT_PORT}-a${PUBLIRA_E2E_WEB_ADMIN_PORT}-p${PUBLIRA_E2E_WEB_PLATFORM_PORT}-api${PUBLIRA_E2E_PUBLIC_API_PORT}-w${PUBLIRA_E2E_WORKER_PORT}-ip${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}-er${PUBLIRA_E2E_EMAIL_RENDERER_PORT}-si${_e2e_stand_in_ports_sum%% *}-os${PUBLIRA_E2E_OPENSEARCH_PORT}-jg${PUBLIRA_E2E_JAEGER_OTLP_PORT}-${PUBLIRA_E2E_JAEGER_QUERY_PORT}-br${PUBLIRA_E2E_BROWSER_PORT}-edge${PUBLIRA_E2E_EDGE_PORT}"
   fi
   unset _e2e_uses_default_stack
 fi
-unset _E2E_RUN_DIR_FROM_ENV _e2e_stand_in_ports_are_default _e2e_stand_in_run_dir_part
+unset _E2E_RUN_DIR_FROM_ENV _e2e_stand_in_ports_are_default _e2e_stand_in_ports_sum
 
 RUN_DIR="${PUBLIRA_E2E_RUN_DIR}"
 LOG_DIR="${RUN_DIR}/logs"
 
-# Where ensure_store_keys keeps the certificate chain the stores stand-in signs
-# App Store payloads with, whose root publira server and publira worker trust
-# in place of Apple's. Kept with the run, since the server reads the root once.
-export PUBLIRA_E2E_STORES_DIR="${RUN_DIR}/stores"
-export PUBLIRA_APP_STORE_ROOT_CERT_FILE="${PUBLIRA_E2E_STORES_DIR}/root.pem"
-# The key pair the sign-in-provider stand-in makes, and the certificate
-# ensure_webhook_receiver_cert makes.
-export PUBLIRA_E2E_SIGN_IN_PROVIDER_KEY_FILE="${RUN_DIR}/sign-in-provider-key.pem"
+# Where ensure_app_store_chain keeps the certificate chain the App Store
+# stand-in signs with, whose root publira server and publira worker trust in
+# place of Apple's. Kept with the run, since the server reads the root once.
+export PUBLIRA_E2E_APP_STORE_DIR="${RUN_DIR}/app-store"
+export PUBLIRA_APP_STORE_ROOT_CERT_FILE="${PUBLIRA_E2E_APP_STORE_DIR}/root.pem"
+# The key each of these stand-ins makes when it first starts, and the
+# certificate ensure_webhook_receiver_cert makes.
+export PUBLIRA_E2E_APPLE_SIGN_IN_KEY_FILE="${RUN_DIR}/apple-sign-in-key.pem"
+export PUBLIRA_E2E_GOOGLE_SIGN_IN_KEY_FILE="${RUN_DIR}/google-sign-in-key.pem"
+export PUBLIRA_E2E_MICROSOFT_SIGN_IN_KEY_FILE="${RUN_DIR}/microsoft-sign-in-key.pem"
+export PUBLIRA_E2E_GOOGLE_PLAY_KEY_FILE="${RUN_DIR}/google-play-key.pem"
 export PUBLIRA_E2E_WEBHOOK_RECEIVER_CERT_FILE="${RUN_DIR}/webhook-receiver-cert.pem"
 export PUBLIRA_E2E_WEBHOOK_RECEIVER_KEY_FILE="${RUN_DIR}/webhook-receiver-key.pem"
 PID_DIR="${RUN_DIR}/pids"
@@ -923,18 +932,17 @@ stop_pid_file() {
   rm -f "${file}"
 }
 
-# The chain the stand-in signs App Store payloads with, of the shape Apple's
-# is: a root, an intermediate carrying the marker extension of Apple's
-# Worldwide Developer Relations CA - G6, and a leaf carrying the receipt
-# signer's. Beside it, the RSA key a Pub/Sub push's token is signed with.
-# publira server and publira worker read the root when they start, so the
-# files are written once for the run directory and kept, by whichever of them
-# or the stores stand-in starts first: a stack that runs no stand-in for the
-# stores, as the mobile app's does, still has a root to read, and a restarted
-# stand-in signs with the chain the running server trusts.
-ensure_store_keys() {
-  local dir="${PUBLIRA_E2E_STORES_DIR}"
-  if [[ -s "${dir}/root.pem" && -s "${dir}/push-key.pem" ]]; then
+# The chain the App Store stand-in signs with, of the shape Apple's is: a root,
+# an intermediate carrying the marker extension of Apple's Worldwide Developer
+# Relations CA - G6, and a leaf carrying the receipt signer's. publira server
+# and publira worker read the root when they start, so the files are written
+# once for the run directory and kept, by whichever of them or the stand-in
+# starts first: a stack that runs no stand-in for the App Store, as the mobile
+# app's does, still has a root to read, and a restarted stand-in signs with the
+# chain the running server trusts.
+ensure_app_store_chain() {
+  local dir="${PUBLIRA_E2E_APP_STORE_DIR}"
+  if [[ -s "${dir}/root.pem" && -s "${dir}/leaf.pem" ]]; then
     return 0
   fi
 
@@ -975,9 +983,6 @@ ensure_store_keys() {
     -set_serial 3 -extfile "${work}/leaf.ext" \
     -out "${dir}/leaf.pem" 2> /dev/null
 
-  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 \
-    -out "${dir}/push-key.pem" 2> /dev/null
-
   rm -rf "${work}"
 }
 
@@ -1010,7 +1015,7 @@ stand_in_entry() {
 stand_in_readyz_url() {
   local row name ports variable
   for row in "${E2E_STAND_INS[@]}"; do
-    read -r name _ ports <<< "${row}"
+    read -r name ports <<< "${row}"
     if [[ "${name}" == "$1" ]]; then
       variable="${ports%%=*}"
       printf 'http://127.0.0.1:%s/readyz' "${!variable}"

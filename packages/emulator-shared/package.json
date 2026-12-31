@@ -10,6 +10,10 @@
   },
   "type": "module",
   "exports": {
+    "./jws": "./src/jws.ts",
+    "./sign-in": "./src/sign-in.ts",
+    "./sign-in-testing": "./src/sign-in-testing.ts",
+    "./signing-key": "./src/signing-key.ts",
     "./stand-in": "./src/stand-in.ts",
     "./testing": "./src/testing.ts"
   },

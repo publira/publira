@@ -1,8 +1,9 @@
 /**
- * What the stand-ins for PAY.JP, PayPay, and the stores share: reading a
- * request, answering one, drawing a page, and posting a notification to a
- * tenant's storefront the way the provider would.
+ * What the stand-ins share: reading a request, answering one, drawing a page,
+ * and posting a notification to a tenant's storefront the way the provider
+ * would.
  */
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { request as httpRequest } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -57,6 +58,15 @@ export const isString = (value: unknown): value is string =>
 export const isObject = (value: unknown): value is object =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** The token of a request's `Authorization: Bearer`, or `""` without one. */
+export const bearerOf = (request: IncomingMessage): string =>
+  /^Bearer (?<token>\S+)$/u.exec(request.headers.authorization ?? "")?.groups
+    ?.token ?? "";
+
+/** An id of `length` random digits, as a service numbers what it issues. */
+export const randomDigits = (length: number): string =>
+  Array.from(randomBytes(length), (byte) => String(byte % 10)).join("");
+
 export const answer = (
   response: ServerResponse,
   status: number,
@@ -72,6 +82,10 @@ export const answerJSON = <Body>(
   status: number,
   body: Body
 ): void => answer(response, status, "application/json", JSON.stringify(body));
+
+/** Refuse a request whose body is not what the call takes. */
+export const refuse = (response: ServerResponse, requirement: string): void =>
+  answerJSON(response, 400, { error: requirement });
 
 export const redirect = (response: ServerResponse, location: string): void => {
   response.writeHead(303, { location });

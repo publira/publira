@@ -87,10 +87,11 @@ psql "${PUBLIRA_DB_URL}" -v ON_ERROR_STOP=1 -c "
 "
 
 # No disposable-domain list ships with the server, so the stack names the one
-# the sign-in-provider stand-in serves, as an operator names a maintained list.
-# A tenant refuses nothing from it until it switches the list on, which only
-# the email rejection suite does, on a tenant of its own.
-disposable_email_domains_url="http://127.0.0.1:${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}/disposable-email-domains"
+# its stand-in serves, as an operator names a maintained list. A tenant refuses
+# nothing from it until it switches the list on, which only the email rejection
+# suite does, on a tenant of its own. The documentation's screenshots of the
+# policy show this URL, so another port or path changes them.
+disposable_email_domains_url="http://127.0.0.1:${PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT}/disposable-email-domains"
 e2e_log "naming ${disposable_email_domains_url} as the disposable email domain list"
 psql "${PUBLIRA_DB_URL}" -v ON_ERROR_STOP=1 -c "
   UPDATE platform_policy_config

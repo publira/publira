@@ -19,10 +19,10 @@ pass() {
   printf '[e2e] lib_test ok: %s\n' "$*"
 }
 
-# The rows of E2E_STAND_INS, `<name> <tag> <port variable>=<default port>...`.
+# The rows of E2E_STAND_INS, `<name> <port variable>=<default port>...`.
 stand_in_rows="$(bash -c 'source "$1"; printf "%s\n" "${E2E_STAND_INS[@]}"' bash "${LIB}")"
 unset_stand_in_ports=()
-while read -r _ _ ports; do
+while read -r _ ports; do
   for port in ${ports}; do
     unset_stand_in_ports+=(-u "${port%%=*}")
   done
@@ -145,20 +145,33 @@ else
   pass "PUBLIRA_E2E_IMAGE_PROCESSOR_PORT override isolates RUN_DIR"
 fi
 
-while read -r name tag ports; do
+while read -r _ ports; do
   for port in ${ports}; do
     variable="${port%%=*}"
     override=$((${port#*=} + 1000))
     override_dir="$(compute_run_dir "${variable}=${override}")"
     if [[ "${override_dir}" == "${default_run_dir}" ]]; then
       fail "${variable} override still uses ${override_dir}"
-    elif [[ "${override_dir}" != *"-${tag}${override}-"* && "${override_dir}" != *"-${tag}"*"-${override}-"* ]]; then
-      fail "${variable} override dir ${override_dir} does not encode ${override} under ${tag}"
+    elif [[ "${override_dir}" == "$(compute_run_dir "${variable}=$((override + 1))")" ]]; then
+      fail "${variable} overrides ${override} and $((override + 1)) share ${override_dir}"
     else
       pass "${variable} override isolates RUN_DIR"
     fi
   done
 done <<< "${stand_in_rows}"
+
+# The longest name a stack gets: a Compose project name of its own, and every
+# port of five digits.
+longest_env=(COMPOSE_PROJECT_NAME=publira-e2e-a-project-named-after-a-worktree-and-its-branch)
+while read -r variable; do
+  longest_env+=("${variable}=$((20000 + ${#longest_env[@]}))")
+done < <(grep -oE 'PUBLIRA_E2E_[A-Z_]+_PORT' "${LIB}" | sort -u)
+longest_dir="$(basename "$(compute_run_dir "${longest_env[@]}")")"
+if ((${#longest_dir} <= 255)); then
+  pass "RUN_DIR stays within the 255 bytes a file name may have"
+else
+  fail "RUN_DIR is ${#longest_dir} bytes, more than the 255 a file name may have: ${longest_dir}"
+fi
 
 opensearch_override_dir="$(compute_run_dir PUBLIRA_E2E_OPENSEARCH_PORT=9211)"
 if [[ "${opensearch_override_dir}" == "${default_run_dir}" ]]; then
@@ -935,7 +948,7 @@ fi
 # nothing else uses.
 stand_in_names=()
 stand_in_ports=()
-while read -r name _ ports; do
+while read -r name ports; do
   stand_in_names+=("${name}")
   for port in ${ports}; do
     stand_in_ports+=("${port%%=*}")

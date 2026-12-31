@@ -28,7 +28,7 @@ server_is_ready() {
 
 start_server() {
   ensure_run_dirs
-  ensure_store_keys
+  ensure_app_store_chain
 
   # Idempotent: the outage scenario may restore the server before its afterAll.
   if server_is_ready; then
@@ -46,8 +46,8 @@ start_server() {
   #
   # The tenants' own SMTP settings point at Mailpit on the loopback address,
   # which a tenant's connection test reaches only once it is allowed. The
-  # disposable email domain list is served by the sign-in-provider stand-in on
-  # the loopback address too, which db-setup.sh names in the policy.
+  # disposable email domain list db-setup.sh names in the policy is served by a
+  # stand-in on the loopback address too.
   e2e_log "starting server (:${PUBLIRA_E2E_PUBLIC_API_PORT})"
   start_process_group "server" "${REPO_ROOT}/server" "${LOG_DIR}/server.log" \
     env \

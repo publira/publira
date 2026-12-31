@@ -1,8 +1,20 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+import { stubAppleSignIn } from "../src/apple-sign-in";
+import type { AppleAccount, AppleSignInOptions } from "../src/apple-sign-in";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
+import { stubGoogleSignIn } from "../src/google-sign-in";
+import type {
+  GoogleAccount,
+  GoogleSignInOverrides,
+} from "../src/google-sign-in";
 import { clearMessagesTo, tokenFromLink, waitForMessageTo } from "../src/mail";
+import { stubMicrosoftSignIn } from "../src/microsoft-sign-in";
+import type {
+  MicrosoftAccount,
+  MicrosoftSignInOptions,
+} from "../src/microsoft-sign-in";
 import {
   SOCIAL_SIGN_IN_CONSENT_TENANT,
   SOCIAL_SIGN_IN_MEMBER,
@@ -16,24 +28,15 @@ import {
   HOST_SESSION_COOKIE_NAME,
 } from "../src/session";
 import {
-  stubAppleSignIn,
-  stubGoogleSignIn,
-  stubMicrosoftSignIn,
-} from "../src/sign-in-provider";
-import type {
-  AppleAccount,
-  AppleSignInOptions,
-  GoogleAccount,
-  IdTokenOverrides,
-  MicrosoftAccount,
-} from "../src/sign-in-provider";
-import {
   holdStorefrontHydration,
   openStorefrontUserMenu,
   signInAsMember,
   signOutStorefront,
 } from "../src/storefront";
 import {
+  APPLE_SIGN_IN_BASE_URL,
+  GOOGLE_SIGN_IN_BASE_URL,
+  MICROSOFT_SIGN_IN_BASE_URL,
   storefrontPath,
   storefrontUrl,
   WEB_STOREFRONT_BASE_URL,
@@ -45,9 +48,9 @@ import {
  * Signing in to a tenant site with Apple, Google, and Microsoft.
  *
  * The providers are played by routes that answer their authorization endpoints
- * the way `response_mode=form_post` does, with an ID token the stack's
- * sign-in-provider stand-in signs; everything after that is the site and the
- * API as deployed.
+ * the way `response_mode=form_post` does, with an ID token the provider's
+ * stand-in in the stack signs; everything after that is the site and the API as
+ * deployed.
  */
 
 const socialUrl = (pathname: string): string =>
@@ -155,7 +158,7 @@ const signInWithGoogle = async (
   page: Page,
   account: GoogleAccount,
   baseUrl: string = WEB_STOREFRONT_SOCIAL_SIGN_IN_BASE_URL,
-  overrides: IdTokenOverrides = {}
+  overrides: GoogleSignInOverrides = {}
 ): Promise<void> => {
   await stubGoogleSignIn(page, account, overrides);
   await page.goto(`${baseUrl}${storefrontPath("/login")}`);
@@ -165,7 +168,7 @@ const signInWithGoogle = async (
 const signInWithMicrosoft = async (
   page: Page,
   account: MicrosoftAccount,
-  options: { domainOwnerVerified: boolean }
+  options: MicrosoftSignInOptions
 ): Promise<void> => {
   await stubMicrosoftSignIn(page, account, options);
   await page.goto(socialUrl("/login"));
@@ -673,6 +676,33 @@ test.describe("Sign in with a provider on the public site", () => {
 
     await expectSignInRefused(page, UNVERIFIABLE_TOKEN_MESSAGE);
     expect(accountCount(SOCIAL_SIGN_IN_TENANT, APPLE_NEWCOMER.email)).toBe("0");
+  });
+
+  // The three tokens are the provider's own but for the key, which is another
+  // provider's that the server trusts too, for that provider's tokens alone.
+  test("refuses a token of each provider signed with another provider's key", async ({
+    page,
+  }) => {
+    await signInWithApple(page, APPLE_NEWCOMER, {
+      firstSignIn: true,
+      signer: GOOGLE_SIGN_IN_BASE_URL,
+    });
+    await expectSignInRefused(page, UNVERIFIABLE_TOKEN_MESSAGE);
+
+    await signInWithGoogle(page, NEWCOMER, undefined, {
+      signer: MICROSOFT_SIGN_IN_BASE_URL,
+    });
+    await expectSignInRefused(page, UNVERIFIABLE_TOKEN_MESSAGE);
+
+    await signInWithMicrosoft(page, MICROSOFT_NEWCOMER, {
+      domainOwnerVerified: true,
+      signer: APPLE_SIGN_IN_BASE_URL,
+    });
+    await expectSignInRefused(page, UNVERIFIABLE_TOKEN_MESSAGE);
+
+    for (const { email } of [APPLE_NEWCOMER, NEWCOMER, MICROSOFT_NEWCOMER]) {
+      expect(accountCount(SOCIAL_SIGN_IN_TENANT, email)).toBe("0");
+    }
   });
 
   test("names the account after the reader on the first Apple sign-in, and finds it again without the name", async ({
