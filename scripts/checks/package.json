@@ -10,6 +10,7 @@
     "typecheck": "tsc"
   },
   "devDependencies": {
+    "@publira/e2e": "workspace:*",
     "@publira/scripts-shared": "workspace:*",
     "@publira/tsconfig": "workspace:*",
     "@types/node": "catalog:",

@@ -86,25 +86,30 @@ const covers = (filter: string[], file: string): boolean => {
   );
 };
 
-const SHARED = "packages/scripts-shared";
+/**
+ * The file each specifier names that the packages the scripts import list in
+ * their `exports`.
+ */
+const workspaceModules = new Map(
+  ["e2e", "packages/scripts-shared"].flatMap((directory) => {
+    const manifest = objectAt(
+      readYaml(read(`${directory}/package.json`)),
+      `${directory}/package.json`
+    );
 
-/** The file each specifier of `@publira/scripts-shared` names. */
-const sharedModules = new Map(
-  Object.entries(
-    objectAt(
-      objectAt(readYaml(read(`${SHARED}/package.json`)), "package.json")
-        .exports,
-      "exports"
-    )
-  ).map(([subpath, file]) => [
-    path.posix.join("@publira/scripts-shared", subpath),
-    path.posix.join(SHARED, stringAt(file, subpath)),
-  ])
+    return Object.entries(objectAt(manifest.exports, "exports")).map(
+      ([subpath, file]) =>
+        [
+          path.posix.join(stringAt(manifest.name, "name"), subpath),
+          path.posix.join(directory, stringAt(file, subpath)),
+        ] as const
+    );
+  })
 );
 
 /**
- * `entry` and every module it imports, directly or not, from its own package
- * and from `@publira/scripts-shared`. No other specifier counts, so an import
+ * `entry` and every module of the repository it imports, directly or not. Only
+ * a relative `*.ts` specifier and one of `workspaceModules` count, so an import
  * the script writes into its output is not mistaken for one of its own.
  */
 const localImports = (entry: string): string[] => {
@@ -118,14 +123,16 @@ const localImports = (entry: string): string[] => {
     seen.add(file);
 
     for (const match of read(file).matchAll(
-      /\b(?:from|import)\s*["'](?<specifier>\.{1,2}\/[\w./-]+\.ts|@publira\/scripts-shared\/[\w-]+)["']/gu
+      /\b(?:from|import)\s*["'](?<specifier>[^"']+)["']/gu
     )) {
       const specifier = match.groups?.specifier ?? "";
+      const workspaceModule = workspaceModules.get(specifier);
 
-      visit(
-        sharedModules.get(specifier) ??
-          path.posix.join(path.posix.dirname(file), specifier)
-      );
+      if (workspaceModule !== undefined) {
+        visit(workspaceModule);
+      } else if (/^\.{1,2}\/[\w./-]+\.ts$/u.test(specifier)) {
+        visit(path.posix.join(path.posix.dirname(file), specifier));
+      }
     }
   };
 

@@ -1602,6 +1602,9 @@ importers:
 
   scripts/checks:
     devDependencies:
+      '@publira/e2e':
+        specifier: workspace:*
+        version: link:../../e2e
       '@publira/scripts-shared':
         specifier: workspace:*
         version: link:../../packages/scripts-shared
