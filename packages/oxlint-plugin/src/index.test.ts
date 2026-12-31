@@ -591,6 +591,9 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       `interface Labelled extends Labels { id: string }
       type Copy<T> = T extends { label: string } ? AdminMessageAccessor : string;
       const label = (copy: Copy<Labelled>) => null;`,
+      "const label = (props: Record<keyof Labels, AdminMessageAccessor>) => null;",
+      `interface Named extends Labels {}
+      const label = (props: Record<keyof Named, AdminMessageAccessor>) => null;`,
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -767,6 +770,13 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const display = (text: Copy<Labelled>) => text;`,
       `type Copy<T> = T extends { label: string } ? AdminMessageAccessor : string;
       const display = (text: Copy<{ id: string }>) => text;`,
+      "const display = (props: { [K in keyof {}]: AdminMessageAccessor }) => null;",
+      "const display = (props: Record<keyof {}, AdminMessageAccessor>) => null;",
+      'const display = (props: Record<keyof Omit<{ t: string }, "t">, AdminMessageAccessor>) => null;',
+      `type Rows = Rows[];
+      type Lists = Lists[];
+      type Copy = Rows extends Lists ? string : string[];
+      const display = (text: Copy) => text;`,
       `type Grow<T> = { t: Grow<{ t: T }> } & { t: Grow<T> };
       const label = ({ t }: Grow<string>) => t;`,
       `type Loader<T> = () => T;

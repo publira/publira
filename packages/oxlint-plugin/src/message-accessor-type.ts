@@ -926,12 +926,11 @@ export class TypeReader {
     }
 
     if (node.type === "TSTypeOperator" && node.operator === "keyof") {
-      const members = this.#membersOf(
-        { bindings, node: node.typeAnnotation },
-        path
-      );
+      const object = { bindings, node: node.typeAnnotation };
+      const members = this.#membersOf(object, path);
 
-      return members.size === 0 || members.has(ANY_NAME)
+      return members.has(ANY_NAME) ||
+        (members.size === 0 && !this.#isEmpty(object, path))
         ? undefined
         : new Set(members.keys());
     }
@@ -1001,6 +1000,16 @@ export class TypeReader {
 
   /** {@link TypeReader.#isAssignable}, without comparing any member. */
   #isPlainlyAssignable(type: BoundType, other: BoundType): boolean | undefined {
+    return this.#limited(
+      () => this.#readIsPlainlyAssignable(type, other),
+      undefined
+    );
+  }
+
+  #readIsPlainlyAssignable(
+    type: BoundType,
+    other: BoundType
+  ): boolean | undefined {
     const branches = this.#branchesOf(type, new Set());
     const others = this.#branchesOf(other, new Set());
     const [branch] = branches;
@@ -1127,6 +1136,43 @@ export class TypeReader {
     }
 
     return answers.has(undefined) ? undefined : true;
+  }
+
+  /**
+   * Whether the object type {@link type}, which no member was found in, is known
+   * to have none.
+   */
+  #isEmpty(type: BoundType, seen: Seen): boolean {
+    return this.#branchesOf(type, seen).every(({ bindings, node }) => {
+      if (node.type === "TSMappedType") {
+        return (
+          this.#namesOf({ bindings, node: node.constraint }, seen) !== undefined
+        );
+      }
+
+      if (node.type !== "TSTypeReference") {
+        return this.#propertiesOf(node)?.size === 0;
+      }
+
+      const args = argumentsOf(node, bindings);
+      const referent = this.#referentOf(node.typeName, args, bindings);
+      const [first, second] = args;
+
+      if (referent.kind !== "built-in" || !first) {
+        return false;
+      }
+
+      if (referent.name === "Record") {
+        return this.#namesOf(first, seen) !== undefined;
+      }
+
+      return (
+        MEMBER_SELECTIONS.has(referent.name) &&
+        second !== undefined &&
+        this.#namesOf(second, seen) !== undefined &&
+        (this.#membersOf(first, seen).size > 0 || this.#isEmpty(first, seen))
+      );
+    });
   }
 
   /** The properties of an object type, unless there may be more to it. */
