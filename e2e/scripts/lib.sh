@@ -840,11 +840,35 @@ write_pid() {
   printf '%s\n%s\n' "${pid}" "$(pid_start_time "${pid}")" > "${PID_DIR}/${name}.pid"
 }
 
+# A pid is not reused while a group still carries it, so only a live leader
+# started at another time means the number now belongs to someone else.
+pid_is_reused() {
+  local pid="$1" recorded_start="$2"
+  is_pid_running "${pid}" && [[ -z "${recorded_start}" || "$(pid_start_time "${pid}")" != "${recorded_start}" ]]
+}
+
+# Whether the process group the pid file of the name records still runs, which
+# a process that was started a moment ago does before its readiness URL answers.
+recorded_process_is_running() {
+  local name="$1" pid recorded_start
+  pid="$(read_pid "${name}")"
+  [[ "${pid}" =~ ^[0-9]+$ ]] || return 1
+  recorded_start="$(sed -n '2p' "${PID_DIR}/${name}.pid" 2> /dev/null || true)"
+  process_group_is_running "${pid}" && ! pid_is_reused "${pid}" "${recorded_start}"
+}
+
 # Job control gives the job a process group whose id is the recorded pid, so
 # stop_pid_file also reaches what it forks: `next dev` binds from a child.
+#
+# A recorded process that still runs is left alone: a second one would fail to
+# bind the port and still take the pid file, and no stop would reach the first.
 start_process_group() {
   local name="$1" dir="$2" log="$3" pid
   shift 3
+  if recorded_process_is_running "${name}"; then
+    e2e_log "${name} already started (process group $(read_pid "${name}"))"
+    return 0
+  fi
   set -m
   (cd "${dir}" && exec "$@") >> "${log}" 2>&1 < /dev/null &
   pid=$!
@@ -891,9 +915,7 @@ stop_pid_file() {
     rm -f "${file}"
     return 0
   fi
-  # A pid is not reused while a group still carries it, so only a live leader
-  # started at another time means the number now belongs to someone else.
-  if is_pid_running "${pid}" && [[ -z "${recorded_start}" || "$(pid_start_time "${pid}")" != "${recorded_start}" ]]; then
+  if pid_is_reused "${pid}" "${recorded_start}"; then
     e2e_log "skipping ${name}: pid ${pid} start time does not match (likely reused)"
     rm -f "${file}"
     return 0
