@@ -18,24 +18,15 @@ FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b56
 # face on the machine that took the baseline and on the runner comparing
 # against it.
 #
-# Which is only true while the face is the same one, so the version is pinned
-# and the source is the `noble` release pocket alone. That pocket is frozen at
-# release: the index and the pool files it names never change afterwards, so
-# the pin resolves to the same bytes on every rebuild without a snapshot
-# service in between. `noble-updates` is deliberately absent, since it does
-# move and would give the pin a second place to resolve from. Moving the
-# version means retaking every baseline in the same commit.
-RUN printf '%s\n' \
-      'Types: deb' \
-      'URIs: http://archive.ubuntu.com/ubuntu' \
-      'Suites: noble' \
-      'Components: main universe' \
-      'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg' \
-      > /etc/apt/sources.list.d/ubuntu.sources \
-  && apt-get update \
-  && apt-get install --yes --no-install-recommends \
-      fonts-noto-cjk=1:20230817+repack1-3 \
-  && rm -rf /var/lib/apt/lists/*
+# Which is only true while the face is the same one, so `fonts/fetch.sh` pins
+# the package by its SHA-256. It is installed from the file rather than through
+# apt, which would fetch the archive's index first; the package depends on
+# nothing. The mount is writable so that the script can download into it when
+# the build context does not carry the package, and what it writes there is
+# discarded with the mount.
+RUN --mount=type=bind,source=fonts,target=/tmp/fonts,rw \
+  /tmp/fonts/fetch.sh \
+  && dpkg --install /tmp/fonts/fonts-noto-cjk.deb
 
 # `run-server` is a command of the `playwright` CLI, and the image ships the
 # browsers without the package that drives them. It is installed at build time

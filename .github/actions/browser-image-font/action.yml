@@ -1,0 +1,28 @@
+name: Provide the browser image's font
+description: Put the font package the E2E browser image installs into its build context, from the cache where it has it, so that the image build does not wait on the Ubuntu archive.
+
+runs:
+  using: composite
+  steps:
+    # The script pins the package, so the key changes with the pin.
+    - name: Cache / Restore
+      id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: e2e/browser/fonts/fonts-noto-cjk.deb
+        key: browser-image-font-${{ hashFiles('e2e/browser/fonts/fetch.sh') }}
+
+    # On a hit, checks the restored package and downloads nothing.
+    - name: Fetch
+      shell: bash
+      run: e2e/browser/fonts/fetch.sh
+
+    # Only `main` saves, because only its entries are readable from a pull
+    # request or a merge group. An entry no run restores for a week is
+    # evicted, so superseded entries are not pruned.
+    - name: Cache / Save
+      if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+      uses: ./.github/actions/main-cache-save
+      with:
+        path: e2e/browser/fonts/fonts-noto-cjk.deb
+        key: browser-image-font-${{ hashFiles('e2e/browser/fonts/fetch.sh') }}
