@@ -492,6 +492,14 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const Price = ({ t: translate }: PriceProps) => translate("a.b");`,
       `interface PriceProps { t: StorefrontMessageAccessor }
       const label = (translate: PriceProps["t"]) => null;`,
+      `const label = (props: { "t": AdminMessageAccessor }) => null;`,
+      `import type { PriceProps } from "./price";
+      const Price = ({ "t": translate }: PriceProps) => translate("a.b");`,
+      "const label = <T extends AdminMessageAccessor>(translate: T) => null;",
+      `const outer = () => {
+        interface PriceProps { t: StorefrontMessageAccessor }
+        return (props: PriceProps) => null;
+      };`,
       // An element of an array or a tuple.
       "const label = (args: readonly AdminMessageAccessor[]) => null;",
       "const label = (args: [AdminMessageAccessor]) => null;",
@@ -535,6 +543,13 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const Price = (props: Omit<PriceProps, "t">) => null;`,
       `interface PriceProps { id: string; t: StorefrontMessageAccessor }
       const Price = (props: Pick<PriceProps, "id">) => null;`,
+      "const label = (text: ReturnType<AdminMessageAccessor>) => text;",
+      "const label = (args: Parameters<AdminMessageAccessor>) => args;",
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const outer = () => {
+        interface PriceProps { id: string }
+        return (props: PriceProps) => props.id;
+      };`,
       "const field = (key: keyof { t: AdminMessageAccessor }) => key;",
       `interface PriceProps { id: string; t: StorefrontMessageAccessor }
       const label = (id: PriceProps["id"]) => null;`,

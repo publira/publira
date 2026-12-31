@@ -1,18 +1,7 @@
-import type { Context, ESTree } from "@oxlint/plugins";
+import type { ESTree, SourceCode } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
 import { isStringLiteral } from "./string-literal.ts";
-
-type Declaration =
-  | ESTree.TSInterfaceDeclaration
-  | ESTree.TSTypeAliasDeclaration;
-
-/** What the types written in one file are called there. */
-interface FileTypes {
-  declared: Map<string, Declaration>;
-  /** The exported name behind each imported one. */
-  imported: Map<string, string>;
-}
 
 /** `MessageAccessor` of `@publira/intl`, and each app's alias of it. */
 const ACCESSOR_TYPE = /MessageAccessor$/u;
@@ -27,58 +16,82 @@ const ACCESSOR_SOURCES = new Set([
 /** The types whose members are those of their argument. */
 const MEMBER_WRAPPERS = new Set(["Partial", "Readonly", "Required"]);
 
+/** The types that keep some of the members of their first argument. */
+const MEMBER_SELECTIONS = new Set(["Omit", "Pick"]);
+
+/** The types that answer something other than their argument. */
+const EXTRACTIONS = new Set([
+  "ConstructorParameters",
+  "InstanceType",
+  "Parameters",
+  "ReturnType",
+  "ThisParameterType",
+]);
+
 /** The type of each member of an object type, by its name. */
 type Members = ReadonlyMap<string, ESTree.TSType>;
 
-const fileTypes = (program: ESTree.Program): FileTypes => {
-  const types: FileTypes = { declared: new Map(), imported: new Map() };
-
-  for (const statement of program.body) {
-    if (statement.type === "ImportDeclaration") {
-      for (const specifier of statement.specifiers) {
-        if (
-          specifier.type === "ImportSpecifier" &&
-          specifier.imported.type === "Identifier"
-        ) {
-          types.imported.set(specifier.local.name, specifier.imported.name);
-        }
-      }
-    }
-
-    const declaration =
-      statement.type === "ExportNamedDeclaration"
-        ? statement.declaration
-        : statement;
-
-    if (
-      declaration?.type === "TSInterfaceDeclaration" ||
-      declaration?.type === "TSTypeAliasDeclaration"
-    ) {
-      types.declared.set(declaration.id.name, declaration);
-    }
+/** The declarations, imports included, that {@link name} refers to. */
+const declarationsOf = (
+  name: ESTree.Node,
+  source: SourceCode
+): ESTree.Node[] => {
+  if (name.type !== "Identifier") {
+    return [];
   }
 
-  return types;
+  let scope: ReturnType<SourceCode["getScope"]> | null = source.getScope(name);
+
+  while (scope && !scope.set.has(name.name)) {
+    scope = scope.upper;
+  }
+
+  return scope?.set.get(name.name)?.defs.map(({ node }) => node) ?? [];
 };
 
-const typeName = (node: ESTree.TSTypeName): string | undefined => {
-  if (node.type === "Identifier") {
-    return node.name;
+/** The name {@link name} is exported under, or the one it is written as. */
+const exportedName = (
+  name: ESTree.Node,
+  source: SourceCode
+): string | undefined => {
+  if (name.type === "TSQualifiedName") {
+    return name.right.name;
   }
 
-  return node.type === "TSQualifiedName" ? node.right.name : undefined;
+  if (name.type !== "Identifier") {
+    return undefined;
+  }
+
+  const [declaration] = declarationsOf(name, source);
+
+  return declaration?.type === "ImportSpecifier" &&
+    declaration.imported.type === "Identifier"
+    ? declaration.imported.name
+    : name.name;
+};
+
+/** The name of a member, unless it is computed. */
+const memberName = (
+  key: ESTree.Node,
+  computed: boolean
+): string | undefined => {
+  if (isStringLiteral(key)) {
+    return key.value;
+  }
+
+  return key.type === "Identifier" && !computed ? key.name : undefined;
 };
 
 const writtenMembers = (members: readonly ESTree.TSSignature[]): Members => {
   const found = new Map<string, ESTree.TSType>();
 
   for (const member of members) {
-    if (
-      member.type === "TSPropertySignature" &&
-      member.key.type === "Identifier" &&
-      member.typeAnnotation
-    ) {
-      found.set(member.key.name, member.typeAnnotation.typeAnnotation);
+    if (member.type === "TSPropertySignature" && member.typeAnnotation) {
+      const name = memberName(member.key, member.computed);
+
+      if (name !== undefined) {
+        found.set(name, member.typeAnnotation.typeAnnotation);
+      }
     }
   }
 
@@ -108,7 +121,7 @@ const spelledNames = (
  */
 const membersOf = (
   node: ESTree.Node | undefined,
-  types: FileTypes,
+  source: SourceCode,
   seen: ReadonlySet<ESTree.Node> = new Set()
 ): Members => {
   if (!node || seen.has(node)) {
@@ -117,66 +130,64 @@ const membersOf = (
 
   const path = new Set([...seen, node]);
 
+  const merged = (nodes: readonly ESTree.Node[]): Members =>
+    new Map(nodes.flatMap((inner) => [...membersOf(inner, source, path)]));
+
   const referenced = (
-    name: string | undefined,
+    name: ESTree.Node,
     args: readonly ESTree.TSType[]
   ): Members => {
-    const declaration = types.declared.get(name ?? "");
+    const declarations = declarationsOf(name, source);
 
-    if (declaration) {
-      return membersOf(declaration, types, path);
+    if (declarations.length > 0 || name.type !== "Identifier") {
+      return merged(declarations);
     }
 
-    if (name && MEMBER_WRAPPERS.has(name)) {
-      return membersOf(args[0], types, path);
+    if (MEMBER_WRAPPERS.has(name.name)) {
+      return merged(args.slice(0, 1));
     }
 
     const names = spelledNames(args[1]);
 
-    if ((name !== "Omit" && name !== "Pick") || !names) {
-      return new Map();
-    }
-
-    return new Map(
-      [...membersOf(args[0], types, path)].filter(
-        ([member]) => names.has(member) === (name === "Pick")
-      )
-    );
+    return names && MEMBER_SELECTIONS.has(name.name)
+      ? new Map(
+          [...merged(args.slice(0, 1))].filter(
+            ([member]) => names.has(member) === (name.name === "Pick")
+          )
+        )
+      : new Map();
   };
 
   switch (node.type) {
     case "TSInterfaceDeclaration": {
       return new Map([
-        ...node.extends.flatMap(({ expression, typeArguments }) =>
-          expression.type === "Identifier"
-            ? [...referenced(expression.name, typeArguments?.params ?? [])]
-            : []
-        ),
+        ...node.extends.flatMap(({ expression, typeArguments }) => [
+          ...referenced(expression, typeArguments?.params ?? []),
+        ]),
         ...writtenMembers(node.body.body),
       ]);
     }
 
     case "TSIntersectionType":
     case "TSUnionType": {
-      return new Map(
-        node.types.flatMap((type) => [...membersOf(type, types, path)])
-      );
+      return merged(node.types);
     }
 
     case "TSParenthesizedType":
     case "TSTypeAliasDeclaration": {
-      return membersOf(node.typeAnnotation, types, path);
+      return merged([node.typeAnnotation]);
     }
 
     case "TSTypeLiteral": {
       return writtenMembers(node.members);
     }
 
+    case "TSTypeParameter": {
+      return merged(node.constraint ? [node.constraint] : []);
+    }
+
     case "TSTypeReference": {
-      return referenced(
-        typeName(node.typeName),
-        node.typeArguments?.params ?? []
-      );
+      return referenced(node.typeName, node.typeArguments?.params ?? []);
     }
 
     default: {
@@ -185,35 +196,31 @@ const membersOf = (
   }
 };
 
-const isAccessorName = (local: string, types: FileTypes): boolean =>
-  ACCESSOR_TYPE.test(types.imported.get(local) ?? local);
-
-/** Whether {@link node} is `ReturnType<typeof getMessages>` or the like. */
-const isAccessorSource = (
+/**
+ * Whether {@link node} names the accessor: by its type, or as what one of the
+ * functions that resolve it answers.
+ */
+const isAccessor = (
   node: ESTree.TSTypeReference,
-  types: FileTypes
+  source: SourceCode
 ): boolean => {
+  const name = exportedName(node.typeName, source) ?? "";
   const [argument] = node.typeArguments?.params ?? [];
 
-  if (
-    typeName(node.typeName) !== "ReturnType" ||
-    argument?.type !== "TSTypeQuery" ||
-    argument.exprName.type !== "Identifier"
-  ) {
-    return false;
-  }
-
-  const { name } = argument.exprName;
-
-  return ACCESSOR_SOURCES.has(types.imported.get(name) ?? name);
+  return (
+    ACCESSOR_TYPE.test(name) ||
+    (name === "ReturnType" &&
+      argument?.type === "TSTypeQuery" &&
+      ACCESSOR_SOURCES.has(exportedName(argument.exprName, source) ?? ""))
+  );
 };
 
 /** The types of the members that `Props["name"]` names. */
 const indexedTypes = (
   node: ESTree.TSIndexedAccessType,
-  types: FileTypes
+  source: SourceCode
 ): ESTree.Node[] => {
-  const members = membersOf(node.objectType, types);
+  const members = membersOf(node.objectType, source);
 
   return [...(spelledNames(node.indexType) ?? [])].flatMap(
     (name) => members.get(name) ?? []
@@ -223,20 +230,26 @@ const indexedTypes = (
 /** What {@link node} names, and what it is given as its arguments. */
 const referencedTypes = (
   node: ESTree.TSTypeReference,
-  types: FileTypes
+  source: SourceCode
 ): ESTree.Node[] => {
-  const local = typeName(node.typeName);
+  const declarations = declarationsOf(node.typeName, source);
 
-  return local === "Omit" || local === "Pick"
-    ? [...membersOf(node, types).values()]
-    : [
-        types.declared.get(local ?? "") ?? [],
-        node.typeArguments?.params ?? [],
-      ].flat();
+  const name =
+    declarations.length === 0 && node.typeName.type === "Identifier"
+      ? node.typeName.name
+      : "";
+
+  if (MEMBER_SELECTIONS.has(name)) {
+    return [...membersOf(node, source).values()];
+  }
+
+  return EXTRACTIONS.has(name)
+    ? []
+    : [...declarations, ...(node.typeArguments?.params ?? [])];
 };
 
 /** The types a value of the type {@link node} is made of. */
-const partsOf = (node: ESTree.Node, types: FileTypes): ESTree.Node[] => {
+const partsOf = (node: ESTree.Node, source: SourceCode): ESTree.Node[] => {
   switch (node.type) {
     case "TSArrayType": {
       return [node.elementType];
@@ -244,7 +257,7 @@ const partsOf = (node: ESTree.Node, types: FileTypes): ESTree.Node[] => {
 
     case "TSInterfaceDeclaration":
     case "TSTypeLiteral": {
-      return [...membersOf(node, types).values()];
+      return [...membersOf(node, source).values()];
     }
 
     case "TSIntersectionType":
@@ -253,7 +266,7 @@ const partsOf = (node: ESTree.Node, types: FileTypes): ESTree.Node[] => {
     }
 
     case "TSIndexedAccessType": {
-      return indexedTypes(node, types);
+      return indexedTypes(node, source);
     }
 
     case "TSNamedTupleMember": {
@@ -276,8 +289,12 @@ const partsOf = (node: ESTree.Node, types: FileTypes): ESTree.Node[] => {
       return node.operator === "keyof" ? [] : [node.typeAnnotation];
     }
 
+    case "TSTypeParameter": {
+      return node.constraint ? [node.constraint] : [];
+    }
+
     case "TSTypeReference": {
-      return referencedTypes(node, types);
+      return referencedTypes(node, source);
     }
 
     default: {
@@ -293,32 +310,28 @@ const partsOf = (node: ESTree.Node, types: FileTypes): ESTree.Node[] => {
  */
 const carriesAccessor = (
   node: ESTree.Node,
-  types: FileTypes,
+  source: SourceCode,
   seen: ReadonlySet<ESTree.Node> = new Set()
 ): boolean => {
   if (seen.has(node)) {
     return false;
   }
 
-  if (
-    node.type === "TSTypeReference" &&
-    (isAccessorName(typeName(node.typeName) ?? "", types) ||
-      isAccessorSource(node, types))
-  ) {
+  if (node.type === "TSTypeReference" && isAccessor(node, source)) {
     return true;
   }
 
   const path = new Set([...seen, node]);
 
-  return partsOf(node, types).some((part) =>
-    carriesAccessor(part, types, path)
+  return partsOf(node, source).some((part) =>
+    carriesAccessor(part, source, path)
   );
 };
 
 /** The names a parameter binds to a `t` it is handed, with the type of each. */
 const boundToT = (
   pattern: ESTree.Node,
-  types: FileTypes
+  source: SourceCode
 ): { name: ESTree.Node; type: ESTree.TSType | undefined }[] => {
   if (pattern.type === "Identifier") {
     return pattern.name === "t"
@@ -327,7 +340,7 @@ const boundToT = (
   }
 
   if (pattern.type === "AssignmentPattern") {
-    return boundToT(pattern.left, types);
+    return boundToT(pattern.left, source);
   }
 
   if (pattern.type !== "ObjectPattern") {
@@ -345,14 +358,14 @@ const boundToT = (
         : property.value;
 
     if (value.type !== "Identifier") {
-      return boundToT(value, types);
+      return boundToT(value, source);
     }
 
-    return property.key.type === "Identifier" && property.key.name === "t"
+    return memberName(property.key, property.computed) === "t"
       ? [
           {
             name: value,
-            type: membersOf(pattern.typeAnnotation?.typeAnnotation, types).get(
+            type: membersOf(pattern.typeAnnotation?.typeAnnotation, source).get(
               "t"
             ),
           },
@@ -379,12 +392,12 @@ const isHandedOn = (node: ESTree.Node): boolean => {
  * on without ever reading a member of it.
  */
 const isUsedAsAccessor = (
-  context: Context,
+  source: SourceCode,
   fn: ESTree.Node,
   { name, type }: { name: ESTree.Node; type: ESTree.TSType | undefined }
 ): boolean => {
   const references =
-    context.sourceCode
+    source
       .getDeclaredVariables(fn)
       .find(({ identifiers }) =>
         identifiers.some(({ range }) => range[0] === name.range[0])
@@ -434,7 +447,7 @@ const annotationOf = (pattern: ESTree.Node): ESTree.TSType | undefined =>
  */
 export const noMessageAccessorParameter = defineRule({
   create: (context) => {
-    let types: FileTypes = { declared: new Map(), imported: new Map() };
+    const { sourceCode: source } = context;
 
     const check = (
       node: ESTree.Node & { params: readonly ESTree.Node[] }
@@ -444,9 +457,9 @@ export const noMessageAccessorParameter = defineRule({
         const annotation = annotationOf(pattern);
 
         if (
-          (annotation && carriesAccessor(annotation, types)) ||
-          boundToT(pattern, types).some((bound) =>
-            isUsedAsAccessor(context, node, bound)
+          (annotation && carriesAccessor(annotation, source)) ||
+          boundToT(pattern, source).some((bound) =>
+            isUsedAsAccessor(source, node, bound)
           )
         ) {
           context.report({ messageId: "parameter", node: param });
@@ -458,9 +471,6 @@ export const noMessageAccessorParameter = defineRule({
       ArrowFunctionExpression: check,
       FunctionDeclaration: check,
       FunctionExpression: check,
-      Program: (node) => {
-        types = fileTypes(node);
-      },
       TSCallSignatureDeclaration: check,
       TSConstructSignatureDeclaration: check,
       TSConstructorType: check,
