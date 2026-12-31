@@ -133,6 +133,7 @@ jobs:
               - 'locales/**'
               - 'packages/**'
               - 'e2e/**'
+              - 'emulators/**'
               - 'server/**'
               - 'db/**'
               - 'proto/**'
@@ -309,6 +310,7 @@ jobs:
               - 'apps/**'
               - 'locales/**'
               - 'packages/**'
+              - 'emulators/**'
               - 'scripts/**/*.ts'
               - 'scripts/**/*.{json,jsonc}'
               # Read by scripts/checks/ci-path-filters.test.ts, which holds the check
@@ -341,10 +343,14 @@ jobs:
               - 'packages/email-templates/README.md'
             test_bash:
               - *docs_excluded
+              - *tests_excluded
               - '**/*.sh'
               - 'scripts/dev-env.sh'
               - 'scripts/dev-env/**'
               - 'e2e/scripts/**'
+              # Started by e2e/scripts/lib_test.sh.
+              - 'emulators/**'
+              - 'packages/emulator-shared/**'
               # Read by scripts/check-proto-compat_test.sh.
               - 'buf.yaml'
               - '.github/workflows/ci.yml'
@@ -446,6 +452,7 @@ jobs:
               # Traefik routing has its own job; a probe-only change must
               # not start the Playwright suite.
               - '!e2e/routing/**'
+              - 'emulators/**'
               # The documentation's screenshots, which the docs-screenshots
               # project compares with the console it photographs.
               - 'docs/**/*.png'
@@ -561,6 +568,7 @@ jobs:
               # surface.
               - 'apps/**'
               - 'packages/**'
+              - '!packages/emulator-shared/**'
               - 'server/**'
               - *rust_workspace
               - 'package.json'
@@ -642,6 +650,7 @@ jobs:
               - *tests_excluded
               - 'apps/**'
               - 'packages/**'
+              - '!packages/emulator-shared/**'
               - 'server/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -657,6 +666,7 @@ jobs:
               - *tests_excluded
               - 'apps/**'
               - 'packages/**'
+              - '!packages/emulator-shared/**'
               - 'locales/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -692,6 +702,7 @@ jobs:
               - *tests_excluded
               - 'apps/email-renderer/**'
               - 'packages/**'
+              - '!packages/emulator-shared/**'
               - 'locales/**'
               - 'package.json'
               - 'pnpm-lock.yaml'

@@ -39,7 +39,7 @@ start_stand_in() {
   e2e_log "starting ${name} (${readyz_url})"
   # Its ports and files reach it through what lib.sh exports.
   start_process_group "${name}" "${PUBLIRA_E2E_DIR}" "${LOG_DIR}/${name}.log" \
-    node "scripts/${name}.ts"
+    node "$(stand_in_entry "${name}")"
 }
 
 wait_stand_in_ready() {

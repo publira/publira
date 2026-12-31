@@ -4,8 +4,8 @@
  * a reader pays on, and the notification that reports the payment.
  *
  * publira server reaches the API through `PUBLIRA_PAYPAY_API_URL`, which
- * `lib.sh` points here for production and sandbox keys alike. A spec first
- * registers the tenant's API key, its secret, its merchant ID, and the
+ * `e2e/scripts/lib.sh` points here for production and sandbox keys alike. A
+ * spec first registers the tenant's API key, its secret, its merchant ID, and the
  * storefront's webhook URL with `POST /merchants`, a call of the stand-in's
  * own standing for PayPay for Developers, where a merchant is issued its key
  * and sets where PayPay notifies it. Every call of the API is then checked as
@@ -42,7 +42,7 @@ import {
   readJSON,
   redirect,
   refusedPage,
-} from "./stand-in.ts";
+} from "@publira/emulator-shared/stand-in";
 
 const port = portFromEnv("PUBLIRA_E2E_PAYPAY_PORT");
 const origin = `http://127.0.0.1:${port}`;

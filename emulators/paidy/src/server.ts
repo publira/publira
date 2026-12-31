@@ -4,7 +4,7 @@
  * Checkout, the script a storefront page loads from `https://apps.paidy.com/`.
  *
  * publira server reaches the API through `PUBLIRA_PAIDY_API_URL`, which
- * `lib.sh` points here. `GET /payments/:id` answers a payment,
+ * `e2e/scripts/lib.sh` points here. `GET /payments/:id` answers a payment,
  * `POST /payments/:id/captures` captures one Paidy Checkout authorized, and
  * `POST /payments/:id/refunds` refunds what is left of a captured payment, or
  * the amount it names, keeping the metadata the request carries beside the
@@ -37,7 +37,7 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { post } from "./stand-in.ts";
+import { post } from "@publira/emulator-shared/stand-in";
 
 const port = Number(process.env.PUBLIRA_E2E_PAIDY_PORT);
 

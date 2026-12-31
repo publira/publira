@@ -12,7 +12,7 @@
  *
  * `GET /disposable-email-domains` answers {@link DISPOSABLE_EMAIL_DOMAINS} one
  * per line, the format of the list the platform policy names, and
- * `scripts/db-setup.sh` names it there. It is served from here rather than
+ * `e2e/scripts/db-setup.sh` names it there. It is served from here rather than
  * from a process of its own because it is the same kind of thing: a document a
  * third party publishes that publira server fetches.
  */

@@ -85,11 +85,10 @@ export const escapeHTML = (value: string): string =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
+const yen = new Intl.NumberFormat("en", { currency: "JPY", style: "currency" });
+
 /** An amount in yen, the one currency the stand-ins charge in. */
-export const formatYen = (amount: number): string =>
-  new Intl.NumberFormat("en", { currency: "JPY", style: "currency" }).format(
-    amount
-  );
+export const formatYen = (amount: number): string => yen.format(amount);
 
 export const page = (title: string, body: string): string => `<!doctype html>
 <html lang="en">

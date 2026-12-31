@@ -17,7 +17,7 @@ const call = async <T, Body extends object = object>(
     );
   }
 
-  // SAFETY: each caller names the JSON e2e/scripts/stores.ts answers `path`
+  // SAFETY: each caller names the JSON emulators/stores answers `path`
   // with.
   return (await response.json()) as T;
 };

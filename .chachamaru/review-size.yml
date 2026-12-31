@@ -36,6 +36,7 @@ weights:
       - "**/*.spec.tsx"
       - "**/*_test.dart"
       - e2e/**
+      - emulators/**
       - mobile/test/**
       - mobile/integration_test/**
   - coefficient: 0.7

@@ -33,6 +33,7 @@ target
 # Trees no image is built from
 docs
 e2e
+emulators
 mobile
 crates/image-codec/fixtures
 

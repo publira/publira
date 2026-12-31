@@ -32,11 +32,12 @@ export PUBLIRA_E2E_EMAIL_RENDERER_PORT="${PUBLIRA_E2E_EMAIL_RENDERER_PORT:-8300}
 #
 #   <name> <tag> <port variable>=<default port>...
 #
-# `scripts/<name>.ts` is the process, `<name>` its pid file and its log, and its
-# first port answers `/readyz`. The tag comes before the ports in the run
-# directory's name (below), which has to stay within the 255 bytes a file name
-# may have. start-apps.sh, wait-ready.sh, and stop-apps.sh take every row, and
-# stand-in.sh one by its name.
+# `<name>` is the process's package under `emulators/`, or `scripts/<name>.ts`
+# when there is none, and names its pid file and its log. Its first port answers
+# `/readyz`. The tag comes before the ports in the run directory's name (below),
+# which has to stay within the 255 bytes a file name may have. start-apps.sh,
+# wait-ready.sh, and stop-apps.sh take every row, and stand-in.sh one by its
+# name.
 E2E_STAND_INS=(
   "sign-in-provider sp PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT=8400"
   "stripe st PUBLIRA_E2E_STRIPE_PORT=8500"
@@ -272,7 +273,7 @@ export PUBLIRA_EMAIL_RENDERER_URL="http://127.0.0.1:${PUBLIRA_E2E_EMAIL_RENDERER
 export PUBLIRA_IMAGE_PROCESSOR_URL="http://127.0.0.1:${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}"
 
 # Where publira server reads the sign-in providers' signing keys. All name the
-# stand-in scripts/sign-in-provider.ts serves, so a spec can sign the ID token a
+# stand-in emulators/sign-in-provider serves, so a spec can sign the ID token a
 # provider would have issued. Microsoft's keys name their issuer, so they have a
 # path of their own.
 export PUBLIRA_SIGN_IN_APPLE_KEYS_URL="http://127.0.0.1:${PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT}/keys"
@@ -280,19 +281,19 @@ export PUBLIRA_SIGN_IN_GOOGLE_KEYS_URL="${PUBLIRA_SIGN_IN_APPLE_KEYS_URL}"
 export PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL="${PUBLIRA_SIGN_IN_APPLE_KEYS_URL}/microsoft"
 
 # Where publira server and publira worker call Stripe's API: the stand-in
-# scripts/stripe.ts serves, so a checkout is paid on its page and reported by
+# emulators/stripe serves, so a checkout is paid on its page and reported by
 # its webhook rather than sent to Stripe. Always built from the E2E port, never
 # inherited.
 export PUBLIRA_STRIPE_API_URL="http://127.0.0.1:${PUBLIRA_E2E_STRIPE_PORT}"
 
 # Where publira server and publira worker call Paidy's API: the stand-in
-# scripts/paidy.ts serves, so the payment the fake of Paidy Checkout authorized
+# emulators/paidy serves, so the payment the fake of Paidy Checkout authorized
 # is read and captured there rather than at Paidy. Always built from the E2E
 # port, never inherited.
 export PUBLIRA_PAIDY_API_URL="http://127.0.0.1:${PUBLIRA_E2E_PAIDY_PORT}"
 
 # Where publira server and publira worker call PAY.JP's and PayPay's APIs: the
-# stand-ins scripts/payjp.ts and scripts/paypay.ts serve, so a checkout is paid
+# stand-ins emulators/payjp and emulators/paypay serve, so a checkout is paid
 # on their pages and reported by their notifications. Always built from the E2E
 # ports, never inherited.
 export PUBLIRA_PAYJP_API_URL="http://127.0.0.1:${PUBLIRA_E2E_PAYJP_PORT}"
@@ -301,7 +302,7 @@ export PUBLIRA_PAYPAY_API_URL="http://127.0.0.1:${PUBLIRA_E2E_PAYPAY_PORT}"
 # Where publira server and publira worker call the App Store Server API, the
 # Google Play Developer API and its token endpoint, and read the key set a
 # Google Play notification's token is signed with: the stand-in
-# scripts/stores.ts serves all four. Always built from the E2E port, never
+# emulators/stores serves all four. Always built from the E2E port, never
 # inherited.
 export PUBLIRA_APP_STORE_API_URL="http://127.0.0.1:${PUBLIRA_E2E_STORES_PORT}"
 export PUBLIRA_GOOGLE_PLAY_API_URL="${PUBLIRA_APP_STORE_API_URL}"
@@ -309,7 +310,7 @@ export PUBLIRA_GOOGLE_PLAY_TOKEN_URL="${PUBLIRA_APP_STORE_API_URL}/token"
 export PUBLIRA_GOOGLE_PLAY_PUSH_KEYS_URL="${PUBLIRA_APP_STORE_API_URL}/google-play/certs"
 
 # Where web-storefront forwards a tenant's Google tag gateway path in place of
-# `https://<tag ID>.fps.goog`: the stand-in scripts/google-tag-gateway.ts
+# `https://<tag ID>.fps.goog`: the stand-in emulators/google-tag-gateway
 # serves, so no reader's request reaches Google. Always built from the E2E
 # port, never inherited.
 export PUBLIRA_GOOGLE_TAG_GATEWAY_URL="http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}"
@@ -994,6 +995,15 @@ ensure_webhook_receiver_cert() {
     -keyout "${key}" -out "${cert}" -days 3650 \
     -subj "/CN=publira-e2e-webhook-receiver" \
     -addext "subjectAltName=IP:127.0.0.1" 2> /dev/null
+}
+
+# The file that starts the stand-in with the name.
+stand_in_entry() {
+  if [[ -d "${REPO_ROOT}/emulators/$1" ]]; then
+    printf '%s/emulators/%s/src/server.ts' "${REPO_ROOT}" "$1"
+  else
+    printf '%s/%s.ts' "${PUBLIRA_E2E_SCRIPTS_DIR}" "$1"
+  fi
 }
 
 # The `/readyz` of the stand-in with the name. Fails when no row has it.

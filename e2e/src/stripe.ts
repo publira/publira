@@ -45,7 +45,7 @@ export const registerStripeWebhook = async (
     );
   }
 
-  // SAFETY: the webhook endpoint e2e/scripts/stripe.ts answers
+  // SAFETY: the webhook endpoint emulators/stripe answers
   // `POST /v1/webhook_endpoints` with.
   const { secret } = (await response.json()) as StripeWebhookEndpoint;
 
@@ -149,7 +149,7 @@ export const createStripePrice = async (
     );
   }
 
-  // SAFETY: the Price e2e/scripts/stripe.ts answers `POST /v1/prices` with.
+  // SAFETY: the Price emulators/stripe answers `POST /v1/prices` with.
   const { id } = (await response.json()) as StripePrice;
 
   return id;
@@ -157,7 +157,7 @@ export const createStripePrice = async (
 
 /**
  * What {@link changeStripeSubscription} asks to become of a subscription. The
- * Stripe stand-in, `e2e/scripts/stripe.ts`, says what Stripe does for each.
+ * Stripe stand-in, `emulators/stripe`, says what Stripe does for each.
  */
 export type StripeSubscriptionChange =
   | "cancel_at_period_end"
