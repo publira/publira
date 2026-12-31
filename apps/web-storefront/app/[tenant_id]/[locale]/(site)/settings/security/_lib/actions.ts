@@ -330,27 +330,25 @@ const changePasswordFormSchema = async (locale: Locale) => {
       tenantIdFormSchema(locale),
     ]);
 
-  return (
-    z
-      .object({
-        confirmPassword,
-        currentPassword,
-        newPassword,
-        tenantId,
-        locale: localeFormSchema,
-      })
-      .refine((value) => value.newPassword === value.confirmPassword, {
-        error: t("storefront.auth.validation.password_mismatch"),
-        path: ["confirmPassword"],
-      })
-      // The API refuses this too, on the same grounds. Checking it here is what
-      // gives the reader the reason: whatever the RPC rejects comes back as the
-      // one message this form has for a refused submission.
-      .refine((value) => value.newPassword !== value.currentPassword, {
-        error: t("storefront.settings.validation.password_unchanged"),
-        path: ["newPassword"],
-      })
-  );
+  return z
+    .object({
+      confirmPassword,
+      currentPassword,
+      newPassword,
+      tenantId,
+      locale: localeFormSchema,
+    })
+    .refine((value) => value.newPassword === value.confirmPassword, {
+      error: t("storefront.auth.validation.password_mismatch"),
+      path: ["confirmPassword"],
+    })
+    // The API refuses this too, on the same grounds. Checking it here is what
+    // gives the reader the reason: whatever the RPC rejects comes back as the
+    // one message this form has for a refused submission.
+    .refine((value) => value.newPassword !== value.currentPassword, {
+      error: t("storefront.settings.validation.password_unchanged"),
+      path: ["newPassword"],
+    });
 };
 
 export const changePasswordAction = async (
