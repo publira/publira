@@ -176,19 +176,6 @@ const isNameAssignable = (
     : String(given) === String(value);
 };
 
-/** The types an array is made of, and whether it is `readonly`. */
-const arrayOf = (
-  node: ESTree.Node
-): { isReadonly: boolean; node: ESTree.Node } | undefined => {
-  if (node.type === "TSTypeOperator" && node.operator === "readonly") {
-    return { isReadonly: true, node: node.typeAnnotation };
-  }
-
-  return node.type === "TSArrayType" || node.type === "TSTupleType"
-    ? { isReadonly: false, node }
-    : undefined;
-};
-
 /** The type a tuple gives an element, without the name or the `?` beside it. */
 const writtenType = (element: ESTree.Node): ESTree.Node => {
   if (element.type === "TSNamedTupleMember") {
@@ -740,17 +727,19 @@ export class TypeReader {
   ): BoundType[] {
     const members = this.#membersOf({ bindings, node: objectType }, seen);
     const names = this.#namesOf({ bindings, node: indexType }, seen);
-    const indexes = this.#branchesOf({ bindings, node: indexType }, seen);
+
+    const indexes = names
+      ? [...names].map((name) => JSON.stringify(String(name)))
+      : this.#branchesOf({ bindings, node: indexType }, seen).map(({ node }) =>
+          this.#source.getText(node)
+        );
 
     return [
       ...(names
         ? [...names].flatMap((name) => typesOf(members, name))
         : [...members.values()].flat()),
       ...this.#branchesOf({ bindings, node: objectType }, seen).flatMap(
-        (type) =>
-          indexes.flatMap((index) =>
-            this.#elementTypes(type, this.#source.getText(index.node))
-          )
+        (type) => indexes.flatMap((index) => this.#elementTypes(type, index))
       ),
     ];
   }
@@ -1055,7 +1044,7 @@ export class TypeReader {
       return isNameAssignable(branch, by);
     }
 
-    if (arrayOf(branch.node) ?? arrayOf(by.node)) {
+    if (this.#arrayOf(branch) ?? this.#arrayOf(by)) {
       return this.#isArrayAssignable(branch, by);
     }
 
@@ -1077,10 +1066,35 @@ export class TypeReader {
     return this.#isAccessor(by.node) || takesAccessor(by.node);
   }
 
+  /** What kind of array {@link type} is, or `undefined` when it is none. */
+  #arrayOf({
+    bindings,
+    node,
+  }: BoundType): { isReadonly: boolean; isTuple: boolean } | undefined {
+    if (node.type === "TSTypeOperator" && node.operator === "readonly") {
+      return {
+        isReadonly: true,
+        isTuple: node.typeAnnotation.type === "TSTupleType",
+      };
+    }
+
+    if (node.type === "TSTypeReference") {
+      const referent = this.#referentOf(node.typeName, [], bindings);
+
+      return referent.kind === "built-in" && ARRAY_TYPES.has(referent.name)
+        ? { isReadonly: referent.name === "ReadonlyArray", isTuple: false }
+        : undefined;
+    }
+
+    return node.type === "TSArrayType" || node.type === "TSTupleType"
+      ? { isReadonly: false, isTuple: node.type === "TSTupleType" }
+      : undefined;
+  }
+
   /** {@link TypeReader.#isAssignable}, where either of the two is an array. */
   #isArrayAssignable(branch: BoundType, by: BoundType): boolean | undefined {
-    const from = arrayOf(branch.node);
-    const to = arrayOf(by.node);
+    const from = this.#arrayOf(branch);
+    const to = this.#arrayOf(by);
 
     if (!from) {
       return this.#isAccessor(branch.node) ||
@@ -1107,14 +1121,13 @@ export class TypeReader {
     }
 
     // Two tuples, or an array and a tuple, take comparing their lengths too.
-    const answers =
-      to.node.type === "TSArrayType"
-        ? this.#elementTypes(branch, "number").flatMap((element) =>
-            this.#elementTypes(by, "number").map((other) =>
-              this.#isPlainlyAssignable(element, other)
-            )
+    const answers = to.isTuple
+      ? [undefined]
+      : this.#elementTypes(branch, "number").flatMap((element) =>
+          this.#elementTypes(by, "number").map((other) =>
+            this.#isPlainlyAssignable(element, other)
           )
-        : [undefined];
+        );
 
     if (answers.includes(false)) {
       return false;
@@ -1135,12 +1148,21 @@ export class TypeReader {
       return undefined;
     }
 
+    // TypeScript refuses a type that shares none of only optional properties.
+    if (
+      from.size > 0 &&
+      to.size > 0 &&
+      [...to].every(([name, { optional }]) => optional && !from.has(name))
+    ) {
+      return false;
+    }
+
     const answers = new Set(
       [...to].map(([name, wanted]) => {
         const given = from.get(name);
 
         if (!given) {
-          return wanted.optional ? undefined : false;
+          return wanted.optional === true;
         }
 
         if (given.optional && !wanted.optional) {
@@ -1548,8 +1570,11 @@ export class TypeReader {
 
     const answers = [...from].map((name): [MemberName, boolean | undefined] => [
       name,
-      by?.has(name) ??
-        this.#isAssignableToAny({ ...first, name }, others, seen),
+      // The name does not tell the key `1` from the key `"1"`.
+      by?.has(name) && /^\d/u.test(String(name))
+        ? undefined
+        : (by?.has(name) ??
+          this.#isAssignableToAny({ ...first, name }, others, seen)),
     ]);
 
     return answers.some(([, answer]) => answer === undefined)
