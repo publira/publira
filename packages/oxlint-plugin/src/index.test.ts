@@ -582,6 +582,15 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const label = (props: Renamed<PriceProps>) => null;`,
       `interface PriceProps { id: string; t: AdminMessageAccessor }
       const label = (props: { [K in keyof PriceProps & string]: PriceProps[K] }) => null;`,
+      'const label = (props: Record<"t" | "id", AdminMessageAccessor>) => null;',
+      `type Copy<T> = T extends unknown[] ? string : AdminMessageAccessor;
+      const label = (copy: Copy<readonly string[]>) => null;`,
+      `interface Labelled { label?: string }
+      type Copy<T> = T extends { label: string } ? string : AdminMessageAccessor;
+      const label = (copy: Copy<Labelled>) => null;`,
+      `interface Labelled extends Labels { id: string }
+      type Copy<T> = T extends { label: string } ? AdminMessageAccessor : string;
+      const label = (copy: Copy<Labelled>) => null;`,
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -745,6 +754,19 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const display = (props: Without<PriceProps>) => null;`,
       `interface PriceProps { id: string; t: AdminMessageAccessor }
       const display = (props: Pick<PriceProps, Extract<keyof PriceProps, string> & "id">) => null;`,
+      "const display = (props: Record<never, AdminMessageAccessor>) => null;",
+      'const display = (props: Record<Exclude<"t", "t">, AdminMessageAccessor>) => null;',
+      `type Copy<T> = T extends object ? string : AdminMessageAccessor;
+      const display = (text: Copy<string[] | { id: string } | (() => void)>) => text;`,
+      `type Copy<T> = T extends object ? AdminMessageAccessor : string;
+      const display = (text: Copy<string>) => text;`,
+      `type Copy<T> = T extends readonly unknown[] ? string : AdminMessageAccessor;
+      const display = (text: Copy<string[] | [Kind]>) => text;`,
+      `interface Labelled { label: string }
+      type Copy<T> = T extends { label: string } ? string : AdminMessageAccessor;
+      const display = (text: Copy<Labelled>) => text;`,
+      `type Copy<T> = T extends { label: string } ? AdminMessageAccessor : string;
+      const display = (text: Copy<{ id: string }>) => text;`,
       `type Grow<T> = { t: Grow<{ t: T }> } & { t: Grow<T> };
       const label = ({ t }: Grow<string>) => t;`,
       `type Loader<T> = () => T;

@@ -114,6 +114,7 @@ const DISTINCT_TYPES = new Set<ESTree.Node["type"]>([
 const PRIMITIVE_FREE_TYPES = new Set<ESTree.Node["type"]>([
   "TSArrayType",
   "TSFunctionType",
+  "TSObjectKeyword",
   "TSTupleType",
 ]);
 
@@ -156,6 +157,19 @@ const isNameAssignable = (
   return value === undefined || value === ANY_NAME || value === CALLED
     ? undefined
     : String(given) === String(value);
+};
+
+/** The types an array is made of, and whether it is `readonly`. */
+const arrayOf = (
+  node: ESTree.Node
+): { isReadonly: boolean; node: ESTree.Node } | undefined => {
+  if (node.type === "TSTypeOperator" && node.operator === "readonly") {
+    return { isReadonly: true, node: node.typeAnnotation };
+  }
+
+  return node.type === "TSArrayType" || node.type === "TSTupleType"
+    ? { isReadonly: false, node }
+    : undefined;
 };
 
 /** The type a tuple gives an element, without the name or the `?` beside it. */
@@ -384,7 +398,8 @@ const parameterName = (parameter: ESTree.Node): string => {
  * Reads the types of one file, following the names it declares, their members,
  * and the built-in types listed above. It is no type checker: oxlint gives a
  * rule no type information, so a type computed in any other way is taken for
- * one that does not hold the accessor.
+ * one that does not hold the accessor. A condition it cannot decide counts both
+ * branches, because dropping the wrong one would let an accessor through.
  */
 export class TypeReader {
   readonly #source: SourceCode;
@@ -474,12 +489,6 @@ export class TypeReader {
         const types = this.#indexedTypes(node, bindings, path);
 
         return types.length > 0 ? all(types) : [type];
-      }
-
-      case "TSTypeOperator": {
-        return node.operator === "readonly"
-          ? all([{ bindings, node: node.typeAnnotation }])
-          : [type];
       }
 
       case "TSTypeReference": {
@@ -947,7 +956,9 @@ export class TypeReader {
     by: BoundType,
     seen: Seen
   ): boolean | undefined {
-    const answer = this.#isPlainlyAssignable(branch, by);
+    const answer =
+      this.#isPlainlyAssignable(branch, by) ??
+      this.#isObjectAssignable(branch, by);
 
     if (answer !== undefined || !OBJECT_TYPES.has(branch.node.type)) {
       return answer;
@@ -1007,13 +1018,19 @@ export class TypeReader {
       return isNameAssignable(branch, by);
     }
 
-    const isAccessor = this.#isAccessor(branch.node);
+    if (arrayOf(branch.node) ?? arrayOf(by.node)) {
+      return this.#isArrayAssignable(branch, by);
+    }
 
-    if (
-      PRIMITIVE_TYPES.has(by.node.type) &&
-      (isAccessor || OBJECT_TYPES.has(branch.node.type))
-    ) {
+    const isAccessor = this.#isAccessor(branch.node);
+    const isObject = isAccessor || OBJECT_TYPES.has(branch.node.type);
+
+    if (isObject && PRIMITIVE_TYPES.has(by.node.type)) {
       return false;
+    }
+
+    if (isObject && by.node.type === "TSObjectKeyword") {
+      return true;
     }
 
     if (!isAccessor) {
@@ -1021,6 +1038,125 @@ export class TypeReader {
     }
 
     return this.#isAccessor(by.node) || takesAccessor(by.node);
+  }
+
+  /** {@link TypeReader.#isAssignable}, where either of the two is an array. */
+  #isArrayAssignable(branch: BoundType, by: BoundType): boolean | undefined {
+    const from = arrayOf(branch.node);
+    const to = arrayOf(by.node);
+
+    if (!from) {
+      return this.#isAccessor(branch.node) ||
+        branch.node.type === "TSFunctionType" ||
+        this.#primitiveOf(branch.node)
+        ? false
+        : undefined;
+    }
+
+    if (!to) {
+      if (by.node.type === "TSObjectKeyword") {
+        return true;
+      }
+
+      return this.#isAccessor(by.node) ||
+        by.node.type === "TSFunctionType" ||
+        PRIMITIVE_TYPES.has(by.node.type)
+        ? false
+        : undefined;
+    }
+
+    if (from.isReadonly && !to.isReadonly) {
+      return false;
+    }
+
+    // Two tuples, or an array and a tuple, take comparing their lengths too.
+    const answers =
+      to.node.type === "TSArrayType"
+        ? this.#elementTypes(branch, "number").flatMap((element) =>
+            this.#elementTypes(by, "number").map((other) =>
+              this.#isPlainlyAssignable(element, other)
+            )
+          )
+        : [undefined];
+
+    if (answers.includes(false)) {
+      return false;
+    }
+
+    return answers.includes(undefined) ? undefined : true;
+  }
+
+  /**
+   * {@link TypeReader.#isAssignable}, for two object types that this file
+   * declares in full.
+   */
+  #isObjectAssignable(branch: BoundType, by: BoundType): boolean | undefined {
+    const from = this.#propertiesOf(branch.node);
+    const to = this.#propertiesOf(by.node);
+
+    if (!from || !to) {
+      return undefined;
+    }
+
+    const answers = new Set(
+      [...to].map(([name, wanted]) => {
+        const given = from.get(name);
+
+        if (!given) {
+          return wanted.optional ? undefined : false;
+        }
+
+        if (given.optional && !wanted.optional) {
+          return false;
+        }
+
+        const own = given.typeAnnotation?.typeAnnotation;
+        const other = wanted.typeAnnotation?.typeAnnotation;
+
+        return own && other
+          ? this.#isPlainlyAssignable(
+              { bindings: branch.bindings, node: own },
+              { bindings: by.bindings, node: other }
+            )
+          : undefined;
+      })
+    );
+
+    if (answers.has(false)) {
+      return false;
+    }
+
+    return answers.has(undefined) ? undefined : true;
+  }
+
+  /** The properties of an object type, unless there may be more to it. */
+  #propertiesOf(
+    node: ESTree.Node
+  ): ReadonlyMap<string, ESTree.TSPropertySignature> | undefined {
+    const signatures =
+      node.type === "TSInterfaceDeclaration" &&
+      node.extends.length === 0 &&
+      this.#declarationsOf(node.id).length === 1
+        ? node.body.body
+        : undefined;
+
+    const members = node.type === "TSTypeLiteral" ? node.members : signatures;
+    const properties = new Map<string, ESTree.TSPropertySignature>();
+
+    for (const member of members ?? []) {
+      const name =
+        member.type === "TSPropertySignature"
+          ? memberName(member.key, member.computed)
+          : undefined;
+
+      if (member.type !== "TSPropertySignature" || name === undefined) {
+        return undefined;
+      }
+
+      properties.set(name, member);
+    }
+
+    return members ? properties : undefined;
   }
 
   /** {@link TypeReader.#isAssignable}, for a primitive or a literal of one. */
@@ -1327,7 +1463,10 @@ export class TypeReader {
       return referent.types;
     }
 
-    if (referent.kind === "built-in" && MEMBER_SELECTIONS.has(referent.name)) {
+    if (
+      referent.kind === "built-in" &&
+      (referent.name === "Record" || MEMBER_SELECTIONS.has(referent.name))
+    ) {
       return [...this.#membersOf({ bindings, node }).values()].flat();
     }
 
