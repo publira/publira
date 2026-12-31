@@ -1,7 +1,7 @@
 -- Scenario: a tenant whose app sells an episode through the stores
 --
 -- `storefront.store-purchases.spec.ts` stores the tenant's App Store and
--- Google Play keys, issued by the E2E stack's stand-in for the stores, from
+-- Google Play keys, issued by the E2E stack's stand-ins for the two, from
 -- the console and has the app sell through the stores, then has one reader
 -- buy the episode through the App Store and another through Google Play as
 -- the app does, against the public API, and has each store report a refund of

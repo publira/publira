@@ -1,4 +1,5 @@
-import type { GoogleAccount, MicrosoftAccount } from "../sign-in-provider";
+import type { GoogleAccount } from "../google-sign-in";
+import type { MicrosoftAccount } from "../microsoft-sign-in";
 
 /**
  * Records created by `db/seeds/scenarios/940_console_sign_in.sql`, the

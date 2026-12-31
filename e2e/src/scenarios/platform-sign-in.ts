@@ -1,4 +1,5 @@
-import type { GoogleAccount, MicrosoftAccount } from "../sign-in-provider";
+import type { GoogleAccount } from "../google-sign-in";
+import type { MicrosoftAccount } from "../microsoft-sign-in";
 
 /**
  * The Platform Console sign-in E2E: the clients it registers, the operator of

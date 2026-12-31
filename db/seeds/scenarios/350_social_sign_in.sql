@@ -1,7 +1,7 @@
 -- Scenario: tenants that sign readers in with Apple, Google, and Microsoft
 --
--- `storefront.social-sign-in.spec.ts` signs readers in through the sign-in-provider
--- stand-in the E2E stack runs, which signs ID tokens for the client IDs below.
+-- `storefront.social-sign-in.spec.ts` signs readers in through the providers'
+-- stand-ins the E2E stack runs, which sign ID tokens for the client IDs below.
 -- Which providers a tenant offers changes its sign-in screen, so no tenant
 -- another suite reads can offer them.
 --

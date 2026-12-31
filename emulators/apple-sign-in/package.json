@@ -1,12 +1,12 @@
 {
-  "name": "@publira/stores-emulator",
+  "name": "@publira/apple-sign-in-emulator",
   "version": "0.10.4",
   "private": true,
-  "description": "Stands in for the App Store and Google Play in the E2E stack",
+  "description": "Stands in for the keys Apple signs ID tokens with in the E2E stack",
   "repository": {
     "type": "git",
     "url": "https://github.com/publira/publira.git",
-    "directory": "emulators/stores"
+    "directory": "emulators/apple-sign-in"
   },
   "type": "module",
   "scripts": {

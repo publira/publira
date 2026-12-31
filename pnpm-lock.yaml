@@ -844,11 +844,107 @@ importers:
         specifier: 'catalog:'
         version: 7.1.2
 
+  emulators/app-store:
+    dependencies:
+      '@publira/emulator-shared':
+        specifier: workspace:*
+        version: link:../../packages/emulator-shared
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/apple-sign-in:
+    dependencies:
+      '@publira/emulator-shared':
+        specifier: workspace:*
+        version: link:../../packages/emulator-shared
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/disposable-email-domains:
+    dependencies:
+      '@publira/emulator-shared':
+        specifier: workspace:*
+        version: link:../../packages/emulator-shared
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/google-play:
+    dependencies:
+      '@publira/emulator-shared':
+        specifier: workspace:*
+        version: link:../../packages/emulator-shared
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/google-sign-in:
+    dependencies:
+      '@publira/emulator-shared':
+        specifier: workspace:*
+        version: link:../../packages/emulator-shared
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
   emulators/google-tag-gateway:
     devDependencies:
       '@publira/emulator-shared':
         specifier: workspace:*
         version: link:../../packages/emulator-shared
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/microsoft-sign-in:
+    dependencies:
+      '@publira/emulator-shared':
+        specifier: workspace:*
+        version: link:../../packages/emulator-shared
+    devDependencies:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
@@ -892,37 +988,6 @@ importers:
         version: 7.1.2
 
   emulators/paypay:
-    dependencies:
-      '@publira/emulator-shared':
-        specifier: workspace:*
-        version: link:../../packages/emulator-shared
-    devDependencies:
-      '@publira/tsconfig':
-        specifier: workspace:*
-        version: link:../../packages/tsconfig
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-
-  emulators/sign-in-provider:
-    devDependencies:
-      '@publira/emulator-shared':
-        specifier: workspace:*
-        version: link:../../packages/emulator-shared
-      '@publira/tsconfig':
-        specifier: workspace:*
-        version: link:../../packages/tsconfig
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.12
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-
-  emulators/stores:
     dependencies:
       '@publira/emulator-shared':
         specifier: workspace:*

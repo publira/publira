@@ -2,8 +2,18 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
+import {
+  issueAppStoreKey,
+  makeAppStoreTransaction,
+  notifyAppStore,
+} from "../src/app-store";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
 import { fillField } from "../src/forms";
+import {
+  issueGooglePlayServiceAccount,
+  makeGooglePlayPurchase,
+  notifyGooglePlayVoided,
+} from "../src/google-play";
 import { shownWebhookUrl } from "../src/payment-providers";
 import {
   STORE_PURCHASES_ADMIN,
@@ -14,20 +24,12 @@ import {
   STORE_PURCHASES_TENANT,
 } from "../src/scenarios/store-purchases";
 import { mintAccessToken } from "../src/session";
-import {
-  issueAppStoreKey,
-  issueGooglePlayServiceAccount,
-  makeAppStoreTransaction,
-  makeGooglePlayPurchase,
-  notifyAppStore,
-  notifyGooglePlayVoided,
-} from "../src/stores";
 import { PUBLIC_API_BASE_URL, WEB_ADMIN_STORES_BASE_URL } from "../src/urls";
 
 /**
  * Readers buying an episode in the app through the App Store and Google Play,
- * against the stack's stand-in for the stores. The tenant's admin stores the
- * keys the stand-in issued from the console and has the app sell through the
+ * against the stack's stand-ins for the two. The tenant's admin stores the keys
+ * the stand-ins issued from the console and has the app sell through the
  * stores. Each reader then buys as the app does, against the public API: the
  * purchase is started, paid at the store, which hands the app what it signed
  * or the token of the purchase, and confirmed, which publira server verifies
@@ -45,7 +47,7 @@ interface StoreAccounts {
 
 /**
  * Stores the tenant's App Store Connect API key and Google Play service
- * account key, each a new one the stand-in issued, and has the app sell
+ * account key, each a new one its stand-in issued, and has the app sell
  * through the stores. The app can sell through a store only once one is
  * ready, which it is only once saved, so the route is saved after the keys.
  */

@@ -1,0 +1,25 @@
+{
+  "name": "@publira/microsoft-sign-in-emulator",
+  "version": "0.10.4",
+  "private": true,
+  "description": "Stands in for the keys Microsoft signs ID tokens with in the E2E stack",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/publira/publira.git",
+    "directory": "emulators/microsoft-sign-in"
+  },
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test --test-concurrency=1 \"src/*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@publira/emulator-shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@publira/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

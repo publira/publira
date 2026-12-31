@@ -6,7 +6,9 @@ import { expect, test } from "@playwright/test";
 import { selectOption, signInAsAdmin, signOutAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
+import { stubGoogleSignIn } from "../src/google-sign-in";
 import { linkFrom, waitForMessageTo } from "../src/mail";
+import { stubMicrosoftSignIn } from "../src/microsoft-sign-in";
 import {
   consoleSignInProvidersTag,
   revalidateAdminTags,
@@ -24,7 +26,6 @@ import {
   consoleMicrosoftAccount,
 } from "../src/scenarios/console-sign-in";
 import { fillLoginForm } from "../src/session";
-import { stubGoogleSignIn, stubMicrosoftSignIn } from "../src/sign-in-provider";
 import { uniqueSuffix } from "../src/unique-suffix";
 import { WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL } from "../src/urls";
 
@@ -34,8 +35,8 @@ import { WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL } from "../src/urls";
  * turning the password sign-in off beside them.
  *
  * The providers are played by routes that answer their authorization endpoints
- * with an ID token the stack's sign-in-provider stand-in signs; everything
- * after that is the console and the API as deployed.
+ * with an ID token the provider's stand-in in the stack signs; everything after
+ * that is the console and the API as deployed.
  */
 
 const ACCOUNT_PATH = "/settings/account";

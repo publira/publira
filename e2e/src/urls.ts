@@ -589,13 +589,39 @@ export const WEB_STOREFRONT_SOCIAL_SIGN_IN_CONSENT_BASE_URL =
   siteBaseUrl("social-consent");
 
 /**
- * The stand-in for the sign-in providers' signing keys
- * (`emulators/sign-in-provider`), which signs the ID tokens a spec hands the
- * site as if a provider had issued them.
+ * The stand-in for Apple's signing keys (`emulators/apple-sign-in`), which
+ * signs the ID tokens a spec hands the site as if Apple had issued them.
  */
-export const SIGN_IN_PROVIDER_BASE_URL = envUrl(
-  "PUBLIRA_E2E_SIGN_IN_PROVIDER_BASE_URL",
+export const APPLE_SIGN_IN_BASE_URL = envUrl(
+  "PUBLIRA_E2E_APPLE_SIGN_IN_BASE_URL",
   "http://127.0.0.1:8400"
+);
+
+/**
+ * The stand-in for Google's signing keys (`emulators/google-sign-in`), which
+ * signs the ID tokens a spec hands the site as if Google had issued them.
+ */
+export const GOOGLE_SIGN_IN_BASE_URL = envUrl(
+  "PUBLIRA_E2E_GOOGLE_SIGN_IN_BASE_URL",
+  "http://127.0.0.1:8410"
+);
+
+/**
+ * The stand-in for Microsoft's signing keys (`emulators/microsoft-sign-in`), which
+ * signs the ID tokens a spec hands the site as if Microsoft had issued them.
+ */
+export const MICROSOFT_SIGN_IN_BASE_URL = envUrl(
+  "PUBLIRA_E2E_MICROSOFT_SIGN_IN_BASE_URL",
+  "http://127.0.0.1:8420"
+);
+
+/**
+ * The stand-in for a maintained list of disposable email domains
+ * (`emulators/disposable-email-domains`), which the platform policy names.
+ */
+export const DISPOSABLE_EMAIL_DOMAINS_BASE_URL = envUrl(
+  "PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_BASE_URL",
+  "http://127.0.0.1:8430"
 );
 
 /**
@@ -636,13 +662,23 @@ export const PAYPAY_BASE_URL = envUrl(
 );
 
 /**
- * The stand-in for the App Store and Google Play (`emulators/stores`), which
- * issues a tenant's store keys, makes what a store hands the app once a reader
- * has paid, and sends a store's notifications.
+ * The stand-in for the App Store (`emulators/app-store`), which issues the keys a
+ * tenant stores, makes what the store hands the app once a reader has paid,
+ * and sends the store's notifications.
  */
-export const STORES_BASE_URL = envUrl(
-  "PUBLIRA_E2E_STORES_BASE_URL",
+export const APP_STORE_BASE_URL = envUrl(
+  "PUBLIRA_E2E_APP_STORE_BASE_URL",
   "http://127.0.0.1:8920"
+);
+
+/**
+ * The stand-in for Google Play (`emulators/google-play`), which issues the keys a
+ * tenant stores, makes what the store hands the app once a reader has paid,
+ * and sends the store's notifications.
+ */
+export const GOOGLE_PLAY_BASE_URL = envUrl(
+  "PUBLIRA_E2E_GOOGLE_PLAY_BASE_URL",
+  "http://127.0.0.1:8930"
 );
 
 /**

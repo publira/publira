@@ -2,8 +2,11 @@
  * What the emulators' unit tests share: starting an emulator as the E2E stack
  * starts one, calling it, and receiving the notifications it sends.
  */
+import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
+import { sign, verify } from "node:crypto";
+import type { KeyObject } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { IncomingHttpHeaders } from "node:http";
@@ -211,4 +214,50 @@ export const startStorefront = async (): Promise<{
     notifications,
     url: `http://tenant.localhost:${port}/webhooks`,
   };
+};
+
+const base64url = (value: Buffer | string): string =>
+  Buffer.from(value).toString("base64url");
+
+/** A JWT of `claims` signed with the PEM `key`, as publira server signs one. */
+export const signJWT = (
+  header: { alg: "ES256" | "RS256"; kid?: string },
+  claims: JSONObject,
+  key: string
+): string => {
+  const input = `${base64url(JSON.stringify(header))}.${base64url(JSON.stringify(claims))}`;
+
+  const signature = sign("sha256", Buffer.from(input), {
+    dsaEncoding: "ieee-p1363",
+    key,
+  });
+
+  return `${input}.${base64url(signature)}`;
+};
+
+const decode = (part: string) =>
+  JSON.parse(Buffer.from(part, "base64url").toString());
+
+/**
+ * The header and payload of `jws`, once its signature verified under the key
+ * `keyOf` answers for its header. It is written apart from the emulators' own
+ * signing, so that a mistake there does not pass its test.
+ */
+export const verifiedJWS = (
+  jws: string,
+  keyOf: (header: { x5c?: string[] }) => KeyObject
+) => {
+  const [header = "", payload = "", signature = ""] = jws.split(".");
+  const decoded = decode(header);
+
+  assert.ok(
+    verify(
+      "sha256",
+      Buffer.from(`${header}.${payload}`),
+      { dsaEncoding: "ieee-p1363", key: keyOf(decoded) },
+      Buffer.from(signature, "base64url")
+    )
+  );
+
+  return { header: decoded, payload: decode(payload) };
 };

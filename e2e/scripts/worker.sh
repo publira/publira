@@ -19,7 +19,7 @@ worker_is_ready() {
 
 start_worker() {
   ensure_run_dirs
-  ensure_store_keys
+  ensure_app_store_chain
 
   if worker_is_ready; then
     e2e_log "worker already running"
