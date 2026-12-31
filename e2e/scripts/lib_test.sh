@@ -486,6 +486,39 @@ else
 fi
 [[ ! -e "${pid_root}/reused/pids/app.pid" ]] || fail "the pid file of a reused pid was kept"
 
+# A second start must not take the pid file from the first process, whether or
+# not that one answers its readiness URL yet.
+start_stand_in twice app sleep 120
+pgid_twice="${stand_in_pgid}"
+start_stand_in twice app touch "${pid_root}/second-start"
+if [[ "${stand_in_pgid}" != "${pgid_twice}" ]]; then
+  fail "a second start replaced the recorded pid ${pgid_twice} with ${stand_in_pgid}"
+elif [[ -e "${pid_root}/second-start" ]]; then
+  fail "a second start ran a second process"
+else
+  pass "start_process_group leaves a process that is still running alone"
+fi
+in_run_dir twice stop_pid_file app > /dev/null 2>&1 || true
+! group_alive "${pgid_twice}" || fail "the process started first survived the stop"
+
+# Neither a process that has exited nor a reused pid holds up a start.
+start_stand_in restarted app true
+wait_for_group_size "${stand_in_pgid}" 0 || fail "the short-lived stand-in did not exit"
+start_stand_in restarted app sleep 120
+if group_alive "${stand_in_pgid}"; then
+  pass "start_process_group starts a process again after the recorded one has exited"
+else
+  fail "a pid file left by an exited process prevented a start"
+fi
+pgid_restarted="${stand_in_pgid}"
+printf '%s\n%s\n' "${pgid_restarted}" "Thu Jan  1 00:00:00 1970" > "${pid_root}/restarted/pids/app.pid"
+start_stand_in restarted app sleep 120
+if [[ "${stand_in_pgid}" != "${pgid_restarted}" ]]; then
+  pass "start_process_group does not take a reused pid for the recorded process"
+else
+  fail "a pid file naming a reused pid prevented a start"
+fi
+
 trap - EXIT
 cleanup_groups
 
@@ -935,8 +968,9 @@ run_stand_in() {
     bash "${PUBLIRA_E2E_SCRIPTS_DIR}/stand-in.sh" "$@"
 }
 
-for action in start start-wait; do
-  for name in "${stand_in_names[@]}"; do
+# The second start comes before the first process answers its readiness URL.
+for name in "${stand_in_names[@]}"; do
+  for action in start start start-wait; do
     run_stand_in "${name}" "${action}" > "${lock_err}" 2>&1 ||
       fail "stand-in.sh ${name} ${action} failed: $(cat "${lock_err}" "${lease_a}/logs/${name}.log")"
   done

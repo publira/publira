@@ -39,6 +39,13 @@ start_server() {
     return 0
   fi
 
+  # Asked here as well as in start_process_group, because the container removed
+  # below is the one a server that is still starting runs in.
+  if recorded_process_is_running "server"; then
+    e2e_log "server already started"
+    return 0
+  fi
+
   local bin="${REPO_ROOT}/server/bin/publira"
   if [[ ! -x "${bin}" ]]; then
     e2e_err "publira binary not found at ${bin}; run: pnpm build:server"
