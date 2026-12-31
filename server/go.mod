@@ -55,7 +55,6 @@ require (
 	google.golang.org/api v0.319.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261221170044-6871568f69e5
 	google.golang.org/protobuf v1.36.12
-	manael.org/x/manael/v3 v3.3.0
 )
 
 require (
@@ -121,7 +120,6 @@ require (
 	github.com/googleapis/enterprise-certificate-proxy v0.3.26 // indirect
 	github.com/googleapis/gax-go/v2 v2.27.1 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 // indirect
-	github.com/h2non/bimg v1.1.9 // indirect
 	github.com/jackc/pgerrcode v0.0.0-20240316143900-6e2875d9b438 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect

@@ -7,10 +7,10 @@ import { atRenditionWidth, renditionWidthOf } from "./page-renditions";
 /**
  * What the viewer will accept for a page, mirroring what a browser sends for an
  * `img` element. The viewer fetches pages with `fetch()`, which defaults to
- * accepting anything, and image-server's Manael only resizes a page while it is
- * converting it. Without this header the `w` on a placeholder URL therefore
- * does nothing, and the blurred stand-in downloads the full-size original a
- * second time.
+ * accepting anything, and the image processing service only resizes a page while
+ * it is converting it to a format this names. Without this header the `w` on a
+ * placeholder URL therefore does nothing, and the blurred stand-in downloads the
+ * full-size original a second time.
  */
 const IMAGE_ACCEPT = "image/avif,image/webp,image/*,*/*;q=0.8";
 
@@ -325,7 +325,7 @@ export const createImageFetchPlugin = (
 
       const image = await decryptImageResponse(response, source);
 
-      // Manael may have converted a JPEG/PNG source to WebP or AVIF. The viewer
+      // The server may have converted a JPEG/PNG source to WebP or AVIF. The viewer
       // decodes its buffer using this page metadata, so make its MIME type agree
       // with the post-decryption response rather than the original upload.
       if (image.contentType) {

@@ -19,36 +19,10 @@ const exifOrientationTag = 0x0112
 // the decoded pixels carries no EXIF, so the turn has to be applied to the
 // pixels before they are encoded, or the image is stored on its side.
 func jpegOrientation(raw []byte) int {
-	if len(raw) < 4 || raw[0] != 0xff || raw[1] != 0xd8 {
-		return 1
-	}
-	for pos := 2; pos+4 <= len(raw); {
-		if raw[pos] != 0xff {
-			return 1
+	for marker, payload := range jpegSegments(raw) {
+		if tiff, ok := bytes.CutPrefix(payload, []byte(exifHeader)); marker == jpegAPP1 && ok {
+			return tiffOrientation(tiff)
 		}
-		marker := raw[pos+1]
-		switch {
-		case marker == 0xff:
-			// Fill byte before a marker.
-			pos++
-			continue
-		case marker == 0x01 || (marker >= 0xd0 && marker <= 0xd7):
-			// Markers without a length.
-			pos += 2
-			continue
-		case marker == 0xda || marker == 0xd9:
-			// The image data starts here; metadata segments come before it.
-			return 1
-		}
-		length := int(binary.BigEndian.Uint16(raw[pos+2 : pos+4]))
-		if length < 2 || pos+2+length > len(raw) {
-			return 1
-		}
-		payload := raw[pos+4 : pos+2+length]
-		if marker == 0xe1 && bytes.HasPrefix(payload, []byte("Exif\x00\x00")) {
-			return tiffOrientation(payload[6:])
-		}
-		pos += 2 + length
 	}
 	return 1
 }

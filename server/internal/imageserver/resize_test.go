@@ -3,6 +3,9 @@ package imageserver
 import (
 	"bytes"
 	"context"
+	"image/jpeg"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -11,7 +14,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"golang.org/x/image/webp"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 )
@@ -97,7 +99,7 @@ func TestResizeNeverEnlargesTheOriginal(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())
 			}
-			cfg, err := webp.DecodeConfig(bytes.NewReader(rec.Body.Bytes()))
+			cfg, err := jpeg.DecodeConfig(bytes.NewReader(rec.Body.Bytes()))
 			if err != nil {
 				t.Fatalf("decode converted image: %v", err)
 			}
@@ -114,7 +116,7 @@ func TestResizeStillScalesDown(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())
 	}
-	cfg, err := webp.DecodeConfig(bytes.NewReader(rec.Body.Bytes()))
+	cfg, err := jpeg.DecodeConfig(bytes.NewReader(rec.Body.Bytes()))
 	if err != nil {
 		t.Fatalf("decode converted image: %v", err)
 	}
@@ -145,72 +147,80 @@ func TestResizeFitsShareOneCacheEntry(t *testing.T) {
 	}
 }
 
+// blockingStore holds every fetch back until release is closed, and counts how
+// many it holds.
+type blockingStore struct {
+	release chan struct{}
+	mu      sync.Mutex
+	running int
+	peak    int
+}
+
+func (s *blockingStore) GetObject(context.Context, string) (ObjectResult, error) {
+	s.mu.Lock()
+	s.running++
+	s.peak = max(s.peak, s.running)
+	s.mu.Unlock()
+	<-s.release
+	s.mu.Lock()
+	s.running--
+	s.mu.Unlock()
+	return ObjectResult{Body: io.NopCloser(bytes.NewReader(testJPEG())), ContentType: "image/jpeg"}, nil
+}
+
+func (s *blockingStore) held() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.running
+}
+
+func newScalingHandler(store ObjectStore, slots int) *Handler {
+	return &Handler{
+		public:      SiteDB{Objects: store},
+		logger:      slog.New(slog.DiscardHandler),
+		cache:       newMemoryCache(time.Hour, defaultMemoryMaxBytes),
+		conversions: make(chan struct{}, slots),
+	}
+}
+
 func TestConversionsRunNoMoreThanTheSlotsAtOnce(t *testing.T) {
 	const slots = 2
-	var (
-		mu      sync.Mutex
-		running int
-		peak    int
-	)
-	release := make(chan struct{})
-	h := &Handler{
-		conversions: make(chan struct{}, slots),
-		proxy: http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
-			mu.Lock()
-			running++
-			peak = max(peak, running)
-			mu.Unlock()
-			<-release
-			mu.Lock()
-			running--
-			mu.Unlock()
-		}),
-	}
+	store := &blockingStore{release: make(chan struct{})}
+	h := newScalingHandler(store, slots)
 
 	var wg sync.WaitGroup
-	for range slots + 3 {
+	for i := range slots + 3 {
 		wg.Go(func() {
-			if !h.convert(newLimitedRecorder(0), httptest.NewRequest(http.MethodGet, "/", nil)) {
-				t.Error("convert reported a cancellation nobody made")
+			rec := serveProcessedKey(t.Context(), h, "?w="+strconv.Itoa(10+i), "image/jpeg", nil)
+			if rec.Code != http.StatusOK {
+				t.Errorf("status = %d", rec.Code)
 			}
 		})
 	}
 	deadline := time.Now().Add(5 * time.Second)
-	for {
-		mu.Lock()
-		n := running
-		mu.Unlock()
-		if n == slots || time.Now().After(deadline) {
-			break
-		}
+	for store.held() < slots && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
 	}
 	// The waiting conversions get a moment to take a slot they should not.
 	time.Sleep(50 * time.Millisecond)
-	close(release)
+	close(store.release)
 	wg.Wait()
-	if peak != slots {
-		t.Fatalf("peak concurrent conversions = %d, want %d", peak, slots)
+	if store.peak != slots {
+		t.Fatalf("peak concurrent conversions = %d, want %d", store.peak, slots)
 	}
 }
 
-func TestConversionCanceledWhileWaitingConvertsNothing(t *testing.T) {
-	called := false
-	h := &Handler{
-		conversions: make(chan struct{}, 1),
-		proxy: http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
-			called = true
-		}),
-	}
+func TestConversionCanceledWhileWaitingReadsNothing(t *testing.T) {
+	store := &countingStore{objects: map[string]storedObject{}}
+	h := newScalingHandler(store, 1)
 	h.conversions <- struct{}{}
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	req := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx)
-	if h.convert(newLimitedRecorder(0), req) {
-		t.Fatal("convert ran with every slot taken and the request canceled")
+	if rec := serveProcessedKey(ctx, h, "?w=16", "image/jpeg", nil); rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusServiceUnavailable)
 	}
-	if called {
-		t.Fatal("the proxy was reached")
+	if got := store.getCount(); got != 0 {
+		t.Fatalf("originals read = %d, want 0", got)
 	}
 }

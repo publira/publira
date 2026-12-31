@@ -19,7 +19,7 @@ describe("imageServerLoader", () => {
     expect(url.searchParams.get("fit")).toBe("scale-down");
   });
 
-  it("leaves quality to Manael's per-format defaults when none is asked for", () => {
+  it("leaves quality to the per-format defaults when none is asked for", () => {
     const url = new URL(
       imageServerLoader({ src: "/images/episodes/page-1", width: 640 }),
       "https://example.test"

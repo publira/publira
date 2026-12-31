@@ -13,8 +13,8 @@ use crate::raster::{Channels, EightBit, Raster, Samples, narrowed};
 use crate::sink::Sink;
 use crate::{Error, Limits, Quality};
 
-/// libaom's `cpu-used`, as Manael has it. 9 takes about half the time, but
-/// made a page in color a sixth larger and no closer to its original.
+/// libaom's `cpu-used`. 9 takes about half the time, but made a page in color a
+/// sixth larger and no closer to its original.
 const SPEED: c_int = 8;
 
 /// How many threads libaom encodes on. In `pnpm bench:image-delivery`, four idle
@@ -24,10 +24,10 @@ const SPEED: c_int = 8;
 /// wherever it is made.
 const THREADS: c_int = 4;
 
-/// What libaom optimizes for, as Manael has it. Left to itself, libheif picks a
-/// tune by the libaom it is linked with, and each reads a quality on a scale of
-/// its own. With `iq`, the one it picks here, the quality that kept a page of
-/// screentone as it is today made a page in color almost twice as large.
+/// What libaom optimizes for. Left to itself, libheif picks a tune by the libaom
+/// it is linked with, and each reads a quality on a scale of its own. With `iq`,
+/// the one it picks here, the quality that made a page of screentone as large as
+/// `ssim` does made a page in color almost twice as large.
 const TUNE: &CStr = c"ssim";
 
 pub(crate) fn encode(

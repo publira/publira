@@ -1516,8 +1516,8 @@ jobs:
         with:
           emulator: true
 
-      # libvips-tools for the libvips the server links: it depends on the
-      # library under whatever name the release gives it.
+      # libvips-tools leaves with the rest of libvips in #8090: the server links
+      # none of it.
       - name: Setup / Stack packages
         uses: ./.github/actions/apt-install
         with:

@@ -2,8 +2,8 @@
 title: Docker Compose
 description: リリースごとに公開されるComposeファイルで、Publira全体を1台のホストで動かします。ファイルのダウンロードから、テナント管理画面への最初のログインまでを説明します。
 published: 2026-10-29
-updated: 2026-12-27
-source_updated: 2026-12-25
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 Publiraは、1台のホストでPublira全体を動かすComposeファイルをリリースごとに公開しています。Publiraが依存するサービス、Publiraのプロセス、その前に置くリバースプロキシが、すでに互いにつながった状態で定義されています。動くPubliraをいちばん早く用意できる方法で、このページでは空のホストからテナント管理画面への最初のログインまでを説明します。
@@ -166,7 +166,7 @@ COMPOSE_PROFILES=web-platform,email-renderer
 
 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`と`PUBLIRA_PLATFORM_SERVICE_TOKEN`はこのプロファイルを動かすときにしか使わないので、空でも`docker compose`は止まりません。ただ、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`がないとどのオペレーターもプラットフォーム管理画面にログインできず、`PUBLIRA_PLATFORM_SERVICE_TOKEN`がないと`web-platform`が起動しません。`env generate`が書いた値を残しておいてください。プラットフォーム管理画面のホスト名にも、このホストに向けたDNSレコードが必要です。`PUBLIRA_EDGE_ACME_EMAIL`を設定していれば、プロキシはほかのホスト名と一緒にこのホスト名の証明書も取得します。
 
-画像の変換が`image-processor`に移るのは、プロファイルと`PUBLIRA_IMAGE_PROCESSOR_URL`の両方を設定したときだけです。プロファイルだけなら、これまでどおり`server`が自分で変換します。環境変数だけなら、`server`は画像を変換も縮小もせず、保存されているまま配信し、画像のアップロードはすべて失敗します。CPUの数の割にメモリが少ないホストでは、動かす前に、メモリの上限を決める2つの変数を設定してください。値の決め方は[`image-processor`による画像処理サービス](./2-installing.md#image-processorによる画像処理サービス)で説明しています。
+画像の変換が`image-processor`に移るのは、プロファイルと`PUBLIRA_IMAGE_PROCESSOR_URL`の両方を設定したときだけです。プロファイルだけなら、これまでどおり`server`が自分で縮小し、WebPやAVIFではなくJPEGとPNGで送ります。環境変数だけなら、`server`は画像を変換も縮小もせず、保存されているまま配信し、画像のアップロードはすべて失敗します。CPUの数の割にメモリが少ないホストでは、動かす前に、メモリの上限を決める2つの変数を設定してください。値の決め方は[`image-processor`による画像処理サービス](./2-installing.md#image-processorによる画像処理サービス)で説明しています。
 
 追加のプロセスは、今選んでもあとから選んでも構いません。稼働中のPubliraで有効にするには、`COMPOSE_PROFILES`に加えて必要な変数を設定し、もう一度`docker compose up -d`を実行します。新しいプロセスが起動し、変数が変わったプロセスは再起動します。各プロセスが動き始めてからのことは[追加のプロセスを有効にする](./2-installing.md#追加のプロセスを有効にする)で説明しています。
 

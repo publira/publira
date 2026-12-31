@@ -2,7 +2,7 @@
 title: Object storage
 description: Choose the bucket every uploaded image is kept in, how Publira signs in to it, and how images are delivered and cached.
 published: 2026-10-06
-updated: 2026-12-28
+updated: 2026-12-31
 ---
 
 Every image the install keeps — covers, episode pages, author photos, each tenant's logo — is stored in one bucket shared by every tenant: an S3-compatible one, or a Google Cloud Storage bucket reached through Cloud Storage's own API. `publiractl setup` saved that bucket. This page explains each of its settings, how to test them, and how to change them later, and how the stored images reach readers.
@@ -139,7 +139,7 @@ Issue a new key with your provider, save it with `storage set` or **Replace acce
 Readers' browsers and the app fetch images from `/images` on the tenant's own host names, which the edge sends to `publira server`, as [Routing](../2-deployments/4-edge/index.md#routing) requires. For each request the server:
 
 1. Checks that the reader may see the image. An episode page is shown only to a reader the episode is free for or who has unlocked it, and a page of an unpublished episode only to the tenant's staff in its console.
-2. Reads the original from the bucket, converts it to WebP or AVIF, whichever the browser accepts, and resizes it to the size the page asked for. With [`image-processor`](../2-deployments/2-installing.md#the-image-processing-service-with-image-processor) turned on, that process does the converting and the resizing.
+2. Reads the original from the bucket and scales it down to the size the page asked for, as a JPEG or a PNG. With [`image-processor`](../2-deployments/2-installing.md#the-image-processing-service-with-image-processor) turned on, that process does the resizing and also converts the image to WebP or AVIF, whichever the browser accepts, which takes fewer bytes.
 3. Keeps the converted result in the conversion cache, so the next request for the same image at the same size does not read the bucket or convert again.
 4. Encrypts an episode page before sending it to a reader, so what the browser receives is not an image file that can be saved and opened elsewhere. Covers, logos, and the other images are sent as they are.
 
@@ -151,4 +151,4 @@ The conversion cache is kept in the Valkey or Redis server `publira server` is g
 
 A converted image is kept for one hour unless `PUBLIRA_IMAGE_CACHE_TTL` on `publira server` says otherwise, as a duration such as `6h` or a number of seconds. A longer time reads the bucket and converts less often, at the cost of memory in Valkey; a shorter one does the opposite. Each image response carries `X-Publira-Image-Cache: hit` or `miss`, which shows whether the cache is doing its job.
 
-The other image variables, and how the server is built with the libvips library the conversion needs, are in the [`publira server` reference](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#image-delivery).
+The other image variables are in the [`publira server` reference](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#image-delivery).

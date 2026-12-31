@@ -6,8 +6,8 @@ port="${PUBLIRA_DOCKER_PORT:-3000}"
 container_name="publira-${app_name}-smoke"
 
 docker rm -f "${container_name}" > /dev/null 2>&1 || true
-# Image resizing is Manael's, so `next.config.ts` keeps sharp out of the
-# standalone output. distroless has no shell to run `find` in, so the
+# The server's image routes resize images, so `next.config.ts` keeps sharp out
+# of the standalone output. distroless has no shell to run `find` in, so the
 # filesystem is read through `docker export`.
 created="$(docker create "publira/${app_name}:local")"
 if docker export "${created}" | tar -t | grep -E 'node_modules/(sharp|@img)(/|$)|\.pnpm/(sharp@|@img\+)'; then

@@ -235,7 +235,6 @@ func TestServerHandlerServesWhatItsRolesServe(t *testing.T) {
 				for _, drain := range built.drain {
 					_ = drain(context.Background())
 				}
-				_ = built.close()
 			})
 
 			for _, route := range []string{public, admin, platform, images} {

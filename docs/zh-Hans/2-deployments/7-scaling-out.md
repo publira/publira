@@ -2,8 +2,8 @@
 title: 横向扩展
 description: 当安装实例超出最初的规模时应增加哪些进程、所有副本必须共享什么，以及哪些部分无法横向扩展。
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 安装实例变慢或即将增长时，要增加的是它已经在运行的进程：为繁忙的进程增加副本，按所响应的流量拆分`publira server`，按所做的工作拆分`publira worker`。本页说明哪些进程可以运行多个副本以及在此之前必须准备好什么、安装实例的负载落在哪里、`publira server`可以拆分到什么程度、`publira worker`如何拆分、随着副本增加数据库必须能接受什么、读者的目录读取和worker进程的每日重建如何转到数据库的只读副本上，以及哪些部分无论增加多少副本都无法缓解。本页适用于任何平台：[Kubernetes](./5-kubernetes/index.md)和[Fargate上的Amazon ECS](./6-ecs-fargate/index.md)给出了清单和命令。
@@ -44,7 +44,7 @@ source_updated: 2026-12-25
 
 ### 读者
 
-转换图片是安装实例所做的最繁重的工作。`publira server`会在请求时把页面上显示的每张图片调整大小并转换为WebP或AVIF，并把结果在Valkey中保存`PUBLIRA_IMAGE_CACHE_TTL`的时长（未设置时为一小时），因此一个副本转换了一张图片后，其他所有副本都会提供缓存的结果，直到它过期。缓存中尚未保存的图片会在请求到达的那个副本上转换，因此提供租户图片的进程是网站增长时最先耗尽CPU的进程。启用[`image-processor`](./2-installing.md#使用image-processor提供图片处理服务)后，转换使用的是它的CPU，因此需要增加副本的就是它。
+调整图片大小是安装实例所做的最繁重的工作。`publira server`会在请求时调整页面上显示的每张图片的大小，并把结果在Valkey中保存`PUBLIRA_IMAGE_CACHE_TTL`的时长（未设置时为一小时），因此一个副本调整了一张图片的大小后，其他所有副本都会提供缓存的结果，直到它过期。缓存中尚未保存的图片会在请求到达的那个副本上调整大小，因此提供租户图片的进程是网站增长时最先耗尽CPU的进程。启用[`image-processor`](./2-installing.md#使用image-processor提供图片处理服务)后，调整大小以及转换为WebP或AVIF使用的都是它的CPU，因此需要增加副本的就是它。
 
 在边缘前面放置CDN可以分担大部分这类工作。`publira server`会把任何人都可以查看的图片（例如免费章节的页面或租户的徽标）标记为`public, max-age=3600`，如果免费阅读期更早结束则标记更短的时间；需要读者凭据的图片则标记为`private`。CDN可以在一小时内提供公开图片，而无需再次询问安装实例。它的缓存键必须包含主机、`Accept`标头、`Authorization`标头和完整的查询字符串，就像[缓存策略](./6-ecs-fargate/1-cloudfront.md#缓存策略)为CloudFront所设置的那样。除了`/images`之外，没有什么值得在CDN上缓存：页面取决于读者的会话，而且Web应用已经缓存了它们。
 

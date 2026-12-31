@@ -38,17 +38,18 @@ var errOriginalTooLarge = errors.New("original image exceeds size limit")
 // renditions names the converter in the cache key; see [cacheKey].
 func (h *Handler) renditions() string {
 	if h.processor == nil {
-		return ""
+		return scaledRenditions
 	}
 	return processorRenditions
 }
 
-// serveProcessed answers a cache miss through the image processing service. r
-// is the request conversionRequest made, and ctx bounds how long it may take.
+// serveMiss answers a cache miss, through the image processing service when
+// there is one. r is the request restate made, and ctx bounds how long it may
+// take.
 //
-// A reader gets the original as it is stored when the service makes no
-// rendition of it, since a page in a heavier format is still a page. What the
-// failure is decides how long that answer lives:
+// A reader gets the original as it is stored when nothing is made of it, since a
+// page in a heavier format is still a page. When the service made nothing, what
+// the failure is decides how long that answer lives:
 //
 //   - An animation is delivered as it is stored by design, and is cached like
 //     an original nobody asked to convert.
@@ -57,52 +58,57 @@ func (h *Handler) renditions() string {
 //     where a service that has learned to convert it would not replace it.
 //   - A service that is unreachable, overloaded, or too slow may convert the
 //     next request, so nothing keeps this answer.
-func (h *Handler) serveProcessed(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl string, cipher *imageCipher, key, entryKey string) {
+func (h *Handler) serveMiss(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl string, cipher *imageCipher, key, entryKey string) {
 	if !h.takeConversionSlot(ctx) {
 		// The original is not read without a slot, which is what bounds the
 		// originals in memory, so there is none to answer with.
 		if r.Context().Err() == nil {
 			h.logger.ErrorContext(ctx, "no conversion slot was free in time", "object_key", objectKey)
 		}
-		writeProcessorError(w, http.StatusServiceUnavailable, "image conversion is unavailable")
+		writeConversionError(w, http.StatusServiceUnavailable, "image conversion is unavailable")
 		return
 	}
 	entry, status, cacheControl := func() (CacheEntry, int, string) {
 		defer h.freeConversionSlot()
-		return h.process(ctx, r, objects, objectKey, contentType, cacheControl, entryKey)
+		return h.render(ctx, r, objects, objectKey, contentType, cacheControl, entryKey)
 	}()
 	if status != http.StatusOK {
-		writeProcessorError(w, status, string(entry.Data))
+		writeConversionError(w, status, string(entry.Data))
 		return
 	}
 	h.writeConvertedImage(w, entry.ContentType, cacheControl, "miss", http.StatusOK, entry.Data, cipher, key)
 }
 
-// process reads the original and has it converted. It answers what to deliver
+// render reads the original and has it converted. It answers what to deliver
 // and the Cache-Control to deliver it with, or a status other than 200 and its
 // message, and caches what may be answered again.
-func (h *Handler) process(ctx context.Context, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl, entryKey string) (CacheEntry, int, string) {
+func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl, entryKey string) (CacheEntry, int, string) {
 	original, err := loadOriginal(ctx, objects, objectKey, contentType)
 	if err != nil {
 		status, message := h.originalFailure(ctx, r, err, objectKey)
 		return CacheEntry{Data: []byte(message)}, status, ""
 	}
 
+	if h.processor == nil {
+		entry := h.scale(ctx, r, original, objectKey)
+		h.cacheRendition(r.Context(), entryKey, entry)
+		return entry, http.StatusOK, cacheControl
+	}
 	request, ok := processorRequest(r, original)
 	if !ok {
-		h.cacheProcessed(r.Context(), entryKey, original)
+		h.cacheRendition(r.Context(), entryKey, original)
 		return original, http.StatusOK, cacheControl
 	}
 	rendition, err := h.processor.Convert(ctx, request)
 	switch {
 	case err == nil:
 		entry := CacheEntry{ContentType: rendition.ContentType, Data: rendition.Data}
-		h.cacheProcessed(r.Context(), entryKey, entry)
+		h.cacheRendition(r.Context(), entryKey, entry)
 		return entry, http.StatusOK, cacheControl
 	case r.Context().Err() != nil:
 		return CacheEntry{Data: []byte("request canceled")}, http.StatusServiceUnavailable, ""
 	case errors.Is(err, imageprocessor.ErrAnimated):
-		h.cacheProcessed(r.Context(), entryKey, original)
+		h.cacheRendition(r.Context(), entryKey, original)
 		return original, http.StatusOK, cacheControl
 	case errors.Is(err, imageprocessor.ErrRefused):
 		h.logger.ErrorContext(ctx, "the image processing service refused an image", "error", err, "object_key", objectKey)
@@ -117,7 +123,8 @@ func (h *Handler) process(ctx context.Context, r *http.Request, objects ObjectSt
 // status and the message to answer it with.
 func (h *Handler) originalFailure(ctx context.Context, r *http.Request, err error, objectKey string) (status int, message string) {
 	switch {
-	case r.Context().Err() != nil:
+	// Only the end of the request cancels ctx; running out of time does not.
+	case r.Context().Err() != nil, errors.Is(err, context.Canceled):
 		return http.StatusServiceUnavailable, "request canceled"
 	case errors.Is(err, ErrObjectNotFound):
 		return http.StatusNotFound, "image not found"
@@ -133,7 +140,7 @@ func (h *Handler) originalFailure(ctx context.Context, r *http.Request, err erro
 // serveProcessedPreview answers a cache miss with the preview the image
 // processing service renders of the page under objectKey.
 //
-// Unlike [Handler.serveProcessed] it never falls back to the page as it is
+// Unlike [Handler.serveMiss] it never falls back to the page as it is
 // stored: the route reads no credential, so that would hand the page itself to
 // a reader who may not open it. A failure is an error, and nothing keeps it.
 func (h *Handler) serveProcessedPreview(w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, entryKey string) {
@@ -144,7 +151,7 @@ func (h *Handler) serveProcessedPreview(w http.ResponseWriter, r *http.Request, 
 		if r.Context().Err() == nil {
 			h.logger.ErrorContext(ctx, "no conversion slot was free in time", "object_key", objectKey)
 		}
-		writeProcessorError(w, http.StatusServiceUnavailable, "image conversion is unavailable")
+		writeConversionError(w, http.StatusServiceUnavailable, "image conversion is unavailable")
 		return
 	}
 	preview, status, message := func() (imageprocessor.Rendition, int, string) {
@@ -152,7 +159,7 @@ func (h *Handler) serveProcessedPreview(w http.ResponseWriter, r *http.Request, 
 		return h.processPreview(ctx, r, objects, objectKey)
 	}()
 	if status != http.StatusOK {
-		writeProcessorError(w, status, message)
+		writeConversionError(w, status, message)
 		return
 	}
 	h.cache.Set(r.Context(), entryKey, CacheEntry{ContentType: preview.ContentType, Data: preview.Data})
@@ -182,9 +189,9 @@ func (h *Handler) processPreview(ctx context.Context, r *http.Request, objects O
 	}
 }
 
-// cacheProcessed keeps what may be answered again, which an empty object is
+// cacheRendition keeps what may be answered again, which an empty object is
 // not: it is an upload that went wrong.
-func (h *Handler) cacheProcessed(ctx context.Context, entryKey string, entry CacheEntry) {
+func (h *Handler) cacheRendition(ctx context.Context, entryKey string, entry CacheEntry) {
 	if len(entry.Data) > 0 {
 		h.cache.Set(ctx, entryKey, entry)
 	}
@@ -261,6 +268,6 @@ func restatedQuality(pairs, format string) int {
 	return 0
 }
 
-func writeProcessorError(w http.ResponseWriter, status int, message string) {
+func writeConversionError(w http.ResponseWriter, status int, message string) {
 	writeImage(w, "text/plain; charset=utf-8", "", "miss", status, []byte(message+"\n"))
 }

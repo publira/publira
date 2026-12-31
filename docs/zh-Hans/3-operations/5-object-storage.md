@@ -2,8 +2,8 @@
 title: 对象存储
 description: 选择保存所有上传图片的存储桶、Publira登录该存储桶的方式，以及图片的分发与缓存方式。
 published: 2026-11-03
-updated: 2026-12-28
-source_updated: 2026-12-28
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 安装实例保存的每一张图片——封面、章节页面、作者照片、各租户的徽标——都存放在一个由所有租户共用的存储桶中：兼容S3的存储桶，或者通过Cloud Storage自身API访问的Google Cloud Storage存储桶。`publiractl setup`已经保存了这个存储桶的设置。本页说明其中每一项设置、如何测试、以后如何更改，以及已保存的图片如何送达读者。
@@ -140,7 +140,7 @@ aws s3 sync s3://publira-images s3://publira-images-new
 读者的浏览器和应用从租户自身主机名下的`/images`获取图片，边缘按照[路由](../2-deployments/4-edge/index.md#路由)的要求将其转发给`publira server`。对于每个请求，服务器会：
 
 1. 检查读者是否可以查看该图片。章节页面只向该章节对其免费或已解锁该章节的读者显示，未发布章节的页面只向租户在控制台中的工作人员显示。
-2. 从存储桶读取原图，转换为浏览器支持的WebP或AVIF，并调整为页面请求的尺寸。启用[`image-processor`](../2-deployments/2-installing.md#使用image-processor提供图片处理服务)后，转换和调整尺寸由该进程完成。
+2. 从存储桶读取原图，缩小到页面请求的尺寸，生成JPEG或PNG。启用[`image-processor`](../2-deployments/2-installing.md#使用image-processor提供图片处理服务)后，缩小由该进程完成，它还会把图片转换为WebP与AVIF中浏览器支持的格式，体积更小。
 3. 将转换结果保存在转换缓存中，这样下次以相同尺寸请求同一图片时，无需再次读取存储桶或重新转换。
 4. 向读者发送章节页面前对其加密，因此浏览器收到的并不是可以另存并在别处打开的图片文件。封面、徽标和其他图片按原样发送。
 
@@ -152,4 +152,4 @@ aws s3 sync s3://publira-images s3://publira-images-new
 
 转换后的图片默认保留一小时，除非`publira server`上的`PUBLIRA_IMAGE_CACHE_TTL`另有设置，其值为`6h`这样的时长或秒数。时间越长，读取存储桶和转换的次数越少，但会占用Valkey的内存；时间越短则相反。每个图片响应都带有`X-Publira-Image-Cache: hit`或`miss`，可以据此判断缓存是否在发挥作用。
 
-其他图片相关变量，以及如何使用转换所需的libvips库构建服务器，请参阅[`publira server`参考](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#image-delivery)。
+其他图片相关变量，请参阅[`publira server`参考](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#image-delivery)。

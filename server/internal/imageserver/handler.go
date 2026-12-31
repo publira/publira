@@ -169,15 +169,13 @@ type SiteDB struct {
 }
 
 type Handler struct {
-	public       SiteDB
-	admin        SiteDB
-	logger       *slog.Logger
-	tokens       *auth.TokenManager
-	cache        ImageCache
-	proxy        http.Handler
-	maxConverted int
-	// processor converts in place of proxy, and renders the episode previews,
-	// when it is set.
+	public SiteDB
+	admin  SiteDB
+	logger *slog.Logger
+	tokens *auth.TokenManager
+	cache  ImageCache
+	// processor converts, and renders the episode previews, when it is set.
+	// Without it this process scales the images itself.
 	processor *imageprocessor.Client
 	// processorTimeout bounds a request that processor converts for.
 	processorTimeout time.Duration
@@ -211,11 +209,12 @@ type imageCredential struct {
 //
 // processorURL is the address of the image processing service, as
 // imageprocessor.URLFromEnv reads it. Images are converted and episode previews
-// rendered there alone when it is given, and in this process when it is empty.
+// rendered there alone when it is given. When it is empty, images are scaled
+// down and previews rendered in this process, which makes no WebP or AVIF.
 //
 // tenantURLScheme is the scheme the tenants' hosts are served on, as
 // tenantorigin.SchemeFromEnv reads it.
-func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenManager, reads *readguard.Guard, cacheTTL time.Duration, processorURL string, tenantURLScheme tenantorigin.Scheme) (*Server, error) {
+func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenManager, reads *readguard.Guard, cacheTTL time.Duration, processorURL string, tenantURLScheme tenantorigin.Scheme) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -229,27 +228,19 @@ func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenMan
 		logger:          logger,
 		tokens:          tokens,
 		cache:           newImageCache(cacheTTL, logger),
-		maxConverted:    defaultMaxConvertedBytes,
 		reads:           reads,
+		conversions:     newConversionSlots(),
 	}
-	var origin *http.Server
 	if processorURL != "" {
-		h.processor = imageprocessor.NewClient(processorURL, maxProcessorRequests, defaultMaxConvertedBytes)
+		h.processor = imageprocessor.NewClient(processorURL, maxProcessorRequests, maxConvertedBytes)
 		h.processorTimeout = imageprocessor.RequestTimeout
 		h.conversions = make(chan struct{}, maxProcessorRequests)
-	} else {
-		var err error
-		origin, h.proxy, err = startOriginAndProxy(h)
-		if err != nil {
-			return nil, err
-		}
-		h.conversions = newConversionSlots()
 	}
 	mux := http.NewServeMux()
 	for _, route := range h.routes() {
 		mux.HandleFunc(route.pattern, route.handle)
 	}
-	return &Server{mux: mux, origin: origin}, nil
+	return &Server{mux: mux}
 }
 
 // route is one image route: the pattern it is registered under and what
@@ -734,7 +725,7 @@ func (h *Handler) handleGetCreatorImage(w http.ResponseWriter, r *http.Request) 
 // host the request arrived on. Only the image the account elects is served,
 // so an icon its reader replaced or removed stops being served the moment they
 // do, rather than when the orphan sweep reclaims it. Renditions are not stored
-// per size: Manael resizes the stored image when the request carries its `w`
+// per size: the stored image is scaled down when the request carries its `w`
 // parameter.
 //
 // The response is shared-cacheable, as a creator's icon is: an icon is shown
@@ -817,8 +808,8 @@ func (h *Handler) serveReaderIcon(
 // icon, named by variant_type the way the series route names its aspect
 // ratio. The tenant is resolved from the host, so a media id only ever resolves
 // against the tenant whose domain the request arrived on. Renditions are not
-// stored per size: Manael resizes the stored master when the request carries
-// its `w` parameter.
+// stored per size: the stored image is scaled down when the request carries its
+// `w` parameter.
 func (h *Handler) handleGetTenantImage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 

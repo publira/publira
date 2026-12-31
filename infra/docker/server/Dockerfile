@@ -5,11 +5,11 @@
 # answers the API and image delivery, `worker` drains the Outbox and runs
 # every scheduled job. One image for both, because they are one binary.
 #
-# Manael (libvips / CGO) is linked in for image delivery, so the runtime is
-# debian-slim with libvips rather than distroless/static, and the worker
-# carries the library too. CGO cannot be cross-compiled without a matching
-# toolchain, so this Dockerfile does not set GOOS/GOARCH: Buildx --platform
-# must match the builder (native per-arch builds).
+# Nothing in the binary links libvips any more. The image still builds and
+# carries it, on debian-slim rather than distroless/static, until #8090 takes it
+# out. CGO cannot be cross-compiled without a matching toolchain, so this
+# Dockerfile does not set GOOS/GOARCH: Buildx --platform must match the builder
+# (native per-arch builds).
 #
 # Build from the repository root:
 #
@@ -26,17 +26,10 @@ FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51
 # libvips is built from its release rather than taken from Debian, because
 # Debian's libvips42t64 is built with every loader libvips has and depends on
 # the library behind each: OpenEXR, ImageMagick, librsvg and libxml2, Poppler,
-# OpenSlide, and more. bimg hands libvips the bytes of a stored object and lets
-# it pick the loader from them, so each of those libraries parses whatever an
-# upload carried. The originals it is handed are JPEG, PNG, GIF, and WebP, and
-# it writes WebP and AVIF, so libvips is built with those formats alone; an
-# object in any other format fails to load and Manael answers with it as
-# stored. libexif applies the orientation a photo records, lcms2 converts its
-# colour profile, and highway is libvips' SIMD backend. bimg includes
-# vips/vips7compat.h, which libvips installs only with its deprecated
-# components, off by default since 8.19. The tarball is checked against the
-# SHA-256 recorded with its release tag, not against the checksum file the
-# release publishes beside it, which comes from the same place as the tarball.
+# OpenSlide, and more. It is built with JPEG, PNG, GIF, WebP, and AVIF alone.
+# The tarball is checked against the SHA-256 recorded with its release tag, not
+# against the checksum file the release publishes beside it, which comes from the
+# same place as the tarball.
 # renovate: datasource=github-release-attachments depName=libvips/libvips versioning=semver-coerced
 ARG LIBVIPS=v8.19.0@sha256:a2eb91459bd12bbe25c5a76e186efb410f56291bec4b8939a40f80228c153464
 
@@ -87,11 +80,6 @@ RUN CGO_ENABLED=1 go build -trimpath \
 # The Debian release matches the builder's, because the libvips the builder
 # compiled is linked against its libraries. The packages are the runtime
 # libraries of the -dev packages the builder installs, and nothing else.
-#
-# libheif1 brings its decoder plugins only, and image delivery converts a JPEG
-# to AVIF for every browser that accepts it: without an encoder plugin,
-# heifsave fails and Manael answers with the original bytes, neither converted
-# nor resized.
 FROM debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 COPY --from=builder /out/lib/ /usr/local/lib/

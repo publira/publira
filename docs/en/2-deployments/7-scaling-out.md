@@ -2,7 +2,7 @@
 title: Scaling out
 description: What to run more of when an install outgrows what it started on, what every copy has to share, and the parts that do not scale out.
 published: 2026-10-22
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 An install that has become slow, or is about to grow, gets more of the processes it already runs: more copies of the busy ones, `publira server` split by the traffic it answers, and `publira worker` split by the work it does. This page says which processes can run more than once and what has to be in place before they do, where the load of an install goes, how far `publira server` can be split, how `publira worker` is split, what the database has to accept as the copies multiply, how the readers' catalog reads and the worker's daily rebuilds move to a replica of the database, and which parts no number of copies relieves. It applies on any platform: [Kubernetes](./5-kubernetes/index.md) and [Amazon ECS on Fargate](./6-ecs-fargate/index.md) have the manifests and commands.
@@ -43,7 +43,7 @@ The traffic of an install falls on three groups of processes, and each grows on 
 
 ### Readers
 
-Converting images is the heaviest work an install does. `publira server` resizes every image a page shows and converts it to WebP or AVIF on request, and keeps the result in Valkey for `PUBLIRA_IMAGE_CACHE_TTL`, an hour unless set, so one copy converts an image and every other copy serves the cached result until it expires. What the cache does not hold yet is converted on the copy the request reached, so the processes that serve the tenants' images are the ones whose CPU a growing site uses up first. With [`image-processor`](./2-installing.md#the-image-processing-service-with-image-processor) turned on, the conversions use its CPU instead, so it is the process you add copies of.
+Resizing images is the heaviest work an install does. `publira server` resizes every image a page shows on request, and keeps the result in Valkey for `PUBLIRA_IMAGE_CACHE_TTL`, an hour unless set, so one copy resizes an image and every other copy serves the cached result until it expires. What the cache does not hold yet is resized on the copy the request reached, so the processes that serve the tenants' images are the ones whose CPU a growing site uses up first. With [`image-processor`](./2-installing.md#the-image-processing-service-with-image-processor) turned on, the resizing and the conversion to WebP or AVIF use its CPU instead, so it is the process you add copies of.
 
 A CDN in front of the edge takes much of that work away. `publira server` marks an image anyone may be shown, such as the pages of a free episode or a tenant's logo, `public, max-age=3600`, or shorter when a free reading period ends sooner, and an image that needs the reader's credential `private`. A CDN can serve the public ones without asking the install again within the hour. Its cache key has to include the host, the `Accept` header, the `Authorization` header, and the whole query string, as [The cache policies](./6-ecs-fargate/1-cloudfront.md#the-cache-policies) sets up for CloudFront. Nothing but `/images` is worth caching at the CDN: the pages depend on the reader's session, and the web apps cache them already.
 

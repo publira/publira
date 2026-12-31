@@ -151,9 +151,9 @@ On SIGTERM or SIGINT the service takes no more connections and finishes the requ
 
 A native codec that crashes ends the process. Every request it held, worked on or queued, loses its connection without an answer, and the service is ready again once whatever runs it has started it again; nothing has to be recovered. A Rust panic in the work on one is caught, and fails that request alone with `internal`.
 
-### Differences from Manael
+### Differences from libvips
 
-The tests hold the conversions to what image delivery makes of the same originals through Manael. These differ:
+`fixtures/delivered/` holds what image delivery made of the same originals through libvips, before this service took it over, and the tests hold the conversions to it. These differ:
 
 - A truncated or corrupt original is an error. libvips fills the missing part of a JPEG with gray.
 - An AVIF of an original that records an orientation is upright. libvips turns the pixels and records the orientation again, which turns the image twice.
@@ -228,17 +228,17 @@ pnpm scan:cargo-licenses    # the licenses of the crates in Cargo.lock
 pnpm bench:image-delivery page.jpg cover.png
 ```
 
-builds the release images of `publira server` and of the service, has both convert the images it is given with the same transforms on the same four CPUs, and prints what each took as Markdown tables: the latency of a conversion, the size of its rendition and how close that is to the original, the peak RSS, and the throughput under load. It then prints what the service takes with another `CONCURRENCY` and with a full queue. It needs Docker. `--widths` sets the widths each image is converted at besides its own, `--cpus` and `--rounds` how many CPUs a converter gets and how many times each conversion is timed, `--renditions <dir>` keeps the images both made, and `--no-build` measures the images of the run before.
+builds the release image of the service, has it convert the images it is given on four CPUs, and prints what that took as Markdown tables: the latency of a conversion, the size of its rendition and how close that is to the original, the peak RSS, and the throughput under load. It then prints what the service takes with another `CONCURRENCY` and with a full queue. It needs Docker. `--widths` sets the widths each image is converted at besides its own, `--cpus` and `--rounds` how many CPUs the service gets and how many times each conversion is timed, `--renditions <dir>` keeps the images it made, and `--no-build` measures the image of the run before.
 
 No image comes with it. Give it JPEG and PNG files like those a site will hold, a page of screentone, one in color, and a photograph: what a converter makes of one kind says little about another.
 
-`publira server` is measured without its database, its object store, and its cache, as every request being a cache miss. The defaults of the service are set from such measurements, and the doc comment of each says what was measured.
+The defaults of the service are set from such measurements, and the doc comment of each says what was measured.
 
 ### Fixtures
 
 The fixtures of every crate are in [`crates/image-codec/fixtures/`](../image-codec/fixtures).
 
-[`fixtures/conversions.json`](../image-codec/fixtures/conversions.json) lists conversions of the images in `fixtures/originals/`, and `fixtures/delivered/` holds what image delivery makes of each. The Rust tests compare their own conversions to those, and `server/internal/imageserver` tests that they are still what `publira server` delivers. A conversion added to the list needs its rendition from image delivery, not from this workspace.
+[`fixtures/conversions.json`](../image-codec/fixtures/conversions.json) lists conversions of the images in `fixtures/originals/`, and `fixtures/delivered/` holds what libvips made of each. The Rust tests compare their own conversions to those, and `server/internal/imageserver` compares what `publira server` delivers through the service. A conversion added to the list needs a rendition from an encoder other than this workspace's.
 
 [`fixtures/variants.json`](../image-codec/fixtures/variants.json) and `fixtures/variants/` do the same for uploads, with what `server/internal/imageproc` makes. After adding a row, write its variants with `go test ./internal/imageproc -run TestVariantFixturesAreWhatThisPackageMakes -update` in `server/`.
 

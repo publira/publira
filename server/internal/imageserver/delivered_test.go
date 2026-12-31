@@ -19,7 +19,8 @@ import (
 )
 
 // fixturesDir holds originals and the renditions made of them, which the tests
-// of crates/image-codec compare its own conversions to.
+// of crates/image-codec compare its own conversions to and those here what the
+// service delivers.
 const fixturesDir = "../../../crates/image-codec/fixtures"
 
 // delivery is one row of conversions.json.
@@ -117,45 +118,4 @@ func meanDifference(a, b image.Image) float64 {
 		}
 	}
 	return total / float64(bounds.Dx()*bounds.Dy()*3)
-}
-
-// The renditions crates/image-codec is held to are what this server delivers.
-// AVIF is left to them: libheif encodes it only where its AV1 plugin is
-// installed, and nothing here decodes it.
-func TestDeliveredFixturesAreWhatImageDeliveryMakes(t *testing.T) {
-	for _, d := range readDeliveries(t) {
-		if d.Format != formatWebP {
-			continue
-		}
-		t.Run(d.Delivered, func(t *testing.T) {
-			got := decodeWebP(t, deliver(t, d, "").Body.Bytes())
-			if size := got.Bounds().Size(); size != image.Pt(d.Size[0], d.Size[1]) {
-				t.Fatalf("size = %v, want %v", size, d.Size)
-			}
-			want := decodeWebP(t, readFixture(t, "delivered/"+d.Delivered))
-			if want.Bounds() != got.Bounds() {
-				t.Fatalf("fixture bounds = %v, want %v", want.Bounds(), got.Bounds())
-			}
-			// Another libvips rounds a resize differently, by a value or two.
-			if difference := meanDifference(got, want); difference > 1 {
-				t.Fatalf("mean difference from the fixture = %.2f, want at most 1", difference)
-			}
-		})
-	}
-}
-
-// An animation is delivered as it is stored, whatever size and format the
-// request asks for.
-func TestAnimationIsDeliveredUnconverted(t *testing.T) {
-	for name, contentType := range map[string]string{
-		"animation.gif": "image/gif",
-		"animation.png": "image/png",
-	} {
-		t.Run(name, func(t *testing.T) {
-			rec := deliver(t, delivery{Original: name, ContentType: contentType, Format: contentType, Width: 60}, "")
-			if !bytes.Equal(rec.Body.Bytes(), readFixture(t, "originals/"+name)) {
-				t.Fatal("the animation was changed")
-			}
-		})
-	}
 }

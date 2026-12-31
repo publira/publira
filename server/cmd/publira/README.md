@@ -51,7 +51,7 @@ pnpm build:server
 ./server/bin/publira server
 ```
 
-Manael uses libvips, so building and running require `libvips-dev` (at runtime, `libvips42t64` on Debian 13, which renamed it from `libvips42` in its 64-bit `time_t` transition), and converting to AVIF requires an AVIF encoder plugin for libheif (`libheif-plugin-aomenc` on Debian 13); without one, a JPEG requested with an `Accept` that lists AVIF is answered with the original image. The Dev Container includes both. The production image is [`infra/docker/server/Dockerfile`](../../../infra/docker/server/Dockerfile).
+The production image is [`infra/docker/server/Dockerfile`](../../../infra/docker/server/Dockerfile).
 
 ### Main environment variables
 
@@ -66,7 +66,7 @@ Each variable below that carries a secret can be given as a file instead; see [S
 - `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_SESSION_TOKEN` (optional. The ambient credential for an object store saved without an access key. The store itself comes from the platform's settings; see [Image storage configuration](../../README.md#image-storage-configuration))
 - `PUBLIRA_REDIS_URL` (optional. Where the image conversion cache and the counters behind the reader write limits, the step-up password limit, and the mail limits are kept. Unset / `disabled` / `off` / `false` keeps the cache in memory and limits each instance on its own, which is looser than a shared limit by the number of instances. A `redis://` URL carrying a password stops the process at startup, because that scheme has no TLS: use `rediss://`)
 - `PUBLIRA_IMAGE_CACHE_TTL` (optional. The TTL of a converted image. A Go duration above zero or a whole number of seconds of at least 1. Default `1h` when unset; any other value stops the process at startup with the variable's name. Read only where the `storefront` or the `admin` role is served)
-- `PUBLIRA_IMAGE_PROCESSOR_URL` (optional, unset by default. The address of the image processing service that converts the images, renders the episode previews, and makes the renditions of an uploaded image, in place of this process; see [Converting through the image processing service](../../README.md#converting-through-the-image-processing-service). A value that is not an absolute `http` or `https` URL, or that carries credentials, a query, or a fragment, stops the process at startup. Read only where the `storefront` or the `admin` role is served)
+- `PUBLIRA_IMAGE_PROCESSOR_URL` (optional, unset by default. The address of the image processing service that converts the images to WebP and AVIF, renders the episode previews, and makes the renditions of an uploaded image. Without it, this process does the last two itself, and delivers images as JPEG and PNG, scaled down; see [Converting through the image processing service](../../README.md#converting-through-the-image-processing-service). A value that is not an absolute `http` or `https` URL, or that carries credentials, a query, or a fragment, stops the process at startup. Read only where the `storefront` or the `admin` role is served)
 - `PUBLIRA_REVALIDATE_TOKEN` (optional, at least 32 bytes, the shared token sent in the `X-Revalidate-Token` header. A shorter one stops the process at startup)
 - `PUBLIRA_WEB_STOREFRONT_INTERNAL_URL` / `PUBLIRA_WEB_ADMIN_INTERNAL_URL` / `PUBLIRA_WEB_PLATFORM_INTERNAL_URL` (optional, the private network URL of each Next.js app `PUBLIRA_REVALIDATE_TOKEN` sends cache tags to. An app left unset is not sent anything; the token with none of them stops the process at startup)
 - `PUBLIRA_WEB_SERVICE_TOKEN` (optional, at least 32 bytes, read only where the `admin` role is served. A shorter one stops the process at startup. The bearer web-admin calls the tenant console's tenant-level reads with as itself rather than as an operator. Unset, the admin API accepts operator sessions and API keys alone. Logged at startup as `web service token is enabled` or `disabled`; see [Console service credentials](../../README.md#console-service-credentials))
@@ -102,7 +102,7 @@ These internal URLs are private network addresses, not the ones browsers use: th
 
 ### Image delivery
 
-After checking permissions, the image routes convert images to WebP / AVIF with Manael, or through the [image processing service](../../README.md#converting-through-the-image-processing-service) when `PUBLIRA_IMAGE_PROCESSOR_URL` names it, resize them, cache the converted result, and return it. Conversion follows the request's `Accept` (`image/webp` / `image/avif`) and the `w` / `h` / `q` query parameters; every resize is a `scale-down`, whatever `fit` names. The key of the intermediate cache is derived from the same inputs, so one converted rendition is shared by every host name of a tenant; encryption is applied to the response afterwards and never to what is cached. On a hit the response header is `X-Publira-Image-Cache: hit`, and on a miss it is `miss`.
+After checking permissions, the image routes deliver an image at the size the `w` / `h` query parameters ask for, and cache the result. With `PUBLIRA_IMAGE_PROCESSOR_URL`, the [image processing service](../../README.md#converting-through-the-image-processing-service) converts it to WebP or AVIF by the request's `Accept` (`image/webp` / `image/avif`). Without it, this process scales it down as a JPEG or a PNG, as the table under [Image delivery](../../README.md#image-delivery) lists. Every resize is a `scale-down`, whatever `fit` names. The key of the intermediate cache is derived from the same inputs, so one converted rendition is shared by every host name of a tenant; encryption is applied to the response afterwards and never to what is cached. On a hit the response header is `X-Publira-Image-Cache: hit`, and on a miss it is `miss`.
 
 #### Authorization for episode body images
 
@@ -116,7 +116,7 @@ On a console host, a `t=<JWT>` of audience `admin-media` is evaluated as a previ
 
 The publication state and the price are not considered, so a draft, a scheduled, or a paid episode can still be checked from the admin UI's `<img>` / `next/image`. The tokens are appended to the URLs by `ListEpisodeImages` / `UploadEpisodeImages` / `ReorderEpisodeImages` / `DeleteEpisodeImage` / `ReplaceEpisodeImage`. On a storefront host the same audience unlocks nothing, so a console URL carried to a tenant site is an ordinary anonymous request.
 
-`GET /images/episodes/{media_id}/preview` reads no credential: it serves a blurred, downscaled rendition of one of a published episode's opening pages to anyone, and `404` for any later page. See [Image delivery](../../README.md#image-delivery-manael).
+`GET /images/episodes/{media_id}/preview` reads no credential: it serves a blurred, downscaled rendition of one of a published episode's opening pages to anyone, and `404` for any later page. See [Image delivery](../../README.md#image-delivery).
 
 ### Platform console role permissions
 
