@@ -208,6 +208,33 @@ const isAccessorSource = (
   return ACCESSOR_SOURCES.has(types.imported.get(name) ?? name);
 };
 
+/** The types of the members that `Props["name"]` names. */
+const indexedTypes = (
+  node: ESTree.TSIndexedAccessType,
+  types: FileTypes
+): ESTree.Node[] => {
+  const members = membersOf(node.objectType, types);
+
+  return [...(spelledNames(node.indexType) ?? [])].flatMap(
+    (name) => members.get(name) ?? []
+  );
+};
+
+/** What {@link node} names, and what it is given as its arguments. */
+const referencedTypes = (
+  node: ESTree.TSTypeReference,
+  types: FileTypes
+): ESTree.Node[] => {
+  const local = typeName(node.typeName);
+
+  return local === "Omit" || local === "Pick"
+    ? [...membersOf(node, types).values()]
+    : [
+        types.declared.get(local ?? "") ?? [],
+        node.typeArguments?.params ?? [],
+      ].flat();
+};
+
 /** The types a value of the type {@link node} is made of. */
 const partsOf = (node: ESTree.Node, types: FileTypes): ESTree.Node[] => {
   switch (node.type) {
@@ -225,21 +252,32 @@ const partsOf = (node: ESTree.Node, types: FileTypes): ESTree.Node[] => {
       return node.types;
     }
 
+    case "TSIndexedAccessType": {
+      return indexedTypes(node, types);
+    }
+
+    case "TSNamedTupleMember": {
+      return [node.elementType];
+    }
+
+    case "TSOptionalType":
     case "TSParenthesizedType":
-    case "TSTypeAliasDeclaration":
-    case "TSTypeOperator": {
+    case "TSRestType":
+    case "TSTypeAliasDeclaration": {
       return [node.typeAnnotation];
     }
 
-    case "TSTypeReference": {
-      const local = typeName(node.typeName);
+    case "TSTupleType": {
+      return node.elementTypes;
+    }
 
-      return local === "Omit" || local === "Pick"
-        ? [...membersOf(node, types).values()]
-        : [
-            types.declared.get(local ?? "") ?? [],
-            node.typeArguments?.params ?? [],
-          ].flat();
+    // `keyof` answers the names of the members, not their values.
+    case "TSTypeOperator": {
+      return node.operator === "keyof" ? [] : [node.typeAnnotation];
+    }
+
+    case "TSTypeReference": {
+      return referencedTypes(node, types);
     }
 
     default: {
