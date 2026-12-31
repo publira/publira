@@ -633,8 +633,6 @@ func (s *adminServer) ListPromotionCodeRedemptions(
 			VolumeId:        nullUUIDString(row.VolumeID),
 			Title:           row.ItemTitle,
 			Kind:            kind,
-			ListPrice:       row.ListPrice,       //nolint:staticcheck // sent beside list_price_amount until the release that may remove it
-			Price:           row.PriceAtPurchase, //nolint:staticcheck // sent beside price_amount until the release that may remove it
 			Currency:        row.Currency,
 			ListPriceAmount: int64(row.ListPrice),
 			PriceAmount:     int64(row.PriceAtPurchase),
