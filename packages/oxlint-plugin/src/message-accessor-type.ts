@@ -62,6 +62,23 @@ const MEMBER_WRAPPERS = new Set([
 /** The built-in types that keep some of the members of their argument. */
 const MEMBER_SELECTIONS = new Set(["Omit", "Pick"]);
 
+/** The built-in types that keep some of the branches of a union. */
+const BRANCH_SELECTIONS = new Set(["Exclude", "Extract"]);
+
+/** The types, a function among them, that the accessor is assignable to. */
+const WIDER_TYPES = new Set<ESTree.Node["type"]>([
+  "TSAnyKeyword",
+  "TSFunctionType",
+  "TSObjectKeyword",
+  "TSUnknownKeyword",
+]);
+
+const isWiderType = (node: ESTree.Node): boolean =>
+  WIDER_TYPES.has(node.type) ||
+  (node.type === "TSTypeReference" &&
+    node.typeName.type === "Identifier" &&
+    node.typeName.name === "Function");
+
 /** The built-in types that answer something other than their argument. */
 const EXTRACTIONS = new Set([
   "ConstructorParameters",
@@ -270,6 +287,46 @@ export class TypeReader {
     return typesOf(merge(types.map((type) => this.#membersOf(type))), name);
   }
 
+  /** The branches of a union, through the names it is declared under. */
+  #branchesOf(type: BoundType, seen: Seen): BoundType[] {
+    const { bindings, node } = type;
+
+    if (this.#isAccessor(node)) {
+      return [type];
+    }
+
+    const path = this.#enter(type, seen);
+
+    if (!path) {
+      return [];
+    }
+
+    const all = (types: readonly BoundType[]): BoundType[] =>
+      types.flatMap((inner) => this.#branchesOf(inner, path));
+
+    switch (node.type) {
+      case "TSParenthesizedType":
+      case "TSTypeAliasDeclaration": {
+        return all([{ bindings, node: node.typeAnnotation }]);
+      }
+
+      case "TSTypeReference": {
+        const args = argumentsOf(node, bindings);
+        const referent = this.#referentOf(node.typeName, args, bindings);
+
+        return referent.kind === "declared" ? all(referent.types) : [type];
+      }
+
+      case "TSUnionType": {
+        return all(node.types.map((inner) => ({ bindings, node: inner })));
+      }
+
+      default: {
+        return [type];
+      }
+    }
+  }
+
   /** The declarations, imports included, that {@link name} refers to. */
   #declarationsOf(name: ESTree.Node): ESTree.Node[] {
     if (name.type !== "Identifier") {
@@ -360,6 +417,15 @@ export class TypeReader {
    * functions that resolve it answers.
    */
   #isAccessor(node: ESTree.Node): boolean {
+    if (node.type === "TSImportType") {
+      const { qualifier } = node;
+
+      const last =
+        qualifier?.type === "TSQualifiedName" ? qualifier.right : qualifier;
+
+      return last?.type === "Identifier" && ACCESSOR_TYPE.test(last.name);
+    }
+
     if (node.type !== "TSTypeReference") {
       return false;
     }
@@ -488,11 +554,7 @@ export class TypeReader {
     }
 
     if (node.type === "TSTypeReference") {
-      const referent = this.#referentOf(node.typeName, [], bindings);
-
-      return referent.kind === "declared"
-        ? this.#unionOfNames(referent.types, path)
-        : undefined;
+      return this.#referencedNames(node, bindings, path);
     }
 
     if (node.type === "TSTypeOperator") {
@@ -505,6 +567,31 @@ export class TypeReader {
       ),
       path
     );
+  }
+
+  /**
+   * The branches of a union that `Exclude` or `Extract` keeps. An object type
+   * is kept unless it is excluded by name, for whether it is assignable to
+   * another is not known here.
+   */
+  #keptBranches(
+    name: string,
+    args: readonly BoundType[],
+    seen: Seen
+  ): BoundType[] {
+    const [from, by] = args.map((type) => this.#branchesOf(type, seen));
+
+    return (from ?? []).filter((branch) => {
+      const isAccessor = this.#isAccessor(branch.node);
+
+      const isMatched = (by ?? []).some(
+        ({ node }) =>
+          this.#source.getText(node) === this.#source.getText(branch.node) ||
+          (isAccessor && (this.#isAccessor(node) || isWiderType(node)))
+      );
+
+      return name === "Exclude" ? !isMatched : isMatched || !isAccessor;
+    });
   }
 
   /** The types a value of the type {@link type} is made of. */
@@ -531,7 +618,7 @@ export class TypeReader {
       }
 
       case "TSTypeReference": {
-        return this.#referencedTypes(node, bindings);
+        return this.#referencedTypes(node, bindings, seen);
       }
 
       default: {
@@ -566,6 +653,10 @@ export class TypeReader {
       return all(args.slice(0, 1));
     }
 
+    if (BRANCH_SELECTIONS.has(referent.name)) {
+      return all(this.#keptBranches(referent.name, args, seen));
+    }
+
     const [first, second] = args;
 
     if (!first || !second) {
@@ -592,9 +683,37 @@ export class TypeReader {
     );
   }
 
+  #referencedNames(
+    node: ESTree.TSTypeReference,
+    bindings: BoundType["bindings"],
+    seen: Seen
+  ): ReadonlySet<MemberName> | undefined {
+    const args = argumentsOf(node, bindings);
+    const referent = this.#referentOf(node.typeName, args, bindings);
+
+    if (referent.kind === "declared") {
+      return this.#unionOfNames(referent.types, seen);
+    }
+
+    if (referent.kind !== "built-in" || !BRANCH_SELECTIONS.has(referent.name)) {
+      return undefined;
+    }
+
+    const [from, by] = args.map((type) => this.#namesOf(type, seen));
+
+    return from && by
+      ? new Set(
+          [...from].filter(
+            (name) => by.has(name) === (referent.name === "Extract")
+          )
+        )
+      : undefined;
+  }
+
   #referencedTypes(
     node: ESTree.TSTypeReference,
-    bindings: BoundType["bindings"]
+    bindings: BoundType["bindings"],
+    seen: Seen
   ): readonly BoundType[] {
     const args = argumentsOf(node, bindings);
     const referent = this.#referentOf(node.typeName, args, bindings);
@@ -605,6 +724,10 @@ export class TypeReader {
 
     if (referent.kind === "built-in" && MEMBER_SELECTIONS.has(referent.name)) {
       return [...this.#membersOf({ bindings, node }).values()].flat();
+    }
+
+    if (referent.kind === "built-in" && BRANCH_SELECTIONS.has(referent.name)) {
+      return this.#keptBranches(referent.name, args, seen);
     }
 
     return referent.kind === "built-in" && EXTRACTIONS.has(referent.name)

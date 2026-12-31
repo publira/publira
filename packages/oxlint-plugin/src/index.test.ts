@@ -520,6 +520,17 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       `interface PriceProps { id: string; t: StorefrontMessageAccessor }
       type Shown = "id" | "t";
       const label = (props: Pick<PriceProps, Shown>) => null;`,
+      "const label = (copy: Exclude<string | AdminMessageAccessor, string>) => null;",
+      "const label = (copy: Extract<string | AdminMessageAccessor, Function>) => null;",
+      "const label = (copy: Extract<string | AdminMessageAccessor, () => string>) => null;",
+      `type Copy = string | AdminMessageAccessor;
+      const label = (copy: Exclude<Copy, string>) => null;`,
+      `type Key<T> = T;
+      interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (props: Pick<PriceProps, Key<"t">>) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (props: Pick<PriceProps, Exclude<keyof PriceProps, "id">>) => null;`,
+      'const label = (copy: import("#lib/messages").AdminMessageAccessor) => null;',
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -606,6 +617,13 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const ease = ({ t }: PropsWithChildren<{ t: number }>) => Math.min(t, 1);`,
       "const label = <K extends K>(key: K) => null;",
       "type Key = Key; const label = (props: Pick<Props, Key>) => null;",
+      "const display = (text: Exclude<string | AdminMessageAccessor, AdminMessageAccessor>) => text;",
+      "const display = (text: Extract<string | AdminMessageAccessor, string>) => text;",
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const display = (text: Exclude<string | PriceProps, PriceProps>) => text;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (props: Pick<PriceProps, Exclude<keyof PriceProps, "t">>) => null;`,
+      "const ease = ({ t }: Exclude<{ t: number } | null, null>) => Math.min(t, 1);",
       `type Loader<T> = () => T;
       const label = (read: Loader<AdminMessageAccessor>) => null;`,
       "const ease = ({ position: { t } }: { position: { t: number } }) => Math.min(t, 1);",
