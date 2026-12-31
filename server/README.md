@@ -476,7 +476,7 @@ Every other request gets the SDR rendition: one without the parameter or with an
 
 #### Episode pages as puzzles
 
-A request for an episode page, `GET /images/episodes/{media_id}`, with `puzzle=1` in its query is answered with an atlas: the rendition the request would get otherwise, cut into tiles that are shuffled, with `X-Publira-Image-Puzzle` saying how a client composes the page of them. The value of the parameter is the version of the layout that the client composes, and the only one is `1`. A tenant site encrypts the atlas as it does a page, so undoing the encryption leaves an image that is still shuffled. This makes a page harder to copy, not impossible: whoever may read it is told how to compose it.
+A request for an episode page, `GET /images/episodes/{media_id}`, with `puzzle=1` in its query is answered with an atlas: the rendition the request would get otherwise, cut into tiles that are shuffled, with `X-Publira-Image-Puzzle` saying how a client composes the page of them. The value of the parameter is the version of the layout that the client composes, and the only one is `1`. A tenant site encrypts the atlas as it does a page, so undoing the encryption leaves an image that is still shuffled. It is for a client that shows a page without ever holding it whole, and keeps the page from nobody: whoever may read it is told how to compose it, and a request without the parameter is answered with the page whole.
 
 ```
 X-Publira-Image-Puzzle: v1;w=150;h=97;tile=32;bleed=8;columns=5;slots=4,19,…
