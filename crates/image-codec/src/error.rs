@@ -12,7 +12,9 @@ pub enum Error {
         declared: String,
         sniffed: Option<InputFormat>,
     },
-    /// The output format is not made of an original in this format.
+    /// The output format is not made of an original in this format, or, for an AVIF
+    /// by [`convert`](crate::convert), not of one with transparency at the size
+    /// asked for.
     UnsupportedConversion {
         input: InputFormat,
         output: OutputFormat,

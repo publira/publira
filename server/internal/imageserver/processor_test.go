@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -162,11 +163,13 @@ func TestProcessorConvertsAMissAndIsNotAskedForAHit(t *testing.T) {
 	}
 }
 
-// The type decides the format, and only the object store knows the type here.
+// A WebP is only scaled down, and only the object store knows the type here.
 func TestProcessorNegotiatesByTheStoredTypeWhenTheRowNamesNone(t *testing.T) {
-	for stored, want := range map[string]publiraimagev1.OutputFormat{
-		"image/jpeg": publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF,
-		"image/png":  publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP,
+	for stored, want := range map[string]int{
+		"image/jpeg": 1,
+		"image/png":  1,
+		"image/gif":  1,
+		"image/webp": 0,
 	} {
 		processor := &stubProcessor{}
 		h, store := newProcessingHandler(processor.start(t), &syncBuffer{})
@@ -175,12 +178,13 @@ func TestProcessorNegotiatesByTheStoredTypeWhenTheRowNamesNone(t *testing.T) {
 			t.Fatalf("%s: status = %d", stored, rec.Code)
 		}
 		requests := processor.received()
-		if len(requests) != 1 || requests[0].GetFormat() != want {
-			t.Fatalf("%s: requests = %v, want one for %v", stored, requests, want)
+		if len(requests) != want {
+			t.Fatalf("%s: the service was asked %d times, want %d", stored, len(requests), want)
 		}
-		quality := map[string]uint32{"image/jpeg": 40, "image/png": 80}[stored]
-		if got := requests[0].GetQuality(); got != quality {
-			t.Fatalf("%s: quality = %d, want %d", stored, got, quality)
+		for _, req := range requests {
+			if req.GetFormat() != publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF || req.GetContentType() != stored || req.GetQuality() != 40 {
+				t.Errorf("the service was asked for %v of %s at q=%d, want an AVIF of %s at 40", req.GetFormat(), req.GetContentType(), req.GetQuality(), stored)
+			}
 		}
 	}
 }
@@ -196,13 +200,14 @@ func TestProcessorIsAskedForWhatEveryClientShows(t *testing.T) {
 		{"image/jpeg", "image/jpeg", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 40},
 		{"image/png", "image/png", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 0},
 		{"image/webp", "image/webp", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 40},
-		{"image/webp", "image/webp", "image/avif,image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP, 80},
+		{"image/webp", "image/webp", "image/webp,image/avif", publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP, 80},
+		{"image/webp", "image/webp", "image/avif,image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF, 0},
 		{"image/gif", "image/gif", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 0},
 		{"image/avif", "image/avif", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 40},
 		{"image/avif", "image/avif", "image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP, 80},
 		{"image/avif", "image/avif", "image/avif,image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF, 0},
 		{"", "image/jpeg", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 40},
-		{"", "image/webp", "image/avif,image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP, 80},
+		{"", "image/webp", "image/avif,image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF, 0},
 	} {
 		processor := &stubProcessor{convert: func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
 			return &publiraimagev1.ConvertImageResponse{Image: []byte("rendition"), ContentType: "image/png"}, nil
@@ -281,6 +286,85 @@ func TestAnOlderServiceLeavesTheOriginalDelivered(t *testing.T) {
 		if got := rec.Header().Get("Cache-Control"); got != publicImageCacheControl || cachedEntries(h) != 0 {
 			t.Errorf("%s: Cache-Control = %q with %d cached, want the route's own and none", contentType, got, cachedEntries(h))
 		}
+	}
+}
+
+// The service of the previous release makes an AVIF of a JPEG alone. While it
+// runs, a client that names WebP as well is delivered the WebP it was before, and
+// an AVIF as soon as the service makes one.
+func TestAnOlderServiceMakesAWebPWhereItMakesNoAVIF(t *testing.T) {
+	var upgraded atomic.Bool
+	processor := &stubProcessor{convert: func(_ context.Context, req *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+		switch {
+		case req.GetFormat() == publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP:
+			return &publiraimagev1.ConvertImageResponse{Image: []byte("a WebP"), ContentType: formatWebP}, nil
+		case upgraded.Load():
+			return &publiraimagev1.ConvertImageResponse{Image: []byte("an AVIF"), ContentType: formatAVIF}, nil
+		default:
+			return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "UNSUPPORTED_CONVERSION")
+		}
+	}}
+	logs := &syncBuffer{}
+	h, store := newProcessingHandler(processor.start(t), logs)
+	store.objects[processedKey] = storedObject{data: testJPEG(), contentType: formatPNG}
+	cipher := &imageCipher{rawToken: "token", subject: "reader"}
+	get := func(accept string) (contentType, body, cacheStatus, keyID string) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "/images/creators/x?w=16&q=avif:40,webp:70", nil)
+		req.Header.Set("Accept", accept)
+		rec := httptest.NewRecorder()
+		h.serveConverted(rec, req, false, storedImage{ObjectKey: processedKey, ContentType: formatPNG}, publicImageCacheControl, cipher)
+		if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != publicImageCacheControl {
+			t.Fatalf("%s: status = %d, headers = %v", accept, rec.Code, rec.Header())
+		}
+		keyID = rec.Header().Get(imageKeyIDHeader)
+		plain, err := cipher.xor(rec.Body.Bytes(), keyID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rec.Header().Get(imageContentTypeHeader), string(plain), rec.Header().Get(imageCacheHeader), keyID
+	}
+
+	var webpKeyID string
+	for i, want := range []string{"miss", "hit"} {
+		contentType, body, status, keyID := get("image/avif,image/webp,*/*")
+		if contentType != formatWebP || body != "a WebP" || status != want {
+			t.Fatalf("request %d: %s %q from a %s, want the WebP from a %s", i, contentType, body, status, want)
+		}
+		webpKeyID = keyID
+	}
+	// The same bytes a client that names WebP alone gets, in the same entry.
+	if contentType, _, status, keyID := get("image/webp"); contentType != formatWebP || status != "hit" || keyID != webpKeyID {
+		t.Fatalf("a client of WebP was answered %s from a %s under %s, want the WebP from a hit under %s", contentType, status, keyID, webpKeyID)
+	}
+	for _, req := range processor.received() {
+		want := map[publiraimagev1.OutputFormat]uint32{
+			publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF: 40,
+			publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP: 70,
+		}[req.GetFormat()]
+		if req.GetQuality() != want || req.GetWidth() != 16 {
+			t.Errorf("the service was asked for %v at w=%d q=%d, want w=16 q=%d", req.GetFormat(), req.GetWidth(), req.GetQuality(), want)
+		}
+	}
+	if got := logs.String(); got != "" {
+		t.Errorf("a service of the previous release was logged:\n%s", got)
+	}
+
+	// Nothing else can be made for a client that names no WebP.
+	if contentType, body, status, _ := get("image/avif"); contentType != formatPNG || body != string(testJPEG()) || status != "miss" {
+		t.Fatalf("a client of AVIF alone was answered %s from a %s, want the original", contentType, status)
+	}
+	if got := cachedEntries(h); got != 1 {
+		t.Fatalf("cached entries = %d, want the WebP alone", got)
+	}
+
+	upgraded.Store(true)
+	contentType, body, _, keyID := get("image/avif,image/webp,*/*")
+	if contentType != formatAVIF || body != "an AVIF" || keyID == webpKeyID {
+		t.Fatalf("the upgraded service was answered with %s %q under %s, want the AVIF under a key of its own", contentType, body, keyID)
+	}
+	if len(h.conversions) != 0 {
+		t.Error("a conversion slot was not given back")
 	}
 }
 

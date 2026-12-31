@@ -4,11 +4,14 @@
  * it for on a cache miss.
  *
  *   pnpm bench:image-delivery <image>... [--widths 640,1200] [--cpus 4]
- *     [--rounds 20] [--renditions <dir>]
+ *     [--rounds 20] [--avif-qualities 50,60] [--renditions <dir>]
  *
  * The images are JPEG and PNG files of whoever runs it, since what the service
  * makes of one kind of picture says little about another. Each is converted at
  * every width below its own, and at its own, which takes no resize.
+ *
+ * `--avif-qualities` makes an AVIF at each of the qualities named, rather than at
+ * the service's default alone, to choose that default by.
  *
  * `--renditions` keeps what it made, for a look at it. `--no-build` measures the
  * image a run before this one left.
@@ -49,6 +52,8 @@ const SERVICE_BUILDER = "publira/image-processor:benchmark-builder";
 interface Conversion {
   readonly format: "avif" | "webp";
   readonly original: string;
+  /** From 1 to 100, or the service's default for the original and the format. */
+  readonly quality?: number;
   readonly width: number;
 }
 
@@ -56,6 +61,7 @@ const { positionals, values: options } = parseArgs({
   allowNegative: true,
   allowPositionals: true,
   options: {
+    "avif-qualities": { type: "string" },
     build: { default: true, type: "boolean" },
     cpus: {
       default: String(Math.min(4, availableParallelism())),
@@ -78,6 +84,10 @@ const cpuCount = Number(options.cpus);
 const rounds = Number(options.rounds);
 const widths = options.widths.split(",").map(Number);
 
+const avifQualities = options["avif-qualities"]?.split(",").map(Number) ?? [
+  undefined,
+];
+
 if (images.length === 0) {
   throw new Error("name the JPEG or PNG images to convert");
 }
@@ -85,7 +95,7 @@ if (images.length === 0) {
 /**
  * Copies `image` to where the benchmark reads it, and returns what the web apps
  * ask for of it: `w` alone, since nothing that builds these URLs names a height
- * or a quality, and AVIF of a JPEG, which image delivery makes of no other.
+ * or a quality.
  */
 const conversionsOf = async (
   image: string,
@@ -108,14 +118,23 @@ const conversionsOf = async (
 
   const own = orientation > 4 ? height : width;
 
-  const formats =
-    format === "jpeg" ? (["avif", "webp"] as const) : (["webp"] as const);
-
   const asked = [...widths.filter((narrower) => narrower < own), own];
 
-  return formats.flatMap((to) =>
-    asked.map((side) => ({ original, format: to, width: side }))
-  );
+  return [
+    ...avifQualities.flatMap((quality) =>
+      asked.map((side) => ({
+        original,
+        quality,
+        format: "avif" as const,
+        width: side,
+      }))
+    ),
+    ...asked.map((side) => ({
+      original,
+      format: "webp" as const,
+      width: side,
+    })),
+  ];
 };
 
 rmSync(ORIGINALS, { force: true, recursive: true });
@@ -202,6 +221,7 @@ const encodeRequest = (conversion: Conversion): Buffer<ArrayBuffer> => {
     contentType,
     Buffer.from([0x18, conversion.format === "avif" ? 2 : 1]),
     Buffer.from([0x20, ...varint(conversion.width)]),
+    Buffer.from([0x30, ...varint(conversion.quality ?? 0)]),
   ]);
 };
 
@@ -319,8 +339,10 @@ const timed = async (
   return { bytes, milliseconds: performance.now() - started };
 };
 
-const nameOf = ({ format, original, width }: Conversion): string =>
-  `${original} ${width}w ${format}`;
+const nameOf = ({ format, original, quality, width }: Conversion): string =>
+  [original, `${width}w`, quality ? `q${quality}` : "", format]
+    .filter(Boolean)
+    .join(" ");
 
 /** One conversion at a time. */
 const measureLatency = async (

@@ -82,6 +82,13 @@ const conversions = [
     width: 100,
   },
   {
+    contentType: "image/png",
+    format: "OUTPUT_FORMAT_AVIF",
+    original: "transparent.png",
+    sha256: "bdccda944f9c0a31d43aa6f4121e53e30252555a6e65d31af9a52ade998d9071",
+    width: 100,
+  },
+  {
     contentType: "image/gif",
     format: "OUTPUT_FORMAT_WEBP",
     original: "still.gif",

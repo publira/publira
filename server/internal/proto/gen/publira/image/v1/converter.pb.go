@@ -91,7 +91,8 @@ type ConvertImageRequest struct {
 	// keeps its size, or is refused as DELIVER_AS_STORED.
 	Width  uint32 `protobuf:"varint,4,opt,name=width,proto3" json:"width,omitempty"`
 	Height uint32 `protobuf:"varint,5,opt,name=height,proto3" json:"height,omitempty"`
-	// From 1 to 100. Zero is the default of the format, and a PNG has none.
+	// From 1 to 100. Zero is the default of the format, which for an AVIF depends on
+	// the type of the original, and a PNG has none.
 	Quality       uint32 `protobuf:"varint,6,opt,name=quality,proto3" json:"quality,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

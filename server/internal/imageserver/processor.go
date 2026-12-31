@@ -18,8 +18,9 @@ import (
 const (
 	// processorRenditions names what the image processing service makes, in the
 	// cache key. Changing what it makes of the same request changes this name
-	// too, so a cache still holding the old renditions is not answered from.
-	processorRenditions = "image-processor/v3"
+	// too, so a cache still holding the old renditions is not answered from. It
+	// is one past the name in the newest release, however many changes follow it.
+	processorRenditions = "image-processor/v2"
 	// processorPreviewRendition is the same name for the preview of a page.
 	processorPreviewRendition = "image-processor/episode-preview/v1"
 	// maxProcessorRequests bounds the originals and renditions held for the
@@ -31,6 +32,9 @@ const (
 	// largest an upload stores.
 	maxOriginalBytes = imageproc.MaxUploadBytes
 	noStore          = "no-store"
+	// statusNextFormat is what [Handler.render] answers in the place of a status
+	// when it has nothing to deliver in the first format a request names.
+	statusNextFormat = 0
 )
 
 var errOriginalTooLarge = errors.New("original image exceeds size limit")
@@ -59,7 +63,10 @@ func (h *Handler) renditions() string {
 //     where a service that has learned to convert it would not replace it.
 //   - A service that is unreachable, overloaded, or too slow may convert the
 //     next request, so nothing keeps this answer.
-func (h *Handler) serveMiss(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl string, cipher *imageCipher, key, entryKey string) {
+//
+// It writes nothing and answers false when the service does not make the first
+// format r names of this original, and r names another: see [nextFormat].
+func (h *Handler) serveMiss(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl string, cipher *imageCipher, key, entryKey string) bool {
 	if !h.takeConversionSlot(ctx) {
 		// The original is not read without a slot, which is what bounds the
 		// originals in memory, so there is none to answer with.
@@ -67,22 +74,27 @@ func (h *Handler) serveMiss(ctx context.Context, w http.ResponseWriter, r *http.
 			h.logger.ErrorContext(ctx, "no conversion slot was free in time", "object_key", objectKey)
 		}
 		writeConversionError(w, http.StatusServiceUnavailable, "image conversion is unavailable")
-		return
+		return true
 	}
 	entry, status, cacheControl := func() (CacheEntry, int, string) {
 		defer h.freeConversionSlot()
 		return h.render(ctx, r, objects, objectKey, contentType, cacheControl, entryKey)
 	}()
-	if status != http.StatusOK {
+	switch status {
+	case http.StatusOK:
+		h.writeConvertedImage(w, entry.ContentType, cacheControl, "miss", http.StatusOK, entry.Data, cipher, key)
+	case statusNextFormat:
+		return false
+	default:
 		writeConversionError(w, status, string(entry.Data))
-		return
 	}
-	h.writeConvertedImage(w, entry.ContentType, cacheControl, "miss", http.StatusOK, entry.Data, cipher, key)
+	return true
 }
 
 // render reads the original and has it converted. It answers what to deliver
 // and the Cache-Control to deliver it with, or a status other than 200 and its
-// message, and caches what may be answered again.
+// message, and caches what may be answered again. The status is
+// [statusNextFormat] when r is to be answered in the next format it names.
 func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl, entryKey string) (CacheEntry, int, string) {
 	original, err := loadOriginal(ctx, objects, objectKey, contentType)
 	if err != nil {
@@ -111,6 +123,8 @@ func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectSto
 	case errors.Is(err, imageprocessor.ErrAnimated), errors.Is(err, imageproc.ErrDeliverAsStored):
 		h.cacheRendition(r.Context(), entryKey, original)
 		return original, http.StatusOK, cacheControl
+	case errors.Is(err, imageprocessor.ErrUnsupportedConversion) && nextFormat(r) != nil:
+		return CacheEntry{}, statusNextFormat, cacheControl
 	case errors.Is(err, imageprocessor.ErrRefused):
 		h.logger.ErrorContext(ctx, "the image processing service refused an image", "error", err, "object_key", objectKey)
 		return original, http.StatusOK, cacheControl
@@ -228,8 +242,8 @@ func loadOriginal(ctx context.Context, objects ObjectStore, objectKey, contentTy
 }
 
 // processorRequest reads the conversion r asks for of original, and reports
-// false when it asks for none. r names at most one format per type of
-// original, and only now is that type certain.
+// false when it asks for none, which only the type of original decides where r
+// was restated without it.
 func processorRequest(r *http.Request, original CacheEntry) (imageprocessor.Request, bool) {
 	q := r.URL.Query()
 	width, height := restatedInt(q, "w"), restatedInt(q, "h")

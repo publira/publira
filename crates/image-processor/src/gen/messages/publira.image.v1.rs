@@ -2014,7 +2014,8 @@ pub struct ConvertImageRequest {
     pub width: u32,
     /// Field 5: `height`
     pub height: u32,
-    /// From 1 to 100. Zero is the default of the format, and a PNG has none.
+    /// From 1 to 100. Zero is the default of the format, which for an AVIF depends on
+    /// the type of the original, and a PNG has none.
     ///
     /// Field 6: `quality`
     pub quality: u32,
@@ -6567,7 +6568,8 @@ pub mod __buffa {
             pub width: u32,
             /// Field 5: `height`
             pub height: u32,
-            /// From 1 to 100. Zero is the default of the format, and a PNG has none.
+            /// From 1 to 100. Zero is the default of the format, which for an AVIF depends on
+            /// the type of the original, and a PNG has none.
             ///
             /// Field 6: `quality`
             pub quality: u32,
@@ -6893,7 +6895,8 @@ pub mod __buffa {
             pub fn height(&self) -> u32 {
                 self.0.reborrow().height
             }
-            /// From 1 to 100. Zero is the default of the format, and a PNG has none.
+            /// From 1 to 100. Zero is the default of the format, which for an AVIF depends on
+            /// the type of the original, and a PNG has none.
             ///
             /// Field 6: `quality`
             #[must_use]
