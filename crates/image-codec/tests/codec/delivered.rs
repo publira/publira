@@ -37,6 +37,7 @@ fn conversions_match_what_image_delivery_makes() {
             height: number(row, "height").and_then(NonZeroU32::new),
             quality: number(row, "quality")
                 .map(|quality| Quality::new(quality.try_into().expect("a u8")).expect("1 to 100")),
+            puzzle_seed: None,
         };
         let original = fixture(&format!("originals/{}", text("original")));
         let converted = convert(

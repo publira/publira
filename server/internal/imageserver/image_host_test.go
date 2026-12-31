@@ -88,7 +88,7 @@ func assertImageHostCORS(t *testing.T, rec *httptest.ResponseRecorder, want bool
 	if allowOrigin != "https://example.test" {
 		t.Errorf("Access-Control-Allow-Origin = %q, want %q", allowOrigin, "https://example.test")
 	}
-	for _, header := range []string{imageEncryptionHeader, imageContentTypeHeader, imageKeyIDHeader} {
+	for _, header := range []string{imageEncryptionHeader, imageContentTypeHeader, imageKeyIDHeader, imagePuzzleHeader} {
 		if !strings.Contains(exposeHeaders, header) {
 			t.Errorf("Access-Control-Expose-Headers = %q, want it to name %s", exposeHeaders, header)
 		}

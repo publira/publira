@@ -3,6 +3,7 @@ package imageserver
 import (
 	"bytes"
 	"context"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -40,29 +41,33 @@ func (c *redisCache) Get(ctx context.Context, key string) (CacheEntry, bool) {
 	if err != nil {
 		return CacheEntry{}, false
 	}
-	contentType, data, ok := splitCachePayload(raw)
-	if !ok {
-		return CacheEntry{}, false
-	}
-	return CacheEntry{ContentType: contentType, Data: data}, true
+	return splitCachePayload(raw)
 }
 
 func (c *redisCache) Set(ctx context.Context, key string, entry CacheEntry) {
 	_ = c.client.Set(ctx, redisKeyPrefix+key, joinCachePayload(entry), c.ttl).Err()
 }
 
+// joinCachePayload writes an entry as its content type, a NUL, and its data. The
+// puzzle of an atlas is on a line of its own after the content type, so an entry
+// without one is written as the previous release writes it.
 func joinCachePayload(entry CacheEntry) []byte {
-	out := make([]byte, 0, len(entry.ContentType)+1+len(entry.Data))
+	out := make([]byte, 0, len(entry.ContentType)+1+len(entry.Puzzle)+1+len(entry.Data))
 	out = append(out, entry.ContentType...)
+	if entry.Puzzle != "" {
+		out = append(out, '\n')
+		out = append(out, entry.Puzzle...)
+	}
 	out = append(out, 0)
 	out = append(out, entry.Data...)
 	return out
 }
 
-func splitCachePayload(raw []byte) (contentType string, data []byte, ok bool) {
+func splitCachePayload(raw []byte) (CacheEntry, bool) {
 	n := bytes.IndexByte(raw, 0)
 	if n < 0 {
-		return "", nil, false
+		return CacheEntry{}, false
 	}
-	return string(raw[:n]), raw[n+1:], true
+	contentType, puzzle, _ := strings.Cut(string(raw[:n]), "\n")
+	return CacheEntry{ContentType: contentType, Data: raw[n+1:], Puzzle: puzzle}, true
 }

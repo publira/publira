@@ -117,7 +117,7 @@ func TestRequestsForADimensionNoConversionAnswersAreRefused(t *testing.T) {
 	for _, query := range []string{"w=0", "w=-16", "w=abc", "w=1.5", "h=" + over, "w=16&h=x"} {
 		r := httptest.NewRequest(http.MethodGet, "/images/creators/x?"+query, nil)
 		r.Header.Set("Accept", "image/webp")
-		if _, err := conversionRequest(r, "image/jpeg"); err == nil {
+		if _, err := conversionRequest(r, "image/jpeg", false); err == nil {
 			t.Errorf("%s: no error", query)
 		}
 		if _, err := scaleRequest(r, "image/jpeg"); err == nil {

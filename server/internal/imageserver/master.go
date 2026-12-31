@@ -45,6 +45,8 @@ type storedImage struct {
 type masterRendition struct {
 	objectKey string
 	request   imageprocessor.MasterRequest
+	// puzzle says that the rendition is to be cut into tiles.
+	puzzle bool
 }
 
 // masterRenditionFor reads the rendition r asks for of the master of image. It
@@ -55,7 +57,7 @@ type masterRendition struct {
 // r is the request as it arrived, whose w and h conversionRequest took. The one
 // conversionRequest made has neither where the SDR answer is image as it is
 // stored, and an HDR rendition of it is still made at the size asked for.
-func (h *Handler) masterRenditionFor(r *http.Request, image storedImage) (masterRendition, bool) {
+func (h *Handler) masterRenditionFor(r *http.Request, image storedImage, puzzle bool) (masterRendition, bool) {
 	q := r.URL.Query()
 	if h.processor == nil || !image.MasterObjectKey.Valid || q.Get(hdrParam) != "1" || !acceptsAVIF(r) {
 		return masterRendition{}, false
@@ -63,6 +65,7 @@ func (h *Handler) masterRenditionFor(r *http.Request, image storedImage) (master
 	width, height := scaledDown(int(image.Width), int(image.Height), restatedInt(q, "w"), restatedInt(q, "h"))
 	return masterRendition{
 		objectKey: image.MasterObjectKey.String,
+		puzzle:    puzzle,
 		request: imageprocessor.MasterRequest{
 			ContentType: image.MasterContentType.String,
 			Part: imageproc.CropRect{
@@ -106,21 +109,26 @@ func scaledDown(width, height, boxWidth, boxHeight int) (int, int) {
 // its bytes is in it, the version of the policy that maps its colours included.
 func (m masterRendition) cacheKey(storeVersion string) string {
 	part := m.request.Part
-	return digest(
+	parts := []string{
 		processorMasterRendition,
-		"policy/"+strconv.Itoa(imageprocessor.RenditionPolicyVersion),
+		"policy/" + strconv.Itoa(imageprocessor.RenditionPolicyVersion),
 		storeVersion,
 		m.objectKey,
 		strconv.Itoa(part.X), strconv.Itoa(part.Y), strconv.Itoa(part.Width), strconv.Itoa(part.Height),
 		strconv.Itoa(m.request.Width), strconv.Itoa(m.request.Height),
 		strconv.Itoa(m.request.Quality),
-	)
+	}
+	if m.puzzle {
+		parts = append(parts, puzzleKeyPart())
+	}
+	return digest(parts...)
 }
 
-// convertMaster has the rendition made of the master and caches it under
-// entryKey. An error that wraps [imageprocessor.ErrRefused] is the answer the same
-// request gets again, and any other may not be. Neither is kept.
-func (h *Handler) convertMaster(ctx context.Context, r *http.Request, objects ObjectStore, m masterRendition, entryKey string) (CacheEntry, error) {
+// convertMaster has the rendition made of the master, whose
+// [masterRendition.cacheKey] is key, and caches it under entryKey. An error that
+// wraps [imageprocessor.ErrRefused] is the answer the same request gets again, and
+// any other may not be. Neither is kept.
+func (h *Handler) convertMaster(ctx context.Context, r *http.Request, objects ObjectStore, m masterRendition, key, entryKey string) (CacheEntry, error) {
 	// The SDR rendition the reader gets instead of a slow one needs time as well.
 	ctx, cancel := context.WithTimeout(ctx, h.processorTimeout/2)
 	defer cancel()
@@ -134,11 +142,14 @@ func (h *Handler) convertMaster(ctx context.Context, r *http.Request, objects Ob
 		return CacheEntry{}, err
 	}
 	m.request.Master = master.Data
+	if m.puzzle {
+		m.request.PuzzleSeed = puzzleSeed(key)
+	}
 	rendition, err := h.processor.ConvertMaster(ctx, m.request)
 	if err != nil {
 		return CacheEntry{}, err
 	}
-	entry := CacheEntry{ContentType: rendition.ContentType, Data: rendition.Data}
+	entry := entryOf(rendition)
 	h.cacheRendition(r.Context(), entryKey, entry)
 	return entry, nil
 }

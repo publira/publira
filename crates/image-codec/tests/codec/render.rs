@@ -8,8 +8,8 @@ use crate::transcode::{
     AVIF, HEIC, JPEG, JXL, PNG, Picture, cancelled_midway, gain_map_metadata, transcoded,
 };
 use publira_image_codec::{
-    Cancellation, Cut, Error, Limit, Limits, Quality, RENDITION_POLICY_VERSION, Rect, Rendition,
-    TranscodeFormat, Transcoded, render, render_part,
+    Cancellation, Converted, Cut, Error, Limit, Limits, Quality, RENDITION_POLICY_VERSION, Rect,
+    Rendition, TranscodeFormat, Transcoded, render, render_part,
 };
 
 pub fn rendered(
@@ -169,13 +169,14 @@ fn part_of(
     content_type: &str,
     part: Rect,
     (width, height): (u32, u32),
-) -> Result<Transcoded, Error> {
+) -> Result<Converted, Error> {
     let side = |length| NonZeroU32::new(length).expect("not zero");
     let cut = Cut {
         part,
         width: side(width),
         height: side(height),
         quality: Quality::new(100),
+        puzzle_seed: None,
     };
     let limits = Limits::default();
     render_part(

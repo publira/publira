@@ -14,12 +14,13 @@ import (
 const scaledRenditions = "scale-down/v2"
 
 // restate restates r as the conversion that is made of an original of
-// contentType; see [conversionRequest] and [scaleRequest].
-func (h *Handler) restate(r *http.Request, contentType string) (*http.Request, error) {
+// contentType; see [conversionRequest] and [scaleRequest]. Only the image
+// processing service makes a puzzle.
+func (h *Handler) restate(r *http.Request, contentType string, puzzle bool) (*http.Request, error) {
 	if h.processor == nil {
 		return scaleRequest(r, contentType)
 	}
-	return conversionRequest(r, contentType)
+	return conversionRequest(r, contentType, puzzle)
 }
 
 // scaleRequest is [conversionRequest] for a server without the image processing

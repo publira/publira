@@ -17,6 +17,37 @@ enum OutputFormat {
   OUTPUT_FORMAT_JPEG_OR_PNG = 3;
 }
 
+// Asks for a rendition as a puzzle: cut into tiles, which are shuffled into one
+// image, the atlas.
+message PuzzleRequest {
+  // The version of the layout the client composes, 1. A service that does not
+  // make it answers with the rendition whole and without a `Puzzle`, as one of the
+  // release before puzzles does.
+  uint32 version = 1;
+  // What the order of the tiles follows from. The same rendition with the same
+  // seed is the same atlas.
+  fixed64 seed = 2;
+}
+
+// How an atlas is composed into the rendition. The rendition is cut into squares
+// of `tile` pixels, in rows from its top left corner, and the last of a row and of
+// a column are cut off by its edge. The atlas has slots of `tile` + 2 * `bleed`
+// pixels a side, `columns` of them in a row, and a tile begins `bleed` pixels from
+// the top left corner of its slot. Around it is what surrounds it in the
+// rendition, whose outermost pixels go on past its edge.
+message Puzzle {
+  uint32 version = 1;
+  // The size of the rendition.
+  uint32 width = 2;
+  uint32 height = 3;
+  uint32 tile = 4;
+  uint32 bleed = 5;
+  uint32 columns = 6;
+  // The slot of each tile, both counted in rows from 0: every number below that of
+  // the tiles once. There are at most 64.
+  repeated uint32 slots = 7;
+}
+
 message ConvertImageRequest {
   // The original as it is stored.
   bytes original = 1;
@@ -33,12 +64,16 @@ message ConvertImageRequest {
   // From 1 to 100. Zero is the default of the format, which for an AVIF depends on
   // the type of the original, and a PNG has none.
   uint32 quality = 6;
+  // Asks for a puzzle. The original is then converted at any size.
+  PuzzleRequest puzzle = 7;
 }
 
 message ConvertImageResponse {
   bytes image = 1;
   // The media type of `image`, such as "image/webp".
   string content_type = 2;
+  // Set when `image` is an atlas.
+  Puzzle puzzle = 3;
 }
 
 message ConvertMasterRequest {
@@ -56,12 +91,16 @@ message ConvertMasterRequest {
   // The version of the policy the rendition has to be made by, which the caller
   // has in the key it caches it under.
   uint32 policy_version = 7;
+  // Asks for a puzzle.
+  PuzzleRequest puzzle = 8;
 }
 
 message ConvertMasterResponse {
   bytes image = 1;
   // The media type of `image`, "image/avif".
   string content_type = 2;
+  // Set when `image` is an atlas.
+  Puzzle puzzle = 3;
 }
 
 // Converts images for `publira server`, in a process of its own that holds the
@@ -75,7 +114,7 @@ service ImageConverterService {
   //   is not in it
   // - UNSUPPORTED_CONVERSION: the output format is not made of this original,
   //   which is OUTPUT_FORMAT_AVIF for one with transparency at more than 24
-  //   million pixels
+  //   million pixels, those of the atlas of a puzzle
   // - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
   //   decoded
   // - ANIMATED_IMAGE: the original is an animation
@@ -83,13 +122,15 @@ service ImageConverterService {
   //   original other than an AVIF asked for as OUTPUT_FORMAT_JPEG_OR_PNG, is only
   //   ever scaled down, and this one fits the box, has colors that the output does
   //   not hold, or is a WebP that records an orientation. An AVIF asked for in
-  //   another format is converted at any size
+  //   another format is converted at any size, and so is a puzzle, for which
+  //   fitting the box is no reason
   // - MALFORMED_IMAGE: the original is damaged or cut short
   //
   // invalid_argument without a reason is a request that asks for no conversion
   // there is, such as a quality of 101. resource_exhausted is a rendition past a
   // limit, or, with the reason IMAGE_TOO_LARGE, an original past one: in bytes,
-  // in pixels, or in the memory it takes decoded. A request without a
+  // in pixels, which those of the atlas of a puzzle count as too, or in the memory
+  // it takes decoded. A request without a
   // Content-Length that is found too large as it is read has no reason.
   //
   // Nothing was converted when the answer is unavailable, and the same request

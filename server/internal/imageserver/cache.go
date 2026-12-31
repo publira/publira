@@ -27,6 +27,9 @@ const (
 type CacheEntry struct {
 	ContentType string
 	Data        []byte
+	// Puzzle is the [imagePuzzleHeader] of an atlas, kept with it so that neither is
+	// ever delivered with another's, and empty for an image that is whole.
+	Puzzle string
 }
 
 // ImageCache stores converted image bytes keyed by object and transform inputs.
@@ -78,7 +81,7 @@ func (c *memoryCache) Get(_ context.Context, key string) (CacheEntry, bool) {
 }
 
 func (c *memoryCache) Set(_ context.Context, key string, entry CacheEntry) {
-	size := int64(len(entry.Data) + len(entry.ContentType))
+	size := int64(len(entry.Data) + len(entry.ContentType) + len(entry.Puzzle))
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if existing, ok := c.items[key]; ok {
@@ -143,6 +146,9 @@ func (c *memoryCache) removeLocked(key string) {
 // of the other.
 func cacheKey(renditions, storeVersion, objectKey string, r *http.Request) string {
 	q := r.URL.Query()
+	if asksForPuzzle(r) {
+		renditions += "/" + puzzleKeyPart()
+	}
 	return digest(renditions, storeVersion, objectKey, r.Header.Get("Accept"), q.Get("w"), q.Get("h"), q.Get("fit"), q.Get("q"))
 }
 

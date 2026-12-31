@@ -21,8 +21,8 @@ use connectrpc::{
 };
 use http_body_util::BodyExt;
 use publira_image_codec::{
-    Cancellation, Converted, Cut, Error, Limits, OutputFormat, Quality, RENDITION_POLICY_VERSION,
-    Rect, TranscodeFormat, Transcoded, Transform, render_part,
+    Cancellation, Converted, Cut, Error, Limits, OutputFormat, PUZZLE_VERSION, Puzzle, Quality,
+    RENDITION_POLICY_VERSION, Rect, Transform, render_part,
 };
 use tokio::runtime::Handle;
 use tokio::sync::watch;
@@ -149,7 +149,7 @@ impl Service {
         &self,
         request: ServiceRequest<'_, ConvertMasterRequest>,
         admitted: &Admitted,
-    ) -> Result<Transcoded, Refusal> {
+    ) -> Result<Converted, Refusal> {
         if request.policy_version != RENDITION_POLICY_VERSION {
             return Err(Refusal::policy_version_mismatch());
         }
@@ -185,6 +185,7 @@ impl ImageConverterService for Service {
             ConvertImageResponse {
                 image: converted.bytes,
                 content_type: converted.content_type.into(),
+                puzzle: converted.puzzle.map(puzzle_message).into(),
                 ..Default::default()
             }
         })
@@ -199,7 +200,8 @@ impl ImageConverterService for Service {
         admitted.answer(self.rendered(request, admitted).await, |rendered| {
             ConvertMasterResponse {
                 image: rendered.bytes,
-                content_type: TranscodeFormat::Avif.content_type().into(),
+                content_type: rendered.content_type.into(),
+                puzzle: rendered.puzzle.map(puzzle_message).into(),
                 ..Default::default()
             }
         })
@@ -220,6 +222,7 @@ fn transform(request: ServiceRequest<'_, ConvertImageRequest>) -> Result<Transfo
         width: NonZeroU32::new(request.width),
         height: NonZeroU32::new(request.height),
         quality: quality(request.quality)?,
+        puzzle_seed: request.puzzle.as_option().and_then(puzzle_seed),
     })
 }
 
@@ -244,7 +247,27 @@ fn cut(request: ServiceRequest<'_, ConvertMasterRequest>) -> Result<Cut, Refusal
         width,
         height,
         quality: quality(request.quality)?,
+        puzzle_seed: request.puzzle.as_option().and_then(puzzle_seed),
     })
+}
+
+/// The seed of a puzzle this service makes. One of another version is left out, so
+/// that the rendition comes out whole.
+fn puzzle_seed(request: &proto::PuzzleRequestView<'_>) -> Option<u64> {
+    (request.version == PUZZLE_VERSION).then_some(request.seed)
+}
+
+fn puzzle_message(puzzle: Puzzle) -> proto::Puzzle {
+    proto::Puzzle {
+        version: PUZZLE_VERSION,
+        width: puzzle.width,
+        height: puzzle.height,
+        tile: puzzle.tile,
+        bleed: puzzle.bleed,
+        columns: puzzle.columns,
+        slots: puzzle.slots,
+        ..Default::default()
+    }
 }
 
 /// The quality a request names, where zero names none.

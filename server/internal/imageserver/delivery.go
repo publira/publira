@@ -74,11 +74,20 @@ func (h *Handler) resolveStoreVersion(w http.ResponseWriter, r *http.Request, ob
 	return version, true
 }
 
-// serveConverted answers r with the rendition it asks for of image: that of its
-// master for a client that shows HDR, and an SDR one for every other.
+// serveConverted is [Handler.serveRendition] for an image that is delivered whole
+// to every client, which every image but the page of an episode is.
 func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHost bool, image storedImage, cacheControl string, cipher *imageCipher) {
-	asked := r
-	r, err := h.restate(r, image.ContentType)
+	h.serveRendition(w, r, adminHost, image, cacheControl, cipher, false)
+}
+
+// serveRendition answers asked with the rendition it asks for of image: that of its
+// master for a client that shows HDR, and an SDR one for every other.
+//
+// With puzzle, the rendition is cut into tiles where the image processing service
+// does it. Where it does not, the answer is the one asked would get without, which
+// is encrypted for the same clients.
+func (h *Handler) serveRendition(w http.ResponseWriter, asked *http.Request, adminHost bool, image storedImage, cacheControl string, cipher *imageCipher, puzzle bool) {
+	r, err := h.restate(asked, image.ContentType, puzzle)
 	if err != nil {
 		writeImage(w, "text/plain; charset=utf-8", "", "miss", http.StatusBadRequest, []byte(err.Error()+"\n"))
 		return
@@ -95,36 +104,50 @@ func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHo
 		ctx, cancel = context.WithTimeout(ctx, h.processorTimeout)
 		defer cancel()
 	}
-	if master, ok := h.masterRenditionFor(asked, image); ok {
+	if master, ok := h.masterRenditionFor(asked, image, puzzle); ok {
 		key := master.cacheKey(storeVersion)
 		// Behind the tenant of the rendition, whose erasure finds it there: the key
 		// of a master is under another prefix.
 		entryKey := imagecachekey.Entry(image.ObjectKey, key)
 		if entry, ok := h.cache.Get(r.Context(), entryKey); ok {
-			h.writeConvertedImage(w, entry.ContentType, cacheControl, "hit", http.StatusOK, entry.Data, cipher, key)
+			h.writeConvertedImage(w, entry, cacheControl, "hit", cipher, key)
 			return
 		}
-		entry, err := h.convertMaster(ctx, r, objects, master, entryKey)
+		entry, err := h.convertMaster(ctx, r, objects, master, key, entryKey)
 		if err == nil {
-			h.writeConvertedImage(w, entry.ContentType, cacheControl, "miss", http.StatusOK, entry.Data, cipher, key)
+			h.writeConvertedImage(w, entry, cacheControl, "miss", cipher, key)
 			return
 		}
 		cacheControl = h.sdrCacheControl(r, err, master.objectKey, cacheControl)
 	}
 
+	if h.serveFormats(ctx, w, r, objects, storeVersion, image, cacheControl, cipher) || !puzzle {
+		return
+	}
+	// The sizes it asks for were read above.
+	if whole, err := h.restate(asked, image.ContentType, false); err == nil {
+		h.serveFormats(ctx, w, whole, objects, storeVersion, image, cacheControl, cipher)
+	}
+}
+
+// serveFormats answers r, which restate made, in the first of the formats it names
+// that is made of image. It answers false, with nothing written, when none is,
+// which only a puzzle ends in.
+func (h *Handler) serveFormats(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, storeVersion string, image storedImage, cacheControl string, cipher *imageCipher) bool {
 	// Each format is delivered and cached under a key of its own, which is also
 	// what encrypts it, so one key never stands for the bytes of two.
 	for ; r != nil; r = nextFormat(r) {
 		key := cacheKey(h.renditions(), storeVersion, image.ObjectKey, r)
 		entryKey := imagecachekey.Entry(image.ObjectKey, key)
 		if entry, ok := h.cache.Get(r.Context(), entryKey); ok {
-			h.writeConvertedImage(w, entry.ContentType, cacheControl, "hit", http.StatusOK, entry.Data, cipher, key)
-			return
+			h.writeConvertedImage(w, entry, cacheControl, "hit", cipher, key)
+			return true
 		}
 		if h.serveMiss(ctx, w, r, objects, image.ObjectKey, image.ContentType, cacheControl, cipher, key, entryKey) {
-			return
+			return true
 		}
 	}
+	return false
 }
 
 // takeConversionSlot waits for a conversion slot, and reports false when ctx
@@ -140,23 +163,33 @@ func (h *Handler) takeConversionSlot(ctx context.Context) bool {
 
 func (h *Handler) freeConversionSlot() { <-h.conversions }
 
-func (h *Handler) writeConvertedImage(w http.ResponseWriter, contentType, cacheControl, cacheStatus string, status int, body []byte, cipher *imageCipher, keyID string) {
-	if cipher == nil || status < http.StatusOK || status >= http.StatusMultipleChoices || len(body) == 0 {
-		writeImage(w, contentType, cacheControl, cacheStatus, status, body)
+// writeConvertedImage delivers entry, encrypted when there is a cipher, together
+// with the puzzle of an atlas.
+func (h *Handler) writeConvertedImage(w http.ResponseWriter, entry CacheEntry, cacheControl, cacheStatus string, cipher *imageCipher, keyID string) {
+	if cipher == nil || len(entry.Data) == 0 {
+		setPuzzle(w, entry)
+		writeImage(w, entry.ContentType, cacheControl, cacheStatus, http.StatusOK, entry.Data)
 		return
 	}
 
-	encrypted, err := cipher.xor(body, keyID)
+	encrypted, err := cipher.xor(entry.Data, keyID)
 	if err != nil {
 		h.logger.Error("failed to encrypt converted image", "error", err)
 		writeImage(w, "text/plain; charset=utf-8", "", cacheStatus, http.StatusInternalServerError, []byte("internal server error\n"))
 		return
 	}
 	w.Header().Set(imageEncryptionHeader, imageEncryptionAlgorithm)
-	w.Header().Set(imageContentTypeHeader, contentType)
+	w.Header().Set(imageContentTypeHeader, entry.ContentType)
 	w.Header().Set(imageKeyIDHeader, keyID)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	writeImage(w, "application/octet-stream", cacheControl, cacheStatus, status, encrypted)
+	setPuzzle(w, entry)
+	writeImage(w, "application/octet-stream", cacheControl, cacheStatus, http.StatusOK, encrypted)
+}
+
+func setPuzzle(w http.ResponseWriter, entry CacheEntry) {
+	if entry.Puzzle != "" {
+		w.Header().Set(imagePuzzleHeader, entry.Puzzle)
+	}
 }
 
 // newConversionSlots bounds how many images this process scales at once. Each

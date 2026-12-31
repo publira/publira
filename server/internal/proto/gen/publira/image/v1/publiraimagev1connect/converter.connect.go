@@ -58,7 +58,7 @@ type ImageConverterServiceClient interface {
 	//   is not in it
 	// - UNSUPPORTED_CONVERSION: the output format is not made of this original,
 	//   which is OUTPUT_FORMAT_AVIF for one with transparency at more than 24
-	//   million pixels
+	//   million pixels, those of the atlas of a puzzle
 	// - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
 	//   decoded
 	// - ANIMATED_IMAGE: the original is an animation
@@ -66,13 +66,15 @@ type ImageConverterServiceClient interface {
 	//   original other than an AVIF asked for as OUTPUT_FORMAT_JPEG_OR_PNG, is only
 	//   ever scaled down, and this one fits the box, has colors that the output does
 	//   not hold, or is a WebP that records an orientation. An AVIF asked for in
-	//   another format is converted at any size
+	//   another format is converted at any size, and so is a puzzle, for which
+	//   fitting the box is no reason
 	// - MALFORMED_IMAGE: the original is damaged or cut short
 	//
 	// invalid_argument without a reason is a request that asks for no conversion
 	// there is, such as a quality of 101. resource_exhausted is a rendition past a
 	// limit, or, with the reason IMAGE_TOO_LARGE, an original past one: in bytes,
-	// in pixels, or in the memory it takes decoded. A request without a
+	// in pixels, which those of the atlas of a puzzle count as too, or in the memory
+	// it takes decoded. A request without a
 	// Content-Length that is found too large as it is read has no reason.
 	//
 	// Nothing was converted when the answer is unavailable, and the same request
@@ -109,7 +111,7 @@ type ImageConverterServiceHandler interface {
 	//   is not in it
 	// - UNSUPPORTED_CONVERSION: the output format is not made of this original,
 	//   which is OUTPUT_FORMAT_AVIF for one with transparency at more than 24
-	//   million pixels
+	//   million pixels, those of the atlas of a puzzle
 	// - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
 	//   decoded
 	// - ANIMATED_IMAGE: the original is an animation
@@ -117,13 +119,15 @@ type ImageConverterServiceHandler interface {
 	//   original other than an AVIF asked for as OUTPUT_FORMAT_JPEG_OR_PNG, is only
 	//   ever scaled down, and this one fits the box, has colors that the output does
 	//   not hold, or is a WebP that records an orientation. An AVIF asked for in
-	//   another format is converted at any size
+	//   another format is converted at any size, and so is a puzzle, for which
+	//   fitting the box is no reason
 	// - MALFORMED_IMAGE: the original is damaged or cut short
 	//
 	// invalid_argument without a reason is a request that asks for no conversion
 	// there is, such as a quality of 101. resource_exhausted is a rendition past a
 	// limit, or, with the reason IMAGE_TOO_LARGE, an original past one: in bytes,
-	// in pixels, or in the memory it takes decoded. A request without a
+	// in pixels, which those of the atlas of a puzzle count as too, or in the memory
+	// it takes decoded. A request without a
 	// Content-Length that is found too large as it is read has no reason.
 	//
 	// Nothing was converted when the answer is unavailable, and the same request

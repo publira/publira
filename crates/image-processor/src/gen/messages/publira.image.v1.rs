@@ -1992,6 +1992,387 @@ impl ::buffa::Enumeration for OutputFormat {
         ]
     }
 }
+/// Asks for a rendition as a puzzle: cut into tiles, which are shuffled into one
+/// image, the atlas.
+#[derive(Clone, PartialEq, Default)]
+pub struct PuzzleRequest {
+    /// The version of the layout the client composes, 1. A service that does not
+    /// make it answers with the rendition whole and without a `Puzzle`, as one of the
+    /// release before puzzles does.
+    ///
+    /// Field 1: `version`
+    pub version: u32,
+    /// What the order of the tiles follows from. The same rendition with the same
+    /// seed is the same atlas.
+    ///
+    /// Field 2: `seed`
+    pub seed: u64,
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for PuzzleRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("PuzzleRequest")
+            .field("version", &self.version)
+            .field("seed", &self.seed)
+            .finish()
+    }
+}
+impl PuzzleRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.PuzzleRequest";
+}
+::buffa::impl_default_instance!(PuzzleRequest);
+impl ::buffa::MessageName for PuzzleRequest {
+    const PACKAGE: &'static str = "publira.image.v1";
+    const NAME: &'static str = "PuzzleRequest";
+    const FULL_NAME: &'static str = "publira.image.v1.PuzzleRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.PuzzleRequest";
+}
+impl ::buffa::Message for PuzzleRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.version != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.version) as u64;
+        }
+        if self.seed != 0u64 {
+            size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.version != 0u32 {
+            ::buffa::types::put_uint32_field(1u32, self.version, buf);
+        }
+        if self.seed != 0u64 {
+            ::buffa::types::put_fixed64_field(2u32, self.seed, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.version = ::buffa::types::decode_uint32(buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                self.seed = ::buffa::types::decode_fixed64(buf)?;
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.version = 0u32;
+        self.seed = 0u64;
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for PuzzleRequest {
+    const PROTO_FQN: &'static str = "publira.image.v1.PuzzleRequest";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
+/// How an atlas is composed into the rendition. The rendition is cut into squares
+/// of `tile` pixels, in rows from its top left corner, and the last of a row and of
+/// a column are cut off by its edge. The atlas has slots of `tile` + 2 * `bleed`
+/// pixels a side, `columns` of them in a row, and a tile begins `bleed` pixels from
+/// the top left corner of its slot. Around it is what surrounds it in the
+/// rendition, whose outermost pixels go on past its edge.
+#[derive(Clone, PartialEq, Default)]
+pub struct Puzzle {
+    /// Field 1: `version`
+    pub version: u32,
+    /// The size of the rendition.
+    ///
+    /// Field 2: `width`
+    pub width: u32,
+    /// Field 3: `height`
+    pub height: u32,
+    /// Field 4: `tile`
+    pub tile: u32,
+    /// Field 5: `bleed`
+    pub bleed: u32,
+    /// Field 6: `columns`
+    pub columns: u32,
+    /// The slot of each tile, both counted in rows from 0: every number below that of
+    /// the tiles once. There are at most 64.
+    ///
+    /// Field 7: `slots`
+    pub slots: ::buffa::alloc::vec::Vec<u32>,
+    #[doc(hidden)]
+    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+}
+impl ::core::fmt::Debug for Puzzle {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("Puzzle")
+            .field("version", &self.version)
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .field("tile", &self.tile)
+            .field("bleed", &self.bleed)
+            .field("columns", &self.columns)
+            .field("slots", &self.slots)
+            .finish()
+    }
+}
+impl Puzzle {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.Puzzle";
+}
+::buffa::impl_default_instance!(Puzzle);
+impl ::buffa::MessageName for Puzzle {
+    const PACKAGE: &'static str = "publira.image.v1";
+    const NAME: &'static str = "Puzzle";
+    const FULL_NAME: &'static str = "publira.image.v1.Puzzle";
+    const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.Puzzle";
+}
+impl ::buffa::Message for Puzzle {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.version != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.version) as u64;
+        }
+        if self.width != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.width) as u64;
+        }
+        if self.height != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.height) as u64;
+        }
+        if self.tile != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.tile) as u64;
+        }
+        if self.bleed != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.bleed) as u64;
+        }
+        if self.columns != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.columns) as u64;
+        }
+        if !self.slots.is_empty() {
+            let payload: u64 = self
+                .slots
+                .iter()
+                .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                .sum::<u64>();
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.version != 0u32 {
+            ::buffa::types::put_uint32_field(1u32, self.version, buf);
+        }
+        if self.width != 0u32 {
+            ::buffa::types::put_uint32_field(2u32, self.width, buf);
+        }
+        if self.height != 0u32 {
+            ::buffa::types::put_uint32_field(3u32, self.height, buf);
+        }
+        if self.tile != 0u32 {
+            ::buffa::types::put_uint32_field(4u32, self.tile, buf);
+        }
+        if self.bleed != 0u32 {
+            ::buffa::types::put_uint32_field(5u32, self.bleed, buf);
+        }
+        if self.columns != 0u32 {
+            ::buffa::types::put_uint32_field(6u32, self.columns, buf);
+        }
+        if !self.slots.is_empty() {
+            let payload: u64 = self
+                .slots
+                .iter()
+                .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(7u32, payload, buf);
+            for &v in &self.slots {
+                ::buffa::types::encode_uint32(v, buf);
+            }
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.version = ::buffa::types::decode_uint32(buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.width = ::buffa::types::decode_uint32(buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.height = ::buffa::types::decode_uint32(buf)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.tile = ::buffa::types::decode_uint32(buf)?;
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.bleed = ::buffa::types::decode_uint32(buf)?;
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.columns = ::buffa::types::decode_uint32(buf)?;
+            }
+            7u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let len = ::buffa::encoding::decode_varint(buf)?;
+                    let len = usize::try_from(len)
+                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
+                    if buf.remaining() < len {
+                        return ::core::result::Result::Err(
+                            ::buffa::DecodeError::UnexpectedEof,
+                        );
+                    }
+                    if buf.chunk().len() >= len {
+                        ::buffa::types::extend_packed_uint32(
+                            &buf.chunk()[..len],
+                            &mut self.slots,
+                            len,
+                        )?;
+                        buf.advance(len);
+                    } else {
+                        self.slots.reserve(len);
+                        let mut limited = buf.take(len);
+                        while limited.has_remaining() {
+                            self.slots
+                                .push(::buffa::types::decode_uint32_packed(&mut limited)?);
+                        }
+                        let leftover = limited.remaining();
+                        if leftover > 0 {
+                            limited.advance(leftover);
+                        }
+                    }
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    self.slots.push(::buffa::types::decode_uint32(buf)?);
+                } else {
+                    return ::core::result::Result::Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
+            _ => {
+                self.__buffa_unknown_fields
+                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.version = 0u32;
+        self.width = 0u32;
+        self.height = 0u32;
+        self.tile = 0u32;
+        self.bleed = 0u32;
+        self.columns = 0u32;
+        self.slots.clear();
+        self.__buffa_unknown_fields.clear();
+    }
+}
+impl ::buffa::ExtensionSet for Puzzle {
+    const PROTO_FQN: &'static str = "publira.image.v1.Puzzle";
+    fn unknown_fields(&self) -> &::buffa::UnknownFields {
+        &self.__buffa_unknown_fields
+    }
+    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+        &mut self.__buffa_unknown_fields
+    }
+}
 #[derive(Clone, PartialEq, Default)]
 pub struct ConvertImageRequest {
     /// The original as it is stored.
@@ -2019,6 +2400,10 @@ pub struct ConvertImageRequest {
     ///
     /// Field 6: `quality`
     pub quality: u32,
+    /// Asks for a puzzle. The original is then converted at any size.
+    ///
+    /// Field 7: `puzzle`
+    pub puzzle: ::buffa::MessageField<PuzzleRequest, ::buffa::Inline<PuzzleRequest>>,
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
@@ -2031,6 +2416,7 @@ impl ::core::fmt::Debug for ConvertImageRequest {
             .field("width", &self.width)
             .field("height", &self.height)
             .field("quality", &self.quality)
+            .field("puzzle", &self.puzzle)
             .finish()
     }
 }
@@ -2057,7 +2443,7 @@ impl ::buffa::Message for ConvertImageRequest {
     /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
     /// points reject, never a silently wrapped size.
     #[allow(clippy::let_and_return)]
-    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
@@ -2082,12 +2468,20 @@ impl ::buffa::Message for ConvertImageRequest {
         if self.quality != 0u32 {
             size += 1u64 + ::buffa::types::uint32_encoded_len(self.quality) as u64;
         }
+        if self.puzzle.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.puzzle.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
         &self,
-        _cache: &mut ::buffa::SizeCache,
+        __cache: &mut ::buffa::SizeCache,
         buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
@@ -2112,6 +2506,14 @@ impl ::buffa::Message for ConvertImageRequest {
         }
         if self.quality != 0u32 {
             ::buffa::types::put_uint32_field(6u32, self.quality, buf);
+        }
+        if self.puzzle.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                7u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.puzzle.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -2170,6 +2572,17 @@ impl ::buffa::Message for ConvertImageRequest {
                 )?;
                 self.quality = ::buffa::types::decode_uint32(buf)?;
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.puzzle.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -2184,6 +2597,7 @@ impl ::buffa::Message for ConvertImageRequest {
         self.width = 0u32;
         self.height = 0u32;
         self.quality = 0u32;
+        self.puzzle = ::buffa::MessageField::none();
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -2204,6 +2618,10 @@ pub struct ConvertImageResponse {
     ///
     /// Field 2: `content_type`
     pub content_type: ::buffa::alloc::string::String,
+    /// Set when `image` is an atlas.
+    ///
+    /// Field 3: `puzzle`
+    pub puzzle: ::buffa::MessageField<Puzzle, ::buffa::Inline<Puzzle>>,
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
@@ -2212,6 +2630,7 @@ impl ::core::fmt::Debug for ConvertImageResponse {
         f.debug_struct("ConvertImageResponse")
             .field("image", &self.image)
             .field("content_type", &self.content_type)
+            .field("puzzle", &self.puzzle)
             .finish()
     }
 }
@@ -2238,7 +2657,7 @@ impl ::buffa::Message for ConvertImageResponse {
     /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
     /// points reject, never a silently wrapped size.
     #[allow(clippy::let_and_return)]
-    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
@@ -2248,12 +2667,20 @@ impl ::buffa::Message for ConvertImageResponse {
         if !self.content_type.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.content_type) as u64;
         }
+        if self.puzzle.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.puzzle.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
         &self,
-        _cache: &mut ::buffa::SizeCache,
+        __cache: &mut ::buffa::SizeCache,
         buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
@@ -2263,6 +2690,14 @@ impl ::buffa::Message for ConvertImageResponse {
         }
         if !self.content_type.is_empty() {
             ::buffa::types::put_string_field(2u32, &self.content_type, buf);
+        }
+        if self.puzzle.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                3u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.puzzle.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -2291,6 +2726,17 @@ impl ::buffa::Message for ConvertImageResponse {
                 )?;
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.puzzle.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -2301,6 +2747,7 @@ impl ::buffa::Message for ConvertImageResponse {
     fn clear(&mut self) {
         self.image.clear();
         self.content_type.clear();
+        self.puzzle = ::buffa::MessageField::none();
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -2341,6 +2788,10 @@ pub struct ConvertMasterRequest {
     ///
     /// Field 7: `policy_version`
     pub policy_version: u32,
+    /// Asks for a puzzle.
+    ///
+    /// Field 8: `puzzle`
+    pub puzzle: ::buffa::MessageField<PuzzleRequest, ::buffa::Inline<PuzzleRequest>>,
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
@@ -2354,6 +2805,7 @@ impl ::core::fmt::Debug for ConvertMasterRequest {
             .field("height", &self.height)
             .field("quality", &self.quality)
             .field("policy_version", &self.policy_version)
+            .field("puzzle", &self.puzzle)
             .finish()
     }
 }
@@ -2411,6 +2863,14 @@ impl ::buffa::Message for ConvertMasterRequest {
             size
                 += 1u64 + ::buffa::types::uint32_encoded_len(self.policy_version) as u64;
         }
+        if self.puzzle.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.puzzle.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -2446,6 +2906,14 @@ impl ::buffa::Message for ConvertMasterRequest {
         }
         if self.policy_version != 0u32 {
             ::buffa::types::put_uint32_field(7u32, self.policy_version, buf);
+        }
+        if self.puzzle.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                8u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.puzzle.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -2513,6 +2981,17 @@ impl ::buffa::Message for ConvertMasterRequest {
                 )?;
                 self.policy_version = ::buffa::types::decode_uint32(buf)?;
             }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.puzzle.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -2528,6 +3007,7 @@ impl ::buffa::Message for ConvertMasterRequest {
         self.height = 0u32;
         self.quality = 0u32;
         self.policy_version = 0u32;
+        self.puzzle = ::buffa::MessageField::none();
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -2548,6 +3028,10 @@ pub struct ConvertMasterResponse {
     ///
     /// Field 2: `content_type`
     pub content_type: ::buffa::alloc::string::String,
+    /// Set when `image` is an atlas.
+    ///
+    /// Field 3: `puzzle`
+    pub puzzle: ::buffa::MessageField<Puzzle, ::buffa::Inline<Puzzle>>,
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
@@ -2556,6 +3040,7 @@ impl ::core::fmt::Debug for ConvertMasterResponse {
         f.debug_struct("ConvertMasterResponse")
             .field("image", &self.image)
             .field("content_type", &self.content_type)
+            .field("puzzle", &self.puzzle)
             .finish()
     }
 }
@@ -2582,7 +3067,7 @@ impl ::buffa::Message for ConvertMasterResponse {
     /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
     /// points reject, never a silently wrapped size.
     #[allow(clippy::let_and_return)]
-    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
@@ -2592,12 +3077,20 @@ impl ::buffa::Message for ConvertMasterResponse {
         if !self.content_type.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.content_type) as u64;
         }
+        if self.puzzle.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.puzzle.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
         &self,
-        _cache: &mut ::buffa::SizeCache,
+        __cache: &mut ::buffa::SizeCache,
         buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
@@ -2607,6 +3100,14 @@ impl ::buffa::Message for ConvertMasterResponse {
         }
         if !self.content_type.is_empty() {
             ::buffa::types::put_string_field(2u32, &self.content_type, buf);
+        }
+        if self.puzzle.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                3u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.puzzle.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -2635,6 +3136,17 @@ impl ::buffa::Message for ConvertMasterResponse {
                 )?;
                 ::buffa::types::merge_string(&mut self.content_type, buf)?;
             }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.puzzle.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -2645,6 +3157,7 @@ impl ::buffa::Message for ConvertMasterResponse {
     fn clear(&mut self) {
         self.image.clear();
         self.content_type.clear();
+        self.puzzle = ::buffa::MessageField::none();
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -6546,6 +7059,680 @@ pub mod __buffa {
             type View<'a> = RenderEpisodePreviewResponseView<'a>;
             type ViewHandle = RenderEpisodePreviewResponseOwnedView;
         }
+        /// Asks for a rendition as a puzzle: cut into tiles, which are shuffled into one
+        /// image, the atlas.
+        #[derive(Clone, Debug, Default)]
+        pub struct PuzzleRequestView<'a> {
+            /// The version of the layout the client composes, 1. A service that does not
+            /// make it answers with the rendition whole and without a `Puzzle`, as one of the
+            /// release before puzzles does.
+            ///
+            /// Field 1: `version`
+            pub version: u32,
+            /// What the order of the tiles follows from. The same rendition with the same
+            /// seed is the same atlas.
+            ///
+            /// Field 2: `seed`
+            pub seed: u64,
+            pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for PuzzleRequestView<'a> {
+            type Owned = super::super::PuzzleRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                let __elem = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                        .with_element_memory(&__elem),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.version = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Fixed64,
+                        )?;
+                        view.seed = ::buffa::types::decode_fixed64(&mut cur)?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                        let span_len = before_tag.len() - cur.len();
+                        view.__buffa_unknown_fields
+                            .push_record(before_tag, span_len, ctx)?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::PuzzleRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::PuzzleRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::PuzzleRequest {
+                    version: self.version,
+                    seed: self.seed,
+                    __buffa_unknown_fields: self
+                        .__buffa_unknown_fields
+                        .to_owned()?
+                        .into(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for PuzzleRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.version != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.version) as u64;
+                }
+                if self.seed != 0u64 {
+                    size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+                }
+                size += self.__buffa_unknown_fields.encoded_len() as u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.version != 0u32 {
+                    ::buffa::types::put_uint32_field(1u32, self.version, buf);
+                }
+                if self.seed != 0u64 {
+                    ::buffa::types::put_fixed64_field(2u32, self.seed, buf);
+                }
+                self.__buffa_unknown_fields.write_to(buf);
+            }
+        }
+        impl<'a> ::buffa::MessageName for PuzzleRequestView<'a> {
+            const PACKAGE: &'static str = "publira.image.v1";
+            const NAME: &'static str = "PuzzleRequest";
+            const FULL_NAME: &'static str = "publira.image.v1.PuzzleRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.PuzzleRequest";
+        }
+        ::buffa::impl_default_view_instance!(PuzzleRequestView);
+        ::buffa::impl_view_reborrow!(PuzzleRequestView);
+        /** Self-contained, `'static` owned view of a `PuzzleRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`PuzzleRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`PuzzleRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct PuzzleRequestOwnedView(
+            ::buffa::OwnedView<PuzzleRequestView<'static>>,
+        );
+        impl PuzzleRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    PuzzleRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    PuzzleRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::PuzzleRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    PuzzleRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`PuzzleRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &PuzzleRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::PuzzleRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// The version of the layout the client composes, 1. A service that does not
+            /// make it answers with the rendition whole and without a `Puzzle`, as one of the
+            /// release before puzzles does.
+            ///
+            /// Field 1: `version`
+            #[must_use]
+            pub fn version(&self) -> u32 {
+                self.0.reborrow().version
+            }
+            /// What the order of the tiles follows from. The same rendition with the same
+            /// seed is the same atlas.
+            ///
+            /// Field 2: `seed`
+            #[must_use]
+            pub fn seed(&self) -> u64 {
+                self.0.reborrow().seed
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<PuzzleRequestView<'static>>>
+        for PuzzleRequestOwnedView {
+            fn from(inner: ::buffa::OwnedView<PuzzleRequestView<'static>>) -> Self {
+                PuzzleRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<PuzzleRequestOwnedView>
+        for ::buffa::OwnedView<PuzzleRequestView<'static>> {
+            fn from(wrapper: PuzzleRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<::buffa::OwnedView<PuzzleRequestView<'static>>>
+        for PuzzleRequestOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<PuzzleRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::PuzzleRequest {
+            type View<'a> = PuzzleRequestView<'a>;
+            type ViewHandle = PuzzleRequestOwnedView;
+        }
+        /// How an atlas is composed into the rendition. The rendition is cut into squares
+        /// of `tile` pixels, in rows from its top left corner, and the last of a row and of
+        /// a column are cut off by its edge. The atlas has slots of `tile` + 2 * `bleed`
+        /// pixels a side, `columns` of them in a row, and a tile begins `bleed` pixels from
+        /// the top left corner of its slot. Around it is what surrounds it in the
+        /// rendition, whose outermost pixels go on past its edge.
+        #[derive(Clone, Debug, Default)]
+        pub struct PuzzleView<'a> {
+            /// Field 1: `version`
+            pub version: u32,
+            /// The size of the rendition.
+            ///
+            /// Field 2: `width`
+            pub width: u32,
+            /// Field 3: `height`
+            pub height: u32,
+            /// Field 4: `tile`
+            pub tile: u32,
+            /// Field 5: `bleed`
+            pub bleed: u32,
+            /// Field 6: `columns`
+            pub columns: u32,
+            /// The slot of each tile, both counted in rows from 0: every number below that of
+            /// the tiles once. There are at most 64.
+            ///
+            /// Field 7: `slots`
+            pub slots: ::buffa::RepeatedView<'a, u32>,
+            pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for PuzzleView<'a> {
+            type Owned = super::super::Puzzle;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                let __elem = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                        .with_element_memory(&__elem),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.version = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.width = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.height = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.tile = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.bleed = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    6u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.columns = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    7u32 => {
+                        if tag.wire_type()
+                            == ::buffa::encoding::WireType::LengthDelimited
+                        {
+                            let payload = ::buffa::types::borrow_bytes(&mut cur)?;
+                            ::buffa::types::extend_packed_uint32(
+                                payload,
+                                view.slots.as_mut_vec(),
+                                ::buffa::encoding::count_varints(payload),
+                            )?;
+                        } else if tag.wire_type() == ::buffa::encoding::WireType::Varint
+                        {
+                            view.slots.push(::buffa::types::decode_uint32(&mut cur)?);
+                        } else {
+                            return Err(
+                                ::buffa::encoding::wire_type_mismatch(
+                                    tag,
+                                    ::buffa::encoding::WireType::LengthDelimited,
+                                ),
+                            );
+                        }
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                        let span_len = before_tag.len() - cur.len();
+                        view.__buffa_unknown_fields
+                            .push_record(before_tag, span_len, ctx)?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<super::super::Puzzle, ::buffa::DecodeError> {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<super::super::Puzzle, ::buffa::DecodeError> {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::Puzzle {
+                    version: self.version,
+                    width: self.width,
+                    height: self.height,
+                    tile: self.tile,
+                    bleed: self.bleed,
+                    columns: self.columns,
+                    slots: self.slots.to_vec(),
+                    __buffa_unknown_fields: self
+                        .__buffa_unknown_fields
+                        .to_owned()?
+                        .into(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for PuzzleView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.version != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.version) as u64;
+                }
+                if self.width != 0u32 {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(self.width) as u64;
+                }
+                if self.height != 0u32 {
+                    size
+                        += 1u64 + ::buffa::types::uint32_encoded_len(self.height) as u64;
+                }
+                if self.tile != 0u32 {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(self.tile) as u64;
+                }
+                if self.bleed != 0u32 {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(self.bleed) as u64;
+                }
+                if self.columns != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.columns) as u64;
+                }
+                if !self.slots.is_empty() {
+                    let payload: u64 = self
+                        .slots
+                        .iter()
+                        .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                        .sum::<u64>();
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(payload) as u64
+                            + payload;
+                }
+                size += self.__buffa_unknown_fields.encoded_len() as u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.version != 0u32 {
+                    ::buffa::types::put_uint32_field(1u32, self.version, buf);
+                }
+                if self.width != 0u32 {
+                    ::buffa::types::put_uint32_field(2u32, self.width, buf);
+                }
+                if self.height != 0u32 {
+                    ::buffa::types::put_uint32_field(3u32, self.height, buf);
+                }
+                if self.tile != 0u32 {
+                    ::buffa::types::put_uint32_field(4u32, self.tile, buf);
+                }
+                if self.bleed != 0u32 {
+                    ::buffa::types::put_uint32_field(5u32, self.bleed, buf);
+                }
+                if self.columns != 0u32 {
+                    ::buffa::types::put_uint32_field(6u32, self.columns, buf);
+                }
+                if !self.slots.is_empty() {
+                    let payload: u64 = self
+                        .slots
+                        .iter()
+                        .map(|&v| ::buffa::types::uint32_encoded_len(v) as u64)
+                        .sum::<u64>();
+                    ::buffa::types::put_len_delimited_header(7u32, payload, buf);
+                    for &v in &self.slots {
+                        ::buffa::types::encode_uint32(v, buf);
+                    }
+                }
+                self.__buffa_unknown_fields.write_to(buf);
+            }
+        }
+        impl<'a> ::buffa::MessageName for PuzzleView<'a> {
+            const PACKAGE: &'static str = "publira.image.v1";
+            const NAME: &'static str = "Puzzle";
+            const FULL_NAME: &'static str = "publira.image.v1.Puzzle";
+            const TYPE_URL: &'static str = "type.googleapis.com/publira.image.v1.Puzzle";
+        }
+        ::buffa::impl_default_view_instance!(PuzzleView);
+        ::buffa::impl_view_reborrow!(PuzzleView);
+        /** Self-contained, `'static` owned view of a `Puzzle` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`PuzzleView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`PuzzleView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct PuzzleOwnedView(::buffa::OwnedView<PuzzleView<'static>>);
+        impl PuzzleOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    PuzzleOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    PuzzleOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::Puzzle,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    PuzzleOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`PuzzleView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &PuzzleView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::Puzzle {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `version`
+            #[must_use]
+            pub fn version(&self) -> u32 {
+                self.0.reborrow().version
+            }
+            /// The size of the rendition.
+            ///
+            /// Field 2: `width`
+            #[must_use]
+            pub fn width(&self) -> u32 {
+                self.0.reborrow().width
+            }
+            /// Field 3: `height`
+            #[must_use]
+            pub fn height(&self) -> u32 {
+                self.0.reborrow().height
+            }
+            /// Field 4: `tile`
+            #[must_use]
+            pub fn tile(&self) -> u32 {
+                self.0.reborrow().tile
+            }
+            /// Field 5: `bleed`
+            #[must_use]
+            pub fn bleed(&self) -> u32 {
+                self.0.reborrow().bleed
+            }
+            /// Field 6: `columns`
+            #[must_use]
+            pub fn columns(&self) -> u32 {
+                self.0.reborrow().columns
+            }
+            /// The slot of each tile, both counted in rows from 0: every number below that of
+            /// the tiles once. There are at most 64.
+            ///
+            /// Field 7: `slots`
+            #[must_use]
+            pub fn slots(&self) -> &::buffa::RepeatedView<'_, u32> {
+                &self.0.reborrow().slots
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<PuzzleView<'static>>>
+        for PuzzleOwnedView {
+            fn from(inner: ::buffa::OwnedView<PuzzleView<'static>>) -> Self {
+                PuzzleOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<PuzzleOwnedView>
+        for ::buffa::OwnedView<PuzzleView<'static>> {
+            fn from(wrapper: PuzzleOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<::buffa::OwnedView<PuzzleView<'static>>>
+        for PuzzleOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<PuzzleView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::Puzzle {
+            type View<'a> = PuzzleView<'a>;
+            type ViewHandle = PuzzleOwnedView;
+        }
         #[derive(Clone, Debug, Default)]
         pub struct ConvertImageRequestView<'a> {
             /// The original as it is stored.
@@ -6573,6 +7760,12 @@ pub mod __buffa {
             ///
             /// Field 6: `quality`
             pub quality: u32,
+            /// Asks for a puzzle. The original is then converted at any size.
+            ///
+            /// Field 7: `puzzle`
+            pub puzzle: ::buffa::MessageFieldView<
+                super::super::__buffa::view::PuzzleRequestView<'a>,
+            >,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for ConvertImageRequestView<'a> {
@@ -6655,6 +7848,31 @@ pub mod __buffa {
                         )?;
                         view.quality = ::buffa::types::decode_uint32(&mut cur)?;
                     }
+                    7u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.puzzle.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.puzzle = ::buffa::MessageFieldView::set(
+                                    <super::super::__buffa::view::PuzzleRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                         let span_len = before_tag.len() - cur.len();
@@ -6690,6 +7908,15 @@ pub mod __buffa {
                     width: self.width,
                     height: self.height,
                     quality: self.quality,
+                    puzzle: match self.puzzle.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::PuzzleRequest,
+                                ::buffa::Inline<super::super::PuzzleRequest>,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -6700,7 +7927,7 @@ pub mod __buffa {
         }
         impl<'a> ::buffa::ViewEncode<'a> for ConvertImageRequestView<'a> {
             #[allow(clippy::needless_borrow, clippy::let_and_return)]
-            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
                 #[allow(unused_imports)]
                 use ::buffa::Enumeration as _;
                 let mut size = 0u64;
@@ -6733,13 +7960,21 @@ pub mod __buffa {
                         += 1u64
                             + ::buffa::types::uint32_encoded_len(self.quality) as u64;
                 }
+                if self.puzzle.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.puzzle.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
             #[allow(clippy::needless_borrow)]
             fn write_to(
                 &self,
-                _cache: &mut ::buffa::SizeCache,
+                __cache: &mut ::buffa::SizeCache,
                 buf: &mut impl ::buffa::EncodeSink,
             ) {
                 #[allow(unused_imports)]
@@ -6764,6 +7999,14 @@ pub mod __buffa {
                 }
                 if self.quality != 0u32 {
                     ::buffa::types::put_uint32_field(6u32, self.quality, buf);
+                }
+                if self.puzzle.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        7u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.puzzle.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -6903,6 +8146,17 @@ pub mod __buffa {
             pub fn quality(&self) -> u32 {
                 self.0.reborrow().quality
             }
+            /// Asks for a puzzle. The original is then converted at any size.
+            ///
+            /// Field 7: `puzzle`
+            #[must_use]
+            pub fn puzzle(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::__buffa::view::PuzzleRequestView<'_>,
+            > {
+                &self.0.reborrow().puzzle
+            }
         }
         impl ::core::convert::From<::buffa::OwnedView<ConvertImageRequestView<'static>>>
         for ConvertImageRequestOwnedView {
@@ -6936,6 +8190,12 @@ pub mod __buffa {
             ///
             /// Field 2: `content_type`
             pub content_type: &'a str,
+            /// Set when `image` is an atlas.
+            ///
+            /// Field 3: `puzzle`
+            pub puzzle: ::buffa::MessageFieldView<
+                super::super::__buffa::view::PuzzleView<'a>,
+            >,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for ConvertImageResponseView<'a> {
@@ -6988,6 +8248,31 @@ pub mod __buffa {
                         )?;
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.puzzle.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.puzzle = ::buffa::MessageFieldView::set(
+                                    <super::super::__buffa::view::PuzzleView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                         let span_len = before_tag.len() - cur.len();
@@ -7019,6 +8304,15 @@ pub mod __buffa {
                 ::core::result::Result::Ok(super::super::ConvertImageResponse {
                     image: (self.image).to_vec(),
                     content_type: self.content_type.to_string(),
+                    puzzle: match self.puzzle.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::Puzzle,
+                                ::buffa::Inline<super::super::Puzzle>,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -7029,7 +8323,7 @@ pub mod __buffa {
         }
         impl<'a> ::buffa::ViewEncode<'a> for ConvertImageResponseView<'a> {
             #[allow(clippy::needless_borrow, clippy::let_and_return)]
-            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
                 #[allow(unused_imports)]
                 use ::buffa::Enumeration as _;
                 let mut size = 0u64;
@@ -7042,13 +8336,21 @@ pub mod __buffa {
                             + ::buffa::types::string_encoded_len(&self.content_type)
                                 as u64;
                 }
+                if self.puzzle.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.puzzle.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
             #[allow(clippy::needless_borrow)]
             fn write_to(
                 &self,
-                _cache: &mut ::buffa::SizeCache,
+                __cache: &mut ::buffa::SizeCache,
                 buf: &mut impl ::buffa::EncodeSink,
             ) {
                 #[allow(unused_imports)]
@@ -7058,6 +8360,14 @@ pub mod __buffa {
                 }
                 if !self.content_type.is_empty() {
                     ::buffa::types::put_string_field(2u32, &self.content_type, buf);
+                }
+                if self.puzzle.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        3u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.puzzle.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -7166,6 +8476,17 @@ pub mod __buffa {
             pub fn content_type(&self) -> &'_ str {
                 self.0.reborrow().content_type
             }
+            /// Set when `image` is an atlas.
+            ///
+            /// Field 3: `puzzle`
+            #[must_use]
+            pub fn puzzle(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::__buffa::view::PuzzleView<'_>,
+            > {
+                &self.0.reborrow().puzzle
+            }
         }
         impl ::core::convert::From<::buffa::OwnedView<ConvertImageResponseView<'static>>>
         for ConvertImageResponseOwnedView {
@@ -7222,6 +8543,12 @@ pub mod __buffa {
             ///
             /// Field 7: `policy_version`
             pub policy_version: u32,
+            /// Asks for a puzzle.
+            ///
+            /// Field 8: `puzzle`
+            pub puzzle: ::buffa::MessageFieldView<
+                super::super::__buffa::view::PuzzleRequestView<'a>,
+            >,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for ConvertMasterRequestView<'a> {
@@ -7327,6 +8654,31 @@ pub mod __buffa {
                         )?;
                         view.policy_version = ::buffa::types::decode_uint32(&mut cur)?;
                     }
+                    8u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.puzzle.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.puzzle = ::buffa::MessageFieldView::set(
+                                    <super::super::__buffa::view::PuzzleRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                         let span_len = before_tag.len() - cur.len();
@@ -7371,6 +8723,15 @@ pub mod __buffa {
                     height: self.height,
                     quality: self.quality,
                     policy_version: self.policy_version,
+                    puzzle: match self.puzzle.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::PuzzleRequest,
+                                ::buffa::Inline<super::super::PuzzleRequest>,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -7421,6 +8782,14 @@ pub mod __buffa {
                             + ::buffa::types::uint32_encoded_len(self.policy_version)
                                 as u64;
                 }
+                if self.puzzle.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.puzzle.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
@@ -7457,6 +8826,14 @@ pub mod __buffa {
                 }
                 if self.policy_version != 0u32 {
                     ::buffa::types::put_uint32_field(7u32, self.policy_version, buf);
+                }
+                if self.puzzle.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        8u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.puzzle.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -7604,6 +8981,17 @@ pub mod __buffa {
             pub fn policy_version(&self) -> u32 {
                 self.0.reborrow().policy_version
             }
+            /// Asks for a puzzle.
+            ///
+            /// Field 8: `puzzle`
+            #[must_use]
+            pub fn puzzle(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::__buffa::view::PuzzleRequestView<'_>,
+            > {
+                &self.0.reborrow().puzzle
+            }
         }
         impl ::core::convert::From<::buffa::OwnedView<ConvertMasterRequestView<'static>>>
         for ConvertMasterRequestOwnedView {
@@ -7638,6 +9026,12 @@ pub mod __buffa {
             ///
             /// Field 2: `content_type`
             pub content_type: &'a str,
+            /// Set when `image` is an atlas.
+            ///
+            /// Field 3: `puzzle`
+            pub puzzle: ::buffa::MessageFieldView<
+                super::super::__buffa::view::PuzzleView<'a>,
+            >,
             pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
         }
         impl<'a> ::buffa::MessageView<'a> for ConvertMasterResponseView<'a> {
@@ -7690,6 +9084,31 @@ pub mod __buffa {
                         )?;
                         view.content_type = ::buffa::types::borrow_str(&mut cur)?;
                     }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.puzzle.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.puzzle = ::buffa::MessageFieldView::set(
+                                    <super::super::__buffa::view::PuzzleView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
                     _ => {
                         ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                         let span_len = before_tag.len() - cur.len();
@@ -7721,6 +9140,15 @@ pub mod __buffa {
                 ::core::result::Result::Ok(super::super::ConvertMasterResponse {
                     image: (self.image).to_vec(),
                     content_type: self.content_type.to_string(),
+                    puzzle: match self.puzzle.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::Puzzle,
+                                ::buffa::Inline<super::super::Puzzle>,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
                     __buffa_unknown_fields: self
                         .__buffa_unknown_fields
                         .to_owned()?
@@ -7731,7 +9159,7 @@ pub mod __buffa {
         }
         impl<'a> ::buffa::ViewEncode<'a> for ConvertMasterResponseView<'a> {
             #[allow(clippy::needless_borrow, clippy::let_and_return)]
-            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
                 #[allow(unused_imports)]
                 use ::buffa::Enumeration as _;
                 let mut size = 0u64;
@@ -7744,13 +9172,21 @@ pub mod __buffa {
                             + ::buffa::types::string_encoded_len(&self.content_type)
                                 as u64;
                 }
+                if self.puzzle.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.puzzle.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
                 size += self.__buffa_unknown_fields.encoded_len() as u64;
                 ::buffa::saturate_size(size)
             }
             #[allow(clippy::needless_borrow)]
             fn write_to(
                 &self,
-                _cache: &mut ::buffa::SizeCache,
+                __cache: &mut ::buffa::SizeCache,
                 buf: &mut impl ::buffa::EncodeSink,
             ) {
                 #[allow(unused_imports)]
@@ -7760,6 +9196,14 @@ pub mod __buffa {
                 }
                 if !self.content_type.is_empty() {
                     ::buffa::types::put_string_field(2u32, &self.content_type, buf);
+                }
+                if self.puzzle.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        3u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.puzzle.write_to(__cache, buf);
                 }
                 self.__buffa_unknown_fields.write_to(buf);
             }
@@ -7868,6 +9312,17 @@ pub mod __buffa {
             pub fn content_type(&self) -> &'_ str {
                 self.0.reborrow().content_type
             }
+            /// Set when `image` is an atlas.
+            ///
+            /// Field 3: `puzzle`
+            #[must_use]
+            pub fn puzzle(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::__buffa::view::PuzzleView<'_>,
+            > {
+                &self.0.reborrow().puzzle
+            }
         }
         impl ::core::convert::From<
             ::buffa::OwnedView<ConvertMasterResponseView<'static>>,
@@ -7945,6 +9400,14 @@ pub use self::__buffa::view::RenderEpisodePreviewRequestOwnedView;
 pub use self::__buffa::view::RenderEpisodePreviewResponseView;
 #[doc(inline)]
 pub use self::__buffa::view::RenderEpisodePreviewResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::PuzzleRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::PuzzleRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::PuzzleView;
+#[doc(inline)]
+pub use self::__buffa::view::PuzzleOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::ConvertImageRequestView;
 #[doc(inline)]

@@ -2,6 +2,7 @@ mod avif;
 mod behavior;
 mod delivered;
 mod master;
+mod puzzle;
 mod render;
 mod scaled;
 mod support;

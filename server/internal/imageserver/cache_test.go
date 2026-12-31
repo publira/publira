@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -101,19 +102,23 @@ func TestCacheKeysOutliveAnUpgrade(t *testing.T) {
 func TestJoinSplitCachePayload(t *testing.T) {
 	t.Parallel()
 
-	entry := CacheEntry{ContentType: "image/avif", Data: []byte{0, 1, 2, 0, 3}}
-	raw := joinCachePayload(entry)
-	ct, data, ok := splitCachePayload(raw)
-	if !ok {
-		t.Fatal("splitCachePayload = false")
+	for _, entry := range []CacheEntry{
+		{ContentType: "image/avif", Data: []byte{0, 1, 2, 0, 3}},
+		{ContentType: "image/avif", Data: []byte{0, 1, 2, 0, 3}, Puzzle: "v1;slots=1,0"},
+	} {
+		got, ok := splitCachePayload(joinCachePayload(entry))
+		if !ok {
+			t.Fatal("splitCachePayload = false")
+		}
+		if !reflect.DeepEqual(got, entry) {
+			t.Fatalf("entry = %+v, want %+v", got, entry)
+		}
 	}
-	if ct != entry.ContentType {
-		t.Fatalf("content type = %q, want %q", ct, entry.ContentType)
+	// What the previous release wrote.
+	if got, ok := splitCachePayload([]byte("image/webp\x00data")); !ok || got.ContentType != "image/webp" || string(got.Data) != "data" || got.Puzzle != "" {
+		t.Fatalf("entry = %+v, %v", got, ok)
 	}
-	if string(data) != string(entry.Data) {
-		t.Fatalf("data = %v, want %v", data, entry.Data)
-	}
-	if _, _, ok := splitCachePayload([]byte("no-separator")); ok {
+	if _, ok := splitCachePayload([]byte("no-separator")); ok {
 		t.Fatal("splitCachePayload(invalid) = true")
 	}
 }

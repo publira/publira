@@ -12,7 +12,98 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/image/v1/converter.proto.
  */
 export const file_publira_image_v1_converter: GenFile = /*@__PURE__*/
-  fileDesc("CiBwdWJsaXJhL2ltYWdlL3YxL2NvbnZlcnRlci5wcm90bxIQcHVibGlyYS5pbWFnZS52MSKdAQoTQ29udmVydEltYWdlUmVxdWVzdBIQCghvcmlnaW5hbBgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkSLgoGZm9ybWF0GAMgASgOMh4ucHVibGlyYS5pbWFnZS52MS5PdXRwdXRGb3JtYXQSDQoFd2lkdGgYBCABKA0SDgoGaGVpZ2h0GAUgASgNEg8KB3F1YWxpdHkYBiABKA0iOwoUQ29udmVydEltYWdlUmVzcG9uc2USDQoFaW1hZ2UYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJIq4BChRDb252ZXJ0TWFzdGVyUmVxdWVzdBIOCgZtYXN0ZXIYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEigKBHBhcnQYAyABKAsyGi5wdWJsaXJhLmltYWdlLnYxLkNyb3BSZWN0Eg0KBXdpZHRoGAQgASgNEg4KBmhlaWdodBgFIAEoDRIPCgdxdWFsaXR5GAYgASgNEhYKDnBvbGljeV92ZXJzaW9uGAcgASgNIjwKFUNvbnZlcnRNYXN0ZXJSZXNwb25zZRINCgVpbWFnZRgBIAEoDBIUCgxjb250ZW50X3R5cGUYAiABKAkqfAoMT3V0cHV0Rm9ybWF0Eh0KGU9VVFBVVF9GT1JNQVRfVU5TUEVDSUZJRUQQABIWChJPVVRQVVRfRk9STUFUX1dFQlAQARIWChJPVVRQVVRfRk9STUFUX0FWSUYQAhIdChlPVVRQVVRfRk9STUFUX0pQRUdfT1JfUE5HEAMy3AEKFUltYWdlQ29udmVydGVyU2VydmljZRJfCgxDb252ZXJ0SW1hZ2USJS5wdWJsaXJhLmltYWdlLnYxLkNvbnZlcnRJbWFnZVJlcXVlc3QaJi5wdWJsaXJhLmltYWdlLnYxLkNvbnZlcnRJbWFnZVJlc3BvbnNlIgASYgoNQ29udmVydE1hc3RlchImLnB1YmxpcmEuaW1hZ2UudjEuQ29udmVydE1hc3RlclJlcXVlc3QaJy5wdWJsaXJhLmltYWdlLnYxLkNvbnZlcnRNYXN0ZXJSZXNwb25zZSIAQlZaVGdpdGh1Yi5jb20vcHVibGlyYS9wdWJsaXJhL3NlcnZlci9pbnRlcm5hbC9wcm90by9nZW4vcHVibGlyYS9pbWFnZS92MTtwdWJsaXJhaW1hZ2V2MWIGcHJvdG8z", [file_publira_image_v1_variant]);
+  fileDesc("CiBwdWJsaXJhL2ltYWdlL3YxL2NvbnZlcnRlci5wcm90bxIQcHVibGlyYS5pbWFnZS52MSIuCg1QdXp6bGVSZXF1ZXN0Eg8KB3ZlcnNpb24YASABKA0SDAoEc2VlZBgCIAEoBiJ1CgZQdXp6bGUSDwoHdmVyc2lvbhgBIAEoDRINCgV3aWR0aBgCIAEoDRIOCgZoZWlnaHQYAyABKA0SDAoEdGlsZRgEIAEoDRINCgVibGVlZBgFIAEoDRIPCgdjb2x1bW5zGAYgASgNEg0KBXNsb3RzGAcgAygNIs4BChNDb252ZXJ0SW1hZ2VSZXF1ZXN0EhAKCG9yaWdpbmFsGAEgASgMEhQKDGNvbnRlbnRfdHlwZRgCIAEoCRIuCgZmb3JtYXQYAyABKA4yHi5wdWJsaXJhLmltYWdlLnYxLk91dHB1dEZvcm1hdBINCgV3aWR0aBgEIAEoDRIOCgZoZWlnaHQYBSABKA0SDwoHcXVhbGl0eRgGIAEoDRIvCgZwdXp6bGUYByABKAsyHy5wdWJsaXJhLmltYWdlLnYxLlB1enpsZVJlcXVlc3QiZQoUQ29udmVydEltYWdlUmVzcG9uc2USDQoFaW1hZ2UYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEigKBnB1enpsZRgDIAEoCzIYLnB1YmxpcmEuaW1hZ2UudjEuUHV6emxlIt8BChRDb252ZXJ0TWFzdGVyUmVxdWVzdBIOCgZtYXN0ZXIYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEigKBHBhcnQYAyABKAsyGi5wdWJsaXJhLmltYWdlLnYxLkNyb3BSZWN0Eg0KBXdpZHRoGAQgASgNEg4KBmhlaWdodBgFIAEoDRIPCgdxdWFsaXR5GAYgASgNEhYKDnBvbGljeV92ZXJzaW9uGAcgASgNEi8KBnB1enpsZRgIIAEoCzIfLnB1YmxpcmEuaW1hZ2UudjEuUHV6emxlUmVxdWVzdCJmChVDb252ZXJ0TWFzdGVyUmVzcG9uc2USDQoFaW1hZ2UYASABKAwSFAoMY29udGVudF90eXBlGAIgASgJEigKBnB1enpsZRgDIAEoCzIYLnB1YmxpcmEuaW1hZ2UudjEuUHV6emxlKnwKDE91dHB1dEZvcm1hdBIdChlPVVRQVVRfRk9STUFUX1VOU1BFQ0lGSUVEEAASFgoST1VUUFVUX0ZPUk1BVF9XRUJQEAESFgoST1VUUFVUX0ZPUk1BVF9BVklGEAISHQoZT1VUUFVUX0ZPUk1BVF9KUEVHX09SX1BORxADMtwBChVJbWFnZUNvbnZlcnRlclNlcnZpY2USXwoMQ29udmVydEltYWdlEiUucHVibGlyYS5pbWFnZS52MS5Db252ZXJ0SW1hZ2VSZXF1ZXN0GiYucHVibGlyYS5pbWFnZS52MS5Db252ZXJ0SW1hZ2VSZXNwb25zZSIAEmIKDUNvbnZlcnRNYXN0ZXISJi5wdWJsaXJhLmltYWdlLnYxLkNvbnZlcnRNYXN0ZXJSZXF1ZXN0GicucHVibGlyYS5pbWFnZS52MS5Db252ZXJ0TWFzdGVyUmVzcG9uc2UiAEJWWlRnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvaW1hZ2UvdjE7cHVibGlyYWltYWdldjFiBnByb3RvMw", [file_publira_image_v1_variant]);
+
+/**
+ * Asks for a rendition as a puzzle: cut into tiles, which are shuffled into one
+ * image, the atlas.
+ *
+ * @generated from message publira.image.v1.PuzzleRequest
+ */
+export type PuzzleRequest = Message<"publira.image.v1.PuzzleRequest"> & {
+  /**
+   * The version of the layout the client composes, 1. A service that does not
+   * make it answers with the rendition whole and without a `Puzzle`, as one of the
+   * release before puzzles does.
+   *
+   * @generated from field: uint32 version = 1;
+   */
+  version: number;
+
+  /**
+   * What the order of the tiles follows from. The same rendition with the same
+   * seed is the same atlas.
+   *
+   * @generated from field: fixed64 seed = 2;
+   */
+  seed: bigint;
+};
+
+/**
+ * Describes the message publira.image.v1.PuzzleRequest.
+ * Use `create(PuzzleRequestSchema)` to create a new message.
+ */
+export const PuzzleRequestSchema: GenMessage<PuzzleRequest> = /*@__PURE__*/
+  messageDesc(file_publira_image_v1_converter, 0);
+
+/**
+ * How an atlas is composed into the rendition. The rendition is cut into squares
+ * of `tile` pixels, in rows from its top left corner, and the last of a row and of
+ * a column are cut off by its edge. The atlas has slots of `tile` + 2 * `bleed`
+ * pixels a side, `columns` of them in a row, and a tile begins `bleed` pixels from
+ * the top left corner of its slot. Around it is what surrounds it in the
+ * rendition, whose outermost pixels go on past its edge.
+ *
+ * @generated from message publira.image.v1.Puzzle
+ */
+export type Puzzle = Message<"publira.image.v1.Puzzle"> & {
+  /**
+   * @generated from field: uint32 version = 1;
+   */
+  version: number;
+
+  /**
+   * The size of the rendition.
+   *
+   * @generated from field: uint32 width = 2;
+   */
+  width: number;
+
+  /**
+   * @generated from field: uint32 height = 3;
+   */
+  height: number;
+
+  /**
+   * @generated from field: uint32 tile = 4;
+   */
+  tile: number;
+
+  /**
+   * @generated from field: uint32 bleed = 5;
+   */
+  bleed: number;
+
+  /**
+   * @generated from field: uint32 columns = 6;
+   */
+  columns: number;
+
+  /**
+   * The slot of each tile, both counted in rows from 0: every number below that of
+   * the tiles once. There are at most 64.
+   *
+   * @generated from field: repeated uint32 slots = 7;
+   */
+  slots: number[];
+};
+
+/**
+ * Describes the message publira.image.v1.Puzzle.
+ * Use `create(PuzzleSchema)` to create a new message.
+ */
+export const PuzzleSchema: GenMessage<Puzzle> = /*@__PURE__*/
+  messageDesc(file_publira_image_v1_converter, 1);
 
 /**
  * @generated from message publira.image.v1.ConvertImageRequest
@@ -60,6 +151,13 @@ export type ConvertImageRequest = Message<"publira.image.v1.ConvertImageRequest"
    * @generated from field: uint32 quality = 6;
    */
   quality: number;
+
+  /**
+   * Asks for a puzzle. The original is then converted at any size.
+   *
+   * @generated from field: publira.image.v1.PuzzleRequest puzzle = 7;
+   */
+  puzzle?: PuzzleRequest | undefined;
 };
 
 /**
@@ -67,7 +165,7 @@ export type ConvertImageRequest = Message<"publira.image.v1.ConvertImageRequest"
  * Use `create(ConvertImageRequestSchema)` to create a new message.
  */
 export const ConvertImageRequestSchema: GenMessage<ConvertImageRequest> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_converter, 0);
+  messageDesc(file_publira_image_v1_converter, 2);
 
 /**
  * @generated from message publira.image.v1.ConvertImageResponse
@@ -84,6 +182,13 @@ export type ConvertImageResponse = Message<"publira.image.v1.ConvertImageRespons
    * @generated from field: string content_type = 2;
    */
   contentType: string;
+
+  /**
+   * Set when `image` is an atlas.
+   *
+   * @generated from field: publira.image.v1.Puzzle puzzle = 3;
+   */
+  puzzle?: Puzzle | undefined;
 };
 
 /**
@@ -91,7 +196,7 @@ export type ConvertImageResponse = Message<"publira.image.v1.ConvertImageRespons
  * Use `create(ConvertImageResponseSchema)` to create a new message.
  */
 export const ConvertImageResponseSchema: GenMessage<ConvertImageResponse> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_converter, 1);
+  messageDesc(file_publira_image_v1_converter, 3);
 
 /**
  * @generated from message publira.image.v1.ConvertMasterRequest
@@ -143,6 +248,13 @@ export type ConvertMasterRequest = Message<"publira.image.v1.ConvertMasterReques
    * @generated from field: uint32 policy_version = 7;
    */
   policyVersion: number;
+
+  /**
+   * Asks for a puzzle.
+   *
+   * @generated from field: publira.image.v1.PuzzleRequest puzzle = 8;
+   */
+  puzzle?: PuzzleRequest | undefined;
 };
 
 /**
@@ -150,7 +262,7 @@ export type ConvertMasterRequest = Message<"publira.image.v1.ConvertMasterReques
  * Use `create(ConvertMasterRequestSchema)` to create a new message.
  */
 export const ConvertMasterRequestSchema: GenMessage<ConvertMasterRequest> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_converter, 2);
+  messageDesc(file_publira_image_v1_converter, 4);
 
 /**
  * @generated from message publira.image.v1.ConvertMasterResponse
@@ -167,6 +279,13 @@ export type ConvertMasterResponse = Message<"publira.image.v1.ConvertMasterRespo
    * @generated from field: string content_type = 2;
    */
   contentType: string;
+
+  /**
+   * Set when `image` is an atlas.
+   *
+   * @generated from field: publira.image.v1.Puzzle puzzle = 3;
+   */
+  puzzle?: Puzzle | undefined;
 };
 
 /**
@@ -174,7 +293,7 @@ export type ConvertMasterResponse = Message<"publira.image.v1.ConvertMasterRespo
  * Use `create(ConvertMasterResponseSchema)` to create a new message.
  */
 export const ConvertMasterResponseSchema: GenMessage<ConvertMasterResponse> = /*@__PURE__*/
-  messageDesc(file_publira_image_v1_converter, 3);
+  messageDesc(file_publira_image_v1_converter, 5);
 
 /**
  * A format an image is converted into.
@@ -229,7 +348,7 @@ export const ImageConverterService: GenService<{
    *   is not in it
    * - UNSUPPORTED_CONVERSION: the output format is not made of this original,
    *   which is OUTPUT_FORMAT_AVIF for one with transparency at more than 24
-   *   million pixels
+   *   million pixels, those of the atlas of a puzzle
    * - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
    *   decoded
    * - ANIMATED_IMAGE: the original is an animation
@@ -237,13 +356,15 @@ export const ImageConverterService: GenService<{
    *   original other than an AVIF asked for as OUTPUT_FORMAT_JPEG_OR_PNG, is only
    *   ever scaled down, and this one fits the box, has colors that the output does
    *   not hold, or is a WebP that records an orientation. An AVIF asked for in
-   *   another format is converted at any size
+   *   another format is converted at any size, and so is a puzzle, for which
+   *   fitting the box is no reason
    * - MALFORMED_IMAGE: the original is damaged or cut short
    *
    * invalid_argument without a reason is a request that asks for no conversion
    * there is, such as a quality of 101. resource_exhausted is a rendition past a
    * limit, or, with the reason IMAGE_TOO_LARGE, an original past one: in bytes,
-   * in pixels, or in the memory it takes decoded. A request without a
+   * in pixels, which those of the atlas of a puzzle count as too, or in the memory
+   * it takes decoded. A request without a
    * Content-Length that is found too large as it is read has no reason.
    *
    * Nothing was converted when the answer is unavailable, and the same request

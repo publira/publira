@@ -423,7 +423,9 @@ The preview of a withheld body, `GET /images/episodes/{media_id}/preview`, is no
 | `X-Publira-Image-Content-Type` | The MIME type after decryption (`image/webp`, `image/avif`, `image/jpeg`, and so on) |
 | `X-Publira-Image-Key-Id` | An opaque identifier for the converted rendition |
 
-A tenant's image host answers as its storefront, but on an origin other than the storefront's pages, so every response there also carries `Access-Control-Allow-Origin` naming the storefront's origin and `Access-Control-Expose-Headers` naming the three headers above, which a cross-origin `fetch()` cannot read otherwise. The storefront's own domain and the console host carry neither.
+An episode page delivered as a [puzzle](#episode-pages-as-puzzles) carries `X-Publira-Image-Puzzle` as well, encrypted or not.
+
+A tenant's image host answers as its storefront, but on an origin other than the storefront's pages, so every response there also carries `Access-Control-Allow-Origin` naming the storefront's origin and `Access-Control-Expose-Headers` naming these four headers, which a cross-origin `fetch()` cannot read otherwise. The storefront's own domain and the console host carry neither.
 
 `xor-hmac-sha256-v1` takes the JWT string as the HMAC key, computes HMAC-SHA-256 over `"publira:image:xor-hmac-sha256:v1\\0" + sub + "\\0" + key-id`, and uses that output as the HMAC key. It then XORs the body with a 32-byte stream produced by HMAC-SHA-256 over the 8-byte big-endian block number. The client performs the same steps with the `t` in the URL (or the Bearer JWT it sent), the JWT's `sub`, and the headers above.
 
@@ -471,6 +473,33 @@ Every other request gets the SDR rendition: one without the parameter or with an
 - The parameter is in the URL, so a shared cache that has the whole query in its key keeps the two apart even when it ignores `Vary`, which stays `Accept`.
 - The conversion cache keeps the HDR rendition under a key of its own, which has the version of the color policy (`imageprocessor.RenditionPolicyVersion`) in it. The request to the service carries the version too, and a service that follows another one refuses it.
 - When the HDR rendition cannot be made, the answer is the SDR one. It has the route's own `Cache-Control` when the service refused the master, and `no-store` after any other failure, since the next request may get the HDR one. The attempt takes at most half of the 30 seconds a request has.
+
+#### Episode pages as puzzles
+
+A request for an episode page, `GET /images/episodes/{media_id}`, with `puzzle=1` in its query is answered with an atlas: the rendition the request would get otherwise, cut into tiles that are shuffled, with `X-Publira-Image-Puzzle` saying how a client composes the page of them. The value of the parameter is the version of the layout that the client composes, and the only one is `1`. A tenant site encrypts the atlas as it does a page, so undoing the encryption leaves an image that is still shuffled. It is for a client that shows a page without ever holding it whole, and keeps the page from nobody: whoever may read it is told how to compose it, and a request without the parameter is answered with the page whole.
+
+```
+X-Publira-Image-Puzzle: v1;w=150;h=97;tile=32;bleed=8;columns=5;slots=4,19,…
+```
+
+| Field | Meaning |
+| --- | --- |
+| `v1` | The version of the layout |
+| `w`, `h` | The size of the page in pixels, from 1 to 65535 |
+| `tile` | The side of a tile in the page, from 1 to 65535. The last tile of a row and of a column is cut off where the page ends |
+| `bleed` | The pixels around each tile in the atlas, from 0 to 65535, which repeat what is next to the tile in the page |
+| `columns` | The slots in a row of the atlas, from 1 to the number of tiles |
+| `slots` | For each tile, by row from the top left of the page, the slot of the atlas it is in, counted the same way. Each slot is named once |
+
+The fields come in this order, with every number in decimal and without leading zeros. With `side = tile + 2 × bleed`, tile `i` of the `ceil(w / tile)` in a row starts at `(i mod across × tile, floor(i / across) × tile)` in the page, and its pixels at `(slots[i] mod columns × side + bleed, floor(slots[i] / columns) × side + bleed)` in the atlas, which is `columns × side` wide and `ceil(tiles / columns) × side` high. A client draws the tile alone, without its bleed, which is there so that neither the encoder nor a filter that scales the drawing mixes in the pixels of another tile. It refuses a header that breaks any of this, one of more than 64 tiles, and one whose atlas is not of the size of the image it got, rather than draw a page that is wrong.
+
+[`fixtures/puzzle/`](../crates/image-codec/fixtures/puzzle) has headers with where each tile goes, headers to refuse, and a page with its atlas, which every implementation is tested against.
+
+- **An answer without the header is the page whole.** A client has to be ready for one whatever it asked for. It is what a client gets that sends no `puzzle` or another version, what every client gets of a server without `PUBLIRA_IMAGE_PROCESSOR_URL` or with a service of the previous release, and what stands in for a puzzle that is not made: an animation, an image whose colors no rendition holds, one whose atlas is past a limit, or a failure of the service, each with the `Cache-Control` the tables above give it. A tenant site encrypts it all the same.
+- A page at its own size is made into a puzzle too, and re-encoded for it where it would be delivered as it is stored.
+- `w`, `h`, `q`, `hdr`, and `Accept` mean what they do without the parameter. The preview of a withheld body and every image but an episode page ignore it.
+- The parameter is in the URL for the reason `hdr` is: a shared cache that has the whole query in its key keeps the two answers apart, and a cross-origin `fetch()` stays one that asks for no permission first.
+- The conversion cache keeps the header with the atlas as one entry, under a key of its own. The order of the tiles follows from that key, so every server makes the same atlas of a page, and `X-Publira-Image-Key-Id` is never that of the page whole.
 
 #### The renditions of an upload
 

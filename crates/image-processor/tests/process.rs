@@ -16,16 +16,16 @@ use buffa::Message;
 use client::proto::{
     ConvertMasterRequest, ConvertMasterResponse, CropImageRequest, CropImageResponse, CropRect,
     GeneratePageVariantsRequest, GeneratePageVariantsResponse, ImageVariant, InspectImageRequest,
-    InspectImageResponse, RenderEpisodePreviewRequest, RenderEpisodePreviewResponse, VariantFormat,
-    VariantShape,
+    InspectImageResponse, PuzzleRequest, RenderEpisodePreviewRequest, RenderEpisodePreviewResponse,
+    VariantFormat, VariantShape,
 };
 use client::{
     ConvertImageRequest, OutputFormat as Format, Reply, convert, get, reply, send_head_to,
     send_held, webp,
 };
 use publira_image_codec::{
-    Cancellation, Cut, Limits, OutputFormat, Quality, RENDITION_POLICY_VERSION, Rect, Transform,
-    render_part,
+    Cancellation, Cut, Limits, OutputFormat, PUZZLE_VERSION, Quality, RENDITION_POLICY_VERSION,
+    Rect, Transform, render_part,
 };
 use serde_json::Value;
 
@@ -192,6 +192,7 @@ fn every_conversion_of_the_codecs_is_reachable() {
             width: number("width").and_then(NonZeroU32::new),
             height: number("height").and_then(NonZeroU32::new),
             quality: quality.map(|quality| Quality::new(quality).expect("1 to 100")),
+            puzzle_seed: None,
         };
         let expected = publira_image_codec::convert(
             &original,
@@ -207,6 +208,54 @@ fn every_conversion_of_the_codecs_is_reachable() {
             "{name}: another rendition"
         );
     }
+}
+
+#[test]
+fn a_rendition_is_cut_into_tiles_when_the_version_is_known() {
+    let service = Process::start(&[]);
+    let puzzle = |version| PuzzleRequest {
+        version,
+        seed: 3,
+        ..Default::default()
+    };
+    let page = |version| ConvertImageRequest {
+        format: Format::OUTPUT_FORMAT_JPEG_OR_PNG.into(),
+        puzzle: puzzle(version).into(),
+        ..webp("image/png", &fixture("puzzle/page.png"))
+    };
+    let made = convert(service.address, &page(PUZZLE_VERSION)).converted();
+    let described = made.puzzle.as_option().expect("a puzzle");
+    assert_eq!(described.version, PUZZLE_VERSION);
+    assert_eq!((described.width, described.height), (150, 97));
+    assert_eq!(
+        (described.tile, described.bleed, described.columns),
+        (32, 8, 5)
+    );
+    assert_eq!(described.slots.len(), 20);
+    // Whole, it fits the box already.
+    let whole = convert(service.address, &page(PUZZLE_VERSION + 1));
+    assert_eq!(whole.error().1, "DELIVER_AS_STORED");
+
+    let master = |version| ConvertMasterRequest {
+        master: fixture("hdr/hlg-10bit.png"),
+        content_type: "image/png".into(),
+        part: CropRect {
+            width: 64,
+            height: 48,
+            ..Default::default()
+        }
+        .into(),
+        width: 40,
+        height: 30,
+        policy_version: RENDITION_POLICY_VERSION,
+        puzzle: puzzle(version).into(),
+        ..Default::default()
+    };
+    let made: ConvertMasterResponse = make(service.address, &master(PUZZLE_VERSION)).message();
+    let described = made.puzzle.as_option().expect("a puzzle");
+    assert_eq!((described.width, described.height), (40, 30));
+    let whole: ConvertMasterResponse = make(service.address, &master(PUZZLE_VERSION + 1)).message();
+    assert!(whole.puzzle.as_option().is_none());
 }
 
 #[test]
@@ -575,6 +624,7 @@ fn a_part_of_a_master_is_converted_by_the_policy_asked_for() {
         width: NonZeroU32::new(20).expect("not zero"),
         height: NonZeroU32::new(15).expect("not zero"),
         quality: Quality::new(80),
+        puzzle_seed: None,
     };
     let expected = render_part(
         &master,
