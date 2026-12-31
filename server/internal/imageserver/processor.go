@@ -33,7 +33,8 @@ const (
 	maxOriginalBytes = imageproc.MaxUploadBytes
 	noStore          = "no-store"
 	// statusNextFormat is what [Handler.render] answers in the place of a status
-	// when it has nothing to deliver in the first format a request names.
+	// when it has nothing to deliver in the first format a request names, or no
+	// puzzle to deliver.
 	statusNextFormat = 0
 )
 
@@ -65,7 +66,8 @@ func (h *Handler) renditions() string {
 //     next request, so nothing keeps this answer.
 //
 // It writes nothing and answers false when the service does not make the first
-// format r names of this original, and r names another: see [nextFormat].
+// format r names of this original, and r names another: see [nextFormat]. So it
+// does when the service refuses a puzzle, whose image it may make whole.
 func (h *Handler) serveMiss(ctx context.Context, w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl string, cipher *imageCipher, key, entryKey string) bool {
 	if !h.takeConversionSlot(ctx) {
 		// The original is not read without a slot, which is what bounds the
@@ -78,11 +80,11 @@ func (h *Handler) serveMiss(ctx context.Context, w http.ResponseWriter, r *http.
 	}
 	entry, status, cacheControl := func() (CacheEntry, int, string) {
 		defer h.freeConversionSlot()
-		return h.render(ctx, r, objects, objectKey, contentType, cacheControl, entryKey)
+		return h.render(ctx, r, objects, objectKey, contentType, cacheControl, key, entryKey)
 	}()
 	switch status {
 	case http.StatusOK:
-		h.writeConvertedImage(w, entry.ContentType, cacheControl, "miss", http.StatusOK, entry.Data, cipher, key)
+		h.writeConvertedImage(w, entry, cacheControl, "miss", cipher, key)
 	case statusNextFormat:
 		return false
 	default:
@@ -94,8 +96,9 @@ func (h *Handler) serveMiss(ctx context.Context, w http.ResponseWriter, r *http.
 // render reads the original and has it converted. It answers what to deliver
 // and the Cache-Control to deliver it with, or a status other than 200 and its
 // message, and caches what may be answered again. The status is
-// [statusNextFormat] when r is to be answered in the next format it names.
-func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl, entryKey string) (CacheEntry, int, string) {
+// [statusNextFormat] when r is to be answered in the next format it names, or
+// with the image whole.
+func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl, key, entryKey string) (CacheEntry, int, string) {
 	original, err := loadOriginal(ctx, objects, objectKey, contentType)
 	if err != nil {
 		status, message := h.originalFailure(ctx, r, err, objectKey)
@@ -112,10 +115,13 @@ func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectSto
 		h.cacheRendition(r.Context(), entryKey, original)
 		return original, http.StatusOK, cacheControl
 	}
+	if asksForPuzzle(r) {
+		request.PuzzleSeed = puzzleSeed(key)
+	}
 	rendition, err := h.processor.Convert(ctx, request)
 	switch {
 	case err == nil:
-		entry := CacheEntry{ContentType: rendition.ContentType, Data: rendition.Data}
+		entry := entryOf(rendition)
 		h.cacheRendition(r.Context(), entryKey, entry)
 		return entry, http.StatusOK, cacheControl
 	case r.Context().Err() != nil:
@@ -127,6 +133,9 @@ func (h *Handler) render(ctx context.Context, r *http.Request, objects ObjectSto
 		return CacheEntry{}, statusNextFormat, cacheControl
 	case errors.Is(err, imageprocessor.ErrRefused):
 		h.logger.ErrorContext(ctx, "the image processing service refused an image", "error", err, "object_key", objectKey)
+		if asksForPuzzle(r) {
+			return CacheEntry{}, statusNextFormat, cacheControl
+		}
 		return original, http.StatusOK, cacheControl
 	default:
 		h.logger.ErrorContext(ctx, "failed to convert through the image processing service", "error", err, "object_key", objectKey)
@@ -204,6 +213,14 @@ func (h *Handler) processPreview(ctx context.Context, r *http.Request, objects O
 	}
 }
 
+func entryOf(rendition imageprocessor.Rendition) CacheEntry {
+	return CacheEntry{
+		ContentType: rendition.ContentType,
+		Data:        rendition.Data,
+		Puzzle:      puzzleHeader(rendition.Puzzle),
+	}
+}
+
 // cacheRendition keeps what may be answered again, which an empty object is
 // not: it is an upload that went wrong.
 func (h *Handler) cacheRendition(ctx context.Context, entryKey string, entry CacheEntry) {
@@ -247,7 +264,7 @@ func loadOriginal(ctx context.Context, objects ObjectStore, objectKey, contentTy
 func processorRequest(r *http.Request, original CacheEntry) (imageprocessor.Request, bool) {
 	q := r.URL.Query()
 	width, height := restatedInt(q, "w"), restatedInt(q, "h")
-	formats := candidateFormats(r.Header.Get("Accept"), original.ContentType, width > 0 || height > 0)
+	formats := candidateFormats(r.Header.Get("Accept"), original.ContentType, asksForPuzzle(r) || width > 0 || height > 0)
 	if len(formats) == 0 {
 		return imageprocessor.Request{}, false
 	}

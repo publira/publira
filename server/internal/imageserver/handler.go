@@ -341,7 +341,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 		cleanup()
-		h.serveConverted(w, r, adminHost, storedImage{
+		h.serveRendition(w, r, adminHost, storedImage{
 			ObjectKey:         access.ObjectKey,
 			ContentType:       access.ContentType,
 			Width:             access.Width,
@@ -352,7 +352,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 			MasterY:           access.MasterY,
 			MasterWidth:       access.MasterWidth,
 			MasterHeight:      access.MasterHeight,
-		}, "private, max-age=60", nil)
+		}, "private, max-age=60", nil, asksForPuzzle(r))
 		return
 	}
 
@@ -455,7 +455,7 @@ func (h *Handler) handleGetEpisodeImage(w http.ResponseWriter, r *http.Request) 
 
 	// The row is read; the conversion below runs without the connection.
 	cleanup()
-	h.serveConverted(w, r, adminHost, image, cacheControl, cipher)
+	h.serveRendition(w, r, adminHost, image, cacheControl, cipher, asksForPuzzle(r))
 }
 
 // freeEpisodeImageCipher picks the key material a free body's response is
@@ -1344,10 +1344,10 @@ func (h *Handler) allowRead(w http.ResponseWriter, r *http.Request, allowance re
 
 // allowStorefrontOrigin lets the tenant's storefront read a response from its
 // image host. The viewer loads an episode's pages with fetch() from the
-// storefront's origin and reads the decryption headers of each response, which
-// a cross-origin fetch sees only when they are exposed. Its request is a
-// simple GET, so there is no preflight to answer. The origin is the same for
-// every request to the host, so the response does not vary by Origin.
+// storefront's origin and reads the headers each response is decrypted and
+// composed by, which a cross-origin fetch sees only when they are exposed. Its
+// request is a simple GET, so there is no preflight to answer. The origin is the
+// same for every request to the host, so the response does not vary by Origin.
 //
 // The storefront's own domain and the console host are same-origin to the
 // pages that load from them, and their responses carry none of this.
@@ -1357,7 +1357,7 @@ func (h *Handler) allowStorefrontOrigin(w http.ResponseWriter, tenant dbmodels.T
 		return err
 	}
 	w.Header().Set("Access-Control-Allow-Origin", site.String())
-	w.Header().Set("Access-Control-Expose-Headers", strings.Join([]string{imageEncryptionHeader, imageContentTypeHeader, imageKeyIDHeader}, ", "))
+	w.Header().Set("Access-Control-Expose-Headers", strings.Join([]string{imageEncryptionHeader, imageContentTypeHeader, imageKeyIDHeader, imagePuzzleHeader}, ", "))
 	return nil
 }
 

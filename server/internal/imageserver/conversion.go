@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/publira/publira/server/internal/imageprocessor"
 )
 
 const (
@@ -28,16 +30,19 @@ const (
 // contentType is the original's type as the database has it, empty when only
 // the object store knows it.
 //
+// With puzzle, the rendition is to be cut into tiles, which is a conversion at any
+// size: the original is whole.
+//
 // A w or h no conversion could answer is refused with 400, before the original
 // is read.
-func conversionRequest(r *http.Request, contentType string) (*http.Request, error) {
+func conversionRequest(r *http.Request, contentType string, puzzle bool) (*http.Request, error) {
 	q := r.URL.Query()
 	width, height, err := resizeDimensions(q)
 	if err != nil {
 		return nil, err
 	}
 	contentType = strings.TrimSpace(contentType)
-	formats := candidateFormats(r.Header.Get("Accept"), contentType, width > 0 || height > 0)
+	formats := candidateFormats(r.Header.Get("Accept"), contentType, puzzle || width > 0 || height > 0)
 	out := url.Values{}
 	// An original passed through as it is gets neither a resize nor a quality,
 	// so the transform it asked for names no rendition.
@@ -45,6 +50,9 @@ func conversionRequest(r *http.Request, contentType string) (*http.Request, erro
 		setBox(out, width, height)
 		if quality := qualityFor(q["q"], formats); quality != "" {
 			out.Set("q", quality)
+		}
+		if puzzle {
+			out.Set(puzzleParam, strconv.Itoa(imageprocessor.PuzzleVersion))
 		}
 	}
 	if len(formats) == 0 && contentType == formatAVIF {

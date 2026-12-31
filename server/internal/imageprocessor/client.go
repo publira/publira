@@ -94,6 +94,9 @@ type Request struct {
 	Width, Height int
 	// Quality is from 1 to 100, or zero for the default of the format.
 	Quality int
+	// PuzzleSeed asks for the rendition as a [Puzzle] whose tiles are in an order
+	// that follows from it. Nil leaves the rendition whole.
+	PuzzleSeed *uint64
 }
 
 // MasterRequest is a master as it is stored, and the rendition to make of it.
@@ -106,11 +109,16 @@ type MasterRequest struct {
 	Width, Height int
 	// Quality is from 1 to 100, or zero for the default of the format.
 	Quality int
+	// PuzzleSeed is that of a [Request].
+	PuzzleSeed *uint64
 }
 
 type Rendition struct {
 	Data        []byte
 	ContentType string
+	// Puzzle is set when Data is an atlas. A service of the previous release makes
+	// none, and answers with the rendition whole.
+	Puzzle *Puzzle
 }
 
 // Variant is one image made of an upload.
@@ -174,6 +182,7 @@ func (c *Client) Convert(ctx context.Context, input Request) (Rendition, error) 
 		Width:       uint32(input.Width),
 		Height:      uint32(input.Height),
 		Quality:     uint32(input.Quality),
+		Puzzle:      puzzleRequest(input.PuzzleSeed),
 	})
 	if err != nil {
 		// A service of the previous release does not know the format, and says so
@@ -183,7 +192,7 @@ func (c *Client) Convert(ctx context.Context, input Request) (Rendition, error) 
 		}
 		return Rendition{}, classify(err)
 	}
-	return renditionOf(response)
+	return puzzledRendition(response)
 }
 
 // ConvertMaster asks the service for the rendition input names, an AVIF that keeps
@@ -198,11 +207,12 @@ func (c *Client) ConvertMaster(ctx context.Context, input MasterRequest) (Rendit
 		Height:        uint32(input.Height),
 		Quality:       uint32(input.Quality),
 		PolicyVersion: RenditionPolicyVersion,
+		Puzzle:        puzzleRequest(input.PuzzleSeed),
 	})
 	if err != nil {
 		return Rendition{}, classify(err)
 	}
-	return renditionOf(response)
+	return puzzledRendition(response)
 }
 
 // RenderEpisodePreview asks the service for the preview of page, a stored page

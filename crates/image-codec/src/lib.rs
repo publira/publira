@@ -30,6 +30,7 @@ mod master;
 mod orientation;
 mod plan;
 mod png;
+mod puzzle;
 mod raster;
 mod render;
 mod sink;
@@ -45,6 +46,7 @@ pub use codecs::verify_codecs;
 pub use error::{Error, Limit};
 pub use limits::Limits;
 pub use master::Master;
+pub use puzzle::{PUZZLE_VERSION, Puzzle};
 pub use render::{Cut, RENDITION_POLICY_VERSION, Rendition, render, render_part};
 pub use transcode::{TranscodeFormat, Transcoded, transcode};
 pub use variant::{
@@ -231,6 +233,9 @@ pub struct Transform {
     pub width: Option<NonZeroU32>,
     pub height: Option<NonZeroU32>,
     pub quality: Option<Quality>,
+    /// What the tiles of the rendition are shuffled by, for a [`Puzzle`]. Left out,
+    /// the image stays whole.
+    pub puzzle_seed: Option<u64>,
 }
 
 impl Transform {
@@ -241,6 +246,7 @@ impl Transform {
             width: None,
             height: None,
             quality: None,
+            puzzle_seed: None,
         }
     }
 }
@@ -276,13 +282,16 @@ fn decode(
     }
 }
 
-/// A rendition [`convert`] made.
+/// A rendition [`convert`] or [`render_part`] made.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Converted {
     pub bytes: Vec<u8>,
     pub content_type: &'static str,
+    /// The size of the image in `bytes`, which is the atlas of a `puzzle`.
     pub width: u32,
     pub height: u32,
+    /// How `bytes` is composed into the rendition, when a seed was given.
+    pub puzzle: Option<Puzzle>,
 }
 
 /// Converts `original`, stored as `content_type`, into the rendition
@@ -304,6 +313,11 @@ pub struct Converted {
 /// client may not show it. It is brought into sRGB by the policy of [`render`],
 /// so one in HDR or with colors outside sRGB looks right in every format, and one
 /// the policy does not say how to map is [`Error::UnsupportedFeature`].
+///
+/// With a seed, the rendition comes out as the atlas of a [`Puzzle`], and an
+/// original that fits the box is converted as well, since as it is stored it is
+/// whole. The limit on pixels, and that on an AVIF with transparency, hold for the
+/// atlas too, which is larger than the rendition.
 ///
 /// A conversion `cancellation` stops ends with [`Error::Cancelled`] once the
 /// step it is in is over. Encoding a WebP stops partway; decoding, resizing,
@@ -343,7 +357,7 @@ pub fn convert(
         _ => transform.format == OutputFormat::JpegOrPng,
     };
     if is_only_scaled {
-        check_header(original, input, orientation, transform.into(), limits)?;
+        check_header(original, input, orientation, transform, limits)?;
     }
     let bounds = transform.into();
     let whole = match input {
@@ -379,20 +393,30 @@ pub fn convert(
     if is_decided_by_alpha || transform.format == OutputFormat::Avif {
         raster = raster.without_unused_alpha();
     }
-    if transform.format == OutputFormat::Avif
-        && raster.channels == Channels::Rgba
-        && u64::from(plan.width) * u64::from(plan.height) > master::AVIF_PIXELS
-    {
-        return Err(Error::UnsupportedConversion {
-            input,
-            output: transform.format,
-        });
-    }
+    let is_limited = transform.format == OutputFormat::Avif && raster.channels == Channels::Rgba;
+    let check_pixels = |pixels| {
+        if is_limited && pixels > master::AVIF_PIXELS {
+            return Err(Error::UnsupportedConversion {
+                input,
+                output: transform.format,
+            });
+        }
+        limits.check(Limit::Pixels, pixels)
+    };
+    check_pixels(u64::from(plan.width) * u64::from(plan.height))?;
     cancellation.check()?;
     let raster = raster.resized(plan.width, plan.height)?;
     cancellation.check()?;
-    let raster = raster.oriented(orientation);
+    let mut raster = raster.oriented(orientation);
     cancellation.check()?;
+    let puzzle = transform
+        .puzzle_seed
+        .map(|seed| Puzzle::new(raster.width, raster.height, seed));
+    if let Some(puzzle) = &puzzle {
+        check_pixels(puzzle.atlas_pixels())?;
+        raster = raster.scrambled(puzzle);
+        cancellation.check()?;
+    }
 
     let quality = transform
         .quality
@@ -430,6 +454,7 @@ pub fn convert(
         content_type: output.content_type(),
         width: raster.width,
         height: raster.height,
+        puzzle,
     })
 }
 
@@ -439,7 +464,7 @@ fn check_header(
     original: &[u8],
     input: InputFormat,
     orientation: Orientation,
-    bounds: Bounds,
+    transform: &Transform,
     limits: &Limits,
 ) -> Result<(), Error> {
     let as_stored = |reason| Err(Error::DeliverAsStored { reason });
@@ -451,7 +476,8 @@ fn check_header(
         InputFormat::Avif => heif::size(original, input, limits)?,
         InputFormat::Heic | InputFormat::Jxl => return Err(input.refused()),
     };
-    if Plan::new(width, height, orientation, bounds).factor <= 1.0 {
+    let is_whole = transform.puzzle_seed.is_none();
+    if is_whole && Plan::new(width, height, orientation, transform.into()).factor <= 1.0 {
         return as_stored("it is within the size asked for");
     }
     if input == InputFormat::WebP && !orientation.is_upright() {

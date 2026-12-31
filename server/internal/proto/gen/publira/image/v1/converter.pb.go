@@ -77,6 +77,166 @@ func (OutputFormat) EnumDescriptor() ([]byte, []int) {
 	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{0}
 }
 
+// Asks for a rendition as a puzzle: cut into tiles, which are shuffled into one
+// image, the atlas.
+type PuzzleRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The version of the layout the client composes, 1. A service that does not
+	// make it answers with the rendition whole and without a `Puzzle`, as one of the
+	// release before puzzles does.
+	Version uint32 `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	// What the order of the tiles follows from. The same rendition with the same
+	// seed is the same atlas.
+	Seed          uint64 `protobuf:"fixed64,2,opt,name=seed,proto3" json:"seed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PuzzleRequest) Reset() {
+	*x = PuzzleRequest{}
+	mi := &file_publira_image_v1_converter_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PuzzleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PuzzleRequest) ProtoMessage() {}
+
+func (x *PuzzleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_image_v1_converter_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PuzzleRequest.ProtoReflect.Descriptor instead.
+func (*PuzzleRequest) Descriptor() ([]byte, []int) {
+	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *PuzzleRequest) GetVersion() uint32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *PuzzleRequest) GetSeed() uint64 {
+	if x != nil {
+		return x.Seed
+	}
+	return 0
+}
+
+// How an atlas is composed into the rendition. The rendition is cut into squares
+// of `tile` pixels, in rows from its top left corner, and the last of a row and of
+// a column are cut off by its edge. The atlas has slots of `tile` + 2 * `bleed`
+// pixels a side, `columns` of them in a row, and a tile begins `bleed` pixels from
+// the top left corner of its slot. Around it is what surrounds it in the
+// rendition, whose outermost pixels go on past its edge.
+type Puzzle struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Version uint32                 `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	// The size of the rendition.
+	Width   uint32 `protobuf:"varint,2,opt,name=width,proto3" json:"width,omitempty"`
+	Height  uint32 `protobuf:"varint,3,opt,name=height,proto3" json:"height,omitempty"`
+	Tile    uint32 `protobuf:"varint,4,opt,name=tile,proto3" json:"tile,omitempty"`
+	Bleed   uint32 `protobuf:"varint,5,opt,name=bleed,proto3" json:"bleed,omitempty"`
+	Columns uint32 `protobuf:"varint,6,opt,name=columns,proto3" json:"columns,omitempty"`
+	// The slot of each tile, both counted in rows from 0: every number below that of
+	// the tiles once. There are at most 64.
+	Slots         []uint32 `protobuf:"varint,7,rep,packed,name=slots,proto3" json:"slots,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Puzzle) Reset() {
+	*x = Puzzle{}
+	mi := &file_publira_image_v1_converter_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Puzzle) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Puzzle) ProtoMessage() {}
+
+func (x *Puzzle) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_image_v1_converter_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Puzzle.ProtoReflect.Descriptor instead.
+func (*Puzzle) Descriptor() ([]byte, []int) {
+	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Puzzle) GetVersion() uint32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *Puzzle) GetWidth() uint32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *Puzzle) GetHeight() uint32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *Puzzle) GetTile() uint32 {
+	if x != nil {
+		return x.Tile
+	}
+	return 0
+}
+
+func (x *Puzzle) GetBleed() uint32 {
+	if x != nil {
+		return x.Bleed
+	}
+	return 0
+}
+
+func (x *Puzzle) GetColumns() uint32 {
+	if x != nil {
+		return x.Columns
+	}
+	return 0
+}
+
+func (x *Puzzle) GetSlots() []uint32 {
+	if x != nil {
+		return x.Slots
+	}
+	return nil
+}
+
 type ConvertImageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The original as it is stored.
@@ -93,14 +253,16 @@ type ConvertImageRequest struct {
 	Height uint32 `protobuf:"varint,5,opt,name=height,proto3" json:"height,omitempty"`
 	// From 1 to 100. Zero is the default of the format, which for an AVIF depends on
 	// the type of the original, and a PNG has none.
-	Quality       uint32 `protobuf:"varint,6,opt,name=quality,proto3" json:"quality,omitempty"`
+	Quality uint32 `protobuf:"varint,6,opt,name=quality,proto3" json:"quality,omitempty"`
+	// Asks for a puzzle. The original is then converted at any size.
+	Puzzle        *PuzzleRequest `protobuf:"bytes,7,opt,name=puzzle,proto3" json:"puzzle,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ConvertImageRequest) Reset() {
 	*x = ConvertImageRequest{}
-	mi := &file_publira_image_v1_converter_proto_msgTypes[0]
+	mi := &file_publira_image_v1_converter_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -112,7 +274,7 @@ func (x *ConvertImageRequest) String() string {
 func (*ConvertImageRequest) ProtoMessage() {}
 
 func (x *ConvertImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_converter_proto_msgTypes[0]
+	mi := &file_publira_image_v1_converter_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -125,7 +287,7 @@ func (x *ConvertImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConvertImageRequest.ProtoReflect.Descriptor instead.
 func (*ConvertImageRequest) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{0}
+	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ConvertImageRequest) GetOriginal() []byte {
@@ -170,18 +332,27 @@ func (x *ConvertImageRequest) GetQuality() uint32 {
 	return 0
 }
 
+func (x *ConvertImageRequest) GetPuzzle() *PuzzleRequest {
+	if x != nil {
+		return x.Puzzle
+	}
+	return nil
+}
+
 type ConvertImageResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Image []byte                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
 	// The media type of `image`, such as "image/webp".
-	ContentType   string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	ContentType string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	// Set when `image` is an atlas.
+	Puzzle        *Puzzle `protobuf:"bytes,3,opt,name=puzzle,proto3" json:"puzzle,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ConvertImageResponse) Reset() {
 	*x = ConvertImageResponse{}
-	mi := &file_publira_image_v1_converter_proto_msgTypes[1]
+	mi := &file_publira_image_v1_converter_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -193,7 +364,7 @@ func (x *ConvertImageResponse) String() string {
 func (*ConvertImageResponse) ProtoMessage() {}
 
 func (x *ConvertImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_converter_proto_msgTypes[1]
+	mi := &file_publira_image_v1_converter_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -206,7 +377,7 @@ func (x *ConvertImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConvertImageResponse.ProtoReflect.Descriptor instead.
 func (*ConvertImageResponse) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{1}
+	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ConvertImageResponse) GetImage() []byte {
@@ -221,6 +392,13 @@ func (x *ConvertImageResponse) GetContentType() string {
 		return x.ContentType
 	}
 	return ""
+}
+
+func (x *ConvertImageResponse) GetPuzzle() *Puzzle {
+	if x != nil {
+		return x.Puzzle
+	}
+	return nil
 }
 
 type ConvertMasterRequest struct {
@@ -239,13 +417,15 @@ type ConvertMasterRequest struct {
 	// The version of the policy the rendition has to be made by, which the caller
 	// has in the key it caches it under.
 	PolicyVersion uint32 `protobuf:"varint,7,opt,name=policy_version,json=policyVersion,proto3" json:"policy_version,omitempty"`
+	// Asks for a puzzle.
+	Puzzle        *PuzzleRequest `protobuf:"bytes,8,opt,name=puzzle,proto3" json:"puzzle,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ConvertMasterRequest) Reset() {
 	*x = ConvertMasterRequest{}
-	mi := &file_publira_image_v1_converter_proto_msgTypes[2]
+	mi := &file_publira_image_v1_converter_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -257,7 +437,7 @@ func (x *ConvertMasterRequest) String() string {
 func (*ConvertMasterRequest) ProtoMessage() {}
 
 func (x *ConvertMasterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_converter_proto_msgTypes[2]
+	mi := &file_publira_image_v1_converter_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -270,7 +450,7 @@ func (x *ConvertMasterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConvertMasterRequest.ProtoReflect.Descriptor instead.
 func (*ConvertMasterRequest) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{2}
+	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ConvertMasterRequest) GetMaster() []byte {
@@ -322,18 +502,27 @@ func (x *ConvertMasterRequest) GetPolicyVersion() uint32 {
 	return 0
 }
 
+func (x *ConvertMasterRequest) GetPuzzle() *PuzzleRequest {
+	if x != nil {
+		return x.Puzzle
+	}
+	return nil
+}
+
 type ConvertMasterResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Image []byte                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
 	// The media type of `image`, "image/avif".
-	ContentType   string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	ContentType string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	// Set when `image` is an atlas.
+	Puzzle        *Puzzle `protobuf:"bytes,3,opt,name=puzzle,proto3" json:"puzzle,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ConvertMasterResponse) Reset() {
 	*x = ConvertMasterResponse{}
-	mi := &file_publira_image_v1_converter_proto_msgTypes[3]
+	mi := &file_publira_image_v1_converter_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -345,7 +534,7 @@ func (x *ConvertMasterResponse) String() string {
 func (*ConvertMasterResponse) ProtoMessage() {}
 
 func (x *ConvertMasterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_image_v1_converter_proto_msgTypes[3]
+	mi := &file_publira_image_v1_converter_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -358,7 +547,7 @@ func (x *ConvertMasterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConvertMasterResponse.ProtoReflect.Descriptor instead.
 func (*ConvertMasterResponse) Descriptor() ([]byte, []int) {
-	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{3}
+	return file_publira_image_v1_converter_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ConvertMasterResponse) GetImage() []byte {
@@ -375,21 +564,41 @@ func (x *ConvertMasterResponse) GetContentType() string {
 	return ""
 }
 
+func (x *ConvertMasterResponse) GetPuzzle() *Puzzle {
+	if x != nil {
+		return x.Puzzle
+	}
+	return nil
+}
+
 var File_publira_image_v1_converter_proto protoreflect.FileDescriptor
 
 const file_publira_image_v1_converter_proto_rawDesc = "" +
 	"\n" +
-	" publira/image/v1/converter.proto\x12\x10publira.image.v1\x1a\x1epublira/image/v1/variant.proto\"\xd4\x01\n" +
+	" publira/image/v1/converter.proto\x12\x10publira.image.v1\x1a\x1epublira/image/v1/variant.proto\"=\n" +
+	"\rPuzzleRequest\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\rR\aversion\x12\x12\n" +
+	"\x04seed\x18\x02 \x01(\x06R\x04seed\"\xaa\x01\n" +
+	"\x06Puzzle\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\rR\aversion\x12\x14\n" +
+	"\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n" +
+	"\x06height\x18\x03 \x01(\rR\x06height\x12\x12\n" +
+	"\x04tile\x18\x04 \x01(\rR\x04tile\x12\x14\n" +
+	"\x05bleed\x18\x05 \x01(\rR\x05bleed\x12\x18\n" +
+	"\acolumns\x18\x06 \x01(\rR\acolumns\x12\x14\n" +
+	"\x05slots\x18\a \x03(\rR\x05slots\"\x8d\x02\n" +
 	"\x13ConvertImageRequest\x12\x1a\n" +
 	"\boriginal\x18\x01 \x01(\fR\boriginal\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x126\n" +
 	"\x06format\x18\x03 \x01(\x0e2\x1e.publira.image.v1.OutputFormatR\x06format\x12\x14\n" +
 	"\x05width\x18\x04 \x01(\rR\x05width\x12\x16\n" +
 	"\x06height\x18\x05 \x01(\rR\x06height\x12\x18\n" +
-	"\aquality\x18\x06 \x01(\rR\aquality\"O\n" +
+	"\aquality\x18\x06 \x01(\rR\aquality\x127\n" +
+	"\x06puzzle\x18\a \x01(\v2\x1f.publira.image.v1.PuzzleRequestR\x06puzzle\"\x81\x01\n" +
 	"\x14ConvertImageResponse\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\fR\x05image\x12!\n" +
-	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\"\xf0\x01\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x120\n" +
+	"\x06puzzle\x18\x03 \x01(\v2\x18.publira.image.v1.PuzzleR\x06puzzle\"\xa9\x02\n" +
 	"\x14ConvertMasterRequest\x12\x16\n" +
 	"\x06master\x18\x01 \x01(\fR\x06master\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12.\n" +
@@ -397,10 +606,12 @@ const file_publira_image_v1_converter_proto_rawDesc = "" +
 	"\x05width\x18\x04 \x01(\rR\x05width\x12\x16\n" +
 	"\x06height\x18\x05 \x01(\rR\x06height\x12\x18\n" +
 	"\aquality\x18\x06 \x01(\rR\aquality\x12%\n" +
-	"\x0epolicy_version\x18\a \x01(\rR\rpolicyVersion\"P\n" +
+	"\x0epolicy_version\x18\a \x01(\rR\rpolicyVersion\x127\n" +
+	"\x06puzzle\x18\b \x01(\v2\x1f.publira.image.v1.PuzzleRequestR\x06puzzle\"\x82\x01\n" +
 	"\x15ConvertMasterResponse\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\fR\x05image\x12!\n" +
-	"\fcontent_type\x18\x02 \x01(\tR\vcontentType*|\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x120\n" +
+	"\x06puzzle\x18\x03 \x01(\v2\x18.publira.image.v1.PuzzleR\x06puzzle*|\n" +
 	"\fOutputFormat\x12\x1d\n" +
 	"\x19OUTPUT_FORMAT_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12OUTPUT_FORMAT_WEBP\x10\x01\x12\x16\n" +
@@ -423,27 +634,33 @@ func file_publira_image_v1_converter_proto_rawDescGZIP() []byte {
 }
 
 var file_publira_image_v1_converter_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_publira_image_v1_converter_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_publira_image_v1_converter_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_publira_image_v1_converter_proto_goTypes = []any{
 	(OutputFormat)(0),             // 0: publira.image.v1.OutputFormat
-	(*ConvertImageRequest)(nil),   // 1: publira.image.v1.ConvertImageRequest
-	(*ConvertImageResponse)(nil),  // 2: publira.image.v1.ConvertImageResponse
-	(*ConvertMasterRequest)(nil),  // 3: publira.image.v1.ConvertMasterRequest
-	(*ConvertMasterResponse)(nil), // 4: publira.image.v1.ConvertMasterResponse
-	(*CropRect)(nil),              // 5: publira.image.v1.CropRect
+	(*PuzzleRequest)(nil),         // 1: publira.image.v1.PuzzleRequest
+	(*Puzzle)(nil),                // 2: publira.image.v1.Puzzle
+	(*ConvertImageRequest)(nil),   // 3: publira.image.v1.ConvertImageRequest
+	(*ConvertImageResponse)(nil),  // 4: publira.image.v1.ConvertImageResponse
+	(*ConvertMasterRequest)(nil),  // 5: publira.image.v1.ConvertMasterRequest
+	(*ConvertMasterResponse)(nil), // 6: publira.image.v1.ConvertMasterResponse
+	(*CropRect)(nil),              // 7: publira.image.v1.CropRect
 }
 var file_publira_image_v1_converter_proto_depIdxs = []int32{
 	0, // 0: publira.image.v1.ConvertImageRequest.format:type_name -> publira.image.v1.OutputFormat
-	5, // 1: publira.image.v1.ConvertMasterRequest.part:type_name -> publira.image.v1.CropRect
-	1, // 2: publira.image.v1.ImageConverterService.ConvertImage:input_type -> publira.image.v1.ConvertImageRequest
-	3, // 3: publira.image.v1.ImageConverterService.ConvertMaster:input_type -> publira.image.v1.ConvertMasterRequest
-	2, // 4: publira.image.v1.ImageConverterService.ConvertImage:output_type -> publira.image.v1.ConvertImageResponse
-	4, // 5: publira.image.v1.ImageConverterService.ConvertMaster:output_type -> publira.image.v1.ConvertMasterResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	1, // 1: publira.image.v1.ConvertImageRequest.puzzle:type_name -> publira.image.v1.PuzzleRequest
+	2, // 2: publira.image.v1.ConvertImageResponse.puzzle:type_name -> publira.image.v1.Puzzle
+	7, // 3: publira.image.v1.ConvertMasterRequest.part:type_name -> publira.image.v1.CropRect
+	1, // 4: publira.image.v1.ConvertMasterRequest.puzzle:type_name -> publira.image.v1.PuzzleRequest
+	2, // 5: publira.image.v1.ConvertMasterResponse.puzzle:type_name -> publira.image.v1.Puzzle
+	3, // 6: publira.image.v1.ImageConverterService.ConvertImage:input_type -> publira.image.v1.ConvertImageRequest
+	5, // 7: publira.image.v1.ImageConverterService.ConvertMaster:input_type -> publira.image.v1.ConvertMasterRequest
+	4, // 8: publira.image.v1.ImageConverterService.ConvertImage:output_type -> publira.image.v1.ConvertImageResponse
+	6, // 9: publira.image.v1.ImageConverterService.ConvertMaster:output_type -> publira.image.v1.ConvertMasterResponse
+	8, // [8:10] is the sub-list for method output_type
+	6, // [6:8] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_publira_image_v1_converter_proto_init() }
@@ -458,7 +675,7 @@ func file_publira_image_v1_converter_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_image_v1_converter_proto_rawDesc), len(file_publira_image_v1_converter_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

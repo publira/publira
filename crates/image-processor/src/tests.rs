@@ -55,6 +55,7 @@ impl Running {
                     content_type: "image/webp",
                     width: 1,
                     height: 1,
+                    puzzle: None,
                 })
             },
         );

@@ -32,8 +32,8 @@ use crate::light::{Light, Rgb, index, table};
 use crate::raster::{Channels, GainMap, Raster, Sample, Samples, narrowed, widened};
 use crate::tone::{PQ, PQ_PEAK, SDR_WHITE, pq_sample};
 use crate::{
-    AVIF_QUALITY, Cancellation, Error, InputFormat, Limit, Limits, Quality, Rect, TranscodeFormat,
-    Transcoded, gamut, master, transcode,
+    AVIF_QUALITY, Cancellation, Converted, Error, InputFormat, Limit, Limits, Puzzle, Quality,
+    Rect, TranscodeFormat, Transcoded, gamut, master, transcode,
 };
 
 /// Which policy [`render`] follows. It is raised with every change that makes
@@ -98,6 +98,9 @@ pub struct Cut {
     pub height: NonZeroU32,
     /// That of a [`convert`](crate::convert) to AVIF when left out.
     pub quality: Option<Quality>,
+    /// What the tiles of the rendition are shuffled by, for a [`Puzzle`]. Left out,
+    /// the image stays whole.
+    pub puzzle_seed: Option<u64>,
 }
 
 /// Makes the full rendition of a part of `master`, stored as `content_type`, as an
@@ -106,24 +109,28 @@ pub struct Cut {
 /// # Errors
 ///
 /// Those of [`render`], [`Error::InvalidCrop`] when the part is empty or reaches
-/// outside the master, and [`Error::LimitExceeded`] for a rendition of more pixels
-/// than an AVIF of high bit depth is encoded of.
+/// outside the master, and [`Error::LimitExceeded`] for a rendition, or the atlas of
+/// one, of more pixels than an AVIF of high bit depth is encoded of.
 pub fn render_part(
     master: &[u8],
     content_type: &str,
     cut: &Cut,
     limits: &Limits,
     cancellation: &Cancellation,
-) -> Result<Transcoded, Error> {
+) -> Result<Converted, Error> {
     const FORMAT: TranscodeFormat = TranscodeFormat::Avif;
     cancellation.check()?;
     limits.check(Limit::InputBytes, master.len() as u64)?;
     let (width, height) = (cut.width.get(), cut.height.get());
-    Limits {
+    let encoded = Limits {
         pixels: limits.pixels.min(master::AVIF_PIXELS),
         ..*limits
+    };
+    encoded.check_size(width, height)?;
+    let puzzle = cut.puzzle_seed.map(|seed| Puzzle::new(width, height, seed));
+    if let Some(puzzle) = &puzzle {
+        encoded.check(Limit::Pixels, puzzle.atlas_pixels())?;
     }
-    .check_size(width, height)?;
 
     let input = transcode::input(master, content_type)?;
     let raster = transcode::decode(master, input, limits)?;
@@ -137,11 +144,26 @@ pub fn render_part(
         });
     }
     let full = Source::of(raster, input)?.full(FORMAT, cancellation)?;
-    let part = full.cut(cut.part, width, height)?;
+    let mut part = full.cut(cut.part, width, height)?;
     drop(full);
     cancellation.check()?;
+    if let Some(puzzle) = &puzzle {
+        part = part.scrambled(puzzle);
+        cancellation.check()?;
+    }
     let quality = cut.quality.unwrap_or(AVIF_QUALITY);
-    transcode::encode(part, FORMAT, quality, limits, cancellation)
+    let Transcoded {
+        bytes,
+        width,
+        height,
+    } = transcode::encode(part, FORMAT, quality, limits, cancellation)?;
+    Ok(Converted {
+        bytes,
+        content_type: FORMAT.content_type(),
+        width,
+        height,
+        puzzle,
+    })
 }
 
 /// Whether the image has more than its SDR rendition: range, or colors outside

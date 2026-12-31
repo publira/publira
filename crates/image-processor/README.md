@@ -32,6 +32,7 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 - An RGB color profile is carried over, and a gray one to a gray JPEG or PNG. For WebP and AVIF, CMYK is converted to sRGB, through the embedded profile or, without one, through [`cmyk.icm`](../image-codec/profiles/cmyk.icm), the public domain profile libvips falls back to.
 - An animated GIF, PNG, WebP, or AVIF is not converted: it is `Error::Animated`, and image delivery serves such an original as it is stored.
 - `Limits` bounds the size of the original, its width, height, and pixel count, the memory it is decoded into, and the size of the rendition. The defaults follow the upload limits of the server.
+- `Transform::puzzle_seed` cuts the rendition into tiles and shuffles them into an atlas, described by the [`Puzzle`](../image-codec/src/puzzle.rs) returned beside it. Every original is converted then, also one that is scaled down only, and the seed decides the order alone. [Image delivery](../../server/README.md#episode-pages-as-puzzles) states the layout as clients compose it.
 - A conversion runs on the calling thread. Only libaom starts others, four for as long as it encodes an AVIF.
 - `Cancellation` stops a conversion from another thread, between its steps and partway through encoding a WebP. Decoding, resizing, and encoding an AVIF each run to their end.
 
@@ -98,7 +99,7 @@ Asked for one, `page_variants` and `crop` also return the `Master` of an upload 
 - `Error::UnsupportedFeature` is an image the policy does not say how to map: other code points than those of sRGB, SDR video, Display P3, and BT.2020, samples of a narrow range, or a gain map that adds no range to its image.
 - An AVIF of more than 12 bits is written with 12, and light levels are left out of a format that has no place for them. Anything else a format does not hold is `Error::Unrepresentable`, as it is for `transcode`.
 
-`render_part(master, content_type, &cut, &limits, &cancellation)` makes the full rendition of a part of a [master](#the-master-of-an-upload), scaled to the size `Cut` names, as an AVIF. It is what image delivery serves to a client that shows HDR. A rendition of more than 24 million pixels is `Error::LimitExceeded`, and a part that is empty or reaches outside the master is `Error::InvalidCrop`.
+`render_part(master, content_type, &cut, &limits, &cancellation)` makes the full rendition of a part of a [master](#the-master-of-an-upload), scaled to the size `Cut` names, as an AVIF. It is what image delivery serves to a client that shows HDR. `Cut::puzzle_seed` makes it a puzzle, as it does a conversion. A rendition of more than 24 million pixels, or an atlas of as many, is `Error::LimitExceeded`, and a part that is empty or reaches outside the master is `Error::InvalidCrop`.
 
 ## The service
 
@@ -247,6 +248,8 @@ The fixtures of every crate are in [`crates/image-codec/fixtures/`](../image-cod
 [`fixtures/conversions.json`](../image-codec/fixtures/conversions.json) lists conversions of the images in `fixtures/originals/`, and `fixtures/delivered/` holds what libvips made of each. The Rust tests compare their own conversions to those, and `server/internal/imageserver` compares what `publira server` delivers through the service. A conversion added to the list needs a rendition from an encoder other than this workspace's. `avifenc` made the AVIF files in `fixtures/originals/` of the JPEG or the PNG of the same name.
 
 [`fixtures/variants.json`](../image-codec/fixtures/variants.json) and `fixtures/variants/` do the same for uploads, with what `server/internal/imageproc` makes. After adding a row, write its variants with `go test ./internal/imageproc -run TestVariantFixturesAreWhatThisPackageMakes -update` in `server/`.
+
+[`fixtures/puzzle/contract.json`](../image-codec/fixtures/puzzle/contract.json) lists [puzzles](../../server/README.md#episode-pages-as-puzzles) with the header image delivery sends of each and where every tile is in the page and in the atlas, headers a client refuses, and the names of a page and its atlas beside it. None of it was made by this workspace. The Rust tests and `server/internal/imageserver` are held to it, and so is every client that composes a page.
 
 `fixtures/hdr/` holds small synthetic images in HDR and wide-gamut formats, and the PNG files they were made from. Each was made with an encoder other than the one this workspace writes the format with, or with the same library through its own command: `heif-enc` with x265, `avifenc`, `cjxl`, `avifgainmaputil`, and `ultrahdr_app` of libultrahdr. `gain-map-whole.jpg` has a gain map of its own size, with a gamma and an HDR rendition in BT.2020. `apple-gain-map.heic` has the transparency of a HEIC marked as a gain map by editing its container.
 
