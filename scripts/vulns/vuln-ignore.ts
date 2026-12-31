@@ -6,10 +6,13 @@
  * way by every scan.
  */
 
-import { isJsonObject, stringField } from "../shared/json-value.ts";
-import type { JsonValue } from "../shared/json-value.ts";
-import { annotationCommand } from "../shared/workflow-command.ts";
-import type { AnnotationLevel } from "../shared/workflow-command.ts";
+import {
+  isJsonObject,
+  stringField,
+} from "../../packages/scripts-shared/src/json-value.ts";
+import type { JsonValue } from "../../packages/scripts-shared/src/json-value.ts";
+import { annotationCommand } from "../../packages/scripts-shared/src/workflow-command.ts";
+import type { AnnotationLevel } from "../../packages/scripts-shared/src/workflow-command.ts";
 
 /** One accepted finding in an ignore file. */
 export interface IgnoreEntry {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { annotationCommand } from "../shared/workflow-command.ts";
+import { annotationCommand } from "../../packages/scripts-shared/src/workflow-command.ts";
 import { MARKER, buildReport, readErrors, readScan } from "./scan-report.ts";
 import type { ScanResult } from "./scan-report.ts";
 

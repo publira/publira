@@ -32,8 +32,11 @@ import {
   isJsonObject,
   isJsonString,
   stringField,
-} from "../shared/json-value.ts";
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
+} from "../../packages/scripts-shared/src/json-value.ts";
+import type {
+  JsonObject,
+  JsonValue,
+} from "../../packages/scripts-shared/src/json-value.ts";
 import {
   judgeEntries,
   printProblem,

@@ -60,10 +60,16 @@ import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 import { parse as parseYaml } from "yaml";
 
-import { gluedParentheses } from "../shared/half-width-parentheses.ts";
-import { isJsonObject, isJsonString } from "../shared/json-value.ts";
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
-import { annotationCommand } from "../shared/workflow-command.ts";
+import { gluedParentheses } from "../../packages/scripts-shared/src/half-width-parentheses.ts";
+import {
+  isJsonObject,
+  isJsonString,
+} from "../../packages/scripts-shared/src/json-value.ts";
+import type {
+  JsonObject,
+  JsonValue,
+} from "../../packages/scripts-shared/src/json-value.ts";
+import { annotationCommand } from "../../packages/scripts-shared/src/workflow-command.ts";
 
 /** The directory every locale's tree sits in, relative to the repository root. */
 const DOCS = "docs";

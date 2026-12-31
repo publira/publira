@@ -16,8 +16,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
-import { isJsonString } from "../shared/json-value.ts";
-import type { JsonValue } from "../shared/json-value.ts";
+import { isJsonString } from "../../packages/scripts-shared/src/json-value.ts";
+import type { JsonValue } from "../../packages/scripts-shared/src/json-value.ts";
 
 /**
  * A prerelease identifier as SemVer allows it: a number has no leading zero,

@@ -3,8 +3,11 @@ import { existsSync, globSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { isJsonString } from "../shared/json-value.ts";
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
+import { isJsonString } from "../../packages/scripts-shared/src/json-value.ts";
+import type {
+  JsonObject,
+  JsonValue,
+} from "../../packages/scripts-shared/src/json-value.ts";
 import {
   arrayAt,
   objectAt,
@@ -164,7 +167,8 @@ describe("CI path filters", () => {
 
   // The stack starts the emulators and no image contains one or what they
   // share, so a change to either runs its unit tests, the stack's own check, and
-  // the suite.
+  // the suite. What the scripts share is in no image and no stack, so a
+  // change to it runs its unit tests and the jobs of the scripts importing it.
   for (const [file, expected] of [
     [
       "emulators/stripe/src/server.ts",
@@ -175,6 +179,34 @@ describe("CI path filters", () => {
       "packages/emulator-shared/src/stand-in.ts",
       ["check", "format", "test_bash", "test_e2e", "test_ts"],
     ],
+    [
+      "packages/scripts-shared/src/half-width-parentheses.ts",
+      ["check", "check_docs", "format", "test_ts"],
+    ],
+    [
+      "packages/scripts-shared/src/json-value.ts",
+      [
+        "check",
+        "check_docs",
+        "format",
+        "scan_dependencies",
+        "scan_go",
+        "test_ts",
+      ],
+    ],
+    [
+      "packages/scripts-shared/src/workflow-command.ts",
+      [
+        "check",
+        "check_docs",
+        "format",
+        "scan_dependencies",
+        "scan_go",
+        "test_db_migrations",
+        "test_ts",
+      ],
+    ],
+    ["packages/scripts-shared/package.json", ["check", "format", "test_ts"]],
   ] as const) {
     it(`starts only the jobs that run ${file} for a change to it`, () => {
       assert.ok(existsSync(path.join(root, file)), `${file} does not exist`);

@@ -13,9 +13,12 @@ import { validateCatalogs } from "@publira/intl/validation";
 import {
   catalogGluedParentheses,
   spacesParentheses,
-} from "../shared/half-width-parentheses.ts";
-import { isJsonObject, isJsonString } from "../shared/json-value.ts";
-import type { JsonValue } from "../shared/json-value.ts";
+} from "../../packages/scripts-shared/src/half-width-parentheses.ts";
+import {
+  isJsonObject,
+  isJsonString,
+} from "../../packages/scripts-shared/src/json-value.ts";
+import type { JsonValue } from "../../packages/scripts-shared/src/json-value.ts";
 import {
   cjkLatinSpaces,
   leavesSpacingToRenderer,

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
+import type {
+  JsonObject,
+  JsonValue,
+} from "../../packages/scripts-shared/src/json-value.ts";
 import {
   describe as describeFinding,
   evaluate,

@@ -29,7 +29,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { annotationCommand } from "../shared/workflow-command.ts";
+import { annotationCommand } from "../../packages/scripts-shared/src/workflow-command.ts";
 
 const WEB_APP_ROOT = "apps/web-storefront/app/[tenant_id]";
 const WEB_SOURCE_ROOT = "apps/web-storefront";

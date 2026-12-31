@@ -4,8 +4,14 @@ import path from "node:path";
 
 import { parse } from "yaml";
 
-import { isJsonObject, isJsonString } from "../shared/json-value.ts";
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
+import {
+  isJsonObject,
+  isJsonString,
+} from "../../packages/scripts-shared/src/json-value.ts";
+import type {
+  JsonObject,
+  JsonValue,
+} from "../../packages/scripts-shared/src/json-value.ts";
 
 export const root = path.resolve(import.meta.dirname, "../..");
 

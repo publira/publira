@@ -21,8 +21,11 @@
 
 import { text } from "node:stream/consumers";
 
-import { isJsonObject, isJsonString } from "../shared/json-value.ts";
-import type { JsonValue } from "../shared/json-value.ts";
+import {
+  isJsonObject,
+  isJsonString,
+} from "../../packages/scripts-shared/src/json-value.ts";
+import type { JsonValue } from "../../packages/scripts-shared/src/json-value.ts";
 
 interface HereDocument {
   readonly delimiter: string;
