@@ -39,6 +39,34 @@ fn whole(image: &[u8], part: Option<Rect>) -> Made {
     crop(image, "", part, &[shape], true, &limits, &cancellation).expect("a crop")
 }
 
+/// Nothing here writes HEVC, so the sequence of a HEIC is that of the AVIF under
+/// the brands of a HEIC. It is refused before the codec of its frames is read.
+#[test]
+fn an_animation_is_refused_as_one_in_every_format_of_the_service() {
+    let sequence = hdr("sequence.avif");
+    let mut heic = sequence.clone();
+    let brands = usize::from(heic[3]);
+    for brand in heic[8..brands].as_chunks_mut::<4>().0 {
+        if brand == b"avif" {
+            brand.copy_from_slice(b"heic");
+        } else if brand == b"avis" {
+            brand.copy_from_slice(b"hevc");
+        }
+    }
+    for (image, content_type, format) in [
+        (sequence, AVIF, InputFormat::Avif),
+        (heic, HEIC, InputFormat::Heic),
+        (hdr("animation.jxl"), JXL, InputFormat::Jxl),
+    ] {
+        let refused = Err(Error::Animated { format });
+        assert_eq!(inspect(&image, content_type, &Limits::default()), refused);
+        assert_eq!(
+            page(&image, content_type, &Limits::default()).err(),
+            Some(Error::Animated { format })
+        );
+    }
+}
+
 #[test]
 fn an_inspection_reads_the_formats_with_hdr() {
     for (name, format, width, height) in [
@@ -55,19 +83,11 @@ fn an_inspection_reads_the_formats_with_hdr() {
         };
         assert_eq!(inspected, Ok(expected), "{name}");
     }
-    for (name, content_type) in [
-        ("sequence.avif", AVIF),
-        ("animation.jxl", JXL),
-        ("gain-map.avif", AVIF),
-        ("apple-gain-map.heic", HEIC),
-    ] {
+    for (name, content_type) in [("gain-map.avif", AVIF), ("apple-gain-map.heic", HEIC)] {
         let image = hdr(name);
         let refused = inspect(&image, content_type, &Limits::default()).err();
         assert!(
-            matches!(
-                refused,
-                Some(Error::Animated { .. } | Error::UnsupportedFeature { .. })
-            ),
+            matches!(refused, Some(Error::UnsupportedFeature { .. })),
             "{name}: {refused:?}"
         );
         assert_eq!(
@@ -273,7 +293,6 @@ fn an_upload_that_srgb_has_all_of_has_no_master() {
         ("originals/gray-profile.jpg", JPEG),
         ("originals/transparent.png", PNG),
         ("originals/gray16.png", PNG),
-        ("originals/animation.png", PNG),
         ("originals/still.gif", "image/gif"),
         ("originals/photo.webp", "image/webp"),
         ("hdr/srgb.png", PNG),

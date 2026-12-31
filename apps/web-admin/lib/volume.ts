@@ -23,6 +23,7 @@ import {
 } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import {
+  mentionsAnimatedImage,
   mentionsImageFormatRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
@@ -627,10 +628,16 @@ const coverOverrides = async (
 ): Promise<RpcErrorMessageOverrides> => {
   const t = await getMessagesFor(locale);
 
+  let invalidArgument = t("admin.series.volumes.cover.errors.image_invalid");
+
+  if (mentionsAnimatedImage(cause)) {
+    invalidArgument = t("admin.errors.image_animated");
+  } else if (mentionsImageFormatRejection(cause)) {
+    invalidArgument = t("admin.errors.image_format_refused");
+  }
+
   return {
-    "invalid-argument": mentionsImageFormatRejection(cause)
-      ? t("admin.errors.image_format_refused")
-      : t("admin.series.volumes.cover.errors.image_invalid"),
+    "invalid-argument": invalidArgument,
     "not-found": t("admin.series.volumes.errors.not_found"),
     precondition: mentionsStorageNotConfigured(cause)
       ? t("admin.errors.storage_not_configured")

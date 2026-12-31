@@ -13,7 +13,10 @@ import { cacheLife } from "next/cache";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import { mentionsStorageNotConfigured } from "./image-rejection";
+import {
+  mentionsAnimatedImage,
+  mentionsStorageNotConfigured,
+} from "./image-rejection";
 import type { AdminMessageAccessor } from "./messages";
 import {
   readSharedSettings,
@@ -143,10 +146,16 @@ const brandMarkOverrides = (
     precondition = t("admin.errors.storage_not_configured");
   }
 
+  let invalidArgument: string | undefined;
+
+  if (mentionsAnimatedImage(cause)) {
+    invalidArgument = t("admin.errors.image_animated");
+  } else if (rpcErrorHasFieldViolation(cause, "image_data")) {
+    invalidArgument = t("admin.settings.brand_marks.errors.rejected");
+  }
+
   return {
-    "invalid-argument": rpcErrorHasFieldViolation(cause, "image_data")
-      ? t("admin.settings.brand_marks.errors.rejected")
-      : undefined,
+    "invalid-argument": invalidArgument,
     precondition,
   };
 };

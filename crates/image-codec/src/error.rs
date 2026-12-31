@@ -18,8 +18,9 @@ pub enum Error {
         output: OutputFormat,
     },
     /// The image is an animation, which [`convert`](crate::convert) leaves to
-    /// the caller to serve as it is stored. The other operations read the first
-    /// image of one, but of a WebP, whose animations are not decoded.
+    /// the caller to serve as it is stored, and which is not taken as an upload.
+    /// [`episode_preview`](crate::episode_preview) alone reads the first image of
+    /// a GIF or a PNG, which an earlier release may have stored.
     Animated { format: InputFormat },
     /// [`convert`](crate::convert) makes nothing of the image that is better to
     /// serve than the image as it is stored.

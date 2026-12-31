@@ -16,6 +16,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/episodetext"
 	"github.com/publira/publira/server/internal/epubimages"
+	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storage"
@@ -310,6 +311,13 @@ func (s Service) storeImages(
 		}
 
 		variants, buildErr := s.buildVariants(ctx, fmt.Sprintf("images[%d]", index), imageInput.ContentType, imageInput.Data)
+		if errors.Is(buildErr, imageproc.ErrAnimated) {
+			// The pages of an archive are no fields of the request, so the page is
+			// told by its file. A ZIP may name one in another encoding.
+			return nil, wrote, rpcerrors.NewErrorInfoErrorWithMetadata(connect.CodeInvalidArgument, buildErr, rpcerrors.ReasonImageAnimated, map[string]string{
+				rpcerrors.MetadataFilename: strings.ToValidUTF8(imageInput.Filename, "\uFFFD"),
+			})
+		}
 		if buildErr != nil {
 			return nil, wrote, buildErr
 		}

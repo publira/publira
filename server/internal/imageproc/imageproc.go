@@ -39,6 +39,9 @@ var (
 	ErrNotImage = errors.New("content_type must be image/*")
 	// ErrNotDecodable marks an upload the image decoders cannot read.
 	ErrNotDecodable = errors.New("image is not decodable")
+	// ErrAnimated marks an upload that holds more than one frame, whatever they
+	// show. The bytes decide, and not the declared type.
+	ErrAnimated = errors.New("image is an animation")
 	// ErrTooManyPixels marks an image whose declared dimensions exceed
 	// MaxPixels. It is returned from the image's header alone, before a single
 	// pixel is decoded.
@@ -57,10 +60,25 @@ type inspected struct {
 	orientation int
 }
 
-// CheckUpload holds raw to the checks that read nothing of the image itself:
-// present, within maxBytes, and an image/* content type (sniffed when
-// contentType is empty).
+// CheckUpload holds an upload to the checks that decode nothing of it: present,
+// within maxBytes, an image/* content type (sniffed when contentType is empty),
+// and no animated GIF, PNG, or WebP. An animation in a format only the image
+// processing service reads is refused by the service. That of the release before
+// takes the first image of an animated GIF or PNG, so they are refused here
+// where there is a service too.
 func CheckUpload(raw []byte, contentType string, maxBytes int) error {
+	if err := checkImage(raw, contentType, maxBytes); err != nil {
+		return err
+	}
+	if holdsSeveralFrames(raw) {
+		return ErrAnimated
+	}
+	return nil
+}
+
+// checkImage is what CheckUpload has in common with the checks on a stored
+// image, which may be an animation an earlier release took.
+func checkImage(raw []byte, contentType string, maxBytes int) error {
 	if len(raw) == 0 {
 		return ErrNoData
 	}
@@ -78,8 +96,8 @@ func CheckUpload(raw []byte, contentType string, maxBytes int) error {
 	return nil
 }
 
-// inspect holds raw to the checks every upload is held to before decoding:
-// those of CheckUpload, a header image.DecodeConfig can read, positive
+// inspect holds raw to the checks every image is held to before decoding:
+// those of checkImage, a header image.DecodeConfig can read, positive
 // dimensions, and a pixel count within MaxPixels.
 //
 // The pixel count is what the byte cap cannot bound. A small PNG or WebP can
@@ -87,7 +105,7 @@ func CheckUpload(raw []byte, contentType string, maxBytes int) error {
 // declared canvas, so the count is checked from the header and the pixels are
 // only reached through the decode method of what this returns.
 func inspect(raw []byte, contentType string, maxBytes int) (inspected, error) {
-	if err := CheckUpload(raw, contentType, maxBytes); err != nil {
+	if err := checkImage(raw, contentType, maxBytes); err != nil {
 		return inspected{}, err
 	}
 
@@ -104,12 +122,16 @@ func inspect(raw []byte, contentType string, maxBytes int) (inspected, error) {
 	return inspected{raw: raw, config: cfg, format: format}, nil
 }
 
-// inspectUpload is inspect for an image someone uploads, which is taken the
+// inspectUpload is inspect for an image someone uploads, which has to pass
+// CheckUpload and is taken the
 // way up a browser shows it: the dimensions it returns and the pixels its
 // decode returns have a JPEG's EXIF orientation applied. A variant is encoded
 // without EXIF, so an orientation not applied here is lost, and a crop
 // rectangle was framed on the upright image.
 func inspectUpload(raw []byte, contentType string, maxBytes int) (inspected, error) {
+	if err := CheckUpload(raw, contentType, maxBytes); err != nil {
+		return inspected{}, err
+	}
 	in, err := inspect(raw, contentType, maxBytes)
 	if err != nil {
 		return inspected{}, err
@@ -198,6 +220,7 @@ func extensionOf(contentType string) string {
 // those of the page as it is shown. It returns an error when:
 //   - the data is empty or exceeds the size cap
 //   - content_type is not image/*
+//   - the image is an animation
 //   - the image is undecodable, has non-positive dimensions, or exceeds the
 //     pixel cap
 func BuildVariants(raw []byte, contentType string) ([]Variant, error) {

@@ -13,13 +13,15 @@ import (
 	"github.com/publira/publira/server/internal/ownerimages"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
 // With the image processing service configured, every image but an episode page
 // is stored as the service made it, the first one and the one that replaces it,
 // and artwork with the master every variant of it names. A failure of the
-// service stores nothing and says nothing of itself.
+// service stores nothing and says nothing of itself, and an animation is refused
+// without asking it.
 func TestDBUploadedImagesAreMadeByTheImageProcessingService(t *testing.T) {
 	t.Parallel()
 
@@ -193,6 +195,28 @@ func TestDBUploadedImagesAreMadeByTheImageProcessingService(t *testing.T) {
 			}
 			if stored := len(store.recorded()) - before; stored != 0 {
 				t.Fatalf("a failure of the service stored %d objects", stored)
+			}
+
+			// The stub takes any image, as the service of the release before takes
+			// the first one of an animated GIF or PNG.
+			stub.Fail(nil, nil)
+			still := image
+			defer func() { image = still }()
+			for _, name := range []string{"animation.gif", "animation.png", "animation.webp"} {
+				inspected, _ := stub.Requests()
+				if image, err = os.ReadFile("../../../crates/image-codec/fixtures/originals/" + name); err != nil {
+					t.Fatal(err)
+				}
+				err := tc.upload()
+				if connect.CodeOf(err) != connect.CodeInvalidArgument || badRequestReason(t, err) != rpcerrors.FieldReasonImageAnimated {
+					t.Fatalf("%s: error = %v, want invalid_argument %s", name, err, rpcerrors.FieldReasonImageAnimated)
+				}
+				if asked, _ := stub.Requests(); asked != inspected {
+					t.Fatalf("%s: the service was asked for an animation", name)
+				}
+			}
+			if stored := len(store.recorded()) - before; stored != 0 {
+				t.Fatalf("animations stored %d objects", stored)
 			}
 		})
 	}

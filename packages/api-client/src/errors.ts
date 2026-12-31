@@ -55,6 +55,7 @@ export const RPC_ERROR_REASON = {
   googlePlaySubscriptionsOutstanding: "GOOGLE_PLAY_SUBSCRIPTIONS_OUTSTANDING",
   identityLinkedToAnotherAccount: "IDENTITY_LINKED_TO_ANOTHER_ACCOUNT",
   identityNotLinked: "IDENTITY_NOT_LINKED",
+  imageAnimated: "IMAGE_ANIMATED",
   invitationCanceled: "INVITATION_CANCELED",
   labelHasSeries: "LABEL_HAS_SERIES",
   labelInPromotionCode: "LABEL_IN_PROMOTION_CODE",
@@ -126,6 +127,7 @@ export const RPC_FIELD_VIOLATION_REASON = {
   credentialTooShort: "CREDENTIAL_TOO_SHORT",
   emailDisposableDomain: "EMAIL_DISPOSABLE_DOMAIN",
   emailRefused: "EMAIL_REFUSED",
+  imageAnimated: "IMAGE_ANIMATED",
   pageSlugReserved: "PAGE_SLUG_RESERVED",
   pageSlugUnreachable: "PAGE_SLUG_UNREACHABLE",
   passwordTooLong: "PASSWORD_TOO_LONG",
@@ -144,6 +146,7 @@ export type RpcFieldViolationReason =
 export const RPC_ERROR_METADATA = {
   coinPrice: "coin_price",
   creditCount: "credit_count",
+  filename: "filename",
   maxRows: "max_rows",
   nextAvailableAt: "next_available_at",
   readerCount: "reader_count",
@@ -415,6 +418,24 @@ export const isLegalPageAgreementRequiredRpcError = (cause: unknown): boolean =>
   rpcErrorHasReason(cause, RPC_ERROR_REASON.legalPageAgreementRequired);
 
 /**
+ * The value stored under `key` on a Publira-owned ErrorInfo whose reason
+ * matches, or `null` when the detail is absent or the key is missing.
+ */
+export const rpcErrorReasonMetadata = (
+  cause: unknown,
+  reason: RpcErrorReason,
+  key: string
+): string | null =>
+  cause instanceof ConnectError
+    ? (cause
+        .findDetails(ErrorInfoSchema)
+        .find(
+          (detail) =>
+            detail.domain === RPC_ERROR_INFO_DOMAIN && detail.reason === reason
+        )?.metadata[key] ?? null)
+    : null;
+
+/**
  * The numeric value stored under `key` on a Publira-owned ErrorInfo whose
  * reason matches, or `null` when the detail is absent, the key is missing, or
  * the value is not a decimal integer.
@@ -427,35 +448,15 @@ export const rpcErrorReasonMetadataNumber = (
   reason: RpcErrorReason,
   key: string
 ): number | null => {
-  if (!(cause instanceof ConnectError)) {
+  const raw = rpcErrorReasonMetadata(cause, reason, key);
+
+  if (raw === null || !/^\d+$/u.test(raw)) {
     return null;
   }
 
-  for (const detail of cause.findDetails(ErrorInfoSchema)) {
-    if (detail.domain !== RPC_ERROR_INFO_DOMAIN || detail.reason !== reason) {
-      continue;
-    }
+  const value = Number(raw);
 
-    const raw = detail.metadata[key];
-
-    if (raw === undefined) {
-      return null;
-    }
-
-    if (!/^\d+$/u.test(raw)) {
-      return null;
-    }
-
-    const value = Number(raw);
-
-    if (!Number.isSafeInteger(value)) {
-      return null;
-    }
-
-    return value;
-  }
-
-  return null;
+  return Number.isSafeInteger(value) ? value : null;
 };
 
 /**

@@ -111,9 +111,9 @@ pub struct Shape {
 ///
 /// # Errors
 ///
-/// An upload that is not decoded, or is past one of `limits`.
+/// An upload that is not decoded, is an animation, or is past one of `limits`.
 pub fn inspect(image: &[u8], content_type: &str, limits: &Limits) -> Result<Inspected, Error> {
-    let format = recognized(image, content_type, limits)?;
+    let format = still(image, content_type, limits)?;
     let (width, height) = match format {
         InputFormat::Jpeg => jpeg::size(image, limits)?,
         InputFormat::Png => png::size(image, limits)?,
@@ -159,7 +159,7 @@ pub fn page_variants(
     limits: &Limits,
     cancellation: &Cancellation,
 ) -> Result<Made, Error> {
-    let input = recognized(image, content_type, limits)?;
+    let input = still(image, content_type, limits)?;
     let (page, master) = upload(image, input, with_master, limits, cancellation)?;
     let (page, format) = match input {
         InputFormat::Png | InputFormat::Gif => (page, VariantFormat::Png),
@@ -195,7 +195,7 @@ pub fn crop(
     limits: &Limits,
     cancellation: &Cancellation,
 ) -> Result<Made, Error> {
-    let input = recognized(image, content_type, limits)?;
+    let input = still(image, content_type, limits)?;
     let (source, master) = upload(image, input, with_master, limits, cancellation)?;
     let whole = source.bounds();
     let part = match part {
@@ -274,6 +274,21 @@ fn recognized(image: &[u8], content_type: &str, limits: &Limits) -> Result<Input
         })
 }
 
+/// The format of an upload, which is refused when it is an animation. The decoders
+/// of the formats after GIF refuse one themselves.
+fn still(image: &[u8], content_type: &str, limits: &Limits) -> Result<InputFormat, Error> {
+    let format = recognized(image, content_type, limits)?;
+    let is_animated = match format {
+        InputFormat::Png => png::is_animated(image, limits),
+        InputFormat::Gif => gif::is_animated(image),
+        _ => false,
+    };
+    if is_animated {
+        return Err(Error::Animated { format });
+    }
+    Ok(format)
+}
+
 /// The orientation an upload is turned by after it is decoded. That of a PNG or a
 /// WebP is not read, and the decoders after those apply their own.
 fn upload_orientation(image: &[u8], input: InputFormat) -> Orientation {
@@ -345,7 +360,7 @@ fn upright(
     Ok(raster)
 }
 
-/// Decodes the image, or the first one of an animation, at its own size.
+/// Decodes the image, or the first one of a stored animation, at its own size.
 fn pixels(
     image: &[u8],
     input: InputFormat,

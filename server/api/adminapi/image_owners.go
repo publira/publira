@@ -349,5 +349,5 @@ func (s *adminServer) uploadedImageError(ctx context.Context, err error, tenantI
 	if errors.Is(err, imageprocessor.ErrNoRenditions) {
 		return s.internalError(ctx, "failed to make the variants of an uploaded image", err, "tenant_id", tenantID.String())
 	}
-	return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, field)
+	return rpcerrors.NewUploadedImageError(err, field)
 }

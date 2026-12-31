@@ -91,6 +91,7 @@ func TestProcessorTellsARefusedUploadFromAFailedService(t *testing.T) {
 		requests int
 	}{
 		{"malformed", refused(connect.CodeInvalidArgument, "MALFORMED_IMAGE"), imageproc.ErrNotDecodable, 1},
+		{"animated", refused(connect.CodeInvalidArgument, "ANIMATED_IMAGE"), imageproc.ErrAnimated, 1},
 		{"too large", refused(connect.CodeResourceExhausted, "IMAGE_TOO_LARGE"), imageproc.ErrTooManyPixels, 1},
 		{"renditions too large", connect.NewError(connect.CodeResourceExhausted, "refused"), imageprocessor.ErrRenditionsTooLarge, 1},
 		{"overloaded throughout", refused(connect.CodeUnavailable, "OVERLOADED"), imageprocessor.ErrNoRenditions, uploadTries},

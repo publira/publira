@@ -250,7 +250,9 @@ func TestImageProcessorRefusesWhatThisProcessRefuses(t *testing.T) {
 	}{
 		{"cut short", "image/jpeg", originalFixture(t, "photo.jpg")[:200]},
 		{"no image", "image/jpeg", []byte("not an image")},
-		{"animated", "image/webp", originalFixture(t, "animation.webp")},
+		{"animated GIF", "image/gif", originalFixture(t, "animation.gif")},
+		{"animated PNG", "image/png", originalFixture(t, "animation.png")},
+		{"animated WebP", "image/webp", originalFixture(t, "animation.webp")},
 		{"too many pixels", "image/png", pngStating(t, 10_000, 10_000)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

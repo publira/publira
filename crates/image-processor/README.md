@@ -43,7 +43,7 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 | `crop` | A part of an image, or the whole of it, cut to the proportions of each `Shape` and scaled down to fit it |
 | `episode_preview` | A blurred JPEG of a page, no longer than 64 pixels on a side |
 
-- JPEG, PNG, GIF, WebP, HEIC, AVIF, and JPEG XL are decoded, whichever image type was declared. An animated GIF or PNG is read as its first image, and an animation in another format is `Error::Animated`. `episode_preview` reads a stored page, so it takes the first four alone.
+- JPEG, PNG, GIF, WebP, HEIC, AVIF, and JPEG XL are decoded, whichever image type was declared. An image with more than one frame is `Error::Animated`, whatever its frames show, while a GIF or a PNG of a single frame is a still image. `episode_preview` reads a stored page, so it takes the first four alone, and the first image of a GIF or a PNG that was stored as an animation.
 - Variants are JPEG at quality 82, or PNG. A page is stored as PNG when it is a PNG or a GIF, and `Shape` names the format of a crop. What is transparent comes out black in a JPEG, and white in a preview.
 - A PNG is written as gray or with a palette when that loses no pixel.
 - An upload is read upright: `inspect`, `page_variants`, and `crop` apply the orientation a JPEG records and the one a HEIC, an AVIF, or a JPEG XL is displayed in, and drop one a PNG or a WebP records. `crop` takes its rectangle in pixels of the upright image. `episode_preview` applies none, because it reads a stored page.

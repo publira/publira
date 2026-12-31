@@ -72,6 +72,9 @@ func (s Service) buildVariants(ctx context.Context, field, contentType string, d
 	if errors.Is(err, imageprocessor.ErrNoRenditions) {
 		return nil, err
 	}
+	if errors.Is(err, imageproc.ErrAnimated) {
+		return nil, rpcerrors.NewUploadedImageError(err, field)
+	}
 	return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
 }
 

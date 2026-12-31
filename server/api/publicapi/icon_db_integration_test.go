@@ -7,6 +7,7 @@ import (
 	"errors"
 	"image"
 	"image/png"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -300,6 +301,19 @@ func TestDBUploadMyIconRefusesAnUploadItCannotStore(t *testing.T) {
 			assertPublicBadRequestField(t, err, tc.field)
 		})
 	}
+	t.Run("an animation", func(t *testing.T) {
+		animation, err := os.ReadFile("../../../crates/image-codec/fixtures/originals/animation.png")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = env.uploadMyIcon(t, tenant, reader, &publirav1.UploadMyIconRequest{IconData: animation, IconContentType: "image/png"})
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("UploadMyIcon = %v, want invalid_argument", err)
+		}
+		if got := publicFieldViolation(t, err, "icon_data").GetReason(); got != rpcerrors.FieldReasonImageAnimated {
+			t.Fatalf("reason = %q, want %s", got, rpcerrors.FieldReasonImageAnimated)
+		}
+	})
 	if got := env.countRows(t, "SELECT COUNT(*) FROM user_images WHERE tenant_id = $1", tenant.ID); got != 0 {
 		t.Fatalf("user_images = %d rows, want a refused upload to store nothing", got)
 	}

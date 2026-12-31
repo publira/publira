@@ -147,6 +147,18 @@ func webpOrientation(raw []byte) int {
 	return 1
 }
 
+// holdsSeveralFrames reports whether an uploaded GIF, PNG, or WebP holds more than one
+// frame. A GIF or a PNG that holds one is a still image. A WebP that says it is
+// an animation is taken at its word, because no decoder here reads one of a
+// single frame either.
+func holdsSeveralFrames(raw []byte) bool {
+	contentType := DetectContentType(raw)
+	if contentType == "image/png" {
+		return pngHoldsSeveral(raw)
+	}
+	return isAnimated(raw, contentType)
+}
+
 // gifHoldsSeveral looks for the descriptor of a second frame. What cannot be read
 // as a block ends the search, as it ends the image for a decoder.
 func gifHoldsSeveral(raw []byte) bool {
@@ -193,7 +205,30 @@ func gifHoldsSeveral(raw []byte) bool {
 	return false
 }
 
-// isAnimated reports whether a GIF, a PNG, or a WebP is an animation.
+// pngHoldsSeveral counts the frames a PNG states. The image every decoder shows is
+// one of them only when a frame control chunk comes ahead of it, and is one more
+// otherwise.
+func pngHoldsSeveral(raw []byte) bool {
+	var frames uint32
+	isAnimation, isFrame := false, false
+	for kind, chunk := range pngChunks(raw) {
+		switch data := pngChunkData(chunk); kind {
+		case "acTL":
+			if len(data) >= 4 {
+				isAnimation, frames = true, binary.BigEndian.Uint32(data)
+			}
+		case "fcTL":
+			isFrame = true
+		case "IDAT":
+			return isAnimation && (frames > 1 || (frames == 1 && !isFrame))
+		}
+	}
+	return false
+}
+
+// isAnimated reports whether a stored image is an animation, which is delivered as
+// it is stored: a GIF of several frames, or a PNG or a WebP that says it is one,
+// even when it holds a single frame.
 func isAnimated(raw []byte, contentType string) bool {
 	switch contentType {
 	case "image/gif":

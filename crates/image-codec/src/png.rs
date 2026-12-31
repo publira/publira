@@ -53,6 +53,22 @@ pub(crate) fn size(png: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
     read_header(png, limits).map(|(_, width, height)| (width, height))
 }
 
+/// Whether the PNG holds more than one image. The one every decoder shows is a
+/// frame of the animation only when a frame control chunk comes before it, and
+/// is an image beside the frames otherwise.
+pub(crate) fn is_animated(png: &[u8], limits: &Limits) -> bool {
+    let Ok((decoder, ..)) = read_header(png, limits) else {
+        return false;
+    };
+    decoder.read_info().is_ok_and(|reader| {
+        let info = reader.info();
+        info.animation_control.is_some_and(|animation| {
+            let beside = u32::from(info.frame_control.is_none());
+            animation.num_frames.saturating_add(beside) > 1
+        })
+    })
+}
+
 pub(crate) fn decode(
     png: &[u8],
     orientation: Orientation,

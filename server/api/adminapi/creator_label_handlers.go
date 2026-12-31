@@ -133,7 +133,10 @@ func (s *adminServer) normalizeCreatorIconImage(ctx context.Context, tenantID uu
 		return nil, s.internalError(ctx, "failed to make the icon of a creator", err, "tenant_id", tenantID.String())
 	}
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+		if errors.Is(err, imageproc.ErrInvalidCrop) {
+			return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "icon_image_crop")
+		}
+		return nil, rpcerrors.NewUploadedImageError(err, "icon_image_data")
 	}
 	return []imageproc.Variant{variant}, nil
 }

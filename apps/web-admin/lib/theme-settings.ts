@@ -250,6 +250,11 @@ const brandingImageRefusals = (
   [
     {
       field: BRANDING_IMAGE_RPCS[kind].dataField,
+      fieldReason: RPC_FIELD_VIOLATION_REASON.imageAnimated,
+      message: t("admin.errors.image_animated"),
+    },
+    {
+      field: BRANDING_IMAGE_RPCS[kind].dataField,
       message: BRANDING_IMAGE_RPCS[kind].copy(t).rejected,
     },
     {

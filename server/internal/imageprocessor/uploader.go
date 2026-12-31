@@ -122,7 +122,9 @@ func uploadError(ctx context.Context, err error) error {
 		return fmt.Errorf("%w, or 65535 on a side", imageproc.ErrTooManyPixels)
 	case errors.Is(err, ErrOutputTooLarge):
 		return ErrRenditionsTooLarge
-	case errors.Is(err, ErrRefused), errors.Is(err, ErrAnimated):
+	case errors.Is(err, ErrAnimated):
+		return imageproc.ErrAnimated
+	case errors.Is(err, ErrRefused):
 		return imageproc.ErrNotDecodable
 	default:
 		// The error is not wrapped: a caller passes a *connect.Error on as its

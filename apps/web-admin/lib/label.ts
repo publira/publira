@@ -38,6 +38,7 @@ import {
 } from "./cursor-page";
 import type { EyeCatchImageChange } from "./eye-catch-image";
 import {
+  mentionsAnimatedImage,
   mentionsAspectImageRejection,
   mentionsImageFormatRejection,
   mentionsImageRejection,
@@ -113,6 +114,10 @@ const invalidArgumentMessage = async (
   locale: Locale
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
+
+  if (mentionsAnimatedImage(cause)) {
+    return t("admin.errors.image_animated");
+  }
 
   if (mentionsImageFormatRejection(cause)) {
     return t("admin.errors.image_format_refused");

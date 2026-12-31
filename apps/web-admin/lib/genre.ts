@@ -29,6 +29,7 @@ import { tenantCacheTag } from "./cache-tag";
 import { CATALOG_NAME_MAX_LENGTH } from "./catalog-name";
 import type { CropRect } from "./crop-rect";
 import {
+  mentionsAnimatedImage,
   mentionsAspectImageRejection,
   mentionsImageFormatRejection,
   mentionsImageRejection,
@@ -126,6 +127,10 @@ const saveOverrides = async (
   const t = await getMessagesFor(locale);
 
   const invalidArgument = (): string => {
+    if (mentionsAnimatedImage(cause)) {
+      return t("admin.errors.image_animated");
+    }
+
     if (mentionsImageFormatRejection(cause)) {
       return t("admin.errors.image_format_refused");
     }
@@ -668,6 +673,14 @@ export const uploadGenreEyeCatchAspectImage = async (
       return { imageRejected: true, ok: false };
     }
 
+    let invalidArgument: string | undefined;
+
+    if (mentionsAnimatedImage(error)) {
+      invalidArgument = t("admin.errors.image_animated");
+    } else if (mentionsImageFormatRejection(error)) {
+      invalidArgument = t("admin.errors.image_format_refused");
+    }
+
     return {
       // A genre with no eye-catch yet has no ratio to replace.
       message: await mapErrorToMessage(
@@ -675,9 +688,7 @@ export const uploadGenreEyeCatchAspectImage = async (
         t("admin.genres.save_failed"),
         locale,
         {
-          "invalid-argument": mentionsImageFormatRejection(error)
-            ? t("admin.errors.image_format_refused")
-            : undefined,
+          "invalid-argument": invalidArgument,
           precondition: mentionsStorageNotConfigured(error)
             ? t("admin.errors.storage_not_configured")
             : t("admin.eye_catch.aspect.errors.eye_catch_required"),

@@ -132,7 +132,7 @@ func TestProcessorRefusalIsLaidOnThePage(t *testing.T) {
 		{"unsupported format", rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "UNSUPPORTED_FORMAT"), imageproc.ErrNotDecodable},
 		{"unsupported feature", rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "UNSUPPORTED_FEATURE"), imageproc.ErrNotDecodable},
 		{"malformed", rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "MALFORMED_IMAGE"), imageproc.ErrNotDecodable},
-		{"animated", rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "ANIMATED_IMAGE"), imageproc.ErrNotDecodable},
+		{"animated", rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "ANIMATED_IMAGE"), imageproc.ErrAnimated},
 		{"too large", rpcerrors.NewErrorInfoError(connect.CodeResourceExhausted, errors.New("refused"), "IMAGE_TOO_LARGE"), imageproc.ErrTooManyPixels},
 		{"renditions too large", connect.NewError(connect.CodeResourceExhausted, "refused"), imageprocessor.ErrRenditionsTooLarge},
 	} {
@@ -148,8 +148,8 @@ func TestProcessorRefusalIsLaidOnThePage(t *testing.T) {
 	}
 }
 
-// What is wrong with an upload whatever the image is costs no request.
-func TestProcessorIsNotAskedForWhatIsNoImage(t *testing.T) {
+// What this process finds wrong with an upload on its own costs no request.
+func TestProcessorIsNotAskedForWhatThisProcessRefuses(t *testing.T) {
 	processor := newStubProcessor(t, func(context.Context, *publiraimagev1.GeneratePageVariantsRequest) (*publiraimagev1.GeneratePageVariantsResponse, error) {
 		t.Error("the service was asked")
 		return onePageVariant(), nil
@@ -163,6 +163,9 @@ func TestProcessorIsNotAskedForWhatIsNoImage(t *testing.T) {
 		{"another type", "text/plain", pageImage(t), imageproc.ErrNotImage},
 		{"no type and no image", "", []byte("plain text"), imageproc.ErrNotImage},
 		{"too large", "image/png", make([]byte, imageproc.MaxUploadBytes+1), imageproc.ErrTooLarge},
+		// The service of the release before takes the first image of these.
+		{"animated GIF", "image/gif", originalFixture(t, "animation.gif"), imageproc.ErrAnimated},
+		{"animated PNG", "image/png", originalFixture(t, "animation.png"), imageproc.ErrAnimated},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := stagePage(t.Context(), processor, storagetest.NewMemory(), tc.contentType, tc.data)

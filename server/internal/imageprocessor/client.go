@@ -49,8 +49,9 @@ const (
 )
 
 var (
-	// ErrAnimated is an original the service does not convert because it is an
-	// animation, which is delivered as it is stored.
+	// ErrAnimated is an image the service makes nothing of because it is an
+	// animation: an original, which is delivered as it is stored, or an upload,
+	// which is refused.
 	ErrAnimated = errors.New("the image is animated")
 	// ErrRefused is an original the service cannot convert: malformed, in a
 	// format or with a feature it does not take, or past one of its limits.

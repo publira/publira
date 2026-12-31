@@ -80,6 +80,13 @@ const settle = async (
   }
 
   switch (outcome.refusal) {
+    case "animated-image": {
+      return {
+        message: t("storefront.settings.errors.icon_animated"),
+        ok: false,
+      };
+    }
+
     case "image": {
       return {
         message: t("storefront.settings.errors.icon_refused"),

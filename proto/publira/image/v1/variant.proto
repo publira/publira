@@ -130,8 +130,11 @@ message RenderEpisodePreviewResponse {
 // upload has to have and which variants are made of it is the caller's to
 // decide, and arrives in the request.
 //
-// JPEG, PNG, GIF, WebP, HEIC, AVIF, and JPEG XL are taken, and an animated GIF or
-// PNG is read as its first image. An upload is read upright: the orientation a
+// JPEG, PNG, GIF, WebP, HEIC, AVIF, and JPEG XL are taken, and an upload with more
+// than one frame is refused with ANIMATED_IMAGE, whatever its frames show. The
+// service of v0.10.4 and before takes the first image of an animated GIF or PNG
+// instead. RenderEpisodePreview does so in every release, because the page it
+// reads is stored already. An upload is read upright: the orientation a
 // JPEG records is applied to its pixels, as is the one a HEIC, an AVIF, or a JPEG
 // XL is displayed in, and one a PNG or a WebP records is dropped. A variant is
 // encoded from the pixels alone, so it carries none of the metadata or the color
@@ -144,8 +147,7 @@ message RenderEpisodePreviewResponse {
 // UNSUPPORTED_FEATURE.
 //
 // The errors are those of ImageConverterService.ConvertImage, but
-// UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP, HEIC,
-// AVIF, or JPEG XL alone.
+// UNSUPPORTED_CONVERSION.
 // CropImage adds INVALID_CROP, an invalid_argument for a crop that is empty or
 // reaches outside the image.
 service ImageVariantService {

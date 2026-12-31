@@ -1664,6 +1664,7 @@ export type IconChangeOutcome =
   | {
       ok: false;
       refusal:
+        | "animated-image"
         | "image"
         | "not-allowed"
         | "storage-not-configured"
@@ -1682,6 +1683,16 @@ const iconChangeRefusal = (
     isLegalPageAgreementRequiredRpcError(cause)
   ) {
     throw cause;
+  }
+
+  if (
+    rpcErrorHasFieldViolation(
+      cause,
+      "icon_data",
+      RPC_FIELD_VIOLATION_REASON.imageAnimated
+    )
+  ) {
+    return { ok: false, refusal: "animated-image" };
   }
 
   if (

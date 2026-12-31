@@ -17,13 +17,16 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connectproto"
+	"github.com/google/uuid"
 	"github.com/publira/epub"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storage"
+	"github.com/publira/publira/server/internal/storage/storagetest"
 )
 
 func TestStorageUploadErrorPreservesContextErrors(t *testing.T) {
@@ -201,6 +204,52 @@ func TestCollectInputsTakesIncompressiblePagesAtTheUploadLimit(t *testing.T) {
 			inputs, err := collectInputs(nil, tc.archive, tc.filename, "", true, false)
 			if err != nil || len(inputs) != pageCount {
 				t.Errorf("collectInputs: %d inputs, %v, want all %d pages", len(inputs), err, pageCount)
+			}
+		})
+	}
+}
+
+// An animation is refused with the file it came in, which is what tells it from
+// the other pages of an upload, however they were sent.
+func TestUploadNamesThePageThatIsAnAnimation(t *testing.T) {
+	still, animation := pageImage(t), originalFixture(t, "animation.png")
+	episode := dbmodels.GetEpisodeSeriesByIDForTenantRow{ID: uuid.New(), PublicID: "EPISODE", SeriesID: uuid.New()}
+	for _, tc := range []struct {
+		name string
+		req  UploadRequest
+		want string
+	}{
+		{"images", UploadRequest{Images: []*publiraadminv1.EpisodeImageUpload{
+			{Filename: "01.png", ContentType: "image/png", Data: still},
+			{Filename: "02.png", ContentType: "image/png", Data: animation},
+		}}, "02.png"},
+		{"zip", UploadRequest{ArchiveData: zipOfPages(t, zip.Deflate, still, animation), ArchiveFilename: "pages.zip"}, "0001.png"},
+		{"epub", UploadRequest{ArchiveData: epubOfPages(t, still, animation), ArchiveFilename: "pages.epub"}, ""},
+		{"a name in another encoding", UploadRequest{Images: []*publiraadminv1.EpisodeImageUpload{
+			{Filename: "\x83\x79.png", ContentType: "image/png", Data: animation},
+		}}, "\uFFFDy.png"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.req.SeriesID, tc.req.EpisodeID = episode.SeriesID, episode.ID
+			if tc.name == "epub" {
+				inputs, err := collectInputs(nil, tc.req.ArchiveData, tc.req.ArchiveFilename, "", true, false)
+				if err != nil || len(inputs) != 2 {
+					t.Fatalf("collectInputs: %d inputs, %v", len(inputs), err)
+				}
+				tc.want = inputs[1].Filename
+			}
+			_, _, err := Service{Queries: pageQuerier{episode: episode}, Storage: storagetest.NewMemory()}.Upload(t.Context(), tc.req)
+			connectErr, ok := errors.AsType[*connect.Error](err)
+			if !ok || connectErr.Code() != connect.CodeInvalidArgument || len(connectErr.Details()) != 1 {
+				t.Fatalf("error = %v, want invalid_argument with one detail", err)
+			}
+			value, err := connectproto.UnmarshalErrorDetail(connectErr.Details()[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			info, ok := value.(*errdetails.ErrorInfo)
+			if !ok || info.Reason != rpcerrors.ReasonImageAnimated || info.Metadata[rpcerrors.MetadataFilename] != tc.want {
+				t.Fatalf("detail = %v, want %s of %q", value, rpcerrors.ReasonImageAnimated, tc.want)
 			}
 		})
 	}

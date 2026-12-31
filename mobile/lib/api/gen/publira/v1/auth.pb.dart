@@ -5267,7 +5267,8 @@ class UpdateMeResponse extends $pb.GeneratedMessage {
 /// upload is held to what the admin API's icon uploads are: an image/* of at
 /// most 10 MiB, cut to a square of at least 128 px. Either refusal is
 /// invalid_argument on icon_data, or on icon_crop when the rectangle is at
-/// fault.
+/// fault. An image with more than one frame is refused on icon_data too, with the
+/// field violation's reason IMAGE_ANIMATED.
 class UploadMyIconRequest extends $pb.GeneratedMessage {
   factory UploadMyIconRequest({
     $0.TenantContext? tenant,

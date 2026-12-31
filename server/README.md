@@ -487,8 +487,7 @@ What an upload keeps depends on its format, as the table under [HDR](../crates/i
 | A JPEG with a gain map that cannot be read, or in Apple's format | The image without the map: in SDR, with a master when its colors are outside sRGB |
 | A JPEG or a PNG in a color space the service cannot map, and any WebP | The renditions, made as though it were in sRGB, and no master |
 | A HEIC, an AVIF, or a JPEG XL in such a color space, a HEIC or an AVIF with a gain map, and an AVIF with premultiplied transparency | Nothing: the upload is refused |
-| An animated GIF or PNG | Its first image |
-| An animation or an image sequence in another format | Nothing: the upload is refused |
+| An image with more than one frame, in any format and whatever its frames show | Nothing: the upload is refused |
 | An image no format holds within 20 MiB with its range and its colors | The renditions, and no master |
 | An image of more than 12 bits a channel | The master with all of them, and an HDR rendition with 12 |
 | An image of more than 24 million pixels | The master, and an HDR rendition where the request scales it down to within them. At a larger size the answer is the SDR one |
@@ -499,6 +498,7 @@ An episode page takes one request to the service. Every other image, meaning an 
 | Failure | Answer |
 | --- | --- |
 | The image is malformed, in a format or with a feature the service does not take, or past a limit | `invalid_argument`, naming the page or the field |
+| The image has more than one frame | `invalid_argument` with the `IMAGE_ANIMATED` reason: on the field of an image that has one, and with the name of its file in `filename` for one of the pages of an upload. `publira server` finds an animated GIF, PNG, or WebP itself, so it refuses one without the service too, and with a service of the release before, which takes the first image of an animated GIF or PNG |
 | The service cannot be reached, is overloaded, or is stopping | The request is sent again, for about 15 seconds for an episode page and about 4 for any other image, and then `internal` |
 | The service fails, is too slow, or is lost while it holds the image | `internal` |
 

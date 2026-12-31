@@ -227,11 +227,19 @@ func TestImageProcessorRefusesWhatThisProcessRefuses(t *testing.T) {
 	}
 }
 
-// An animated WebP has no one image to store. A logo may be small enough for the
-// fixture to pass every other check.
-func TestImageProcessorRefusesAnAnimatedWebP(t *testing.T) {
-	_, err := NewProcessor(imageprocessortest.Start(t)).Logo(t.Context(), originalFixture(t, "animation.webp"), "image/webp")
-	if !errors.Is(err, imageproc.ErrNotDecodable) {
-		t.Fatalf("error = %v, want ErrNotDecodable", err)
+// An animation in a format this process does not read is found by the service. A
+// logo may be small enough for the fixtures to pass every other check.
+func TestImageProcessorRefusesAnAnimation(t *testing.T) {
+	processor := NewProcessor(imageprocessortest.Start(t))
+	for name, contentType := range map[string]string{
+		"animation.gif":        "image/gif",
+		"animation.png":        "image/png",
+		"animation.webp":       "image/webp",
+		"../hdr/sequence.avif": "image/avif",
+		"../hdr/animation.jxl": "image/jxl",
+	} {
+		if _, err := processor.Logo(t.Context(), originalFixture(t, name), contentType); !errors.Is(err, imageproc.ErrAnimated) {
+			t.Errorf("%s: error = %v, want ErrAnimated", name, err)
+		}
 	}
 }

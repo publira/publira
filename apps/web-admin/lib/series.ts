@@ -50,6 +50,7 @@ import {
 } from "./cursor-page";
 import type { EyeCatchImageChange } from "./eye-catch-image";
 import {
+  mentionsAnimatedImage,
   mentionsAspectImageRejection,
   mentionsImageFormatRejection,
   mentionsImageRejection,
@@ -298,6 +299,10 @@ const invalidArgumentMessage = async (
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.creditLimit)) {
     return t("admin.series.form.errors.creators_limit");
+  }
+
+  if (mentionsAnimatedImage(cause)) {
+    return t("admin.errors.image_animated");
   }
 
   if (mentionsImageFormatRejection(cause)) {

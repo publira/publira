@@ -42,7 +42,10 @@ import {
   emptyCursorPageTokens,
 } from "./cursor-page";
 import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
-import { mentionsStorageNotConfigured } from "./image-rejection";
+import {
+  mentionsAnimatedImage,
+  mentionsStorageNotConfigured,
+} from "./image-rejection";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { mapReader } from "./reader";
@@ -132,6 +135,9 @@ const mapErrorToMessage = async (
   return rpcErrorMessage(cause, fallbackMessage, {
     locale,
     overrides: {
+      "invalid-argument": mentionsAnimatedImage(cause)
+        ? t("admin.errors.image_animated")
+        : undefined,
       precondition: mentionsStorageNotConfigured(cause)
         ? t("admin.errors.storage_not_configured")
         : undefined,
