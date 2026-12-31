@@ -1,6 +1,6 @@
 {
   "name": "@publira/e2e",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "private": true,
   "description": "Cross-app Playwright E2E harness for Publira",
   "repository": {

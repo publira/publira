@@ -1,6 +1,6 @@
 {
   "name": "@publira/scripts-vulns",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "private": true,
   "description": "Judges what the vulnerability scanners find against the accepted findings, and reports the weekly scan",
   "type": "module",
