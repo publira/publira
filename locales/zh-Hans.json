@@ -7495,7 +7495,7 @@
         "data_export_in_progress": "您的数据已在准备中。准备好后会通知您。",
         "data_export_storage_unavailable": "此网站目前无法准备您的数据。如果问题持续，请联系网站。",
         "delete_last_tenant_admin": "此账户是本站最后一位租户管理员，因此无法删除。请先将其他成员设为租户管理员。",
-        "icon_animated": "包含多帧的图片（例如GIF动画）无法用作图标。请选择静态图片。",
+        "icon_animated": "包含多帧的图片（例如GIF动画）无法用作头像。请选择静态图片。",
         "icon_not_allowed": "此网站已不再允许这样更改头像。请重新加载页面。",
         "icon_preset_unavailable": "此头像已无法选择。请重新加载页面并选择其他头像。",
         "icon_refused": "此图片无法用作头像。请选择不超过10MB、尺寸至少为128x128px的JPEG、PNG或WebP图片。",

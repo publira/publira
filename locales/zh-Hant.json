@@ -7495,7 +7495,7 @@
         "data_export_in_progress": "您的資料已在準備中。準備好後會通知您。",
         "data_export_storage_unavailable": "此網站目前無法準備您的資料。如果問題持續，請聯絡網站。",
         "delete_last_tenant_admin": "此帳戶是本站最後一位租戶管理員，因此無法刪除。請先將其他成員設為租戶管理員。",
-        "icon_animated": "包含多個影格的圖片（例如GIF動畫）無法用作圖示。請選擇靜態圖片。",
+        "icon_animated": "包含多個影格的圖片（例如GIF動畫）無法用作頭像。請選擇靜態圖片。",
         "icon_not_allowed": "此網站已不再允許這樣變更頭像。請重新載入頁面。",
         "icon_preset_unavailable": "此頭像已無法選擇。請重新載入頁面並選擇其他頭像。",
         "icon_refused": "此圖片無法用作頭像。請選擇不超過10MB、尺寸至少為128x128px的JPEG、PNG或WebP圖片。",
