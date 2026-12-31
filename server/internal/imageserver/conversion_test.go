@@ -21,8 +21,10 @@ func TestCandidateFormatsFollowAcceptAndTheOriginal(t *testing.T) {
 	}{
 		{"image/avif,image/webp,*/*", "image/jpeg", false, "image/avif"},
 		{"image/webp,image/avif", "image/jpeg", false, "image/webp"},
-		{"image/avif;q=0.9, image/webp", "image/png", false, "image/webp"},
-		{"image/avif", "image/gif", false, ""},
+		{"image/avif;q=0.9, image/webp", "image/png", false, "image/avif,image/webp"},
+		{"image/webp, image/avif", "image/png", false, "image/webp"},
+		{"image/avif, image/webp", "image/gif", false, "image/avif,image/webp"},
+		{"image/avif", "image/gif", false, "image/avif"},
 		{"image/webp;x=1", "image/jpeg", false, "image/webp"},
 		{"text/html, image/webp;x=2", "image/jpeg", false, "image/webp"},
 		{"*/*", "image/jpeg", false, ""},
@@ -42,7 +44,8 @@ func TestCandidateFormatsFollowAcceptAndTheOriginal(t *testing.T) {
 		{"image/webp", "image/png", true, "image/webp"},
 		{"image/webp", "image/gif", true, "image/webp"},
 		{"image/webp", "image/webp", true, "image/webp"},
-		{"image/avif,image/webp", "image/webp", true, "image/webp"},
+		{"image/avif,image/webp", "image/webp", true, "image/avif,image/webp"},
+		{"image/webp,image/avif", "image/webp", true, "image/webp"},
 		{"image/avif,image/webp", "", true, "image/avif,image/webp"},
 		{"*/*", "image/jpeg", true, "image/jpeg"},
 		{"image/png", "image/jpeg", true, "image/jpeg"},
@@ -50,15 +53,15 @@ func TestCandidateFormatsFollowAcceptAndTheOriginal(t *testing.T) {
 		{"", "image/webp", true, "image/jpeg,image/png"},
 		{"", "", true, "image/jpeg,image/png"},
 		{"", "image/gif", true, "image/png"},
-		{"image/avif,image/webp", "image/avif", true, "image/avif"},
+		{"image/avif,image/webp", "image/avif", true, "image/avif,image/webp"},
 		{"image/webp,image/avif", "image/avif", true, "image/webp"},
 		{"image/avif", "image/avif", true, "image/avif"},
 		{"image/webp", "image/avif", true, "image/webp"},
 		{"", "image/avif", true, "image/jpeg,image/png"},
 		{"", "image/svg+xml", true, ""},
-		{"image/avif", "image/png", true, ""},
-		{"image/avif", "image/gif", true, ""},
-		{"image/avif", "image/webp", true, ""},
+		{"image/avif", "image/png", true, "image/avif"},
+		{"image/avif", "image/gif", true, "image/avif"},
+		{"image/avif", "image/webp", true, "image/avif"},
 	} {
 		got := ""
 		for i, format := range candidateFormats(tc.accept, tc.contentType, tc.scaled) {
@@ -216,7 +219,7 @@ func TestPassedThroughOriginalIsOneCacheEntry(t *testing.T) {
 	for i, req := range []imageRequest{
 		{"image/webp", ""},
 		{"image/avif,image/webp", "?q=16"},
-		{"image/avif", "?w=17&q=40"},
+		{"image/avif", "?q=40"},
 		{"", "?q=3"},
 	} {
 		rec := getImageAccepting(srv, path+req.query, req.accept)

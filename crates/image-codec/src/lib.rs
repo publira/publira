@@ -148,12 +148,19 @@ impl InputFormat {
     }
 }
 
+/// The quality of an AVIF of a JPEG, of an AVIF, and of a master that no other is
+/// asked for. In `pnpm bench:image-delivery`, one of 67 brings a large photograph
+/// closer to its original, by an SSIM of 0.002, and makes a page in color a third
+/// larger.
+const AVIF_QUALITY: Quality = Quality(60);
+
 /// A format [`convert`] encodes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OutputFormat {
     /// Made of every [`InputFormat`] that [`convert`] takes.
     WebP,
-    /// Made of a JPEG and of an AVIF.
+    /// Made of every [`InputFormat`] that [`convert`] takes, but at no more than 24
+    /// million pixels when it has transparency.
     Avif,
     /// What every client shows: a JPEG of a JPEG, a PNG of a PNG or a GIF, and of a
     /// WebP or an AVIF a PNG when it has transparency and a JPEG otherwise.
@@ -170,13 +177,17 @@ impl OutputFormat {
         }
     }
 
-    /// What a request that names no quality gets. In `pnpm bench:image-delivery`,
-    /// an AVIF of 67 brings a large photograph closer to its original, by an SSIM
-    /// of 0.002, and makes a page in color a third larger.
-    fn default_quality(self) -> Quality {
+    /// What a request that names no quality gets of an original in `input`.
+    ///
+    /// In `pnpm bench:image-delivery`, 80 is the highest at which an AVIF of
+    /// lettering, line art, or screentone in a PNG takes no more bytes than the
+    /// WebP. It is as close to the original as the WebP by PSNR, where 60 is 2 to
+    /// 6 dB further from it.
+    fn default_quality(self, input: InputFormat) -> Quality {
         match self {
             Self::WebP => Quality(90),
-            Self::Avif => Quality(60),
+            Self::Avif if matches!(input, InputFormat::Jpeg | InputFormat::Avif) => AVIF_QUALITY,
+            Self::Avif => Quality(80),
             Self::JpegOrPng => variant::JPEG_QUALITY,
         }
     }
@@ -320,16 +331,6 @@ pub fn convert(
             declared: content_type.to_owned(),
             sniffed,
         })?;
-    let is_made = match transform.format {
-        OutputFormat::WebP | OutputFormat::JpegOrPng => true,
-        OutputFormat::Avif => matches!(input, InputFormat::Jpeg | InputFormat::Avif),
-    };
-    if !is_made {
-        return Err(Error::UnsupportedConversion {
-            input,
-            output: transform.format,
-        });
-    }
 
     let orientation = match input {
         InputFormat::Jpeg | InputFormat::Png => Orientation::read(original),
@@ -372,8 +373,20 @@ pub fn convert(
         check_colors(&raster, transform.format)?;
     }
     let is_png = matches!(input, InputFormat::Png | InputFormat::Gif);
-    if transform.format == OutputFormat::JpegOrPng && !is_png {
+    let is_decided_by_alpha = transform.format == OutputFormat::JpegOrPng && !is_png;
+    // An AVIF holds its transparency as a second image, which takes time and bytes
+    // also where it is opaque throughout. libwebp leaves it out by itself.
+    if is_decided_by_alpha || transform.format == OutputFormat::Avif {
         raster = raster.without_unused_alpha();
+    }
+    if transform.format == OutputFormat::Avif
+        && raster.channels == Channels::Rgba
+        && u64::from(plan.width) * u64::from(plan.height) > master::AVIF_PIXELS
+    {
+        return Err(Error::UnsupportedConversion {
+            input,
+            output: transform.format,
+        });
     }
     cancellation.check()?;
     let raster = raster.resized(plan.width, plan.height)?;
@@ -383,7 +396,7 @@ pub fn convert(
 
     let quality = transform
         .quality
-        .unwrap_or_else(|| transform.format.default_quality());
+        .unwrap_or_else(|| transform.format.default_quality(input));
     let mut rendition = raster.to_eight_bit();
     let (bytes, output) = match transform.format {
         OutputFormat::WebP => (

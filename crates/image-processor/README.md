@@ -15,19 +15,20 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 | Original | WebP | AVIF | JPEG or PNG |
 | --- | --- | --- | --- |
 | JPEG | Yes | Yes | JPEG, scaled down only |
-| PNG | Yes | No | PNG, scaled down only |
-| GIF | Yes | No | PNG, scaled down only |
-| WebP | Scaled down only | No | PNG with transparency, else JPEG, scaled down only |
+| PNG | Yes | Yes | PNG, scaled down only |
+| GIF | Yes | Yes | PNG, scaled down only |
+| WebP | Scaled down only | Scaled down only | PNG with transparency, else JPEG, scaled down only |
 | AVIF | Yes | Scaled down only | PNG with transparency, else JPEG |
 
 - The decoder is chosen by the declared content type, and only when the bytes are in that format too. Every other type is refused.
-- `Transform` names the output format, a width, a height, and a quality. The image is scaled down to fit both sides, keeping its aspect ratio, and never enlarged. The default quality is 90 for WebP, 60 for AVIF, and 82 for JPEG. A PNG has none, and is written as gray or with a palette when that loses no pixel.
+- `Transform` names the output format, a width, a height, and a quality. The image is scaled down to fit both sides, keeping its aspect ratio, and never enlarged. The default quality is 90 for WebP, 60 for an AVIF of a JPEG or of an AVIF and 80 for one of any other original, and 82 for JPEG. A PNG has none, and is written as gray or with a palette when that loses no pixel.
 - A conversion that is scaled down only is `Error::DeliverAsStored` where the original serves better: when it fits the size already, when its colors are ones the output does not hold (CMYK, a PNG in PQ or HLG, and a gray color profile on an image that is not both gray and opaque), and when it is a WebP that records an orientation, which not everything that shows a WebP applies. Image delivery serves such an original as it is stored.
 - An AVIF is converted to another format at any size, because a client that is not sent one as it is stored may not show it.
+- An AVIF with transparency is made at up to 24 million pixels, and a larger one is `Error::UnsupportedConversion`: its transparency is encoded as a second image, which takes more memory than [a request may](#what-a-request-may-cost). Image delivery makes a WebP instead, for a client that takes one.
 - The orientation a JPEG or a PNG records is applied to its pixels, and so is the one an AVIF is displayed in.
 - What is made of an AVIF is in sRGB and carries no color profile. One in HDR or with colors outside sRGB is brought into it as [`Rendition::Sdr`](#renditions-of-an-hdr-image) is before it is resized, and one whose colors the policy cannot map is `Error::UnsupportedFeature`. The rest of this list is about the other originals.
 - An image is resized, cropped, turned, and blurred at the depth its original has, 8 or 16 bits a channel, with its samples as they are stored: in its own color space, and not made linear. A rendition has 8 bits a channel, and its samples are reduced to them last.
-- The color description of an original, its color profile and the code points (CICP) of a PNG, goes with its pixels up to the encoder, which writes what its format holds. A PNG made of a PNG holds its code points, and its gamma and primaries. No other rendition does, and nothing is tone-mapped: an original in PQ or HLG comes out of a conversion to WebP with the samples it has.
+- The color description of an original, its color profile and the code points (CICP) of a PNG, goes with its pixels up to the encoder, which writes what its format holds. A PNG made of a PNG holds its code points, and its gamma and primaries. No other rendition does, and nothing is tone-mapped: an original in PQ or HLG comes out of a conversion to WebP or AVIF with the samples it has.
 - An RGB color profile is carried over, and a gray one to a gray JPEG or PNG. For WebP and AVIF, CMYK is converted to sRGB, through the embedded profile or, without one, through [`cmyk.icm`](../image-codec/profiles/cmyk.icm), the public domain profile libvips falls back to.
 - An animated GIF, PNG, WebP, or AVIF is not converted: it is `Error::Animated`, and image delivery serves such an original as it is stored.
 - `Limits` bounds the size of the original, its width, height, and pixel count, the memory it is decoded into, and the size of the rendition. The defaults follow the upload limits of the server.
@@ -233,7 +234,7 @@ pnpm scan:cargo-licenses    # the licenses of the crates in Cargo.lock
 pnpm bench:image-delivery page.jpg cover.png
 ```
 
-builds the release image of the service, has it convert the images it is given on four CPUs, and prints what that took as Markdown tables: the latency of a conversion, the size of its rendition and how close that is to the original, the peak RSS, and the throughput under load. It then prints what the service takes with another `CONCURRENCY` and with a full queue. It needs Docker. `--widths` sets the widths each image is converted at besides its own, `--cpus` and `--rounds` how many CPUs the service gets and how many times each conversion is timed, `--renditions <dir>` keeps the images it made, and `--no-build` measures the image of the run before.
+builds the release image of the service, has it convert the images it is given on four CPUs, and prints what that took as Markdown tables: the latency of a conversion, the size of its rendition and how close that is to the original, the peak RSS, and the throughput under load. It then prints what the service takes with another `CONCURRENCY` and with a full queue. It needs Docker. `--widths` sets the widths each image is converted at besides its own, `--avif-qualities` the qualities each AVIF is made at in the place of the default, `--cpus` and `--rounds` how many CPUs the service gets and how many times each conversion is timed, `--renditions <dir>` keeps the images it made, and `--no-build` measures the image of the run before.
 
 No image comes with it. Give it JPEG and PNG files like those a site will hold, a page of screentone, one in color, and a photograph: what a converter makes of one kind says little about another.
 

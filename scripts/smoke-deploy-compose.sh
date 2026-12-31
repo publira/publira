@@ -255,9 +255,9 @@ echo "[deploy-smoke] ok: the proxy reaches server and the web apps, and not the 
 
 # Image delivery answers with the original bytes when it cannot resize or
 # convert, so the checks below are on the output. Without the image processing
-# service that is a PNG and a JPEG at the requested width; with it, a WebP of the
-# PNG and an AVIF of the JPEG, which is the one format it makes an AVIF of. The
-# request is the one the apps' next/image loader makes, `fit=scale-down` included.
+# service that is a PNG and a JPEG at the requested width; with it, a WebP or an
+# AVIF of either, by the `Accept`. The request is the one the apps' next/image
+# loader makes, `fit=scale-down` included.
 #
 # A 64×32 PNG, stored the way a tenant's logo upload stores one.
 printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAAN0lEQVR42u3PQQkAAAgEsItjCPtjLDP4FAYrsEzXaxEQEBAQEBAQEBAQEBAQEBAQEBAQEBAQuFq5D2CIoSw0JwAAAABJRU5ErkJggg==' |
@@ -414,9 +414,10 @@ done
 echo "[deploy-smoke] ok: the proxy does not reach the image processing service"
 
 expect_image "through image-processor" image/webp webp 24 "tenants/${image_id}/logo"
+expect_image "through image-processor" "${browser_accept}" avif 24 "tenants/${image_id}/logo"
 expect_image "through image-processor" "${browser_accept}" avif 24 "labels/${label_image_id}/landscape/64"
 expect_no_failed_image
-echo "[deploy-smoke] ok: image delivery through image-processor resized a 64px PNG to a 24px WebP and a 64px JPEG to a 24px AVIF"
+echo "[deploy-smoke] ok: image delivery through image-processor resized a 64px PNG to a 24px WebP and AVIF and a 64px JPEG to a 24px AVIF"
 
 # With the service configured and stopped, `server` delivers the image as it is
 # stored, so one it still resized itself would be answered here at 32px.

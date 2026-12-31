@@ -39,27 +39,49 @@ fn exceeded<T>(result: Result<T, Error>) -> Option<Limit> {
     }
 }
 
-/// Image delivery applies the orientation to the pixels of an AVIF and records
-/// it again in the container, which turns the image twice.
+/// Every format is made of the same pixels, so an AVIF looks as the WebP does.
 #[test]
-fn an_avif_of_a_rotated_original_is_upright() {
-    let stored = original("orientation-6.jpg");
-    let limits = Limits::default();
-    let avif = convert(
-        &stored,
-        "image/jpeg",
-        &Transform::new(OutputFormat::Avif),
-        &limits,
-        &Cancellation::default(),
-    )
-    .expect("an AVIF");
-    let webp = to_webp(&stored, "image/jpeg", &limits).expect("a WebP");
-
-    assert_eq!((avif.width, avif.height), (80, 120));
-    let avif = decode("image/avif", &avif.bytes);
-    let webp = decode("image/webp", &webp.bytes);
-    assert_eq!((avif.width, avif.height), (webp.width, webp.height));
-    assert!(avif.difference(&webp) < 4.0);
+fn an_avif_shows_what_a_webp_of_the_same_original_does() {
+    for (name, content_type, size) in [
+        ("orientation-6.jpg", "image/jpeg", (80, 120)),
+        ("orientation-6.png", "image/png", (80, 120)),
+        ("display-p3.png", "image/png", (120, 80)),
+        ("palette.png", "image/png", (120, 80)),
+        ("gray16.png", "image/png", (120, 80)),
+        ("transparent.png", "image/png", (120, 80)),
+        ("still.gif", "image/gif", (120, 80)),
+        ("transparent.gif", "image/gif", (120, 80)),
+        ("photo.webp", "image/webp", (120, 80)),
+        ("transparent.webp", "image/webp", (120, 80)),
+    ] {
+        let [avif, webp] = [OutputFormat::Avif, OutputFormat::WebP].map(|format| {
+            let transform = Transform {
+                width: NonZeroU32::new(size.0),
+                ..Transform::new(format)
+            };
+            let made = convert(
+                &original(name),
+                content_type,
+                &transform,
+                &Limits::default(),
+                &Cancellation::default(),
+            )
+            .unwrap_or_else(|error| panic!("{name}: {error}"));
+            assert_eq!((made.width, made.height), size, "{name}");
+            decode(made.content_type, &made.bytes)
+        });
+        assert_eq!((avif.width, avif.height), (webp.width, webp.height));
+        assert!(avif.profile == webp.profile, "{name}: another profile");
+        let difference = avif.difference(&webp);
+        assert!(difference < 4.0, "{name}: {difference:.2}");
+        let pixels = avif.rgba.iter().zip(&webp.rgba);
+        let furthest = pixels.map(|(ours, theirs)| ours[3].abs_diff(theirs[3]));
+        let furthest = furthest.max().expect("a pixel");
+        assert!(furthest < 32, "{name}: an alpha is off by {furthest}");
+        let is_transparent = avif.rgba.iter().any(|pixel| pixel[3] == 0);
+        assert_eq!(is_transparent, name.starts_with("transparent"), "{name}");
+        assert!(avif.rgba.iter().any(|pixel| pixel[3] == 255), "{name}");
+    }
 }
 
 #[test]
@@ -68,24 +90,16 @@ fn an_animation_is_refused() {
         ("animation.gif", "image/gif", InputFormat::Gif),
         ("animation.png", "image/png", InputFormat::Png),
     ] {
-        assert_eq!(
-            to_webp(&original(name), content_type, &Limits::default()),
-            Err(Error::Animated { format }),
-            "{name}"
-        );
-    }
-}
-
-#[test]
-fn transparency_survives() {
-    for (name, content_type) in [
-        ("transparent.png", "image/png"),
-        ("transparent.gif", "image/gif"),
-    ] {
-        let converted = to_webp(&original(name), content_type, &Limits::default()).expect("a WebP");
-        let pixels = decode("image/webp", &converted.bytes);
-        assert!(pixels.rgba.iter().any(|pixel| pixel[3] == 0), "{name}");
-        assert!(pixels.rgba.iter().any(|pixel| pixel[3] == 255), "{name}");
+        for output in [OutputFormat::WebP, OutputFormat::Avif] {
+            let refused = convert(
+                &original(name),
+                content_type,
+                &Transform::new(output),
+                &Limits::default(),
+                &Cancellation::default(),
+            );
+            assert_eq!(refused, Err(Error::Animated { format }), "{name}");
+        }
     }
 }
 
@@ -118,29 +132,6 @@ fn a_type_that_is_not_what_the_bytes_hold_is_refused() {
         );
     }
     assert!(to_webp(&jpeg, "Image/JPEG; foo=bar", &Limits::default()).is_ok());
-}
-
-#[test]
-fn avif_is_made_of_no_png_and_no_gif() {
-    for (name, content_type, input) in [
-        ("transparent.png", "image/png", InputFormat::Png),
-        ("still.gif", "image/gif", InputFormat::Gif),
-    ] {
-        let refused = convert(
-            &original(name),
-            content_type,
-            &Transform::new(OutputFormat::Avif),
-            &Limits::default(),
-            &Cancellation::default(),
-        );
-        assert_eq!(
-            refused,
-            Err(Error::UnsupportedConversion {
-                input,
-                output: OutputFormat::Avif,
-            })
-        );
-    }
 }
 
 #[test]

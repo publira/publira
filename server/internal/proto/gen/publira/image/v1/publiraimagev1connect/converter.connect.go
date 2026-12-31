@@ -56,7 +56,9 @@ type ImageConverterServiceClient interface {
 	//
 	// - UNSUPPORTED_FORMAT: the declared type is not converted, or the original
 	//   is not in it
-	// - UNSUPPORTED_CONVERSION: the output format is not made of this type
+	// - UNSUPPORTED_CONVERSION: the output format is not made of this original,
+	//   which is OUTPUT_FORMAT_AVIF for one with transparency at more than 24
+	//   million pixels
 	// - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
 	//   decoded
 	// - ANIMATED_IMAGE: the original is an animation
@@ -105,7 +107,9 @@ type ImageConverterServiceHandler interface {
 	//
 	// - UNSUPPORTED_FORMAT: the declared type is not converted, or the original
 	//   is not in it
-	// - UNSUPPORTED_CONVERSION: the output format is not made of this type
+	// - UNSUPPORTED_CONVERSION: the output format is not made of this original,
+	//   which is OUTPUT_FORMAT_AVIF for one with transparency at more than 24
+	//   million pixels
 	// - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
 	//   decoded
 	// - ANIMATED_IMAGE: the original is an animation

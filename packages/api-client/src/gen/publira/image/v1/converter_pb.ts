@@ -54,7 +54,8 @@ export type ConvertImageRequest = Message<"publira.image.v1.ConvertImageRequest"
   height: number;
 
   /**
-   * From 1 to 100. Zero is the default of the format, and a PNG has none.
+   * From 1 to 100. Zero is the default of the format, which for an AVIF depends on
+   * the type of the original, and a PNG has none.
    *
    * @generated from field: uint32 quality = 6;
    */
@@ -226,7 +227,9 @@ export const ImageConverterService: GenService<{
    *
    * - UNSUPPORTED_FORMAT: the declared type is not converted, or the original
    *   is not in it
-   * - UNSUPPORTED_CONVERSION: the output format is not made of this type
+   * - UNSUPPORTED_CONVERSION: the output format is not made of this original,
+   *   which is OUTPUT_FORMAT_AVIF for one with transparency at more than 24
+   *   million pixels
    * - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
    *   decoded
    * - ANIMATED_IMAGE: the original is an animation

@@ -292,6 +292,43 @@ fn the_color_chunks_of_a_png_are_kept() {
     assert_eq!(kept.bit_depth, png::BitDepth::Eight);
 }
 
+/// An AVIF holds its transparency as an image of its own.
+#[test]
+fn an_avif_of_an_opaque_original_holds_no_transparency() {
+    for (alpha, is_held) in [(255, false), (254, true)] {
+        let png = painted(png::ColorType::Rgba, None, |x, y| vec![x, y, 0, alpha]);
+        let avif = scaled(&png, PNG, OutputFormat::Avif, 32).expect("an AVIF");
+        let auxiliary = avif.bytes.windows(4).any(|name| name == b"auxC");
+        assert_eq!(auxiliary, is_held, "an alpha of {alpha}");
+    }
+}
+
+/// Its transparency takes the memory of a second image.
+#[test]
+fn an_avif_with_transparency_is_made_up_to_a_size() {
+    let transparent = |width, height| {
+        let mut info = png::Info::with_size(width, height);
+        info.color_type = png::ColorType::GrayscaleAlpha;
+        let mut bytes = Vec::new();
+        let encoder = png::Encoder::with_info(&mut bytes, info).expect("an encoder");
+        let mut writer = encoder.write_header().expect("a header");
+        let samples = vec![128; width as usize * height as usize * 2];
+        writer.write_image_data(&samples).expect("the pixels");
+        writer.finish().expect("an image");
+        bytes
+    };
+    let png = transparent(6000, 4001);
+    assert_eq!(
+        scaled(&png, PNG, OutputFormat::Avif, 6000),
+        Err(Error::UnsupportedConversion {
+            input: InputFormat::Png,
+            output: OutputFormat::Avif,
+        })
+    );
+    let smaller = scaled(&png, PNG, OutputFormat::Avif, 600).expect("an AVIF");
+    assert_eq!((smaller.width, smaller.height), (600, 400));
+}
+
 fn crc32(bytes: &[u8]) -> u32 {
     !bytes.iter().fold(u32::MAX, |sum, &byte| {
         (0..8).fold(sum ^ u32::from(byte), |sum, _| {
@@ -332,6 +369,13 @@ fn what_no_smaller_image_stands_in_for_is_left_as_it_is_stored() {
             OutputFormat::WebP,
             480,
         ),
+        (
+            "a WebP for an AVIF",
+            original("photo.webp"),
+            WEBP,
+            OutputFormat::Avif,
+            480,
+        ),
         ("CMYK", original("cmyk.jpg"), JPEG, compatible, 60),
         ("PQ", fixture("hdr/pq-10bit.png"), PNG, compatible, 32),
         ("HLG", fixture("hdr/hlg-10bit.png"), PNG, compatible, 32),
@@ -341,6 +385,13 @@ fn what_no_smaller_image_stands_in_for_is_left_as_it_is_stored() {
             turned(QUARTER_TURN),
             WEBP,
             OutputFormat::WebP,
+            100,
+        ),
+        (
+            "EXIF in a WebP for an AVIF",
+            turned(QUARTER_TURN),
+            WEBP,
+            OutputFormat::Avif,
             100,
         ),
         (
@@ -360,13 +411,6 @@ fn what_no_smaller_image_stands_in_for_is_left_as_it_is_stored() {
 
 #[test]
 fn what_is_not_scaled_is_refused() {
-    let avif = scaled(&original("photo.webp"), WEBP, OutputFormat::Avif, 100);
-    let unsupported = Error::UnsupportedConversion {
-        input: InputFormat::WebP,
-        output: OutputFormat::Avif,
-    };
-    assert_eq!(avif, Err(unsupported));
-
     for (name, content_type, format) in [
         ("animation.png", PNG, InputFormat::Png),
         ("animation.gif", GIF, InputFormat::Gif),

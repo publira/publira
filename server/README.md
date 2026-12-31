@@ -399,9 +399,9 @@ After checking permissions, the image routes of `publira server` deliver an imag
 | Stored image | With the service | Without it |
 | --- | --- | --- |
 | JPEG | AVIF or WebP, whichever the `Accept` prefers; for one that names neither, JPEG, scaled down to the size asked for | JPEG, scaled down to the size asked for |
-| PNG | WebP, when the `Accept` lists it; for one that names neither it nor AVIF, PNG, scaled down to the size asked for | PNG, scaled down to the size asked for |
-| WebP | WebP, when the `Accept` lists it; for one that names neither it nor AVIF, JPEG, or PNG when it has transparency; both scaled down to the size asked for | JPEG, or PNG when it has transparency, scaled down to the size asked for |
-| GIF | WebP, when the `Accept` lists it; for one that names neither it nor AVIF, PNG, scaled down to the size asked for | PNG, scaled down to the size asked for |
+| PNG | AVIF or WebP, whichever the `Accept` prefers; for one that names neither, PNG, scaled down to the size asked for | PNG, scaled down to the size asked for |
+| WebP | AVIF or WebP, whichever the `Accept` prefers; for one that names neither, JPEG, or PNG when it has transparency; all scaled down to the size asked for | JPEG, or PNG when it has transparency, scaled down to the size asked for |
+| GIF | AVIF or WebP, whichever the `Accept` prefers; for one that names neither, PNG, scaled down to the size asked for | PNG, scaled down to the size asked for |
 | AVIF | AVIF or WebP, whichever the `Accept` prefers; for one that names neither, JPEG, or PNG when it has transparency; all scaled down to the size asked for | As it is stored |
 | Animation | As it is stored | As it is stored |
 
@@ -457,6 +457,8 @@ No failure is kept in the conversion cache. What the reader gets:
 | The reader hangs up | Nothing; the conversion is stopped |  |
 
 An animation is not a failure, and neither is an image that is only scaled down and that no smaller one can stand in for, as [Image delivery](#image-delivery) lists: both are delivered as they are stored, and cached. A service of the previous release converts no AVIF, and scales no GIF for an `Accept` that names neither WebP nor AVIF. It refuses them, so they are delivered as the table says of an image it refuses.
+
+An AVIF with transparency is made at up to 24 million pixels, and a service of the previous release makes an AVIF of a JPEG alone. In the place of an AVIF that the service refuses for either, a client is delivered a WebP when its `Accept` lists that too, and the original as the table says when it does not.
 
 An episode preview is never answered with the page as it is stored, which its reader may not be allowed to open. Where the table names the original, a preview is answered `503` when the service is unreachable, overloaded, stopping, or too slow, or fails, and `500` when it refuses the page, both `no-store`.
 

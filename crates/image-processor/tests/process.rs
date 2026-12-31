@@ -241,21 +241,12 @@ fn an_image_that_cannot_be_converted_is_refused_by_its_class() {
     let service = Process::start(&[("PUBLIRA_IMAGE_PROCESSOR_MAX_ORIGINAL_BYTES", "1000000")]);
     let photo = fixture("originals/photo.jpg");
     let animation = fixture("originals/animation.gif");
-    let palette = fixture("originals/palette.png");
     let wide = png(6400);
     let large = vec![0; 1_000_001];
     let invalid = "invalid_argument";
     for (request, code, reason) in [
         (webp("image/bmp", &photo), invalid, "UNSUPPORTED_FORMAT"),
         (webp("image/png", &photo), invalid, "UNSUPPORTED_FORMAT"),
-        (
-            ConvertImageRequest {
-                format: Format::OUTPUT_FORMAT_AVIF.into(),
-                ..webp("image/png", &palette)
-            },
-            invalid,
-            "UNSUPPORTED_CONVERSION",
-        ),
         (webp("image/gif", &animation), invalid, "ANIMATED_IMAGE"),
         (
             ConvertImageRequest {

@@ -305,24 +305,24 @@ func TestDBImageProcessorDeliversAnHDRPageInHDRAndInSDR(t *testing.T) {
 				t.Errorf("the HDR rendition is off by %.4f, and its transparency by %.4f, want at most %.4f and 0.01", colours, alpha, tc.tolerance)
 			}
 
-			// A page uploaded as a PNG is delivered as one, without loss, and any
-			// other as an AVIF made of a JPEG, which has no transparency.
-			wantType, wantImage, wantCodePoints, tolerance := "image/avif", opaque(readPicture(t, imageFixture(t, tc.sdr))), srgb, 0.02
-			if tc.contentType == "image/png" {
-				wantType, wantImage, wantCodePoints, tolerance = "image/png", readPicture(t, imageFixture(t, tc.sdr)), nil, 1.0/255
+			// The AVIF is made of a PNG for a page uploaded as one, and of a JPEG,
+			// which has no transparency, for any other.
+			var wantImage image.Image = readPicture(t, imageFixture(t, tc.sdr))
+			if tc.contentType != "image/png" {
+				wantImage = opaque(wantImage)
 			}
 			contentType, delivered = pipeline.deliver(t, pageURL, "")
-			if contentType != wantType {
-				t.Fatalf("the SDR rendition is in %q, want %q", contentType, wantType)
+			if contentType != "image/avif" {
+				t.Fatalf("the SDR rendition is in %q, want an AVIF", contentType)
 			}
 			got = readPicture(t, imageprocessortest.PNG(t, contentType, delivered))
-			if got.depth != 8 || !bytes.Equal(got.codePoints, wantCodePoints) || got.hasProfile {
+			if got.depth != 8 || !bytes.Equal(got.codePoints, srgb) || got.hasProfile {
 				t.Errorf("the SDR rendition has %d bits in %v (with a profile: %t), want 8 in sRGB", got.depth, got.codePoints, got.hasProfile)
 			}
 			colours, alpha = meanDifferences(t, got, wantImage)
 			t.Logf("SDR rendition: colours are off by %.4f, transparency by %.4f", colours, alpha)
-			if colours > tolerance || alpha > 1.0/255 {
-				t.Errorf("the SDR rendition is off by %.4f, and its transparency by %.4f, want at most %.4f and 1/255", colours, alpha, tolerance)
+			if colours > 0.02 || alpha > 1.0/255 {
+				t.Errorf("the SDR rendition is off by %.4f, and its transparency by %.4f, want at most 0.02 and 1/255", colours, alpha)
 			}
 		})
 	}

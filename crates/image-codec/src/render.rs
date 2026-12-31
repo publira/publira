@@ -32,7 +32,7 @@ use crate::light::{Light, Rgb, index, table};
 use crate::raster::{Channels, GainMap, Raster, Sample, Samples, narrowed, widened};
 use crate::tone::{PQ, PQ_PEAK, SDR_WHITE, pq_sample};
 use crate::{
-    Cancellation, Error, InputFormat, Limit, Limits, OutputFormat, Quality, Rect, TranscodeFormat,
+    AVIF_QUALITY, Cancellation, Error, InputFormat, Limit, Limits, Quality, Rect, TranscodeFormat,
     Transcoded, gamut, master, transcode,
 };
 
@@ -140,9 +140,7 @@ pub fn render_part(
     let part = full.cut(cut.part, width, height)?;
     drop(full);
     cancellation.check()?;
-    let quality = cut
-        .quality
-        .unwrap_or_else(|| OutputFormat::Avif.default_quality());
+    let quality = cut.quality.unwrap_or(AVIF_QUALITY);
     transcode::encode(part, FORMAT, quality, limits, cancellation)
 }
 

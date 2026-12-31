@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
 
@@ -159,6 +160,89 @@ func TestImageProcessorConvertsAnAVIF(t *testing.T) {
 	}
 }
 
+// The Accept alone decides between AVIF and WebP, on a storefront's routes and a
+// console's, and of a page whose body is encrypted.
+func TestImageProcessorConvertsEveryOriginalByTheAccept(t *testing.T) {
+	url := imageprocessortest.Start(t)
+	for name, original := range map[string]struct {
+		contentType   string
+		isTransparent bool
+	}{
+		"transparent.png":  {formatPNG, true},
+		"display-p3.png":   {formatPNG, false},
+		"transparent.gif":  {"image/gif", true},
+		"still.gif":        {"image/gif", false},
+		"transparent.webp": {formatWebP, true},
+		"photo.webp":       {formatWebP, false},
+	} {
+		for _, site := range []struct {
+			name      string
+			adminHost bool
+			cipher    *imageCipher
+		}{
+			{name: "storefront"},
+			{name: "console", adminHost: true},
+			{name: "encrypted", cipher: &imageCipher{rawToken: "token", subject: "reader"}},
+		} {
+			t.Run(name+" "+site.name, func(t *testing.T) {
+				h, store := newProcessingHandler(url, &syncBuffer{})
+				h.admin = h.public
+				store.objects[processedKey] = storedObject{data: readFixture(t, "originals/"+name), contentType: original.contentType}
+				for accept, want := range map[string]string{
+					"image/avif,image/webp,*/*": formatAVIF,
+					"image/webp,image/avif,*/*": formatWebP,
+					"image/webp":                formatWebP,
+				} {
+					req := httptest.NewRequest(http.MethodGet, "/images/creators/x?w=60&q=90", nil)
+					req.Header.Set("Accept", accept)
+					rec := httptest.NewRecorder()
+					h.serveConverted(rec, req, site.adminHost, storedImage{ObjectKey: processedKey, ContentType: original.contentType}, publicImageCacheControl, site.cipher)
+					contentType, body := rec.Header().Get("Content-Type"), rec.Body.Bytes()
+					if site.cipher != nil {
+						contentType = rec.Header().Get(imageContentTypeHeader)
+						plain, err := site.cipher.xor(body, rec.Header().Get(imageKeyIDHeader))
+						if err != nil {
+							t.Fatal(err)
+						}
+						body = plain
+					}
+					if rec.Code != http.StatusOK || contentType != want {
+						t.Fatalf("%s: status = %d in %q, want 200 in %q", accept, rec.Code, contentType, want)
+					}
+					if want == formatWebP {
+						if size := decodeWebP(t, body).Bounds().Size(); size != image.Pt(60, 40) {
+							t.Errorf("%s: size = %v, want 60x40", accept, size)
+						}
+						continue
+					}
+					picture, _, err := image.Decode(bytes.NewReader(imageprocessortest.PNG(t, contentType, body)))
+					if err != nil {
+						t.Fatalf("%s: decode the rendition: %v", accept, err)
+					}
+					if size := picture.Bounds().Size(); size != image.Pt(60, 40) {
+						t.Errorf("%s: size = %v, want 60x40", accept, size)
+					}
+					if got := hasTransparentPixel(picture); got != original.isTransparent {
+						t.Errorf("%s: the AVIF is transparent = %v, want %v", accept, got, original.isTransparent)
+					}
+				}
+			})
+		}
+	}
+}
+
+func hasTransparentPixel(img image.Image) bool {
+	bounds := img.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if _, _, _, alpha := img.At(x, y).RGBA(); alpha == 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // The preview the service renders is the one this process does without it, at
 // the size the API reports.
 func TestImageProcessorRendersTheEpisodePreview(t *testing.T) {
@@ -192,17 +276,20 @@ func TestImageProcessorRendersTheEpisodePreview(t *testing.T) {
 func TestImageProcessorLeavesWhatItDoesNotConvertAsStored(t *testing.T) {
 	url := imageprocessortest.Start(t)
 	for name, contentType := range map[string]string{
-		"animation.gif": "image/gif",
-		"animation.png": "image/png",
+		"animation.gif":  "image/gif",
+		"animation.png":  "image/png",
+		"animation.webp": "image/webp",
 		// Under fixtures/hdr.
 		"../hdr/sequence.avif": "image/avif",
 	} {
-		t.Run(name, func(t *testing.T) {
-			rec := deliver(t, delivery{Original: name, ContentType: contentType, Format: contentType, Width: 60}, url)
-			if !bytes.Equal(rec.Body.Bytes(), readFixture(t, "originals/"+name)) {
-				t.Fatal("the animation was changed")
-			}
-		})
+		for _, accept := range []string{formatWebP, "image/avif,image/webp"} {
+			t.Run(name+" for "+accept, func(t *testing.T) {
+				rec := deliver(t, delivery{Original: name, ContentType: contentType, Format: contentType, Width: 30, Accept: accept}, url)
+				if !bytes.Equal(rec.Body.Bytes(), readFixture(t, "originals/"+name)) {
+					t.Fatal("the animation was changed")
+				}
+			})
+		}
 	}
 
 	t.Run("malformed", func(t *testing.T) {

@@ -112,13 +112,19 @@ func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHo
 		cacheControl = h.sdrCacheControl(r, err, master.objectKey, cacheControl)
 	}
 
-	key := cacheKey(h.renditions(), storeVersion, image.ObjectKey, r)
-	entryKey := imagecachekey.Entry(image.ObjectKey, key)
-	if entry, ok := h.cache.Get(r.Context(), entryKey); ok {
-		h.writeConvertedImage(w, entry.ContentType, cacheControl, "hit", http.StatusOK, entry.Data, cipher, key)
-		return
+	// Each format is delivered and cached under a key of its own, which is also
+	// what encrypts it, so one key never stands for the bytes of two.
+	for ; r != nil; r = nextFormat(r) {
+		key := cacheKey(h.renditions(), storeVersion, image.ObjectKey, r)
+		entryKey := imagecachekey.Entry(image.ObjectKey, key)
+		if entry, ok := h.cache.Get(r.Context(), entryKey); ok {
+			h.writeConvertedImage(w, entry.ContentType, cacheControl, "hit", http.StatusOK, entry.Data, cipher, key)
+			return
+		}
+		if h.serveMiss(ctx, w, r, objects, image.ObjectKey, image.ContentType, cacheControl, cipher, key, entryKey) {
+			return
+		}
 	}
-	h.serveMiss(ctx, w, r, objects, image.ObjectKey, image.ContentType, cacheControl, cipher, key, entryKey)
 }
 
 // takeConversionSlot waits for a conversion slot, and reports false when ctx

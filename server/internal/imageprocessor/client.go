@@ -56,6 +56,9 @@ var (
 	// format or with a feature it does not take, or past one of its limits.
 	// The same request gets the same answer again.
 	ErrRefused = errors.New("the image was refused")
+	// ErrUnsupportedConversion is the [ErrRefused] of an original that the service
+	// makes no rendition of in the format asked for, and may in another.
+	ErrUnsupportedConversion = fmt.Errorf("%w in the format asked for", ErrRefused)
 	// ErrTooLarge is the [ErrRefused] of an original past a limit: in bytes, in
 	// pixels, or in the memory it takes decoded.
 	ErrTooLarge = fmt.Errorf("%w for its size", ErrRefused)
@@ -418,7 +421,9 @@ func classify(err error) error {
 			return fmt.Errorf("%w: %w", ErrAnimated, err)
 		case "DELIVER_AS_STORED":
 			return fmt.Errorf("%w: %w", imageproc.ErrDeliverAsStored, err)
-		case "UNSUPPORTED_FORMAT", "UNSUPPORTED_CONVERSION", "UNSUPPORTED_FEATURE", "MALFORMED_IMAGE":
+		case "UNSUPPORTED_CONVERSION":
+			return fmt.Errorf("%w: %w", ErrUnsupportedConversion, err)
+		case "UNSUPPORTED_FORMAT", "UNSUPPORTED_FEATURE", "MALFORMED_IMAGE":
 			return fmt.Errorf("%w: %w", ErrRefused, err)
 		}
 	}
