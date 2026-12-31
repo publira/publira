@@ -7,8 +7,10 @@ export const storageBackends = ["s3", "gcs"] as const;
 
 export type StorageBackend = (typeof storageBackends)[number];
 
+const storageBackendSet: ReadonlySet<unknown> = new Set(storageBackends);
+
 export const isStorageBackend = (value: unknown): value is StorageBackend =>
-  storageBackends.some((backend) => backend === value);
+  storageBackendSet.has(value);
 
 /**
  * Which credential signs requests to an S3-compatible bucket: the one each

@@ -17,10 +17,14 @@ export const PURCHASE_AVAILABILITY_OVERRIDES = [
   ...SURFACE_AVAILABILITIES,
 ] as const satisfies readonly PurchaseAvailabilityOverride[];
 
+const purchaseAvailabilityOverrides: ReadonlySet<string> = new Set(
+  PURCHASE_AVAILABILITY_OVERRIDES
+);
+
 export const isPurchaseAvailabilityOverride = (
   value: string
 ): value is PurchaseAvailabilityOverride =>
-  PURCHASE_AVAILABILITY_OVERRIDES.some((override) => override === value);
+  purchaseAvailabilityOverrides.has(value);
 
 /** Where a level that states `override` may be bought, given what it inherits. */
 export const resolvePurchaseAvailability = (

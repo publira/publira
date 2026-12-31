@@ -5,8 +5,10 @@ export const searchEngines = ["sql", "opensearch", "elasticsearch"] as const;
 
 export type PlatformSearchEngine = (typeof searchEngines)[number];
 
+const searchEngineSet: ReadonlySet<unknown> = new Set(searchEngines);
+
 export const isSearchEngine = (value: unknown): value is PlatformSearchEngine =>
-  searchEngines.some((engine) => engine === value);
+  searchEngineSet.has(value);
 
 /**
  * The product each engine is, as the screen names it. A product name reads the

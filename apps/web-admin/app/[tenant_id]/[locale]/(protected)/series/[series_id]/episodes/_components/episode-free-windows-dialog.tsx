@@ -31,8 +31,10 @@ interface EpisodeFreeWindowsDialogProps {
   timeZone: string | null;
 }
 
+const freeWindowTargets: ReadonlySet<unknown> = new Set(FREE_WINDOW_TARGETS);
+
 const isFreeWindowTarget = (value: unknown): value is FreeWindowTarget =>
-  FREE_WINDOW_TARGETS.some((target) => target === value);
+  freeWindowTargets.has(value);
 
 const EpisodeFreeWindowsForm = ({
   action,

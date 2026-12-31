@@ -717,6 +717,8 @@ const toSeriesSerializationStatus = (
   }
 };
 
+const WEEKDAY_NUMBER_SET: ReadonlySet<number> = new Set(WEEKDAY_NUMBERS);
+
 /**
  * The days a schedule can name. A number outside them is dropped rather than
  * named: `formatWeekdayName` would write it out as the digit it is, and a
@@ -724,9 +726,7 @@ const toSeriesSerializationStatus = (
  * day out.
  */
 const toScheduleWeekdays = (weekdays: number[] | undefined): number[] =>
-  (weekdays ?? []).filter((weekday) =>
-    WEEKDAY_NUMBERS.some((known) => known === weekday)
-  );
+  (weekdays ?? []).filter((weekday) => WEEKDAY_NUMBER_SET.has(weekday));
 
 /** One genre a series carries, as the tenant ordered its genres. */
 export interface SeriesGenreItem {

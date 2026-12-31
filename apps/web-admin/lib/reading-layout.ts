@@ -17,10 +17,11 @@ export const DEFAULT_READING_DIRECTION: ReadingDirectionValue = "rtl";
 /** The zero-based index a series nobody has set pairs from: the cover alone. */
 export const DEFAULT_SPREAD_START_INDEX = 1;
 
+const readingDirections: ReadonlySet<string> = new Set(READING_DIRECTIONS);
+
 export const isReadingDirectionValue = (
   value: string
-): value is ReadingDirectionValue =>
-  READING_DIRECTIONS.some((direction) => direction === value);
+): value is ReadingDirectionValue => readingDirections.has(value);
 
 /** The layout a series states, which every episode that sets nothing follows. */
 export interface ReadingLayout {

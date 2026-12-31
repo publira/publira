@@ -141,7 +141,7 @@
     "lefthook": "2.3.3",
     "migrate": "gh-release:golang-migrate/migrate@4.20.1",
     "osv-scanner": "gh-release:google/osv-scanner@2.8.1",
-    "oxfmt": "0.84.0",
+    "oxfmt": "0.85.0",
     "oxlint": "catalog:",
     "oxlint-plugin-react-doctor": "0.9.23",
     "protoc-gen-buffa": "gh-release:anthropics/buffa@0.9.2",

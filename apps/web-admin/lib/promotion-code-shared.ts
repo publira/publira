@@ -24,15 +24,22 @@ export const PROMOTION_CODE_TARGET_KINDS = [
 export type PromotionCodeTargetKindValue =
   (typeof PROMOTION_CODE_TARGET_KINDS)[number];
 
+const promotionCodeTargetKinds: ReadonlySet<string> = new Set(
+  PROMOTION_CODE_TARGET_KINDS
+);
+
 export const isPromotionCodeTargetKind = (
   value: string
-): value is PromotionCodeTargetKindValue =>
-  PROMOTION_CODE_TARGET_KINDS.some((kind) => kind === value);
+): value is PromotionCodeTargetKindValue => promotionCodeTargetKinds.has(value);
+
+const promotionCodeDiscountKinds: ReadonlySet<string> = new Set(
+  PROMOTION_CODE_DISCOUNT_KINDS
+);
 
 export const isPromotionCodeDiscountKind = (
   value: string
 ): value is PromotionCodeDiscountKindValue =>
-  PROMOTION_CODE_DISCOUNT_KINDS.some((kind) => kind === value);
+  promotionCodeDiscountKinds.has(value);
 
 export type PromotionCodeDiscount =
   /** A whole percentage of the price, 1 to 100, rounded down. */
