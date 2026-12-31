@@ -2,8 +2,8 @@
 title: 監視
 description: /livezと/readyzによる各プロセスの監視、アラートを設定すべきログとメトリクス、OpenTelemetryのメトリクスとトレースの有効化を説明します。
 published: 2026-10-29
-updated: 2026-12-27
-source_updated: 2026-12-26
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 Publiraは、次の4つの方法で稼働状況を知らせます。
@@ -81,7 +81,7 @@ readinessProbe:
 
 ECSでは、サービスのタスクのヘルスチェックはすべてliveness probeとして働きます。ヘルスチェックに失敗したタスクは、サービスによって置き換えられるからです。そのため[ECSのヘルスチェックの設定](../2-deployments/6-ecs-fargate/index.md#ヘルスチェック)では、すべてを`/livez`に向けています。
 
-[Docker Compose](../2-deployments/3-docker-compose.md)の構成では、Publiraのすべてのプロセスに、コンテナの中から`/readyz`を確認するヘルスチェックを設定しています。起動後の最初の1分間は2秒ごとに確認し、この間の失敗は数えません。その後は10秒ごとに確認し、3回続けて失敗するとそのプロセスは`unhealthy`になります。`server`は両方のポートで確認します。結果は`docker compose ps`で各サービスの横に表示されます。ウェブアプリは`server`とValkeyが正常になってから起動し、プロキシは`server`、`web-storefront`、`web-admin`が正常になってから起動します。イメージ自体にはDockerの`HEALTHCHECK`を定義していません。どのイメージにも`curl`が入っていないので、Composeファイルは、サーバーのイメージでは`bash`、`image-processor`のイメージでは`/app/publira-image-processor healthcheck`、それ以外のイメージでは`node`を使ってチェックしています。
+[Docker Compose](../2-deployments/3-docker-compose.md)の構成では、Publiraのすべてのプロセスに、コンテナの中から`/readyz`を確認するヘルスチェックを設定しています。起動後の最初の1分間は2秒ごとに確認し、この間の失敗は数えません。その後は10秒ごとに確認し、3回続けて失敗するとそのプロセスは`unhealthy`になります。`server`は両方のポートで確認します。結果は`docker compose ps`で各サービスの横に表示されます。ウェブアプリは`server`とValkeyが正常になってから起動し、プロキシは`server`、`web-storefront`、`web-admin`が正常になってから起動します。イメージ自体にはDockerの`HEALTHCHECK`を定義していません。どのイメージにも`curl`が入っていないので、Composeファイルは、サーバーのイメージでは`/app/publira healthcheck`、`image-processor`のイメージでは`/app/publira-image-processor healthcheck`、それ以外のイメージでは`node`を使ってチェックしています。
 
 これらの結果をもとにプロセスを再起動する仕組みはありません。Composeが再起動するのは終了したプロセスだけで、固まったプロセスや`unhealthy`になったプロセスは再起動しません。結果は、そのプロセスを待つサービスの起動を遅らせることにしか使いません。こうした状態に気づくには、コンテナのネットワークに到達できる外部の監視ツールからPubliraを監視するか、`docker compose ps`を確認してください。テナントのサイトの`/livez`と`/readyz`には、`https://comics.example.com/readyz`のように各テナントのドメインでリバースプロキシを通して到達できるので、インターネット上の死活監視サービスから利用できます。APIとワーカーのものには外から到達できません。リバースプロキシが`publira server`に転送するのは`/rpc`と`/images`だけだからです。
 

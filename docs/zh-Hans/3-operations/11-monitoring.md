@@ -2,8 +2,8 @@
 title: 监控
 description: 通过/livez和/readyz探测每个进程，值得告警的日志行和指标，以及开启OpenTelemetry指标和链路追踪。
 published: 2026-11-03
-updated: 2026-12-26
-source_updated: 2026-12-26
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 安装实例通过四种方式告诉您它的运行状况：每个进程都会响应存活检查和就绪检查，`publira server`和`publira worker`会写入结构化日志，这两者在开启后还会导出OpenTelemetry指标，而除`email-renderer`之外的每个进程都可以导出OpenTelemetry链路追踪。本页说明每种方式报告什么、如何将其接入编排系统和告警系统，以及哪些情况值得告警。由哪个监控系统接收这些数据由您决定；本页只说明安装实例发送什么。
@@ -72,7 +72,7 @@ readinessProbe:
 
 在ECS上，服务任务的每项健康检查都相当于存活探针，因为服务会替换检查失败的任务；[健康检查](../2-deployments/6-ecs-fargate/index.md#健康检查)将它们全部指向`/livez`。
 
-[Docker Compose](../2-deployments/3-docker-compose.md)安装实例为每个Publira进程都设置了针对其`/readyz`的healthcheck，从容器内部发起：启动后的第一分钟内每两秒检查一次，此时的失败不计入；之后每十秒检查一次，连续三次失败会将进程标记为`unhealthy`；`server`的两个端口都会被检查。`docker compose ps`会在每个服务旁显示结果，Web应用只有在`server`和Valkey健康后才会启动，代理则要等`server`、`web-storefront`和`web-admin`都健康后才会启动。镜像本身没有声明Docker的`HEALTHCHECK`：由于它们都不包含`curl`，Compose文件在服务器镜像中运行`bash`，在`image-processor`镜像中运行`/app/publira-image-processor healthcheck`，在其他镜像中运行`node`。
+[Docker Compose](../2-deployments/3-docker-compose.md)安装实例为每个Publira进程都设置了针对其`/readyz`的healthcheck，从容器内部发起：启动后的第一分钟内每两秒检查一次，此时的失败不计入；之后每十秒检查一次，连续三次失败会将进程标记为`unhealthy`；`server`的两个端口都会被检查。`docker compose ps`会在每个服务旁显示结果，Web应用只有在`server`和Valkey健康后才会启动，代理则要等`server`、`web-storefront`和`web-admin`都健康后才会启动。镜像本身没有声明Docker的`HEALTHCHECK`：由于它们都不包含`curl`，Compose文件在服务器镜像中运行`/app/publira healthcheck`，在`image-processor`镜像中运行`/app/publira-image-processor healthcheck`，在其他镜像中运行`node`。
 
 没有任何东西会根据这些结果重启进程：Compose会重启已退出的进程，但不会重启挂起或变为不健康的进程，它只用这些结果来推迟等待该进程的服务。如果希望在这种情况发生时收到通知，请从外部探测安装实例，使用能够访问容器网络的监控程序，或者关注`docker compose ps`。租户网站的`/livez`和`/readyz`也可以通过每个租户域名上的反向代理访问，例如`https://comics.example.com/readyz`，互联网上的可用性监控可以使用它；API和worker进程的则不行，因为代理只会将`/rpc`和`/images`转发给`publira server`。
 

@@ -395,15 +395,8 @@ compose up -d
 expect_running server image-processor
 
 # The image processing service is reached from `server` alone: it is on a
-# network with nothing else, and the host publishes no port of it.
-# shellcheck disable=SC2016 # expanded inside the container
-if ! compose exec -T server bash -c '
-  exec 3<>/dev/tcp/image-processor/8090 &&
-    printf "GET /readyz HTTP/1.0\r\nHost: image-processor\r\n\r\n" >&3 &&
-    read -r _ status _ <&3 && [ "${status}" = 200 ]'; then
-  echo "[deploy-smoke] ERROR: server cannot reach image-processor" >&2
-  exit 1
-fi
+# network with nothing else, and the host publishes no port of it. That
+# `server` reaches it is what the conversions below show.
 image_processor="$(compose ps -q image-processor)"
 image_processor_networks="$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "${image_processor}")"
 image_processor_address="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "${image_processor}")"
@@ -418,7 +411,7 @@ for host in image-processor "${image_processor_address}"; do
     exit 1
   fi
 done
-echo "[deploy-smoke] ok: server reaches the image processing service, and the proxy does not"
+echo "[deploy-smoke] ok: the proxy does not reach the image processing service"
 
 expect_image "through image-processor" image/webp webp 24 "tenants/${image_id}/logo"
 expect_image "through image-processor" "${browser_accept}" avif 24 "labels/${label_image_id}/landscape/64"

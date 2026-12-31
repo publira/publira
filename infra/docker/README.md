@@ -82,7 +82,7 @@ docker build -f infra/docker/image-processor/Dockerfile \
 | Stage | Image |
 | --- | --- |
 | Build | Debian 13 (trixie) image with the full toolchain (`node:*-trixie-slim` / `golang:*-trixie` / `rust:*-trixie`) |
-| Runtime | distroless on Debian 13 (Web / Node: `nodejs*-debian13:nonroot`; publiractl: `static-debian13:nonroot`; image-processor: `cc-debian13:nonroot`). The server image alone uses `debian:13.*-slim` plus a libvips built from its release, the runtime packages of its libraries, and `libheif-plugin-aomenc`, which the binary no longer links and #8090 takes out. |
+| Runtime | distroless on Debian 13 (Web / Node: `nodejs*-debian13:nonroot`; server / publiractl: `static-debian13:nonroot`; image-processor: `cc-debian13:nonroot`) |
 
 Every base image is pinned by digest under a tag that names its full version and OS release, and Renovate keeps both current.
 

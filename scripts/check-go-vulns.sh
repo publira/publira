@@ -12,8 +12,7 @@
 # govulncheck has no ignore file of its own, and its JSON output exits zero
 # whatever it finds, so scripts/vulns/go-vulns.ts reads that output and decides.
 # CI runs this script in `Scan / Go`; run it locally before pushing a
-# dependency change. A base commit from before Manael was removed needs the
-# libvips headers, since loading its packages runs cgo.
+# dependency change.
 set -euo pipefail
 
 # renovate: datasource=go depName=golang.org/x/vuln

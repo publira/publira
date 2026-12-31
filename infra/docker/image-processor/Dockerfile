@@ -6,7 +6,7 @@
 # releases native.env pins and the sources its crates carry; nothing here
 # installs a codec from Debian.
 #
-# Like the server's CGO, the C and C++ of the codecs are not cross-compiled:
+# The C and C++ of the codecs are not cross-compiled:
 # Buildx --platform must match the builder (native per-arch builds).
 #
 # Build from the repository root:

@@ -44,8 +44,8 @@ func TestRunUnknownCommand(t *testing.T) {
 }
 
 // Everything a process reads is in the environment, and the flags there are
-// choose what server hosts, so any other argument is a mistake rather than a
-// setting. None of these invocations starts anything.
+// choose what it hosts or is asked, so any other argument is a mistake rather
+// than a setting. None of these invocations starts anything.
 func TestRunRejectsArgumentsTheCommandDoesNotTake(t *testing.T) {
 	for _, tc := range []struct {
 		args   []string
@@ -77,6 +77,11 @@ func TestRunRejectsArgumentsTheCommandDoesNotTake(t *testing.T) {
 		{[]string{"worker", "--queue", "ticker,ticker"}, `--queue names "ticker" twice`},
 		{[]string{"worker", "--queue", "ticker", "--queue", "ticker"}, `--queue names "ticker" twice`},
 		{[]string{"worker", "--queue"}, "flag needs an argument: -queue"},
+		{[]string{"healthcheck"}, "healthcheck needs the processes to ask"},
+		{[]string{"healthcheck", "--livez"}, "healthcheck needs the processes to ask"},
+		{[]string{"healthcheck", "edge"}, `healthcheck asks server or worker, not "edge"`},
+		{[]string{"healthcheck", "server", "server"}, `healthcheck names "server" twice`},
+		{[]string{"healthcheck", "--readyz", "server"}, "flag provided but not defined: -readyz"},
 		{[]string{"--with-worker"}, `unknown command "--with-worker"`},
 	} {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {

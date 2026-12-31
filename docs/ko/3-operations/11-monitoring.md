@@ -2,8 +2,8 @@
 title: 모니터링
 description: /livez와 /readyz로 모든 프로세스를 확인하는 방법, 알림을 걸 만한 로그 줄과 메트릭, OpenTelemetry 메트릭과 트레이스를 켜는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-26
-source_updated: 2026-12-26
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 설치 환경은 네 가지 방법으로 상태를 알려 줍니다. 모든 프로세스가 활성 상태 확인과 준비 상태 확인에 응답하고, `publira server`와 `publira worker`는 구조화된 로그를 쓰며, 같은 두 프로세스는 켜면 OpenTelemetry 메트릭을 내보내고, `email-renderer`를 제외한 모든 프로세스는 OpenTelemetry 트레이스를 내보낼 수 있습니다. 이 페이지에서는 각각이 무엇을 보고하는지, 오케스트레이터와 알림 시스템에 어떻게 연결하는지, 무엇에 알림을 걸 만한지 설명합니다. 이를 받는 모니터링 시스템은 직접 선택하며, 이 페이지는 설치 환경이 보내는 것만 다룹니다.
@@ -72,7 +72,7 @@ readinessProbe:
 
 ECS에서는 서비스가 헬스 체크에 실패한 태스크를 교체하므로, 서비스 태스크의 모든 헬스 체크가 활성 프로브로 동작합니다. [헬스 체크](../2-deployments/6-ecs-fargate/index.md#헬스-체크)에서는 이를 모두 `/livez`로 지정합니다.
 
-[Docker Compose](../2-deployments/3-docker-compose.md) 설치 환경은 모든 Publira 프로세스에 `/readyz`를 사용하는 헬스 체크를 둡니다. 컨테이너 안에서 묻는데, 시작 후 처음 1분 동안은 2초마다 묻고 실패를 세지 않으며, 그 후에는 10초마다 묻고 세 번 연속 실패하면 프로세스를 `unhealthy`로 표시합니다. `server`는 두 포트 모두에서 확인합니다. `docker compose ps`는 각 서비스 옆에 결과를 표시하며, 웹 앱은 `server`와 Valkey가 정상이 된 후에, 프록시는 `server`, `web-storefront`, `web-admin`이 정상이 된 후에 시작됩니다. 이미지에는 자체 Docker `HEALTHCHECK`가 선언되어 있지 않습니다. 어느 이미지에도 `curl`이 없으므로, Compose 파일은 서버의 이미지에서는 `bash`를, `image-processor` 이미지에서는 `/app/publira-image-processor healthcheck`를, 나머지에서는 `node`를 실행합니다.
+[Docker Compose](../2-deployments/3-docker-compose.md) 설치 환경은 모든 Publira 프로세스에 `/readyz`를 사용하는 헬스 체크를 둡니다. 컨테이너 안에서 묻는데, 시작 후 처음 1분 동안은 2초마다 묻고 실패를 세지 않으며, 그 후에는 10초마다 묻고 세 번 연속 실패하면 프로세스를 `unhealthy`로 표시합니다. `server`는 두 포트 모두에서 확인합니다. `docker compose ps`는 각 서비스 옆에 결과를 표시하며, 웹 앱은 `server`와 Valkey가 정상이 된 후에, 프록시는 `server`, `web-storefront`, `web-admin`이 정상이 된 후에 시작됩니다. 이미지에는 자체 Docker `HEALTHCHECK`가 선언되어 있지 않습니다. 어느 이미지에도 `curl`이 없으므로, Compose 파일은 서버의 이미지에서는 `/app/publira healthcheck`를, `image-processor` 이미지에서는 `/app/publira-image-processor healthcheck`를, 나머지에서는 `node`를 실행합니다.
 
 이 결과로 프로세스를 재시작하는 것은 없습니다. Compose는 종료된 프로세스를 재시작할 뿐, 멈추거나 비정상이 된 프로세스는 재시작하지 않으며, 결과는 그 프로세스를 기다리는 서비스를 대기시키는 데만 사용합니다. 그런 일이 생겼을 때 알림을 받으려면, 컨테이너의 네트워크에 접근할 수 있는 모니터에서 설치 환경을 외부로부터 확인하거나 `docker compose ps`를 지켜보세요. 테넌트 사이트의 `/livez`와 `/readyz`는 `https://comics.example.com/readyz`처럼 모든 테넌트의 도메인에서 리버스 프록시를 통해서도 접근할 수 있으므로, 인터넷 상의 가동 시간 모니터가 사용할 수 있습니다. API와 워커의 것은 그렇지 않습니다. 프록시는 `/rpc`와 `/images`만 `publira server`로 전달하기 때문입니다.
 

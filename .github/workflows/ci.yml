@@ -195,7 +195,6 @@ jobs:
               - 'scripts/check-go-mod-tidy.sh'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
-              - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
               - '.github/actions/pnpm-setup/**'
@@ -248,7 +247,6 @@ jobs:
               - '.github/workflows/ci.yml'
               - '.github/workflows/scan.yml'
               - 'scripts/ci-plan-jobs.sh'
-              - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
             # osv-scanner reads only the three lock files and the native
@@ -297,7 +295,6 @@ jobs:
               - 'e2e/scripts/lib.sh'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
-              - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
             # The Markdown a server test reads, which test_go leaves out with the
@@ -410,8 +407,6 @@ jobs:
               - *tests_excluded
               - 'mobile/**'
               - 'e2e/compose.yaml'
-              # The image the server runs in.
-              - 'e2e/server/**'
               - 'db/commands.sh'
               - 'e2e/scripts/db-setup.sh'
               - 'e2e/scripts/down.sh'
@@ -500,7 +495,6 @@ jobs:
               - 'db/query/platform_search.sql'
               - 'infra/docker/opensearch/**'
               - 'e2e/compose.yaml'
-              - 'e2e/server/**'
               - 'e2e/scripts/**'
               - 'e2e/playwright.config.ts'
               - 'e2e/tests/catalog.search.spec.ts'
@@ -537,7 +531,6 @@ jobs:
               - 'scripts/storage-init.sh'
               - 'scripts/storage-seed.sh'
               - 'e2e/compose.yaml'
-              - 'e2e/server/**'
               - 'e2e/scripts/**'
               - 'e2e/playwright.config.ts'
               - 'e2e/src/tenant-hosts.ts'
@@ -656,7 +649,6 @@ jobs:
               - 'turbo.jsonc'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
-              - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
               - '.github/actions/pnpm-setup/**'
@@ -907,11 +899,6 @@ jobs:
       - name: Validate / go mod tidy
         run: scripts/check-go-mod-tidy.sh
 
-      - name: Setup / libvips
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
-
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
 
@@ -1012,11 +999,6 @@ jobs:
         with:
           build-cache: test-${{ matrix.share }}
 
-      - name: Setup / libvips
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
-
       # The packages of the `search` share start an OpenSearch and an
       # Elasticsearch node of their own, the OpenSearch one on an image that
       # carries the analysis plugins. Building the images here, once, keeps
@@ -1044,6 +1026,8 @@ jobs:
       - name: Validate / Go Tests
         working-directory: server
         env:
+          # As the images build the binaries, so the tests run what ships.
+          CGO_ENABLED: "0"
           PUBLIRA_TEST_OPENSEARCH_IMAGE: ${{ matrix.share == 'search' && 'publira/opensearch:ci' || '' }}
           PUBLIRA_TEST_ELASTICSEARCH_IMAGE: ${{ matrix.share == 'search' && 'publira/elasticsearch:ci' || '' }}
           PUBLIRA_TEST_POSTGRES_IMAGE: ${{ matrix.postgres-version && format('postgres:{0}', matrix.postgres-version) || '' }}
@@ -1110,12 +1094,6 @@ jobs:
       - name: Setup / Go
         if: matrix.arch == 'amd64'
         uses: ./.github/actions/go-setup
-
-      - name: Setup / libvips
-        if: matrix.arch == 'amd64'
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
 
       - name: Validate / publira server through the service
         if: matrix.arch == 'amd64'
@@ -1453,11 +1431,6 @@ jobs:
         with:
           build-cache: build
 
-      - name: Setup / libvips
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
-
       - name: Setup / Image processor
         uses: ./.github/actions/image-processor-setup
 
@@ -1516,12 +1489,10 @@ jobs:
         with:
           emulator: true
 
-      # libvips-tools leaves with the rest of libvips in #8090: the server links
-      # none of it.
       - name: Setup / Stack packages
         uses: ./.github/actions/apt-install
         with:
-          packages: libvips-tools postgresql-client
+          packages: postgresql-client
 
       - name: Download / Stack
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -1658,11 +1629,6 @@ jobs:
         with:
           build-cache: build
 
-      - name: Setup / libvips
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
-
       - name: Setup / Image processor
         id: image-processor
         uses: ./.github/actions/image-processor-setup
@@ -1767,11 +1733,6 @@ jobs:
 
       - name: Setup / Go
         uses: ./.github/actions/go-setup
-
-      - name: Setup / libvips
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
 
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
@@ -1956,11 +1917,6 @@ jobs:
         with:
           build-cache: build
 
-      - name: Setup / libvips
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
-
       - name: Setup / Image processor
         uses: ./.github/actions/image-processor-setup
 
@@ -2074,11 +2030,6 @@ jobs:
         with:
           build-cache: build
 
-      - name: Setup / libvips
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
-
       - name: Setup / Image processor
         uses: ./.github/actions/image-processor-setup
 
@@ -2184,11 +2135,6 @@ jobs:
         with:
           build-cache: build
 
-      - name: Setup / libvips
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
-
       - name: Setup / Image processor
         uses: ./.github/actions/image-processor-setup
 
@@ -2250,13 +2196,24 @@ jobs:
           retention-days: 7
 
   test-deploy:
-    name: Test / Deploy
+    name: Test / Deploy (${{ matrix.arch }})
     needs: changes
     if: needs.changes.outputs.test_deploy == 'true'
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
       contents: read
+    # A release publishes every image for both architectures, so the install
+    # runs on both. `Summary` reads the entries as the one result
+    # `Test / Deploy`.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2388,11 +2345,6 @@ jobs:
         uses: ./.github/actions/go-setup
         with:
           build-cache: build
-
-      - name: Setup / libvips
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
 
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
