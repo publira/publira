@@ -11,6 +11,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as Identifier from ".";
 
+// Each icon names itself, so a test reads which one the control shows without
+// depending on what the icon library renders.
+vi.mock("@publira/icons/check-icon", () => ({
+  CheckIcon: () => <span data-icon="check" />,
+}));
+
+vi.mock("@publira/icons/copy-icon", () => ({
+  CopyIcon: () => <span data-icon="copy" />,
+}));
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -33,7 +43,8 @@ const renderIdentifier = (writeText: () => Promise<void>) => {
 const copyButton = () =>
   screen.getByRole("button", { name: "Copy the public ID" });
 
-const checkMark = () => copyButton().querySelector(".lucide-check");
+const shownIcon = () =>
+  copyButton().querySelector<HTMLElement>("[data-icon]")?.dataset.icon;
 
 /** Clicks the control and lets the clipboard promise settle. */
 const clickCopy = () =>
@@ -71,28 +82,27 @@ describe("Identifier", () => {
 
   // A browser that refuses the clipboard leaves the control as it was rather
   // than claiming a copy that did not happen.
-  it("stays quiet when the clipboard is unavailable", () => {
+  it("stays quiet when the clipboard is unavailable", async () => {
     renderIdentifier(() => Promise.reject(new Error("denied")));
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy the public ID" }));
+    await clickCopy();
 
-    expect(
-      screen.getByRole("button", { name: "Copy the public ID" })
-    ).toBeDefined();
+    expect(shownIcon()).toBe("copy");
   });
 
   it("confirms a copy with the check mark for 1.5 seconds", async () => {
     useFakeTimeouts();
     renderIdentifier(() => Promise.resolve());
+    expect(shownIcon()).toBe("copy");
 
     await clickCopy();
-    expect(checkMark()).not.toBeNull();
+    expect(shownIcon()).toBe("check");
 
     advance(1499);
-    expect(checkMark()).not.toBeNull();
+    expect(shownIcon()).toBe("check");
 
     advance(1);
-    expect(checkMark()).toBeNull();
+    expect(shownIcon()).toBe("copy");
   });
 
   it("keeps the check mark for the full time after a second copy", async () => {
@@ -104,10 +114,10 @@ describe("Identifier", () => {
     await clickCopy();
 
     advance(1499);
-    expect(checkMark()).not.toBeNull();
+    expect(shownIcon()).toBe("check");
 
     advance(1);
-    expect(checkMark()).toBeNull();
+    expect(shownIcon()).toBe("copy");
   });
 
   it("leaves no pending timer when it unmounts after a copy", async () => {

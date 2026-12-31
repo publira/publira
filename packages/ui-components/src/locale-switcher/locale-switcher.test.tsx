@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as LocaleSwitcher from ".";
 
@@ -38,9 +39,12 @@ const Switcher = ({
   </LocaleSwitcher.Root>
 );
 
+beforeEach(() => {
+  document.documentElement.lang = "en";
+});
+
 afterEach(() => {
   cleanup();
-  document.documentElement.lang = "en";
 });
 
 describe("LocaleSwitcher", () => {
@@ -79,6 +83,24 @@ describe("LocaleSwitcher", () => {
       expect(document.documentElement.lang).toBe("ja");
     });
     expect(action.mock.calls[0]?.[0]?.get("locale")).toBe("ja");
+  });
+
+  it("leaves html lang as it was when the Action rejects", async () => {
+    const action = vi.fn(() => Promise.reject(new Error("refused")));
+
+    render(<Switcher action={action} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Language" }));
+
+    await expect(
+      act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "日本語" }));
+        await Promise.resolve();
+      })
+    ).rejects.toThrow("refused");
+
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(document.documentElement.lang).toBe("en");
   });
 
   it("Escape closes it and returns focus to the trigger", () => {
