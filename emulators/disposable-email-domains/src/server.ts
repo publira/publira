@@ -2,8 +2,9 @@
  * Stands in for the maintained list of disposable email domains a platform
  * operator names, during an E2E run.
  *
- * `GET /domains` answers {@link DOMAINS} one per line, the format of the list
- * the platform policy names, and `e2e/scripts/db-setup.sh` names it there.
+ * `GET /disposable-email-domains` answers {@link DOMAINS} one per line, the
+ * format of the list the platform policy names, and `e2e/scripts/db-setup.sh`
+ * names it there.
  */
 import { createServer } from "node:http";
 
@@ -30,7 +31,7 @@ createServer((request, response) => {
       break;
     }
 
-    case "GET /domains": {
+    case "GET /disposable-email-domains": {
       answer(
         response,
         200,

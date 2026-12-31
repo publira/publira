@@ -13,7 +13,7 @@ The key is this emulator's own, so a token another provider's emulator signed do
 
 | Variable | Purpose |
 | --- | --- |
-| `PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT` | The port to listen on; `8420` in the E2E stack |
+| `PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT` | The port to listen on; `8430` in the E2E stack |
 | `PUBLIRA_E2E_MICROSOFT_SIGN_IN_KEY_FILE` | Where the key is kept; written when it does not exist |
 
 publira server reads the key set from the URL `PUBLIRA_SIGN_IN_MICROSOFT_KEYS_URL` names.
@@ -23,6 +23,6 @@ publira server reads the key set from the URL `PUBLIRA_SIGN_IN_MICROSOFT_KEYS_UR
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT=8420 PUBLIRA_E2E_MICROSOFT_SIGN_IN_KEY_FILE=/tmp/microsoft-sign-in-key.pem \
+PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT=8430 PUBLIRA_E2E_MICROSOFT_SIGN_IN_KEY_FILE=/tmp/microsoft-sign-in-key.pem \
   pnpm --filter @publira/microsoft-sign-in-emulator start
 ```

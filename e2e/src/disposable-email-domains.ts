@@ -5,7 +5,9 @@ import { DISPOSABLE_EMAIL_DOMAINS_BASE_URL } from "./urls";
  * policy, as the stand-in serves them to publira server.
  */
 export const disposableEmailDomains = async (): Promise<string[]> => {
-  const response = await fetch(`${DISPOSABLE_EMAIL_DOMAINS_BASE_URL}/domains`);
+  const response = await fetch(
+    `${DISPOSABLE_EMAIL_DOMAINS_BASE_URL}/disposable-email-domains`
+  );
 
   if (!response.ok) {
     throw new Error(

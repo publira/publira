@@ -11,7 +11,9 @@ const origin = await startEmulator(
 
 describe("the disposable email domain list emulator", () => {
   it("lists a domain a line", async () => {
-    const { body, status } = await callText(`${origin}/domains`);
+    const { body, status } = await callText(
+      `${origin}/disposable-email-domains`
+    );
 
     assert.equal(status, 200);
     assert.equal(body, "throwaway.example\n");

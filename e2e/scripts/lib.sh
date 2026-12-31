@@ -37,10 +37,10 @@ export PUBLIRA_E2E_EMAIL_RENDERER_PORT="${PUBLIRA_E2E_EMAIL_RENDERER_PORT:-8300}
 # `/readyz`. start-apps.sh, wait-ready.sh, and stop-apps.sh take every row, and
 # stand-in.sh one by its name.
 E2E_STAND_INS=(
-  "apple-sign-in PUBLIRA_E2E_APPLE_SIGN_IN_PORT=8400"
-  "google-sign-in PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT=8410"
-  "microsoft-sign-in PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT=8420"
-  "disposable-email-domains PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT=8430"
+  "disposable-email-domains PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT=8400"
+  "apple-sign-in PUBLIRA_E2E_APPLE_SIGN_IN_PORT=8410"
+  "google-sign-in PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT=8420"
+  "microsoft-sign-in PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT=8430"
   "stripe PUBLIRA_E2E_STRIPE_PORT=8500"
   "paidy PUBLIRA_E2E_PAIDY_PORT=8800"
   "payjp PUBLIRA_E2E_PAYJP_PORT=8900"

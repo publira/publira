@@ -594,7 +594,7 @@ export const WEB_STOREFRONT_SOCIAL_SIGN_IN_CONSENT_BASE_URL =
  */
 export const APPLE_SIGN_IN_BASE_URL = envUrl(
   "PUBLIRA_E2E_APPLE_SIGN_IN_BASE_URL",
-  "http://127.0.0.1:8400"
+  "http://127.0.0.1:8410"
 );
 
 /**
@@ -603,16 +603,17 @@ export const APPLE_SIGN_IN_BASE_URL = envUrl(
  */
 export const GOOGLE_SIGN_IN_BASE_URL = envUrl(
   "PUBLIRA_E2E_GOOGLE_SIGN_IN_BASE_URL",
-  "http://127.0.0.1:8410"
+  "http://127.0.0.1:8420"
 );
 
 /**
- * The stand-in for Microsoft's signing keys (`emulators/microsoft-sign-in`), which
- * signs the ID tokens a spec hands the site as if Microsoft had issued them.
+ * The stand-in for Microsoft's signing keys (`emulators/microsoft-sign-in`),
+ * which signs the ID tokens a spec hands the site as if Microsoft had issued
+ * them.
  */
 export const MICROSOFT_SIGN_IN_BASE_URL = envUrl(
   "PUBLIRA_E2E_MICROSOFT_SIGN_IN_BASE_URL",
-  "http://127.0.0.1:8420"
+  "http://127.0.0.1:8430"
 );
 
 /**
@@ -621,7 +622,7 @@ export const MICROSOFT_SIGN_IN_BASE_URL = envUrl(
  */
 export const DISPOSABLE_EMAIL_DOMAINS_BASE_URL = envUrl(
   "PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_BASE_URL",
-  "http://127.0.0.1:8430"
+  "http://127.0.0.1:8400"
 );
 
 /**
