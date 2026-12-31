@@ -30,7 +30,7 @@ printf 'flutter %s\n' "$*" >> "${PUBLIRA_STUB_LOG}"
 EOF
 chmod +x "${stub_bin}/flutter"
 
-readonly PINNED="corretto-${ANDROID_JDK_VERSION}"
+readonly PINNED="temurin-jdk-${ANDROID_JDK_VERSION}"
 
 # Attaches an install whose ~/Android holds the JDK directories named after $1,
 # the case. A name ending in `!` is an extraction that was interrupted, with no
@@ -70,17 +70,20 @@ expect_refusal() {
   fi
 }
 
-attach_with pinned temurin-25.0.5+100000002.0.LTS corretto-25.0.1.1.1 "${PINNED}"
-expect_jdk "${PINNED}" "the pinned Corretto is chosen over an older one and over Temurin"
+attach_with pinned corretto-25.0.5.1.2 temurin-jdk-25.0.1+8.0.LTS "${PINNED}"
+expect_jdk "${PINNED}" "the pinned Temurin is chosen over an older one and over Corretto"
 
-attach_with older temurin-25.0.5+100000002.0.LTS corretto-25.0.1.1.1
-expect_jdk corretto-25.0.1.1.1 "a Corretto the pin has moved past still builds"
+attach_with older corretto-25.0.5.1.2 temurin-jdk-25.0.1+8.0.LTS
+expect_jdk temurin-jdk-25.0.1+8.0.LTS "a Temurin the pin has moved past still builds"
 
-attach_with temurin temurin-25.0.5+100000002.0.LTS
-expect_refusal "an install that has only Temurin is asked to install Corretto"
+attach_with corretto corretto-25.0.5.1.2
+expect_refusal "an install that has only Corretto is asked to install Temurin"
 
-attach_with interrupted temurin-25.0.5+100000002.0.LTS "${PINNED}!"
-expect_refusal "an interrupted Corretto extraction does not let Temurin through"
+attach_with unverified "temurin-${ANDROID_JDK_VERSION}"
+expect_refusal "a Temurin installed without its signature checked is not reused"
+
+attach_with interrupted corretto-25.0.5.1.2 "${PINNED}!"
+expect_refusal "an interrupted Temurin extraction does not let Corretto through"
 
 attach_with none
 expect_jdk '' "a machine that never ran the install is left alone"

@@ -9,16 +9,11 @@
 ANDROID_HOME="${ANDROID_HOME:-${HOME}/Android/Sdk}"
 export ANDROID_HOME
 
-# The Amazon Corretto release that builds the app, installed by
-# android-install.sh here and by actions/setup-java in CI. Corretto stands in
-# for Temurin, whose publisher took its API offline over a security incident
-# (adoptium/infrastructure#4634); an API that answers again is no reason to go
-# back before Adoptium has published that its builds are cleared.
-#
-# The first field is the Java major, which the repository's name fixes, and the
-# last two are Corretto's own, which semver has no place for.
-# renovate: datasource=github-releases depName=corretto/corretto-25 versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\.(?<build>\d+)\.(?<revision>\d+)$
-readonly ANDROID_JDK_VERSION='25.0.5.1.2'
+# The Temurin release that builds the app, installed by android-install.sh here
+# and by actions/setup-java in CI, under the semver Adoptium's API lists it by:
+# this one is jdk-25.0.5.1+2.
+# renovate: datasource=java-version depName=java-jdk
+readonly ANDROID_JDK_VERSION='25.0.5+100000002.0.LTS'
 
 # The image `Test / Mobile E2E` boots, which android-packages.sh hands to the
 # emulator runner in ci.yml.
