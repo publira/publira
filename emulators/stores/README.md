@@ -1,4 +1,4 @@
-# @publira/emulators-stores
+# @publira/stores-emulator
 
 Stands in for the App Store and Google Play: what each store signs or answers for a purchase made in the app, the calls publira server and the worker make to confirm one, and the notifications each store sends a tenant's storefront. The two are one process, because a tenant sells through both at once and they share the signing and the keys below.
 
@@ -32,7 +32,7 @@ publira server and the worker call it in place of the stores through `PUBLIRA_AP
 From the repository root:
 
 ```bash
-bash -c 'source e2e/scripts/lib.sh && ensure_store_keys && pnpm --filter @publira/emulators-stores start'
+bash -c 'source e2e/scripts/lib.sh && ensure_store_keys && pnpm --filter @publira/stores-emulator start'
 ```
 
 `lib.sh` sets both variables, and keeps the keys under `e2e/.run/`.

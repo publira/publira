@@ -846,7 +846,7 @@ importers:
 
   emulators/google-tag-gateway:
     devDependencies:
-      '@publira/emulators-shared':
+      '@publira/emulator-shared':
         specifier: workspace:*
         version: link:../shared
       '@publira/tsconfig':
@@ -861,7 +861,7 @@ importers:
 
   emulators/paidy:
     dependencies:
-      '@publira/emulators-shared':
+      '@publira/emulator-shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -877,7 +877,7 @@ importers:
 
   emulators/payjp:
     dependencies:
-      '@publira/emulators-shared':
+      '@publira/emulator-shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -893,7 +893,7 @@ importers:
 
   emulators/paypay:
     dependencies:
-      '@publira/emulators-shared':
+      '@publira/emulator-shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -921,7 +921,7 @@ importers:
 
   emulators/sign-in-provider:
     devDependencies:
-      '@publira/emulators-shared':
+      '@publira/emulator-shared':
         specifier: workspace:*
         version: link:../shared
       '@publira/tsconfig':
@@ -936,7 +936,7 @@ importers:
 
   emulators/stores:
     dependencies:
-      '@publira/emulators-shared':
+      '@publira/emulator-shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -952,7 +952,7 @@ importers:
 
   emulators/stripe:
     devDependencies:
-      '@publira/emulators-shared':
+      '@publira/emulator-shared':
         specifier: workspace:*
         version: link:../shared
       '@publira/tsconfig':

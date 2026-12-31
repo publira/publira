@@ -1,4 +1,4 @@
-# @publira/emulators-paypay
+# @publira/paypay-emulator
 
 Stands in for PayPay: the Open Payment API calls publira server and the worker make to start a checkout and to read the payment back, the page a reader pays on, and the notification that reports the payment.
 
@@ -24,5 +24,5 @@ publira server and the worker call it in place of PayPay's API, production and s
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_PAYPAY_PORT=8910 pnpm --filter @publira/emulators-paypay start
+PUBLIRA_E2E_PAYPAY_PORT=8910 pnpm --filter @publira/paypay-emulator start
 ```

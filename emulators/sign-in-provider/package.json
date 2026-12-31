@@ -1,5 +1,5 @@
 {
-  "name": "@publira/emulators-sign-in-provider",
+  "name": "@publira/sign-in-provider-emulator",
   "version": "0.10.4",
   "private": true,
   "description": "Stands in for the sign-in providers' signing keys in the E2E stack",
@@ -15,7 +15,7 @@
     "typecheck": "tsc"
   },
   "devDependencies": {
-    "@publira/emulators-shared": "workspace:*",
+    "@publira/emulator-shared": "workspace:*",
     "@publira/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"

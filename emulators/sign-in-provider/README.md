@@ -1,4 +1,4 @@
-# @publira/emulators-sign-in-provider
+# @publira/sign-in-provider-emulator
 
 Stands in for the signing keys Apple, Google, and Microsoft publish, and for the maintained disposable-domain list a platform operator names.
 
@@ -26,5 +26,5 @@ From the repository root:
 
 ```bash
 PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT=8400 PUBLIRA_E2E_SIGN_IN_PROVIDER_KEY_FILE=/tmp/sign-in-provider-key.pem \
-  pnpm --filter @publira/emulators-sign-in-provider start
+  pnpm --filter @publira/sign-in-provider-emulator start
 ```

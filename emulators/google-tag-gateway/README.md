@@ -1,4 +1,4 @@
-# @publira/emulators-google-tag-gateway
+# @publira/google-tag-gateway-emulator
 
 Stands in for Google's tag gateway, `https://<tag ID>.fps.goog`, so that no reader's request reaches Google.
 
@@ -23,5 +23,5 @@ web-storefront forwards a tenant's gateway path to it in place of Google through
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT=8600 pnpm --filter @publira/emulators-google-tag-gateway start
+PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT=8600 pnpm --filter @publira/google-tag-gateway-emulator start
 ```

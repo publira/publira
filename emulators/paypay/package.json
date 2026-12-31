@@ -1,5 +1,5 @@
 {
-  "name": "@publira/emulators-paypay",
+  "name": "@publira/paypay-emulator",
   "version": "0.10.4",
   "private": true,
   "description": "Stands in for PayPay in the E2E stack",
@@ -15,7 +15,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@publira/emulators-shared": "workspace:*"
+    "@publira/emulator-shared": "workspace:*"
   },
   "devDependencies": {
     "@publira/tsconfig": "workspace:*",

@@ -9,7 +9,7 @@ import {
   callJSON,
   callText,
   startEmulator,
-} from "@publira/emulators-shared/testing";
+} from "@publira/emulator-shared/testing";
 
 const directory = await mkdtemp(path.join(tmpdir(), "sign-in-provider-"));
 

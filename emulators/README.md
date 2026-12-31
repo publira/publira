@@ -25,6 +25,6 @@ Node.js runs `src/server.ts` as it is, without a build. The process listens on `
 
 - An emulator answers the calls publira makes and the ones a spec makes, and nothing else.
 - What it answers comes from the provider's documentation, not from how the code under test reads it: a misreading both sides share passes every spec.
-- Import nothing but Node.js built-in modules and `@publira/emulators-shared`.
+- Import nothing but Node.js built-in modules and `@publira/emulator-shared`.
 - Tests are `node --test` suites, named `*.test.ts`, which start the process and call it over HTTP. They cover the behaviour specs rely on: signatures, refusals, and amounts.
 - A new emulator is a package here and a row of `E2E_STAND_INS`, under the package's directory name.

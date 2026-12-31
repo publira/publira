@@ -1,5 +1,5 @@
 {
-  "name": "@publira/emulators-shared",
+  "name": "@publira/emulator-shared",
   "version": "0.10.4",
   "private": true,
   "description": "What the emulators and their tests share",

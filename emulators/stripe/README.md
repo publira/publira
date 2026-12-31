@@ -1,4 +1,4 @@
-# @publira/emulators-stripe
+# @publira/stripe-emulator
 
 Stands in for Stripe: the API calls publira server and the worker make, the pages a reader pays and manages a subscription on, and the signed events Stripe sends.
 
@@ -31,5 +31,5 @@ publira server and the worker call it in place of Stripe's API through `PUBLIRA_
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_STRIPE_PORT=8500 pnpm --filter @publira/emulators-stripe start
+PUBLIRA_E2E_STRIPE_PORT=8500 pnpm --filter @publira/stripe-emulator start
 ```

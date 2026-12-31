@@ -40,7 +40,7 @@ import {
   readJSON,
   redirect,
   refusedPage,
-} from "@publira/emulators-shared/stand-in";
+} from "@publira/emulator-shared/stand-in";
 
 const port = portFromEnv("PUBLIRA_E2E_PAYJP_PORT");
 const origin = `http://127.0.0.1:${port}`;

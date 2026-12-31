@@ -37,7 +37,7 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { post } from "@publira/emulators-shared/stand-in";
+import { post } from "@publira/emulator-shared/stand-in";
 
 const port = Number(process.env.PUBLIRA_E2E_PAIDY_PORT);
 

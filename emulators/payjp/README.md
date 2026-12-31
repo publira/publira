@@ -1,4 +1,4 @@
-# @publira/emulators-payjp
+# @publira/payjp-emulator
 
 Stands in for PAY.JP: the API calls publira server and the worker make to start a checkout and to read back what paid for it, the page a reader pays on, and the notification that reports the payment.
 
@@ -25,5 +25,5 @@ publira server and the worker call it in place of PAY.JP's API through `PUBLIRA_
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_PAYJP_PORT=8900 pnpm --filter @publira/emulators-payjp start
+PUBLIRA_E2E_PAYJP_PORT=8900 pnpm --filter @publira/payjp-emulator start
 ```

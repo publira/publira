@@ -6,7 +6,7 @@ import {
   callJSON,
   callText,
   startEmulator,
-} from "@publira/emulators-shared/testing";
+} from "@publira/emulator-shared/testing";
 
 const origin = await startEmulator(
   path.join(import.meta.dirname, "server.ts"),

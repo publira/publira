@@ -1,4 +1,4 @@
-# @publira/emulators-paidy
+# @publira/paidy-emulator
 
 Stands in for Paidy: the API calls publira server makes to read, capture, and refund a payment, and a fake of Paidy Checkout, the script a storefront page loads from `https://apps.paidy.com/`.
 
@@ -26,5 +26,5 @@ publira server and the worker call it in place of Paidy's API through `PUBLIRA_P
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_PAIDY_PORT=8800 pnpm --filter @publira/emulators-paidy start
+PUBLIRA_E2E_PAIDY_PORT=8800 pnpm --filter @publira/paidy-emulator start
 ```

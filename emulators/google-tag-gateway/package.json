@@ -1,5 +1,5 @@
 {
-  "name": "@publira/emulators-google-tag-gateway",
+  "name": "@publira/google-tag-gateway-emulator",
   "version": "0.10.4",
   "private": true,
   "description": "Stands in for Google's tag gateway in the E2E stack",
@@ -15,7 +15,7 @@
     "typecheck": "tsc"
   },
   "devDependencies": {
-    "@publira/emulators-shared": "workspace:*",
+    "@publira/emulator-shared": "workspace:*",
     "@publira/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"

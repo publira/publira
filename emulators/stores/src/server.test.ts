@@ -18,8 +18,8 @@ import {
   callText,
   startEmulator,
   startStorefront,
-} from "@publira/emulators-shared/testing";
-import type { Answer, JSONObject } from "@publira/emulators-shared/testing";
+} from "@publira/emulator-shared/testing";
+import type { Answer, JSONObject } from "@publira/emulator-shared/testing";
 
 const directory = await mkdtemp(path.join(tmpdir(), "stores-"));
 
