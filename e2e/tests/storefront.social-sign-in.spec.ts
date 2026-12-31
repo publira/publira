@@ -15,8 +15,14 @@ import {
   expectLoginPage,
   HOST_SESSION_COOKIE_NAME,
 } from "../src/session";
-import { stubGoogleSignIn, stubMicrosoftSignIn } from "../src/sign-in-provider";
+import {
+  stubAppleSignIn,
+  stubGoogleSignIn,
+  stubMicrosoftSignIn,
+} from "../src/sign-in-provider";
 import type {
+  AppleAccount,
+  AppleSignInOptions,
   GoogleAccount,
   IdTokenOverrides,
   MicrosoftAccount,
@@ -38,10 +44,10 @@ import {
 /**
  * Signing in to a tenant site with Apple, Google, and Microsoft.
  *
- * Google and Microsoft are played by routes that answer their authorization
- * endpoints the way `response_mode=form_post` does, with an ID token the
- * stack's sign-in-provider stand-in signs; everything after that is the site
- * and the API as deployed.
+ * The providers are played by routes that answer their authorization endpoints
+ * the way `response_mode=form_post` does, with an ID token the stack's
+ * sign-in-provider stand-in signs; everything after that is the site and the
+ * API as deployed.
  */
 
 const socialUrl = (pathname: string): string =>
@@ -117,6 +123,15 @@ const MEMBER_MICROSOFT: MicrosoftAccount = {
   objectId: "0b6e2c4d-3f58-4a1e-8c77-91d2a5e6f004",
 };
 
+const APPLE_NEWCOMER: AppleAccount = {
+  email: "social-apple-newcomer@example.com",
+  firstName: "Apple",
+  lastName: "Newcomer",
+  subject: "000000.e2e0apple0newcomer.0000",
+};
+
+const APPLE_NEWCOMER_NAME = "Apple Newcomer";
+
 const accountCount = (tenantPublicId: string, email: string): string =>
   querySql(`
     SELECT count(*)
@@ -155,6 +170,16 @@ const signInWithMicrosoft = async (
   await stubMicrosoftSignIn(page, account, options);
   await page.goto(socialUrl("/login"));
   await page.getByRole("button", { name: CONTINUE_WITH_MICROSOFT }).click();
+};
+
+const signInWithApple = async (
+  page: Page,
+  account: AppleAccount,
+  options: AppleSignInOptions
+): Promise<void> => {
+  await stubAppleSignIn(page, account, options);
+  await page.goto(socialUrl("/login"));
+  await page.getByRole("button", { name: CONTINUE_WITH_APPLE }).click();
 };
 
 /** The token of the `pathname` link mailed to `recipient`, opened on this tenant. */
@@ -626,6 +651,43 @@ test.describe("Sign in with a provider on the public site", () => {
     });
     await page.waitForURL(socialUrl("/"));
     await expectSignedInAs(page, SOCIAL_SIGN_IN_MEMBER.name);
+  });
+
+  test("refuses an Apple token issued to another client", async ({ page }) => {
+    await signInWithApple(page, APPLE_NEWCOMER, {
+      audience: "com.example.another.web",
+      firstSignIn: true,
+    });
+
+    await expectSignInRefused(page, UNVERIFIABLE_TOKEN_MESSAGE);
+    expect(accountCount(SOCIAL_SIGN_IN_TENANT, APPLE_NEWCOMER.email)).toBe("0");
+  });
+
+  test("refuses an Apple token carrying another sign-in's nonce", async ({
+    page,
+  }) => {
+    await signInWithApple(page, APPLE_NEWCOMER, {
+      firstSignIn: true,
+      nonce: "a-nonce-this-browser-never-sent",
+    });
+
+    await expectSignInRefused(page, UNVERIFIABLE_TOKEN_MESSAGE);
+    expect(accountCount(SOCIAL_SIGN_IN_TENANT, APPLE_NEWCOMER.email)).toBe("0");
+  });
+
+  test("names the account after the reader on the first Apple sign-in, and finds it again without the name", async ({
+    page,
+  }) => {
+    await signInWithApple(page, APPLE_NEWCOMER, { firstSignIn: true });
+    await page.waitForURL(socialUrl("/"));
+    await expectSignedInAs(page, APPLE_NEWCOMER_NAME);
+
+    await signOutStorefront(page);
+    await signInWithApple(page, APPLE_NEWCOMER, { firstSignIn: false });
+    await page.waitForURL(socialUrl("/"));
+    await expectSignedInAs(page, APPLE_NEWCOMER_NAME);
+
+    expect(accountCount(SOCIAL_SIGN_IN_TENANT, APPLE_NEWCOMER.email)).toBe("1");
   });
 
   test("asks for consent to the tenant's terms before creating the account", async ({
