@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin, signInAsSeedAdmin, signOutAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { browserCookies, requestOnEdge } from "../src/edge-request";
 import { statusMessage } from "../src/forms";
 import {
   AUTH_E2E_SCENARIO,
@@ -264,6 +265,7 @@ test.describe("web-admin auth across tenants", () => {
 
   test("another tenant's session sends a protected page to sign-in and shows none of this tenant's data", async ({
     page,
+    request,
   }) => {
     const claims = {
       audience: "admin",
@@ -279,12 +281,14 @@ test.describe("web-admin auth across tenants", () => {
       claims
     );
 
-    const own = await page.request.get(
-      adminUrl(
-        `/series/${OTHER_TENANT.publishedSeries.publicId}`,
-        WEB_ADMIN_OTHER_TENANT_BASE_URL
-      )
+    const ownUrl = adminUrl(
+      `/series/${OTHER_TENANT.publishedSeries.publicId}`,
+      WEB_ADMIN_OTHER_TENANT_BASE_URL
     );
+
+    const own = await requestOnEdge(request, ownUrl, {
+      headers: await browserCookies(page, ownUrl),
+    });
 
     expect(await own.text()).toContain(OTHER_TENANT.publishedSeries.title);
 
@@ -294,17 +298,18 @@ test.describe("web-admin auth across tenants", () => {
       WEB_ADMIN_BASE_URL,
       claims
     );
-    const seedSeriesPath = `/series/${SEED_TENANT.series.publicId}`;
+    const seedSeriesUrl = adminUrl(`/series/${SEED_TENANT.series.publicId}`);
 
     // The document the console answers, redirects unfollowed, so a title
     // streamed before a client-side redirect would still be caught.
-    const answer = await page.request.get(adminUrl(seedSeriesPath), {
+    const answer = await requestOnEdge(request, seedSeriesUrl, {
+      headers: await browserCookies(page, seedSeriesUrl),
       maxRedirects: 0,
     });
 
     expect(await answer.text()).not.toContain(SEED_TENANT.series.title);
 
-    await page.goto(adminUrl(seedSeriesPath));
+    await page.goto(seedSeriesUrl);
     await expectLoginPage(page);
     await expect(page.getByText(SEED_TENANT.series.title)).toHaveCount(0);
   });
@@ -319,9 +324,9 @@ test.describe("admin GET /logout", () => {
     const before = await currentSession(page, ADMIN_SESSION_COOKIE_NAME);
     expect(before).toBeTruthy();
 
-    const response = await page.request.get(adminUrl("/logout"));
-    expect(response.status()).toBe(404);
-    expect(response.headers()["set-cookie"] ?? "").not.toContain(
+    const response = await page.goto(adminUrl("/logout"));
+    expect(response?.status()).toBe(404);
+    expect((await response?.headerValue("set-cookie")) ?? "").not.toContain(
       ADMIN_SESSION_COOKIE_NAME
     );
 
@@ -336,7 +341,7 @@ test.describe("admin GET /logout", () => {
   test("an unauthenticated GET is a 404 and issues no cookie", async ({
     request,
   }) => {
-    const response = await request.get(adminUrl("/logout"));
+    const response = await requestOnEdge(request, adminUrl("/logout"));
     expect(response.status()).toBe(404);
     expect(response.headers()["set-cookie"] ?? "").not.toContain(
       ADMIN_SESSION_COOKIE_NAME

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, quoteSqlLiteral } from "../src/db";
+import { requestOnEdge } from "../src/edge-request";
 import { fillField } from "../src/forms";
 import { revalidateStorefrontTags } from "../src/revalidate";
 import {
@@ -85,7 +86,8 @@ const headCodes = async (
   pathname: string,
   userAgent: string
 ): Promise<{ google: string[]; bing: string[] }> => {
-  const response = await request.get(
+  const response = await requestOnEdge(
+    request,
     `${WEB_STOREFRONT_SITE_VERIFICATION_BASE_URL}${pathname}`,
     { headers: { "user-agent": userAgent } }
   );

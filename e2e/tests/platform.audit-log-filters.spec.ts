@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 
 import { bracketByClock, calendarDaysBetween } from "../src/clock";
 import { applyScenarioSql } from "../src/db";
+import { browserCookies, requestOnEdge } from "../src/edge-request";
 import { fillField } from "../src/forms";
 import {
   signInAsPlatformOperator,
@@ -325,9 +326,11 @@ test.describe("web-platform audit log download", () => {
     const csvStatus = async (from: string, to: string): Promise<number> => {
       const query = new URLSearchParams({ created_from: from, created_to: to });
 
-      const response = await page.request.get(
-        `${WEB_PLATFORM_BASE_URL}/api/v1/audit-logs/csv?${query}`
-      );
+      const url = platformUrl(`/api/v1/audit-logs/csv?${query}`);
+
+      const response = await requestOnEdge(page.request, url, {
+        headers: await browserCookies(page, url),
+      });
 
       return response.status();
     };

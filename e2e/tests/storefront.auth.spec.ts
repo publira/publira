@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql } from "../src/db";
+import { browserCookies, requestOnEdge } from "../src/edge-request";
 import { statusMessage } from "../src/forms";
 import {
   AUTH_E2E_SCENARIO,
@@ -301,6 +302,7 @@ test.describe("web-storefront auth across tenants", () => {
 
   test("another tenant's session sends a member page to sign-in and shows none of the reader's data", async ({
     page,
+    request,
   }) => {
     const claims = {
       audience: "public",
@@ -316,9 +318,14 @@ test.describe("web-storefront auth across tenants", () => {
       claims
     );
 
-    const own = await page.request.get(
-      storefrontUrl("/settings", WEB_STOREFRONT_OTHER_TENANT_BASE_URL)
+    const ownUrl = storefrontUrl(
+      "/settings",
+      WEB_STOREFRONT_OTHER_TENANT_BASE_URL
     );
+
+    const own = await requestOnEdge(request, ownUrl, {
+      headers: await browserCookies(page, ownUrl),
+    });
 
     expect(await own.text()).toContain(BOUNDARY_READER.name);
 

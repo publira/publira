@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { requestOnEdge } from "../src/edge-request";
 import { fillField } from "../src/forms";
 import { revalidateConsoleTenant } from "../src/revalidate";
 import {
@@ -18,7 +19,6 @@ import { MULTI_TENANT_SCENARIO } from "../src/scenarios/multi-tenant";
 import { SEED_DARK_THEME } from "../src/scenarios/seed-dark-theme";
 import { serverActionAnswered } from "../src/server-action";
 import { pollStorefrontPage } from "../src/storefront";
-import { requestTenantUrl } from "../src/tenant-request";
 import {
   adminUrl,
   storefrontUrl,
@@ -158,9 +158,8 @@ const fetchThemeCss = async (request: APIRequestContext): Promise<string> => {
   const url = new URL(brandStorefrontUrl(THEME_CSS_PATH));
   url.searchParams.set("e2e", crypto.randomUUID());
 
-  const response = await requestTenantUrl(request, url, {
-    "Cache-Control": "no-cache",
-    Pragma: "no-cache",
+  const response = await requestOnEdge(request, url, {
+    headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
   });
 
   expect(response.status(), await response.text()).toBe(200);
@@ -388,7 +387,7 @@ const expectDeliveredImage = async (
   request: APIRequestContext,
   src: string
 ): Promise<void> => {
-  const response = await requestTenantUrl(request, toStorefrontAssetUrl(src));
+  const response = await requestOnEdge(request, toStorefrontAssetUrl(src));
   expect(response.status(), src).toBe(200);
   expect(response.headers()["content-type"]).toMatch(/^image\//u);
 };

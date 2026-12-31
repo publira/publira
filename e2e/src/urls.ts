@@ -110,8 +110,8 @@ export const PUBLIC_API_BASE_URL = envUrl(
  * Same web-storefront origin under a different Host header.
  *
  * Chromium resolves every `*.localhost` name to loopback itself (RFC 6761), so
- * no DNS entry or hosts file is needed — but only the browser does, so keep
- * these out of the Node-side `request` fixture.
+ * no DNS entry or hosts file is needed — but only the browser does, so a
+ * Node-side request reaches them through `requestOnEdge()`.
  */
 export const withHostname = (baseUrl: string, hostname: string): string => {
   const url = new URL(baseUrl);

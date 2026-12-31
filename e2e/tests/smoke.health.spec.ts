@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { requestTenantUrl } from "../src/tenant-request";
+import { requestOnEdge } from "../src/edge-request";
 import {
   WEB_STOREFRONT_BASE_URL,
   WEB_STOREFRONT_UNKNOWN_TENANT_BASE_URL,
@@ -23,10 +23,7 @@ test.describe("web-storefront health probes", () => {
     ["a Host bound to no tenant", WEB_STOREFRONT_UNKNOWN_TENANT_BASE_URL],
   ] as const) {
     test(`GET /livez returns plain ok on ${host}`, async ({ request }) => {
-      const response = await requestTenantUrl(
-        request,
-        new URL("/livez", baseUrl)
-      );
+      const response = await requestOnEdge(request, new URL("/livez", baseUrl));
 
       const body = await response.text();
 
@@ -35,7 +32,7 @@ test.describe("web-storefront health probes", () => {
     });
 
     test(`GET /readyz reports ok on ${host}`, async ({ request }) => {
-      const response = await requestTenantUrl(
+      const response = await requestOnEdge(
         request,
         new URL("/readyz", baseUrl)
       );

@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import type { APIRequestContext, Page } from "@playwright/test";
 
+import { requestOnEdge } from "./edge-request";
 import { recordIssuedSessionCookies } from "./known-secrets";
 import { ANNOUNCEMENT_DELIVERY_MEMBER } from "./scenarios/announcement-delivery";
 import { NOTIFICATION_INBOX_MEMBER } from "./scenarios/notification-inbox";
@@ -46,7 +47,8 @@ export const holdStorefrontHydration = async (
       url.pathname.startsWith("/_next/static/chunks/") &&
       url.pathname.endsWith(".js"),
     async (route) => {
-      const response = await route.fetch();
+      const response = await requestOnEdge(page.request, route.request().url());
+
       const body = await response.text();
 
       if (!body.includes("installFizzInstrObserver")) {
