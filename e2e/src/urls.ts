@@ -590,7 +590,7 @@ export const WEB_STOREFRONT_SOCIAL_SIGN_IN_CONSENT_BASE_URL =
 
 /**
  * The stand-in for the sign-in providers' signing keys
- * (`scripts/sign-in-provider.ts`), which signs the ID tokens a spec hands the
+ * (`emulators/sign-in-provider`), which signs the ID tokens a spec hands the
  * site as if a provider had issued them.
  */
 export const SIGN_IN_PROVIDER_BASE_URL = envUrl(
@@ -599,7 +599,7 @@ export const SIGN_IN_PROVIDER_BASE_URL = envUrl(
 );
 
 /**
- * The stand-in for Stripe (`scripts/stripe.ts`), whose API publira server
+ * The stand-in for Stripe (`emulators/stripe`), whose API publira server
  * calls and on whose page a spec pays for a checkout.
  */
 export const STRIPE_BASE_URL = envUrl(
@@ -608,7 +608,7 @@ export const STRIPE_BASE_URL = envUrl(
 );
 
 /**
- * The stand-in for Paidy (`scripts/paidy.ts`), whose API publira server calls
+ * The stand-in for Paidy (`emulators/paidy`), whose API publira server calls
  * and which serves the fake of Paidy Checkout a spec routes the storefront's
  * request for the script to.
  */
@@ -618,7 +618,7 @@ export const PAIDY_BASE_URL = envUrl(
 );
 
 /**
- * The stand-in for PAY.JP (`scripts/payjp.ts`), whose API publira server calls
+ * The stand-in for PAY.JP (`emulators/payjp`), whose API publira server calls
  * and on whose checkout page a spec pays.
  */
 export const PAYJP_BASE_URL = envUrl(
@@ -627,7 +627,7 @@ export const PAYJP_BASE_URL = envUrl(
 );
 
 /**
- * The stand-in for PayPay (`scripts/paypay.ts`), whose API publira server calls
+ * The stand-in for PayPay (`emulators/paypay`), whose API publira server calls
  * and on whose payment page a spec pays.
  */
 export const PAYPAY_BASE_URL = envUrl(
@@ -636,7 +636,7 @@ export const PAYPAY_BASE_URL = envUrl(
 );
 
 /**
- * The stand-in for the App Store and Google Play (`scripts/stores.ts`), which
+ * The stand-in for the App Store and Google Play (`emulators/stores`), which
  * issues a tenant's store keys, makes what a store hands the app once a reader
  * has paid, and sends a store's notifications.
  */
@@ -646,7 +646,7 @@ export const STORES_BASE_URL = envUrl(
 );
 
 /**
- * The stand-in for Google's tag gateway (`scripts/google-tag-gateway.ts`),
+ * The stand-in for Google's tag gateway (`emulators/google-tag-gateway`),
  * which web-storefront forwards a tenant's gateway path to and a spec reads
  * what was forwarded from.
  */

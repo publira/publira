@@ -4,8 +4,8 @@
  * reader pays on, and the notification that reports the payment.
  *
  * publira server reaches the API through `PUBLIRA_PAYJP_API_URL`, which
- * `lib.sh` points here, under the secret key the tenant stored, sent as a
- * bearer token. A spec first registers the storefront's webhook URL under that
+ * `e2e/scripts/lib.sh` points here, under the secret key the tenant stored,
+ * sent as a bearer token. A spec first registers the storefront's webhook URL under that
  * key with `POST /webhooks`, a call of the stand-in's own standing for the
  * account settings of PAY.JP's dashboard, and stores the webhook token the
  * answer carries beside the key. `POST /v2/checkout/sessions` then answers a
@@ -40,7 +40,7 @@ import {
   readJSON,
   redirect,
   refusedPage,
-} from "./stand-in.ts";
+} from "@publira/emulators-shared/stand-in";
 
 const port = portFromEnv("PUBLIRA_E2E_PAYJP_PORT");
 const origin = `http://127.0.0.1:${port}`;

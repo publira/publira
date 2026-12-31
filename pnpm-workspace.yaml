@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - scripts/*
+  - emulators/*
   - e2e
 
 # npm reads devEngines.packageManager too, and refuses every command run at the

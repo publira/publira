@@ -844,6 +844,127 @@ importers:
         specifier: 'catalog:'
         version: 7.1.2
 
+  emulators/google-tag-gateway:
+    devDependencies:
+      '@publira/emulators-shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/paidy:
+    dependencies:
+      '@publira/emulators-shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/payjp:
+    dependencies:
+      '@publira/emulators-shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/paypay:
+    dependencies:
+      '@publira/emulators-shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/shared:
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/sign-in-provider:
+    devDependencies:
+      '@publira/emulators-shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/stores:
+    dependencies:
+      '@publira/emulators-shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  emulators/stripe:
+    devDependencies:
+      '@publira/emulators-shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
   packages/api-client:
     dependencies:
       '@bufbuild/protobuf':

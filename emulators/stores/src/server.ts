@@ -4,7 +4,7 @@
  * server makes to confirm one, and the notifications each store sends a
  * tenant's storefront.
  *
- * `ensure_store_keys` in `scripts/lib.sh` keeps, in the directory
+ * `ensure_store_keys` in `e2e/scripts/lib.sh` keeps, in the directory
  * `PUBLIRA_E2E_STORES_DIR` names, a certificate chain of the shape Apple signs
  * with: a root, an intermediate carrying the marker extension of Apple's
  * Worldwide Developer Relations CA, and a leaf carrying the receipt signer's.
@@ -65,7 +65,7 @@ import {
   post,
   readBody,
   readJSON,
-} from "./stand-in.ts";
+} from "@publira/emulators-shared/stand-in";
 
 const port = portFromEnv("PUBLIRA_E2E_STORES_PORT");
 const origin = `http://127.0.0.1:${port}`;

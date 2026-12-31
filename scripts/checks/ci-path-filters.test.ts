@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { globSync } from "node:fs";
+import { existsSync, globSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 
@@ -158,6 +158,26 @@ describe("CI path filters", () => {
       assert.deepEqual(
         files.filter((file) => !covers(filter, file)),
         []
+      );
+    });
+  }
+
+  // The stack starts the emulators and no image contains one, so a change to
+  // one runs its unit tests, the stack's own check, and the suite.
+  for (const [file, expected] of [
+    [
+      "emulators/stripe/src/server.ts",
+      ["check", "format", "test_bash", "test_e2e", "test_ts"],
+    ],
+    ["emulators/stripe/src/server.test.ts", ["check", "format", "test_ts"]],
+  ] as const) {
+    it(`starts only the jobs that run ${file} for a change to it`, () => {
+      assert.ok(existsSync(path.join(root, file)), `${file} does not exist`);
+      assert.deepEqual(
+        [...filters]
+          .flatMap(([name, filter]) => (covers(filter, file) ? [name] : []))
+          .toSorted(),
+        expected
       );
     });
   }

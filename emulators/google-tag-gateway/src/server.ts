@@ -3,8 +3,8 @@
  * E2E run, so the storefront's gateway path forwards somewhere a spec can see.
  *
  * web-storefront reaches it through `PUBLIRA_GOOGLE_TAG_GATEWAY_URL`, which
- * `lib.sh` points here, and names the tag in the `Host` it sends as it would
- * to Google. Every request on another path than the two below is recorded,
+ * `e2e/scripts/lib.sh` points here, and names the tag in the `Host` it sends as
+ * it would to Google. Every request on another path than the two below is recorded,
  * with its method, path and query, headers, and body, and answered as the
  * gateway would:
  *

@@ -67,7 +67,7 @@ export const paidyRefunds = async (
     );
   }
 
-  // SAFETY: the payment e2e/scripts/paidy.ts answers `GET /payments/:id` with.
+  // SAFETY: the payment emulators/paidy answers `GET /payments/:id` with.
   const { refunds } = (await response.json()) as PaidyPayment;
 
   return refunds;
@@ -99,7 +99,7 @@ export const notifyPaidyRefund = async (
     );
   }
 
-  // SAFETY: what e2e/scripts/paidy.ts answers `POST /refund-notifications`
+  // SAFETY: what emulators/paidy answers `POST /refund-notifications`
   // with.
   return (await response.json()) as PaidyDelivery;
 };

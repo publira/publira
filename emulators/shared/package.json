@@ -1,0 +1,25 @@
+{
+  "name": "@publira/emulators-shared",
+  "version": "0.10.4",
+  "private": true,
+  "description": "What the emulators and their tests share",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/publira/publira.git",
+    "directory": "emulators/shared"
+  },
+  "type": "module",
+  "exports": {
+    "./stand-in": "./src/stand-in.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"src/*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@publira/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

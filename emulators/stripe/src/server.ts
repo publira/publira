@@ -4,8 +4,8 @@
  * reports the payment.
  *
  * publira server reaches the API through `PUBLIRA_STRIPE_API_URL`, which
- * `lib.sh` points here. A spec first registers the storefront's webhook URL
- * under the secret key it stores for the tenant, with
+ * `e2e/scripts/lib.sh` points here. A spec first registers the storefront's
+ * webhook URL under the secret key it stores for the tenant, with
  * `POST /v1/webhook_endpoints` as on Stripe, and stores the signing secret the
  * answer carries beside it. `POST /v1/checkout/sessions` then answers a session
  * whose `url` is `GET /checkout/:id` here, which names what is sold and at what

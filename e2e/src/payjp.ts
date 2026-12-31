@@ -25,7 +25,7 @@ export const registerPayjpWebhook = async (
     );
   }
 
-  // SAFETY: what e2e/scripts/payjp.ts answers `POST /webhooks` with.
+  // SAFETY: what emulators/payjp answers `POST /webhooks` with.
   const { token } = (await response.json()) as { token: string };
 
   return token;
