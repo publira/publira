@@ -14,8 +14,10 @@
     "test": "node --test --test-concurrency=1 \"src/*.test.ts\"",
     "typecheck": "tsc"
   },
+  "dependencies": {
+    "@publira/emulator-shared": "workspace:*"
+  },
   "devDependencies": {
-    "@publira/emulator-shared": "workspace:*",
     "@publira/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"
