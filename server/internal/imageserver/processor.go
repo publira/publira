@@ -18,8 +18,9 @@ import (
 const (
 	// processorRenditions names what the image processing service makes, in the
 	// cache key. Changing what it makes of the same request changes this name
-	// too, so a cache still holding the old renditions is not answered from.
-	processorRenditions = "image-processor/v4"
+	// too, so a cache still holding the old renditions is not answered from. It
+	// is one past the name in the newest release, however many changes follow it.
+	processorRenditions = "image-processor/v2"
 	// processorPreviewRendition is the same name for the preview of a page.
 	processorPreviewRendition = "image-processor/episode-preview/v1"
 	// maxProcessorRequests bounds the originals and renditions held for the
