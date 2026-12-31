@@ -24,8 +24,11 @@ const ACCESSOR_SOURCES = new Set([
   "useClientMessages",
 ]);
 
-/** The types that may leave out the member that carries the accessor. */
-const MEMBER_SELECTIONS = new Set(["Omit", "Pick"]);
+/** The types whose members are those of their argument. */
+const MEMBER_WRAPPERS = new Set(["Partial", "Readonly", "Required"]);
+
+/** The type of each member of an object type, by its name. */
+type Members = ReadonlyMap<string, ESTree.TSType>;
 
 const fileTypes = (program: ESTree.Program): FileTypes => {
   const types: FileTypes = { declared: new Map(), imported: new Map() };
@@ -66,10 +69,7 @@ const typeName = (node: ESTree.TSTypeName): string | undefined => {
   return node.type === "TSQualifiedName" ? node.right.name : undefined;
 };
 
-/** The type of each member written in {@link members}, by its name. */
-const memberTypes = (
-  members: readonly ESTree.TSSignature[]
-): Map<string, ESTree.TSType> => {
+const writtenMembers = (members: readonly ESTree.TSSignature[]): Members => {
   const found = new Map<string, ESTree.TSType>();
 
   for (const member of members) {
@@ -83,6 +83,106 @@ const memberTypes = (
   }
 
   return found;
+};
+
+/** The names a string literal type, or a union of them, spells out. */
+const spelledNames = (
+  node: ESTree.TSType | undefined
+): ReadonlySet<string> | undefined => {
+  const names = new Set<string>();
+
+  for (const type of node?.type === "TSUnionType" ? node.types : [node]) {
+    if (type?.type !== "TSLiteralType" || !isStringLiteral(type.literal)) {
+      return undefined;
+    }
+
+    names.add(type.literal.value);
+  }
+
+  return names;
+};
+
+/**
+ * The members of the type {@link node} that this file spells out, inherited
+ * and selected ones included. A type another file declares adds none.
+ */
+const membersOf = (
+  node: ESTree.Node | undefined,
+  types: FileTypes,
+  seen: ReadonlySet<ESTree.Node> = new Set()
+): Members => {
+  if (!node || seen.has(node)) {
+    return new Map();
+  }
+
+  const path = new Set([...seen, node]);
+
+  const referenced = (
+    name: string | undefined,
+    args: readonly ESTree.TSType[]
+  ): Members => {
+    const declaration = types.declared.get(name ?? "");
+
+    if (declaration) {
+      return membersOf(declaration, types, path);
+    }
+
+    if (name && MEMBER_WRAPPERS.has(name)) {
+      return membersOf(args[0], types, path);
+    }
+
+    const names = spelledNames(args[1]);
+
+    if ((name !== "Omit" && name !== "Pick") || !names) {
+      return new Map();
+    }
+
+    return new Map(
+      [...membersOf(args[0], types, path)].filter(
+        ([member]) => names.has(member) === (name === "Pick")
+      )
+    );
+  };
+
+  switch (node.type) {
+    case "TSInterfaceDeclaration": {
+      return new Map([
+        ...node.extends.flatMap(({ expression, typeArguments }) =>
+          expression.type === "Identifier"
+            ? [...referenced(expression.name, typeArguments?.params ?? [])]
+            : []
+        ),
+        ...writtenMembers(node.body.body),
+      ]);
+    }
+
+    case "TSIntersectionType":
+    case "TSUnionType": {
+      return new Map(
+        node.types.flatMap((type) => [...membersOf(type, types, path)])
+      );
+    }
+
+    case "TSParenthesizedType":
+    case "TSTypeAliasDeclaration": {
+      return membersOf(node.typeAnnotation, types, path);
+    }
+
+    case "TSTypeLiteral": {
+      return writtenMembers(node.members);
+    }
+
+    case "TSTypeReference": {
+      return referenced(
+        typeName(node.typeName),
+        node.typeArguments?.params ?? []
+      );
+    }
+
+    default: {
+      return new Map();
+    }
+  }
 };
 
 const isAccessorName = (local: string, types: FileTypes): boolean =>
@@ -115,15 +215,9 @@ const partsOf = (node: ESTree.Node, types: FileTypes): ESTree.Node[] => {
       return [node.elementType];
     }
 
-    case "TSInterfaceDeclaration": {
-      return [
-        ...memberTypes(node.body.body).values(),
-        ...node.extends.flatMap(({ expression }) =>
-          expression.type === "Identifier"
-            ? (types.declared.get(expression.name) ?? [])
-            : []
-        ),
-      ];
+    case "TSInterfaceDeclaration":
+    case "TSTypeLiteral": {
+      return [...membersOf(node, types).values()];
     }
 
     case "TSIntersectionType":
@@ -137,19 +231,15 @@ const partsOf = (node: ESTree.Node, types: FileTypes): ESTree.Node[] => {
       return [node.typeAnnotation];
     }
 
-    case "TSTypeLiteral": {
-      return [...memberTypes(node.members).values()];
-    }
-
     case "TSTypeReference": {
       const local = typeName(node.typeName);
 
-      return local && !MEMBER_SELECTIONS.has(local)
-        ? [
-            types.declared.get(local) ?? [],
+      return local === "Omit" || local === "Pick"
+        ? [...membersOf(node, types).values()]
+        : [
+            types.declared.get(local ?? "") ?? [],
             node.typeArguments?.params ?? [],
-          ].flat()
-        : [];
+          ].flat();
     }
 
     default: {
@@ -185,30 +275,6 @@ const carriesAccessor = (
   return partsOf(node, types).some((part) =>
     carriesAccessor(part, types, path)
   );
-};
-
-/** The type of the member `t` of {@link node}, when this file spells it out. */
-const memberT = (
-  node: ESTree.Node | undefined,
-  types: FileTypes
-): ESTree.TSType | undefined => {
-  if (node?.type === "TSTypeLiteral") {
-    return memberTypes(node.members).get("t");
-  }
-
-  if (node?.type === "TSInterfaceDeclaration") {
-    return memberTypes(node.body.body).get("t");
-  }
-
-  if (node?.type === "TSTypeReference") {
-    const declaration = types.declared.get(typeName(node.typeName) ?? "");
-
-    return declaration?.type === "TSTypeAliasDeclaration"
-      ? memberT(declaration.typeAnnotation, types)
-      : memberT(declaration, types);
-  }
-
-  return undefined;
 };
 
 /** The names a parameter binds to a `t` it is handed, with the type of each. */
@@ -248,7 +314,9 @@ const boundToT = (
       ? [
           {
             name: value,
-            type: memberT(pattern.typeAnnotation?.typeAnnotation, types),
+            type: membersOf(pattern.typeAnnotation?.typeAnnotation, types).get(
+              "t"
+            ),
           },
         ]
       : [];

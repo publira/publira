@@ -490,6 +490,14 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const Price = ({ t }: PriceProps) => <p title={t("a.b")} />;`,
       `import type { PriceProps } from "./price";
       const Price = ({ t: translate }: PriceProps) => translate("a.b");`,
+      // A selection of props that keeps the accessor.
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const Price = (props: Pick<PriceProps, "id" | "t">) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const Price = (props: Omit<PriceProps, "id">) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      interface SaleProps extends Omit<PriceProps, "id"> { until: string }
+      const Sale = (props: SaleProps) => null;`,
       // A function type's parameter.
       "type Failed = (t: AdminMessageAccessor) => string;",
       "interface Rpc { failed: (t: AdminMessageAccessor) => string }",
@@ -516,6 +524,15 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       `interface TagProps { t: Tag }
       const TagName = ({ t }: TagProps) => format(t);`,
       "const label = ({ locale }: Omit<PriceProps, 't'>) => locale;",
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const Price = (props: Omit<PriceProps, "t">) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const Price = (props: Pick<PriceProps, "id">) => null;`,
+      `interface Base { t: number }
+      interface EaseProps extends Base { from: number }
+      const ease = ({ t }: EaseProps) => Math.min(t, 1);`,
+      `interface EaseProps { t: number }
+      const ease = ({ t }: Readonly<EaseProps>) => Math.min(t, 1);`,
       'const run = (t) => { it("a", () => { t(); }); };',
       // Another function's `t`, not the one the callback is handed.
       'const all = async (locale: Locale) => { const t = await getMessagesFor(locale); return kinds.map((kind) => t("a.b")); };',
