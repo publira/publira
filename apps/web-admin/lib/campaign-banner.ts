@@ -26,8 +26,9 @@ import {
 import { tenantCacheTag } from "./cache-tag";
 import type { CropRect } from "./crop-rect";
 import {
-  imageRefusalMessage,
+  mentionsAnimatedImage,
   mentionsAspectImageRejection,
+  mentionsImageFormatRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
 import { toImageVariants } from "./image-variant";
@@ -114,10 +115,12 @@ const saveOverrides = async (
   const t = await getMessagesFor(locale);
 
   const invalidArgument = (): string => {
-    const refusedImage = imageRefusalMessage(cause, t);
+    if (mentionsAnimatedImage(cause)) {
+      return t("admin.errors.image_animated");
+    }
 
-    if (refusedImage) {
-      return refusedImage;
+    if (mentionsImageFormatRejection(cause)) {
+      return t("admin.errors.image_format_refused");
     }
 
     if (rpcErrorHasFieldViolation(cause, "image_data")) {
@@ -579,11 +582,19 @@ export const uploadCampaignBannerAspectImage = async (
       return { imageRejected: true, ok: false };
     }
 
+    let invalidArgument: string | undefined;
+
+    if (mentionsAnimatedImage(error)) {
+      invalidArgument = t("admin.errors.image_animated");
+    } else if (mentionsImageFormatRejection(error)) {
+      invalidArgument = t("admin.errors.image_format_refused");
+    }
+
     return {
       message: rpcErrorMessage(error, t("admin.campaign_banners.save_failed"), {
         locale,
         overrides: {
-          "invalid-argument": imageRefusalMessage(error, t),
+          "invalid-argument": invalidArgument,
           precondition: mentionsStorageNotConfigured(error)
             ? t("admin.errors.storage_not_configured")
             : undefined,

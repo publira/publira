@@ -43,7 +43,7 @@ import {
 } from "./cursor-page";
 import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
 import {
-  imageRefusalMessage,
+  mentionsAnimatedImage,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
 import { getMessagesFor } from "./messages";
@@ -135,7 +135,9 @@ const mapErrorToMessage = async (
   return rpcErrorMessage(cause, fallbackMessage, {
     locale,
     overrides: {
-      "invalid-argument": imageRefusalMessage(cause, t),
+      "invalid-argument": mentionsAnimatedImage(cause)
+        ? t("admin.errors.image_animated")
+        : undefined,
       precondition: mentionsStorageNotConfigured(cause)
         ? t("admin.errors.storage_not_configured")
         : undefined,

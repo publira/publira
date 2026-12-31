@@ -50,8 +50,9 @@ import {
 } from "./cursor-page";
 import type { EyeCatchImageChange } from "./eye-catch-image";
 import {
-  imageRefusalMessage,
+  mentionsAnimatedImage,
   mentionsAspectImageRejection,
+  mentionsImageFormatRejection,
   mentionsImageRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
@@ -300,10 +301,12 @@ const invalidArgumentMessage = async (
     return t("admin.series.form.errors.creators_limit");
   }
 
-  const refusedImage = imageRefusalMessage(cause, t);
+  if (mentionsAnimatedImage(cause)) {
+    return t("admin.errors.image_animated");
+  }
 
-  if (refusedImage) {
-    return refusedImage;
+  if (mentionsImageFormatRejection(cause)) {
+    return t("admin.errors.image_format_refused");
   }
 
   return mentionsImageRejection(cause)

@@ -5,8 +5,6 @@ import {
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 
-import type { AdminMessageAccessor } from "./messages";
-
 /**
  * Whether an `invalid_argument` rejection is about the eye-catch image.
  *
@@ -29,7 +27,7 @@ export const mentionsImageRejection = (cause: unknown): boolean =>
  * formats publira server knows, so this is an install without the image
  * processing service refusing a HEIC, an AVIF, or a JPEG XL.
  */
-const mentionsImageFormatRejection = (cause: unknown): boolean =>
+export const mentionsImageFormatRejection = (cause: unknown): boolean =>
   rpcErrorHasFieldViolation(cause, "eye_catch_image_content_type") ||
   rpcErrorHasFieldViolation(cause, "image_content_type");
 
@@ -52,23 +50,6 @@ export const mentionsAnimatedImage = (cause: unknown): boolean =>
       RPC_FIELD_VIOLATION_REASON.imageAnimated
     )
   );
-
-/**
- * The copy of a refusal that reads the same on every form, or `undefined` for
- * one the form words itself, such as an image that is too small for it.
- */
-export const imageRefusalMessage = (
-  cause: unknown,
-  t: AdminMessageAccessor
-): string | undefined => {
-  if (mentionsAnimatedImage(cause)) {
-    return t("admin.errors.image_animated");
-  }
-
-  return mentionsImageFormatRejection(cause)
-    ? t("admin.errors.image_format_refused")
-    : undefined;
-};
 
 /** Whether an `invalid_argument` rejection is about the uploaded icon. */
 export const mentionsIconRejection = (cause: unknown): boolean =>

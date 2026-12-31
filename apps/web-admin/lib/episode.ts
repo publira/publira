@@ -52,8 +52,9 @@ import type { EpisodeReviewStateValue } from "./episode-review-state";
 import { toEpisodeReviewStateValue } from "./episode-review-state-enum";
 import { imageContentType } from "./image-format";
 import {
-  imageRefusalMessage,
+  mentionsAnimatedImage,
   mentionsAspectImageRejection,
+  mentionsImageFormatRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
 import { toImageVariants } from "./image-variant";
@@ -684,26 +685,6 @@ const uploadPreconditionMessage = (
     : undefined;
 };
 
-/** An animation among the pages, named by its file or its path in the archive. */
-const animatedPageMessage = (
-  cause: unknown,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
-): string | undefined => {
-  if (!rpcErrorHasReason(cause, RPC_ERROR_REASON.imageAnimated)) {
-    return undefined;
-  }
-
-  const filename = rpcErrorReasonMetadata(
-    cause,
-    RPC_ERROR_REASON.imageAnimated,
-    RPC_ERROR_METADATA.filename
-  );
-
-  return filename
-    ? t("admin.series.episodes.errors.page_animated", { filename })
-    : t("admin.errors.image_animated");
-};
-
 const mapEpisodeUploadErrorMessage = async (
   cause: unknown,
   pageCount: number,
@@ -716,14 +697,29 @@ const mapEpisodeUploadErrorMessage = async (
     rpcErrorHasFieldViolation(cause, `images[${index}].content_type`)
   );
 
+  let invalidArgument =
+    (await archiveRejectionMessage(cause, locale)) ??
+    t("errors.rpc.invalid_argument");
+
+  if (formatRefused) {
+    invalidArgument = t("admin.series.episodes.errors.page_format_refused");
+  } else if (rpcErrorHasReason(cause, RPC_ERROR_REASON.imageAnimated)) {
+    // The file's name, or its path in the archive.
+    const filename = rpcErrorReasonMetadata(
+      cause,
+      RPC_ERROR_REASON.imageAnimated,
+      RPC_ERROR_METADATA.filename
+    );
+
+    invalidArgument = filename
+      ? t("admin.series.episodes.errors.page_animated", { filename })
+      : t("admin.errors.image_animated");
+  }
+
   return rpcErrorMessage(cause, t("admin.series.episodes.upload_failed"), {
     locale,
     overrides: {
-      "invalid-argument": formatRefused
-        ? t("admin.series.episodes.errors.page_format_refused")
-        : (animatedPageMessage(cause, t) ??
-          (await archiveRejectionMessage(cause, locale)) ??
-          t("errors.rpc.invalid_argument")),
+      "invalid-argument": invalidArgument,
       "not-found": t("admin.series.episodes.errors.episode_not_found"),
       precondition: uploadPreconditionMessage(cause, t),
     },
@@ -2160,6 +2156,18 @@ export const replaceEpisodeImage = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
+    // The ids come from the screen, so what the server refuses is the image:
+    // one it cannot decode, or one over its size.
+    let invalidArgument = t(
+      "admin.series.episodes.image_replace.errors.invalid"
+    );
+
+    if (rpcErrorHasFieldViolation(error, "content_type")) {
+      invalidArgument = t("admin.series.episodes.errors.page_format_refused");
+    } else if (mentionsAnimatedImage(error)) {
+      invalidArgument = t("admin.errors.image_animated");
+    }
+
     return {
       message: rpcErrorMessage(
         error,
@@ -2167,12 +2175,7 @@ export const replaceEpisodeImage = async (
         {
           locale,
           overrides: {
-            // The ids come from the screen, so what the server refuses is
-            // the image: one it cannot decode, or one over its size.
-            "invalid-argument": rpcErrorHasFieldViolation(error, "content_type")
-              ? t("admin.series.episodes.errors.page_format_refused")
-              : (imageRefusalMessage(error, t) ??
-                t("admin.series.episodes.image_replace.errors.invalid")),
+            "invalid-argument": invalidArgument,
             "not-found": t("admin.series.episodes.errors.page_not_found"),
             precondition: mentionsStorageNotConfigured(error)
               ? t("admin.errors.storage_not_configured")
@@ -2402,10 +2405,12 @@ const mapEyeCatchErrorToMessage = async (
   const t = await getMessagesFor(locale);
 
   const invalidArgument = (): string | undefined => {
-    const refusedImage = imageRefusalMessage(cause, t);
+    if (mentionsAnimatedImage(cause)) {
+      return t("admin.errors.image_animated");
+    }
 
-    if (refusedImage) {
-      return refusedImage;
+    if (mentionsImageFormatRejection(cause)) {
+      return t("admin.errors.image_format_refused");
     }
 
     return mentionsAspectImageRejection(cause)
