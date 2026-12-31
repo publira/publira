@@ -128,6 +128,16 @@ const PRIMITIVE_FREE_TYPES = new Set<ESTree.Node["type"]>([
 /** The properties every function has. */
 const FUNCTION_MEMBERS = new Set(["", "length", "name"]);
 
+/** Where the members of an array and of the primitives come from. */
+const BUILT_IN_PROTOTYPES = [
+  Array.prototype,
+  BigInt.prototype,
+  Boolean.prototype,
+  Number.prototype,
+  String.prototype,
+  Symbol.prototype,
+];
+
 /** The function types, and the functions `typeof` can lead to. */
 const FUNCTIONS = new Set<ESTree.Node["type"]>([
   "ArrowFunctionExpression",
@@ -648,7 +658,11 @@ export class TypeReader {
    * The types of the element {@link index} of an array or a tuple, or of every
    * element where the index is no literal.
    */
-  #elementTypes({ bindings, node }: BoundType, index: string): BoundType[] {
+  #elementTypes(type: BoundType, index: string): BoundType[] {
+    return this.#limited(() => this.#readElementTypes(type, index), []);
+  }
+
+  #readElementTypes({ bindings, node }: BoundType, index: string): BoundType[] {
     if (node.type === "TSTypeOperator") {
       return this.#elementTypes({ bindings, node: node.typeAnnotation }, index);
     }
@@ -688,10 +702,21 @@ export class TypeReader {
               : [rest])
           );
 
-    return elements.map((element) => ({
-      bindings,
-      node: writtenType(element),
-    }));
+    return elements.flatMap((element) => {
+      const type = { bindings, node: writtenType(element) };
+
+      if (type.node.type !== "TSRestType") {
+        return [type];
+      }
+
+      const rested = { bindings, node: writtenType(type.node.typeAnnotation) };
+
+      const spread = this.#branchesOf(rested, new Set()).flatMap((branch) =>
+        this.#elementTypes(branch, "number")
+      );
+
+      return spread.length > 0 ? spread : [rested];
+    });
   }
 
   /**
@@ -1026,9 +1051,7 @@ export class TypeReader {
     by: BoundType,
     seen: Seen
   ): boolean | undefined {
-    const answer =
-      this.#isPlainlyAssignable(branch, by) ??
-      this.#isObjectAssignable(branch, by);
+    const answer = this.#isPlainlyAssignable(branch, by);
 
     if (answer !== undefined || !OBJECT_TYPES.has(branch.node.type)) {
       return answer;
@@ -1118,7 +1141,10 @@ export class TypeReader {
     }
 
     if (!isAccessor) {
-      return this.#isPrimitiveAssignable(branch.node, by.node);
+      return (
+        this.#isPrimitiveAssignable(branch.node, by.node) ??
+        this.#isObjectAssignable(branch, by)
+      );
     }
 
     return this.#isAccessor(by.node) || takesAccessor(by.node);
@@ -1198,7 +1224,8 @@ export class TypeReader {
     if (!from) {
       return this.#isAccessor(branch.node) ||
         branch.node.type === "TSFunctionType" ||
-        this.#primitiveOf(branch.node)
+        this.#primitiveOf(branch.node) ||
+        this.#propertiesOf(branch.node)?.has("length") === false
         ? false
         : undefined;
     }
@@ -1212,7 +1239,7 @@ export class TypeReader {
         by.node.type === "TSFunctionType" ||
         PRIMITIVE_TYPES.has(by.node.type)
         ? false
-        : undefined;
+        : this.#isBuiltInAssignable(by.node);
     }
 
     if (from.isReadonly && !to.isReadonly) {
@@ -1232,10 +1259,35 @@ export class TypeReader {
   }
 
   /**
-   * {@link TypeReader.#isAssignable}, for two object types that this file
-   * declares in full.
+   * Whether an array or a primitive is assignable to the object type
+   * {@link node}: it is to an empty one, and to none with a property of its own.
+   */
+  #isBuiltInAssignable(node: ESTree.Node): boolean | undefined {
+    const properties = this.#propertiesOf(node);
+
+    if (properties?.size === 0) {
+      return true;
+    }
+
+    return [...(properties ?? [])].some(
+      ([name, { optional }]) =>
+        !optional &&
+        !/^\d/u.test(name) &&
+        !BUILT_IN_PROTOTYPES.some((prototype) => name in prototype)
+    )
+      ? false
+      : undefined;
+  }
+
+  /**
+   * {@link TypeReader.#isAssignable}, for an object type or a primitive and an
+   * object type, where this file declares them in full.
    */
   #isObjectAssignable(branch: BoundType, by: BoundType): boolean | undefined {
+    if (this.#primitiveOf(branch.node) && !EMPTY_TYPES.has(branch.node.type)) {
+      return this.#isBuiltInAssignable(by.node);
+    }
+
     const from = this.#propertiesOf(branch.node);
     const to = this.#propertiesOf(by.node);
 

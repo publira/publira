@@ -632,6 +632,12 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       `type Copy<T> = T extends string[] ? string : AdminMessageAccessor;
       const label = (copy: Copy<(string | number)[]>) => null;`,
       "const label = (copy: Exclude<{ id: string } | AdminMessageAccessor, Kind> & { brand: true }) => null;",
+      "const label = (translate: [string, ...AdminMessageAccessor[]][1]) => null;",
+      "const label = (translate: [string, ...Array<AdminMessageAccessor>][1]) => null;",
+      `type Copy = { value: { id: string } } extends { value: { id: "x" } } ? string : AdminMessageAccessor;
+      const label = (copy: Copy) => null;`,
+      `type Copy<T> = T extends { length: number } ? AdminMessageAccessor : string;
+      const label = (copy: Copy<string>) => null;`,
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -840,6 +846,18 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const display = (text: Copy<{ value: string }>) => text;`,
       `type Copy<T> = T extends (string | number)[] ? string : AdminMessageAccessor;
       const display = (text: Copy<string[]>) => text;`,
+      `type Copy = [number, ...string[]][1] extends string ? string : AdminMessageAccessor;
+      const display = (text: Copy) => text;`,
+      `type Copy = { value: { id: "x" } } extends { value: { id: string } } ? string : AdminMessageAccessor;
+      const display = (text: Copy) => text;`,
+      `type Nest = { value: Nest };
+      type Rest = [...Rest];
+      type Copy = Nest extends { value: { value: Rest } } ? string : string[];
+      const display = (text: Copy | Rest[0]) => text;`,
+      `type Copy<T> = T extends unknown[] ? AdminMessageAccessor : string;
+      const display = (text: Copy<{ id: string }>) => text;`,
+      `type Copy<T> = T extends { id: string } ? AdminMessageAccessor : string;
+      const display = (text: Copy<string | number[]>) => text;`,
       `type Grow<T> = { t: Grow<{ t: T }> } & { t: Grow<T> };
       const label = ({ t }: Grow<string>) => t;`,
       `type Loader<T> = () => T;
