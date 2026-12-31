@@ -72,7 +72,14 @@ const appleUserSchema = z.object({
     .optional(),
 });
 
-/** The name Apple hands over once, or empty for the API to fall back from. */
+/** The longest name `LoginWithIdToken` accepts, in characters. */
+const ACCOUNT_NAME_MAX_LENGTH = 100;
+
+/**
+ * The name Apple hands over once, or empty for the API to fall back from. Cut
+ * to what the API accepts, since a refusal would lose the name and the sign-in
+ * with it.
+ */
 const appleUserName = (raw: string | undefined): string => {
   if (!raw) {
     return "";
@@ -82,13 +89,15 @@ const appleUserName = (raw: string | undefined): string => {
     const parsed = appleUserSchema.safeParse(JSON.parse(raw));
     const name = parsed.success ? parsed.data.name : undefined;
 
-    return [name?.firstName, name?.lastName]
+    const fullName = [name?.firstName, name?.lastName]
       .flatMap((part) => {
         const trimmed = part?.trim();
 
         return trimmed ? [trimmed] : [];
       })
       .join(" ");
+
+    return [...fullName].slice(0, ACCOUNT_NAME_MAX_LENGTH).join("");
   } catch {
     return "";
   }
@@ -141,7 +150,13 @@ const finishLogin = async (
   signIn: IdTokenSignIn,
   name: string
 ): Promise<Response> => {
-  const outcome = await loginWithIdToken(request.tenantId, signIn);
+  // A tenant that asks for no consent has its account created by this call, and
+  // Apple does not send the name again.
+  const outcome = await loginWithIdToken(request.tenantId, signIn, {
+    agreedPageVersionIds: [],
+    birthDate: "",
+    name,
+  });
 
   if (outcome.kind === "signed_in") {
     await sealPublicSessionCookie(outcome.session, request.tenantId);

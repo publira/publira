@@ -295,13 +295,17 @@ describe("provider sign-in round trip", () => {
       "https://reader.example/api/v1/auth/google/callback"
     );
     expect(nonce).not.toBe("");
-    expect(mockLoginWithIdToken).toHaveBeenCalledWith(tenantId, {
-      nonce,
-      authorizationCode: "",
-      idToken: "header.payload.signature",
-      provider: "google",
-      redirectUri: "https://reader.example/api/v1/auth/google/callback",
-    });
+    expect(mockLoginWithIdToken).toHaveBeenCalledWith(
+      tenantId,
+      {
+        nonce,
+        authorizationCode: "",
+        idToken: "header.payload.signature",
+        provider: "google",
+        redirectUri: "https://reader.example/api/v1/auth/google/callback",
+      },
+      { agreedPageVersionIds: [], birthDate: "", name: "" }
+    );
     expect(mockSealPublicSessionCookie).toHaveBeenCalledWith(session, tenantId);
     expect(response.status).toBe(303);
     expect(response.headers.get("Location")).toBe("/en/series");
@@ -323,7 +327,8 @@ describe("provider sign-in round trip", () => {
         idToken: "header.payload.signature",
         provider: "microsoft",
         redirectUri: "https://reader.example/api/v1/auth/microsoft/callback",
-      })
+      }),
+      expect.objectContaining({ name: "" })
     );
     expect(response.headers.get("Location")).toBe("/en/series");
   });
@@ -363,7 +368,8 @@ describe("provider sign-in round trip", () => {
         authorizationCode: "apple-code",
         provider: "apple",
         redirectUri: "https://reader.example/api/v1/auth/apple/callback",
-      })
+      }),
+      expect.objectContaining({ name: "Ada Reader" })
     );
     expect(response.headers.get("Location")).toBe("/en/signup/continue");
     const { readPendingSignUp } = await import("#lib/social-sign-in");
@@ -373,6 +379,41 @@ describe("provider sign-in round trip", () => {
       nonce: authorization.searchParams.get("nonce"),
       returnTo: "/series",
     });
+  });
+
+  it("names the account an Apple sign-in creates at once after the reader", async () => {
+    const authorization = await startSignIn({ provider: "apple" });
+    mockLoginWithIdToken.mockResolvedValueOnce({ kind: "signed_in", session });
+
+    const response = await postAnswer("apple", {
+      id_token: "header.payload.signature",
+      state: authorization.searchParams.get("state") ?? "",
+      user: JSON.stringify({ name: { firstName: "Ada", lastName: "Reader" } }),
+    });
+
+    expect(mockLoginWithIdToken).toHaveBeenCalledWith(
+      tenantId,
+      expect.objectContaining({ provider: "apple" }),
+      { agreedPageVersionIds: [], birthDate: "", name: "Ada Reader" }
+    );
+    expect(response.headers.get("Location")).toBe("/en/series");
+  });
+
+  it("cuts a name from Apple to the 100 characters the API accepts", async () => {
+    const authorization = await startSignIn({ provider: "apple" });
+    mockLoginWithIdToken.mockResolvedValueOnce({ kind: "signed_in", session });
+
+    await postAnswer("apple", {
+      id_token: "header.payload.signature",
+      state: authorization.searchParams.get("state") ?? "",
+      user: JSON.stringify({ name: { firstName: "😀".repeat(101) } }),
+    });
+
+    expect(mockLoginWithIdToken).toHaveBeenCalledWith(
+      tenantId,
+      expect.anything(),
+      expect.objectContaining({ name: "😀".repeat(100) })
+    );
   });
 
   it("refuses an answer whose state is not the one this browser was given", async () => {
