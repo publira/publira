@@ -17,10 +17,13 @@ export const GOOGLE_TAG_SERVING_MODES = [
   "gateway",
 ] as const satisfies readonly GoogleTagServingMode[];
 
+const googleTagServingModes: ReadonlySet<string> = new Set(
+  GOOGLE_TAG_SERVING_MODES
+);
+
 export const isGoogleTagServingMode = (
   value: string
-): value is GoogleTagServingMode =>
-  GOOGLE_TAG_SERVING_MODES.some((mode) => mode === value);
+): value is GoogleTagServingMode => googleTagServingModes.has(value);
 
 /**
  * Whether the storefront asks a reader before the Google tag runs. The stored
@@ -36,10 +39,13 @@ export const GOOGLE_TAG_CONSENT_MODES = [
   "external",
 ] as const satisfies readonly GoogleTagConsentMode[];
 
+const googleTagConsentModes: ReadonlySet<string> = new Set(
+  GOOGLE_TAG_CONSENT_MODES
+);
+
 export const isGoogleTagConsentMode = (
   value: string
-): value is GoogleTagConsentMode =>
-  GOOGLE_TAG_CONSENT_MODES.some((mode) => mode === value);
+): value is GoogleTagConsentMode => googleTagConsentModes.has(value);
 
 /** The Google tag the tenant's storefront loads. An empty string is a value not set. */
 export interface TenantAnalyticsSettings {

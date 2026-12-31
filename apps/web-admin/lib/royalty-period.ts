@@ -12,8 +12,10 @@ export const ROYALTY_CLOSE_MODES = ["manual", "automatic"] as const;
 
 export type RoyaltyCloseMode = (typeof ROYALTY_CLOSE_MODES)[number];
 
+const royaltyCloseModes: ReadonlySet<unknown> = new Set(ROYALTY_CLOSE_MODES);
+
 export const isRoyaltyCloseMode = (value: unknown): value is RoyaltyCloseMode =>
-  ROYALTY_CLOSE_MODES.some((mode) => mode === value);
+  royaltyCloseModes.has(value);
 
 /** The last day automatic closing may run on, which every month has. */
 export const MAX_ROYALTY_AUTO_CLOSE_DAY = 28;

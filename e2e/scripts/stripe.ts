@@ -1443,6 +1443,10 @@ const subscriptionChanges: readonly SubscriptionChange[] = [
   "renew",
 ];
 
+const subscriptionChangeSet: ReadonlySet<unknown> = new Set(
+  subscriptionChanges
+);
+
 /** The body of `POST /subscription-changes`, as `e2e/src/stripe.ts` sends it. */
 interface SubscriptionChangeRequest {
   change: SubscriptionChange;
@@ -1458,7 +1462,7 @@ const isSubscriptionChangeRequest = (
   typeof body.id === "string" &&
   body.id !== "" &&
   "change" in body &&
-  subscriptionChanges.some((change) => change === body.change);
+  subscriptionChangeSet.has(body.change);
 
 /** An event Stripe sends about a change: its type and what it is about. */
 type ChangeEvent = [type: string, object: EventObject];

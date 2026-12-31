@@ -23,10 +23,13 @@ const SelectPolicyContext =
 
 const ClearanceContext = createContext<ReaderIconPolicyClearance>("none");
 
+const tenantReaderIconPolicies: ReadonlySet<unknown> = new Set(
+  TENANT_READER_ICON_POLICIES
+);
+
 const isTenantReaderIconPolicy = (
   value: unknown
-): value is TenantReaderIconPolicy =>
-  TENANT_READER_ICON_POLICIES.some((policy) => policy === value);
+): value is TenantReaderIconPolicy => tenantReaderIconPolicies.has(value);
 
 /**
  * Holds the policy the card has selected, and which icons saving it may

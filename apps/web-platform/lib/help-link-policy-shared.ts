@@ -3,8 +3,10 @@ export const helpLinkModes = ["official", "custom", "disabled"] as const;
 
 export type HelpLinkMode = (typeof helpLinkModes)[number];
 
+const helpLinkModeSet: ReadonlySet<unknown> = new Set(helpLinkModes);
+
 export const isHelpLinkMode = (value: unknown): value is HelpLinkMode =>
-  helpLinkModes.some((mode) => mode === value);
+  helpLinkModeSet.has(value);
 
 /** The installation-wide choice of where the Platform Console's Help links lead. */
 export interface HelpLinkPolicy {

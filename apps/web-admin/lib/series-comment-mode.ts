@@ -24,7 +24,8 @@ export const SERIES_COMMENT_MODES = [
   ...TENANT_COMMENT_MODES,
 ] as const satisfies readonly SeriesCommentMode[];
 
+const seriesCommentModes: ReadonlySet<string> = new Set(SERIES_COMMENT_MODES);
+
 export const isSeriesCommentMode = (
   value: string
-): value is SeriesCommentMode =>
-  SERIES_COMMENT_MODES.some((mode) => mode === value);
+): value is SeriesCommentMode => seriesCommentModes.has(value);

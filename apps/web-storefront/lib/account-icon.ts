@@ -27,8 +27,12 @@ export const ACCOUNT_ICON_CONTENT_TYPES = [
 /** Why a picked file cannot become an icon. */
 export type AccountIconFileProblem = "too-large" | "too-small" | "unsupported";
 
+const ACCOUNT_ICON_CONTENT_TYPE_SET: ReadonlySet<string> = new Set(
+  ACCOUNT_ICON_CONTENT_TYPES
+);
+
 const isAcceptedContentType = (type: string): boolean =>
-  ACCOUNT_ICON_CONTENT_TYPES.some((accepted) => accepted === type);
+  ACCOUNT_ICON_CONTENT_TYPE_SET.has(type);
 
 /**
  * The checks that need nothing but the file's own metadata, so that they run

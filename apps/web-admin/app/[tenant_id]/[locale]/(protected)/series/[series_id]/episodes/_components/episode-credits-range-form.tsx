@@ -31,8 +31,10 @@ import type { CreditPair } from "./episode-credits-range-editor";
 import { EpisodeCreditsRangeResult } from "./episode-credits-range-result";
 import { useEpisodeSelection } from "./episode-selection";
 
+const creditOperations: ReadonlySet<string> = new Set(CREDIT_OPERATIONS);
+
 const isCreditOperation = (value: string): value is CreditOperation =>
-  CREDIT_OPERATIONS.some((operation) => operation === value);
+  creditOperations.has(value);
 
 const emptyPair = (creatorRoles: CreditPickerOption[]): CreditPair => ({
   creatorId: "",

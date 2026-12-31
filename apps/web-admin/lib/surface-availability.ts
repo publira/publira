@@ -14,10 +14,13 @@ export type SurfaceAvailabilityValue = (typeof SURFACE_AVAILABILITIES)[number];
 /** What a series nobody has set is shown on, as the API stores it. */
 export const DEFAULT_SURFACE_AVAILABILITY: SurfaceAvailabilityValue = "all";
 
+const surfaceAvailabilities: ReadonlySet<string> = new Set(
+  SURFACE_AVAILABILITIES
+);
+
 export const isSurfaceAvailabilityValue = (
   value: string
-): value is SurfaceAvailabilityValue =>
-  SURFACE_AVAILABILITIES.some((availability) => availability === value);
+): value is SurfaceAvailabilityValue => surfaceAvailabilities.has(value);
 
 /**
  * What one episode states of its own. The empty value is the episode following
@@ -31,10 +34,14 @@ export const EPISODE_AVAILABILITY_OVERRIDES = [
   ...SURFACE_AVAILABILITIES,
 ] as const satisfies readonly EpisodeAvailabilityOverride[];
 
+const episodeAvailabilityOverrides: ReadonlySet<string> = new Set(
+  EPISODE_AVAILABILITY_OVERRIDES
+);
+
 export const isEpisodeAvailabilityOverride = (
   value: string
 ): value is EpisodeAvailabilityOverride =>
-  EPISODE_AVAILABILITY_OVERRIDES.some((override) => override === value);
+  episodeAvailabilityOverrides.has(value);
 
 /**
  * Where an episode is actually shown. The series is the upper bound, so an

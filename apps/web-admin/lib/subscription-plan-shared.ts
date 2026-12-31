@@ -12,10 +12,13 @@ export const SUBSCRIPTION_PLAN_SCOPES = ["all", "label", "series"] as const;
 export type SubscriptionPlanScopeValue =
   (typeof SUBSCRIPTION_PLAN_SCOPES)[number];
 
+const subscriptionPlanScopes: ReadonlySet<string> = new Set(
+  SUBSCRIPTION_PLAN_SCOPES
+);
+
 export const isSubscriptionPlanScopeValue = (
   value: string
-): value is SubscriptionPlanScopeValue =>
-  SUBSCRIPTION_PLAN_SCOPES.some((scope) => scope === value);
+): value is SubscriptionPlanScopeValue => subscriptionPlanScopes.has(value);
 
 /** The unit a plan's Price bills every so many of, as Stripe names it. */
 export type SubscriptionIntervalValue = "day" | "month" | "week" | "year";
