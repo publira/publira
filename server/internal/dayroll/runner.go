@@ -56,8 +56,9 @@ type Runner struct {
 	rolled map[uuid.UUID]string
 }
 
-// New constructs a runner over list. reval may be nil, which makes every pass
-// record the day it saw without dropping anything.
+// New constructs a runner over list. reval is never a nil interface: with
+// revalidation turned off it is a nil *revalidate.Requester, which records
+// nothing.
 func New(list Lister, reval Revalidator, logger *slog.Logger) *Runner {
 	if logger == nil {
 		logger = slog.Default()
@@ -126,17 +127,15 @@ func (r *Runner) rollTenant(ctx context.Context, tenant tenantday.Tenant, now ti
 		return false
 	}
 
-	if r.reval != nil {
-		// Noted only once the drop is owed, so a failed record is retried on
-		// the next pass instead of leaving the site on the day before.
-		if err := r.reval.RevalidateTags(ctx, tenant.ID, RevalidateTags(tenant.ID)); err != nil {
-			r.logger.WarnContext(ctx, "failed to record a revalidation after a tenant's day turned",
-				"tenant_id", tenant.ID.String(),
-				"date", date,
-				"error", err,
-			)
-			return false
-		}
+	// Noted only once the drop is owed, so a failed record is retried on
+	// the next pass instead of leaving the site on the day before.
+	if err := r.reval.RevalidateTags(ctx, tenant.ID, RevalidateTags(tenant.ID)); err != nil {
+		r.logger.WarnContext(ctx, "failed to record a revalidation after a tenant's day turned",
+			"tenant_id", tenant.ID.String(),
+			"date", date,
+			"error", err,
+		)
+		return false
 	}
 
 	r.rolled[tenant.ID] = date

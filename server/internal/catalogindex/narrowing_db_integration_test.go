@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/publishedseries"
 	"github.com/publira/publira/server/internal/publishepisodes"
+	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -154,12 +155,12 @@ func TestDBTheTickerJobsCarryClockBoundariesIntoTheIndex(t *testing.T) {
 		idx.assertSeries(t, tenant.ID, testSurface, publishedseries.TitleAsc, free)
 
 		// Publishing the scheduled episode makes it Alpha's latest.
-		publishepisodes.New(tickerDB, nil, nil, logger, 0).RunOnce(ctx)
+		publishepisodes.New(tickerDB, nil, (*revalidate.Requester)(nil), logger, 0).RunOnce(ctx)
 		drain(t, pg, handler)
 		idx.refresh(t)
 		idx.assertSeries(t, tenant.ID, testSurface, publishedseries.LatestEpisodeAtDesc, publishedseries.Filter{}, alpha.ID, bravo.ID)
 
-		windows := freewindows.New(dbmodels.New(tickerDB), nil, logger)
+		windows := freewindows.New(dbmodels.New(tickerDB), (*revalidate.Requester)(nil), logger)
 		// Each boundary is moved into the past right before the job that has to
 		// see it pass. Waiting for the wall clock to reach it instead lets the
 		// runner's speed decide which side of it the earlier steps land on.

@@ -133,6 +133,25 @@ func TestDBRunOnceDeliversEveryAnnouncementThatIsDue(t *testing.T) {
 	}
 }
 
+// A deployment with revalidation turned off still delivers what is due instead
+// of collecting it.
+func TestDBRunOnceDeliversWithRevalidationTurnedOff(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	tenant := pg.SeedTenant(t, "SCHEDANN0003", "scheduled-off.example.com", "Scheduled Tenant Off")
+	id := insertScheduledAnnouncement(t, pg, tenant.ID, time.Now().Add(-time.Minute), true, nil)
+
+	New(pg.OpenTickerDB(t), (*revalidate.Requester)(nil), quietLogger()).RunOnce(t.Context())
+
+	if !deliveredAt(t, pg, id).Valid {
+		t.Fatal("the announcement was not delivered")
+	}
+	if got, want := queuedKeys(t, pg), []string{outbox.AnnouncementIdempotencyKey(id)}; !slices.Equal(got, want) {
+		t.Fatalf("queued %v, want %v", got, want)
+	}
+}
+
 // An announcement the console delivered, deleted, or put off to a later time
 // after the listing is passed over: the mark finds no row still due, and
 // nothing is queued.

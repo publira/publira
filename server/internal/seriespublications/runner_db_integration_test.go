@@ -104,7 +104,7 @@ func TestDBRunOnceAnnouncesTheEpisodesAddedWhileTheSeriesWasPrivate(t *testing.T
 	// The job and the handler run as the logins they run as in production, so
 	// a statement either was never granted fails here.
 	tickerDB := pg.OpenTickerDB(t)
-	runner := New(tickerDB, nil, nil)
+	runner := New(tickerDB, (*revalidate.Requester)(nil), nil)
 	runner.RunOnce(ctx)
 
 	addedPublishedAt := listingPublishedAt(t, ctx, pg, added.ID)
@@ -260,7 +260,7 @@ func TestDBRunOnceOwesTheWebhooksEveryEpisodePublishedInTheSeries(t *testing.T) 
 	// The job runs as the login it runs as in production, so a statement it
 	// was never granted fails here.
 	ticker := pg.OpenTickerDB(t)
-	runner := New(ticker, nil, nil)
+	runner := New(ticker, (*revalidate.Requester)(nil), nil)
 	runner.RunOnce(ctx)
 	if _, err := pg.DB.ExecContext(ctx, "UPDATE series SET publication_revalidated_at = NULL WHERE id = $1", series.ID); err != nil {
 		t.Fatalf("leave the publication unapplied: %v", err)
@@ -603,7 +603,7 @@ func TestDBRunOnceOwesNoWebhookForAnEpisodeWithdrawnWhileTheSeriesIsPublished(t 
 
 	passed := make(chan error, 1)
 	go func() {
-		_, err := New(ticker, nil, nil).apply(ctx, due[0])
+		_, err := New(ticker, (*revalidate.Requester)(nil), nil).apply(ctx, due[0])
 		passed <- err
 	}()
 	// The pass waits on the listing the save holds before the save commits.

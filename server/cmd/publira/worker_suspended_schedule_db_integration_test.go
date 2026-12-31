@@ -14,6 +14,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/publishepisodes"
+	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/scheduledannouncements"
 	"github.com/publira/publira/server/internal/seriespublications"
 	"github.com/publira/publira/server/internal/tenantstatus"
@@ -83,9 +84,9 @@ func TestDBWorkerFilesASuspendedTenantsScheduledWorkInTheInboxes(t *testing.T) {
 	pg.SetTenantStatus(t, tenant.ID, tenantstatus.Suspended)
 
 	runTickers := func() {
-		publishepisodes.New(pg.DB, dbmodels.New(pg.DB), nil, logger, 0).RunOnce(ctx)
-		scheduledannouncements.New(pg.OpenTickerDB(t), nil, logger).RunOnce(ctx)
-		seriespublications.New(pg.DB, nil, logger).RunOnce(ctx)
+		publishepisodes.New(pg.DB, dbmodels.New(pg.DB), (*revalidate.Requester)(nil), logger, 0).RunOnce(ctx)
+		scheduledannouncements.New(pg.OpenTickerDB(t), (*revalidate.Requester)(nil), logger).RunOnce(ctx)
+		seriespublications.New(pg.DB, (*revalidate.Requester)(nil), logger).RunOnce(ctx)
 	}
 	runTickers()
 

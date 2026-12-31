@@ -16,6 +16,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -431,7 +432,7 @@ func TestDBPublishNegativeMaxRetriesRunsOneAttempt(t *testing.T) {
 	t.Parallel()
 
 	pg, env := newPublishTestEnv(t)
-	r := New(env.ticker, dbmodels.New(env.ticker), nil, slog.New(slog.NewTextHandler(io.Discard, nil)), -1)
+	r := New(env.ticker, dbmodels.New(env.ticker), (*revalidate.Requester)(nil), slog.New(slog.NewTextHandler(io.Discard, nil)), -1)
 	attempts := 0
 	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		attempts++
@@ -590,7 +591,7 @@ func TestDBPublishFinalFailureOnASecondPassLogsNoInsertError(t *testing.T) {
 	pg, env := newPublishTestEnv(t)
 	editor := pg.SeedTenantUser(t, env.tenant.ID, "EDITORFAIL01", "editor@fail.example.com", "Editor", "tenant_editor")
 	var logs bytes.Buffer
-	r := New(env.ticker, dbmodels.New(env.ticker), nil, slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelError})), 0)
+	r := New(env.ticker, dbmodels.New(env.ticker), (*revalidate.Requester)(nil), slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelError})), 0)
 	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		return errors.New("publish boom")
 	}
@@ -758,7 +759,7 @@ func (env publishTestEnv) runner() *Runner {
 	return New(
 		env.ticker,
 		dbmodels.New(env.ticker),
-		nil,
+		(*revalidate.Requester)(nil),
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 		0,
 	)

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -29,7 +30,7 @@ func TestDBPublishHoldsAnEpisodeUntilItHasAPage(t *testing.T) {
 	pg, env := newPublishTestEnv(t)
 	env.removePages(t)
 	var logs bytes.Buffer
-	r := New(env.ticker, dbmodels.New(env.ticker), nil, slog.New(slog.NewTextHandler(&logs, nil)), 0)
+	r := New(env.ticker, dbmodels.New(env.ticker), (*revalidate.Requester)(nil), slog.New(slog.NewTextHandler(&logs, nil)), 0)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

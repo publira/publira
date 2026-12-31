@@ -72,7 +72,9 @@ type Runner[Row any] struct {
 	tracer trace.Tracer
 }
 
-// New constructs a runner of def. reval may be nil.
+// New constructs a runner of def. reval is never a nil interface: with
+// revalidation turned off it is a nil *revalidate.Requester, which records
+// nothing.
 func New[Row any](def Definition[Row], reval Revalidator, logger *slog.Logger) *Runner[Row] {
 	if logger == nil {
 		logger = slog.Default()
@@ -130,14 +132,12 @@ func (r *Runner[Row]) RunOnce(ctx context.Context) {
 func (r *Runner[Row]) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []Row) {
 	logger := r.logger.With("tenant_id", tenantID.String())
 
-	if r.reval != nil {
-		if err := r.reval.RevalidateTags(ctx, tenantID, r.def.Tags(tenantID)); err != nil {
-			logger.WarnContext(ctx, "failed to record a revalidation after a "+r.def.Name+" boundary",
-				"boundaries", len(rows),
-				"error", err,
-			)
-			return
-		}
+	if err := r.reval.RevalidateTags(ctx, tenantID, r.def.Tags(tenantID)); err != nil {
+		logger.WarnContext(ctx, "failed to record a revalidation after a "+r.def.Name+" boundary",
+			"boundaries", len(rows),
+			"error", err,
+		)
+		return
 	}
 	if r.def.SyncSearch != nil {
 		if err := r.def.SyncSearch(ctx, tenantID, rows); err != nil {

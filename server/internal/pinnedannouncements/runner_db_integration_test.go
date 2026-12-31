@@ -130,7 +130,7 @@ func TestDBRunOnceClearsPinsWithNoRecorder(t *testing.T) {
 	tenant := pg.SeedTenant(t, "PINRUN000003", "pins-off.example.com", "Pinned Tenant Off")
 	id := insertPinnedAnnouncement(t, pg, tenant.ID, time.Now().Add(-time.Minute))
 
-	New(pg.OpenTickerDB(t), nil, quietLogger()).RunOnce(t.Context())
+	New(pg.OpenTickerDB(t), (*revalidate.Requester)(nil), quietLogger()).RunOnce(t.Context())
 
 	if isPinned(t, pg, id) {
 		t.Fatal("the announcement is still pinned past its window")
