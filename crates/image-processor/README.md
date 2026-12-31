@@ -16,17 +16,20 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 | --- | --- | --- | --- |
 | JPEG | Yes | Yes | JPEG, scaled down only |
 | PNG | Yes | No | PNG, scaled down only |
-| GIF | Yes | No | No |
+| GIF | Yes | No | PNG, scaled down only |
 | WebP | Scaled down only | No | PNG with transparency, else JPEG, scaled down only |
+| AVIF | Yes | Scaled down only | PNG with transparency, else JPEG |
 
 - The decoder is chosen by the declared content type, and only when the bytes are in that format too. Every other type is refused.
 - `Transform` names the output format, a width, a height, and a quality. The image is scaled down to fit both sides, keeping its aspect ratio, and never enlarged. The default quality is 90 for WebP, 60 for AVIF, and 82 for JPEG. A PNG has none, and is written as gray or with a palette when that loses no pixel.
 - A conversion that is scaled down only is `Error::DeliverAsStored` where the original serves better: when it fits the size already, when its colors are ones the output does not hold (CMYK, a PNG in PQ or HLG, and a gray color profile on an image that is not both gray and opaque), and when it is a WebP that records an orientation, which not everything that shows a WebP applies. Image delivery serves such an original as it is stored.
-- The orientation a JPEG or a PNG records is applied to its pixels.
+- An AVIF is converted to another format at any size, because a client that is not sent one as it is stored may not show it.
+- The orientation a JPEG or a PNG records is applied to its pixels, and so is the one an AVIF is displayed in.
+- What is made of an AVIF is in sRGB and carries no color profile. One in HDR or with colors outside sRGB is brought into it as [`Rendition::Sdr`](#renditions-of-an-hdr-image) is before it is resized, and one whose colors the policy cannot map is `Error::UnsupportedFeature`. The rest of this list is about the other originals.
 - An image is resized, cropped, turned, and blurred at the depth its original has, 8 or 16 bits a channel, with its samples as they are stored: in its own color space, and not made linear. A rendition has 8 bits a channel, and its samples are reduced to them last.
 - The color description of an original, its color profile and the code points (CICP) of a PNG, goes with its pixels up to the encoder, which writes what its format holds. A PNG made of a PNG holds its code points, and its gamma and primaries. No other rendition does, and nothing is tone-mapped: an original in PQ or HLG comes out of a conversion to WebP with the samples it has.
 - An RGB color profile is carried over, and a gray one to a gray JPEG or PNG. For WebP and AVIF, CMYK is converted to sRGB, through the embedded profile or, without one, through [`cmyk.icm`](../image-codec/profiles/cmyk.icm), the public domain profile libvips falls back to.
-- An animated GIF, PNG, or WebP is not converted: it is `Error::Animated`, and image delivery serves such an original as it is stored.
+- An animated GIF, PNG, WebP, or AVIF is not converted: it is `Error::Animated`, and image delivery serves such an original as it is stored.
 - `Limits` bounds the size of the original, its width, height, and pixel count, the memory it is decoded into, and the size of the rendition. The defaults follow the upload limits of the server.
 - A conversion runs on the calling thread. Only libaom starts others, four for as long as it encodes an AVIF.
 - `Cancellation` stops a conversion from another thread, between its steps and partway through encoding a WebP. Decoding, resizing, and encoding an AVIF each run to their end.
@@ -240,7 +243,7 @@ The defaults of the service are set from such measurements, and the doc comment 
 
 The fixtures of every crate are in [`crates/image-codec/fixtures/`](../image-codec/fixtures).
 
-[`fixtures/conversions.json`](../image-codec/fixtures/conversions.json) lists conversions of the images in `fixtures/originals/`, and `fixtures/delivered/` holds what libvips made of each. The Rust tests compare their own conversions to those, and `server/internal/imageserver` compares what `publira server` delivers through the service. A conversion added to the list needs a rendition from an encoder other than this workspace's.
+[`fixtures/conversions.json`](../image-codec/fixtures/conversions.json) lists conversions of the images in `fixtures/originals/`, and `fixtures/delivered/` holds what libvips made of each. The Rust tests compare their own conversions to those, and `server/internal/imageserver` compares what `publira server` delivers through the service. A conversion added to the list needs a rendition from an encoder other than this workspace's. `avifenc` made the AVIF files in `fixtures/originals/` of the JPEG or the PNG of the same name.
 
 [`fixtures/variants.json`](../image-codec/fixtures/variants.json) and `fixtures/variants/` do the same for uploads, with what `server/internal/imageproc` makes. After adding a row, write its variants with `go test ./internal/imageproc -run TestVariantFixturesAreWhatThisPackageMakes -update` in `server/`.
 

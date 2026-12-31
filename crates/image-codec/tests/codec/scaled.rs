@@ -12,6 +12,7 @@ use publira_image_codec::{
 const WEBP: &str = "image/webp";
 const JPEG: &str = "image/jpeg";
 const PNG: &str = "image/png";
+const GIF: &str = "image/gif";
 
 /// EXIF data whose one entry is orientation 6.
 const QUARTER_TURN: &[u8] = b"MM\0\x2a\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0";
@@ -116,6 +117,8 @@ fn the_original_decides_between_a_jpeg_and_a_png() {
         ("transparent.png", PNG, PNG, (100, 67)),
         ("palette.png", PNG, PNG, (100, 67)),
         ("gray16.png", PNG, PNG, (100, 67)),
+        ("still.gif", GIF, PNG, (60, 40)),
+        ("transparent.gif", GIF, PNG, (60, 40)),
         ("photo.webp", WEBP, JPEG, (100, 67)),
         ("transparent.webp", WEBP, PNG, (100, 67)),
     ] {
@@ -144,13 +147,18 @@ fn the_original_decides_between_a_jpeg_and_a_png() {
 }
 
 #[test]
-fn transparency_survives_in_a_webp_made_of_one() {
-    let stored = original("transparent.webp");
-    for format in [OutputFormat::WebP, OutputFormat::JpegOrPng] {
-        let made = scaled(&stored, WEBP, format, 100).expect("a rendition");
+fn transparency_is_kept() {
+    for (name, content_type, format) in [
+        ("transparent.webp", WEBP, OutputFormat::WebP),
+        ("transparent.webp", WEBP, OutputFormat::JpegOrPng),
+        ("transparent.gif", GIF, OutputFormat::JpegOrPng),
+    ] {
+        let made = scaled(&original(name), content_type, format, 60).expect("a rendition");
         let pixels = decode(made.content_type, &made.bytes).rgba;
-        assert!(pixels.iter().any(|pixel| pixel[3] == 0), "{format:?}");
-        assert!(pixels.iter().any(|pixel| pixel[3] == 255), "{format:?}");
+        for alpha in [0, 255] {
+            let found = pixels.iter().any(|pixel| pixel[3] == alpha);
+            assert!(found, "{name} as {format:?}: no alpha of {alpha}");
+        }
     }
 }
 
@@ -308,6 +316,7 @@ fn what_no_smaller_image_stands_in_for_is_left_as_it_is_stored() {
         ("no size", original("photo.jpg"), JPEG, compatible, 0),
         ("its own size", original("photo.jpg"), JPEG, compatible, 480),
         ("larger", original("transparent.png"), PNG, compatible, 4000),
+        ("a GIF", original("still.gif"), GIF, compatible, 120),
         // 80 pixels wide once it is upright.
         (
             "turned",
@@ -351,19 +360,16 @@ fn what_no_smaller_image_stands_in_for_is_left_as_it_is_stored() {
 
 #[test]
 fn what_is_not_scaled_is_refused() {
-    let gif = scaled(
-        &original("still.gif"),
-        "image/gif",
-        OutputFormat::JpegOrPng,
-        60,
-    );
-    let unsupported = |input, output| Err(Error::UnsupportedConversion { input, output });
-    assert_eq!(gif, unsupported(InputFormat::Gif, OutputFormat::JpegOrPng));
     let avif = scaled(&original("photo.webp"), WEBP, OutputFormat::Avif, 100);
-    assert_eq!(avif, unsupported(InputFormat::WebP, OutputFormat::Avif));
+    let unsupported = Error::UnsupportedConversion {
+        input: InputFormat::WebP,
+        output: OutputFormat::Avif,
+    };
+    assert_eq!(avif, Err(unsupported));
 
     for (name, content_type, format) in [
         ("animation.png", PNG, InputFormat::Png),
+        ("animation.gif", GIF, InputFormat::Gif),
         ("animation.webp", WEBP, InputFormat::WebP),
     ] {
         let refused = scaled(&original(name), content_type, OutputFormat::JpegOrPng, 30);

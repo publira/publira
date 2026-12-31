@@ -60,10 +60,11 @@ type ImageConverterServiceClient interface {
 	// - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
 	//   decoded
 	// - ANIMATED_IMAGE: the original is an animation
-	// - DELIVER_AS_STORED: a WebP, or an original asked for as
-	//   OUTPUT_FORMAT_JPEG_OR_PNG, is only ever scaled down, and this one fits the
-	//   box, has colors that the output does not hold, or is a WebP that records an
-	//   orientation
+	// - DELIVER_AS_STORED: a WebP, an AVIF asked for as OUTPUT_FORMAT_AVIF, or an
+	//   original other than an AVIF asked for as OUTPUT_FORMAT_JPEG_OR_PNG, is only
+	//   ever scaled down, and this one fits the box, has colors that the output does
+	//   not hold, or is a WebP that records an orientation. An AVIF asked for in
+	//   another format is converted at any size
 	// - MALFORMED_IMAGE: the original is damaged or cut short
 	//
 	// invalid_argument without a reason is a request that asks for no conversion
@@ -108,10 +109,11 @@ type ImageConverterServiceHandler interface {
 	// - UNSUPPORTED_FEATURE: the original uses a part of its format that is not
 	//   decoded
 	// - ANIMATED_IMAGE: the original is an animation
-	// - DELIVER_AS_STORED: a WebP, or an original asked for as
-	//   OUTPUT_FORMAT_JPEG_OR_PNG, is only ever scaled down, and this one fits the
-	//   box, has colors that the output does not hold, or is a WebP that records an
-	//   orientation
+	// - DELIVER_AS_STORED: a WebP, an AVIF asked for as OUTPUT_FORMAT_AVIF, or an
+	//   original other than an AVIF asked for as OUTPUT_FORMAT_JPEG_OR_PNG, is only
+	//   ever scaled down, and this one fits the box, has colors that the output does
+	//   not hold, or is a WebP that records an orientation. An AVIF asked for in
+	//   another format is converted at any size
 	// - MALFORMED_IMAGE: the original is damaged or cut short
 	//
 	// invalid_argument without a reason is a request that asks for no conversion

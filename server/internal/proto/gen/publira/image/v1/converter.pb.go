@@ -29,8 +29,8 @@ const (
 	OutputFormat_OUTPUT_FORMAT_WEBP        OutputFormat = 1
 	OutputFormat_OUTPUT_FORMAT_AVIF        OutputFormat = 2
 	// For a client that shows neither of the two above. A JPEG is made of a JPEG,
-	// a PNG of a PNG, and of a WebP a PNG when it has transparency and a JPEG
-	// otherwise. The answer names the one it holds.
+	// a PNG of a PNG or a GIF, and of a WebP or an AVIF a PNG when it has
+	// transparency and a JPEG otherwise. The answer names the one it holds.
 	OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG OutputFormat = 3
 )
 
@@ -82,7 +82,8 @@ type ConvertImageRequest struct {
 	// The original as it is stored.
 	Original []byte `protobuf:"bytes,1,opt,name=original,proto3" json:"original,omitempty"`
 	// The media type the original is stored with, such as "image/jpeg". An
-	// original in another format is refused rather than converted.
+	// original in another format is refused rather than converted. A JPEG, a PNG,
+	// a GIF, a WebP, and an AVIF are converted, the last to an image in sRGB.
 	ContentType string       `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	Format      OutputFormat `protobuf:"varint,3,opt,name=format,proto3,enum=publira.image.v1.OutputFormat" json:"format,omitempty"`
 	// The box to scale the original down to, in pixels, with its proportions

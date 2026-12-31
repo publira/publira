@@ -67,19 +67,39 @@ func TestImagesAreScaledWithoutTheService(t *testing.T) {
 // processorURL when it is given, for a JPEG scaled down.
 func assertImagesAreScaled(t *testing.T, processorURL, accept string) {
 	t.Helper()
+	page := storedObject{data: splitJPEG(t), contentType: "image/jpeg"}
+	onEveryRoute(t, processorURL, page, func(t *testing.T, get getRendition) {
+		for _, want := range []string{"miss", "hit"} {
+			contentType, status, body := get(t, "w=12", accept)
+			if contentType != "image/jpeg" || status != want {
+				t.Fatalf("a %s of %s, want a %s of image/jpeg", status, contentType, want)
+			}
+			assertScaledUpright(t, body)
+		}
+	})
+}
+
+// getRendition asks a route for its image, and answers the type, the cache
+// status, and the bytes of what is delivered, decrypted when it is encrypted.
+type getRendition func(t *testing.T, query, accept string) (contentType, cacheStatus string, body []byte)
+
+// onEveryRoute stores original as an image of both sites, and as an episode page,
+// whose body the storefront encrypts, and calls check for the route of each.
+func onEveryRoute(t *testing.T, processorURL string, original storedObject, check func(*testing.T, getRendition)) {
+	t.Helper()
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	creatorID := uuid.MustParse("55555555-5555-5555-5555-555555555555")
 	mediaID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
 	episodeID := uuid.MustParse("66666666-6666-6666-6666-666666666666")
-	const key = "images/source.jpg"
+	const key = "images/source"
 	queries := stubTenantQueries{
-		creator:    dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: key, ContentType: "image/jpeg"},
+		creator:    dbmodels.GetCreatorImageByIDForTenantRow{ObjectKey: key, ContentType: original.contentType},
 		creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: creatorID, TenantID: tenantID},
 		public: dbmodels.GetEpisodeImagePublicAccessByIDForTenantRow{
 			ID:              mediaID,
 			EpisodeID:       episodeID,
 			ObjectKey:       key,
-			ContentType:     "image/jpeg",
+			ContentType:     original.contentType,
 			IsPublished:     true,
 			HasPublicAccess: true,
 		},
@@ -91,34 +111,47 @@ func assertImagesAreScaled(t *testing.T, processorURL, accept string) {
 	}
 
 	for name, console := range map[string]bool{"storefront": false, "console": true} {
+		srv := newTestServerWithProcessor(t,
+			stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}, console: console},
+			stubFactory{q: queries},
+			&countingStore{objects: map[string]storedObject{key: original}},
+			nil,
+			processorURL,
+		)
 		t.Run(name, func(t *testing.T) {
+			check(t, func(t *testing.T, query, accept string) (string, string, []byte) {
+				t.Helper()
+				rec := getImageAccepting(srv, "/images/creators/"+creatorID.String()+"?"+query, accept)
+				if rec.Code != http.StatusOK {
+					t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())
+				}
+				return rec.Header().Get("Content-Type"), rec.Header().Get(imageCacheHeader), rec.Body.Bytes()
+			})
+		})
+		if console {
+			continue
+		}
+		t.Run("episode page", func(t *testing.T) {
+			// Another image than the one above, whose renditions would be hits.
 			srv := newTestServerWithProcessor(t,
-				stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}, console: console},
+				stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}},
 				stubFactory{q: queries},
-				&countingStore{objects: map[string]storedObject{key: {data: splitJPEG(t), contentType: "image/jpeg"}}},
+				&countingStore{objects: map[string]storedObject{key: original}},
 				nil,
 				processorURL,
 			)
-			for _, want := range []string{"miss", "hit"} {
-				rec := getImageAccepting(srv, "/images/creators/"+creatorID.String()+"?w=12", accept)
-				if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/jpeg" || rec.Header().Get(imageCacheHeader) != want {
-					t.Fatalf("status = %d, headers = %v, want a %s of image/jpeg", rec.Code, rec.Header(), want)
+			check(t, func(t *testing.T, query, accept string) (string, string, []byte) {
+				t.Helper()
+				rec := getImageAccepting(srv, "/images/episodes/"+mediaID.String()+"?"+query+"&"+auth.MediaTokenQueryParam+"="+url.QueryEscape(token), accept)
+				if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "application/octet-stream" {
+					t.Fatalf("status = %d, headers = %v, want an encrypted image", rec.Code, rec.Header())
 				}
-				assertScaledUpright(t, rec.Body.Bytes())
-			}
-
-			if console {
-				return
-			}
-			rec := getImageAccepting(srv, "/images/episodes/"+mediaID.String()+"?w=12&"+auth.MediaTokenQueryParam+"="+url.QueryEscape(token), accept)
-			if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "application/octet-stream" || rec.Header().Get(imageContentTypeHeader) != "image/jpeg" {
-				t.Fatalf("status = %d, headers = %v, want an encrypted image/jpeg", rec.Code, rec.Header())
-			}
-			plain, err := (imageCipher{rawToken: token, subject: auth.FreeEpisodeMediaSubject}).xor(rec.Body.Bytes(), rec.Header().Get(imageKeyIDHeader))
-			if err != nil {
-				t.Fatal(err)
-			}
-			assertScaledUpright(t, plain)
+				plain, err := (imageCipher{rawToken: token, subject: auth.FreeEpisodeMediaSubject}).xor(rec.Body.Bytes(), rec.Header().Get(imageKeyIDHeader))
+				if err != nil {
+					t.Fatal(err)
+				}
+				return rec.Header().Get(imageContentTypeHeader), rec.Header().Get(imageCacheHeader), plain
+			})
 		})
 	}
 }
@@ -139,7 +172,10 @@ func scaledDeliveries() []scaledDelivery {
 		{"transparent.webp", "image/webp", "image/png", 100, false},
 		{"photo.jpg", "image/jpeg", "image/jpeg", 0, true},
 		{"photo.jpg", "image/jpeg", "image/jpeg", 4000, true},
-		{"still.gif", "image/gif", "image/gif", 60, true},
+		{"still.gif", "image/gif", "image/png", 60, false},
+		{"transparent.gif", "image/gif", "image/png", 60, false},
+		{"still.gif", "image/gif", "image/gif", 0, true},
+		{"still.gif", "image/gif", "image/gif", 4000, true},
 		{"animation.gif", "image/gif", "image/gif", 60, true},
 		{"animation.png", "image/png", "image/png", 60, true},
 		{"animation.webp", "image/webp", "image/webp", 60, true},
@@ -153,6 +189,42 @@ func TestWhatIsDeliveredWithoutTheService(t *testing.T) {
 		if stored := bytes.Equal(body, readFixture(t, "originals/"+tc.original)); stored != tc.stored {
 			t.Errorf("%s at w=%d: delivered as stored = %v, want %v", tc.original, tc.width, stored, tc.stored)
 		}
+	}
+}
+
+func TestAGIFIsScaledWithoutTheService(t *testing.T) {
+	assertAGIFIsScaled(t, "", "image/avif,image/webp")
+}
+
+// assertAGIFIsScaled asks every route for a GIF scaled down, which is a PNG that
+// keeps its transparency.
+func assertAGIFIsScaled(t *testing.T, processorURL, accept string) {
+	t.Helper()
+	stored := storedObject{data: readFixture(t, "originals/transparent.gif"), contentType: formatGIF}
+	onEveryRoute(t, processorURL, stored, func(t *testing.T, get getRendition) {
+		contentType, _, body := get(t, "w=60", accept)
+		img, _, err := image.Decode(bytes.NewReader(body))
+		if err != nil {
+			t.Fatalf("decode the rendition: %v", err)
+		}
+		if contentType != formatPNG || img.Bounds().Size() != image.Pt(60, 40) {
+			t.Fatalf("%s of %v, want image/png of 60x40", contentType, img.Bounds().Size())
+		}
+		assertPartlyTransparent(t, img)
+	})
+}
+
+func assertPartlyTransparent(t *testing.T, img image.Image) {
+	t.Helper()
+	alphas := map[uint32]bool{}
+	for y := range img.Bounds().Dy() {
+		for x := range img.Bounds().Dx() {
+			_, _, _, alpha := img.At(x, y).RGBA()
+			alphas[alpha] = true
+		}
+	}
+	if !alphas[0] || !alphas[0xffff] {
+		t.Errorf("%d alphas, want transparent and opaque pixels among them", len(alphas))
 	}
 }
 

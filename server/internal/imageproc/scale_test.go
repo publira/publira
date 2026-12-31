@@ -5,7 +5,9 @@ import (
 	"encoding/binary"
 	"errors"
 	"image"
+	"image/color"
 	"image/draw"
+	"image/gif"
 	"image/jpeg"
 	"image/png"
 	"strconv"
@@ -101,6 +103,8 @@ func TestScaleDown_KeepsTheFormatAndTheAspectRatio(t *testing.T) {
 		{"photo-progressive.jpg", 160, 0, "image/jpeg", image.Pt(160, 107)},
 		{"transparent.png", 100, 0, "image/png", image.Pt(100, 67)},
 		{"palette.png", 100, 0, "image/png", image.Pt(100, 67)},
+		{"still.gif", 60, 0, "image/png", image.Pt(60, 40)},
+		{"transparent.gif", 0, 40, "image/png", image.Pt(60, 40)},
 		{"photo.webp", 200, 0, "image/jpeg", image.Pt(200, 133)},
 		{"transparent.webp", 100, 0, "image/png", image.Pt(100, 67)},
 	} {
@@ -136,7 +140,7 @@ func TestScaleDown_KeepsTheColorsOfALossyWebP(t *testing.T) {
 }
 
 func TestScaleDown_KeepsTransparency(t *testing.T) {
-	for _, name := range []string{"transparent.png", "transparent.webp"} {
+	for _, name := range []string{"transparent.png", "transparent.gif", "transparent.webp"} {
 		_, got := scaleDown(t, readOriginal(t, name), 100, 0)
 		clearPixels, solidPixels := 0, 0
 		for y := range got.Bounds().Dy() {
@@ -151,6 +155,26 @@ func TestScaleDown_KeepsTransparency(t *testing.T) {
 		}
 		if clearPixels == 0 || solidPixels == 0 {
 			t.Errorf("%s: %d transparent and %d opaque pixels, want some of each", name, clearPixels, solidPixels)
+		}
+	}
+}
+
+// A frame may cover a part of its canvas alone, which is the image that is shown.
+func TestScaleDown_DrawsTheFrameOfAGIFOnItsCanvas(t *testing.T) {
+	red := color.RGBA{R: 255, A: 255}
+	frame := image.NewPaletted(image.Rect(40, 20, 80, 40), color.Palette{red})
+	var buf bytes.Buffer
+	canvas := image.Config{ColorModel: frame.Palette, Width: 80, Height: 60}
+	if err := gif.EncodeAll(&buf, &gif.GIF{Image: []*image.Paletted{frame}, Delay: []int{0}, Config: canvas}); err != nil {
+		t.Fatal(err)
+	}
+	_, got := scaleDown(t, buf.Bytes(), 40, 0)
+	if size := got.Bounds().Size(); size != image.Pt(40, 30) {
+		t.Fatalf("size = %v, want 40x30", size)
+	}
+	for at, want := range map[image.Point]color.RGBA{{X: 30, Y: 15}: red, {X: 10, Y: 15}: {}, {X: 30, Y: 5}: {}, {X: 30, Y: 25}: {}} {
+		if c := color.RGBAModel.Convert(got.At(at.X, at.Y)); c != want {
+			t.Errorf("the pixel at %v is %v, want %v", at, c, want)
 		}
 	}
 }
@@ -276,7 +300,7 @@ func TestScaleDown_LeavesWhatItMakesNothingOf(t *testing.T) {
 	}{
 		{"an image of the size asked for", photo, size.Width, 0},
 		{"a smaller image than asked for", photo, 4000, 4000},
-		{"a still GIF", readOriginal(t, "still.gif"), 10, 0},
+		{"a GIF of the size asked for", readOriginal(t, "still.gif"), 120, 0},
 		{"an animated GIF", readOriginal(t, "animation.gif"), 10, 0},
 		{"an animated PNG", readOriginal(t, "animation.png"), 10, 0},
 		{"an animated WebP", readOriginal(t, "animation.webp"), 10, 0},

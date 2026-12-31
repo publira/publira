@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 )
 
 const (
 	formatAVIF = "image/avif"
+	formatGIF  = "image/gif"
 	formatJPEG = "image/jpeg"
 	formatPNG  = "image/png"
 	formatWebP = "image/webp"
@@ -34,7 +36,8 @@ func conversionRequest(r *http.Request, contentType string) (*http.Request, erro
 	if err != nil {
 		return nil, err
 	}
-	formats := candidateFormats(r.Header.Get("Accept"), strings.TrimSpace(contentType), width > 0 || height > 0)
+	contentType = strings.TrimSpace(contentType)
+	formats := candidateFormats(r.Header.Get("Accept"), contentType, width > 0 || height > 0)
 	out := url.Values{}
 	// An original passed through as it is gets neither a resize nor a quality,
 	// so the transform it asked for names no rendition.
@@ -43,6 +46,12 @@ func conversionRequest(r *http.Request, contentType string) (*http.Request, erro
 		if quality := qualityFor(q["q"], formats); quality != "" {
 			out.Set("q", quality)
 		}
+	}
+	if len(formats) == 0 && contentType == formatAVIF {
+		// It is passed through for this client because its Accept names AVIF.
+		// processorRequest looks at the Accept again, and has an AVIF converted for
+		// one that does not.
+		formats = []string{formatAVIF}
 	}
 	return restated(r, out, formats), nil
 }
@@ -106,62 +115,70 @@ func resizeDimension(q url.Values, name string) (int, error) {
 
 // candidateFormats lists the formats an original of contentType may be converted
 // into for accept, in the order they are tried: the first Accept entry that
-// starts with image/avif or image/webp, and never AVIF for anything but a JPEG.
-// An empty list is the original passed through as it is.
+// starts with image/avif or image/webp, and never AVIF for anything but a JPEG or
+// an AVIF. An empty list is the original passed through as it is.
 //
 // An Accept that names neither gets a JPEG or a PNG, which every client shows,
 // when the request asks for a smaller size: scaled says that it does. So does a
-// WebP get converted only then, since converting it makes it no smaller.
+// WebP get converted only then, since converting it makes it no smaller. An AVIF
+// is converted at any size for an Accept that does not name it, whose client may
+// not show it, and only for a smaller size for one that does.
 //
 // With contentType known the list holds at most one format, and both JPEG and
-// PNG for a WebP, whose transparency decides between them. With it unknown, AVIF
-// named before WebP lists both, since which one applies depends on the type the
-// object store reports.
+// PNG for a WebP or an AVIF, whose transparency decides between them. With it
+// unknown, the list holds every format that one of the types the object store may
+// report is converted into.
 func candidateFormats(accept, contentType string, scaled bool) []string {
-	avifAllowed := true
+	named := namedFormats(accept)
+	namesAVIF := slices.Contains(named, formatAVIF)
 	switch contentType {
-	case "", formatJPEG:
-	case formatPNG, "image/gif":
-		avifAllowed = false
-	case formatWebP:
-		if !scaled {
+	case "":
+		if len(named) > 0 {
+			return named
+		}
+		return []string{formatJPEG, formatPNG}
+	case formatJPEG:
+	case formatAVIF:
+		if namesAVIF && !scaled {
 			return nil
 		}
-		avifAllowed = false
+		scaled = true
+	case formatPNG, formatGIF, formatWebP:
+		if contentType == formatWebP && !scaled {
+			return nil
+		}
+		named = slices.DeleteFunc(named, func(format string) bool { return format == formatAVIF })
 	default:
 		return nil
 	}
-	var formats []string
-	namesAVIF := false
-	for entry := range strings.SplitSeq(accept, ",") {
-		entry = strings.TrimSpace(entry)
-		switch {
-		case strings.HasPrefix(entry, formatAVIF):
-			namesAVIF = true
-			if !avifAllowed {
-				continue
-			}
-			if contentType != "" {
-				return []string{formatAVIF}
-			}
-			if len(formats) == 0 {
-				formats = append(formats, formatAVIF)
-			}
-		case strings.HasPrefix(entry, formatWebP):
-			return append(formats, formatWebP)
-		}
-	}
-	if namesAVIF || !scaled {
-		return formats
+	switch {
+	case len(named) > 0:
+		return named[:1]
+	case namesAVIF || !scaled:
+		return nil
 	}
 	switch contentType {
-	case formatJPEG, formatPNG:
-		return []string{contentType}
-	case "image/gif":
-		return nil
+	case formatJPEG:
+		return []string{formatJPEG}
+	case formatPNG, formatGIF:
+		return []string{formatPNG}
 	default:
 		return []string{formatJPEG, formatPNG}
 	}
+}
+
+// namedFormats lists AVIF and WebP as far as accept names them, in its order.
+func namedFormats(accept string) []string {
+	var named []string
+	for entry := range strings.SplitSeq(accept, ",") {
+		entry = strings.TrimSpace(entry)
+		for _, format := range []string{formatAVIF, formatWebP} {
+			if strings.HasPrefix(entry, format) && !slices.Contains(named, format) {
+				named = append(named, format)
+			}
+		}
+	}
+	return named
 }
 
 // qualityFor restates the q values of a request as the quality each of formats

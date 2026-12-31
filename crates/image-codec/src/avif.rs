@@ -35,9 +35,6 @@ pub(crate) fn encode(
     quality: Quality,
     limits: &Limits,
 ) -> Result<Vec<u8>, Error> {
-    if raster.channels != Channels::Rgb {
-        return Err(Error::processing("AVIF is made of an opaque image only"));
-    }
     initialize()?;
     let context = context()?;
     let encoder = encoder(&context, quality)?;
@@ -209,7 +206,10 @@ fn image(raster: &EightBit<'_>) -> Result<Owned<native::heif_image>, Error> {
     let rows = raster.pixels.chunks_exact(raster.row_bytes());
     let image = plane(
         (raster.width, raster.height),
-        native::heif_chroma_interleaved_RGB,
+        match raster.channels {
+            Channels::Rgb => native::heif_chroma_interleaved_RGB,
+            Channels::Rgba => native::heif_chroma_interleaved_RGBA,
+        },
         8,
         raster.row_bytes(),
         rows,

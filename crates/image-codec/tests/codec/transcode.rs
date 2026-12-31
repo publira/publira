@@ -451,9 +451,10 @@ fn only_the_named_formats_are_taken_and_only_by_their_own_names() {
     }
 }
 
-/// No reader is delivered one of these, and no page is stored as one.
+/// No image is stored as one of these but as a master, which is converted by
+/// another operation, and an AVIF is no page.
 #[test]
-fn image_delivery_takes_no_new_format() {
+fn image_delivery_takes_no_new_format_but_an_avif() {
     let (limits, cancellation) = (Limits::default(), Cancellation::default());
     for (name, content_type, format) in [
         ("srgb.heic", HEIC, InputFormat::Heic),
@@ -462,10 +463,10 @@ fn image_delivery_takes_no_new_format() {
     ] {
         let image = hdr(name);
         let transform = Transform::new(OutputFormat::WebP);
-        let refusals = [
-            convert(&image, content_type, &transform, &limits, &cancellation).err(),
-            episode_preview(&image, &limits, &cancellation).err(),
-        ];
+        let mut refusals = vec![episode_preview(&image, &limits, &cancellation).err()];
+        if format != InputFormat::Avif {
+            refusals.push(convert(&image, content_type, &transform, &limits, &cancellation).err());
+        }
         for refusal in refusals {
             assert!(
                 matches!(&refusal, Some(Error::UnsupportedFormat { sniffed, .. }) if *sniffed == Some(format)),

@@ -1922,8 +1922,8 @@ pub enum OutputFormat {
     OUTPUT_FORMAT_WEBP = 1i32,
     OUTPUT_FORMAT_AVIF = 2i32,
     /// For a client that shows neither of the two above. A JPEG is made of a JPEG,
-    /// a PNG of a PNG, and of a WebP a PNG when it has transparency and a JPEG
-    /// otherwise. The answer names the one it holds.
+    /// a PNG of a PNG or a GIF, and of a WebP or an AVIF a PNG when it has
+    /// transparency and a JPEG otherwise. The answer names the one it holds.
     OUTPUT_FORMAT_JPEG_OR_PNG = 3i32,
 }
 impl OutputFormat {
@@ -1999,7 +1999,8 @@ pub struct ConvertImageRequest {
     /// Field 1: `original`
     pub original: ::buffa::alloc::vec::Vec<u8>,
     /// The media type the original is stored with, such as "image/jpeg". An
-    /// original in another format is refused rather than converted.
+    /// original in another format is refused rather than converted. A JPEG, a PNG,
+    /// a GIF, a WebP, and an AVIF are converted, the last to an image in sRGB.
     ///
     /// Field 2: `content_type`
     pub content_type: ::buffa::alloc::string::String,
@@ -6551,7 +6552,8 @@ pub mod __buffa {
             /// Field 1: `original`
             pub original: &'a [u8],
             /// The media type the original is stored with, such as "image/jpeg". An
-            /// original in another format is refused rather than converted.
+            /// original in another format is refused rather than converted. A JPEG, a PNG,
+            /// a GIF, a WebP, and an AVIF are converted, the last to an image in sRGB.
             ///
             /// Field 2: `content_type`
             pub content_type: &'a str,
@@ -6864,7 +6866,8 @@ pub mod __buffa {
                 self.0.reborrow().original
             }
             /// The media type the original is stored with, such as "image/jpeg". An
-            /// original in another format is refused rather than converted.
+            /// original in another format is refused rather than converted. A JPEG, a PNG,
+            /// a GIF, a WebP, and an AVIF are converted, the last to an image in sRGB.
             ///
             /// Field 2: `content_type`
             #[must_use]

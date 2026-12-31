@@ -64,9 +64,10 @@ pub enum InputFormat {
     Png,
     Gif,
     WebP,
-    /// Not taken by [`convert`], as are the two after it.
+    /// Not taken by [`convert`].
     Heic,
     Avif,
+    /// Not taken by [`convert`].
     Jxl,
 }
 
@@ -87,7 +88,7 @@ impl InputFormat {
     /// The format [`convert`] takes `content_type` for.
     fn declared(content_type: &str) -> Option<Self> {
         Self::among(
-            &[Self::Jpeg, Self::Png, Self::Gif, Self::WebP],
+            &[Self::Jpeg, Self::Png, Self::Gif, Self::WebP, Self::Avif],
             content_type,
         )
     }
@@ -138,7 +139,7 @@ impl InputFormat {
             })
     }
 
-    /// The refusal of a format that [`convert`] and [`episode_preview`] do not take.
+    /// The refusal of a format that [`decode`] does not read.
     fn refused(self) -> Error {
         Error::UnsupportedFormat {
             declared: self.content_type().to_owned(),
@@ -152,10 +153,10 @@ impl InputFormat {
 pub enum OutputFormat {
     /// Made of every [`InputFormat`] that [`convert`] takes.
     WebP,
-    /// Made of a JPEG only.
+    /// Made of a JPEG and of an AVIF.
     Avif,
-    /// What every client shows: a JPEG of a JPEG, a PNG of a PNG, and of a WebP a
-    /// PNG when it has transparency and a JPEG otherwise. None is made of a GIF.
+    /// What every client shows: a JPEG of a JPEG, a PNG of a PNG or a GIF, and of a
+    /// WebP or an AVIF a PNG when it has transparency and a JPEG otherwise.
     JpegOrPng,
 }
 
@@ -281,11 +282,17 @@ pub struct Converted {
 /// to the pixels. An RGB color profile is carried over; CMYK is converted to
 /// sRGB. An animation is not converted: [`Error::Animated`].
 ///
-/// A WebP, and an original asked for as [`OutputFormat::JpegOrPng`], is only
-/// scaled down. Whoever cannot be sent a smaller one that looks the same is
-/// better served the original, which is [`Error::DeliverAsStored`]: one that fits
-/// the box already, one in CMYK or HDR, one with a gray profile that is not
-/// opaque and gray, and a WebP that records an orientation.
+/// A WebP, an AVIF asked for as one, and any original but an AVIF asked for as
+/// [`OutputFormat::JpegOrPng`], is only scaled down. Whoever cannot be sent a
+/// smaller one that looks the same is better served the original, which is
+/// [`Error::DeliverAsStored`]: one that fits the box already, one in CMYK or HDR,
+/// one with a gray profile that is not opaque and gray, and a WebP that records an
+/// orientation.
+///
+/// An AVIF asked for in another format is converted at any size, because the
+/// client may not show it. It is brought into sRGB by the policy of [`render`],
+/// so one in HDR or with colors outside sRGB looks right in every format, and one
+/// the policy does not say how to map is [`Error::UnsupportedFeature`].
 ///
 /// A conversion `cancellation` stops ends with [`Error::Cancelled`] once the
 /// step it is in is over. Encoding a WebP stops partway; decoding, resizing,
@@ -314,9 +321,8 @@ pub fn convert(
             sniffed,
         })?;
     let is_made = match transform.format {
-        OutputFormat::WebP => true,
-        OutputFormat::Avif => input == InputFormat::Jpeg,
-        OutputFormat::JpegOrPng => input != InputFormat::Gif,
+        OutputFormat::WebP | OutputFormat::JpegOrPng => true,
+        OutputFormat::Avif => matches!(input, InputFormat::Jpeg | InputFormat::Avif),
     };
     if !is_made {
         return Err(Error::UnsupportedConversion {
@@ -330,14 +336,26 @@ pub fn convert(
         InputFormat::WebP => webp::orientation(original),
         _ => Orientation::default(),
     };
-    let is_only_scaled = transform.format == OutputFormat::JpegOrPng || input == InputFormat::WebP;
+    let is_only_scaled = match input {
+        InputFormat::WebP => true,
+        InputFormat::Avif => transform.format == OutputFormat::Avif,
+        _ => transform.format == OutputFormat::JpegOrPng,
+    };
     if is_only_scaled {
         check_header(original, input, orientation, transform.into(), limits)?;
     }
     let bounds = transform.into();
-    let (mut raster, plan) = if input == InputFormat::WebP {
+    let whole = match input {
         // `decode` leaves the color profile out, as an upload is read.
-        let raster = webp::decode_with_profile(original, limits)?;
+        InputFormat::WebP => Some(webp::decode_with_profile(original, limits)?),
+        InputFormat::Avif => {
+            let raster = transcode::decode(original, input, limits)?;
+            cancellation.check()?;
+            Some(render::Source::of(raster, input)?.sdr(cancellation)?)
+        }
+        _ => None,
+    };
+    let (mut raster, plan) = if let Some(raster) = whole {
         let plan = Plan::new(raster.width, raster.height, orientation, bounds);
         (raster, plan)
     } else {
@@ -353,7 +371,8 @@ pub fn convert(
     if is_only_scaled {
         check_colors(&raster, transform.format)?;
     }
-    if transform.format == OutputFormat::JpegOrPng && input == InputFormat::WebP {
+    let is_png = matches!(input, InputFormat::Png | InputFormat::Gif);
+    if transform.format == OutputFormat::JpegOrPng && !is_png {
         raster = raster.without_unused_alpha();
     }
     cancellation.check()?;
@@ -378,8 +397,12 @@ pub fn convert(
         OutputFormat::JpegOrPng => {
             let gray_profile = raster.color.gray_profile.as_deref();
             rendition.profile = rendition.profile.or(gray_profile);
-            if input == InputFormat::Png || rendition.channels == Channels::Rgba {
-                let color = png::stored_color(original);
+            if is_png || rendition.channels == Channels::Rgba {
+                let color = if input == InputFormat::Png {
+                    png::stored_color(original)
+                } else {
+                    Vec::new()
+                };
                 let png = png::encode_with_color(&rendition, &color, limits, cancellation)?;
                 (png, InputFormat::Png)
             } else {
@@ -410,8 +433,10 @@ fn check_header(
     let (width, height) = match input {
         InputFormat::Jpeg => jpeg::size(original, limits)?,
         InputFormat::Png => png::size(original, limits)?,
+        InputFormat::Gif => gif::size(original, limits)?,
         InputFormat::WebP => webp::size(original, limits)?,
-        _ => return Err(input.refused()),
+        InputFormat::Avif => heif::size(original, input, limits)?,
+        InputFormat::Heic | InputFormat::Jxl => return Err(input.refused()),
     };
     if Plan::new(width, height, orientation, bounds).factor <= 1.0 {
         return as_stored("it is within the size asked for");

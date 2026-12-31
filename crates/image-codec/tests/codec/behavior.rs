@@ -121,7 +121,7 @@ fn a_type_that_is_not_what_the_bytes_hold_is_refused() {
 }
 
 #[test]
-fn avif_is_made_of_a_jpeg_only() {
+fn avif_is_made_of_no_png_and_no_gif() {
     for (name, content_type, input) in [
         ("transparent.png", "image/png", InputFormat::Png),
         ("still.gif", "image/gif", InputFormat::Gif),
