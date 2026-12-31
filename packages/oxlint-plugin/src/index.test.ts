@@ -535,6 +535,11 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       `interface PriceProps { id: string; t: StorefrontMessageAccessor }
       const label = (props: Pick<PriceProps, Exclude<keyof PriceProps, "id">>) => null;`,
       'const label = (copy: import("#lib/messages").AdminMessageAccessor) => null;',
+      'const label = (props: Pick<Record<string, AdminMessageAccessor>, "primary">) => null;',
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const label = (copy: Copy<number>) => null;`,
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const label = (copy: Copy<string | number>) => null;`,
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -635,6 +640,11 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       `interface PriceProps { id: string; t: StorefrontMessageAccessor }
       const label = (props: Pick<PriceProps, Exclude<keyof PriceProps, "t">>) => null;`,
       "const ease = ({ t }: Exclude<{ t: number } | null, null>) => Math.min(t, 1);",
+      `interface Base { t: number | AdminMessageAccessor }
+      interface EaseProps extends Base { t: number }
+      const ease = ({ t }: EaseProps) => Math.min(t, 1);`,
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const display = (text: Copy<string>) => text;`,
       `type Loader<T> = () => T;
       const label = (read: Loader<AdminMessageAccessor>) => null;`,
       "const ease = ({ position: { t } }: { position: { t: number } }) => Math.min(t, 1);",

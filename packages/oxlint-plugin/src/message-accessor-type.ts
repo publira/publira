@@ -88,6 +88,15 @@ const PRIMITIVE_TYPES = new Set<ESTree.Node["type"]>([
   "TSVoidKeyword",
 ]);
 
+/** The primitive types no value of which is of another one. */
+const DISTINCT_TYPES = new Set<ESTree.Node["type"]>([
+  "TSBigIntKeyword",
+  "TSBooleanKeyword",
+  "TSNumberKeyword",
+  "TSStringKeyword",
+  "TSSymbolKeyword",
+]);
+
 /** The types whose values are objects, functions included. */
 const OBJECT_TYPES = new Set<ESTree.Node["type"]>([
   "TSArrayType",
@@ -265,10 +274,6 @@ const innerNodes = (node: ESTree.Node): (ESTree.Node | null)[] => {
       return [node.elementType];
     }
 
-    case "TSConditionalType": {
-      return [node.trueType, node.falseType];
-    }
-
     case "TSIntersectionType":
     case "TSUnionType": {
       return node.types;
@@ -375,6 +380,27 @@ export class TypeReader {
     }
   }
 
+  /** The branches a conditional type may answer, for all this file tells. */
+  #conditionalTypes(
+    { checkType, extendsType, falseType, trueType }: ESTree.TSConditionalType,
+    bindings: BoundType["bindings"],
+    seen: Seen
+  ): BoundType[] {
+    const by = this.#branchesOf({ bindings, node: extendsType }, seen);
+
+    const answers = this.#branchesOf({ bindings, node: checkType }, seen).map(
+      (branch) => this.#isAssignableToAny(branch.node, by)
+    );
+
+    const isAlways = (answer: boolean): boolean =>
+      answers.length > 0 && answers.every((given) => given === answer);
+
+    return [
+      ...(isAlways(false) ? [] : [{ bindings, node: trueType }]),
+      ...(isAlways(true) ? [] : [{ bindings, node: falseType }]),
+    ];
+  }
+
   /** The declarations, imports included, that {@link name} refers to. */
   #declarationsOf(name: ESTree.Node): ESTree.Node[] {
     if (name.type !== "Identifier") {
@@ -460,6 +486,14 @@ export class TypeReader {
       : [...members.values()].flat();
   }
 
+  #innerTypes({ bindings, node }: BoundType, seen: Seen): BoundType[] {
+    return node.type === "TSConditionalType"
+      ? this.#conditionalTypes(node, bindings, seen)
+      : innerNodes(node).flatMap((inner) =>
+          inner ? [{ bindings, node: inner }] : []
+        );
+  }
+
   /**
    * Whether {@link node} names the accessor: by its type, or as what one of the
    * functions that resolve it answers.
@@ -533,7 +567,7 @@ export class TypeReader {
 
     switch (node.type) {
       case "TSConditionalType": {
-        return here([node.trueType, node.falseType]);
+        return all(this.#conditionalTypes(node, bindings, path));
       }
 
       case "TSIndexedAccessType": {
@@ -541,9 +575,9 @@ export class TypeReader {
       }
 
       case "TSInterfaceDeclaration": {
-        return merge([
-          here(node.extends),
-          writtenMembers(node.body.body, bindings),
+        return new Map([
+          ...here(node.extends),
+          ...writtenMembers(node.body.body, bindings),
         ]);
       }
 
@@ -615,12 +649,7 @@ export class TypeReader {
       return undefined;
     }
 
-    return this.#unionOfNames(
-      innerNodes(node).flatMap((inner) =>
-        inner ? [{ bindings, node: inner }] : []
-      ),
-      path
-    );
+    return this.#unionOfNames(this.#innerTypes(type, path), path);
   }
 
   /**
@@ -638,8 +667,9 @@ export class TypeReader {
     const isAccessor = this.#isAccessor(branch);
 
     if (
-      PRIMITIVE_TYPES.has(by.type) &&
-      (isAccessor || OBJECT_TYPES.has(branch.type))
+      (PRIMITIVE_TYPES.has(by.type) &&
+        (isAccessor || OBJECT_TYPES.has(branch.type))) ||
+      (DISTINCT_TYPES.has(by.type) && DISTINCT_TYPES.has(branch.type))
     ) {
       return false;
     }
@@ -649,6 +679,22 @@ export class TypeReader {
     }
 
     return this.#isAccessor(by) || takesAccessor(by);
+  }
+
+  /** {@link TypeReader.#isAssignable}, to any branch of a union. */
+  #isAssignableToAny(
+    branch: ESTree.Node,
+    by: readonly BoundType[]
+  ): boolean | undefined {
+    const answers = new Set(
+      by.map(({ node }) => this.#isAssignable(branch, node))
+    );
+
+    if (answers.has(true)) {
+      return true;
+    }
+
+    return answers.has(undefined) ? undefined : false;
   }
 
   /**
@@ -664,15 +710,9 @@ export class TypeReader {
       this.#branchesOf(type, seen)
     );
 
-    return from.filter((branch) => {
-      const answers = by.map(({ node }) =>
-        this.#isAssignable(branch.node, node)
-      );
-
-      return name === "Exclude"
-        ? !answers.includes(true)
-        : answers.some((answer) => answer !== false);
-    });
+    return from.filter(
+      ({ node }) => this.#isAssignableToAny(node, by) !== (name === "Exclude")
+    );
   }
 
   /** The types a value of the type {@link type} is made of. */
@@ -703,9 +743,7 @@ export class TypeReader {
       }
 
       default: {
-        return innerNodes(node).flatMap((inner) =>
-          inner ? [{ bindings, node: inner }] : []
-        );
+        return this.#innerTypes(type, seen);
       }
     }
   }
@@ -757,11 +795,15 @@ export class TypeReader {
       ? this.#namesOf(second, seen)
       : undefined;
 
-    return new Map(
-      [...(names ? all([first]) : [])].filter(
-        ([name]) => names?.has(name) === (referent.name === "Pick")
-      )
-    );
+    if (!names) {
+      return new Map();
+    }
+
+    const members = all([first]);
+
+    return referent.name === "Pick"
+      ? new Map([...names].map((name) => [name, typesOf(members, name)]))
+      : new Map([...members].filter(([name]) => !names.has(name)));
   }
 
   #referencedNames(
