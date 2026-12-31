@@ -74,6 +74,12 @@ const MEMBER_SELECTIONS = new Set(["Omit", "Pick"]);
 /** The built-in types that keep some of the branches of a union. */
 const BRANCH_SELECTIONS = new Set(["Exclude", "Extract"]);
 
+/** The types `NonNullable` leaves out. */
+const EMPTY_TYPES = new Set<ESTree.Node["type"]>([
+  "TSNullKeyword",
+  "TSUndefinedKeyword",
+]);
+
 /** The types that take a value of any type. */
 const TOP_TYPES = new Set<ESTree.Node["type"]>([
   "TSAnyKeyword",
@@ -124,6 +130,14 @@ const OBJECT_TYPES = new Set<ESTree.Node["type"]>([
   "TSTupleType",
   "TSTypeLiteral",
 ]);
+
+/** The value of a literal type, unless it is a negative number or a template. */
+const literalValue = (
+  node: ESTree.Node
+): bigint | boolean | number | string | RegExp | null | undefined =>
+  node.type === "TSLiteralType" && node.literal.type === "Literal"
+    ? node.literal.value
+    : undefined;
 
 /** The type a tuple gives an element, without the name or the `?` beside it. */
 const writtenType = (element: ESTree.Node): ESTree.Node => {
@@ -457,7 +471,13 @@ export class TypeReader {
         const args = argumentsOf(node, bindings);
         const referent = this.#referentOf(node.typeName, args, bindings);
 
-        return referent.kind === "declared" ? all(referent.types) : [type];
+        if (referent.kind === "declared") {
+          return all(referent.types);
+        }
+
+        return referent.kind === "built-in"
+          ? this.#selectedBranches(referent.name, type, args, path)
+          : [type];
       }
 
       case "TSUnionType": {
@@ -978,7 +998,24 @@ export class TypeReader {
       return false;
     }
 
-    return DISTINCT_TYPES.has(by.type) || undefined;
+    if (DISTINCT_TYPES.has(by.type)) {
+      return true;
+    }
+
+    const value = literalValue(by);
+
+    // `boolean` is the two literals at once, and one of them may be assignable.
+    if (value === undefined || branch.type === "TSBooleanKeyword") {
+      return undefined;
+    }
+
+    if (DISTINCT_TYPES.has(branch.type)) {
+      return false;
+    }
+
+    const given = literalValue(branch);
+
+    return given === undefined ? undefined : given === value;
   }
 
   /** The primitive type that {@link node} is, or is a literal of. */
@@ -1028,6 +1065,31 @@ export class TypeReader {
       isGivenAlike(type, other) &&
       isGivenAlike(other, type)
     );
+  }
+
+  /**
+   * The branches the built-in type {@link name} leaves of its first argument,
+   * or {@link type} itself where that is not one of them, or where this file
+   * does not tell for every branch.
+   */
+  #selectedBranches(
+    name: string,
+    type: BoundType,
+    args: readonly BoundType[],
+    seen: Seen
+  ): BoundType[] {
+    const [from = [], by = []] = args.map((arg) => this.#branchesOf(arg, seen));
+
+    if (name === "NonNullable") {
+      return from.filter(({ node }) => !EMPTY_TYPES.has(node.type));
+    }
+
+    return BRANCH_SELECTIONS.has(name) &&
+      from.every(
+        (branch) => this.#isAssignableToAny(branch, by, seen) !== undefined
+      )
+      ? this.#keptBranches(name, args, seen)
+      : [type];
   }
 
   /**

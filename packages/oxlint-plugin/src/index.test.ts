@@ -566,6 +566,12 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "const label = (translate: AdminMessageAccessor & (() => number)) => null;",
       "const label = (props: { t: AdminMessageAccessor } & { t: { brand: true } }) => null;",
       "const label = (named: Extract<AdminMessageAccessor, { name: string }>) => null;",
+      `type Copy<T> = T extends "translated" ? AdminMessageAccessor : string;
+      const label = (copy: Copy<"plain" | "translated">) => null;`,
+      `type Copy<T> = T extends true ? AdminMessageAccessor : string;
+      const label = (copy: Copy<boolean>) => null;`,
+      "const label = (translate: NonNullable<AdminMessageAccessor | undefined>) => null;",
+      "const label = (translate: Exclude<AdminMessageAccessor, Extract<AdminMessageAccessor, Kind>>) => null;",
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -711,6 +717,14 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "const ease = ([, t = 0]) => Math.min(t, 1);",
       "const display = (kind: Extract<Kind | AdminMessageAccessor, { id: string }>) => kind;",
       "const display = (kinds: Extract<AdminMessageAccessor, readonly string[] | [Kind]>) => kinds;",
+      `type Copy<T> = T extends "translated" ? AdminMessageAccessor : string;
+      const display = (text: Copy<"plain">) => text;`,
+      `type Copy<T> = T extends "translated" ? AdminMessageAccessor : string;
+      const display = (text: Copy<string>) => text;`,
+      `type Copy<T> = T extends 'plain' ? string : AdminMessageAccessor;
+      const display = (text: Copy<"plain">) => text;`,
+      "const display = (text: Extract<string | AdminMessageAccessor, NonNullable<string | null>>) => text;",
+      "const display = (text: Exclude<string | AdminMessageAccessor, NonNullable<AdminMessageAccessor | null>>) => text;",
       `type Grow<T> = { t: Grow<{ t: T }> } & { t: Grow<T> };
       const label = ({ t }: Grow<string>) => t;`,
       `type Loader<T> = () => T;
