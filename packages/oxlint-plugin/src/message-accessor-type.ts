@@ -36,6 +36,10 @@ type Referent =
 /** The references followed so far, which end a type that leads back to itself. */
 type Seen = ReadonlySet<ESTree.Node>;
 
+/** How deep, and how far in all, the type of one parameter is read. */
+const MAX_DEPTH = 100;
+const MAX_READINGS = 20_000;
+
 /** The types through which a type can lead back to itself. */
 const REFERENCES = new Set<ESTree.Node["type"]>([
   "TSIndexedAccessType",
@@ -60,6 +64,9 @@ const MEMBER_WRAPPERS = new Set([
   "Readonly",
   "Required",
 ]);
+
+/** The built-in types of an array. */
+const ARRAY_TYPES = new Set(["Array", "ReadonlyArray"]);
 
 /** The built-in types that keep some of the members of their argument. */
 const MEMBER_SELECTIONS = new Set(["Omit", "Pick"]);
@@ -274,7 +281,6 @@ const innerNodes = (node: ESTree.Node): (ESTree.Node | null)[] => {
       return [node.elementType];
     }
 
-    case "TSIntersectionType":
     case "TSUnionType": {
       return node.types;
     }
@@ -319,6 +325,10 @@ const parameterName = (parameter: ESTree.Node): string => {
 export class TypeReader {
   readonly #source: SourceCode;
 
+  #depth = 0;
+
+  #readings = 0;
+
   constructor(source: SourceCode) {
     this.#source = source;
   }
@@ -329,6 +339,10 @@ export class TypeReader {
    * where its parameters are written.
    */
   carriesAccessor(type: BoundType, seen: Seen = new Set()): boolean {
+    return this.#limited(() => this.#readCarriesAccessor(type, seen), false);
+  }
+
+  #readCarriesAccessor(type: BoundType, seen: Seen): boolean {
     if (this.#isAccessor(type.node)) {
       return true;
     }
@@ -351,6 +365,10 @@ export class TypeReader {
 
   /** The branches of a union, through the names it is declared under. */
   #branchesOf(type: BoundType, seen: Seen): BoundType[] {
+    return this.#limited(() => this.#readBranchesOf(type, seen), []);
+  }
+
+  #readBranchesOf(type: BoundType, seen: Seen): BoundType[] {
     const { bindings, node } = type;
 
     if (this.#isAccessor(node)) {
@@ -410,7 +428,7 @@ export class TypeReader {
 
     if (parameter) {
       return branches.flatMap((branch) => {
-        const answer = this.#isAssignableToAny(branch, by);
+        const answer = this.#isAssignableToAny(branch, by, seen);
         const bound = new Map([...bindings, [parameter, branch]]);
 
         return [
@@ -421,7 +439,7 @@ export class TypeReader {
     }
 
     const answers = branches.map((branch) =>
-      this.#isAssignableToAny(branch, by)
+      this.#isAssignableToAny(branch, by, seen)
     );
 
     const isAlways = (answer: boolean): boolean =>
@@ -450,6 +468,47 @@ export class TypeReader {
   }
 
   /**
+   * The types of the element {@link index} of an array or a tuple, or of every
+   * element where the index is no literal.
+   */
+  #elementTypes({ bindings, node }: BoundType, index: string): BoundType[] {
+    if (node.type === "TSTypeOperator") {
+      return this.#elementTypes({ bindings, node: node.typeAnnotation }, index);
+    }
+
+    if (/^["']\D/u.test(index)) {
+      return [];
+    }
+
+    if (node.type === "TSArrayType") {
+      return [{ bindings, node: node.elementType }];
+    }
+
+    if (node.type === "TSTypeReference") {
+      const args = argumentsOf(node, bindings);
+      const referent = this.#referentOf(node.typeName, args, bindings);
+
+      return referent.kind === "built-in" && ARRAY_TYPES.has(referent.name)
+        ? args
+        : [];
+    }
+
+    if (node.type !== "TSTupleType") {
+      return [];
+    }
+
+    const position = /^["']?(?<digits>\d+)["']?$/u.exec(index)?.groups?.digits;
+    const isOpen = node.elementTypes.some(({ type }) => type === "TSRestType");
+
+    const elements =
+      position === undefined || isOpen
+        ? node.elementTypes
+        : node.elementTypes.slice(Number(position), Number(position) + 1);
+
+    return elements.map((element) => ({ bindings, node: element }));
+  }
+
+  /**
    * {@link seen} with the node of {@link type}, or `undefined` when a recursive
    * type has led back to it. A type parameter with an argument is no step of a
    * recursion: it is written once and read again for every use of its type.
@@ -466,6 +525,30 @@ export class TypeReader {
     }
 
     return seen.has(node) ? undefined : new Set([...seen, node]);
+  }
+
+  /**
+   * Runs one step of a reading, or answers {@link otherwise} past the limits.
+   * TypeScript refuses a type that never ends, and the rule still has to come
+   * back from one while it is being written.
+   */
+  #limited<T>(read: () => T, otherwise: T): T {
+    if (this.#depth === 0) {
+      this.#readings = 0;
+    }
+
+    if (this.#depth >= MAX_DEPTH || this.#readings >= MAX_READINGS) {
+      return otherwise;
+    }
+
+    this.#depth += 1;
+    this.#readings += 1;
+
+    try {
+      return read();
+    } finally {
+      this.#depth -= 1;
+    }
   }
 
   /** The name {@link name} is exported under, or the one it is written as. */
@@ -512,10 +595,19 @@ export class TypeReader {
   ): BoundType[] {
     const members = this.#membersOf({ bindings, node: objectType }, seen);
     const names = this.#namesOf({ bindings, node: indexType }, seen);
+    const indexes = this.#branchesOf({ bindings, node: indexType }, seen);
 
-    return names
-      ? [...names].flatMap((name) => typesOf(members, name))
-      : [...members.values()].flat();
+    return [
+      ...(names
+        ? [...names].flatMap((name) => typesOf(members, name))
+        : [...members.values()].flat()),
+      ...this.#branchesOf({ bindings, node: objectType }, seen).flatMap(
+        (type) =>
+          indexes.flatMap((index) =>
+            this.#elementTypes(type, this.#source.getText(index.node))
+          )
+      ),
+    ];
   }
 
   #innerTypes({ bindings, node }: BoundType, seen: Seen): BoundType[] {
@@ -584,6 +676,10 @@ export class TypeReader {
    * ones included. What another file declares adds those of its arguments.
    */
   #membersOf(type: BoundType, seen: Seen = new Set()): Members {
+    return this.#limited(() => this.#readMembersOf(type, seen), new Map());
+  }
+
+  #readMembersOf(type: BoundType, seen: Seen): Members {
     const { bindings, node } = type;
     const path = this.#enter(type, seen);
 
@@ -618,7 +714,27 @@ export class TypeReader {
         return this.#referencedMembers(node, bindings, path);
       }
 
-      case "TSIntersectionType":
+      case "TSIntersectionType": {
+        const constituents = node.types.map((inner) => here([inner]));
+
+        const names = new Set(
+          constituents.flatMap((found) => [...found.keys()])
+        );
+
+        return new Map(
+          [...names].map((name) => [
+            name,
+            this.#narrowedTypes(
+              constituents.flatMap((found) => {
+                const types = found.get(name);
+
+                return types ? [types] : [];
+              })
+            ),
+          ])
+        );
+      }
+
       case "TSUnionType": {
         return here(node.types);
       }
@@ -644,6 +760,13 @@ export class TypeReader {
 
   /** The names a type of strings spells out, or `undefined` when it does not. */
   #namesOf(type: BoundType, seen: Seen): ReadonlySet<MemberName> | undefined {
+    return this.#limited(() => this.#readNamesOf(type, seen), undefined);
+  }
+
+  #readNamesOf(
+    type: BoundType,
+    seen: Seen
+  ): ReadonlySet<MemberName> | undefined {
     const { bindings, name, node } = type;
 
     if (name !== undefined) {
@@ -688,16 +811,20 @@ export class TypeReader {
    * Whether the branch {@link branch} of a union is assignable to {@link by},
    * or `undefined` where this file does not tell.
    */
-  #isAssignable(branch: BoundType, by: BoundType): boolean | undefined {
+  #isAssignable(
+    branch: BoundType,
+    by: BoundType,
+    seen: Seen
+  ): boolean | undefined {
     const answer = this.#isPlainlyAssignable(branch, by);
 
     if (answer !== undefined || !OBJECT_TYPES.has(branch.node.type)) {
       return answer;
     }
 
-    const members = this.#membersOf(branch);
+    const members = this.#membersOf(branch, seen);
 
-    const isRefused = [...this.#membersOf(by)].some(([name, types]) => {
+    const isRefused = [...this.#membersOf(by, seen)].some(([name, types]) => {
       const own = typesOf(members, name);
 
       return (
@@ -716,9 +843,12 @@ export class TypeReader {
   /** {@link TypeReader.#isAssignable}, to any branch of a union. */
   #isAssignableToAny(
     branch: BoundType,
-    by: readonly BoundType[]
+    by: readonly BoundType[],
+    seen: Seen
   ): boolean | undefined {
-    const answers = new Set(by.map((type) => this.#isAssignable(branch, type)));
+    const answers = new Set(
+      by.map((type) => this.#isAssignable(branch, type, seen))
+    );
 
     if (answers.has(true)) {
       return true;
@@ -729,10 +859,12 @@ export class TypeReader {
 
   /** {@link TypeReader.#isAssignable}, without comparing any member. */
   #isPlainlyAssignable(type: BoundType, other: BoundType): boolean | undefined {
-    const [branch] = this.#branchesOf(type, new Set());
-    const [by, ...rest] = this.#branchesOf(other, new Set());
+    const branches = this.#branchesOf(type, new Set());
+    const others = this.#branchesOf(other, new Set());
+    const [branch] = branches;
+    const [by] = others;
 
-    if (!branch || !by || rest.length > 0) {
+    if (!branch || !by || branches.length > 1 || others.length > 1) {
       return undefined;
     }
 
@@ -793,7 +925,34 @@ export class TypeReader {
     );
 
     return from.filter(
-      (branch) => this.#isAssignableToAny(branch, by) !== (name === "Exclude")
+      (branch) =>
+        this.#isAssignableToAny(branch, by, seen) !== (name === "Exclude")
+    );
+  }
+
+  /**
+   * What is left of the types that a value has to meet at once: the branches of
+   * each that none of the others is known to refuse.
+   */
+  #narrowedTypes(all: readonly (readonly BoundType[])[]): BoundType[] {
+    const groups = all.map((types) =>
+      types.flatMap((type) => this.#branchesOf(type, new Set()))
+    );
+
+    const isRefused = (
+      branch: BoundType,
+      others: readonly BoundType[]
+    ): boolean =>
+      others.length > 0 &&
+      others.every((type) => this.#isPlainlyAssignable(branch, type) === false);
+
+    return groups.flatMap((group) =>
+      group.filter(
+        (branch) =>
+          !groups.some(
+            (others) => others !== group && isRefused(branch, others)
+          )
+      )
     );
   }
 
@@ -812,6 +971,17 @@ export class TypeReader {
 
       case "TSIndexedAccessType": {
         return this.#indexedTypes(node, bindings, seen);
+      }
+
+      case "TSIntersectionType": {
+        const types = this.#narrowedTypes(
+          node.types.map((inner) => [{ bindings, node: inner }])
+        );
+
+        return [
+          ...types.filter((inner) => this.#membersOf(inner, seen).size === 0),
+          ...[...this.#membersOf(type, seen).values()].flat(),
+        ];
       }
 
       case "TSInterfaceDeclaration":

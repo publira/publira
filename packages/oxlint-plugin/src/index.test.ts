@@ -548,6 +548,12 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       'const label = ({ t = defaultAccessor } = {}) => t("a.b");',
       `type Copy<T> = string extends T ? string : AdminMessageAccessor;
       const label = (copy: Copy<number>) => null;`,
+      "const label = (translate: [AdminMessageAccessor][0]) => null;",
+      `type Copies = readonly [kind: Kind, t: AdminMessageAccessor];
+      const label = (translate: Copies[1]) => null;`,
+      "const label = (translate: AdminMessageAccessor[][number]) => null;",
+      "const label = (props: { id: string } & { t: AdminMessageAccessor }) => null;",
+      "const label = (translate: AdminMessageAccessor & { brand: true }) => null;",
       `type Tree<T> = T | Tree<T>[];
       const label = (tree: Tree<AdminMessageAccessor>) => null;`,
       "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
@@ -666,6 +672,19 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const display = (text: Copy<string>) => text;`,
       `type Copy<T> = "a" extends T ? string : AdminMessageAccessor;
       const display = (text: Copy<"a">) => text;`,
+      `type EaseProps = { t: number | AdminMessageAccessor } & { t: number };
+      const ease = ({ t }: EaseProps) => Math.min(t, 1);`,
+      "const display = (text: (string | AdminMessageAccessor) & string) => text;",
+      "const display = (kind: [Kind, AdminMessageAccessor][0]) => kind;",
+      'const count = (length: AdminMessageAccessor[]["length"]) => length;',
+      `interface Loop extends Checked<Loop> { id: string }
+      type Checked<T> = T extends { id: 1 } ? { a: 1 } : { b: 1 };
+      const label = (loop: Loop) => null;`,
+      `interface Loop extends Narrowed { id: string }
+      type Narrowed = { t: Loop } & { t: { id: string } };
+      const label = (loop: Loop) => null;`,
+      `type Grow<T> = { t: Grow<{ t: T }> } & { t: Grow<T> };
+      const label = ({ t }: Grow<string>) => t;`,
       `type Loader<T> = () => T;
       const label = (read: Loader<AdminMessageAccessor>) => null;`,
       "const ease = ({ position: { t } }: { position: { t: number } }) => Math.min(t, 1);",
