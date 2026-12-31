@@ -118,7 +118,6 @@ Outside the Dev Container you install the toolchain yourself. Install the versio
 | [pnpm](https://pnpm.io/) | `devEngines.packageManager` in [`package.json`](package.json) | The web apps and shared packages. Any pnpm 11 or later on `PATH` switches to the pinned version on its own; pnpm 10 and earlier ignore the pin and run the workspace as themselves |
 | Node.js | `devEngines.runtime` in [`package.json`](package.json) | Downloaded by pnpm on demand (`onFail: download`); nothing to install by hand |
 | Go | `go-version` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`server/go.mod`](server/go.mod) states the minimum the module accepts | The Go backend |
-| libvips (`libvips-dev` and `pkg-config`) | Not pinned; installed by the Go jobs in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Building and testing the Go backend, whose image delivery in `publira server` links libvips through Manael |
 | Rust | [`rust-toolchain.toml`](rust-toolchain.toml), which rustup reads | `crates/`, whose image processing service `pnpm dev:all`, `pnpm start:dev-env`, and the E2E stacks build and start |
 | `cmake`, `curl`, libclang, and, on x86-64, `nasm` | Not pinned | Building the native codecs of `crates/`, whose releases are pinned in [its README](crates/image-processor/README.md#native-libraries) |
 | PostgreSQL client (`psql`) | Not pinned | `pnpm setup:db` (the seeds) and `pnpm console:db` |

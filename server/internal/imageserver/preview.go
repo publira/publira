@@ -16,8 +16,8 @@ import (
 )
 
 // episodePreviewRendition names the preview imageproc.BuildEpisodePreview
-// renders in its cache key, apart from every rendition Manael produces of the
-// same object and from the preview the image processing service renders.
+// renders in its cache key, apart from every rendition delivered of the same
+// object and from the preview the image processing service renders.
 // Changing what BuildEpisodePreview renders changes this name too, so a cache
 // still holding the old rendition is not answered from.
 const episodePreviewRendition = "episode-preview/v1"

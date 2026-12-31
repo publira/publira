@@ -102,11 +102,7 @@ func TestAnImageHostAllowsTheStorefrontOnTheGivenScheme(t *testing.T) {
 		Tenants:  stubFactory{},
 		Objects:  &countingStore{},
 	}
-	srv, err := NewHandler(site, site, nil, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, "http://127.0.0.1:1", tenantorigin.HTTP)
-	if err != nil {
-		t.Fatalf("NewHandler: %v", err)
-	}
-	t.Cleanup(func() { _ = srv.Close() })
+	srv := NewHandler(site, site, nil, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, "http://127.0.0.1:1", tenantorigin.HTTP)
 
 	req := httptest.NewRequest(http.MethodGet, "/images/creators/"+uuid.NewString(), nil)
 	req.Host = "images.example.test"

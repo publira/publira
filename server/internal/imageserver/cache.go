@@ -135,18 +135,15 @@ func (c *memoryCache) removeLocked(key string) {
 }
 
 // cacheKey names the rendition r asks for of objectKey. r is the request
-// conversionRequest made, which spells each conversion one way, so the key
-// tells conversions apart rather than spellings.
+// restate made, which spells each conversion one way, so the key tells
+// conversions apart rather than spellings.
 //
-// renditions names what converts the image, and is empty for Manael, whose
-// keys stay the ones a release that knew no other converter wrote.
+// renditions names what makes the rendition, so that an install that starts or
+// stops using the image processing service is not answered with the renditions
+// of the other.
 func cacheKey(renditions, storeVersion, objectKey string, r *http.Request) string {
 	q := r.URL.Query()
-	parts := []string{storeVersion, objectKey, r.Header.Get("Accept"), q.Get("w"), q.Get("h"), q.Get("fit"), q.Get("q")}
-	if renditions != "" {
-		parts = append([]string{renditions}, parts...)
-	}
-	return digest(parts...)
+	return digest(renditions, storeVersion, objectKey, r.Header.Get("Accept"), q.Get("w"), q.Get("h"), q.Get("fit"), q.Get("q"))
 }
 
 func digest(parts ...string) string {

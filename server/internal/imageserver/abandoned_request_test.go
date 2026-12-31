@@ -7,12 +7,10 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"testing/iotest"
 
@@ -37,7 +35,7 @@ func (f failingFactory) ForTenant(context.Context, uuid.UUID) (TenantScopedQueri
 	return nil, func() {}, f.err
 }
 
-// syncBuffer is a log sink the origin's goroutine and the test may both touch.
+// syncBuffer is a log sink a request's goroutine and the test may both touch.
 type syncBuffer struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
@@ -139,7 +137,7 @@ func TestImageRequestsLogOnlyTheFailuresOfRequestsStillWaiting(t *testing.T) {
 			name:      "a failed fetch of the original for a conversion",
 			store:     failingStore{err: errors.New("get object from s3: AccessDenied")},
 			path:      creatorPath,
-			wantError: "origin failed to load object",
+			wantError: "failed to load an original",
 		},
 		{
 			name:      "a failed fetch of the preview source",
@@ -203,16 +201,7 @@ func newTestServerWithProcessor(t *testing.T, resolver ResolverQuerier, factory 
 	t.Helper()
 	t.Setenv("PUBLIRA_REDIS_URL", "disabled")
 	site := SiteDB{Resolver: resolver, Tenants: factory, Objects: store}
-	srv, err := NewHandler(site, site, logger, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, processorURL, tenantorigin.HTTPS)
-	if err != nil {
-		t.Fatalf("NewHandler: %v", err)
-	}
-	t.Cleanup(func() {
-		if err := srv.Close(); err != nil {
-			t.Errorf("Close: %v", err)
-		}
-	})
-	return srv
+	return NewHandler(site, site, logger, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, processorURL, tenantorigin.HTTPS)
 }
 
 // streamStore answers every fetch with a body whose read fails with err once
@@ -227,66 +216,19 @@ func (s streamStore) GetObject(context.Context, string) (ObjectResult, error) {
 	return ObjectResult{Body: io.NopCloser(body), ContentType: "image/jpeg"}, nil
 }
 
-// hungUpWriter is a response whose peer has gone: every write fails.
-type hungUpWriter struct{ header http.Header }
-
-func (w *hungUpWriter) Header() http.Header { return w.header }
-func (w *hungUpWriter) WriteHeader(int)     {}
-func (w *hungUpWriter) Write([]byte) (int, error) {
-	return 0, &net.OpError{Op: "write", Net: "tcp", Err: syscall.EPIPE}
-}
-
-// The origin streams an object to Manael. A copy that fails because Manael
-// hung up is not a failure of the server, even when it returns before the
-// request's context has been canceled; a copy that fails because the object
-// could not be read is.
-func TestOriginLogsOnlyAStreamTheObjectFailed(t *testing.T) {
-	tests := []struct {
-		name      string
-		readErr   error
-		w         http.ResponseWriter
-		wantError bool
-	}{
-		{
-			name:    "a peer that hung up while the request is still live",
-			readErr: io.EOF,
-			w:       &hungUpWriter{header: http.Header{}},
-		},
-		{
-			name:      "an object whose read fails",
-			readErr:   &net.OpError{Op: "read", Net: "tcp", Err: syscall.ECONNRESET},
-			w:         httptest.NewRecorder(),
-			wantError: true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			logs := &syncBuffer{}
-			h := &Handler{
-				public: SiteDB{Objects: streamStore{data: testJPEG(), err: tt.readErr}},
-				logger: slog.New(slog.NewTextHandler(logs, nil)),
-			}
-			req := httptest.NewRequest(http.MethodGet, "/objects/"+originSitePublic+"/images/source.jpg", nil)
-			req.SetPathValue("site", originSitePublic)
-			req.SetPathValue("key", "images/source.jpg")
-			h.serveOrigin(tt.w, req)
-
-			got := logs.String()
-			logged := strings.Contains(got, `level=ERROR msg="origin failed to stream object"`)
-			if logged != tt.wantError {
-				t.Fatalf("logged = %v, want %v:\n%s", logged, tt.wantError, got)
-			}
-		})
-	}
-}
-
 // stallingStore answers every fetch with head, and then holds the rest of an
-// object twice its length back until the fetch's request has ended.
-type stallingStore struct{ head []byte }
+// object twice its length back until the fetch's request has ended. stalled is
+// called, when there is one, once head has been read.
+type stallingStore struct {
+	head    []byte
+	stalled func()
+}
 
 func (s stallingStore) GetObject(ctx context.Context, _ string) (ObjectResult, error) {
 	rest := readerFunc(func([]byte) (int, error) {
+		if s.stalled != nil {
+			s.stalled()
+		}
 		<-ctx.Done()
 		return 0, ctx.Err()
 	})
@@ -301,24 +243,7 @@ type readerFunc func([]byte) (int, error)
 
 func (f readerFunc) Read(p []byte) (int, error) { return f(p) }
 
-// responseSignal passes requests on to next, and closes received once a
-// response's headers have come back.
-type responseSignal struct {
-	next     http.RoundTripper
-	received chan struct{}
-	once     sync.Once
-}
-
-func (s *responseSignal) RoundTrip(r *http.Request) (*http.Response, error) {
-	res, err := s.next.RoundTrip(r)
-	if err == nil {
-		s.once.Do(func() { close(s.received) })
-	}
-	return res, err
-}
-
-// Manael converts what the origin streams it, and logs a conversion that
-// fails. One that fails because the request it serves was abandoned while the
+// A conversion that fails because the request it serves was abandoned while the
 // original was still being read is not a failure of the server; one that fails
 // on a request still waiting for it is.
 func TestConversionLogsOnlyTheFailuresOfRequestsStillWaiting(t *testing.T) {
@@ -336,7 +261,7 @@ func TestConversionLogsOnlyTheFailuresOfRequestsStillWaiting(t *testing.T) {
 		logs := &syncBuffer{}
 		logger := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 		srv := newTestServerWithLogger(t, stubResolver{tenant: tenant}, stubFactory{q: queries}, store, logger)
-		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/images/creators/"+mediaID.String(), nil)
+		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/images/creators/"+mediaID.String()+"?w=16", nil)
 		req.Host = "example.test"
 		req.Header.Set("Accept", "image/webp,image/*,*/*;q=0.8")
 		srv.ServeHTTP(httptest.NewRecorder(), req)
@@ -344,39 +269,28 @@ func TestConversionLogsOnlyTheFailuresOfRequestsStillWaiting(t *testing.T) {
 	}
 
 	t.Run("a request canceled while the original is read", func(t *testing.T) {
-		// Manael fetches the original through http.DefaultTransport. The
-		// request is canceled once the origin's response has reached it, so
-		// that what fails is the read of the body the conversion is waiting
-		// for, not the fetch.
-		signal := &responseSignal{next: http.DefaultTransport, received: make(chan struct{})}
-		http.DefaultTransport = signal
-		t.Cleanup(func() { http.DefaultTransport = signal.next })
-
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
-		go func() {
-			<-signal.received
+		stalled := false
+		got := serve(t, ctx, stallingStore{head: testJPEG(), stalled: func() {
+			stalled = true
 			cancel()
-		}()
-
-		// The origin sends its headers once it has more than 512 bytes of the
-		// body to send.
-		got := serve(t, ctx, stallingStore{head: make([]byte, 4096)})
-		if strings.Contains(got, "level=ERROR") {
-			t.Fatalf("an abandoned conversion was logged as an error:\n%s", got)
+		}})
+		if !stalled {
+			t.Fatal("the original was not read")
 		}
-		if !strings.Contains(got, `level=DEBUG msg="failed to convert image" error="context canceled"`) {
-			t.Fatalf("the conversion was not cut off while reading the original:\n%s", got)
+		if got != "" {
+			t.Fatalf("an abandoned conversion was logged:\n%s", got)
 		}
 	})
 
 	t.Run("a conversion that fails on a request still waiting", func(t *testing.T) {
 		store := &countingStore{objects: map[string]storedObject{
-			objectKey: {data: []byte("not a JPEG"), contentType: "image/jpeg"},
+			objectKey: {data: testJPEG()[:200], contentType: "image/jpeg"},
 		}}
 
 		got := serve(t, t.Context(), store)
-		if !strings.Contains(got, `level=ERROR msg="failed to convert image"`) {
+		if !strings.Contains(got, `level=ERROR msg="failed to scale an image"`) {
 			t.Fatalf("the failed conversion was not logged as an error:\n%s", got)
 		}
 	})

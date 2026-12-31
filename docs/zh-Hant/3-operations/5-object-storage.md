@@ -2,8 +2,8 @@
 title: 物件儲存
 description: 選擇保存所有上傳圖片的儲存貯體、Publira登入它的方式，以及圖片的傳送與快取方式。
 published: 2026-11-03
-updated: 2026-12-28
-source_updated: 2026-12-28
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 安裝實例保存的每一張圖片——封面、章節頁面、作者照片、各租戶的標誌——都存放在所有租戶共用的同一個儲存貯體中：相容S3的儲存貯體，或透過Cloud Storage本身API存取的Google Cloud Storage儲存貯體。這個儲存貯體是由`publiractl setup`儲存的。本頁說明它的每一項設定、如何測試、日後如何變更，以及儲存的圖片如何送達讀者。
@@ -140,7 +140,7 @@ aws s3 sync s3://publira-images s3://publira-images-new
 讀者的瀏覽器和應用程式會從租戶本身主機名稱下的`/images`取得圖片，邊緣會將這些請求送往`publira server`，如[路由](../2-deployments/4-edge/index.md#路由)所要求。伺服器對每個請求會：
 
 1. 確認讀者可以檢視該圖片。章節頁面只會顯示給該章節對其免費、或已解鎖該章節的讀者，未發布章節的頁面則只會在主控台中顯示給租戶的工作人員。
-2. 從儲存貯體讀取原圖，轉換為瀏覽器接受的WebP或AVIF，並縮放成頁面要求的尺寸。啟用[`image-processor`](../2-deployments/2-installing.md#使用image-processor的圖片處理服務)後，轉換與縮放由該處理程序完成。
+2. 從儲存貯體讀取原圖，縮小成頁面要求的尺寸，產生JPEG或PNG。啟用[`image-processor`](../2-deployments/2-installing.md#使用image-processor的圖片處理服務)後，縮小由該處理程序完成，它也會將圖片轉換為WebP與AVIF中瀏覽器接受的格式，檔案更小。
 3. 將轉換結果保存在轉換快取中，使下一次以相同尺寸請求相同圖片時，不必再讀取儲存貯體或重新轉換。
 4. 在將章節頁面傳送給讀者前加以加密，讓瀏覽器收到的不是可以儲存並在別處開啟的圖片檔案。封面、標誌和其他圖片則按原樣傳送。
 
@@ -152,4 +152,4 @@ aws s3 sync s3://publira-images s3://publira-images-new
 
 轉換後的圖片會保存一小時，除非`publira server`上的`PUBLIRA_IMAGE_CACHE_TTL`另有指定，其值為`6h`這樣的時間長度或秒數。時間較長會減少讀取儲存貯體和轉換的次數，代價是Valkey的記憶體；較短則相反。每個圖片回應都帶有`X-Publira-Image-Cache: hit`或`miss`，可看出快取是否發揮作用。
 
-其他圖片相關變數，以及如何建置包含轉換所需libvips程式庫的伺服器，請參閱[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#image-delivery)。
+其他圖片相關變數，請參閱[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#image-delivery)。

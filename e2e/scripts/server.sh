@@ -12,7 +12,7 @@
 # each other.
 #
 # The binary is the one built on the host, run inside the image
-# `e2e/server/Dockerfile` describes, which has the libvips it links.
+# `e2e/server/Dockerfile` describes.
 set -euo pipefail
 
 # shellcheck source=lib.sh

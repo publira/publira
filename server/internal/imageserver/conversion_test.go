@@ -1,7 +1,6 @@
 package imageserver
 
 import (
-	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -12,7 +11,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 )
 
-func TestCandidateFormatsFollowManaelsNegotiation(t *testing.T) {
+func TestCandidateFormatsFollowAcceptAndTheOriginal(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -71,6 +70,7 @@ func TestQualityForStatesEachFormatsQuality(t *testing.T) {
 		{[]string{"500"}, webp, "webp:100"},
 		{[]string{"-3"}, webp, "webp:1"},
 		{[]string{"abc", ",,", "jpeg:30"}, webp, ""},
+		{[]string{"webp:70", "80"}, []string{formatJPEG}, "jpeg:80"},
 	} {
 		if got := qualityFor(tc.values, tc.formats); got != tc.want {
 			t.Errorf("qualityFor(%q, %q) = %q, want %q", tc.values, tc.formats, got, tc.want)
@@ -78,7 +78,7 @@ func TestQualityForStatesEachFormatsQuality(t *testing.T) {
 	}
 }
 
-func TestConversionRequestRefusesADimensionManaelWouldRefuse(t *testing.T) {
+func TestRequestsForADimensionNoConversionAnswersAreRefused(t *testing.T) {
 	t.Parallel()
 
 	over := strconv.Itoa(maxResizeDimension + 1)
@@ -87,6 +87,9 @@ func TestConversionRequestRefusesADimensionManaelWouldRefuse(t *testing.T) {
 		r.Header.Set("Accept", "image/webp")
 		if _, err := conversionRequest(r, "image/jpeg"); err == nil {
 			t.Errorf("%s: no error", query)
+		}
+		if _, err := scaleRequest(r, "image/jpeg"); err == nil {
+			t.Errorf("%s: no error without the service", query)
 		}
 	}
 }
@@ -131,7 +134,7 @@ func TestEquivalentRequestsShareOneCacheEntry(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			srv, store, path := newCreatorImageServer(t)
+			srv, store, path := newCreatorImageServerThrough(t, (&stubProcessor{}).start(t))
 			for i, req := range tc.requests {
 				rec := getImageAccepting(srv, path+req.query, req.accept)
 				if rec.Code != http.StatusOK {
@@ -152,7 +155,7 @@ func TestEquivalentRequestsShareOneCacheEntry(t *testing.T) {
 	}
 }
 
-// An original Manael does not convert is passed through as it is, so no
+// An original the service does not convert is passed through as it is, so no
 // transform asked of it makes a second copy.
 func TestPassedThroughOriginalIsOneCacheEntry(t *testing.T) {
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
@@ -162,7 +165,7 @@ func TestPassedThroughOriginalIsOneCacheEntry(t *testing.T) {
 			"creators/avatar.webp": {data: []byte("RIFF-not-converted"), contentType: "image/webp"},
 		},
 	}
-	srv := newTestServer(t,
+	srv := newTestServerWithProcessor(t,
 		stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}},
 		stubFactory{q: stubTenantQueries{
 			creator: dbmodels.GetCreatorImageByIDForTenantRow{
@@ -172,6 +175,8 @@ func TestPassedThroughOriginalIsOneCacheEntry(t *testing.T) {
 			creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 		}},
 		store,
+		nil,
+		(&stubProcessor{}).start(t),
 	)
 	path := "/images/creators/" + mediaID.String()
 	for i, req := range []imageRequest{
@@ -199,7 +204,7 @@ func TestPassedThroughOriginalIsOneCacheEntry(t *testing.T) {
 
 // Requests whose conversions differ keep entries of their own.
 func TestDistinctRenditionsKeepEntriesOfTheirOwn(t *testing.T) {
-	srv, store, path := newCreatorImageServer(t)
+	srv, store, path := newCreatorImageServerThrough(t, (&stubProcessor{}).start(t))
 	requests := []imageRequest{
 		{"image/webp", "?w=16"},
 		{"image/webp", "?w=8"},
@@ -236,17 +241,4 @@ func getImageAccepting(srv *Server, target, accept string) *httptest.ResponseRec
 	rec := httptest.NewRecorder()
 	srv.ServeHTTP(rec, req)
 	return rec
-}
-
-// The quality conversionRequest restates still reaches the encoder.
-func TestRestatedQualityReachesTheEncoder(t *testing.T) {
-	srv, _, path := newCreatorImageServer(t)
-	low := getImageAccepting(srv, path+"?q=1", "image/webp")
-	high := getImageAccepting(srv, path+"?q=100", "image/webp")
-	if low.Code != http.StatusOK || high.Code != http.StatusOK {
-		t.Fatalf("status = %d, %d", low.Code, high.Code)
-	}
-	if bytes.Equal(low.Body.Bytes(), high.Body.Bytes()) {
-		t.Fatal("q=1 and q=100 encoded the same bytes")
-	}
 }

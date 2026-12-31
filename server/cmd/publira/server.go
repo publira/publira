@@ -140,9 +140,7 @@ func buildServer(deps shared, roles serverRoles) (half, error) {
 	return half{
 		listeners: []httpserver.Listener{{Name: "server", Server: httpserver.New(addr, built.handler)}},
 		drain:     built.drain,
-		close: func() error {
-			return errors.Join(built.close(), pools.close())
-		},
+		close:     pools.close,
 	}, nil
 }
 
@@ -151,8 +149,6 @@ func buildServer(deps shared, roles serverRoles) (half, error) {
 type assembledServer struct {
 	handler http.Handler
 	drain   []func(context.Context) error
-	// close releases what was built on the pools, and not the pools.
-	close func() error
 }
 
 // serverConfig is what the server reads from the environment before it opens
@@ -177,7 +173,7 @@ type serverConfig struct {
 	// site's images are served.
 	imageCacheTTL time.Duration
 	// imageProcessorURL is where images are converted, read where either
-	// site's images are served. Empty, they are converted in this process.
+	// site's images are served. Empty, they are scaled down in this process.
 	imageProcessorURL string
 	// readLimiter keeps the counters of the read limit. loadServerConfig leaves
 	// it nil, which keeps them where the environment says, in Redis when one is
@@ -372,11 +368,8 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		drain = append(drain, platformRecorder.Shutdown)
 	}
 
-	closeImages := func() error { return nil }
-	// Image delivery is built last: nothing after it can fail and leave its
-	// conversion server running. A site whose role is not served is left
-	// empty, and its hosts are refused rather than answered as the other
-	// site's login.
+	// A site whose role is not served is left empty, and its hosts are refused
+	// rather than answered as the other site's login.
 	if pools.public != nil || pools.admin != nil {
 		if cfg.imageProcessorURL != "" {
 			logger.Info("images are converted by the image processing service", "image_processor_url", cfg.imageProcessorURL)
@@ -388,18 +381,12 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		if pools.admin != nil {
 			console = newImageSite(pools.admin, nil, encryptor, logger)
 		}
-		imageHandler, err := imageserver.NewHandler(storefront, console, logger, tokens, reads, cfg.imageCacheTTL, cfg.imageProcessorURL, cfg.tenantURLScheme)
-		if err != nil {
-			return assembledServer{}, failed("failed to initialize image handler", err)
-		}
-		served.images = imageHandler
-		closeImages = imageHandler.Close
+		served.images = imageserver.NewHandler(storefront, console, logger, tokens, reads, cfg.imageCacheTTL, cfg.imageProcessorURL, cfg.tenantURLScheme)
 	}
 
 	return assembledServer{
 		handler: serverHandler(cfg.clientIPs, served, pools, logger),
 		drain:   drain,
-		close:   closeImages,
 	}, nil
 }
 

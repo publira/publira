@@ -7,7 +7,6 @@ import (
 	"image"
 	"image/jpeg"
 	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -383,19 +382,10 @@ func newTestServerWithSites(t *testing.T, resolver ResolverQuerier, public, admi
 			site.Objects = store
 		}
 	}
-	srv, err := NewHandler(public, admin, nil, tokens, nil, 0, "", tenantorigin.HTTPS)
-	if err != nil {
-		t.Fatalf("NewHandler: %v", err)
-	}
-	t.Cleanup(func() {
-		if err := srv.Close(); err != nil {
-			t.Errorf("Close: %v", err)
-		}
-	})
-	return srv
+	return NewHandler(public, admin, nil, tokens, nil, 0, "", tenantorigin.HTTPS)
 }
 
-func TestEpisodeImageConvertsToWebPAndCaches(t *testing.T) {
+func TestEpisodeImageIsDeliveredAndCached(t *testing.T) {
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	mediaID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
 	jpegBytes := testJPEG()
@@ -428,8 +418,8 @@ func TestEpisodeImageConvertsToWebPAndCaches(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("first status = %d, body = %q", rec.Code, rec.Body.String())
 	}
-	if got := rec.Header().Get(imageContentTypeHeader); got != "image/webp" {
-		t.Fatalf("first %s = %q, want image/webp", imageContentTypeHeader, got)
+	if got := rec.Header().Get(imageContentTypeHeader); got != "image/jpeg" {
+		t.Fatalf("first %s = %q, want image/jpeg", imageContentTypeHeader, got)
 	}
 	if got := rec.Header().Get(imageCacheHeader); got != "miss" {
 		t.Fatalf("first %s = %q, want miss", imageCacheHeader, got)
@@ -446,8 +436,8 @@ func TestEpisodeImageConvertsToWebPAndCaches(t *testing.T) {
 	if rec2.Code != http.StatusOK {
 		t.Fatalf("second status = %d", rec2.Code)
 	}
-	if got := rec2.Header().Get(imageContentTypeHeader); got != "image/webp" {
-		t.Fatalf("second %s = %q, want image/webp", imageContentTypeHeader, got)
+	if got := rec2.Header().Get(imageContentTypeHeader); got != "image/jpeg" {
+		t.Fatalf("second %s = %q, want image/jpeg", imageContentTypeHeader, got)
 	}
 	if got := rec2.Header().Get(imageCacheHeader); got != "hit" {
 		t.Fatalf("second %s = %q, want hit", imageCacheHeader, got)
@@ -492,8 +482,8 @@ func TestEpisodeImageResizeQuery(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())
 	}
-	if got := rec.Header().Get(imageContentTypeHeader); got != "image/webp" {
-		t.Fatalf("%s = %q, want image/webp", imageContentTypeHeader, got)
+	if got := rec.Header().Get(imageContentTypeHeader); got != "image/jpeg" {
+		t.Fatalf("%s = %q, want image/jpeg", imageContentTypeHeader, got)
 	}
 	if rec.Body.Len() == 0 {
 		t.Fatal("resized body is empty")
@@ -903,10 +893,10 @@ func TestEpisodeImageFreeEpisodeEncryption(t *testing.T) {
 		return token
 	}
 
-	// The rendition behind the ciphertext is a WebP, so its container is what
+	// The rendition behind the ciphertext is a JPEG, so its first marker is what
 	// says a decryption produced the page rather than more noise.
-	isWebP := func(data []byte) bool {
-		return len(data) >= 12 && string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP"
+	isJPEG := func(data []byte) bool {
+		return bytes.HasPrefix(data, []byte{0xff, 0xd8, 0xff})
 	}
 
 	assertEncrypted := func(t *testing.T, rec *httptest.ResponseRecorder, cacheControl string) {
@@ -920,8 +910,8 @@ func TestEpisodeImageFreeEpisodeEncryption(t *testing.T) {
 		if got := rec.Header().Get(imageEncryptionHeader); got != imageEncryptionAlgorithm {
 			t.Errorf("%s = %q, want %q", imageEncryptionHeader, got, imageEncryptionAlgorithm)
 		}
-		if got := rec.Header().Get(imageContentTypeHeader); got != "image/webp" {
-			t.Errorf("%s = %q, want image/webp", imageContentTypeHeader, got)
+		if got := rec.Header().Get(imageContentTypeHeader); got != "image/jpeg" {
+			t.Errorf("%s = %q, want image/jpeg", imageContentTypeHeader, got)
 		}
 		if rec.Header().Get(imageKeyIDHeader) == "" {
 			t.Errorf("%s is empty", imageKeyIDHeader)
@@ -929,7 +919,7 @@ func TestEpisodeImageFreeEpisodeEncryption(t *testing.T) {
 		if got := rec.Header().Get("Cache-Control"); got != cacheControl {
 			t.Errorf("Cache-Control = %q, want %q", got, cacheControl)
 		}
-		if isWebP(rec.Body.Bytes()) {
+		if isJPEG(rec.Body.Bytes()) {
 			t.Error("the response body is the rendition itself, not ciphertext")
 		}
 	}
@@ -947,7 +937,7 @@ func TestEpisodeImageFreeEpisodeEncryption(t *testing.T) {
 		token := issueFree(t, time.Now())
 		rec := serve(t, anonymousQueries, token, "")
 		assertEncrypted(t, rec, "public, max-age=3600")
-		if !isWebP(decrypt(t, rec, token, auth.FreeEpisodeMediaSubject)) {
+		if !isJPEG(decrypt(t, rec, token, auth.FreeEpisodeMediaSubject)) {
 			t.Error("the response did not decrypt to the rendition")
 		}
 	})
@@ -958,7 +948,7 @@ func TestEpisodeImageFreeEpisodeEncryption(t *testing.T) {
 		token := issueFree(t, time.Now().Add(-auth.FreeEpisodeMediaTokenWindow))
 		rec := serve(t, anonymousQueries, token, "")
 		assertEncrypted(t, rec, "public, max-age=3600")
-		if !isWebP(decrypt(t, rec, token, auth.FreeEpisodeMediaSubject)) {
+		if !isJPEG(decrypt(t, rec, token, auth.FreeEpisodeMediaSubject)) {
 			t.Error("the response did not decrypt to the rendition")
 		}
 	})
@@ -974,7 +964,7 @@ func TestEpisodeImageFreeEpisodeEncryption(t *testing.T) {
 		t.Run("the response is still ciphertext when "+name, func(t *testing.T) {
 			rec := serve(t, anonymousQueries, token, "")
 			assertEncrypted(t, rec, "public, max-age=3600")
-			if !isWebP(decrypt(t, rec, issueFree(t, time.Now()), auth.FreeEpisodeMediaSubject)) {
+			if !isJPEG(decrypt(t, rec, issueFree(t, time.Now()), auth.FreeEpisodeMediaSubject)) {
 				t.Error("the response was not encrypted under the current window's material")
 			}
 		})
@@ -990,7 +980,7 @@ func TestEpisodeImageFreeEpisodeEncryption(t *testing.T) {
 		}
 		rec := serve(t, queries, "", bearer)
 		assertEncrypted(t, rec, "private, max-age=60")
-		if !isWebP(decrypt(t, rec, bearer, "reader-public-id")) {
+		if !isJPEG(decrypt(t, rec, bearer, "reader-public-id")) {
 			t.Error("the response did not decrypt to the rendition")
 		}
 	})
@@ -1060,7 +1050,7 @@ func TestEpisodeImageFreeEpisodeEncryption(t *testing.T) {
 				if rec.Code != http.StatusForbidden {
 					t.Fatalf("status = %d, want %d", rec.Code, http.StatusForbidden)
 				}
-				if isWebP(rec.Body.Bytes()) {
+				if isJPEG(rec.Body.Bytes()) {
 					t.Error("the refusal carries the rendition")
 				}
 			})
@@ -1130,8 +1120,8 @@ func TestEpisodeImageMediaTokenEncryptsAfterSharedConversionCache(t *testing.T) 
 	if got := first.Header().Get(imageEncryptionHeader); got != imageEncryptionAlgorithm {
 		t.Fatalf("first %s = %q, want %q", imageEncryptionHeader, got, imageEncryptionAlgorithm)
 	}
-	if got := first.Header().Get(imageContentTypeHeader); got != "image/webp" {
-		t.Fatalf("first %s = %q, want image/webp", imageContentTypeHeader, got)
+	if got := first.Header().Get(imageContentTypeHeader); got != "image/jpeg" {
+		t.Fatalf("first %s = %q, want image/jpeg", imageContentTypeHeader, got)
 	}
 	keyID := first.Header().Get(imageKeyIDHeader)
 	if keyID == "" {
@@ -1258,8 +1248,8 @@ func TestEpisodeImageAdminMediaToken(t *testing.T) {
 			if got := rec.Header().Get(imageEncryptionHeader); got != "" {
 				t.Errorf("%s = %q, want no header", imageEncryptionHeader, got)
 			}
-			if got := rec.Header().Get("Content-Type"); got != "image/webp" {
-				t.Errorf("Content-Type = %q, want image/webp", got)
+			if got := rec.Header().Get("Content-Type"); got != "image/jpeg" {
+				t.Errorf("Content-Type = %q, want image/jpeg", got)
 			}
 			if rec.Body.Len() == 0 {
 				t.Error("body is empty")
@@ -1461,11 +1451,7 @@ func TestAHostOfASiteTheServerIsNotGivenIsNotFound(t *testing.T) {
 			} else {
 				admin = site
 			}
-			srv, err := NewHandler(public, admin, nil, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, "", tenantorigin.HTTPS)
-			if err != nil {
-				t.Fatalf("NewHandler: %v", err)
-			}
-			t.Cleanup(func() { _ = srv.Close() })
+			srv := NewHandler(public, admin, nil, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, "", tenantorigin.HTTPS)
 
 			req := httptest.NewRequest(http.MethodGet, "/images/creators/"+mediaID.String(), nil)
 			req.Host = "example.test"
@@ -1479,7 +1465,7 @@ func TestAHostOfASiteTheServerIsNotGivenIsNotFound(t *testing.T) {
 	}
 }
 
-func TestCreatorImageConvertsToWebP(t *testing.T) {
+func TestCreatorImageIsDeliveredAsStored(t *testing.T) {
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	mediaID := uuid.MustParse("55555555-5555-5555-5555-555555555555")
 	jpegBytes := testJPEG()
@@ -1508,8 +1494,8 @@ func TestCreatorImageConvertsToWebP(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())
 	}
-	if got := rec.Header().Get("Content-Type"); got != "image/webp" {
-		t.Fatalf("Content-Type = %q, want image/webp", got)
+	if got := rec.Header().Get("Content-Type"); got != "image/jpeg" {
+		t.Fatalf("Content-Type = %q, want image/jpeg", got)
 	}
 }
 
@@ -1919,8 +1905,8 @@ func TestUserImageServesTheElectedIcon(t *testing.T) {
 					if got := rec.Header().Get("Cache-Control"); got != "public, max-age=3600" {
 						t.Fatalf("Cache-Control = %q, want public, max-age=3600", got)
 					}
-					if got := rec.Header().Get("Content-Type"); got != "image/webp" {
-						t.Fatalf("Content-Type = %q, want image/webp", got)
+					if got := rec.Header().Get("Content-Type"); got != "image/jpeg" {
+						t.Fatalf("Content-Type = %q, want image/jpeg", got)
 					}
 				})
 			}
@@ -2073,23 +2059,6 @@ func TestTenantImageMissingReturnsNotFound(t *testing.T) {
 	}
 }
 
-func TestRewriteOriginRequestDropsClientOriginContentType(t *testing.T) {
-	t.Parallel()
-
-	req := httptest.NewRequest(http.MethodGet, "/images/episodes/x", nil)
-	req.Header.Set(originContentTypeHeader, "text/html")
-
-	cleared := rewriteOriginRequest(req, false, "obj", "")
-	if got := cleared.Header.Get(originContentTypeHeader); got != "" {
-		t.Fatalf("empty fallback left client header %q", got)
-	}
-
-	replaced := rewriteOriginRequest(req, false, "obj", "image/jpeg")
-	if got := replaced.Header.Get(originContentTypeHeader); got != "image/jpeg" {
-		t.Fatalf("header = %q, want image/jpeg", got)
-	}
-}
-
 func TestEpisodeImageMissingObjectIsNotPubliclyCacheable(t *testing.T) {
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	mediaID := uuid.MustParse("66666666-6666-6666-6666-666666666666")
@@ -2116,33 +2085,6 @@ func TestEpisodeImageMissingObjectIsNotPubliclyCacheable(t *testing.T) {
 	}
 	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
 		t.Fatalf("Cache-Control = %q, want no-store", got)
-	}
-}
-
-func TestServeConvertedRejectsOversizeConversion(t *testing.T) {
-	t.Parallel()
-
-	h := &Handler{
-		cache:        newMemoryCache(time.Hour, defaultMemoryMaxBytes),
-		maxConverted: 8,
-		conversions:  newConversionSlots(),
-		logger:       slog.Default(),
-		proxy: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "image/webp")
-			_, _ = w.Write([]byte("0123456789"))
-		}),
-	}
-	req := httptest.NewRequest(http.MethodGet, "/images/episodes/x", nil)
-	rec := httptest.NewRecorder()
-	h.serveConverted(rec, req, false, storedImage{ObjectKey: "obj", ContentType: "image/jpeg"}, "public, max-age=3600", nil)
-	if rec.Code != http.StatusInternalServerError {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
-	}
-	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
-		t.Fatalf("Cache-Control = %q, want no-store", got)
-	}
-	if n := len(h.cache.(*memoryCache).items); n != 0 {
-		t.Fatalf("cached entries = %d, want 0", n)
 	}
 }
 

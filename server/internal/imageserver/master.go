@@ -140,7 +140,7 @@ func (h *Handler) convertMaster(ctx context.Context, r *http.Request, objects Ob
 		return CacheEntry{}, err
 	}
 	entry := CacheEntry{ContentType: rendition.ContentType, Data: rendition.Data}
-	h.cacheProcessed(r.Context(), entryKey, entry)
+	h.cacheRendition(r.Context(), entryKey, entry)
 	return entry, nil
 }
 

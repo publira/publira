@@ -1,8 +1,9 @@
 /**
  * `next/image` loader for the server's image routes (`/images/...`).
  *
- * The image routes proxy through Manael, which reads `w` / `h` / `fit` / `q`
- * off the query string and picks WebP or AVIF from the request's `Accept`.
+ * The image routes read `w` / `h` / `q` off the query string and, where the
+ * install runs the image processing service, pick WebP or AVIF from the
+ * request's `Accept`.
  * Handing it the width `next/image` already computed is what keeps the browser
  * from downloading a full-size original, and what keeps `/_next/image` — which
  * would re-encode the converted bytes a second time — out of the path.
@@ -21,10 +22,9 @@ export interface ImageServerLoaderParams {
 const IMAGE_SERVER_PATH_PREFIX = "/images/";
 
 /**
- * `scale-down` rather than Manael's default: `next/image` asks for every width
- * in `deviceSizes`, up to 3840px, so the default (`contain`, which enlarges)
- * would blow a 512px avatar up to a multi-megabyte 3840px encode. `scale-down`
- * caps the result at the original's size.
+ * What every resize of the image routes is: `next/image` asks for every width in
+ * `deviceSizes`, up to 3840px, and an original smaller than that is answered at
+ * its own size.
  */
 const RESIZE_FIT = "scale-down";
 
@@ -80,7 +80,7 @@ export const imageServerLoader = ({
     params.set("w", String(width));
     params.set("fit", RESIZE_FIT);
 
-    // Manael tunes quality per format (WebP 90, AVIF 60), and `next/image` hands
+    // The quality is tuned per format (WebP 90, AVIF 60), and `next/image` hands
     // the loader `undefined` when there is no `quality` prop, so leaving `q` out
     // is what lets those defaults apply. A call site that does ask for a quality
     // has to list that value in the app's `images.qualities` as well: the default

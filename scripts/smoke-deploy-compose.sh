@@ -7,10 +7,10 @@
 # through the edge, that every Publira process passes its healthcheck, that
 # `server` hosts the worker, that neither `server` nor a web app carries a
 # secret in its environment, that the proxy cannot reach the database or
-# Valkey, and that image delivery converts an image to WebP and to AVIF and
-# resizes it through libvips. Then turn the image processing service on in the
-# install that is already serving, and check that only `server` reaches it and
-# that the same conversions go through it.
+# Valkey, and that image delivery resizes a PNG and a JPEG by itself. Then turn
+# the image processing service on in the install that is already serving, and
+# check that only `server` reaches it and that image delivery converts to WebP
+# and to AVIF through it.
 #
 # The stack runs under its own project name, so an install on the same host is
 # left alone, and is always removed with its volumes.
@@ -253,14 +253,11 @@ if [ "${proxy_networks}" != "${project}_edge " ]; then
 fi
 echo "[deploy-smoke] ok: the proxy reaches server and the web apps, and not the database or Valkey"
 
-# Image delivery converts and resizes through libvips, which the server binary
-# links with CGO, so a server image whose runtime libvips does not match the
-# one it was built against fails here and nowhere above, and so does one
-# whose libheif has no AVIF encoder. Manael answers with the original bytes
-# when a conversion fails, so the check is on the output: a WebP, and an AVIF
-# for an `Accept` that prefers it, at the requested width. Manael converts only
-# a JPEG to AVIF, so that check asks for one. The request is the one the apps'
-# next/image loader makes, `fit=scale-down` included.
+# Image delivery answers with the original bytes when it cannot resize or
+# convert, so the checks below are on the output. Without the image processing
+# service that is a PNG and a JPEG at the requested width; with it, a WebP of the
+# PNG and an AVIF of the JPEG, which is the one format it makes an AVIF of. The
+# request is the one the apps' next/image loader makes, `fit=scale-down` included.
 #
 # A 64×32 PNG, stored the way a tenant's logo upload stores one.
 printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAAN0lEQVR42u3PQQkAAAgEsItjCPtjLDP4FAYrsEzXaxEQEBAQEBAQEBAQEBAQEBAQEBAQEBAQuFq5D2CIoSw0JwAAAABJRU5ErkJggg==' |
@@ -278,6 +275,26 @@ image_id="$(compose exec -T postgres psql -U postgres -d publira -v ON_ERROR_STO
   SELECT gen_random_uuid(), tenant_id, id, 'logo-1x', 'logo', 's3', 'smoke/logo.png', 'image/png', $(wc -c < "${work}/logo.png"), 64, 32
   FROM image
   RETURNING tenant_image_id")"
+
+# Prints the width of a PNG file, from the header every one starts with, or
+# nothing for anything else.
+png_width() {
+  local file="$1" b
+  [ "$(tail -c +2 "${file}" | head -c 3)" = PNG ] || return 0
+  read -ra b <<< "$(od -An -tu1 -j16 -N4 "${file}")"
+  echo $((b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]))
+}
+
+# Prints the width of a baseline JPEG file, from its frame header (SOF0), or
+# nothing for anything else.
+jpeg_width() {
+  local file="$1" offset b
+  [ "$(od -An -tx1 -N3 "${file}")" = " ff d8 ff" ] || return 0
+  offset="$(LC_ALL=C grep -obUaP '\xff\xc0\x00\x11' "${file}" | head -n 1 | cut -d: -f1)"
+  [ -n "${offset}" ] || return 0
+  read -ra b <<< "$(od -An -tu1 -j$((offset + 7)) -N2 "${file}")"
+  echo $((b[0] << 8 | b[1]))
+}
 
 # Prints the width of a WebP file, from whichever of the three bitstream
 # headers it carries (lossy, lossless, extended), or nothing for anything else.
@@ -338,34 +355,36 @@ fetch_image() {
     --resolve "${domain}:${edge_port}:127.0.0.1" "http://${domain}:${edge_port}/images/${path}" || true
 }
 
-# Requests the logo as a WebP and the label image as an AVIF at the width
-# given, which no earlier request asked for, so that neither is answered from
-# the conversion cache.
-expect_converted() {
-  local converter="$1" want="$2" answer width failures
-  answer="$(fetch_image "${work}/logo.webp" image/webp "tenants/${image_id}/logo?w=${want}&fit=scale-down")"
-  width="$(webp_width "${work}/logo.webp")"
-  if [ "${answer}" != "200 image/webp" ] || [ "${width}" != "${want}" ]; then
-    echo "[deploy-smoke] ERROR: image delivery through ${converter} answered ${answer:-nothing} at width ${width:-unknown}, want 200 image/webp at width ${want}" >&2
+# The `Accept` Chromium sends for an image; Firefox and Safari list image/avif
+# too.
+browser_accept='image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'
+
+# Requests an image at the width given and checks the content type and the width
+# it is answered with, which "$3"_width reads.
+expect_image() {
+  local through="$1" accept="$2" format="$3" want="$4" path="$5" file="${work}/image" answer width
+  answer="$(fetch_image "${file}" "${accept}" "${path}?w=${want}&fit=scale-down")"
+  width="$("${format}_width" "${file}")"
+  if [ "${answer}" != "200 image/${format}" ] || [ "${width}" != "${want}" ]; then
+    echo "[deploy-smoke] ERROR: image delivery ${through} answered ${answer:-nothing} at width ${width:-unknown}, want 200 image/${format} at width ${want}" >&2
     return 1
   fi
-  # The `Accept` Chromium sends for an image; Firefox and Safari list
-  # image/avif too.
-  answer="$(fetch_image "${work}/label.avif" 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8' \
-    "labels/${label_image_id}/landscape/64?w=${want}&fit=scale-down")"
-  width="$(avif_width "${work}/label.avif")"
-  if [ "${answer}" != "200 image/avif" ] || [ "${width}" != "${want}" ]; then
-    echo "[deploy-smoke] ERROR: image delivery through ${converter} answered ${answer:-nothing} at width ${width:-unknown}, want 200 image/avif at width ${want}" >&2
-    return 1
-  fi
-  if failures="$(compose logs --no-color server | grep -E 'failed to convert|the image processing service refused')"; then
-    echo "[deploy-smoke] ERROR: server logged a failed conversion:" >&2
+}
+expect_no_failed_image() {
+  local failures
+  if failures="$(compose logs --no-color server | grep -E 'failed to (convert|scale)|the image processing service refused')"; then
+    echo "[deploy-smoke] ERROR: server logged a failed image:" >&2
     echo "${failures}" >&2
     return 1
   fi
-  echo "[deploy-smoke] ok: image delivery through ${converter} resized a 64px PNG to a ${want}px WebP and a 64px JPEG to a ${want}px AVIF"
 }
-expect_converted libvips 16
+
+# Each check asks for a width no earlier one did, so that none is answered from
+# the conversion cache.
+expect_image "without the service" image/webp png 16 "tenants/${image_id}/logo"
+expect_image "without the service" "${browser_accept}" jpeg 16 "labels/${label_image_id}/landscape/64"
+expect_no_failed_image
+echo "[deploy-smoke] ok: image delivery without the image processing service resized a 64px PNG and a 64px JPEG to 16px"
 
 # The image processing service, turned on in the install that is already
 # serving, the way docs/en/2-deployments/3-docker-compose.md describes.
@@ -401,10 +420,13 @@ for host in image-processor "${image_processor_address}"; do
 done
 echo "[deploy-smoke] ok: server reaches the image processing service, and the proxy does not"
 
-expect_converted image-processor 24
+expect_image "through image-processor" image/webp webp 24 "tenants/${image_id}/logo"
+expect_image "through image-processor" "${browser_accept}" avif 24 "labels/${label_image_id}/landscape/64"
+expect_no_failed_image
+echo "[deploy-smoke] ok: image delivery through image-processor resized a 64px PNG to a 24px WebP and a 64px JPEG to a 24px AVIF"
 
-# With the service stopped, `server` delivers the image as it is stored, so a
-# conversion it still made itself would be answered here as a WebP.
+# With the service configured and stopped, `server` delivers the image as it is
+# stored, so one it still resized itself would be answered here at 32px.
 compose stop image-processor > /dev/null
 answer="$(fetch_image "${work}/logo.original" image/webp "tenants/${image_id}/logo?w=32&fit=scale-down")"
 if [ "${answer}" != "200 image/png" ] || ! cmp -s "${work}/logo.png" "${work}/logo.original"; then

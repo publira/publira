@@ -2,8 +2,8 @@
 title: オブジェクトストレージ
 description: アップロードされた画像を保存するバケットと、Publiraがバケットに接続するときの認証情報の設定方法、画像の配信とキャッシュのしくみを説明します。
 published: 2026-10-29
-updated: 2026-12-28
-source_updated: 2026-12-28
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 インストールが保存する画像は、表紙、エピソードのページ、著者の写真、各テナントのロゴのどれも、すべてのテナントが共有する1つのバケットに置かれます。バケットはS3互換のものか、Cloud Storage独自のAPIで接続するGoogle Cloud Storageのバケットです。このバケットは`publiractl setup`で保存済みです。このページでは、バケットの各設定の意味とテストの方法、あとから変更する方法、保存した画像が読者に届くしくみを説明します。
@@ -148,7 +148,7 @@ Cloud Storageのバケットでは、`aws s3 sync`の代わりに`gcloud storage
 読者のブラウザーとアプリは、テナントのホスト名の`/images`から画像を取得します。[ルーティング](../2-deployments/4-edge/index.md#ルーティング)で求めているとおり、このリクエストはリバースプロキシが`publira server`に転送します。サーバーはリクエストごとに次の処理をします。
 
 1. 読者がその画像を見てよいか確かめます。エピソードのページを見られるのは、そのエピソードが無料になっている読者か、エピソードを解放した読者だけです。未公開のエピソードのページを見られるのは、管理画面にいるテナントのスタッフだけです。
-2. バケットから元の画像を読み取り、WebPとAVIFのうちブラウザーが受け付けるほうに変換して、ページが求めるサイズに縮小します。[`image-processor`](../2-deployments/2-installing.md#image-processorによる画像処理サービス)を有効にしている場合、変換と縮小は`image-processor`が行います。
+2. バケットから元の画像を読み取り、ページが求めるサイズに縮小してJPEGかPNGにします。[`image-processor`](../2-deployments/2-installing.md#image-processorによる画像処理サービス)を有効にしている場合、縮小は`image-processor`が行い、WebPとAVIFのうちブラウザーが受け付けるほうへの変換も行います。どちらもJPEGやPNGよりデータ量が少なくなります。
 3. 変換した画像を変換キャッシュに入れます。同じ画像を同じサイズで求める次のリクエストでは、バケットを読むことも変換し直すこともありません。
 4. エピソードのページは、暗号化してから読者に送ります。ブラウザーが受け取るのは、保存してほかの場所で開けるような画像ファイルではありません。表紙やロゴなど、ほかの画像はそのまま送ります。
 
@@ -160,4 +160,4 @@ Cloud Storageのバケットでは、`aws s3 sync`の代わりに`gcloud storage
 
 変換した画像は1時間保持されます。`publira server`の`PUBLIRA_IMAGE_CACHE_TTL`に`6h`のような期間か秒数を指定すると、この時間を変えられます。長くするとバケットの読み取りと変換が減る代わりに、Valkeyのメモリーを多く使い、短くするとその逆になります。画像のレスポンスには`X-Publira-Image-Cache: hit`か`miss`が付くので、キャッシュが効いているかどうかがわかります。
 
-画像に関するほかの環境変数と、変換に必要なlibvipsライブラリを組み込んだサーバーのビルド方法は、[`publira server`のリファレンス](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#image-delivery)にあります。
+画像に関するほかの環境変数は、[`publira server`のリファレンス](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#image-delivery)にあります。

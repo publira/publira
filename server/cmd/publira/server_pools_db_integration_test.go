@@ -160,7 +160,6 @@ func serveConfigured(t *testing.T, cfg serverConfig, pools serverPools) string {
 		for _, drain := range built.drain {
 			_ = drain(ctx)
 		}
-		_ = built.close()
 	})
 	return ts.URL
 }

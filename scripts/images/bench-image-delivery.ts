@@ -1,23 +1,20 @@
 #!/usr/bin/env node
 /**
- * Compares the image processing service with image delivery through Manael, as
- * `publira server` answers a cache miss: the same originals, converted with the
- * same transforms on the same CPUs.
+ * Measures the image processing service at the conversions `publira server` asks
+ * it for on a cache miss.
  *
  *   pnpm bench:image-delivery <image>... [--widths 640,1200] [--cpus 4]
  *     [--rounds 20] [--renditions <dir>]
  *
- * The images are JPEG and PNG files of whoever runs it, since what a converter
+ * The images are JPEG and PNG files of whoever runs it, since what the service
  * makes of one kind of picture says little about another. Each is converted at
  * every width below its own, and at its own, which takes no resize.
  *
- * `--renditions` keeps what both made, for a look at it. `--no-build` measures
- * the images a run before this one left.
+ * `--renditions` keeps what it made, for a look at it. `--no-build` measures the
+ * image a run before this one left.
  *
- * Each converter runs from its release image, so what is measured is the codecs
- * a release carries rather than those of this machine. The server's image runs
- * `TestServeImageDelivery` of `server/internal/imageserver`, which delivers
- * without the database and the object store `publira server` needs.
+ * The service runs from its release image, so what is measured is the codecs a
+ * release carries rather than those of this machine.
  */
 /* oxlint-disable no-await-in-loop -- a measurement runs alone, after the one before it */
 import { spawnSync } from "node:child_process";
@@ -46,9 +43,8 @@ const ORIGINALS = `${BUILD}/originals`;
 
 // Tags of their own, so that a benchmark does not replace the images another
 // worktree built.
-const SERVER_IMAGE = "publira/publira:benchmark";
-const SERVER_BUILDER = "publira/publira:benchmark-builder";
 const SERVICE_IMAGE = "publira/image-processor:benchmark";
+const SERVICE_BUILDER = "publira/image-processor:benchmark-builder";
 
 interface Conversion {
   readonly format: "avif" | "webp";
@@ -87,7 +83,7 @@ if (images.length === 0) {
 }
 
 /**
- * Copies `image` to where the converters read it, and returns what the web apps
+ * Copies `image` to where the benchmark reads it, and returns what the web apps
  * ask for of it: `w` alone, since nothing that builds these URLs names a height
  * or a quality, and AVIF of a JPEG, which image delivery makes of no other.
  */
@@ -145,36 +141,21 @@ const command = (name: string, ...args: string[]): string => {
 
 const docker = (...args: string[]): string => command("docker", ...args);
 
-const buildImage = (role: string, tag: string, ...args: string[]): void => {
+const buildImage = (tag: string, ...args: string[]): void => {
   docker(
     "build",
-    `--file=infra/docker/${role}/Dockerfile`,
+    "--file=infra/docker/image-processor/Dockerfile",
     `--tag=${tag}`,
     ...args,
     "."
   );
 };
 
-const buildConverters = (): void => {
-  buildImage("server", SERVER_IMAGE);
-  buildImage("server", SERVER_BUILDER, "--target=builder");
-  buildImage("image-processor", SERVICE_IMAGE);
-  docker(
-    "run",
-    "--rm",
-    `--volume=${BUILD}:/benchmark`,
-    SERVER_BUILDER,
-    ..."go test -c -o /benchmark/image-delivery.test ./internal/imageserver".split(
-      " "
-    )
-  );
-};
-
 const originalOf = ({ original }: Conversion): Buffer<ArrayBuffer> =>
   readFileSync(`${ORIGINALS}/${original}`);
 
-/** A converter running in a container of its own. */
-interface Converter {
+/** The service running in a container of its own. */
+interface Service {
   readonly convert: (conversion: Conversion) => Promise<Buffer>;
   /** The most memory its process has held, in MiB. */
   readonly peakMemory: () => number;
@@ -198,79 +179,8 @@ const untilReady = async (url: string, id: string): Promise<void> => {
     await setTimeout(50);
   }
 
-  throw new Error(`a converter did not become ready:\n${docker("logs", id)}`);
+  throw new Error(`the service did not become ready:\n${docker("logs", id)}`);
 };
-
-const start = async (
-  port: number,
-  args: readonly string[],
-  request: (url: string, conversion: Conversion) => Promise<Response>,
-  read: (body: Buffer<ArrayBuffer>) => Buffer
-): Promise<Converter> => {
-  const id = docker(
-    "run",
-    "--detach",
-    `--cpuset-cpus=0-${cpuCount - 1}`,
-    `--publish=127.0.0.1::${port}`,
-    ...args
-  );
-
-  const url = `http://${docker("port", id, String(port))}`;
-  await untilReady(url, id);
-
-  return {
-    convert: async (conversion) => {
-      const response = await request(url, conversion);
-      const body = Buffer.from(await response.arrayBuffer());
-
-      if (!response.ok) {
-        throw new Error(`${response.status}: ${body.toString()}`);
-      }
-
-      return read(body);
-    },
-    // Read from a container beside it: the service's image has no program that
-    // reads a file.
-    peakMemory: () => {
-      const status = docker(
-        "run",
-        "--rm",
-        "--user=0",
-        `--pid=container:${id}`,
-        "--entrypoint=cat",
-        SERVER_IMAGE,
-        "/proc/1/status"
-      );
-
-      return (
-        Number(/^VmHWM:\s+(?<peak>\d+) kB$/mu.exec(status)?.groups?.peak) / 1024
-      );
-    },
-    stop: () => {
-      docker("rm", "--force", id);
-    },
-  };
-};
-
-const startServer = (): Promise<Converter> =>
-  start(
-    8000,
-    [
-      "--env=PUBLIRA_TEST_IMAGE_DELIVERY_ADDR=0.0.0.0:8000",
-      "--env=PUBLIRA_TEST_IMAGE_DELIVERY_ORIGINALS=/originals",
-      `--volume=${ORIGINALS}:/originals:ro`,
-      `--volume=${BUILD}:/benchmark:ro`,
-      "--entrypoint=/benchmark/image-delivery.test",
-      SERVER_IMAGE,
-      "-test.run=^TestServeImageDelivery$",
-      "-test.timeout=0",
-    ],
-    (url, { format, original, width }) =>
-      fetch(`${url}/images/${original}?w=${width}`, {
-        headers: { accept: `image/${format}` },
-      }),
-    (body) => body
-  );
 
 const varint = (value: number): number[] =>
   value < 0x80
@@ -311,41 +221,73 @@ const decodeResponse = (body: Buffer): Buffer => {
   }
 };
 
-const startService = (concurrency = cpuCount): Promise<Converter> =>
-  start(
-    8090,
-    [`--env=PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY=${concurrency}`, SERVICE_IMAGE],
-    (url, conversion) =>
-      fetch(`${url}/publira.image.v1.ImageConverterService/ConvertImage`, {
-        body: encodeRequest(conversion),
-        headers: { "content-type": "application/proto" },
-        method: "POST",
-      }),
-    decodeResponse
+const startService = async (concurrency = cpuCount): Promise<Service> => {
+  const id = docker(
+    "run",
+    "--detach",
+    `--cpuset-cpus=0-${cpuCount - 1}`,
+    "--publish=127.0.0.1::8090",
+    `--env=PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY=${concurrency}`,
+    SERVICE_IMAGE
   );
 
-const CONVERTERS = [
-  { name: "Manael", start: startServer },
-  { name: "Service", start: () => startService() },
-] as const;
+  const url = `http://${docker("port", id, "8090")}`;
+  await untilReady(url, id);
 
-type Pair<T> = readonly [manael: T, service: T];
+  return {
+    convert: async (conversion) => {
+      const response = await fetch(
+        `${url}/publira.image.v1.ImageConverterService/ConvertImage`,
+        {
+          body: encodeRequest(conversion),
+          headers: { "content-type": "application/proto" },
+          method: "POST",
+        }
+      );
 
-/** What `measure` makes of each converter, one after the other. */
-const each = async <T>(
-  measure: (converter: Converter) => Promise<T>
-): Promise<Pair<T>> => {
-  const alone = async (index: 0 | 1): Promise<T> => {
-    const converter = await CONVERTERS[index].start();
+      const body = Buffer.from(await response.arrayBuffer());
 
-    try {
-      return await measure(converter);
-    } finally {
-      converter.stop();
-    }
+      if (!response.ok) {
+        throw new Error(`${response.status}: ${body.toString()}`);
+      }
+
+      return decodeResponse(body);
+    },
+    // Read from a container beside it: the service's image has no program that
+    // reads a file.
+    peakMemory: () => {
+      const status = docker(
+        "run",
+        "--rm",
+        "--user=0",
+        `--pid=container:${id}`,
+        "--entrypoint=cat",
+        SERVICE_BUILDER,
+        "/proc/1/status"
+      );
+
+      return (
+        Number(/^VmHWM:\s+(?<peak>\d+) kB$/mu.exec(status)?.groups?.peak) / 1024
+      );
+    },
+    stop: () => {
+      docker("rm", "--force", id);
+    },
   };
+};
 
-  return [await alone(0), await alone(1)];
+/** What `measure` makes of a service started for it alone. */
+const alone = async <T>(
+  measure: (service: Service) => Promise<T>,
+  concurrency?: number
+): Promise<T> => {
+  const service = await startService(concurrency);
+
+  try {
+    return await measure(service);
+  } finally {
+    service.stop();
+  }
 };
 
 const quantile = (samples: readonly number[], q: number): number => {
@@ -368,11 +310,11 @@ const decode = async (image: Sharp): Promise<Raster> => {
 };
 
 const timed = async (
-  converter: Converter,
+  service: Service,
   conversion: Conversion
 ): Promise<{ bytes: Buffer; milliseconds: number }> => {
   const started = performance.now();
-  const bytes = await converter.convert(conversion);
+  const bytes = await service.convert(conversion);
 
   return { bytes, milliseconds: performance.now() - started };
 };
@@ -380,79 +322,44 @@ const timed = async (
 const nameOf = ({ format, original, width }: Conversion): string =>
   `${original} ${width}w ${format}`;
 
-const percent = (from: number, to: number): string => {
-  const change = Math.round((to / from - 1) * 100);
-
-  return `${change > 0 ? "+" : ""}${change}%`;
-};
-
-const compared = ([from, to]: Pair<number>, digits = 0): string =>
-  `${from.toFixed(digits)} → ${to.toFixed(digits)} (${percent(from, to)})`;
-
-const map = <T, U>([a, b]: Pair<T>, transform: (value: T) => U): Pair<U> => [
-  transform(a),
-  transform(b),
-];
-
-/**
- * One conversion at a time, the converters taking turns, so that whatever else
- * the machine does falls on both alike.
- */
+/** One conversion at a time. */
 const measureLatency = async (
-  converters: Pair<Converter>,
+  service: Service,
   conversion: Conversion
 ): Promise<string[]> => {
-  const samples: Pair<number[]> = [[], []];
+  const samples: number[] = [];
 
-  // The first conversion of each loads what the codecs load once.
-  const renditions: Pair<Buffer> = [
-    await converters[0].convert(conversion),
-    await converters[1].convert(conversion),
-  ];
+  // The first conversion loads what the codecs load once.
+  const bytes = await service.convert(conversion);
 
   for (let round = 0; round < rounds; round += 1) {
-    for (const index of [0, 1] as const) {
-      const { milliseconds } = await timed(converters[index], conversion);
-      samples[index].push(milliseconds);
-    }
+    const { milliseconds } = await timed(service, conversion);
+    samples.push(milliseconds);
   }
 
   if (renditionsPath) {
-    for (const [index, bytes] of renditions.entries()) {
-      const file = `${nameOf(conversion).replaceAll(" ", "-")}`.replace(
-        `-${conversion.format}`,
-        `.${CONVERTERS[index]?.name.toLowerCase()}.${conversion.format}`
-      );
+    const file = nameOf(conversion)
+      .replaceAll(" ", "-")
+      .replace(`-${conversion.format}`, `.${conversion.format}`);
 
-      writeFileSync(`${renditionsPath}/${file}`, bytes);
-    }
+    writeFileSync(`${renditionsPath}/${file}`, bytes);
   }
 
   const original = await decode(sharp(originalOf(conversion)).autoOrient());
+  const rendition = await decode(sharp(bytes));
 
-  // Each beside the original at its own size: Manael turns an AVIF of an
-  // original that records an orientation twice.
-  const judged = async (bytes: Buffer): Promise<[Raster, Raster]> => {
-    const rendition = await decode(sharp(bytes));
-
-    return [downscale(original, rendition.width, rendition.height), rendition];
-  };
-
-  const pairs: Pair<[Raster, Raster]> = [
-    await judged(renditions[0]),
-    await judged(renditions[1]),
-  ];
-
-  const ssim = map(pairs, (pair) => meanSsim(...pair));
-  const signal = map(pairs, (pair) => psnr(...pair));
+  const pair = [
+    downscale(original, rendition.width, rendition.height),
+    rendition,
+  ] as const;
 
   return [
     nameOf(conversion),
-    compared(map(samples, (values) => quantile(values, 0.5))),
-    compared(map(samples, (values) => quantile(values, 0.95))),
-    compared(map(renditions, (bytes) => bytes.length / 1024)),
-    `${ssim[0].toFixed(4)} → ${ssim[1].toFixed(4)}`,
-    `${signal[0].toFixed(1)} → ${signal[1].toFixed(1)}`,
+    quantile(samples, 0.5).toFixed(0),
+    quantile(samples, 0.95).toFixed(0),
+    (bytes.length / 1024).toFixed(0),
+    meanSsim(...pair).toFixed(4),
+    psnr(...pair).toFixed(1),
   ];
 };
 
@@ -464,7 +371,7 @@ interface Throughput {
 
 /** Every conversion in turn, `clients` of them at any time. */
 const measureThroughput = async (
-  converter: Converter,
+  service: Service,
   clients: number
 ): Promise<Throughput> => {
   // Enough that every client is busy for most of the time.
@@ -481,7 +388,7 @@ const measureThroughput = async (
   await Promise.all(
     Array.from({ length: clients }, async () => {
       for (let next = queue.shift(); next; next = queue.shift()) {
-        const { milliseconds } = await timed(converter, next);
+        const { milliseconds } = await timed(service, next);
         latency.push(milliseconds);
       }
     })
@@ -490,7 +397,7 @@ const measureThroughput = async (
 
   return {
     latency,
-    memory: converter.peakMemory(),
+    memory: service.peakMemory(),
     perSecond: total / seconds,
   };
 };
@@ -502,7 +409,8 @@ const table = (header: string[], rows: string[][]): void => {
 };
 
 if (options.build) {
-  buildConverters();
+  buildImage(SERVICE_IMAGE);
+  buildImage(SERVICE_BUILDER, "--target=builder");
 }
 
 if (renditionsPath) {
@@ -510,21 +418,18 @@ if (renditionsPath) {
 }
 
 console.log(
-  `linux/${process.arch}, ${cpus()[0]?.model.trim() || "unknown CPU"}, ${cpuCount} CPUs, ${rounds} rounds. Each cell is Manael → the service.\n`
+  `linux/${process.arch}, ${cpus()[0]?.model.trim() || "unknown CPU"}, ${cpuCount} CPUs, ${rounds} rounds.\n`
 );
 
-const latencies: string[][] = [];
-const converters: Pair<Converter> = [await startServer(), await startService()];
+const latencies = await alone(async (service) => {
+  const rows: string[][] = [];
 
-try {
   for (const conversion of conversions) {
-    latencies.push(await measureLatency(converters, conversion));
+    rows.push(await measureLatency(service, conversion));
   }
-} finally {
-  for (const converter of converters) {
-    converter.stop();
-  }
-}
+
+  return rows;
+});
 
 table(
   ["One at a time", "Median ms", "p95 ms", "KiB", "SSIM", "PSNR dB"],
@@ -534,85 +439,54 @@ table(
 const memory: string[][] = [];
 
 for (const conversion of conversions) {
-  const results = await each(async (converter) => {
-    const { milliseconds } = await timed(converter, conversion);
+  memory.push(
+    await alone(async (service) => {
+      const { milliseconds } = await timed(service, conversion);
 
-    return { memory: converter.peakMemory(), milliseconds };
-  });
-
-  memory.push([
-    nameOf(conversion),
-    compared(map(results, ({ milliseconds }) => milliseconds)),
-    compared(map(results, (result) => result.memory)),
-  ]);
+      return [
+        nameOf(conversion),
+        milliseconds.toFixed(0),
+        service.peakMemory().toFixed(0),
+      ];
+    })
+  );
 }
 
 table(["One conversion in a new process", "ms", "Peak RSS MiB"], memory);
 
-const loads: string[][] = [];
-
-for (const clients of [cpuCount, cpuCount * 2]) {
-  const results = await each((converter) =>
-    measureThroughput(converter, clients)
-  );
-
-  loads.push([
-    String(clients),
-    compared(
-      map(results, ({ perSecond }) => perSecond),
-      1
-    ),
-    compared(map(results, ({ latency }) => quantile(latency, 0.5))),
-    compared(map(results, ({ latency }) => quantile(latency, 0.95))),
-    compared(map(results, (result) => result.memory)),
-  ]);
-}
-
-table(
-  [
-    "Clients, every conversion in turn",
-    "Conversions/s",
-    "Median ms",
-    "p95 ms",
-    "Peak RSS MiB",
-  ],
-  loads
-);
-
 /** The places `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH` leaves beyond the running. */
 const QUEUE_DEPTH = 32;
 
-// What the service's own defaults cost: another concurrency on the same CPUs,
-// and a queue that is full.
+// What the defaults cost under load, every conversion in turn: as many clients as
+// CPUs and more, another concurrency on the same CPUs, and a queue that is full.
 const settings: string[][] = [];
 
 for (const [concurrency, clients] of [
+  [cpuCount, cpuCount],
   [Math.max(1, Math.floor(cpuCount / 2)), cpuCount * 2],
   [cpuCount, cpuCount * 2],
   [cpuCount * 2, cpuCount * 2],
   [cpuCount, cpuCount + QUEUE_DEPTH],
 ] as const) {
-  const converter = await startService(concurrency);
+  const result = await alone(
+    (service) => measureThroughput(service, clients),
+    concurrency
+  );
 
-  try {
-    const result = await measureThroughput(converter, clients);
-    settings.push([
-      String(concurrency),
-      String(clients),
-      result.perSecond.toFixed(1),
-      quantile(result.latency, 0.5).toFixed(0),
-      quantile(result.latency, 0.95).toFixed(0),
-      quantile(result.latency, 1).toFixed(0),
-      result.memory.toFixed(0),
-    ]);
-  } finally {
-    converter.stop();
-  }
+  settings.push([
+    String(concurrency),
+    String(clients),
+    result.perSecond.toFixed(1),
+    quantile(result.latency, 0.5).toFixed(0),
+    quantile(result.latency, 0.95).toFixed(0),
+    quantile(result.latency, 1).toFixed(0),
+    result.memory.toFixed(0),
+  ]);
 }
 
 table(
   [
-    "Service `CONCURRENCY`",
+    "`CONCURRENCY`",
     "Clients",
     "Conversions/s",
     "Median ms",

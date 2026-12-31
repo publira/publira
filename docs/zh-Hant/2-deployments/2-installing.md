@@ -2,8 +2,8 @@
 title: 安裝
 description: 讓一個空的安裝實例開始提供服務，從它依賴的服務到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-29
-source_updated: 2026-12-29
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 本頁帶您將安裝實例從零開始，建置到第一位管理員能登入租戶主控台為止。內容依照步驟必須執行的順序排列，並說明每個步驟決定了什麼；各處理程序讀取的完整環境變數清單，以及`publiractl`的所有旗標，則留在各步驟所連結的參考文件中。
@@ -159,7 +159,7 @@ docker run --rm -it \
 
 ### 使用`image-processor`的圖片處理服務
 
-`image-processor`在獨立的處理程序中轉換圖片，讓解碼上傳檔案的原生編解碼器與`publira server`分開執行。只有`publira server`會呼叫它：以`PUBLIRA_IMAGE_PROCESSOR_URL`提供此服務的位址後，伺服器就會開始呼叫。沒有這個變數時，無論此服務是否執行，伺服器都會自行轉換所有圖片。若要執行它：
+`image-processor`在獨立的處理程序中將圖片轉換為檔案小於JPEG與PNG的WebP與AVIF，讓解碼上傳檔案的原生編解碼器與`publira server`分開執行。只有`publira server`會呼叫它：以`PUBLIRA_IMAGE_PROCESSOR_URL`提供此服務的位址後，伺服器就會開始呼叫。沒有這個變數，安裝實例同樣可以運作：無論此服務是否執行，伺服器都會自行產生上傳圖片的各種尺寸，並將每張圖片縮小到頁面要求的尺寸，以JPEG或PNG傳送。若要執行此服務：
 
 - 不帶引數啟動`ghcr.io/publira/image-processor:<tag>`。它監聽連接埠`8090`。
 - 只讓`publira server`能連到它。它不會確認傳送者是誰，收到什麼就轉換什麼，因此請把它留在私人網路內，切勿讓邊緣路由到它。
@@ -175,7 +175,7 @@ concurrency × 1.5 GiB + (concurrency + queue depth) × 168 MiB
 
 同時處理數（concurrency）為2、等待數（queue depth）為8時，上限約為4.64 GiB。1.5 GiB是它接受的最大圖片（4000萬像素）可能占用的記憶體；600萬像素的單話頁面大約只占其十分之一。因此您可以配置低於上限的記憶體，但當圖片使它超出限制時，平台會終止該處理程序，它持有的所有請求都會失敗。在CPU較多的主機上執行小容器時，請調低同時處理數，而不要保留預設值。
 
-從此，安裝實例傳送的圖片由此服務轉換並調整大小；讀者尚無法開啟某個章節時看到的、經過模糊處理的開頭幾頁，也由它產生。上傳的圖片要儲存的各種尺寸同樣由它產生：工作人員上傳的章節頁面、封面圖、橫幅、標誌與圖示，以及讀者上傳的自己的頭像。對於HDR或使用Display P3等廣色域的章節頁面、封面圖與橫幅，它還會產生一份母版：各種尺寸的圖片採用sRGB，容納不下原本的所有色彩，而母版會保留這些色彩。`publira server`會將母版與各種尺寸的圖片一起儲存到儲存貯體。瀏覽器與應用程式收到的圖片格式與尺寸都和之前相同。但在能顯示HDR的螢幕上，網站與應用程式中的封面圖與橫幅，以及應用程式中的章節頁面，只要有母版，收到的就是用母版產生的圖片。每種格式保留什麼，以及圖片在哪些情況下不以HDR顯示，請參閱[圖片格式](../4-console/1-catalog/6-image-formats.md)。判斷誰可以檢視圖片、誰可以上傳圖片，以及快取轉換後的圖片，仍由`publira server`負責。圖片的傳送與上傳從此依賴此服務：在它沒有回應的期間，對於快取中沒有的圖片，`publira server`會按儲存的原樣傳送，既不轉換也不調整大小，也不會顯示經過模糊處理的頁面。上傳圖片會失敗：原本要替換的圖片維持不變，章節頁面則保留失敗之前已儲存的部分。此服務恢復回應後，兩者都會立即恢復。每種失敗所對應的回應，請參閱[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。
+從此，安裝實例傳送的圖片由此服務轉換並調整大小；讀者尚無法開啟某個章節時看到的、經過模糊處理的開頭幾頁，也由它產生。上傳的圖片要儲存的各種尺寸同樣由它產生：工作人員上傳的章節頁面、封面圖、橫幅、標誌與圖示，以及讀者上傳的自己的頭像。對於HDR或使用Display P3等廣色域的章節頁面、封面圖與橫幅，它還會產生一份母版：各種尺寸的圖片採用sRGB，容納不下原本的所有色彩，而母版會保留這些色彩。`publira server`會將母版與各種尺寸的圖片一起儲存到儲存貯體。瀏覽器與應用程式收到的是WebP與AVIF中它們接受的格式，尺寸與之前相同。在能顯示HDR的螢幕上，網站與應用程式中的封面圖與橫幅，以及應用程式中的章節頁面，只要有母版，收到的就是用母版產生的圖片。每種格式保留什麼，以及圖片在哪些情況下不以HDR顯示，請參閱[圖片格式](../4-console/1-catalog/6-image-formats.md)。判斷誰可以檢視圖片、誰可以上傳圖片，以及快取轉換後的圖片，仍由`publira server`負責。圖片的傳送與上傳從此依賴此服務：在它沒有回應的期間，對於快取中沒有的圖片，`publira server`會按儲存的原樣傳送，既不轉換也不調整大小，也不會顯示經過模糊處理的頁面。上傳圖片會失敗：原本要替換的圖片維持不變，章節頁面則保留失敗之前已儲存的部分。此服務恢復回應後，兩者都會立即恢復。每種失敗所對應的回應，請參閱[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。
 
 它在同一個連接埠上回應`/livez`與`/readyz`，並匯出追蹤，詳見[監控](../3-operations/11-monitoring.md)。連接埠等其他變數列於[此服務的參考文件](https://github.com/publira/publira/blob/main/crates/image-processor/README.md#environment-variables)。
 

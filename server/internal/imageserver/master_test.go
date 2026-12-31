@@ -1,6 +1,7 @@
 package imageserver
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -171,14 +172,10 @@ func TestAMasterIsNotReadWithoutTheImageProcessingService(t *testing.T) {
 		cache:       processed.cache,
 		logger:      processed.logger,
 		conversions: newConversionSlots(),
-		proxy: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "image/webp")
-			_, _ = w.Write([]byte("in-process"))
-		}),
 	}
 	rec := serveImage(h, masteredImage(), "?hdr=1", browserAccept, nil)
-	if rec.Code != http.StatusOK || rec.Body.String() != "in-process" || store.getCount() != 0 {
-		t.Fatalf("status = %d, body = %q, objects read = %d", rec.Code, rec.Body.String(), store.getCount())
+	if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), testJPEG()) || store.getCount() != 1 {
+		t.Fatalf("status = %d with %d bytes, objects read = %d, want the SDR image alone", rec.Code, rec.Body.Len(), store.getCount())
 	}
 }
 

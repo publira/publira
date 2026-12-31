@@ -110,7 +110,7 @@ func newProcessingHandler(url string, logs *syncBuffer) (*Handler, *countingStor
 		public:           SiteDB{Objects: store},
 		logger:           slog.New(slog.NewTextHandler(logs, nil)),
 		cache:            newMemoryCache(time.Hour, defaultMemoryMaxBytes),
-		processor:        imageprocessor.NewClient(url, maxProcessorRequests, defaultMaxConvertedBytes),
+		processor:        imageprocessor.NewClient(url, maxProcessorRequests, maxConvertedBytes),
 		processorTimeout: 10 * time.Second,
 		conversions:      make(chan struct{}, 1),
 	}, store
@@ -233,14 +233,11 @@ func TestConvertersDoNotAnswerFromEachOthersCache(t *testing.T) {
 		cache:       processed.cache,
 		logger:      slog.Default(),
 		conversions: newConversionSlots(),
-		proxy: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "image/webp")
-			_, _ = w.Write([]byte("in-process"))
-		}),
+		public:      processed.public,
 	}
 	keyIDs := map[string]bool{}
 	for _, status := range []string{"miss", "hit"} {
-		for h, body := range map[*Handler]string{processed: "rendition", inProcess: "in-process"} {
+		for h, body := range map[*Handler]string{processed: "rendition", inProcess: string(testJPEG())} {
 			cipher := &imageCipher{rawToken: "token", subject: "reader"}
 			rec := serveProcessedKey(t.Context(), h, "", "image/jpeg", cipher)
 			keyID := rec.Header().Get(imageKeyIDHeader)
@@ -327,7 +324,7 @@ func TestProcessorFailures(t *testing.T) {
 		{
 			name: "oversized rendition",
 			processor: &stubProcessor{convert: func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
-				return &publiraimagev1.ConvertImageResponse{Image: make([]byte, defaultMaxConvertedBytes+1<<20), ContentType: "image/webp"}, nil
+				return &publiraimagev1.ConvertImageResponse{Image: make([]byte, maxConvertedBytes+1<<20), ContentType: "image/webp"}, nil
 			}},
 			cacheControl: publicImageCacheControl,
 			log:          refusedLog,

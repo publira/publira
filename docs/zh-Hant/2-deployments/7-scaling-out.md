@@ -2,8 +2,8 @@
 title: 水平擴展
 description: 安裝實例超出起初的規模時該多執行哪些處理程序、每個副本必須共用什麼，以及哪些部分無法水平擴展。
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 安裝實例變慢或即將成長時，要增加的是它原本就在執行的處理程序：繁忙的處理程序多執行幾個副本，`publira server`依其回應的流量拆分，`publira worker`依其負責的工作拆分。本頁說明哪些處理程序可以執行多個副本、在那之前必須先準備好什麼、安裝實例的負載落在哪裡、`publira server`可以拆分到什麼程度、`publira worker`如何拆分、副本增加時資料庫必須能接受什麼、如何把讀者的目錄讀取與worker處理程序的每日重建移到資料庫的複本上，以及哪些部分無論增加多少副本都無法減輕負擔。本頁適用於任何平台，[Kubernetes](./5-kubernetes/index.md)與[在AWS Fargate上執行Amazon ECS](./6-ecs-fargate/index.md)頁面備有對應的資訊清單與指令。
@@ -44,7 +44,7 @@ source_updated: 2026-12-25
 
 ### 讀者
 
-轉換圖片是安裝實例最繁重的工作。`publira server`會在收到請求時，把頁面上顯示的每張圖片調整大小並轉換為WebP或AVIF，並把結果在Valkey中保存`PUBLIRA_IMAGE_CACHE_TTL`所指定的時間（未設定時為一小時），因此一個副本轉換圖片後，其他所有副本在快取到期前都會提供快取的結果。快取中還沒有的內容，會由請求所抵達的副本轉換，因此網站成長時，最先耗盡CPU的是提供租戶圖片的處理程序。啟用[`image-processor`](./2-installing.md#使用image-processor的圖片處理服務)後，轉換使用的是它的CPU，因此需要增加副本的就是它。
+調整圖片大小是安裝實例最繁重的工作。`publira server`會在收到請求時，調整頁面上顯示的每張圖片的大小，並把結果在Valkey中保存`PUBLIRA_IMAGE_CACHE_TTL`所指定的時間（未設定時為一小時），因此一個副本調整圖片大小後，其他所有副本在快取到期前都會提供快取的結果。快取中還沒有的內容，會由請求所抵達的副本調整大小，因此網站成長時，最先耗盡CPU的是提供租戶圖片的處理程序。啟用[`image-processor`](./2-installing.md#使用image-processor的圖片處理服務)後，調整大小以及轉換為WebP或AVIF使用的都是它的CPU，因此需要增加副本的就是它。
 
 在邊緣前方放置CDN可以分擔大部分這類工作。`publira server`會把任何人都可以看到的圖片（例如免費章節的頁面或租戶的標誌）標示為`public, max-age=3600`，免費閱讀期間較早結束時則更短；需要讀者認證資訊的圖片則標示為`private`。CDN可以在一小時內提供公開圖片，不必再次詢問安裝實例。它的快取鍵必須包含主機、`Accept`標頭、`Authorization`標頭與完整的查詢字串，CloudFront的設定方式見[快取政策](./6-ecs-fargate/1-cloudfront.md#快取政策)。除了`/images`之外，沒有值得在CDN快取的內容：頁面取決於讀者的工作階段，而且Web應用程式本身已經快取了頁面。
 

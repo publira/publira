@@ -55,9 +55,8 @@ const nextConfig: NextConfig = {
     },
   ],
   images: {
-    // image-server converts and resizes through Manael, so `next/image` asks
-    // it for the width it needs instead of re-encoding through
-    // `/_next/image`.
+    // The server's image routes resize, so `next/image` asks them for the
+    // width it needs instead of re-encoding through `/_next/image`.
     loader: "custom",
     loaderFile: "./lib/image-loader.ts",
   },
