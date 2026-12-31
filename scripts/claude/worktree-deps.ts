@@ -21,11 +21,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { text } from "node:stream/consumers";
 
-import {
-  isJsonObject,
-  isJsonString,
-} from "../../packages/scripts-shared/src/json-value.ts";
-import type { JsonValue } from "../../packages/scripts-shared/src/json-value.ts";
+import type { JsonValue } from "@publira/scripts-shared/json-value";
+
+import { isJsonObject, isJsonString } from "./json-guards.ts";
 
 const WORKTREES = "/.claude/worktrees/";
 

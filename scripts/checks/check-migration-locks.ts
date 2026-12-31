@@ -28,7 +28,7 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
 
-import { annotationCommand } from "../../packages/scripts-shared/src/workflow-command.ts";
+import { annotationCommand } from "@publira/scripts-shared/workflow-command";
 
 const run = promisify(execFile);
 

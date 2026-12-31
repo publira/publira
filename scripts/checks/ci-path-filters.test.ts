@@ -3,11 +3,9 @@ import { existsSync, globSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { isJsonString } from "../../packages/scripts-shared/src/json-value.ts";
-import type {
-  JsonObject,
-  JsonValue,
-} from "../../packages/scripts-shared/src/json-value.ts";
+import { isJsonString } from "@publira/scripts-shared/json-value";
+import type { JsonObject, JsonValue } from "@publira/scripts-shared/json-value";
+
 import {
   arrayAt,
   objectAt,
@@ -88,10 +86,26 @@ const covers = (filter: string[], file: string): boolean => {
   );
 };
 
+const SHARED = "packages/scripts-shared";
+
+/** The file each specifier of `@publira/scripts-shared` names. */
+const sharedModules = new Map(
+  Object.entries(
+    objectAt(
+      objectAt(readYaml(read(`${SHARED}/package.json`)), "package.json")
+        .exports,
+      "exports"
+    )
+  ).map(([subpath, file]) => [
+    path.posix.join("@publira/scripts-shared", subpath),
+    path.posix.join(SHARED, stringAt(file, subpath)),
+  ])
+);
+
 /**
- * `entry` and every module of the repository that it imports, directly or not.
- * Only a relative `*.ts` specifier counts, so an import the script writes into
- * its output is not mistaken for one of its own.
+ * `entry` and every module it imports, directly or not, from its own package
+ * and from `@publira/scripts-shared`. No other specifier counts, so an import
+ * the script writes into its output is not mistaken for one of its own.
  */
 const localImports = (entry: string): string[] => {
   const seen = new Set<string>();
@@ -104,11 +118,14 @@ const localImports = (entry: string): string[] => {
     seen.add(file);
 
     for (const match of read(file).matchAll(
-      /\b(?:from|import)\s*["'](?<specifier>\.{1,2}\/[\w./-]+\.ts)["']/gu
+      /\b(?:from|import)\s*["'](?<specifier>\.{1,2}\/[\w./-]+\.ts|@publira\/scripts-shared\/[\w-]+)["']/gu
     )) {
       const specifier = match.groups?.specifier ?? "";
 
-      visit(path.posix.join(path.posix.dirname(file), specifier));
+      visit(
+        sharedModules.get(specifier) ??
+          path.posix.join(path.posix.dirname(file), specifier)
+      );
     }
   };
 

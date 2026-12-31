@@ -32,11 +32,9 @@ import {
   isJsonObject,
   isJsonString,
   stringField,
-} from "../../packages/scripts-shared/src/json-value.ts";
-import type {
-  JsonObject,
-  JsonValue,
-} from "../../packages/scripts-shared/src/json-value.ts";
+} from "@publira/scripts-shared/json-value";
+import type { JsonObject, JsonValue } from "@publira/scripts-shared/json-value";
+
 import {
   judgeEntries,
   printProblem,

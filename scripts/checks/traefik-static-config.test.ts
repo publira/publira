@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { describe, it } from "node:test";
 
-import {
-  isJsonObject,
-  isJsonString,
-} from "../../packages/scripts-shared/src/json-value.ts";
-import type { JsonValue } from "../../packages/scripts-shared/src/json-value.ts";
+import { isJsonObject, isJsonString } from "@publira/scripts-shared/json-value";
+import type { JsonValue } from "@publira/scripts-shared/json-value";
+
 import {
   arrayAt,
   objectAt,

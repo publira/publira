@@ -4,6 +4,11 @@
   "private": true,
   "description": "The modules several groups of scripts import",
   "type": "module",
+  "exports": {
+    "./half-width-parentheses": "./src/half-width-parentheses.ts",
+    "./json-value": "./src/json-value.ts",
+    "./workflow-command": "./src/workflow-command.ts"
+  },
   "scripts": {
     "test": "node --test --test-concurrency=1 \"src/*.test.ts\"",
     "typecheck": "tsc"

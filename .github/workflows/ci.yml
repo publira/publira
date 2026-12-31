@@ -250,6 +250,9 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
+              - '.github/actions/pnpm-setup/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
             # osv-scanner reads only the three lock files and the native
             # releases native.env pins, so a change to a manifest alone, which
             # leaves the resolved versions as they are, does not start it.
@@ -1186,20 +1189,14 @@ jobs:
         if: matrix.postgres == '18'
         run: scripts/check-migration-order.sh
 
-      - name: Setup / Node.js
-        if: matrix.postgres == '18'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: package.json
+      - name: Setup / pnpm
+        uses: ./.github/actions/pnpm-setup
 
       # scripts/checks/check-migration-locks.ts carries the reasoning; run it locally
       # before pushing. It reads only the migrations the branch adds.
       - name: Validate / Migrations Lock No Existing Table For A Scan
         if: matrix.postgres == '18'
         run: node scripts/checks/check-migration-locks.ts
-
-      - name: Setup / pnpm
-        uses: ./.github/actions/pnpm-setup
 
       - name: Validate / Migrate Up (empty DB)
         run: |
