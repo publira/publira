@@ -215,8 +215,11 @@ fn an_answer_names_the_one_of_jpeg_and_png_it_holds() {
     for (name, content_type, expected) in [
         ("photo.jpg", "image/jpeg", "image/jpeg"),
         ("transparent.png", "image/png", "image/png"),
+        ("still.gif", "image/gif", "image/png"),
         ("photo.webp", "image/webp", "image/jpeg"),
         ("transparent.webp", "image/webp", "image/png"),
+        ("photo.avif", "image/avif", "image/jpeg"),
+        ("transparent.avif", "image/avif", "image/png"),
     ] {
         let request = ConvertImageRequest {
             format: Format::OUTPUT_FORMAT_JPEG_OR_PNG.into(),

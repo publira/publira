@@ -1,3 +1,4 @@
+mod avif;
 mod behavior;
 mod delivered;
 mod master;

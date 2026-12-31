@@ -24,10 +24,11 @@ var ErrDeliverAsStored = errors.New("the image is delivered as it is stored")
 // with.
 var ErrScaledTooLarge = errors.New("scaled image exceeds the size limit")
 
-// ScaleDown fits a stored JPEG, PNG, or WebP in a box of width x height, whose
-// zero side is unbounded, and encodes it without a native codec: a JPEG as JPEG,
-// a PNG as PNG, and a WebP as PNG when it has transparency and as JPEG otherwise.
-// quality is that of a JPEG, from 1 to 100, and zero is the default.
+// ScaleDown fits a stored JPEG, PNG, GIF, or WebP in a box of width x height,
+// whose zero side is unbounded, and encodes it without a native codec: a JPEG as
+// JPEG, a PNG or a GIF as PNG, and a WebP as PNG when it has transparency and as
+// JPEG otherwise. quality is that of a JPEG, from 1 to 100, and zero is the
+// default.
 //
 // The image comes out upright, with the orientation of a JPEG or a PNG applied,
 // and carries the color profile of the original. maxBytes bounds the result.
@@ -39,6 +40,7 @@ func ScaleDown(raw []byte, width, height, quality, maxBytes int) (Variant, error
 		orientation = jpegOrientation(raw)
 	case "image/png":
 		orientation = pngOrientation(raw)
+	case "image/gif":
 	case "image/webp":
 		// Not everything that shows a WebP turns it, so its turn is left to whoever
 		// does, as the image processing service leaves it.
@@ -77,8 +79,11 @@ func ScaleDown(raw []byte, width, height, quality, maxBytes int) (Variant, error
 	if profile.gray && !gray {
 		return Variant{}, ErrDeliverAsStored
 	}
-	if contentType == "image/webp" {
+	switch contentType {
+	case "image/webp":
 		expandVideoRange(src)
+	case "image/gif":
+		src = onCanvas(src, stored)
 	}
 
 	// Turned once it is small, which takes a fraction of the memory.
@@ -89,7 +94,10 @@ func ScaleDown(raw []byte, width, height, quality, maxBytes int) (Variant, error
 	scaled := applyOrientation(resample(src, target.X, target.Y), orientation).(*image.RGBA)
 
 	out := Variant{ContentType: contentType, Width: size.X, Height: size.Y}
-	if contentType == "image/webp" {
+	switch contentType {
+	case "image/gif":
+		out.ContentType = "image/png"
+	case "image/webp":
 		out.ContentType = "image/jpeg"
 		if !scaled.Opaque() {
 			out.ContentType = "image/png"
@@ -151,6 +159,18 @@ func grayOf(src *image.RGBA) *image.Gray {
 		gray.Pix[i] = src.Pix[4*i]
 	}
 	return gray
+}
+
+// onCanvas draws the frame of a GIF where it belongs on its canvas, the rest of
+// which is transparent. The image package answers the frame alone.
+func onCanvas(frame image.Image, canvas image.Point) image.Image {
+	whole := image.Rectangle{Max: canvas}
+	if frame.Bounds() == whole {
+		return frame
+	}
+	drawn := image.NewRGBA(whole)
+	draw.Draw(drawn, frame.Bounds(), frame, frame.Bounds().Min, draw.Src)
+	return drawn
 }
 
 // expandVideoRange turns the samples of a lossy WebP into the ones the image

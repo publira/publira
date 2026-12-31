@@ -147,9 +147,57 @@ func webpOrientation(raw []byte) int {
 	return 1
 }
 
-// isAnimated reports whether a PNG or a WebP is an animation.
+// gifHoldsSeveral looks for the descriptor of a second frame. What cannot be read
+// as a block ends the search, as it ends the image for a decoder.
+func gifHoldsSeveral(raw []byte) bool {
+	const (
+		headerLen, descriptorLen = 13, 10
+		extension, descriptor    = 0x21, 0x2c
+	)
+	if len(raw) < headerLen {
+		return false
+	}
+	// A color table is there when the top bit is set, and the lowest three are
+	// the exponent of its size.
+	colorTable := func(flags byte) int {
+		if flags&0x80 == 0 {
+			return 0
+		}
+		return 3 << (flags&7 + 1)
+	}
+	afterSubBlocks := func(pos int) int {
+		for pos < len(raw) && raw[pos] != 0 {
+			pos += 1 + int(raw[pos])
+		}
+		return pos + 1
+	}
+	hasFrame := false
+	for pos := headerLen + colorTable(raw[10]); pos < len(raw); {
+		switch raw[pos] {
+		case extension:
+			pos = afterSubBlocks(pos + 2)
+		case descriptor:
+			if hasFrame {
+				return true
+			}
+			if pos+descriptorLen > len(raw) {
+				return false
+			}
+			hasFrame = true
+			// The minimum code size is a byte of its own ahead of the pixels.
+			pos = afterSubBlocks(pos + descriptorLen + colorTable(raw[pos+9]) + 1)
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+// isAnimated reports whether a GIF, a PNG, or a WebP is an animation.
 func isAnimated(raw []byte, contentType string) bool {
 	switch contentType {
+	case "image/gif":
+		return gifHoldsSeveral(raw)
 	case "image/png":
 		for kind := range pngChunks(raw) {
 			switch kind {

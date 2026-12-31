@@ -197,6 +197,10 @@ func TestProcessorIsAskedForWhatEveryClientShows(t *testing.T) {
 		{"image/png", "image/png", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 0},
 		{"image/webp", "image/webp", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 40},
 		{"image/webp", "image/webp", "image/avif,image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP, 80},
+		{"image/gif", "image/gif", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 0},
+		{"image/avif", "image/avif", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 40},
+		{"image/avif", "image/avif", "image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP, 80},
+		{"image/avif", "image/avif", "image/avif,image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF, 0},
 		{"", "image/jpeg", "*/*", publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG, 40},
 		{"", "image/webp", "image/avif,image/webp", publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP, 80},
 	} {
@@ -222,12 +226,47 @@ func TestProcessorIsAskedForWhatEveryClientShows(t *testing.T) {
 	}
 }
 
-// The service of the previous release refuses the format as a request it cannot
-// read, and a WebP as a format it does not take.
+// At its own size an AVIF is converted for a client that may not show one, and is
+// delivered as it is stored to one that does, whoever knows its type.
+func TestProcessorConvertsAnAVIFAtItsOwnSizeForAClientWithoutIt(t *testing.T) {
+	const unspecified = publiraimagev1.OutputFormat_OUTPUT_FORMAT_UNSPECIFIED
+	for accept, want := range map[string]publiraimagev1.OutputFormat{
+		"*/*":                   publiraimagev1.OutputFormat_OUTPUT_FORMAT_JPEG_OR_PNG,
+		"image/webp":            publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP,
+		"image/avif":            unspecified,
+		"image/avif,image/webp": unspecified,
+		"image/webp,image/avif": unspecified,
+	} {
+		for _, row := range []string{formatAVIF, ""} {
+			processor := &stubProcessor{}
+			h, store := newProcessingHandler(processor.start(t), &syncBuffer{})
+			store.objects[processedKey] = storedObject{data: []byte("stored"), contentType: formatAVIF}
+			req := httptest.NewRequest(http.MethodGet, "/images/creators/x", nil)
+			req.Header.Set("Accept", accept)
+			rec := httptest.NewRecorder()
+			h.serveConverted(rec, req, false, storedImage{ObjectKey: processedKey, ContentType: row}, publicImageCacheControl, nil)
+
+			body, format := "stored", unspecified
+			if want != unspecified {
+				body = "rendition"
+			}
+			if requests := processor.received(); len(requests) > 0 {
+				format = requests[0].GetFormat()
+			}
+			if rec.Code != http.StatusOK || rec.Body.String() != body || format != want {
+				t.Errorf("%q with the type %q in the row: status = %d, body = %q, asked for %v, want %v", accept, row, rec.Code, rec.Body.String(), format, want)
+			}
+		}
+	}
+}
+
+// The service of the previous release refuses an AVIF as a format it does not
+// take, and a GIF for a client that names neither WebP nor AVIF as a conversion
+// it does not make.
 func TestAnOlderServiceLeavesTheOriginalDelivered(t *testing.T) {
 	for contentType, refusal := range map[string]error{
-		"image/jpeg": connect.NewError(connect.CodeInvalidArgument, "format names no output format"),
-		"image/webp": rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "UNSUPPORTED_FORMAT"),
+		formatAVIF: rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "UNSUPPORTED_FORMAT"),
+		formatGIF:  rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "UNSUPPORTED_CONVERSION"),
 	} {
 		processor := &stubProcessor{convert: func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
 			return nil, refusal

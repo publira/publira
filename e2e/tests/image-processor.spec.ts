@@ -109,6 +109,40 @@ const conversions = [
     sha256: "285490a6833bc229f0e16ce130f4af4b42a6bc8c82a0add28586abd4c9309e78",
     width: 200,
   },
+  {
+    contentType: "image/gif",
+    format: "OUTPUT_FORMAT_JPEG_OR_PNG",
+    original: "still.gif",
+    sha256: "5a75b62d924d8315333d027771310c49cfe181eae0dee2fefa489a57e621c1d8",
+    width: 60,
+  },
+  {
+    contentType: "image/avif",
+    format: "OUTPUT_FORMAT_WEBP",
+    original: "photo.avif",
+    sha256: "997ebca5a58dcb99dc0fe633ce4fd820594466728182224d102ac82534b3dd82",
+    width: 200,
+  },
+  {
+    contentType: "image/avif",
+    format: "OUTPUT_FORMAT_JPEG_OR_PNG",
+    original: "photo.avif",
+    sha256: "84b234d7e0b04c802ac6a4b4c7da9a513dee6748d9e93602f19a2240d96ea852",
+  },
+  {
+    contentType: "image/avif",
+    format: "OUTPUT_FORMAT_JPEG_OR_PNG",
+    original: "transparent.avif",
+    sha256: "1cbfcdab9ad7cc702dc6b62f453b72361fad548cf5cd89343199917d5175d87e",
+    width: 100,
+  },
+  {
+    contentType: "image/avif",
+    format: "OUTPUT_FORMAT_AVIF",
+    original: "transparent.avif",
+    sha256: "dd6799ec27ffe0404d3b2732f40a8794dc55e13daa7c3b4c67259fc4757934a9",
+    width: 100,
+  },
 ];
 
 for (const { original, sha256, ...request } of conversions) {

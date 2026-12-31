@@ -11,7 +11,7 @@ import (
 
 // scaledRenditions is what [processorRenditions] is, for the images this process
 // scales itself.
-const scaledRenditions = "scale-down/v1"
+const scaledRenditions = "scale-down/v2"
 
 // restate restates r as the conversion that is made of an original of
 // contentType; see [conversionRequest] and [scaleRequest].
@@ -35,7 +35,7 @@ func scaleRequest(r *http.Request, contentType string) (*http.Request, error) {
 	if (width > 0 || height > 0) && scalable(contentType) {
 		setBox(out, width, height)
 		format := formatJPEG
-		if contentType == formatPNG {
+		if contentType == formatPNG || contentType == formatGIF {
 			format = formatPNG
 		}
 		if quality := qualityFor(q["q"], []string{format}); quality != "" {
@@ -49,7 +49,7 @@ func scaleRequest(r *http.Request, contentType string) (*http.Request, error) {
 // process. The type is empty when only the object store knows it.
 func scalable(contentType string) bool {
 	switch contentType {
-	case "", formatJPEG, formatPNG, formatWebP:
+	case "", formatJPEG, formatPNG, formatGIF, formatWebP:
 		return true
 	}
 	return false
