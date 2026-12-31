@@ -2,12 +2,23 @@ import type { BrowserContext, Page, Route } from "@playwright/test";
 
 import { SIGN_IN_PROVIDER_BASE_URL } from "./urls";
 
+const APPLE_AUTHORIZATION_ENDPOINT = "https://appleid.apple.com/auth/authorize";
+
 const GOOGLE_AUTHORIZATION_ENDPOINT =
   "https://accounts.google.com/o/oauth2/v2/auth";
 
 /** For the accounts of any directory (`common`), or of the one it names. */
 const MICROSOFT_AUTHORIZATION_ENDPOINT =
   "https://login.microsoftonline.com/*/oauth2/v2.0/authorize";
+
+/** The Apple account a stubbed sign-in answers for. */
+export interface AppleAccount {
+  email: string;
+  firstName: string;
+  lastName: string;
+  /** Apple's stable id for the account, which a link is keyed on. */
+  subject: string;
+}
 
 /** The Google account a stubbed sign-in answers for. */
 export interface GoogleAccount {
@@ -26,6 +37,20 @@ export interface MicrosoftAccount {
   name: string;
   /** The account's id in its directory, its `oid`. */
   objectId: string;
+}
+
+/**
+ * The claims of an ID token Apple issues, as a site's callback reads them. The
+ * reader's name is not among them.
+ */
+export interface AppleIdTokenClaims {
+  aud: string | null;
+  email: string;
+  /** Apple sends the word where Google sends a boolean. */
+  email_verified: "true" | "false";
+  iss: string;
+  nonce: string | null;
+  sub: string;
 }
 
 /** The claims of an ID token Google issues, as a site's callback reads them. */
@@ -58,7 +83,7 @@ export interface MicrosoftIdTokenClaims {
  * server trusts in place of the provider's.
  */
 export const signIdToken = async (
-  claims: GoogleIdTokenClaims | MicrosoftIdTokenClaims
+  claims: AppleIdTokenClaims | GoogleIdTokenClaims | MicrosoftIdTokenClaims
 ): Promise<string> => {
   const response = await fetch(`${SIGN_IN_PROVIDER_BASE_URL}/id-tokens`, {
     body: JSON.stringify(claims),
@@ -131,10 +156,19 @@ export interface IdTokenOverrides {
  */
 type Stubbed = BrowserContext | Page;
 
-/** Post `idToken` to the callback the authorization `request` names. */
-const answerSignIn = (route: Route, request: URL, idToken: string) =>
+/**
+ * Post `idToken`, and any `fields` the provider sends beside it, to the
+ * callback the authorization `request` names.
+ */
+const answerSignIn = (
+  route: Route,
+  request: URL,
+  idToken: string,
+  fields: Record<string, string> = {}
+) =>
   route.fulfill({
     body: formPostPage(request.searchParams.get("redirect_uri") ?? "", {
+      ...fields,
       id_token: idToken,
       state: request.searchParams.get("state") ?? "",
     }),
@@ -199,5 +233,53 @@ export const stubMicrosoftSignIn = async (
     });
 
     await answerSignIn(route, request, idToken);
+  });
+};
+
+/** What a stubbed Apple sign-in answers with. */
+export interface AppleSignInOptions extends Pick<
+  IdTokenOverrides,
+  "audience" | "nonce"
+> {
+  /**
+   * Whether the reader has not signed in to the site with Apple before, which
+   * is the only time Apple posts their name.
+   */
+  firstSignIn: boolean;
+}
+
+/**
+ * Stand in for Apple's authorization endpoint, as {@link stubGoogleSignIn}
+ * does for Google's. The answer leaves out the `code` the site also asks for:
+ * the worker would exchange one with Apple itself.
+ */
+export const stubAppleSignIn = async (
+  page: Stubbed,
+  account: AppleAccount,
+  { audience, firstSignIn, nonce }: AppleSignInOptions
+): Promise<void> => {
+  await page.unroute(`${APPLE_AUTHORIZATION_ENDPOINT}**`);
+  await page.route(`${APPLE_AUTHORIZATION_ENDPOINT}**`, async (route) => {
+    const request = new URL(route.request().url());
+
+    const idToken = await signIdToken({
+      aud: audience ?? request.searchParams.get("client_id"),
+      email: account.email,
+      email_verified: "true",
+      iss: "https://appleid.apple.com",
+      nonce: nonce ?? request.searchParams.get("nonce"),
+      sub: account.subject,
+    });
+
+    const { email, firstName, lastName } = account;
+
+    await answerSignIn(
+      route,
+      request,
+      idToken,
+      firstSignIn
+        ? { user: JSON.stringify({ email, name: { firstName, lastName } }) }
+        : {}
+    );
   });
 };
