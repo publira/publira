@@ -522,7 +522,11 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       const label = (props: Pick<PriceProps, Shown>) => null;`,
       "const label = (copy: Exclude<string | AdminMessageAccessor, string>) => null;",
       "const label = (copy: Extract<string | AdminMessageAccessor, Function>) => null;",
-      "const label = (copy: Extract<string | AdminMessageAccessor, () => string>) => null;",
+      "const label = (copy: Extract<string | AdminMessageAccessor, (key: Key) => string>) => null;",
+      "const label = (copy: Exclude<AdminMessageAccessor, () => number>) => null;",
+      "const label = (copy: Exclude<AdminMessageAccessor, (key: Key) => number>) => null;",
+      `import type { Label } from "./label";
+      const label = (copy: Exclude<string | AdminMessageAccessor, Label>) => null;`,
       `type Copy = string | AdminMessageAccessor;
       const label = (copy: Exclude<Copy, string>) => null;`,
       `type Key<T> = T;
@@ -619,6 +623,13 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "type Key = Key; const label = (props: Pick<Props, Key>) => null;",
       "const display = (text: Exclude<string | AdminMessageAccessor, AdminMessageAccessor>) => text;",
       "const display = (text: Extract<string | AdminMessageAccessor, string>) => text;",
+      "const display = (text: Extract<AdminMessageAccessor, () => number>) => text;",
+      "const display = (text: Exclude<string | AdminMessageAccessor, object>) => text;",
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const display = (text: Extract<string | PriceProps, string>) => text;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      type Copy = { [K in keyof PriceProps]: PriceProps[K] };
+      const label = (props: Pick<Copy, "id">) => null;`,
       `interface PriceProps { t: StorefrontMessageAccessor }
       const display = (text: Exclude<string | PriceProps, PriceProps>) => text;`,
       `interface PriceProps { id: string; t: StorefrontMessageAccessor }

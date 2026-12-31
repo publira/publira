@@ -5,6 +5,8 @@ import { isStringLiteral } from "./string-literal.ts";
 /** A type as it is written, and what its type parameters stand for there. */
 export interface BoundType {
   bindings: ReadonlyMap<ESTree.Node, BoundType>;
+  /** The one name the key of a mapped type stands for in one of its members. */
+  name?: MemberName;
   node: ESTree.Node;
 }
 
@@ -65,19 +67,60 @@ const MEMBER_SELECTIONS = new Set(["Omit", "Pick"]);
 /** The built-in types that keep some of the branches of a union. */
 const BRANCH_SELECTIONS = new Set(["Exclude", "Extract"]);
 
-/** The types, a function among them, that the accessor is assignable to. */
-const WIDER_TYPES = new Set<ESTree.Node["type"]>([
+/** The types that take a value of any type. */
+const TOP_TYPES = new Set<ESTree.Node["type"]>([
   "TSAnyKeyword",
-  "TSFunctionType",
-  "TSObjectKeyword",
   "TSUnknownKeyword",
 ]);
 
-const isWiderType = (node: ESTree.Node): boolean =>
-  WIDER_TYPES.has(node.type) ||
-  (node.type === "TSTypeReference" &&
-    node.typeName.type === "Identifier" &&
-    node.typeName.name === "Function");
+/** The types that take no object, and so no function either. */
+const PRIMITIVE_TYPES = new Set<ESTree.Node["type"]>([
+  "TSBigIntKeyword",
+  "TSBooleanKeyword",
+  "TSLiteralType",
+  "TSNeverKeyword",
+  "TSNullKeyword",
+  "TSNumberKeyword",
+  "TSStringKeyword",
+  "TSSymbolKeyword",
+  "TSTemplateLiteralType",
+  "TSUndefinedKeyword",
+  "TSVoidKeyword",
+]);
+
+/** The types whose values are objects, functions included. */
+const OBJECT_TYPES = new Set<ESTree.Node["type"]>([
+  "TSArrayType",
+  "TSFunctionType",
+  "TSInterfaceDeclaration",
+  "TSTupleType",
+  "TSTypeLiteral",
+]);
+
+/**
+ * Whether the accessor, which requires a key and answers a string, is
+ * assignable to {@link node}, or `undefined` where that takes knowing the keys.
+ */
+const takesAccessor = (node: ESTree.Node): boolean | undefined => {
+  if (node.type === "TSFunctionType") {
+    const answer = node.returnType?.typeAnnotation.type;
+
+    return node.params.length === 0 ||
+      (answer !== undefined &&
+        answer !== "TSStringKeyword" &&
+        answer !== "TSVoidKeyword" &&
+        PRIMITIVE_TYPES.has(answer))
+      ? false
+      : undefined;
+  }
+
+  return node.type === "TSObjectKeyword" ||
+    (node.type === "TSTypeReference" &&
+      node.typeName.type === "Identifier" &&
+      node.typeName.name === "Function")
+    ? true
+    : undefined;
+};
 
 /** The built-in types that answer something other than their argument. */
 const EXTRACTIONS = new Set([
@@ -253,7 +296,12 @@ const innerNodes = (node: ESTree.Node): (ESTree.Node | null)[] => {
   }
 };
 
-/** Reads the types of one file, following the names it declares. */
+/**
+ * Reads the types of one file, following the names it declares, their members,
+ * and the built-in types listed above. It is no type checker: oxlint gives a
+ * rule no type information, so a type computed in any other way is taken for
+ * one that does not hold the accessor.
+ */
 export class TypeReader {
   readonly #source: SourceCode;
 
@@ -447,21 +495,22 @@ export class TypeReader {
     bindings: BoundType["bindings"],
     seen: Seen
   ): Members {
-    if (!node.typeAnnotation) {
+    const { typeAnnotation: annotation } = node;
+
+    if (!annotation) {
       return new Map();
     }
 
     const key = { bindings, node: node.constraint };
     const names = node.nameType ? undefined : this.#namesOf(key, seen);
 
-    const value = {
-      bindings: new Map([...bindings, [node, key]]),
-      node: node.typeAnnotation,
-    };
+    const valueFor = (bound: BoundType): BoundType[] => [
+      { bindings: new Map([...bindings, [node, bound]]), node: annotation },
+    ];
 
-    return new Map(
-      [...(names ?? UNKNOWN_NAMES)].map((name) => [name, [value]])
-    );
+    return names
+      ? new Map([...names].map((name) => [name, valueFor({ ...key, name })]))
+      : new Map([[ANY_NAME, valueFor(key)]]);
   }
 
   /**
@@ -529,7 +578,12 @@ export class TypeReader {
 
   /** The names a type of strings spells out, or `undefined` when it does not. */
   #namesOf(type: BoundType, seen: Seen): ReadonlySet<MemberName> | undefined {
-    const { bindings, node } = type;
+    const { bindings, name, node } = type;
+
+    if (name !== undefined) {
+      return new Set([name]);
+    }
+
     const path = this.#enter(type, seen);
 
     if (!path) {
@@ -570,27 +624,54 @@ export class TypeReader {
   }
 
   /**
-   * The branches of a union that `Exclude` or `Extract` keeps. An object type
-   * is kept unless it is excluded by name, for whether it is assignable to
-   * another is not known here.
+   * Whether the branch {@link branch} of a union is assignable to {@link by},
+   * or `undefined` where this file does not tell.
+   */
+  #isAssignable(branch: ESTree.Node, by: ESTree.Node): boolean | undefined {
+    if (
+      TOP_TYPES.has(by.type) ||
+      this.#source.getText(branch) === this.#source.getText(by)
+    ) {
+      return true;
+    }
+
+    const isAccessor = this.#isAccessor(branch);
+
+    if (
+      PRIMITIVE_TYPES.has(by.type) &&
+      (isAccessor || OBJECT_TYPES.has(branch.type))
+    ) {
+      return false;
+    }
+
+    if (!isAccessor) {
+      return undefined;
+    }
+
+    return this.#isAccessor(by) || takesAccessor(by);
+  }
+
+  /**
+   * The branches of a union that `Exclude` or `Extract` keeps, and those it is
+   * not known to drop.
    */
   #keptBranches(
     name: string,
     args: readonly BoundType[],
     seen: Seen
   ): BoundType[] {
-    const [from, by] = args.map((type) => this.#branchesOf(type, seen));
+    const [from = [], by = []] = args.map((type) =>
+      this.#branchesOf(type, seen)
+    );
 
-    return (from ?? []).filter((branch) => {
-      const isAccessor = this.#isAccessor(branch.node);
-
-      const isMatched = (by ?? []).some(
-        ({ node }) =>
-          this.#source.getText(node) === this.#source.getText(branch.node) ||
-          (isAccessor && (this.#isAccessor(node) || isWiderType(node)))
+    return from.filter((branch) => {
+      const answers = by.map(({ node }) =>
+        this.#isAssignable(branch.node, node)
       );
 
-      return name === "Exclude" ? !isMatched : isMatched || !isAccessor;
+      return name === "Exclude"
+        ? !answers.includes(true)
+        : answers.some((answer) => answer !== false);
     });
   }
 
