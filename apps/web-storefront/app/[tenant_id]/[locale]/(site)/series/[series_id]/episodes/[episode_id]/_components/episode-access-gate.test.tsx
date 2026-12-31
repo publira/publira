@@ -258,6 +258,8 @@ describe("EpisodeAccessGate", () => {
       const codes = [...container.querySelectorAll("svg")];
       expect(codes).toHaveLength(2);
 
+      // jsdom applies no breakpoint, so the width a code appears from is only
+      // visible here as the classes that declare it.
       for (const code of codes) {
         expect(code.classList.contains("hidden")).toBe(true);
         expect(code.classList.contains("md:block")).toBe(true);
@@ -547,8 +549,8 @@ describe("EpisodeAccessGate", () => {
     it("keeps the Shu on the permanent copy, and gives it to a ready ticket", () => {
       const { rerender } = render(<EpisodeAccessGate {...rented} />);
 
-      expect(buyButton("$4.99").classList.contains("bg-secondary")).toBe(true);
-      expect(rentButton().classList.contains("bg-secondary")).toBe(false);
+      expect(buyButton("$4.99").dataset.variant).toBe("secondary");
+      expect(rentButton().dataset.variant).toBe("outline");
 
       rerender(
         <EpisodeAccessGate
@@ -557,9 +559,9 @@ describe("EpisodeAccessGate", () => {
         />
       );
 
-      expect(ticketButton()?.classList.contains("bg-secondary")).toBe(true);
-      expect(buyButton("$4.99").classList.contains("bg-secondary")).toBe(false);
-      expect(rentButton().classList.contains("bg-secondary")).toBe(false);
+      expect(ticketButton()?.dataset.variant).toBe("secondary");
+      expect(buyButton("$4.99").dataset.variant).toBe("outline");
+      expect(rentButton().dataset.variant).toBe("outline");
     });
 
     it("sells the permanent copy alone while no currency can quote the prices", () => {
@@ -706,12 +708,10 @@ describe("EpisodeAccessGate", () => {
       expect(link.getAttribute("href")).toBe(
         "/series/SERIES_001/episodes/EPISODE_004"
       );
-      expect(link.classList.contains("bg-secondary")).toBe(false);
+      expect(link.dataset.variant).toBe("link");
       expect(
-        screen
-          .getByRole("button", { name: "Buy this episode" })
-          .classList.contains("bg-secondary")
-      ).toBe(true);
+        screen.getByRole("button", { name: "Buy this episode" }).dataset.variant
+      ).toBe("secondary");
     });
 
     it("offers it to a guest as well", () => {
@@ -757,12 +757,10 @@ describe("EpisodeAccessGate", () => {
           "Your free ticket for this series is ready. It opens this episode for 72 hours."
         )
       ).toBeDefined();
-      expect(ticketButton()?.classList.contains("bg-secondary")).toBe(true);
+      expect(ticketButton()?.dataset.variant).toBe("secondary");
       expect(
-        screen
-          .getByRole("button", { name: "Buy this episode" })
-          .classList.contains("bg-secondary")
-      ).toBe(false);
+        screen.getByRole("button", { name: "Buy this episode" }).dataset.variant
+      ).toBe("outline");
       const form = ticketButton()?.closest("form");
       expect(
         form?.querySelector<HTMLInputElement>('input[name="episodeId"]')?.value
@@ -826,10 +824,8 @@ describe("EpisodeAccessGate", () => {
       ).toBeDefined();
       expect(ticketButton()).toBeNull();
       expect(
-        screen
-          .getByRole("button", { name: "Buy this episode" })
-          .classList.contains("bg-secondary")
-      ).toBe(true);
+        screen.getByRole("button", { name: "Buy this episode" }).dataset.variant
+      ).toBe("secondary");
     });
 
     it("offers a recharged ticket without taking the Shu from the purchase", () => {
@@ -845,12 +841,10 @@ describe("EpisodeAccessGate", () => {
         />
       );
 
-      expect(ticketButton()?.classList.contains("bg-secondary")).toBe(false);
+      expect(ticketButton()?.dataset.variant).toBe("outline");
       expect(
-        screen
-          .getByRole("button", { name: "Buy this episode" })
-          .classList.contains("bg-secondary")
-      ).toBe(true);
+        screen.getByRole("button", { name: "Buy this episode" }).dataset.variant
+      ).toBe("secondary");
     });
 
     it("says a ticket cannot open one of the newest episodes", () => {
@@ -887,10 +881,8 @@ describe("EpisodeAccessGate", () => {
       ).toBeDefined();
       expect(ticketButton()).toBeNull();
       expect(
-        screen
-          .getByRole("link", { name: "Sign in to read" })
-          .classList.contains("bg-secondary")
-      ).toBe(true);
+        screen.getByRole("link", { name: "Sign in to read" }).dataset.variant
+      ).toBe("secondary");
     });
 
     it("reports a ticket state that could not be read", () => {
@@ -933,7 +925,7 @@ describe("EpisodeAccessGate", () => {
       );
 
       const button = coinPayButton();
-      expect(button?.classList.contains("bg-secondary")).toBe(true);
+      expect(button?.dataset.variant).toBe("secondary");
       expect(button?.textContent).toBe("Pay 300 Points");
       const form = button?.closest("form");
       expect(
@@ -943,7 +935,7 @@ describe("EpisodeAccessGate", () => {
         form?.querySelector<HTMLInputElement>('input[name="idempotencyKey"]')
           ?.value
       ).toBe("payment-key");
-      expect(purchaseButton().classList.contains("bg-secondary")).toBe(false);
+      expect(purchaseButton().dataset.variant).toBe("outline");
       expect(coinPackButton()).toBeNull();
       expect(screen.getByText("You have 300 Points.")).toBeDefined();
     });
@@ -978,7 +970,7 @@ describe("EpisodeAccessGate", () => {
       expect(
         form?.querySelector<HTMLInputElement>('input[name="episodeId"]')?.value
       ).toBe(props.episodeId);
-      expect(purchaseButton().classList.contains("bg-secondary")).toBe(true);
+      expect(purchaseButton().dataset.variant).toBe("secondary");
       expect(
         screen.getByText(
           "These Points can be spent for 180 days after purchase."
@@ -1009,10 +1001,10 @@ describe("EpisodeAccessGate", () => {
       );
 
       const button = coinRentButton();
-      expect(button?.classList.contains("bg-secondary")).toBe(true);
+      expect(button?.dataset.variant).toBe("secondary");
       expect(button?.textContent).toBe("Rent for 48 hours (100 Points)");
       expect(coinPayButton()).toBeNull();
-      expect(purchaseButton().classList.contains("bg-secondary")).toBe(false);
+      expect(purchaseButton().dataset.variant).toBe("outline");
     });
 
     it("keeps the Shu on the purchase when no rental is offered for coins", () => {
@@ -1030,7 +1022,7 @@ describe("EpisodeAccessGate", () => {
       );
 
       expect(coinRentButton()).toBeNull();
-      expect(purchaseButton().classList.contains("bg-secondary")).toBe(true);
+      expect(purchaseButton().dataset.variant).toBe("secondary");
     });
 
     it("sends the reader to every pack when none on sale is large enough", () => {
@@ -1054,7 +1046,7 @@ describe("EpisodeAccessGate", () => {
       expect(coinPayButton()).toBeNull();
       expect(coinPackButton()).toBeNull();
       expect(screen.queryByText(/^You have/u)).toBeNull();
-      expect(purchaseButton().classList.contains("bg-secondary")).toBe(true);
+      expect(purchaseButton().dataset.variant).toBe("secondary");
     });
 
     it("leaves the Shu with a ready ticket", () => {
@@ -1067,8 +1059,8 @@ describe("EpisodeAccessGate", () => {
         />
       );
 
-      expect(ticketButton()?.classList.contains("bg-secondary")).toBe(true);
-      expect(coinPayButton()?.classList.contains("bg-secondary")).toBe(false);
+      expect(ticketButton()?.dataset.variant).toBe("secondary");
+      expect(coinPayButton()?.dataset.variant).toBe("outline");
     });
   });
 

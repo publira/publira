@@ -102,11 +102,12 @@ export type ButtonProps = Omit<BaseButtonProps, "className"> &
 export const Button = ({
   className,
   size,
-  variant,
+  variant = "default",
   ...props
 }: ButtonProps): JSX.Element => (
   <BaseButton
     {...props}
     className={cn(buttonVariants({ size, variant }), className)}
+    data-variant={variant}
   />
 );

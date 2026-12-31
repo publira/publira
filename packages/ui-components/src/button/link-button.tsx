@@ -13,7 +13,7 @@ export type LinkButtonProps = useRender.ComponentProps<"a"> &
 export const LinkButton = ({
   className,
   size,
-  variant,
+  variant = "default",
   render,
   ref,
   ...props
@@ -24,6 +24,7 @@ export const LinkButton = ({
     props: {
       ...props,
       className: cn(buttonVariants({ size, variant }), className),
+      "data-variant": variant,
     },
     // oxlint-disable-next-line jsx-a11y/anchor-has-content, jsx-a11y/anchor-is-valid
     render: render ?? <a />,

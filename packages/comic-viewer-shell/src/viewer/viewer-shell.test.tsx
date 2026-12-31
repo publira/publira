@@ -5,7 +5,14 @@ import type {
   PageStatusValue,
   ViewerPage as Page,
 } from "@publira/comic-viewer";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { ChevronLeftIcon, ChevronRightIcon } from "@publira/icons";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -15,6 +22,7 @@ import { describeVisiblePages } from "../page-status";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 const pages: Page[] = [
@@ -110,12 +118,15 @@ const LayoutProbe = () => {
 const pendingFetch = () =>
   vi.fn<typeof fetch>(() => Promise.withResolvers<Response>().promise);
 
-/** The class of the icon inside the page-turn button named `name`. */
-const iconOf = (name: string) =>
-  screen
-    .getByRole("button", { hidden: true, name })
-    .querySelector("svg")
-    ?.getAttribute("class");
+/** The path an icon draws, whatever size or class it is given. */
+const pathIn = (element: HTMLElement) =>
+  element.querySelector("svg path")?.getAttribute("d");
+
+const pathOfButton = (name: string) =>
+  pathIn(screen.getByRole("button", { hidden: true, name }));
+
+const pathOfIcon = (Icon: typeof ChevronLeftIcon) =>
+  pathIn(render(<Icon />).container);
 
 /** Press the viewer the way a keyboard does, which shows or hides its controls. */
 const pressViewer = () => {
@@ -157,25 +168,50 @@ describe("Viewer.Root", () => {
 });
 
 describe("Viewer.Rail", () => {
-  it("animates the track only while a turn is under way, and zooms the current slot alone", () => {
+  it("marks the track active only while a turn is under way, and one slot as the current one", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", pendingFetch());
+
     const { container } = render(<Shell />);
 
-    // The library returns the track to its resting transform once a turn has
-    // settled. A transition that is not limited to the turn animates that
-    // return as well, so the reader sees the new spread slide in twice.
-    const track = container.querySelector(".pcv-viewport-track");
-    expect(track?.className).toContain(
-      "data-[transition-state=active]:transition-transform"
-    );
-    expect(track?.className).not.toMatch(
-      /(?:^|\s)transition-transform(?:\s|$)/u
-    );
+    // The rail's classes read these attributes: the track slides only while
+    // its transition is active, and only the current slot is zoomed.
+    const track = container.querySelector<HTMLElement>(".pcv-viewport-track");
 
-    const pageSet = container.querySelector(".pcv-viewport-page-set");
-    expect(pageSet?.className).toContain(
-      "data-[rail-slot=current]:[transform:"
-    );
-    expect(pageSet?.className).not.toMatch(/(?:^|\s)\[transform:/u);
+    const currentSlots = () =>
+      container.querySelectorAll(
+        '.pcv-viewport-page-set[data-rail-slot="current"]'
+      );
+
+    if (!track) {
+      throw new Error("Expected the rail to render its track");
+    }
+
+    expect(track.dataset.transitionState).toBe("idle");
+    expect(currentSlots()).toHaveLength(1);
+
+    pressViewer();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+
+    // A turn waits a while for the pages it brings in before it slides without
+    // them, and none of them arrives here.
+    for (
+      let step = 0;
+      step < 200 && track.dataset.transitionState !== "active";
+      step += 1
+    ) {
+      act(() => {
+        vi.advanceTimersByTime(16);
+      });
+    }
+
+    expect(track.dataset.transitionState).toBe("active");
+    expect(currentSlots()).toHaveLength(1);
+
+    fireEvent.transitionEnd(track, { propertyName: "transform" });
+
+    expect(track.dataset.transitionState).toBe("idle");
+    expect(currentSlots()).toHaveLength(1);
   });
 });
 
@@ -267,22 +303,23 @@ describe("Viewer.Toolbar", () => {
 describe("Viewer.PageNavigation", () => {
   it.each([
     {
-      backward: "chevron-right",
-      forward: "chevron-left",
+      Backward: ChevronRightIcon,
+      Forward: ChevronLeftIcon,
       readingDirection: "rtl",
     },
     {
-      backward: "chevron-left",
-      forward: "chevron-right",
+      Backward: ChevronLeftIcon,
+      Forward: ChevronRightIcon,
       readingDirection: "ltr",
     },
   ] as const)(
     "points each chevron the way a $readingDirection episode turns",
-    ({ backward, forward, readingDirection }) => {
+    ({ Backward, Forward, readingDirection }) => {
       render(<Shell readingDirection={readingDirection} />);
 
-      expect(iconOf("Next page")).toContain(forward);
-      expect(iconOf("Previous page")).toContain(backward);
+      expect(pathOfIcon(Forward)).not.toBe(pathOfIcon(Backward));
+      expect(pathOfButton("Next page")).toBe(pathOfIcon(Forward));
+      expect(pathOfButton("Previous page")).toBe(pathOfIcon(Backward));
     }
   );
 

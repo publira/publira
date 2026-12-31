@@ -76,14 +76,14 @@ describe("EpisodeGateFrame", () => {
     );
 
     const spread = () => container.querySelector("img")?.parentElement;
-    expect(spread()?.classList.contains("flex-row-reverse")).toBe(true);
+    expect(spread()?.dataset.readingDirection).toBe("rtl");
 
     rerender(
       <EpisodeGateFrame previewImages={previewImages} readingDirection="ltr">
         card
       </EpisodeGateFrame>
     );
-    expect(spread()?.classList.contains("flex-row-reverse")).toBe(false);
+    expect(spread()?.dataset.readingDirection).toBe("ltr");
   });
 
   it("shows the first page alone on a phone", () => {
@@ -94,6 +94,8 @@ describe("EpisodeGateFrame", () => {
     );
 
     const [first, second] = container.querySelectorAll("img");
+    // jsdom applies no breakpoint, so what a phone leaves out is only visible
+    // here as the class that declares it.
     expect(first?.classList.contains("max-sm:hidden")).toBe(false);
     expect(second?.classList.contains("max-sm:hidden")).toBe(true);
   });

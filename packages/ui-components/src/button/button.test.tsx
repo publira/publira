@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Button } from "./button";
+import { LinkButton } from "./link-button";
 
 afterEach(cleanup);
 
@@ -60,6 +61,22 @@ describe("Button", () => {
     expect(classes).toContain("text-destructive-foreground");
   });
 
+  it("names its variant, the default one included", () => {
+    render(
+      <>
+        <Button>Save changes</Button>
+        <Button variant="outline">Cancel</Button>
+      </>
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Save changes" }).dataset.variant
+    ).toBe("default");
+    expect(screen.getByRole("button", { name: "Cancel" }).dataset.variant).toBe(
+      "outline"
+    );
+  });
+
   it("carries no shadow in any variant", () => {
     render(
       <>
@@ -91,5 +108,25 @@ describe("Button", () => {
     }
 
     expect(classesOf("Search")).toContain("pointer-coarse:size-11");
+  });
+});
+
+describe("LinkButton", () => {
+  it("names its variant, the default one included", () => {
+    render(
+      <>
+        <LinkButton href="/series">Browse series</LinkButton>
+        <LinkButton href="/login" variant="secondary">
+          Sign in
+        </LinkButton>
+      </>
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Browse series" }).dataset.variant
+    ).toBe("default");
+    expect(screen.getByRole("link", { name: "Sign in" }).dataset.variant).toBe(
+      "secondary"
+    );
   });
 });
