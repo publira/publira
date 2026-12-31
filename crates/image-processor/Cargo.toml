@@ -50,7 +50,7 @@ opentelemetry_sdk = { version = "=0.33.1", default-features = false, features = 
   "trace",
 ] }
 publira-image-codec = { path = "../image-codec" }
-tokio = { version = "=1.55.0", features = [
+tokio = { version = "=1.55.1", features = [
   "macros",
   "net",
   "rt-multi-thread",
