@@ -55,6 +55,9 @@ type Runner struct {
 	// outbox.DefaultFanOutPageSize; a test lowers it to walk several pages without
 	// seeding a page's worth of readers.
 	followerPageSize int32
+	// newBackOff builds the retry schedule of one episode. New sets it to
+	// newPublishBackOff; a test replaces it to retry without waiting.
+	newBackOff func() backoff.BackOff
 	// publish, when set, replaces publishEpisode so tests can force a final failure.
 	publish func(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error
 	// notify, when set, replaces notifyFollowersOfPublish so tests can force a
@@ -109,6 +112,7 @@ func New(db *sql.DB, queries *dbmodels.Queries, reval revalidate.Recorder, logge
 		logger:           logger,
 		maxRetries:       maxRetries,
 		followerPageSize: outbox.DefaultFanOutPageSize,
+		newBackOff:       newPublishBackOff,
 	}
 }
 
@@ -148,7 +152,7 @@ func (r *Runner) publishEpisodeWithRetry(ctx context.Context, row dbmodels.ListE
 			attempt++
 			return struct{}{}, r.publishOne(ctx, row)
 		},
-		backoff.WithBackOff(newPublishBackOff()),
+		backoff.WithBackOff(r.newBackOff()),
 		backoff.WithMaxTries(uint(r.maxRetries)+1),
 		backoff.WithNotify(func(err error, delay time.Duration) {
 			r.logger.WarnContext(ctx, "failed to publish episode",
@@ -196,7 +200,7 @@ func (r *Runner) publishEpisodeWithRetry(ctx context.Context, row dbmodels.ListE
 // newPublishBackOff builds the retry schedule: defaultRetryBaseDelay doubling on
 // every further attempt. The library's randomization, interval ceiling, and total
 // elapsed limit are left at their defaults.
-func newPublishBackOff() *backoff.ExponentialBackOff {
+func newPublishBackOff() backoff.BackOff {
 	bo := backoff.NewExponentialBackOff()
 	bo.InitialInterval = defaultRetryBaseDelay
 	bo.Multiplier = defaultRetryMultiplier

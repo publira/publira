@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cenkalti/backoff/v7"
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -280,6 +281,7 @@ func TestDBPublishRetriesFollowerNotificationsAfterInsertFailure(t *testing.T) {
 	env.followSeries(t, otherFollower.ID)
 	r := env.runner()
 	r.maxRetries = 1
+	r.newBackOff = func() backoff.BackOff { return &backoff.ZeroBackOff{} }
 	attempts := 0
 	r.notify = func(ctx context.Context, q *dbmodels.Queries, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		attempts++
