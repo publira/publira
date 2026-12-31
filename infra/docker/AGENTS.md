@@ -73,11 +73,9 @@ A new **maintenance job** is not a new target: it is a `publiractl job` subcomma
 
 1. **Multi-stage**: build on Debian toolchain images; run on **distroless `nonroot`**.
    - Web / Node: `node:*-trixie-slim` → `gcr.io/distroless/nodejs*-debian13:nonroot`
-   - publiractl: `golang:*-trixie` → `gcr.io/distroless/static-debian13:nonroot`, never the unsuffixed `static` alias, which follows whichever Debian release distroless currently builds on
-   - server: `golang:*-trixie`, which builds libvips from its release with a few formats → `debian:13.*-slim` + that libvips + its libraries' runtime packages + `libheif-plugin-aomenc`. The binary links none of it, and #8090 takes it out
+   - server / publiractl: `golang:*-trixie` → `gcr.io/distroless/static-debian13:nonroot`, never the unsuffixed `static` alias, which follows whichever Debian release distroless currently builds on
    - image-processor: `rust:*-trixie`, in which Cargo builds the native codecs from their pinned sources and links them in → `gcr.io/distroless/cc-debian13:nonroot`, for the libstdc++ that libheif, libde265, and libjxl need. Not `static`: the binary links glibc
-   - The build and runtime stages of one image share a Debian release, and move to a new one together. Web / Node copy `node_modules` built in the build stage into the runner, native addons included whenever a dependency brings one, and the server binary is built with CGO, so a glibc or shared-library mismatch fails at run time, not at build time.
-   - Shared-library package names follow the Debian release: Debian 13's 64-bit `time_t` transition renamed `libglib2.0-0` to `libglib2.0-0t64`.
+   - The build and runtime stages of one image share a Debian release, and move to a new one together. Web / Node copy `node_modules` built in the build stage into the runner, native addons included whenever a dependency brings one, and the image-processor binary links glibc and libstdc++, so a glibc or shared-library mismatch fails at run time, not at build time.
 2. **Pin base images by digest, and tag them with what the digest is** (`image:tag@sha256:…`). The rule covers every `FROM` line, every image a `COPY --from` copies out of, every `# syntax=` frontend, and every compose `image:` in the repository, wherever the file lives, not only the Dockerfiles here.
    - The digest is the pin. The tag names the image's full version and its OS release, so a Renovate pull request shows in its diff and title which version the image moves from and to:
 
@@ -97,8 +95,8 @@ A new **maintenance job** is not a new target: it is a `publiractl job` subcomma
 3. **Pin every file a build fetches to its content**, not only to its version: a release asset or a registry tarball can be replaced after its version was chosen, and a checksum downloaded from the same place as the file proves nothing about it. The pin is one `ARG` holding `<version>@<digest>` under a `# renovate:` annotation in the same format as a version pin, which the repository's custom manager in [`.github/renovate.json5`](../../.github/renovate.json5) moves as one value. The `ARG` is not named `*_VERSION`, which would have the org preset move the version alone. The build checks the download against the digest before unpacking it, and nothing is piped from an installer URL into a shell.
 
    ```dockerfile
-   # renovate: datasource=github-release-attachments depName=libvips/libvips versioning=semver-coerced
-   ARG LIBVIPS=v8.19.0@sha256:<SHA-256 of vips-8.19.0.tar.xz>
+   # renovate: datasource=github-release-attachments depName=rust-secure-code/cargo-auditable
+   ARG CARGO_AUDITABLE_AMD64=v0.7.8@sha256:<SHA-256 of its x86-64 archive>
    # renovate: datasource=npm depName=playwright
    ARG PLAYWRIGHT=1.65.2@sha512-<integrity of the tarball>
    ```
@@ -109,19 +107,18 @@ A new **maintenance job** is not a new target: it is a `publiractl job` subcomma
    - liveness `GET /livez`
    - readiness `GET /readyz`
 
-   A healthcheck that has to run inside the container, as a Compose `healthcheck` does, runs what the image already carries: `bash` with `/dev/tcp` in the server image, and `node -e` with `fetch` in the web and node images. Nothing is added to an image for it — no `curl`, no `wget`, no probe binary — since every tool a runner carries is one more an attacker who gets into the container can use.
+   A healthcheck that has to run inside the container, as a Compose `healthcheck` does, runs what the image already carries: the `healthcheck` command of the binary in the server and image-processor images, and `node -e` with `fetch` in the web and node images. Nothing is added to an image for it — no `curl`, no `wget`, no probe binary — since every tool a runner carries is one more an attacker who gets into the container can use.
 
 5. **Web**: follow [Turborepo Docker guide](https://turborepo.dev/docs/guides/tools/docker) (`turbo prune --docker`). Keep standalone path stable for distroless `CMD` (pack stage may normalize to `apps/web`). `turbo prune` does not carry repo-root assets; `@publira/i18n/catalog` imports `locales/*.json` relatively, so the builder stage `COPY`s `locales/` explicitly. pnpm comes in as [pnpm's Docker guide](https://pnpm.io/docker) brings it into another base: `/opt/pnpm` copied from the Debian `ghcr.io/pnpm/pnpm` image, whose C library matches the build stage's, and every `pnpm install` runs under a BuildKit cache mount for the store. turbo is the root `package.json`'s, installed from the lockfile before `turbo prune`.
 6. **Node**: also `turbo prune --docker`, but there is no standalone output. The runner gets a `pnpm install --frozen-lockfile --prod` tree plus every workspace `dist/`; sources and dev dependencies stay in the builder, and the pack stage renames `apps/${APP_NAME}` to `apps/node` so the distroless `CMD` is a fixed path. Two consequences:
    - Anything the compiled output imports at runtime must sit in a `dependencies` field. A `devDependencies` / unmet `peerDependencies` entry disappears under `--prod` and the container dies on `Cannot find package`.
    - `turbo prune` does not carry repo-root assets. `@publira/email-templates` imports `locales/*.json` relatively, so the builder stage `COPY`s `locales/` explicitly.
-7. **publiractl**: `CGO_ENABLED=0`. Redeclare `ARG TARGETOS` / `ARG TARGETARCH` **without defaults** so BuildKit’s automatic platform values apply (defaults would pin amd64 even under `--platform linux/arm64`).
-8. **server**: `CGO_ENABLED=1` and do **not** set `GOOS`/`GOARCH`. CGO cannot be cross-compiled here; Buildx `--platform` must match the builder. `publira worker` runs on the same image because it is the same binary.
-9. **image-processor**: no cross-compiling either, for the C and C++ of the codecs, so Buildx `--platform` must match the builder. Two things the binary cannot show by itself are added in the build stage:
+7. **server / publiractl**: `CGO_ENABLED=0`, since the runtime image carries no C library. A dependency that needs CGO is replaced, not accommodated. Redeclare `ARG TARGETOS` / `ARG TARGETARCH` **without defaults** so BuildKit’s automatic platform values apply (defaults would pin amd64 even under `--platform linux/arm64`). The server's build stage is `FROM --platform=$BUILDPLATFORM`, so either architecture's image builds on a machine of the other without emulation; its runtime stage runs no command, which would need it.
+8. **image-processor**: no cross-compiling, for the C and C++ of the codecs, so Buildx `--platform` must match the builder. Two things the binary cannot show by itself are added in the build stage:
    - `cargo auditable` records its crates in it, which is how the image scan and the SBOM see them. A native release that is in no crate is pinned in [`native.env`](../../crates/image-native-sys/native.env), which `pnpm scan:native-libraries` scans.
    - [`licenses.sh`](./image-processor/licenses.sh) writes the notices of everything linked in to `/app/licenses`, from the sources Cargo built. It fails on a crate with neither a license file nor a license it has the text of. A native release added to `native.env` is added there too.
-10. Keep root [`.dockerignore`](../../.dockerignore) in mind; do not rely on shipping `node_modules` / `.next` from the host.
-11. **Do not** use Alpine for the Next.js **build** when the runner is Debian-based distroless (glibc / any native addon in the copied `node_modules`).
+9. Keep root [`.dockerignore`](../../.dockerignore) in mind; do not rely on shipping `node_modules` / `.next` from the host.
+10. **Do not** use Alpine for the Next.js **build** when the runner is Debian-based distroless (glibc / any native addon in the copied `node_modules`).
 
 ## Docker CI: change detection plus nightly full builds
 

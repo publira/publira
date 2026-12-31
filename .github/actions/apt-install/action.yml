@@ -71,7 +71,7 @@ runs:
     # A mirror can also stay connected and send a few kB/s, which the timeouts
     # above never cut off. In westus and westus3 the Azure mirror answered
     # every request that way: 25–55 kB/s on one connection and about 400 kB/s
-    # on sixteen, so the 54 MB `libvips-dev` needs took up to 30 minutes, while
+    # on sixteen, so an install of 54 MB took up to 30 minutes, while
     # archive.ubuntu.com served the same files to the same westus runners at
     # 2.7–4 MB/s. Every other region fetches them from the Azure mirror in
     # under 20 seconds, so a download still running after a minute is a
@@ -79,7 +79,7 @@ runs:
     # download what is left from the next one. The archives already fetched
     # stay in apt's cache. Against a mirror that served the lists at full
     # speed and the archives at 30 kB/s, with archive.ubuntu.com behind it,
-    # the 140 MB this install needs on a bare ubuntu:26.04 finished 107
+    # an install of 140 MB on a bare ubuntu:26.04 finished 107
     # seconds after the download started.
     - name: Download
       if: steps.resolve.outputs.count != '0'

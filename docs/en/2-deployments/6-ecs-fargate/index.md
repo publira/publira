@@ -2,7 +2,7 @@
 title: Amazon ECS on Fargate
 description: Run an install as Amazon ECS services on AWS Fargate behind CloudFront and an Application Load Balancer, from its parameters and task definitions to the first sign-in to the tenant console.
 published: 2026-10-15
-updated: 2026-12-25
+updated: 2026-12-31
 ---
 
 This page takes an install from a VPC with the managed services provisioned to the first sign-in to the tenant console, with every process an Amazon ECS service on AWS Fargate and CloudFront in front of an Application Load Balancer as the edge. It runs the same steps as [Installing](../2-installing.md), which explains why each step exists, what every secret protects, and what each database role can reach, and it puts the edge in front the way [Edge](../4-edge/index.md#what-the-edge-has-to-do) requires. This page covers what is particular to ECS and Fargate: which resources each part becomes, and how each requirement of those two pages is met with them.
@@ -509,12 +509,7 @@ Each service gets its secrets from the parameters and the rest of the variables 
         }
       ],
       "healthCheck": {
-        "command": [
-          "CMD",
-          "/usr/bin/bash",
-          "-c",
-          "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /livez HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1\\.[01] 200' <&3"
-        ],
+        "command": ["CMD", "/app/publira", "healthcheck", "--livez", "server"],
         "startPeriod": 30
       },
       "stopTimeout": 45,
@@ -592,12 +587,7 @@ Each service gets its secrets from the parameters and the rest of the variables 
         }
       ],
       "healthCheck": {
-        "command": [
-          "CMD",
-          "/usr/bin/bash",
-          "-c",
-          "exec 3<>/dev/tcp/127.0.0.1/8003 && printf 'GET /livez HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1\\.[01] 200' <&3"
-        ],
+        "command": ["CMD", "/app/publira", "healthcheck", "--livez", "worker"],
         "startPeriod": 30
       },
       "stopTimeout": 45,
@@ -712,7 +702,7 @@ aws ecs wait services-stable --cluster publira \
 
 An ECS service replaces a task that fails its health check, whichever kind it is, so every health check on this page probes `/livez`, which fails only when the process itself stops answering. Pointing one at `/readyz` would have ECS replace every task of a service together the moment the database stops answering, which is what [Probing from an orchestrator](../../3-operations/11-monitoring.md#probing-from-an-orchestrator) warns against.
 
-- **Every service** has a health check in its task definition, which ECS runs inside the task. The images carry no HTTP client, so each check uses what its image does carry: `bash`, whose `/dev/tcp` opens the connection, in the `publira` image, and `node`, whose `fetch` makes the request, in the web images, which have no shell. Each check asks for `/livez` on the container's own port and passes on a `200`. The `image-processor` image carries neither, so its check is `["CMD", "/app/publira-image-processor", "healthcheck"]`, which asks for its `/readyz`; that depends on no other service, so it answers whenever `/livez` does. It runs every 30 seconds, gives up after 5, and marks the task unhealthy after three failures in a row, the defaults of an ECS health check; `startPeriod` gives the process 30 seconds to start before a failure counts. Cloud Map marks a task's address healthy once that check passes, and removes it when the check fails, so the names the services call one another by follow the same check.
+- **Every service** has a health check in its task definition, which ECS runs inside the task. The images carry no HTTP client, so each check uses what its image does carry: `/app/publira healthcheck`, which asks the process it names, in the `publira` image, and `node`, whose `fetch` makes the request, in the web images. Each check asks for `/livez` on the container's own port and passes on a `200`. In the `image-processor` image the check is `["CMD", "/app/publira-image-processor", "healthcheck"]`, which asks for its `/readyz`; that depends on no other service, so it answers whenever `/livez` does. It runs every 30 seconds, gives up after 5, and marks the task unhealthy after three failures in a row, the defaults of an ECS health check; `startPeriod` gives the process 30 seconds to start before a failure counts. Cloud Map marks a task's address healthy once that check passes, and removes it when the check fails, so the names the services call one another by follow the same check.
 - **`publira-server` and the web apps** are also probed by their target groups, which `--health-check-path /livez` points at the same path. ECS waits `--health-check-grace-period-seconds` after a task starts before it acts on that check, and the load balancer sends a new task requests once it passes.
 
 Readiness is still worth looking at, from outside the services rather than as a health check: `https://<domain>/readyz` answers with the readiness of `web-storefront`, which includes that of `publira server` and Valkey, once the edge is up. The worker's `/readyz` is reached by nothing; a login of its own that fails shows in its log, as the jobs that use it fail.

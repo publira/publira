@@ -12,5 +12,4 @@ status=0
 for app in web-platform web-admin web-storefront worker email-renderer server image-processor "${E2E_STAND_IN_NAMES[@]}"; do
   stop_pid_file "${app}" || status=1
 done
-remove_server_container
 exit "${status}"

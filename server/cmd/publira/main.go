@@ -6,13 +6,17 @@
 //     listener the reverse proxy forwards to and the apps dial.
 //   - worker drains the Outbox and hosts every River-backed job.
 //
+// A third command, healthcheck, asks those processes whether they answer. The
+// container they run in calls it, since its image has no shell and no HTTP
+// client.
+//
 // One binary rather than one per process keeps a deployment to the two
 // processes above beside the Next.js apps, with one image to build and one
 // set of environment variables to document.
 //
 // server --with-worker hosts the worker in the server's process as well, for
 // an install that will not scale the two apart. It is a flag on server rather
-// than a third command because the server is the process the reverse proxy
+// than a command of its own because the server is the process the reverse proxy
 // points at, and the worker riding in it is an extension of that process.
 package main
 
@@ -50,6 +54,12 @@ func run(args []string, stderr io.Writer) int {
 			return usageError(stderr, err.Error())
 		}
 		return serve(command, hosted{worker: queues}, stderr)
+	case "healthcheck":
+		p, err := parseHealthcheckFlags(rest)
+		if err != nil {
+			return usageError(stderr, err.Error())
+		}
+		return healthcheck(p, stderr)
 	default:
 		return usageError(stderr, fmt.Sprintf("unknown command %q", command))
 	}
@@ -168,11 +178,14 @@ func usage() string {
 	return "\nUsage: publira <command> [flags]\n\nCommands:\n" +
 		"  server                  Serve the API and image delivery to the edge and the Next.js apps\n" +
 		"  worker                  Drain the Outbox and run every scheduled job\n" +
+		"  healthcheck <process>   Ask the server, the worker, or both for /readyz, and exit 0 when each answers 200\n" +
 		"\nFlags of server:\n" +
 		"  --role <role>[,...]     Serve storefront, admin, or platform alone instead of all three\n" +
 		"  --with-worker           Host the worker in the same process as well\n" +
 		"  --queue <queue>[,...]   Host the named worker queues alone, as worker does; needs --with-worker\n" +
 		"\nFlags of worker:\n" +
 		"  --queue <queue>[,...]   Host outbox, ticker, maintenance, search_index, payment_reconciliation, data_export, or tenant_erasure alone instead of all seven\n" +
+		"\nFlags of healthcheck:\n" +
+		"  --livez                 Ask for /livez instead\n" +
 		"\nEvery command reads its settings from the environment.\n"
 }

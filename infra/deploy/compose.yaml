@@ -236,25 +236,10 @@ services:
     networks: [default, edge, image-processor]
     # Both listeners at once: the server's on :8000, and that of the worker it
     # hosts on :8003. Each runs its checks one after the other, taking six
-    # seconds when every login hangs, so the timeout is longer than that. The
-    # image has no HTTP client, so bash sends the request over /dev/tcp and
-    # reads the status code from the status line.
+    # seconds when every login hangs, so the timeout is longer than that.
     healthcheck:
       <<: *healthcheck
-      test:
-        - CMD
-        - bash
-        - -c
-        - |
-          readyz() {
-            exec 3<>"/dev/tcp/127.0.0.1/$$1" &&
-              printf 'GET /readyz HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n' >&3 &&
-              read -r _ status _ <&3 &&
-              [ "$$status" = 200 ]
-          }
-          readyz 8000 & server=$$!
-          readyz 8003 & worker=$$!
-          wait "$$server" && wait "$$worker"
+      test: ["CMD", "/app/publira", "healthcheck", "server", "worker"]
       timeout: 8s
     depends_on:
       postgres:

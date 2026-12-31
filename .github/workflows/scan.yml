@@ -60,11 +60,6 @@ jobs:
         with:
           node-version-file: package.json
 
-      - name: Setup / libvips
-        uses: ./.github/actions/apt-install
-        with:
-          packages: libvips-dev pkg-config
-
       # scripts/check-go-vulns.sh pins govulncheck and reads its findings
       # against server/govulncheck-ignore.json, so this runs exactly what a
       # local run of the script does. Given the commit the change goes onto,

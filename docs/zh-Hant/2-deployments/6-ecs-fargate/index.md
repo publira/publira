@@ -2,8 +2,8 @@
 title: 在AWS Fargate上執行Amazon ECS
 description: 將安裝實例作為AWS Fargate上的Amazon ECS服務，在CloudFront與Application Load Balancer之後執行，從參數與任務定義，一直到第一次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 本頁從一個已準備好代管服務的VPC開始，帶著安裝實例一路走到第一次登入租戶主控台；其中每個處理程序都是AWS Fargate上的一個Amazon ECS服務，並以位於Application Load Balancer前方的CloudFront作為邊緣。它執行的步驟與[安裝](../2-installing.md)相同；每個步驟為何存在、每個密鑰保護什麼、每個資料庫角色能存取什麼，都在該頁說明。邊緣則依[邊緣](../4-edge/index.md#邊緣必須做的事)的要求設置於前方。本頁涵蓋ECS與Fargate特有的部分：每個部分會成為哪些資源，以及如何用這些資源滿足上述兩頁的每項要求。
@@ -510,12 +510,7 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
         }
       ],
       "healthCheck": {
-        "command": [
-          "CMD",
-          "/usr/bin/bash",
-          "-c",
-          "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /livez HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1\\.[01] 200' <&3"
-        ],
+        "command": ["CMD", "/app/publira", "healthcheck", "--livez", "server"],
         "startPeriod": 30
       },
       "stopTimeout": 45,
@@ -593,12 +588,7 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
         }
       ],
       "healthCheck": {
-        "command": [
-          "CMD",
-          "/usr/bin/bash",
-          "-c",
-          "exec 3<>/dev/tcp/127.0.0.1/8003 && printf 'GET /livez HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1\\.[01] 200' <&3"
-        ],
+        "command": ["CMD", "/app/publira", "healthcheck", "--livez", "worker"],
         "startPeriod": 30
       },
       "stopTimeout": 45,
@@ -713,7 +703,7 @@ aws ecs wait services-stable --cluster publira \
 
 無論是哪一種健康檢查，ECS服務都會替換未通過的任務，因此本頁的每個健康檢查都探測`/livez`，它只有在處理程序本身停止回應時才會失敗。若將健康檢查指向`/readyz`，資料庫一停止回應，ECS就會同時替換服務的所有任務，這正是[從協調器探測](../../3-operations/11-monitoring.md#從協調器探測)所警告的情況。
 
-- **每個服務**的任務定義中都有一個健康檢查，由ECS在任務內執行。映像檔中沒有HTTP用戶端，因此每個檢查都使用其映像檔中現有的工具：`publira`映像檔使用`bash`，以其`/dev/tcp`開啟連線；沒有shell的Web映像檔則使用`node`，以其`fetch`發出請求。每個檢查都向容器自己的連接埠請求`/livez`，收到`200`即通過。`image-processor`映像檔兩者都沒有，因此它的檢查使用`["CMD", "/app/publira-image-processor", "healthcheck"]`，請求的是它的`/readyz`；該端點不依賴任何其他服務，因此只要`/livez`有回應，它就有回應。它每30秒執行一次，5秒後放棄，連續失敗三次就把任務標記為不健康，這些都是ECS健康檢查的預設值；`startPeriod`給處理程序30秒的啟動時間，在此期間的失敗不計入。Cloud Map會在該檢查通過後將任務的位址標記為健康，並在檢查失敗時移除它，因此各服務互相呼叫所用的名稱也會依循同一個檢查。
+- **每個服務**的任務定義中都有一個健康檢查，由ECS在任務內執行。映像檔中沒有HTTP用戶端，因此每個檢查都使用其映像檔中現有的工具：`publira`映像檔使用`/app/publira healthcheck`，由它向指定的處理程序發出請求；Web映像檔則使用`node`，以其`fetch`發出請求。每個檢查都向容器自己的連接埠請求`/livez`，收到`200`即通過。`image-processor`映像檔的檢查使用`["CMD", "/app/publira-image-processor", "healthcheck"]`，請求的是它的`/readyz`；該端點不依賴任何其他服務，因此只要`/livez`有回應，它就有回應。它每30秒執行一次，5秒後放棄，連續失敗三次就把任務標記為不健康，這些都是ECS健康檢查的預設值；`startPeriod`給處理程序30秒的啟動時間，在此期間的失敗不計入。Cloud Map會在該檢查通過後將任務的位址標記為健康，並在檢查失敗時移除它，因此各服務互相呼叫所用的名稱也會依循同一個檢查。
 - **`publira-server`與Web應用程式**也會由其目標群組探測，`--health-check-path /livez`讓它指向相同的路徑。ECS會在任務啟動後等待`--health-check-grace-period-seconds`，才依據該檢查採取行動；檢查通過後，負載平衡器就會開始把請求傳送給新的任務。
 
 就緒狀態仍然值得觀察，但應從服務外部觀察，而不是作為健康檢查：邊緣啟用後，`https://<domain>/readyz`會回應`web-storefront`的就緒狀態，其中包含`publira server`與Valkey的就緒狀態。worker的`/readyz`沒有任何東西存取；它自己的某個登入若失敗，會在使用該登入的工作失敗時出現在其日誌中。

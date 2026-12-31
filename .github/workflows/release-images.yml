@@ -76,10 +76,9 @@ jobs:
             dockerfile: infra/docker/image-processor/Dockerfile
             args: ""
             version: false
-        # The publira image is built with CGO and compiles libvips, and
-        # image-processor compiles its native codecs, neither of which their
-        # Dockerfiles cross-compile, so each architecture builds on a runner of
-        # its own rather than under QEMU.
+        # image-processor compiles its native codecs, which its Dockerfile does
+        # not cross-compile, so each architecture builds on a runner of its own
+        # rather than under QEMU.
         arch:
           - name: amd64
             platform: linux/amd64

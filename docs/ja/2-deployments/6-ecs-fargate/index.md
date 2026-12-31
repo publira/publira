@@ -2,8 +2,8 @@
 title: Amazon ECS (Fargate)
 description: CloudFrontとApplication Load Balancerの背後で、PubliraをAWS Fargate上のAmazon ECSサービスとして動かす手順を、パラメーターとタスク定義の用意からテナント管理画面への最初のログインまで説明します。
 published: 2026-10-29
-updated: 2026-12-27
-source_updated: 2026-12-25
+updated: 2026-12-31
+source_updated: 2026-12-31
 ---
 
 このページでは、マネージドサービスを用意したVPCから始めて、テナント管理画面に初めてログインするまでを説明します。プロセスはすべてAWS Fargate上のAmazon ECSサービスとして動かし、CloudFrontとApplication Load Balancerをリバースプロキシにします。手順は[インストール](../2-installing.md)と同じです。各手順がなぜ必要か、シークレットがそれぞれ何を守るか、データベースロールがそれぞれどこまで触れられるかは、そちらで説明しています。リバースプロキシは[リバースプロキシで必要な設定](../4-edge/index.md#リバースプロキシで必要な設定)の要件どおりに置きます。このページで扱うのはECSとFargateに固有のことで、Publiraの各部分をどのAWSリソースにするか、2つのページの要件をそのリソースでどう満たすかです。
@@ -537,12 +537,7 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
         }
       ],
       "healthCheck": {
-        "command": [
-          "CMD",
-          "/usr/bin/bash",
-          "-c",
-          "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /livez HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1\\.[01] 200' <&3"
-        ],
+        "command": ["CMD", "/app/publira", "healthcheck", "--livez", "server"],
         "startPeriod": 30
       },
       "stopTimeout": 45,
@@ -620,12 +615,7 @@ rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
         }
       ],
       "healthCheck": {
-        "command": [
-          "CMD",
-          "/usr/bin/bash",
-          "-c",
-          "exec 3<>/dev/tcp/127.0.0.1/8003 && printf 'GET /livez HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1\\.[01] 200' <&3"
-        ],
+        "command": ["CMD", "/app/publira", "healthcheck", "--livez", "worker"],
         "startPeriod": 30
       },
       "stopTimeout": 45,
@@ -753,7 +743,7 @@ ECSのサービスは、種類にかかわらずヘルスチェックに失敗�
 
 #### タスク定義のヘルスチェック
 
-どのサービスも、タスク定義にヘルスチェックを書きます。このチェックはECSがタスクの中で実行します。イメージにはHTTPクライアントが入っていないので、それぞれのイメージに入っているものを使います。`publira`イメージでは`bash`の`/dev/tcp`で接続を開き、シェルのないウェブアプリのイメージでは`node`の`fetch`でリクエストを送ります。どのチェックもコンテナ自身のポートの`/livez`にリクエストし、`200`が返れば成功です。`image-processor`のイメージにはどちらも入っていないので、チェックには`["CMD", "/app/publira-image-processor", "healthcheck"]`を使います。リクエスト先は`/readyz`ですが、ほかのサービスに依存しないので、`/livez`が応答するときは必ず応答します。ECSのヘルスチェックの既定値どおり、チェックは30秒ごとに実行して5秒で打ち切り、3回続けて失敗するとタスクを異常とみなします。`startPeriod`を指定しているので、起動から30秒間の失敗は数えません。Cloud Mapは、このチェックに成功したタスクのアドレスを正常として扱い、失敗すると削除します。そのため、サービス同士が呼び合う名前も同じチェックの結果に従います。
+どのサービスも、タスク定義にヘルスチェックを書きます。このチェックはECSがタスクの中で実行します。イメージにはHTTPクライアントが入っていないので、それぞれのイメージに入っているものを使います。`publira`イメージでは、指定したプロセスに応答を確認する`/app/publira healthcheck`を使い、ウェブアプリのイメージでは`node`の`fetch`でリクエストを送ります。どのチェックもコンテナ自身のポートの`/livez`にリクエストし、`200`が返れば成功です。`image-processor`のイメージでは、チェックに`["CMD", "/app/publira-image-processor", "healthcheck"]`を使います。リクエスト先は`/readyz`ですが、ほかのサービスに依存しないので、`/livez`が応答するときは必ず応答します。ECSのヘルスチェックの既定値どおり、チェックは30秒ごとに実行して5秒で打ち切り、3回続けて失敗するとタスクを異常とみなします。`startPeriod`を指定しているので、起動から30秒間の失敗は数えません。Cloud Mapは、このチェックに成功したタスクのアドレスを正常として扱い、失敗すると削除します。そのため、サービス同士が呼び合う名前も同じチェックの結果に従います。
 
 #### ターゲットグループのヘルスチェック
 

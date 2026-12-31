@@ -1,13 +1,14 @@
 # publira
 
-The binary behind both of a deployment's long-lived Go processes. The first argument names which one, and every setting comes from the environment:
+The binary behind both of a deployment's long-lived Go processes. The first argument names which one, or `healthcheck`, which asks them whether they answer, and every setting comes from the environment:
 
-| Command          | Process                                  |
-| ---------------- | ---------------------------------------- |
-| `publira server` | The API and image delivery, on one port  |
+| Command | Process |
+| --- | --- |
+| `publira server` | The API and image delivery, on one port |
 | `publira worker` | The Outbox drain and every scheduled job |
+| `publira healthcheck` | None; it asks the ones above and exits. See [Healthcheck](#publira-healthcheck) |
 
-`publira server --with-worker` runs both in one process; see [Hosting the worker](#hosting-the-worker---with-worker). `publira server --role` serves some of its API surfaces alone; see [Serving some roles](#serving-some-roles---role). `publira worker --queue` hosts some of its queues alone; see [Hosting some queues](#hosting-some-queues---queue). Without a command, with a command other than these two, or with any further argument — `--role`, `--with-worker`, and `--queue` after `server`, and `--queue` after `worker`, aside — the binary prints its usage to stderr and exits with status 2. With the three Next.js apps, a deployment therefore runs five processes, and both Go ones come from one image ([`infra/docker/server/Dockerfile`](../../../infra/docker/server/Dockerfile)). [`publiractl`](../publiractl/README.md), the command an operator runs by hand, stays a binary of its own because it has to work on a deployment that serves nothing.
+`publira server --with-worker` runs both in one process; see [Hosting the worker](#hosting-the-worker---with-worker). `publira server --role` serves some of its API surfaces alone; see [Serving some roles](#serving-some-roles---role). `publira worker --queue` hosts some of its queues alone; see [Hosting some queues](#hosting-some-queues---queue). Without a command, with a command other than these three, or with an argument the command does not take, the binary prints its usage to stderr and exits with status 2. With the three Next.js apps, a deployment therefore runs five processes, and both Go ones come from one image ([`infra/docker/server/Dockerfile`](../../../infra/docker/server/Dockerfile)). [`publiractl`](../publiractl/README.md), the command an operator runs by hand, stays a binary of its own because it has to work on a deployment that serves nothing.
 
 ## Secrets given as files
 
@@ -429,3 +430,11 @@ They are exported once `PUBLIRA_METRICS_ENABLED` is set; the exporter variables 
 5. `dead` on reaching the maximum attempt count or on a permanent error. Nothing in the worker revives a `dead` row; an operator returns one to `pending` with [`publiractl outbox requeue`](../publiractl/README.md#outbox)
 6. After a process restart, unprocessed `pending` rows and stale `processing` rows are picked up again. A crash records no failure, so for the auth mail above the reclaim spends an attempt: a worker dying on every attempt eventually reaches `dead`, where the raw token is dropped from `payload`. The River job a killed worker left `running` is retried by the leader once it has run past its own timeout and at least a minute has passed since it started, so a drain, a reclaim, or a process job is retried within two minutes, a periodic job after ten minutes, and a maintenance pass after an hour. Until then no second copy of it is enqueued: no other drain runs, and every drain that claims the event of a process job hands it back
 7. A worker told to stop waits for its jobs until five seconds before the end of its 30-second window, and then cancels the ones still running, so each records its attempt and none is left `running`
+
+## publira healthcheck
+
+```bash
+publira healthcheck server worker
+```
+
+asks each process named, `server`, `worker`, or both, for `/readyz`, on the address `PUBLIRA_PUBLIC_API_ADDR` or `PUBLIRA_WORKER_ADDR` gives it, and exits `0` when every one answers `200`. Otherwise it exits with status 1 and prints what each of the others answered to stderr. `--livez` asks for `/livez` instead, for an orchestrator that replaces a container whose check fails. It is the check a container runs on itself, since the image has no shell and no HTTP client: `["CMD", "/app/publira", "healthcheck", "server"]` in a Compose `healthcheck` or an ECS task definition.
