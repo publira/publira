@@ -1358,6 +1358,24 @@
       ]
     }
   ],
+  "encrypted": [
+    {
+      "name": "the page of an entitled reader",
+      "token": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJyZWFkZXItcHVibGljLWlkIn0.signature",
+      "subject": "reader-public-id",
+      "keyId": "episode-rendition-key",
+      "layout": "whole tiles",
+      "header": "_3uV81vhtn0nT0Ffs4vQd1UhoxHlvKRBBKXcq0GAI2gXX_EBML9VW8eCGDKJQtqCu6ehPinia7AM3Id9eCXaZ4pwKq5gx0avSCfdskp5LYDX5VF-6t-2KKWPeRSLm_4WPhma7Gq3c8PtRw"
+    },
+    {
+      "name": "the page of a free episode",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0aWQiOiIwMThmNWI3Yy0xYTJiLTRjM2QtOGU5Zi0wYTFiMmMzZDRlNWYiLCJjdiI6MCwiZWlkIjoiMDE4ZjViN2MtOTk5OS00YzNkLThlOWYtMGExYjJjM2Q0ZTVmIiwiaXNzIjoicHVibGlyYSIsInN1YiI6ImFub255bW91cy1mcmVlLWVwaXNvZGUiLCJhdWQiOlsibWVkaWEiXSwiZXhwIjoxNzg4NTY2NDAwLCJpYXQiOjE3ODgzOTM2MDB9.Y5F8WQCveCJaLIStXrNis0XO0LlvMKc1WqfmzD4O-0A",
+      "subject": "anonymous-free-episode",
+      "keyId": "free-episode-rendition-key",
+      "layout": "cut off tiles",
+      "header": "aAMYBjDAC4OAUhJDUjFnU4iqijvmWQxVHNEz3-SG-Hp8Jyc_KRrxl1xQOcadzTrsoA_XByggFnB5_tpQEWUH3xPVfrnt0-PvbY_3lVmz2PJV7UXros_29hp4HtctLko"
+    }
+  ],
   "invalid": [
     {
       "reason": "empty",

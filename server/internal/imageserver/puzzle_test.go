@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -34,7 +35,9 @@ type puzzleContract struct {
 	Images struct{ Layout, Page, Atlas string }
 	// Layouts are puzzles with where each tile is in the page and in the atlas.
 	Layouts []puzzleLayout
-	Invalid []struct{ Reason, Header string }
+	// Encrypted are the headers of layouts as a tenant site delivers them.
+	Encrypted []struct{ Name, Token, Subject, KeyID, Layout, Header string }
+	Invalid   []struct{ Reason, Header string }
 }
 
 type puzzleLayout struct {
@@ -54,11 +57,31 @@ func readPuzzleContract(t *testing.T) puzzleContract {
 
 func (c puzzleContract) layoutOfImages(t *testing.T) puzzleLayout {
 	t.Helper()
-	i := slices.IndexFunc(c.Layouts, func(l puzzleLayout) bool { return l.Name == c.Images.Layout })
+	return c.layout(t, c.Images.Layout)
+}
+
+func (c puzzleContract) layout(t *testing.T, name string) puzzleLayout {
+	t.Helper()
+	i := slices.IndexFunc(c.Layouts, func(l puzzleLayout) bool { return l.Name == name })
 	if i < 0 {
-		t.Fatalf("no layout is named %q", c.Images.Layout)
+		t.Fatalf("no layout is named %q", name)
 	}
 	return c.Layouts[i]
+}
+
+// decryptPuzzle undoes [imageCipher.encryptPuzzle], and answers an empty header,
+// which an image that is whole has, as it is.
+func decryptPuzzle(t *testing.T, cipher *imageCipher, header, keyID string) string {
+	t.Helper()
+	encrypted, err := base64.RawURLEncoding.DecodeString(header)
+	if err != nil {
+		t.Fatalf("%s = %q: %v", imagePuzzleHeader, header, err)
+	}
+	plain, err := cipher.xorWithin(puzzleEncryptionDomain, encrypted, keyID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(plain)
 }
 
 // puzzle is what the service answers of the layout, worked out from where its
@@ -158,6 +181,65 @@ func TestThePuzzleHeaderIsTheOneOfTheContract(t *testing.T) {
 	}
 }
 
+func TestTheEncryptedPuzzleHeaderIsTheOneOfTheContract(t *testing.T) {
+	contract := readPuzzleContract(t)
+	if len(contract.Encrypted) == 0 {
+		t.Fatal("the contract has no encrypted header")
+	}
+	for _, encrypted := range contract.Encrypted {
+		cipher := imageCipher{rawToken: encrypted.Token, subject: encrypted.Subject}
+		got, err := cipher.encryptPuzzle(contract.layout(t, encrypted.Layout).Header, encrypted.KeyID)
+		if err != nil || got != encrypted.Header {
+			t.Errorf("%s: header = %q, error = %v, want %q", encrypted.Name, got, err, encrypted.Header)
+		}
+	}
+}
+
+// Under one key, whoever guesses the text of a puzzle would read the start of its
+// image as well.
+func TestThePuzzleIsNotEncryptedWithTheKeyOfItsImage(t *testing.T) {
+	cipher := imageCipher{rawToken: "token", subject: "reader"}
+	text := readPuzzleContract(t).layoutOfImages(t).Header
+	encrypted, err := cipher.encryptPuzzle(text, "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	asImage, err := cipher.xor([]byte(text), "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if encrypted == base64.RawURLEncoding.EncodeToString(asImage) {
+		t.Error("the puzzle and the image are encrypted with one key")
+	}
+}
+
+// How a seed shuffles the tiles is no secret, so a response that names the seed
+// tells the order of the tiles however well its puzzle is encrypted.
+func TestAnEncryptedPageDoesNotTellTheOrderOfItsTiles(t *testing.T) {
+	layout := readPuzzleContract(t).layoutOfImages(t)
+	processor := puzzling(layout.puzzle())
+	h, _ := newMasterHandler(processor.start(t), &syncBuffer{})
+	cipher := &imageCipher{rawToken: "token", subject: "reader"}
+	var headers []http.Header
+	for _, query := range []string{"?w=400", "?w=400&hdr=1"} {
+		headers = append(headers, servePage(h, masteredImage(), query, browserAccept, cipher).Header())
+	}
+	seeds := []uint64{
+		processor.received()[0].GetPuzzle().GetSeed(),
+		processor.receivedMasters()[0].GetPuzzle().GetSeed(),
+	}
+	_, slots, _ := strings.Cut(layout.Header, "slots=")
+	for i, header := range headers {
+		for name, values := range header {
+			for _, value := range values {
+				if strings.Contains(value, slots) || strings.Contains(value, fmt.Sprintf("%016x", seeds[i])) {
+					t.Errorf("%s = %q tells the order of the tiles", name, value)
+				}
+			}
+		}
+	}
+}
+
 // Whatever a client gets, the header is that of the body it comes with, and the
 // body without its encryption is the atlas alone.
 func TestAPuzzleIsDeliveredWithItsAtlas(t *testing.T) {
@@ -189,8 +271,10 @@ func TestAPuzzleIsDeliveredWithItsAtlas(t *testing.T) {
 			if rec.Code != http.StatusOK || string(plain) != want.body {
 				t.Fatalf("%s: status = %d, body = %q, want %q", query, rec.Code, plain, want.body)
 			}
+			if got := decryptPuzzle(t, cipher, rec.Header().Get(imagePuzzleHeader), keyID); got != header {
+				t.Errorf("%s: %s = %q, want %q", query, imagePuzzleHeader, got, header)
+			}
 			for name, value := range map[string]string{
-				imagePuzzleHeader:      header,
 				imageContentTypeHeader: want.contentType,
 				imageEncryptionHeader:  imageEncryptionAlgorithm,
 				imageCacheHeader:       status,
@@ -666,11 +750,12 @@ func TestImageProcessorMakesAPuzzleOfAPage(t *testing.T) {
 	cipher := &imageCipher{rawToken: "token", subject: "reader"}
 	deliver := func(query, accept, contentType string, puzzle bool) (string, image.Image) {
 		rec := servePageAs(h, storedImage{ObjectKey: processedKey, ContentType: contentType}, query, accept, cipher, puzzle)
-		plain, err := cipher.xor(rec.Body.Bytes(), rec.Header().Get(imageKeyIDHeader))
+		keyID := rec.Header().Get(imageKeyIDHeader)
+		plain, err := cipher.xor(rec.Body.Bytes(), keyID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return rec.Header().Get(imagePuzzleHeader), decodeImage(t, plain)
+		return decryptPuzzle(t, cipher, rec.Header().Get(imagePuzzleHeader), keyID), decodeImage(t, plain)
 	}
 
 	page := readFixture(t, "puzzle/"+readPuzzleContract(t).Images.Page)

@@ -1,6 +1,8 @@
 import type { ViewerPage } from "@publira/comic-viewer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import contract from "../../../crates/image-codec/fixtures/puzzle/contract.json" with { type: "json" };
+import { parsePagePuzzle } from "./page-puzzle";
 import { createPageFetcher, decryptImageBuffer } from "./viewer-fetch";
 import type { FetchedPage, FetchPage, RenewPageUrl } from "./viewer-fetch";
 
@@ -78,6 +80,17 @@ const encryptedResponse = (
       "X-Publira-Image-Key-Id": keyID,
     },
   });
+
+/** An atlas with the layout its header gives, whatever its bytes are. */
+const encryptedAtlas = (header: string, keyID: string): Response => {
+  const response = encryptedResponse(Uint8Array.from([1, 2, 3]), keyID);
+  response.headers.set("X-Publira-Image-Puzzle", header);
+
+  return response;
+};
+
+const plainHeaderOf = (layout: string): string =>
+  contract.layouts.find(({ name }) => name === layout)?.header ?? "";
 
 const fetchWith = (
   fetchPage: FetchPage,
@@ -190,27 +203,65 @@ describe("createPageFetcher", () => {
     expect(body).toStrictEqual(imageBuffer);
   });
 
-  it("answers how an encrypted atlas goes together beside the atlas", async () => {
-    const response = encryptedResponse(free.ciphertext, free.keyID);
-    response.headers.set(
-      "X-Publira-Image-Puzzle",
-      "v1;w=40;h=20;tile=16;bleed=8;columns=3;slots=1,2,3,4,5,0"
-    );
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+  it.each(contract.encrypted)(
+    "decrypts how the atlas goes together beside the atlas on $name",
+    async ({ header, keyId, layout, token }) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(encryptedAtlas(header, keyId))
+      );
 
-    await expect(fetchOnce(page(`?t=${free.token}`))).resolves.toStrictEqual({
-      body: free.plaintext.buffer,
-      contentType: "image/avif",
-      puzzle: {
-        bleed: 8,
-        columns: 3,
-        height: 20,
-        slots: [1, 2, 3, 4, 5, 0],
-        tile: 16,
-        width: 40,
-      },
-    });
+      const { puzzle } = await fetchOnce(page(`?t=${token}`));
+
+      expect(puzzle).toStrictEqual(parsePagePuzzle(plainHeaderOf(layout)));
+    }
+  );
+
+  it("reads how an atlas goes together as it is when the atlas is not encrypted", async () => {
+    const [{ header }] = contract.layouts;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(Uint8Array.from([1]), {
+          headers: { "X-Publira-Image-Puzzle": header },
+        })
+      )
+    );
+
+    const { puzzle } = await fetchOnce(page());
+
+    expect(puzzle).toStrictEqual(parsePagePuzzle(header));
   });
+
+  it.each([
+    {
+      header: plainHeaderOf(contract.encrypted[0].layout),
+      keyId: contract.encrypted[0].keyId,
+      name: "is not encrypted",
+    },
+    {
+      header: contract.encrypted[0].header,
+      keyId: "another-rendition-key",
+      name: "is that of another rendition",
+    },
+    {
+      header: contract.encrypted[0].header.slice(0, -8),
+      keyId: contract.encrypted[0].keyId,
+      name: "is cut off",
+    },
+  ])(
+    "fails an encrypted page whose layout $name",
+    async ({ header, keyId }) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(encryptedAtlas(header, keyId))
+      );
+
+      await expect(
+        fetchOnce(page(`?t=${contract.encrypted[0].token}`))
+      ).rejects.toThrow("image puzzle");
+    }
+  );
 
   it("takes a page for whole when the answer to a URL that asks for an atlas names none", async () => {
     vi.stubGlobal(

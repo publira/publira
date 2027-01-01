@@ -143,7 +143,7 @@ func (h *Handler) convertMaster(ctx context.Context, r *http.Request, objects Ob
 	}
 	m.request.Master = master.Data
 	if m.puzzle {
-		m.request.PuzzleSeed = puzzleSeed(key)
+		m.request.PuzzleSeed = puzzleSeed(m.objectKey, key)
 	}
 	rendition, err := h.processor.ConvertMaster(ctx, m.request)
 	if err != nil {
