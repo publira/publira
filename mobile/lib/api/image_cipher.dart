@@ -26,6 +26,10 @@ const mediaTokenQueryParam = 't';
 /// part of the string, not a terminator.
 const _encryptionDomain = 'publira:image:xor-hmac-sha256:v1\x00';
 
+/// The same for the layout of an atlas, whose text is easy to guess: under the
+/// key of the image it would give away the stream over the start of the image.
+const _puzzleEncryptionDomain = 'publira:image-puzzle:xor-hmac-sha256:v1\x00';
+
 /// Reverses image-server's [imageEncryptionAlgorithm] stream.
 ///
 /// The content key is derived from a JWT the reader already holds — the
@@ -41,18 +45,60 @@ Uint8List decryptImageBytes({
   required String keyId,
   required String subject,
   required String token,
+}) => applyXorKeyStream(
+  bytes: ciphertext,
+  key: _deriveKey(
+    _encryptionDomain,
+    keyId: keyId,
+    subject: subject,
+    token: token,
+  ),
+);
+
+/// Reverses the encryption of `X-Publira-Image-Puzzle`, whose value [header] is
+/// on an encrypted atlas, with the material [decryptImageBytes] takes for the
+/// atlas itself.
+///
+/// Throws a [FormatException] for a [header] that is not base64url. With the
+/// wrong material the result is text that is no layout.
+String decryptImagePuzzle({
+  required String header,
+  required String keyId,
+  required String subject,
+  required String token,
+}) {
+  final ciphertext = _decodeBase64Url(header);
+  if (ciphertext == null) {
+    throw FormatException('an encrypted puzzle that is not base64url', header);
+  }
+  return String.fromCharCodes(
+    applyXorKeyStream(
+      bytes: ciphertext,
+      key: _deriveKey(
+        _puzzleEncryptionDomain,
+        keyId: keyId,
+        subject: subject,
+        token: token,
+      ),
+    ),
+  );
+}
+
+List<int> _deriveKey(
+  String domain, {
+  required String keyId,
+  required String subject,
+  required String token,
 }) {
   if (keyId.isEmpty || subject.isEmpty || token.isEmpty) {
     throw ArgumentError('image decryption needs a token, a subject, and a key');
   }
-
-  final key = Hmac(sha256, utf8.encode(token)).convert([
-    ...utf8.encode(_encryptionDomain),
+  return Hmac(sha256, utf8.encode(token)).convert([
+    ...utf8.encode(domain),
     ...utf8.encode(subject),
     0,
     ...utf8.encode(keyId),
   ]).bytes;
-  return applyXorKeyStream(bytes: ciphertext, key: key);
 }
 
 /// Decrypts a delivered page away from the UI isolate on native platforms.

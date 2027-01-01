@@ -10,6 +10,7 @@ import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/api/image_cipher.dart';
 
+import 'support/encrypted_puzzle.dart';
 import 'support/fake_offline_library.dart';
 import 'support/jwt_fixture.dart';
 import 'support/puzzle_rendition.dart';
@@ -723,25 +724,117 @@ void main() {
       pages: pages,
     );
 
-    test('is handed over as its atlas and what composes it', () async {
-      late Uri requested;
-      final client = clientAnswering((request) async {
-        requested = request.url;
-        return http.Response.bytes(
-          decryptImageBytes(
-            ciphertext: atlas,
-            keyId: _keyId,
-            subject: 'USRPUBLIC0001',
-            token: readerToken,
-          ),
-          200,
-          headers: {...encryptionHeaders(), imagePuzzleHeader: header},
-        );
+    String encryptedHeader(
+      String token,
+      String subject, {
+      String keyId = _keyId,
+    }) => encryptImagePuzzle(
+      layout: header,
+      keyId: keyId,
+      subject: subject,
+      token: token,
+    );
+
+    /// The atlas as a tenant site answers with it, encrypted for [token].
+    Future<http.Response> encryptedAtlas(
+      String token,
+      String subject, {
+      String? puzzle,
+    }) async => http.Response.bytes(
+      decryptImageBytes(
+        ciphertext: atlas,
+        keyId: _keyId,
+        subject: subject,
+        token: token,
+      ),
+      200,
+      headers: {
+        ...encryptionHeaders(),
+        imagePuzzleHeader: puzzle ?? encryptedHeader(token, subject),
+      },
+    );
+
+    for (final (name, token, subject) in [
+      ('a purchased episode', readerToken, 'USRPUBLIC0001'),
+      ('a free episode', freeToken, _freeSubject),
+    ]) {
+      test('is decrypted with what composes it on $name', () async {
+        final address = Uri.parse('$_pageUrl?t=$token&puzzle=1');
+        late Uri requested;
+        final client = clientAnswering((request) {
+          requested = request.url;
+          return encryptedAtlas(token, subject);
+        });
+
+        final image = await client.fetch(address);
+
+        expect(requested, address);
+        expect(image.bytes, atlas);
+        expect(image.puzzle?.header, header);
       });
+    }
 
-      final image = await client.fetch(url);
+    for (final (name, puzzle) in [
+      ('is not encrypted', header),
+      (
+        'is that of another rendition',
+        encryptedHeader(readerToken, 'USRPUBLIC0001', keyId: 'cache-key-0002'),
+      ),
+      (
+        'is cut off',
+        encryptedHeader(readerToken, 'USRPUBLIC0001').substring(0, 40),
+      ),
+      ('is empty', ''),
+    ]) {
+      test('is refused and not kept when its encrypted layout $name', () async {
+        final pages = InMemoryOfflineLibrary();
+        final client = clientAnswering(
+          (_) => encryptedAtlas(readerToken, 'USRPUBLIC0001', puzzle: puzzle),
+          pages: pages,
+        );
 
-      expect(requested, url);
+        await expectLater(
+          client.fetch(url),
+          throwsImageException(EpisodeImageFailureKind.decryption),
+        );
+        await expectLater(
+          client.keep(url),
+          throwsImageException(EpisodeImageFailureKind.decryption),
+        );
+        await settle();
+
+        expect(pages.pages, isEmpty);
+      });
+    }
+
+    test('opens from the device without the token it came with', () async {
+      final pages = InMemoryOfflineLibrary();
+
+      await clientAnswering(
+        (_) => encryptedAtlas(readerToken, 'USRPUBLIC0001'),
+        pages: pages,
+      ).keep(url);
+      final image = await clientAnswering(
+        unreachable,
+        pages: pages,
+      ).fetch(Uri.parse('$_pageUrl?t=next-window-token&puzzle=1'));
+
+      expect(image.bytes, atlas);
+      expect(image.puzzle?.header, header);
+    });
+
+    test('opens from the device as the builds before kept it', () async {
+      final pages = InMemoryOfflineLibrary();
+      await pages.writePage(
+        episodePageKey(url),
+        Uint8List.fromList([
+          ...'publira-puzzle\n$header\n'.codeUnits,
+          ...atlas,
+        ]),
+      );
+
+      final image = await clientAnswering(unreachable, pages: pages).fetch(url);
+
       expect(image.bytes, atlas);
       expect(image.puzzle?.header, header);
     });

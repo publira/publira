@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -81,6 +83,49 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  group('decryptImagePuzzle', () {
+    final contract =
+        jsonDecode(
+              File(
+                '../crates/image-codec/fixtures/puzzle/contract.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    final encrypted = contract['encrypted'] as List;
+
+    for (final fixture in encrypted) {
+      test('reads the layout of ${fixture['name']}', () {
+        final token = fixture['token'] as String;
+        final layout = (contract['layouts'] as List).singleWhere(
+          (layout) => layout['name'] == fixture['layout'],
+        );
+
+        expect(subjectFromJwt(token), fixture['subject']);
+        expect(
+          decryptImagePuzzle(
+            header: fixture['header'] as String,
+            keyId: fixture['keyId'] as String,
+            subject: fixture['subject'] as String,
+            token: token,
+          ),
+          layout['header'],
+        );
+      });
+    }
+
+    test('refuses a header that is not base64url', () {
+      expect(
+        () => decryptImagePuzzle(
+          header: 'v1;w=150;h=97',
+          keyId: _keyId,
+          subject: _subject,
+          token: _token,
+        ),
+        throwsFormatException,
+      );
+    });
   });
 
   test('subjectFromJwt reads the sub claim without verifying the token', () {
