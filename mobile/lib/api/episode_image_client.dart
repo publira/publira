@@ -49,7 +49,10 @@ class EpisodeImageException implements Exception {
 }
 
 /// Names how the page is composed of the atlas in the body: see [ImagePuzzle].
+/// It is encrypted where the body is: see [decryptImagePuzzle].
 const imagePuzzleHeader = 'x-publira-image-puzzle';
+
+typedef _CipherMaterial = ({String keyId, String subject, String token});
 
 /// Fetches one body page from image-server, decrypting it when the response
 /// says it is encrypted.
@@ -69,7 +72,8 @@ const imagePuzzleHeader = 'x-publira-image-puzzle';
 /// A tenant may have its pages delivered as shuffled tiles, in which case what
 /// comes back is an atlas to draw the page from. [imagePuzzleHeader] alone tells
 /// it from a page that is whole: image-server answers by the setting of the
-/// tenant, whatever the URL says.
+/// tenant, whatever the URL says. What is kept on the device is the layout as it
+/// reads decrypted, so a saved atlas needs no token to be composed.
 class EpisodeImageClient {
   EpisodeImageClient({
     http.Client? httpClient,
@@ -207,9 +211,17 @@ class EpisodeImageClient {
         'image request failed with ${response.statusCode}',
       );
     }
-    final puzzle = _puzzleOf(response);
+    final material = _cipherMaterial(url, headers, response);
+    final puzzle = _puzzleOf(response, material);
     final image = EncodedImage(
-      await _decrypt(url, headers, response),
+      material == null
+          ? response.bodyBytes
+          : await decryptImageBytesInBackground(
+              ciphertext: response.bodyBytes,
+              keyId: material.keyId,
+              subject: material.subject,
+              token: material.token,
+            ),
       puzzle: puzzle,
     );
     if (isHdrRendition(image.bytes)) {
@@ -226,17 +238,29 @@ class EpisodeImageClient {
     );
   }
 
-  /// The puzzle [response] states, or `null` when its page is whole.
-  ImagePuzzle? _puzzleOf(http.Response response) {
+  /// The puzzle [response] states, or `null` when its page is whole. It is
+  /// decrypted with [material] when there is any.
+  ImagePuzzle? _puzzleOf(http.Response response, _CipherMaterial? material) {
     final header = response.headers[imagePuzzleHeader];
     if (header == null) {
       return null;
     }
     try {
-      return ImagePuzzle.parse(header);
+      return ImagePuzzle.parse(
+        material == null
+            ? header
+            : decryptImagePuzzle(
+                header: header,
+                keyId: material.keyId,
+                subject: material.subject,
+                token: material.token,
+              ),
+      );
     } on FormatException catch (error) {
       throw EpisodeImageException(
-        EpisodeImageFailureKind.response,
+        material == null
+            ? EpisodeImageFailureKind.response
+            : EpisodeImageFailureKind.decryption,
         'the page cannot be composed: $error',
       );
     }
@@ -334,7 +358,8 @@ class EpisodeImageClient {
     }
   }
 
-  Future<Uint8List> _decrypt(
+  /// What [response] is decrypted with, or `null` when it is not encrypted.
+  _CipherMaterial? _cipherMaterial(
     Uri url,
     Map<String, String> headers,
     http.Response response,
@@ -342,7 +367,7 @@ class EpisodeImageClient {
     // http lowercases response header names, matching the constants.
     final algorithm = response.headers[imageEncryptionHeader];
     if (algorithm == null) {
-      return Future<Uint8List>.value(response.bodyBytes);
+      return null;
     }
     if (algorithm != imageEncryptionAlgorithm) {
       throw EpisodeImageException(
@@ -365,12 +390,7 @@ class EpisodeImageClient {
       );
     }
 
-    return decryptImageBytesInBackground(
-      ciphertext: response.bodyBytes,
-      keyId: keyId,
-      subject: subject,
-      token: token,
-    );
+    return (keyId: keyId, subject: subject, token: token);
   }
 
   /// The JWT image-server derived the content key from.

@@ -22,6 +22,8 @@ import 'package:publira/api/image_cipher.dart';
 import 'package:publira/auth/reader_age.dart';
 import 'package:publira/pictures/encoded_image.dart';
 
+import 'encrypted_puzzle.dart';
+
 /// In-process Connect server that speaks the public catalog/domain RPCs in
 /// the binary protobuf codec, as the app does.
 ///
@@ -5730,12 +5732,12 @@ class ConnectFixtureServer {
         ? hdrRendition
         : null;
     final image = hdr ?? sdrRendition;
-    final puzzle = image.puzzle;
-    if (puzzle != null) {
-      request.response.headers.set(imagePuzzleHeader, puzzle.header);
-    }
+    final layout = image.puzzle?.header;
     final contentType = ContentType('image', hdr == null ? 'png' : 'avif');
     if (!encryptImages) {
+      if (layout != null) {
+        request.response.headers.set(imagePuzzleHeader, layout);
+      }
       request.response.headers.contentType = contentType;
       request.response.add(image.bytes);
       await request.response.close();
@@ -5748,6 +5750,17 @@ class ConnectFixtureServer {
       ..set(imageEncryptionHeader, imageEncryptionAlgorithm)
       ..set(imageContentTypeHeader, contentType.mimeType)
       ..set(imageKeyIdHeader, imageKeyId);
+    if (layout != null) {
+      request.response.headers.set(
+        imagePuzzleHeader,
+        encryptImagePuzzle(
+          layout: layout,
+          keyId: imageKeyId,
+          subject: subject,
+          token: token,
+        ),
+      );
+    }
     // The stream is its own inverse, so encrypting is the same call the
     // reader makes to decrypt.
     request.response.add(
