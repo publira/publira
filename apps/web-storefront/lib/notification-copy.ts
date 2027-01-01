@@ -3,7 +3,6 @@ import { formatDate } from "@publira/utils";
 import { z } from "zod";
 
 import { episodePath } from "./episode-path";
-import type { StorefrontMessageAccessor } from "./messages";
 import { getMessagesFor } from "./messages";
 
 export const NOTIFICATION_TYPE_EPISODE_PUBLISHED = "episode_published";
@@ -168,11 +167,13 @@ export const parseNotificationPayload = (raw: string): NotificationPayload => {
  * What took the comment down. The reader is told the category rather than the
  * moderator's note, and a payload without one still gets a whole sentence.
  */
-const commentHiddenDescription = (
-  t: StorefrontMessageAccessor,
+const commentHiddenDescription = async (
+  locale: Locale,
   payload: NotificationPayload,
   subject: string
-): string => {
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   if (payload.hidden_reason === COMMENT_HIDDEN_REASON_STAFF) {
     return t("storefront.notifications.comment_hidden_description_staff", {
       subject,
@@ -292,7 +293,7 @@ export const notificationDisplay = async (
 
     return {
       href,
-      description: commentHiddenDescription(t, payload, subject),
+      description: await commentHiddenDescription(locale, payload, subject),
       title: t("storefront.notifications.comment_hidden_title"),
     };
   }

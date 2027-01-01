@@ -280,12 +280,14 @@ const LabelDetailContent = async ({
     <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10">
       <Suspense fallback={null}>
         <JsonLd
-          build={(site, t) =>
-            breadcrumbJsonLd(site, [
+          build={async (site) => {
+            const t = await getMessages();
+
+            return breadcrumbJsonLd(site, [
               { href: "/labels", name: t("storefront.labels.list_title") },
               { href: `/labels/${labelId}`, name: label.name },
-            ])
-          }
+            ]);
+          }}
         />
       </Suspense>
       <div className="grid gap-4">

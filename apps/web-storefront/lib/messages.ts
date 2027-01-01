@@ -15,9 +15,6 @@ export type StorefrontMessageAccessor = MessageAccessor<SharedMessages>;
 
 export type StorefrontClientCatalog = Pick<SharedMessages, "storefront">;
 
-export type StorefrontClientMessageAccessor =
-  MessageAccessor<StorefrontClientCatalog>;
-
 export type StorefrontClientMessageKey = MessageKey<StorefrontClientCatalog>;
 
 export const loadStorefrontClientMessages = async (

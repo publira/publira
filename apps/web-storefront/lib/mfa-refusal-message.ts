@@ -7,7 +7,7 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
-import type { StorefrontMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import type { MfaChangeOutcome } from "./mfa";
 import type { MfaCodeRefusal } from "./mfa-shared";
 import { rpcNotice } from "./rpc-notice";
@@ -23,10 +23,12 @@ export type MfaCodeAccepts =
   | "authenticator_or_recovery"
   | "recovery";
 
-const invalidCodeMessage = (
-  t: StorefrontMessageAccessor,
+const invalidCodeMessage = async (
+  locale: Locale,
   accepts: MfaCodeAccepts
-): string => {
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   switch (accepts) {
     case "authenticator": {
       return t("storefront.auth.two_step.errors.invalid_code");
@@ -50,11 +52,13 @@ const invalidCodeMessage = (
  * The wording of a code the API refused, for the kind of code the field asked
  * for: the code step and the forms under **Security** all say the same.
  */
-export const mfaRefusalMessage = (
-  t: StorefrontMessageAccessor,
+export const mfaRefusalMessage = async (
+  locale: Locale,
   refusal: MfaCodeRefusal,
   accepts: MfaCodeAccepts
-): string => {
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   switch (refusal) {
     case "locked": {
       return t("storefront.auth.two_step.errors.locked");
@@ -65,7 +69,7 @@ export const mfaRefusalMessage = (
     }
 
     case "invalid_code": {
-      return invalidCodeMessage(t, accepts);
+      return await invalidCodeMessage(locale, accepts);
     }
 
     default: {
@@ -80,15 +84,20 @@ export const mfaRefusalMessage = (
  * before the code is checked, so a refused one asks for another; the code
  * field takes a recovery code too, so a wrong code is worded for either.
  */
-export const mfaDisableRefusalMessage = (
-  t: StorefrontMessageAccessor,
+export const mfaDisableRefusalMessage = async (
   locale: Locale,
   refusal: Extract<MfaChangeOutcome, { ok: false }>,
   confirmedWith: "fresh_sign_in" | "password"
-): string => {
+): Promise<string> => {
   if ("code" in refusal) {
-    return mfaRefusalMessage(t, refusal.code, "authenticator_or_recovery");
+    return await mfaRefusalMessage(
+      locale,
+      refusal.code,
+      "authenticator_or_recovery"
+    );
   }
+
+  const t = await getMessagesFor(locale);
 
   if (
     confirmedWith === "password" &&

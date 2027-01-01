@@ -16,7 +16,6 @@ import {
 } from "#lib/account-icon";
 import type { AccountIconFileProblem } from "#lib/account-icon";
 import type { AccountIcon as AccountIconValue } from "#lib/auth";
-import type { StorefrontClientMessageAccessor } from "#lib/messages";
 import type { TenantReaderIconChoice } from "#lib/reader-icon-policy";
 
 import {
@@ -26,27 +25,28 @@ import {
 } from "../_lib/icon-actions";
 import type { IconActionResult } from "../_lib/icon-actions";
 
-const fileProblemMessage = (
-  problem: AccountIconFileProblem,
-  t: StorefrontClientMessageAccessor
-): string => {
-  switch (problem) {
-    case "too-large": {
-      return t("storefront.settings.validation.icon_too_large");
-    }
+const useFileProblemMessage = () => {
+  const t = useClientMessages();
 
-    case "too-small": {
-      return t("storefront.settings.validation.icon_too_small");
-    }
+  return (problem: AccountIconFileProblem): string => {
+    switch (problem) {
+      case "too-large": {
+        return t("storefront.settings.validation.icon_too_large");
+      }
 
-    case "unsupported": {
-      return t("storefront.settings.validation.icon_unsupported");
-    }
+      case "too-small": {
+        return t("storefront.settings.validation.icon_too_small");
+      }
 
-    default: {
-      return problem satisfies never;
+      case "unsupported": {
+        return t("storefront.settings.validation.icon_unsupported");
+      }
+
+      default: {
+        return problem satisfies never;
+      }
     }
-  }
+  };
 };
 
 const UploadLabel = ({
@@ -94,6 +94,7 @@ export const AccountIconField = ({
   tenantId: string;
 }) => {
   const t = useClientMessages();
+  const fileProblemMessage = useFileProblemMessage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [outcome, setOutcome] = useState<IconActionResult | null>(null);
   const [action, setAction] = useState<IconChange | null>(null);
@@ -145,7 +146,7 @@ export const AccountIconField = ({
         const problem = await checkAccountIconImage(file);
 
         if (problem) {
-          return { message: fileProblemMessage(problem, t), ok: false };
+          return { message: fileProblemMessage(problem), ok: false };
         }
 
         const body = formFor();

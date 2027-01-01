@@ -175,14 +175,14 @@ export const signupAction = async (
 
   if (!signup.ok) {
     return {
-      message: authRequestRefusalMessage(
-        t,
+      message: await authRequestRefusalMessage(
+        locale,
         signup.refusal,
-        emailRefusalMessage(
-          t,
+        await emailRefusalMessage(
+          locale,
           signup.emailRefusal,
-          passwordRefusalMessage(
-            t,
+          await passwordRefusalMessage(
+            locale,
             signup.passwordRefusal,
             t("storefront.auth.signup_failed")
           )

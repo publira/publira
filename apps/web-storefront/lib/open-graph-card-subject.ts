@@ -111,15 +111,15 @@ export const tenantOpenGraphCardPath = async (
 type CardTextResult = CachedReadResult<OpenGraphCardText | null>;
 
 /** A read's failure, or its value carried onto the card's text. */
-const toCardText = <TValue>(
+const toCardText = async <TValue>(
   result: CachedReadResult<TValue | null>,
-  text: (value: TValue) => OpenGraphCardText
-): CardTextResult => {
+  text: (value: TValue) => OpenGraphCardText | Promise<OpenGraphCardText>
+): Promise<CardTextResult> => {
   if (!result.ok) {
     return result;
   }
 
-  return { ok: true, value: result.value ? text(result.value) : null };
+  return { ok: true, value: result.value ? await text(result.value) : null };
 };
 
 /**
@@ -174,14 +174,16 @@ export const resolveOpenGraphCardText = async (
     }
 
     case "episode": {
-      const [result, t] = await Promise.all([
-        getEpisodeDetail(tenantId, subject.seriesId, subject.episodeId, locale),
-        getMessagesFor(locale),
-      ]);
+      const result = await getEpisodeDetail(
+        tenantId,
+        subject.seriesId,
+        subject.episodeId,
+        locale
+      );
 
-      return toCardText(result, ({ episode, series }) => ({
+      return await toCardText(result, async ({ episode, series }) => ({
         eyebrow: series.title,
-        title: episodeDisplayTitle(t, episode),
+        title: await episodeDisplayTitle(locale, episode),
       }));
     }
 

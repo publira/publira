@@ -301,8 +301,8 @@ export const requestEmailChangeWithPasskeyAction = async (
 
   if (!emailChange.ok) {
     return {
-      message: emailRefusalMessage(
-        t,
+      message: await emailRefusalMessage(
+        locale,
         emailChange.emailRefusal,
         t("storefront.settings.email_change_failed")
       ),
@@ -578,8 +578,7 @@ const unlinkIdentity = async (
 
   if (!result.ok) {
     return {
-      message: confirmationRefusalMessage(
-        t,
+      message: await confirmationRefusalMessage(
         locale,
         result,
         confirmation,

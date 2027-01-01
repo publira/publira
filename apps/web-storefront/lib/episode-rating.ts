@@ -178,10 +178,12 @@ export const getMyEpisodeRating = async (
  * granted after the page loaded reaches the reader here rather than as the
  * notice the control shows in its place.
  */
-const refusalMessage = (
-  cause: unknown,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
-): string | undefined => {
+const refusalMessage = async (
+  locale: Locale,
+  cause: unknown
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.readerCreditedOnEpisode)) {
     return t("storefront.episode.reaction.errors.reader_credited");
   }
@@ -241,7 +243,7 @@ export const rateEpisode = async (input: {
     return {
       message: rpcErrorMessage(error, t("storefront.episode.reaction.failed"), {
         locale: input.locale,
-        overrides: { forbidden: refusalMessage(error, t) },
+        overrides: { forbidden: await refusalMessage(input.locale, error) },
       }),
       ok: false,
     };

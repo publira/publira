@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { formatList } from "@publira/utils";
 
 import type { CreatorCredit } from "./catalog";
-import type { StorefrontMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 
 /**
  * What a share says in words: the work, and who is credited on it.
@@ -17,17 +17,18 @@ import type { StorefrontMessageAccessor } from "./messages";
  * language joins a list, so the sentence the catalog holds is the wording
  * around them and nothing else.
  */
-export const shareText = (
-  t: StorefrontMessageAccessor,
+export const shareText = async (
   locale: Locale,
   title: string,
   credits: readonly CreatorCredit[]
-): string => {
+): Promise<string> => {
   const names = credits.map((credit) => credit.name);
 
   if (names.length === 0) {
     return title;
   }
+
+  const t = await getMessagesFor(locale);
 
   return t("storefront.share.text", {
     creators: formatList(names, { locale }),

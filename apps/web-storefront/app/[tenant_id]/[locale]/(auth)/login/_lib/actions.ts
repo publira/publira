@@ -29,7 +29,6 @@ import {
 import { NOTICE_PARAM_NAME } from "#lib/login-notice";
 import type { LoginNotice } from "#lib/login-notice";
 import { getMessagesFor } from "#lib/messages";
-import type { StorefrontMessageAccessor } from "#lib/messages";
 import { MFA_CHALLENGE_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
 import { writePublicSessionCookie } from "#lib/session-cookie";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
@@ -164,13 +163,16 @@ export const loginAction = async (formData: FormData): Promise<void> => {
   redirect(destination);
 };
 
-const passkeyRefusalMessage = (
-  t: StorefrontMessageAccessor,
+const passkeyRefusalMessage = async (
+  locale: Locale,
   refusal: PasskeyLoginRefusal
-): string =>
-  refusal === "rate-limited"
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
+  return refusal === "rate-limited"
     ? t("errors.rpc.rate_limited")
     : t("storefront.auth.passkey_failed");
+};
 
 /**
  * The first half of a sign-in with a passkey. The browser asks the
@@ -181,7 +183,8 @@ export const beginPasskeyLoginAction = async (
   formData: FormData
 ): Promise<PasskeyLoginStartState> => {
   await assertSameOrigin();
-  const t = await getMessagesFor(requireFormLocale(formData.get("locale")));
+  const locale = requireFormLocale(formData.get("locale"));
+  const t = await getMessagesFor(locale);
 
   const tenantId = tenantIdSchema.safeParse(
     toFormDataInput(formData, { tenantId: "value" }).tenantId
@@ -194,7 +197,10 @@ export const beginPasskeyLoginAction = async (
   const result = await beginPasskeyLoginPublic(tenantId.data);
 
   if (!result.ok) {
-    return { message: passkeyRefusalMessage(t, result.refusal), ok: false };
+    return {
+      message: await passkeyRefusalMessage(locale, result.refusal),
+      ok: false,
+    };
   }
 
   return { message: "", ok: true, optionsJson: result.optionsJson };
@@ -249,7 +255,10 @@ export const finishPasskeyLoginAction = async (
       );
     }
 
-    return { message: passkeyRefusalMessage(t, result.refusal), ok: false };
+    return {
+      message: await passkeyRefusalMessage(locale, result.refusal),
+      ok: false,
+    };
   }
 
   await writePublicSessionCookie(result.session, tenantId);

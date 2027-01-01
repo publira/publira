@@ -14,7 +14,6 @@ import { episodePath } from "#lib/episode-path";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
-import type { StorefrontMessageAccessor } from "#lib/messages";
 import type { PurchaseItem } from "#lib/purchases";
 
 import { purchasesListHref } from "../_lib/search-params";
@@ -75,85 +74,79 @@ const PurchasePagination = async ({
   );
 };
 
-/** Where a purchase's row links to, with the label and the title it shows. */
-interface PurchasedItemLink {
-  href: string;
-  open: string;
-  title: string;
-}
-
 /**
- * Where a card leads, and what it calls the purchase: an episode opens
- * itself, while a volume and the rest of a series open the series page, which
- * lists every episode the purchase holds. A pack of coins leads nowhere: it
- * is the coins it granted, under the tenant's word for them.
+ * Where a card leads: an episode opens itself, while a volume and the rest of
+ * a series open the series page, which lists every episode the purchase holds.
+ * A pack of coins leads nowhere.
  */
-const purchasedItemLink = (
-  { item, series }: PurchaseItem,
-  t: StorefrontMessageAccessor
-): PurchasedItemLink => {
-  const seriesHref = `/series/${series.publicId}`;
-
+const purchasedItemHref = ({ item, series }: PurchaseItem): string => {
   switch (item.kind) {
     case "coin_pack": {
-      return {
-        href: "",
-        open: "",
-        title: t("storefront.library.coin_pack_title", {
-          bonus: item.bonusCoins,
-          coin_name: item.coinName,
-          count: item.coins + item.bonusCoins,
-        }),
-      };
+      return "";
     }
 
+    case "series_bundle":
     case "volume": {
-      return {
-        href: seriesHref,
-        open: t("storefront.library.open_series"),
-        title: item.title,
-      };
-    }
-
-    case "series_bundle": {
-      return {
-        href: seriesHref,
-        open: t("storefront.library.open_series"),
-        title: t("storefront.library.series_bundle_title", {
-          count: item.episodeCount,
-        }),
-      };
+      return `/series/${series.publicId}`;
     }
 
     default: {
-      return {
-        href: episodePath(series.publicId, item.publicId),
-        open: t("storefront.library.open_episode"),
-        title: `#${item.orderIndex} ${item.title}`,
-      };
+      return episodePath(series.publicId, item.publicId);
+    }
+  }
+};
+
+/**
+ * What a card calls the purchase. A pack of coins is the coins it granted,
+ * under the tenant's word for them.
+ */
+const PurchasedItemTitle = ({ item }: { item: PurchaseItem["item"] }) => {
+  switch (item.kind) {
+    case "coin_pack": {
+      return (
+        <Message
+          message="storefront.library.coin_pack_title"
+          values={{
+            bonus: item.bonusCoins,
+            coin_name: item.coinName,
+            count: item.coins + item.bonusCoins,
+          }}
+        />
+      );
+    }
+
+    case "series_bundle": {
+      return (
+        <Message
+          message="storefront.library.series_bundle_title"
+          values={{ count: item.episodeCount }}
+        />
+      );
+    }
+
+    case "volume": {
+      return item.title;
+    }
+
+    default: {
+      return `#${item.orderIndex} ${item.title}`;
     }
   }
 };
 
 /** The purchase's `kind` in the reader's words. */
-const PurchaseKindLabel = ({
-  kind,
-  t,
-}: {
-  kind: PurchaseItem["kind"];
-  t: StorefrontMessageAccessor;
-}) => {
+const PurchaseKindLabel = ({ kind }: { kind: PurchaseItem["kind"] }) => {
   switch (kind) {
     case "rental": {
-      return t("storefront.library.kind_rental");
+      return <Message message="storefront.library.kind_rental" />;
     }
 
     case "tip": {
-      return t("storefront.library.kind_tip");
+      return <Message message="storefront.library.kind_tip" />;
     }
 
     default: {
-      return t("storefront.library.kind_purchase");
+      return <Message message="storefront.library.kind_purchase" />;
     }
   }
 };
@@ -328,7 +321,7 @@ const PurchaseCard = async ({
 }) => {
   const locale = await getLocale();
   const t = await getMessagesFor(locale);
-  const { href, open, title } = purchasedItemLink(purchase, t);
+  const href = purchasedItemHref(purchase);
   // A pack is no reading right: it neither expires nor is read, so it says
   // when it was bought and what was paid, and whether it was refunded. A tip
   // is none either, and it is the one of the two that has a type to name.
@@ -350,13 +343,15 @@ const PurchaseCard = async ({
             </p>
           ) : null}
           <h3 className="mt-1 font-medium">
-            {href ? (
-              <LocaleLink className="hover:underline" href={href}>
-                {title}
-              </LocaleLink>
-            ) : (
-              title
-            )}
+            <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+              {href ? (
+                <LocaleLink className="hover:underline" href={href}>
+                  <PurchasedItemTitle item={purchase.item} />
+                </LocaleLink>
+              ) : (
+                <PurchasedItemTitle item={purchase.item} />
+              )}
+            </Suspense>
           </h3>
         </div>
         <PurchaseStatusBadge purchase={purchase} />
@@ -366,7 +361,9 @@ const PurchaseCard = async ({
           <div>
             <dt>{t("storefront.library.kind")}</dt>
             <dd className="mt-1 text-foreground">
-              <PurchaseKindLabel kind={purchase.kind} t={t} />
+              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                <PurchaseKindLabel kind={purchase.kind} />
+              </Suspense>
             </dd>
           </div>
         )}
@@ -395,7 +392,6 @@ const PurchaseCard = async ({
                 locale={locale}
                 price={purchase.priceAtPurchase}
                 promotionCode={purchase.promotionCode}
-                t={t}
               />
             )}
           </dd>
@@ -429,12 +425,7 @@ const PurchaseCard = async ({
             </dd>
           </div>
         )}
-        <PurchaseTax
-          issuer={issuer}
-          locale={locale}
-          purchase={purchase}
-          t={t}
-        />
+        <PurchaseTax issuer={issuer} locale={locale} purchase={purchase} />
       </dl>
       <PurchaseNotes
         locale={locale}
@@ -443,12 +434,18 @@ const PurchaseCard = async ({
       />
       {href ? (
         <div className="mt-4">
-          <LocaleLink
-            className="text-sm text-primary underline-offset-4 hover:underline"
-            href={href}
-          >
-            {open}
-          </LocaleLink>
+          <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+            <LocaleLink
+              className="text-sm text-primary underline-offset-4 hover:underline"
+              href={href}
+            >
+              {purchase.item.kind === "episode" ? (
+                <Message message="storefront.library.open_episode" />
+              ) : (
+                <Message message="storefront.library.open_series" />
+              )}
+            </LocaleLink>
+          </Suspense>
         </div>
       ) : null}
     </article>

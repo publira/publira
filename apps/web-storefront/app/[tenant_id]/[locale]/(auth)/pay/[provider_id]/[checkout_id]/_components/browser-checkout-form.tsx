@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 
 import { useClientMessages } from "#components/client-message";
-import type { StorefrontClientMessageAccessor } from "#lib/messages";
 
 import { completeBrowserCheckoutAction } from "../_lib/actions";
 import type { BrowserCheckout } from "../_lib/browser-checkout";
@@ -33,8 +32,10 @@ const POSTAL_CODE = /^(?<head>\d{3})-?(?<tail>\d{4})$/u;
 
 const requiredText = (error: string) => z.string().trim().min(1, { error });
 
-const buyerSchema = (t: StorefrontClientMessageAccessor) =>
-  z.object({
+const useBuyerSchema = () => {
+  const t = useClientMessages();
+
+  return z.object({
     addressLine: requiredText(
       t("storefront.pay.validation.address_line_required")
     ),
@@ -65,6 +66,7 @@ const buyerSchema = (t: StorefrontClientMessageAccessor) =>
       t("storefront.pay.validation.prefecture_required")
     ),
   }) satisfies z.ZodType<CheckoutBuyer, unknown>;
+};
 
 const BUYER_FIELDS = [
   "addressLine",
@@ -155,6 +157,7 @@ const BrowserCheckoutFormRoot = ({
   providerId: string;
 }) => {
   const t = useClientMessages();
+  const buyerSchema = useBuyerSchema();
   const script = checkoutScriptOf(providerId);
 
   const pay = async (
@@ -170,7 +173,7 @@ const BrowserCheckoutFormRoot = ({
       );
     }
 
-    const parsed = buyerSchema(t).safeParse(
+    const parsed = buyerSchema.safeParse(
       Object.fromEntries(
         BUYER_FIELDS.map((field) => [field, formData.get(field) ?? ""])
       )

@@ -22,7 +22,6 @@ import {
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
-import type { StorefrontMessageAccessor } from "#lib/messages";
 import {
   confirmMyMfaEnrollment,
   disableMyMfa,
@@ -75,8 +74,7 @@ const withSession = <T>(
  * The wording of a refused change: a refused code as the code step words it,
  * and anything else as `fallback`, or `precondition` for a failed one.
  */
-const mfaChangeRefusalMessage = (
-  t: StorefrontMessageAccessor,
+const mfaChangeRefusalMessage = async (
   locale: Locale,
   refusal: Extract<MfaChangeOutcome, { ok: false }>,
   copy: {
@@ -84,9 +82,9 @@ const mfaChangeRefusalMessage = (
     fallback: string;
     precondition?: string;
   }
-): string => {
+): Promise<string> => {
   if ("code" in refusal) {
-    return mfaRefusalMessage(t, refusal.code, copy.accepts);
+    return await mfaRefusalMessage(locale, refusal.code, copy.accepts);
   }
 
   return rpcErrorMessage(refusal.error, copy.fallback, {
@@ -130,7 +128,7 @@ export const startMfaEnrollmentAction = async (
       message:
         "error" in started && isMfaSetUpInConsoleError(started.error)
           ? t("storefront.settings.errors.mfa_set_up_in_console")
-          : mfaChangeRefusalMessage(t, locale, started, {
+          : await mfaChangeRefusalMessage(locale, started, {
               accepts: "authenticator",
               fallback: t("storefront.settings.mfa_enable_failed"),
             }),
@@ -186,7 +184,7 @@ export const confirmMfaEnrollmentAction = async (
       message:
         "error" in confirmed && isMfaSetUpInConsoleError(confirmed.error)
           ? t("storefront.settings.errors.mfa_set_up_in_console")
-          : mfaChangeRefusalMessage(t, locale, confirmed, {
+          : await mfaChangeRefusalMessage(locale, confirmed, {
               accepts: "authenticator",
               fallback: t("storefront.settings.mfa_enable_failed"),
             }),
@@ -239,7 +237,7 @@ export const regenerateMfaRecoveryCodesAction = async (
 
   if (!regenerated.ok) {
     return {
-      message: mfaChangeRefusalMessage(t, locale, regenerated, {
+      message: await mfaChangeRefusalMessage(locale, regenerated, {
         accepts: "authenticator",
         fallback: t("storefront.settings.mfa_regenerate_failed"),
       }),
@@ -262,7 +260,6 @@ export const regenerateMfaRecoveryCodesAction = async (
  * message for the form to show.
  */
 const disableWith = async (
-  t: StorefrontMessageAccessor,
   locale: Locale,
   tenantId: string,
   code: string,
@@ -276,8 +273,7 @@ const disableWith = async (
 
   if (!disabled.ok) {
     return {
-      message: mfaDisableRefusalMessage(
-        t,
+      message: await mfaDisableRefusalMessage(
         locale,
         disabled,
         "password" in confirmation ? "password" : "fresh_sign_in"
@@ -327,7 +323,7 @@ export const disableMfaAction = async (
 
   const { code, locale, password, tenantId } = parsed.data;
 
-  return disableWith(t, locale, tenantId, code, { password });
+  return disableWith(locale, tenantId, code, { password });
 };
 
 const disableWithPasskeySchema = mfaCodeSchema.extend({
@@ -361,7 +357,7 @@ export const disableMfaWithPasskeyAction = async (
 
   const { code, locale, passkeyCredential, tenantId } = parsed.data;
 
-  return disableWith(t, locale, tenantId, code, { passkeyCredential });
+  return disableWith(locale, tenantId, code, { passkeyCredential });
 };
 
 const disableWithProviderSchema = mfaCodeSchema.extend({

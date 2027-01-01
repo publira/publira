@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "#lib/messages";
-import type { StorefrontMessageAccessor } from "#lib/messages";
 
 const {
   mockAssertSameOrigin,
@@ -37,6 +36,8 @@ vi.mock("#lib/mfa-challenge", () => ({
 }));
 
 vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
+
+const t = await getMessagesFor("en");
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
@@ -111,34 +112,22 @@ describe("verifyMfaAction", () => {
     [
       "authenticator",
       "invalid_code",
-      (t: StorefrontMessageAccessor) =>
-        t("storefront.auth.two_step.errors.invalid_code"),
+      t("storefront.auth.two_step.errors.invalid_code"),
     ],
     [
       "recovery",
       "invalid_code",
-      (t: StorefrontMessageAccessor) =>
-        t("storefront.auth.two_step.errors.invalid_recovery_code"),
+      t("storefront.auth.two_step.errors.invalid_recovery_code"),
     ],
-    [
-      "authenticator",
-      "locked",
-      (t: StorefrontMessageAccessor) =>
-        t("storefront.auth.two_step.errors.locked"),
-    ],
-    [
-      "recovery",
-      "rate_limited",
-      (t: StorefrontMessageAccessor) => t("errors.rpc.rate_limited"),
-    ],
+    ["authenticator", "locked", t("storefront.auth.two_step.errors.locked")],
+    ["recovery", "rate_limited", t("errors.rpc.rate_limited")],
   ] as const)(
     "stays on the %s form with what it says about a refused code (%s)",
     async (method, refusal, message) => {
       mockVerifyMfaPublic.mockResolvedValueOnce({ kind: "refused", refusal });
-      const t = await getMessagesFor("en");
 
       await expect(verify(codeFormData("000000", method))).resolves.toEqual({
-        message: message(t),
+        message,
         ok: false,
       });
       expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
@@ -182,8 +171,6 @@ describe("verifyMfaAction", () => {
   });
 
   it("asks for the code when none was typed", async () => {
-    const t = await getMessagesFor("en");
-
     await expect(verify(codeFormData("  "))).resolves.toEqual({
       message: t("storefront.auth.two_step.validation.code_required"),
       ok: false,

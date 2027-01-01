@@ -1,5 +1,7 @@
+import type { Locale } from "@publira/i18n";
+
 import type { EpisodeDetail } from "./catalog";
-import type { StorefrontMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 
 /**
  * How an episode names itself where it stands as one string and the work is
@@ -8,8 +10,11 @@ import type { StorefrontMessageAccessor } from "./messages";
  * as two elements rather than one string, so the number keeps its own tabular
  * figures there.
  */
-export const episodeDisplayTitle = (
-  t: StorefrontMessageAccessor,
+export const episodeDisplayTitle = async (
+  locale: Locale,
   episode: Pick<EpisodeDetail, "orderIndex" | "title">
-): string =>
-  `${t("storefront.common.episode_number", { number: episode.orderIndex })} ${episode.title}`;
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
+  return `${t("storefront.common.episode_number", { number: episode.orderIndex })} ${episode.title}`;
+};

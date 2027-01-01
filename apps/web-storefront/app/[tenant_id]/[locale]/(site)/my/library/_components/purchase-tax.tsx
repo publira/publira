@@ -1,7 +1,9 @@
 import type { Locale } from "@publira/i18n";
+import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatBasisPoints, formatPrice } from "@publira/utils";
+import { Suspense } from "react";
 
-import type { StorefrontMessageAccessor } from "#lib/messages";
+import { Message } from "#components/message";
 import type { PurchaseItem } from "#lib/purchases";
 import type { TenantInvoice } from "#lib/tenant";
 
@@ -26,12 +28,10 @@ export const PurchaseTax = ({
   issuer,
   locale,
   purchase,
-  t,
 }: {
   issuer: PurchaseIssuer;
   locale: Locale;
   purchase: PurchaseItem;
-  t: StorefrontMessageAccessor;
 }) => {
   if (!purchase.tax) {
     return null;
@@ -42,26 +42,43 @@ export const PurchaseTax = ({
   return (
     <>
       <div>
-        <dt>{t("storefront.library.tax_label")}</dt>
+        <dt>
+          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Message message="storefront.library.tax_label" />
+          </Suspense>
+        </dt>
         <dd className="mt-1 text-foreground tabular-nums">
-          {t("storefront.library.tax_value", {
-            amount: formatPrice(purchase.tax.amount, {
-              currency: purchase.currency,
-              locale,
-            }),
-            rate: formatBasisPoints(purchase.tax.rateBps, { locale }),
-          })}
+          <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+            <Message
+              message="storefront.library.tax_value"
+              values={{
+                amount: formatPrice(purchase.tax.amount, {
+                  currency: purchase.currency,
+                  locale,
+                }),
+                rate: formatBasisPoints(purchase.tax.rateBps, { locale }),
+              }}
+            />
+          </Suspense>
         </dd>
       </div>
       {issuedByTenant && issuer.legalName ? (
         <div>
-          <dt>{t("storefront.library.issuer")}</dt>
+          <dt>
+            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+              <Message message="storefront.library.issuer" />
+            </Suspense>
+          </dt>
           <dd className="mt-1 text-foreground">{issuer.legalName}</dd>
         </div>
       ) : null}
       {issuedByTenant && issuer.registrationNumber ? (
         <div>
-          <dt>{t("storefront.library.registration_number")}</dt>
+          <dt>
+            <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+              <Message message="storefront.library.registration_number" />
+            </Suspense>
+          </dt>
           <dd className="mt-1 text-foreground tabular-nums">
             {issuer.registrationNumber}
           </dd>

@@ -188,7 +188,7 @@ const toPublishedPage = (
   publishedLocales: readonly Locale[],
   normalizedSlug: string,
   servedLocale: Locale,
-  t: Awaited<ReturnType<typeof getMessagesFor>>
+  untitled: string
 ): PublishedPage => ({
   publishedLocales,
   contentMarkdown: version.contentMarkdown ?? "",
@@ -196,7 +196,7 @@ const toPublishedPage = (
   locale: servedLocale,
   publishedAt: version.publishedAt ?? "",
   slug: page.slug ?? normalizedSlug,
-  title: page.title?.trim() || t("storefront.pages.untitled"),
+  title: page.title?.trim() || untitled,
   versionId: version.id ?? "",
   versionNumber: version.versionNumber ?? 0,
 });
@@ -305,7 +305,7 @@ export const getPublishedPage = async (
       publishedLocalesFrom(publishedLocales, servedLocale),
       normalizedSlug,
       servedLocale,
-      t
+      t("storefront.pages.untitled")
     ),
   };
 };

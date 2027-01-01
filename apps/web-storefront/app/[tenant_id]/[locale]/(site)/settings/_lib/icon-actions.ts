@@ -23,7 +23,6 @@ import {
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
-import type { StorefrontMessageAccessor } from "#lib/messages";
 import { SETTINGS_RETURN_TO } from "#lib/settings-paths";
 
 /** What the settings screen shows: the outcome in the reader's language. */
@@ -32,10 +31,12 @@ export interface IconActionResult {
   ok: boolean;
 }
 
-const fileProblemMessage = (
-  problem: AccountIconFileProblem,
-  t: StorefrontMessageAccessor
-): string => {
+const fileProblemMessage = async (
+  locale: Locale,
+  problem: AccountIconFileProblem
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   switch (problem) {
     case "too-large": {
       return t("storefront.settings.validation.icon_too_large");
@@ -158,7 +159,7 @@ export const uploadIconAction = async (
   const problem = checkAccountIconFile(icon);
 
   if (problem) {
-    return { message: fileProblemMessage(problem, t), ok: false };
+    return { message: await fileProblemMessage(locale, problem), ok: false };
   }
 
   const upload = {

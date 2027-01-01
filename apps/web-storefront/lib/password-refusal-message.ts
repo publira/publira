@@ -1,7 +1,8 @@
+import type { Locale } from "@publira/i18n";
 import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 
 import type { PasswordRefusal } from "./auth";
-import type { StorefrontMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import type { SettingsNotice } from "./settings-notice";
 
 /**
@@ -10,11 +11,13 @@ import type { SettingsNotice } from "./settings-notice";
  * form's own schema uses, so the reader reads the same sentence whichever of
  * the two caught it.
  */
-export const passwordRefusalMessage = (
-  t: StorefrontMessageAccessor,
+export const passwordRefusalMessage = async (
+  locale: Locale,
   refusal: PasswordRefusal | undefined,
   fallback: string
-): string => {
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   switch (refusal) {
     case "too_short": {
       return t("storefront.auth.fields.validation.password_too_short", {

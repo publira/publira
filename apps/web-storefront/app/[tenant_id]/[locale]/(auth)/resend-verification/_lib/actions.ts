@@ -60,8 +60,8 @@ export const requestEmailVerificationAction = async (
 
   if (!requested.ok) {
     return {
-      message: authRequestRefusalMessage(
-        t,
+      message: await authRequestRefusalMessage(
+        locale,
         requested.refusal,
         t("storefront.auth.resend_verification_failed")
       ),

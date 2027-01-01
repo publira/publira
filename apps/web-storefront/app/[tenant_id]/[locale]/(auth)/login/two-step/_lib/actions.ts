@@ -95,7 +95,7 @@ export const verifyMfaAction = async (
 
   if (outcome.kind === "refused") {
     return {
-      message: mfaRefusalMessage(t, outcome.refusal, method),
+      message: await mfaRefusalMessage(locale, outcome.refusal, method),
       ok: false,
     };
   }
