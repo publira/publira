@@ -7,6 +7,7 @@ import 'groups/hdr_reading.dart';
 import 'groups/live_public_api.dart';
 import 'groups/offline_reading.dart';
 import 'groups/secure_session_store.dart';
+import 'groups/shuffled_pages.dart';
 
 /// Every on-device test, a file per group under `groups/`.
 ///
@@ -27,4 +28,5 @@ void main() {
   secureSessionStore();
   offlineReading();
   hdrReading();
+  shuffledPages();
 }

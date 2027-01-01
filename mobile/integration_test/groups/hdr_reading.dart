@@ -10,6 +10,7 @@ import 'package:publira/config.dart';
 import 'package:publira/content_views/anonymous_id_store.dart';
 import 'package:publira/hdr/hdr_images.dart';
 import 'package:publira/offline/file_offline_library.dart';
+import 'package:publira/pictures/encoded_image.dart';
 import 'package:publira/router.dart';
 
 import '../../test/support/connect_fixture_server.dart';
@@ -40,7 +41,7 @@ void hdrReading() {
         series: ConnectFixtureServer.populatedSeries(),
         details: ConnectFixtureServer.populatedDetails(),
         episodes: ConnectFixtureServer.populatedEpisodes(),
-      )..hdrRendition = pqRendition;
+      )..hdrRendition = EncodedImage(pqRendition);
       await server.start();
     });
 
@@ -82,7 +83,9 @@ void hdrReading() {
     testWidgets('the highlights of a translucent image keep their range', (
       tester,
     ) async {
-      final picture = await HdrPicture.decode(translucentPqRendition);
+      final picture = await HdrPicture.decode(
+        EncodedImage(translucentPqRendition),
+      );
       addTearDown(picture.release);
 
       // Four bytes a pixel for its color, and one for how far it is above SDR

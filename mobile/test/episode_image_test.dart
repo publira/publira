@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -11,10 +12,12 @@ import 'package:publira/api/image_cipher.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/l10n/localizations.dart';
 import 'package:publira/models/episode_detail.dart';
+import 'package:publira/pictures/picture_overlay.dart';
 import 'package:publira/viewer/episode_image.dart';
 import 'package:publira/viewer/episode_reader.dart';
 
 import 'support/jwt_fixture.dart';
+import 'support/puzzle_rendition.dart';
 
 /// A 4x4 opaque PNG, small enough to inline and real enough for the engine to
 /// decode into a frame.
@@ -345,6 +348,78 @@ void main() {
     await tester.pump();
 
     expect(imageCache.currentSize, 0);
+  });
+
+  group('a page delivered as shuffled tiles', () {
+    EpisodeImageClient answering(Uint8List bytes, {required String puzzle}) =>
+        EpisodeImageClient(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes(
+              bytes,
+              200,
+              headers: {'content-type': 'image/png', imagePuzzleHeader: puzzle},
+            ),
+          ),
+        );
+
+    final shuffled = answering(
+      shuffledPage.bytes,
+      puzzle: shuffledPage.puzzle!.header,
+    );
+    final composed = find.byWidgetPredicate(
+      (widget) => widget is CustomPaint && widget.painter is PuzzlePainter,
+    );
+    PuzzlePainter painterOf(WidgetTester tester) =>
+        tester.widget<CustomPaint>(composed).painter! as PuzzlePainter;
+
+    testWidgets('is drawn from its tiles over the whole page', (tester) async {
+      await _pumpReader(tester, client: shuffled, headers: headers);
+      // `Image` is given nothing to draw, rather than the tiles as they came.
+      expect((await _drawnImage(tester))?.width, 1);
+
+      final painter = painterOf(tester);
+      expect(painter.puzzle.header, shuffledPage.puzzle!.header);
+      expect((painter.atlas.width, painter.atlas.height), (240, 192));
+      expect(tester.getRect(composed), tester.getRect(find.byType(Image)));
+      expect(imageCache.currentSizeBytes, 240 * 192 * 4);
+    });
+
+    testWidgets('is let go of when the reader closes', (tester) async {
+      await _pumpReader(tester, client: shuffled, headers: headers);
+      await _drawnImage(tester);
+      final atlas = painterOf(tester).atlas;
+      expect(atlas.debugDisposed, isFalse);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+
+      expect(atlas.debugDisposed, isTrue);
+      expect(atlas.debugGetOpenHandleStackTraces(), isEmpty);
+      expect(imageCache.currentSize, 0);
+    });
+
+    for (final (name, bytes, puzzle) in [
+      ('a layout it cannot read', shuffledPage.bytes, 'v2'),
+      ('a layout of another image', wholePage, shuffledPage.puzzle!.header),
+    ]) {
+      testWidgets('with $name offers a retry instead', (tester) async {
+        await _pumpReader(
+          tester,
+          client: answering(bytes, puzzle: puzzle),
+          headers: headers,
+        );
+        final error = find.byKey(const ValueKey('episode-page-error'));
+        for (var tries = 0; tries < 200 && error.evaluate().isEmpty; tries++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+
+        expect(error, findsOneWidget);
+        expect(composed, findsNothing);
+      });
+    }
   });
 
   group('the screens either side of the one on display', () {

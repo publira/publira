@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/catalog/catalog_states.dart';
-import 'package:publira/hdr/hdr_image_overlay.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/episode_detail.dart';
+import 'package:publira/pictures/picture_overlay.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/viewer/episode_image.dart';
 import 'package:publira/viewer/page_fit.dart';
@@ -67,7 +67,7 @@ class _EpisodePageState extends State<EpisodePage> {
     return Center(
       child: SizedBox.fromSize(
         size: box,
-        child: HdrImageOverlay(
+        child: PictureOverlay(
           key: ValueKey('episode-page-${widget.image.id}-$_attempt'),
           image: _provider,
           fit: BoxFit.contain,

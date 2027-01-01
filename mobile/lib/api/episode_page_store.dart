@@ -1,4 +1,5 @@
 /// @docImport 'package:publira/api/episode_image_client.dart';
+/// @docImport 'package:publira/pictures/encoded_image.dart';
 library;
 
 import 'dart:convert';
@@ -9,10 +10,10 @@ import 'package:publira/api/image_cipher.dart';
 
 /// Body pages kept on the device, addressed by [episodePageKey].
 ///
-/// [EpisodeImageClient] writes a page here once it has turned it into
-/// displayable bytes, which is also what the viewer draws, and reads it back
-/// when the network cannot be reached. Neither call may throw: a device that
-/// cannot save is a device that reads online, not one whose reader fails.
+/// [EpisodeImageClient] writes a page here as [EncodedImage.toStored] has it,
+/// once it has turned it into decodable bytes, and reads it back when the
+/// network cannot be reached. Neither call may throw: a device that cannot save
+/// is a device that reads online, not one whose reader fails.
 ///
 /// A page cannot be kept as it arrives: image-server derives its content key
 /// from the JWT the request carried, and that token is gone in a day. What is
@@ -28,7 +29,11 @@ abstract class EpisodePageStore {
   Future<void> writePage(String key, Uint8List bytes);
 }
 
-/// [url] with everything that authorizes one request taken off it.
+/// What an image URL has in its query while the tenant has its pages delivered
+/// as shuffled tiles.
+const imagePuzzleQueryParam = 'puzzle';
+
+/// [url] with everything taken off it that does not say which page it is.
 ///
 /// An image URL carries a media token in the query that is reissued while the
 /// page behind it does not change: on every read for a body the reader is
@@ -36,13 +41,20 @@ abstract class EpisodePageStore {
 /// the reason a saved page has to be named without it and a credential that
 /// has no business being written to the device.
 ///
-/// Only that token is dropped. Any other query field the API puts on an image
-/// URL is part of which page is being asked for, so it stays in the address
-/// and two pages that differ only there keep their own saved copies.
+/// [imagePuzzleQueryParam] is dropped as well. It comes and goes with a setting
+/// of the tenant, whichever way the page was delivered by then, and a saved page
+/// says itself whether it is an atlas: a page saved before the change still opens
+/// after it.
+///
+/// Any other query field the API puts on an image URL is part of which page is
+/// being asked for, so it stays in the address and two pages that differ only
+/// there keep their own saved copies.
 Uri episodePageAddress(Uri url) {
   final addressed = <String, List<String>>{
     for (final entry in url.queryParametersAll.entries)
-      if (entry.key != mediaTokenQueryParam) entry.key: entry.value,
+      if (entry.key != mediaTokenQueryParam &&
+          entry.key != imagePuzzleQueryParam)
+        entry.key: entry.value,
   };
   return Uri(
     scheme: url.scheme,

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/catalog/eye_catch.dart';
-import 'package:publira/hdr/hdr_image_overlay.dart';
-import 'package:publira/hdr/hdr_image_stream.dart';
 import 'package:publira/hdr/hdr_images.dart';
+import 'package:publira/hdr/hdr_network_image.dart';
 import 'package:publira/models/series_item.dart';
+import 'package:publira/pictures/picture_overlay.dart';
 
 /// The eye-catch of one series, episode, label, or genre, or the image of a
 /// campaign banner, drawn inside a box shaped by [aspectRatio].
@@ -114,7 +114,7 @@ class EyeCatchCover extends StatelessWidget {
               errorBuilder: (context, error, stackTrace) => placeholder,
             );
             return hdr
-                ? HdrImageOverlay(image: image, fit: BoxFit.cover, child: cover)
+                ? PictureOverlay(image: image, fit: BoxFit.cover, child: cover)
                 : cover;
           },
         ),

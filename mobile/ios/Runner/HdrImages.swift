@@ -88,7 +88,12 @@ final class HdrImages: NSObject, FlutterPlugin {
         self.images[id] = decoded
         // Half-precision samples, which is what ImageIO decodes HDR to.
         let pixels = decoded.size.width * decoded.scale * decoded.size.height * decoded.scale
-        result(["id": id, "byteCount": Int(pixels) * 8])
+        // Its own size, which the decoded image may be smaller than.
+        let size = Self.size(of: image) ?? .zero
+        result([
+          "id": id, "byteCount": Int(pixels) * 8,
+          "width": Int(size.width), "height": Int(size.height),
+        ])
       }
     }
   }
@@ -145,7 +150,11 @@ private final class HdrImageViewFactory: NSObject, FlutterPlatformViewFactory {
   ) -> FlutterPlatformView {
     let arguments = args as? [String: Any]
     let image = (arguments?["id"] as? Int).flatMap { images.images[$0] }
-    return HdrImageView(image, covers: arguments?["fit"] as? String == "cover")
+    let covers = arguments?["fit"] as? String == "cover"
+    if let image, let puzzle = (arguments?["puzzle"] as? [String: Any]).flatMap(HdrPuzzle.init) {
+      return HdrPuzzleView(image, puzzle: puzzle, covers: covers)
+    }
+    return HdrImageView(image, covers: covers)
   }
 }
 
@@ -154,14 +163,104 @@ private final class HdrImageView: NSObject, FlutterPlatformView {
   private let imageView: UIImageView
 
   init(_ image: UIImage?, covers: Bool) {
-    imageView = UIImageView(image: image)
+    imageView = .highDynamicRange(image)
     imageView.contentMode = covers ? .scaleAspectFill : .scaleAspectFit
     imageView.clipsToBounds = true
     imageView.isUserInteractionEnabled = false
-    if #available(iOS 17.0, *) {
-      imageView.preferredImageDynamicRange = .high
-    }
   }
 
   func view() -> UIView { imageView }
+}
+
+extension UIImageView {
+  fileprivate static func highDynamicRange(_ image: UIImage?) -> UIImageView {
+    let view = UIImageView(image: image)
+    if #available(iOS 17.0, *) {
+      view.preferredImageDynamicRange = .high
+    }
+    return view
+  }
+}
+
+/// How a page is composed of its atlas, as `PictureOverlay` in Dart sends it.
+private struct HdrPuzzle {
+  /// Where a tile goes in the page, and where its pixels begin in the atlas.
+  struct Tile {
+    let frame: CGRect
+    let origin: CGPoint
+  }
+
+  let size: CGSize
+  let atlasSize: CGSize
+  let tiles: [Tile]
+
+  init?(_ arguments: [String: Any]) {
+    guard let width = arguments["width"] as? Int, let height = arguments["height"] as? Int,
+      let atlasWidth = arguments["atlasWidth"] as? Int,
+      let atlasHeight = arguments["atlasHeight"] as? Int,
+      let data = (arguments["tiles"] as? FlutterStandardTypedData)?.data
+    else { return nil }
+    size = CGSize(width: width, height: height)
+    atlasSize = CGSize(width: atlasWidth, height: atlasHeight)
+    let numbers: [CGFloat] = data.withUnsafeBytes { bytes in
+      stride(from: 0, to: bytes.count, by: 4).map { (at: Int) -> CGFloat in
+        CGFloat(bytes.loadUnaligned(fromByteOffset: at, as: Int32.self))
+      }
+    }
+    tiles = stride(from: 0, to: numbers.count, by: 6).map { (at: Int) -> Tile in
+      let place = CGPoint(x: numbers[at], y: numbers[at + 1])
+      let size = CGSize(width: numbers[at + 2], height: numbers[at + 3])
+      let origin = CGPoint(x: numbers[at + 4], y: numbers[at + 5])
+      return Tile(frame: CGRect(origin: place, size: size), origin: origin)
+    }
+  }
+}
+
+/// The page an atlas is of, composed of a view for each tile that shows its part
+/// of the atlas. No image of the page is made, and the views share the one of the
+/// atlas.
+private final class HdrPuzzleView: UIView, FlutterPlatformView {
+  private let puzzle: HdrPuzzle
+  private let covers: Bool
+
+  init(_ atlas: UIImage, puzzle: HdrPuzzle, covers: Bool) {
+    self.puzzle = puzzle
+    self.covers = covers
+    super.init(frame: .zero)
+    clipsToBounds = true
+    isUserInteractionEnabled = false
+    for _ in puzzle.tiles {
+      let opening = UIView()
+      opening.clipsToBounds = true
+      let picture = UIImageView.highDynamicRange(atlas)
+      picture.contentMode = .scaleToFill
+      opening.addSubview(picture)
+      addSubview(opening)
+    }
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) {
+    fatalError("made in code alone")
+  }
+
+  func view() -> UIView { self }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    let across = bounds.width / puzzle.size.width
+    let down = bounds.height / puzzle.size.height
+    let scale = covers ? max(across, down) : min(across, down)
+    let left = (bounds.width - puzzle.size.width * scale) / 2
+    let top = (bounds.height - puzzle.size.height * scale) / 2
+    for (tile, opening) in zip(puzzle.tiles, subviews) {
+      // By its edges, so that two tiles that meet do so at the same number.
+      let (minX, minY) = (left + tile.frame.minX * scale, top + tile.frame.minY * scale)
+      let (maxX, maxY) = (left + tile.frame.maxX * scale, top + tile.frame.maxY * scale)
+      opening.frame = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+      opening.subviews.first?.frame = CGRect(
+        x: -tile.origin.x * scale, y: -tile.origin.y * scale,
+        width: puzzle.atlasSize.width * scale, height: puzzle.atlasSize.height * scale)
+    }
+  }
 }

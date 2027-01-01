@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:publira/pictures/encoded_image.dart';
 
 const _channel = MethodChannel('dev.publira.app/hdr_images');
 
@@ -26,17 +27,31 @@ class HdrPicture {
 
   /// Decodes [image], no wider than [maxWidth] pixels unless that is null.
   ///
-  /// Throws a [PlatformException] for an image the device does not decode.
-  static Future<HdrPicture> decode(Uint8List image, {int? maxWidth}) async {
-    final picture = await _channel.invokeMapMethod<String, int>('decode', {
-      'image': image,
+  /// Throws a [PlatformException] for an image the device does not decode, and
+  /// for an atlas that is not of the size its puzzle states.
+  static Future<HdrPicture> decode(EncodedImage image, {int? maxWidth}) async {
+    final decoded = await _channel.invokeMapMethod<String, int>('decode', {
+      'image': image.bytes,
       'maxWidth': maxWidth,
     });
-    return HdrPicture._(picture!['id']!, picture['byteCount']!);
+    final picture = HdrPicture._(decoded!['id']!, decoded['byteCount']!);
+    final puzzle = image.puzzle;
+    if (puzzle != null &&
+        (decoded['width'] != puzzle.atlasWidth ||
+            decoded['height'] != puzzle.atlasHeight)) {
+      picture.release();
+      throw PlatformException(
+        code: 'mismatched',
+        message:
+            'an atlas of ${decoded['width']}x${decoded['height']} is not the '
+            'one of its puzzle: ${puzzle.header}',
+      );
+    }
+    return picture;
   }
 
   /// Whether the device decodes [image], which it is asked by decoding it.
-  static Future<bool> decodes(Uint8List image) async {
+  static Future<bool> decodes(EncodedImage image) async {
     try {
       (await decode(image)).release();
       return true;
