@@ -25,7 +25,6 @@ import {
 import { verifyPlatformSession } from "./auth-session";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
-import type { PlatformMessageAccessor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { normalizePlatformRole } from "./roles";
 import { resolveAccessToken } from "./session";
@@ -297,7 +296,7 @@ export type PlatformOperatorStatusChangeResult =
 const changePlatformOperatorStatus = async (
   locale: Locale,
   send: (sessionId: string) => Promise<void>,
-  precondition: (t: PlatformMessageAccessor) => string
+  precondition: string
 ): Promise<PlatformOperatorStatusChangeResult> => {
   const [t, sessionId] = await Promise.all([
     getMessagesFor(locale),
@@ -320,18 +319,20 @@ const changePlatformOperatorStatus = async (
     return {
       message: rpcErrorMessage(error, t("platform.common.generic_failed"), {
         locale,
-        overrides: { precondition: precondition(t) },
+        overrides: { precondition },
       }),
       ok: false,
     };
   }
 };
 
-export const suspendPlatformOperator = (
+export const suspendPlatformOperator = async (
   operatorId: string,
   locale: Locale
-): Promise<PlatformOperatorStatusChangeResult> =>
-  changePlatformOperatorStatus(
+): Promise<PlatformOperatorStatusChangeResult> => {
+  const t = await getMessagesFor(locale);
+
+  return changePlatformOperatorStatus(
     locale,
     async (sessionId) => {
       await apiClient.operators.suspendOperator(
@@ -339,14 +340,17 @@ export const suspendPlatformOperator = (
         buildSessionHeaders(sessionId)
       );
     },
-    (t) => t("platform.operators.errors.suspend_not_active")
+    t("platform.operators.errors.suspend_not_active")
   );
+};
 
-export const unsuspendPlatformOperator = (
+export const unsuspendPlatformOperator = async (
   operatorId: string,
   locale: Locale
-): Promise<PlatformOperatorStatusChangeResult> =>
-  changePlatformOperatorStatus(
+): Promise<PlatformOperatorStatusChangeResult> => {
+  const t = await getMessagesFor(locale);
+
+  return changePlatformOperatorStatus(
     locale,
     async (sessionId) => {
       await apiClient.operators.unsuspendOperator(
@@ -354,8 +358,9 @@ export const unsuspendPlatformOperator = (
         buildSessionHeaders(sessionId)
       );
     },
-    (t) => t("platform.operators.errors.resume_not_suspended")
+    t("platform.operators.errors.resume_not_suspended")
   );
+};
 
 const getPlatformOperatorForLocale = async (
   locale: Locale,
@@ -465,11 +470,13 @@ export const updatePlatformOperatorRole = async (
   }
 };
 
-export const deactivatePlatformOperator = (
+export const deactivatePlatformOperator = async (
   operatorId: string,
   locale: Locale
-): Promise<PlatformOperatorStatusChangeResult> =>
-  changePlatformOperatorStatus(
+): Promise<PlatformOperatorStatusChangeResult> => {
+  const t = await getMessagesFor(locale);
+
+  return changePlatformOperatorStatus(
     locale,
     async (sessionId) => {
       await apiClient.operators.deactivateOperator(
@@ -477,5 +484,6 @@ export const deactivatePlatformOperator = (
         await stepUpCallOptions(sessionId)
       );
     },
-    (t) => t("platform.operators.errors.deactivate_already_inactive")
+    t("platform.operators.errors.deactivate_already_inactive")
   );
+};

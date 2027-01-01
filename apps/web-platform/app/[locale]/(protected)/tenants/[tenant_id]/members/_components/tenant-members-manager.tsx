@@ -21,7 +21,6 @@ import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
 import * as Reauthentication from "#components/reauthentication";
 import { getMessagesFor } from "#lib/messages";
-import type { PlatformMessageAccessor } from "#lib/messages";
 import type {
   PlatformTenantAdminInvitation,
   PlatformTenantMemberSummary,
@@ -540,24 +539,18 @@ const TenantInvitationsTable = ({
   </Table.Root>
 );
 
-const consoleNotice = (t: PlatformMessageAccessor, consoleOrigin: string) =>
-  formatRichMessage(
-    t,
-    "platform.tenants.invite_admin_console",
-    {
-      link: (children) => (
-        <a
-          className="break-all text-primary underline underline-offset-4"
-          href={consoleOrigin}
-          rel="noreferrer"
-          target="_blank"
-        >
-          {children}
-        </a>
-      ),
-    },
-    { url: consoleOrigin }
-  );
+const consoleNoticeTags = (consoleOrigin: string) => ({
+  link: (children: ReactNode) => (
+    <a
+      className="break-all text-primary underline underline-offset-4"
+      href={consoleOrigin}
+      rel="noreferrer"
+      target="_blank"
+    >
+      {children}
+    </a>
+  ),
+});
 
 export const TenantMembersManager = async ({
   canWrite,
@@ -596,7 +589,12 @@ export const TenantMembersManager = async ({
           </ConsoleSection.Header>
           {consoleOrigin ? (
             <p className="text-sm text-muted-foreground">
-              {consoleNotice(t, consoleOrigin)}
+              {formatRichMessage(
+                t,
+                "platform.tenants.invite_admin_console",
+                consoleNoticeTags(consoleOrigin),
+                { url: consoleOrigin }
+              )}
             </p>
           ) : null}
           <ActionForm.Root

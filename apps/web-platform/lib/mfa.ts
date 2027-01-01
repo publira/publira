@@ -28,7 +28,6 @@ import {
 } from "./api-client";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
-import type { PlatformMessageAccessor } from "./messages";
 import { resolveAccessToken } from "./session";
 import { toPlatformSession } from "./session-cookie";
 import type { PlatformSession } from "./session-cookie";
@@ -108,11 +107,13 @@ type MfaRequirement = "disabled" | "enabled";
  * operation's own generic message, and what a failed precondition means for
  * this particular call.
  */
-const mfaFailureCopy = (
-  t: PlatformMessageAccessor,
+const mfaFailureCopy = async (
+  locale: Locale,
   requires: MfaRequirement
-): { fallback: string; precondition: string } =>
-  requires === "disabled"
+): Promise<{ fallback: string; precondition: string }> => {
+  const t = await getMessagesFor(locale);
+
+  return requires === "disabled"
     ? {
         fallback: t("platform.auth.mfa.enroll_failed"),
         precondition: t("platform.auth.mfa.errors.already_enabled"),
@@ -121,6 +122,7 @@ const mfaFailureCopy = (
         fallback: t("platform.auth.mfa.verify_failed"),
         precondition: t("platform.auth.mfa.errors.not_enabled"),
       };
+};
 
 /**
  * Wording for a failure on an RPC the *session* authorized.
@@ -140,11 +142,10 @@ const sessionMfaFailureMessage = async (
     return rejected;
   }
 
-  const t = await getMessagesFor(locale);
   rethrowUnauthenticatedRpcError(cause);
   rethrowUnclassifiedRpcError(cause);
 
-  const copy = mfaFailureCopy(t, requires);
+  const copy = await mfaFailureCopy(locale, requires);
 
   return rpcErrorMessage(cause, copy.fallback, {
     locale,
@@ -184,7 +185,7 @@ const challengeMfaFailure = async (
   }
 
   rethrowUnclassifiedRpcError(cause);
-  const copy = mfaFailureCopy(t, requires);
+  const copy = await mfaFailureCopy(locale, requires);
 
   return {
     challengeExpired: false,

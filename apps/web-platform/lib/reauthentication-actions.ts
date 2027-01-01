@@ -13,7 +13,6 @@ import {
 } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import { getPlatformLocale } from "./locale";
-import { getMessagesFor } from "./messages";
 import { PLATFORM_MFA_STATUS_CACHE_TAG } from "./mfa";
 import { missingProofMessage, parseTypedProof } from "./operator-proof";
 import { startProviderSignIn } from "./provider-sign-in";
@@ -36,7 +35,7 @@ export const reauthenticateAction = async (
 
   if (!proof) {
     return {
-      ...missingProofMessage(await getMessagesFor(locale), formData),
+      ...(await missingProofMessage(formData, locale)),
       ok: false,
     };
   }

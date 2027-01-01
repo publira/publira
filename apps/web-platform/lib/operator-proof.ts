@@ -11,12 +11,13 @@ import {
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
+import type { Locale } from "@publira/i18n";
 import { z } from "zod";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { mfaCodeFormSchema } from "./auth-input";
 import { getMyIdentities } from "./identities";
-import type { PlatformMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import type { SignInProvider } from "./sign-in-provider";
 import { getSignInClients } from "./sign-in-providers";
 import type { ProviderIdToken } from "./sign-in-providers";
@@ -124,10 +125,12 @@ export const parseTypedProof = (
 };
 
 /** What a form says when it was sent without a proof. */
-export const missingProofMessage = (
-  t: PlatformMessageAccessor,
-  formData: FormData
-): ProofRefusal => {
+export const missingProofMessage = async (
+  formData: FormData,
+  locale: Locale
+): Promise<ProofRefusal> => {
+  const t = await getMessagesFor(locale);
+
   // A field the form does not show is not posted.
   if (formData.has("password")) {
     const message = t("platform.reauthentication.validation.password_required");
@@ -148,10 +151,12 @@ export const missingProofMessage = (
  * `unauthenticated`, as a session that is gone is, and only the reason keeps a
  * mistyped digit from signing the operator out.
  */
-export const proofRefusal = (
-  t: PlatformMessageAccessor,
-  cause: unknown
-): ProofRefusal | null => {
+export const proofRefusal = async (
+  cause: unknown,
+  locale: Locale
+): Promise<ProofRefusal | null> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.mfaLocked)) {
     const message = t("platform.auth.mfa.errors.locked");
 

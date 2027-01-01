@@ -10,7 +10,6 @@ import {
   requestPlatformEmailChange,
 } from "./email-change";
 import { getMessagesFor } from "./messages";
-import type { PlatformMessageAccessor } from "./messages";
 
 const {
   mockBuildClientAddressHeaders,
@@ -43,6 +42,8 @@ beforeEach(() => {
   mockBuildClientAddressHeaders.mockResolvedValue({});
   mockResolveAccessToken.mockResolvedValue("access-token");
 });
+
+const t = await getMessagesFor("en");
 
 const fieldViolation = (field: string): ConnectError =>
   new ConnectError("refused", Code.InvalidArgument, undefined, [
@@ -81,7 +82,6 @@ describe("requestPlatformEmailChange", () => {
 
   it("asks for a sign-in without calling the API when there is no session", async () => {
     mockResolveAccessToken.mockResolvedValueOnce("");
-    const t = await getMessagesFor("en");
 
     await expect(requestChange()).resolves.toEqual({
       message: t("errors.rpc.unauthenticated"),
@@ -97,8 +97,6 @@ describe("requestPlatformEmailChange", () => {
   ])(
     "refuses an empty %s without calling the API",
     async (_field, currentEmail, newEmail, currentPassword) => {
-      const t = await getMessagesFor("en");
-
       await expect(
         requestPlatformEmailChange(
           currentEmail,
@@ -118,26 +116,23 @@ describe("requestPlatformEmailChange", () => {
     [
       "a wrong current password",
       fieldViolation("current_password"),
-      (t: PlatformMessageAccessor) =>
-        t("platform.settings.errors.wrong_password"),
+      t("platform.settings.errors.wrong_password"),
     ],
     [
       "any other invalid argument",
       fieldViolation("new_email"),
-      (t: PlatformMessageAccessor) => t("errors.validation"),
+      t("errors.validation"),
     ],
     [
       "an address already in use",
       new ConnectError("taken", Code.AlreadyExists),
-      (t: PlatformMessageAccessor) =>
-        t("platform.settings.errors.email_in_use"),
+      t("platform.settings.errors.email_in_use"),
     ],
   ])("says that the API refused %s", async (_refusal, failure, message) => {
     mockRequestEmailChange.mockRejectedValueOnce(failure);
-    const t = await getMessagesFor("en");
 
     await expect(requestChange()).resolves.toEqual({
-      message: message(t),
+      message,
       ok: false,
     });
   });

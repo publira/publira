@@ -20,7 +20,6 @@ import { platformDashboardCacheTag } from "#lib/dashboard";
 import { requiredRecordId, requiredTrimmedString } from "#lib/form-schemas";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
-import type { PlatformMessageAccessor } from "#lib/messages";
 import {
   deactivatePlatformOperator,
   platformOperatorsCacheTag,
@@ -159,15 +158,15 @@ export const updateOperatorRoleAction = async (
 
 /**
  * The operator a status change names, once the caller has been confirmed as a
- * super admin who may change it, or the refusal to show instead. `self` is
- * what refuses a change the caller may not make to their own account; leaving
- * it out lets them, which only reactivating does, since a suspended operator
- * cannot be the one signed in.
+ * super admin who may change it, or the refusal to show instead. `selfRefusal`
+ * is the refusal of a change the caller may not make to their own account;
+ * leaving it out lets them, which only reactivating does, since a suspended
+ * operator cannot be the one signed in.
  */
 const resolveStatusChangeTarget = async (
   formData: FormData,
   locale: Locale,
-  self?: (t: PlatformMessageAccessor) => string
+  selfRefusal?: string
 ): Promise<
   { ok: true; target: OperatorTarget } | { message: string; ok: false }
 > => {
@@ -193,8 +192,8 @@ const resolveStatusChangeTarget = async (
     return { message: t("errors.rpc.forbidden"), ok: false };
   }
 
-  if (self && me.publicId === parsed.data.publicId) {
-    return { message: self(t), ok: false };
+  if (selfRefusal && me.publicId === parsed.data.publicId) {
+    return { message: selfRefusal, ok: false };
   }
 
   return { ok: true, target: parsed.data };
@@ -210,8 +209,11 @@ export const suspendOperatorAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getPlatformLocale();
+  const t = await getMessagesFor(locale);
 
-  const resolved = await resolveStatusChangeTarget(formData, locale, (t) =>
+  const resolved = await resolveStatusChangeTarget(
+    formData,
+    locale,
     t("platform.operators.errors.cannot_suspend_self")
   );
 
@@ -266,8 +268,11 @@ export const deactivateOperatorAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getPlatformLocale();
+  const t = await getMessagesFor(locale);
 
-  const resolved = await resolveStatusChangeTarget(formData, locale, (t) =>
+  const resolved = await resolveStatusChangeTarget(
+    formData,
+    locale,
     t("platform.operators.errors.cannot_deactivate_self")
   );
 

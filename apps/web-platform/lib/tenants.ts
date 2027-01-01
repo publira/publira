@@ -1077,10 +1077,12 @@ export const updatePlatformTenant = async (
  * suspended, or with an address its owner never confirmed, which only an
  * invitation hands over.
  */
-const addMemberPreconditionMessage = (
+const addMemberPreconditionMessage = async (
   cause: unknown,
-  t: PlatformMessageAccessor
-): string | undefined => {
+  locale: Locale
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.accountSuspended)) {
     return t("platform.tenants.errors.member_account_suspended");
   }
@@ -1138,7 +1140,10 @@ export const addPlatformTenantMember = async (
         overrides: {
           conflict: t("platform.tenants.errors.member_already_added"),
           "not-found": t("platform.tenants.errors.user_not_found"),
-          precondition: addMemberPreconditionMessage(error, t),
+          precondition: await addMemberPreconditionMessage(
+            error,
+            resolvedLocale
+          ),
         },
       }),
       ok: false,

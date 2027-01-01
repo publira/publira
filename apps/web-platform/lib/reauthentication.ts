@@ -212,7 +212,7 @@ export const reauthenticatePlatform = async (
           ok: false,
         };
   } catch (error) {
-    const refusal = proofRefusal(t, error);
+    const refusal = await proofRefusal(error, locale);
 
     if (refusal) {
       return { ...refusal, ok: false };

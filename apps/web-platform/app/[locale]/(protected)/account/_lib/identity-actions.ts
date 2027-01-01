@@ -114,11 +114,11 @@ export const linkIdentityAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const t = await getMessagesFor(await getPlatformLocale());
+  const locale = await getPlatformLocale();
   const proof = parseTypedProof(formData);
 
   if (!proof) {
-    return { ...missingProofMessage(t, formData), ok: false };
+    return { ...(await missingProofMessage(formData, locale)), ok: false };
   }
 
   const pending = await readPendingLink(await requirePlatformSession());
@@ -138,7 +138,7 @@ export const linkIdentityAction = async (
 
         return { kind: "done" };
       } catch (error) {
-        const refusal = proofRefusal(t, error);
+        const refusal = await proofRefusal(error, locale);
 
         return refusal
           ? { kind: "proof", refusal }
@@ -170,12 +170,13 @@ export const unlinkIdentityAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const t = await getMessagesFor(await getPlatformLocale());
+  const locale = await getPlatformLocale();
+  const t = await getMessagesFor(locale);
   const target = requireProvider(formData, "target");
   const proof = parseTypedProof(formData);
 
   if (!proof) {
-    return { ...missingProofMessage(t, formData), ok: false };
+    return { ...(await missingProofMessage(formData, locale)), ok: false };
   }
 
   const outcome = await withPlatformSessionReauth(
@@ -185,7 +186,7 @@ export const unlinkIdentityAction = async (
 
         return { kind: "done" };
       } catch (error) {
-        const refusal = proofRefusal(t, error);
+        const refusal = await proofRefusal(error, locale);
 
         return refusal
           ? { kind: "proof", refusal }

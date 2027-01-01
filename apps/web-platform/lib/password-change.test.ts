@@ -8,7 +8,6 @@ import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
-import type { PlatformMessageAccessor } from "./messages";
 import { changePlatformPassword } from "./password-change";
 
 const { mockChangePassword, mockResolveAccessToken } = vi.hoisted(() => ({
@@ -22,6 +21,8 @@ vi.mock("./api-client", () => ({
 }));
 
 vi.mock("./session", () => ({ resolveAccessToken: mockResolveAccessToken }));
+
+const t = await getMessagesFor("en");
 
 const fieldViolation = (field: string, reason = ""): ConnectError =>
   new ConnectError("refused", Code.InvalidArgument, undefined, [
@@ -61,7 +62,6 @@ describe("changePlatformPassword", () => {
     mockChangePassword.mockRejectedValueOnce(
       fieldViolation("current_password")
     );
-    const t = await getMessagesFor("en");
 
     await expect(change()).resolves.toEqual({
       fieldErrors: {
@@ -75,31 +75,24 @@ describe("changePlatformPassword", () => {
   it.each([
     [
       RPC_FIELD_VIOLATION_REASON.passwordTooShort,
-      (t: PlatformMessageAccessor) =>
-        t("platform.auth.fields.validation.password_too_short", {
-          count: PASSWORD_MIN_LENGTH,
-        }),
+      t("platform.auth.fields.validation.password_too_short", {
+        count: PASSWORD_MIN_LENGTH,
+      }),
     ],
     [
       RPC_FIELD_VIOLATION_REASON.passwordTooLong,
-      (t: PlatformMessageAccessor) =>
-        t("platform.auth.fields.validation.password_too_long"),
+      t("platform.auth.fields.validation.password_too_long"),
     ],
-    [
-      "",
-      (t: PlatformMessageAccessor) =>
-        t("platform.settings.validation.password_change_unchanged"),
-    ],
+    ["", t("platform.settings.validation.password_change_unchanged")],
   ])(
     "says why the API refused the new password (reason %j)",
     async (reason, newPassword) => {
       mockChangePassword.mockRejectedValueOnce(
         fieldViolation("new_password", reason)
       );
-      const t = await getMessagesFor("en");
 
       await expect(change()).resolves.toEqual({
-        fieldErrors: { newPassword: newPassword(t) },
+        fieldErrors: { newPassword },
         message: t("errors.validation"),
         ok: false,
       });
@@ -110,7 +103,6 @@ describe("changePlatformPassword", () => {
     mockChangePassword.mockRejectedValueOnce(
       new ConnectError("slow down", Code.ResourceExhausted)
     );
-    const t = await getMessagesFor("en");
 
     await expect(change()).resolves.toEqual({
       message: t("errors.rpc.rate_limited"),
@@ -120,7 +112,6 @@ describe("changePlatformPassword", () => {
 
   it("asks for a sign-in without calling the API when there is no session", async () => {
     mockResolveAccessToken.mockResolvedValueOnce("");
-    const t = await getMessagesFor("en");
 
     await expect(change()).resolves.toEqual({
       message: t("errors.rpc.unauthenticated"),
