@@ -31,6 +31,14 @@ type Referent =
   | { kind: "declared"; types: BoundType[] }
   | { kind: "elsewhere" };
 
+/** An element of a tuple. */
+interface Slot {
+  /** Whether it stands for any number of elements. */
+  isOpen: boolean;
+  isOptional: boolean;
+  type: BoundType;
+}
+
 /** What a conditional type may answer. */
 interface Answers {
   /** Whether this file tells which branch every type it checks takes. */
@@ -689,34 +697,65 @@ export class TypeReader {
       return [];
     }
 
-    const { elementTypes } = node;
+    const slots = this.#slotsOf({ bindings, node });
     const digits = /^["']?(?<digits>\d+)["']?$/u.exec(index)?.groups?.digits;
-    const rest = elementTypes.findIndex(({ type }) => type === "TSRestType");
+    const open = slots.findIndex(({ isOpen }) => isOpen);
     const position = Number(digits);
 
-    const elements =
+    const reached =
       digits === undefined
-        ? elementTypes
-        : elementTypes.slice(
-            ...(rest === -1 || position < rest
+        ? slots
+        : slots.slice(
+            ...(open === -1 || position < open
               ? [position, position + 1]
-              : [rest])
+              : [open])
           );
 
-    return elements.flatMap((element) => {
+    return reached.map(({ type }) => type);
+  }
+
+  /** The elements of a tuple, those of the tuples it spreads included. */
+  #slotsOf(tuple: BoundType): Slot[] {
+    return this.#limited(() => this.#readSlotsOf(tuple), []);
+  }
+
+  #readSlotsOf({ bindings, node }: BoundType): Slot[] {
+    if (node.type === "TSTypeOperator") {
+      return this.#slotsOf({ bindings, node: node.typeAnnotation });
+    }
+
+    if (node.type !== "TSTupleType") {
+      return [];
+    }
+
+    return node.elementTypes.flatMap((element): Slot[] => {
+      const isOptional =
+        element.type === "TSOptionalType" ||
+        (element.type === "TSNamedTupleMember" && element.optional);
+
       const type = { bindings, node: writtenType(element) };
 
       if (type.node.type !== "TSRestType") {
-        return [type];
+        return [{ isOptional, type, isOpen: false }];
       }
 
       const rested = { bindings, node: writtenType(type.node.typeAnnotation) };
+      const branches = this.#branchesOf(rested, new Set());
+      const [branch] = branches;
 
-      const spread = this.#branchesOf(rested, new Set()).flatMap((branch) =>
-        this.#elementTypes(branch, "number")
+      if (branch && branches.length === 1 && this.#arrayOf(branch)?.isTuple) {
+        return this.#slotsOf(branch);
+      }
+
+      const spread = branches.flatMap((one) =>
+        this.#elementTypes(one, "number")
       );
 
-      return spread.length > 0 ? spread : [rested];
+      return (spread.length > 0 ? spread : [rested]).map((one) => ({
+        isOpen: true,
+        isOptional: false,
+        type: one,
+      }));
     });
   }
 
@@ -1262,16 +1301,61 @@ export class TypeReader {
       return false;
     }
 
-    // Two tuples, or an array and a tuple, take comparing their lengths too.
-    const answers = to.isTuple
-      ? [undefined]
-      : this.#elementTypes(branch, "number").flatMap((element) =>
-          this.#elementTypes(by, "number").map((other) =>
-            this.#isPlainlyAssignable(element, other)
-          )
-        );
+    if (to.isTuple) {
+      return this.#isTupleAssignable(
+        from.isTuple ? this.#slotsOf(branch) : undefined,
+        this.#slotsOf(by)
+      );
+    }
 
-    return whetherAll(answers);
+    return whetherAll(
+      this.#elementTypes(branch, "number").flatMap((element) =>
+        this.#elementTypes(by, "number").map((other) =>
+          this.#isPlainlyAssignable(element, other)
+        )
+      )
+    );
+  }
+
+  /**
+   * {@link TypeReader.#isAssignable}, for one part of an object or a tuple. A
+   * union that does not fit stays open, because each branch of it may meet
+   * another branch of a union the whole is compared with.
+   */
+  #isPartAssignable(part: BoundType, other: BoundType): boolean | undefined {
+    const answer = this.#isPlainlyAssignable(part, other);
+
+    return answer === false && this.#branchesOf(part, new Set()).length > 1
+      ? undefined
+      : answer;
+  }
+
+  /**
+   * {@link TypeReader.#isAssignable}, for a tuple, or an array when there are no
+   * {@link given} slots, and a tuple.
+   */
+  #isTupleAssignable(
+    given: readonly Slot[] | undefined,
+    wanted: readonly Slot[]
+  ): boolean | undefined {
+    const isLoose = ({ isOpen, isOptional }: Slot): boolean =>
+      isOpen || isOptional;
+
+    if (wanted.some(isLoose)) {
+      return undefined;
+    }
+
+    if (!given || given.length !== wanted.length || given.some(isLoose)) {
+      return false;
+    }
+
+    return whetherAll(
+      wanted.map(({ type }, index) => {
+        const own = given[index]?.type;
+
+        return own && this.#isPartAssignable(own, type);
+      })
+    );
   }
 
   /**
@@ -1339,22 +1423,13 @@ export class TypeReader {
 
         const own = given.typeAnnotation?.typeAnnotation;
         const other = wanted.typeAnnotation?.typeAnnotation;
-        const type = own && { bindings: branch.bindings, node: own };
 
-        const answer =
-          type && other
-            ? this.#isPlainlyAssignable(type, {
-                bindings: by.bindings,
-                node: other,
-              })
-            : undefined;
-
-        // Each branch of the property may meet another branch of a union.
-        return type &&
-          answer === false &&
-          this.#branchesOf(type, new Set()).length > 1
-          ? undefined
-          : answer;
+        return own && other
+          ? this.#isPartAssignable(
+              { bindings: branch.bindings, node: own },
+              { bindings: by.bindings, node: other }
+            )
+          : undefined;
       })
     );
   }
@@ -1433,6 +1508,10 @@ export class TypeReader {
   ): boolean | undefined {
     const kind = this.#primitiveOf(branch);
     const other = this.#primitiveOf(by);
+
+    if (kind && by.type === "TSVoidKeyword") {
+      return kind === "TSUndefinedKeyword";
+    }
 
     if (!kind || !other) {
       return kind && (PRIMITIVE_FREE_TYPES.has(by.type) || this.#isAccessor(by))
