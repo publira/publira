@@ -18,6 +18,7 @@ import { literalMessageKey } from "./literal-message-key.ts";
 import { noDerivedRpcMessage } from "./no-derived-rpc-message.ts";
 import { noInstantFalse } from "./no-instant-false.ts";
 import { noJsxSvg } from "./no-jsx-svg.ts";
+import { noMessageAccessorParameter } from "./no-message-accessor-parameter.ts";
 import { noNativeDrag } from "./no-native-drag.ts";
 import { noPackageInternals } from "./no-package-internals.ts";
 import { noPrivateCacheProfile } from "./no-private-cache-profile.ts";
@@ -37,6 +38,7 @@ export default definePlugin({
     "no-derived-rpc-message": noDerivedRpcMessage,
     "no-instant-false": noInstantFalse,
     "no-jsx-svg": noJsxSvg,
+    "no-message-accessor-parameter": noMessageAccessorParameter,
     "no-native-drag": noNativeDrag,
     "no-package-internals": noPackageInternals,
     "no-private-cache-profile": noPrivateCacheProfile,

@@ -21,6 +21,7 @@ The repository's own oxlint rules. The root `oxlint.config.ts` loads `src/index.
 | `publira/stable-import-name` | An `unstable_` API imported without renaming it to its stable name | Everywhere |
 | `publira/english-test-label` | Japanese, Chinese, or Korean text in the label of a `describe`, `it`, or `test` call | Everywhere |
 | `publira/literal-message-key` | A catalog key that is not a string literal, in the `message` of `<Message>` or `<ClientMessage>` or in `t(…)` | Everywhere but `e2e/` |
+| `publira/no-message-accessor-parameter` | A parameter that takes the message accessor or an object holding it: one typed as `MessageAccessor`, an alias ending in it, or the return type of `getMessages`, `getMessagesFor`, or `useClientMessages`, in a function or a function type, and a `t` that is called with a catalog key or, untyped, handed on. A props type declared in another file is seen only where the function destructures its `t` | `apps/`, except the files an `oxlint.config.ts` override lists until they are rewritten |
 
 Why each rule exists is in the section of [`AGENTS.md`](../../AGENTS.md) or [`apps/AGENTS.md`](../../apps/AGENTS.md), or in the `coding-standards` skill, that states the convention.
 

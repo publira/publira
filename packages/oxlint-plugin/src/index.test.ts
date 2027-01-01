@@ -10,6 +10,7 @@ import { literalMessageKey } from "./literal-message-key.ts";
 import { noDerivedRpcMessage } from "./no-derived-rpc-message.ts";
 import { noInstantFalse } from "./no-instant-false.ts";
 import { noJsxSvg } from "./no-jsx-svg.ts";
+import { noMessageAccessorParameter } from "./no-message-accessor-parameter.ts";
 import { noNativeDrag } from "./no-native-drag.ts";
 import { noPackageInternals } from "./no-package-internals.ts";
 import { noPrivateCacheProfile } from "./no-private-cache-profile.ts";
@@ -455,6 +456,446 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       "matcher.t(name);",
       // Not a component that takes a catalog key.
       "<FormMessage message={text} />;",
+    ],
+  });
+
+  tester.run("no-message-accessor-parameter", noMessageAccessorParameter, {
+    invalid: [
+      // Typed as the accessor, or as an app's alias of it.
+      'const label = (t: MessageAccessor<Messages>) => t("a.b");',
+      "function label(kind: Kind, t: AdminMessageAccessor) {}",
+      "const label = (t?: AdminMessageAccessor | null) => null;",
+      "const label = (translate: AdminMessageAccessor) => null;",
+      "const label = (t: Intl.MessageAccessor) => null;",
+      "const label = ({ locale }: { locale: Locale; t: AdminMessageAccessor }) => null;",
+      "class Labels { constructor(private t: AdminMessageAccessor) {} }",
+      `import type { AdminMessageAccessor as Copy } from "#lib/messages";
+      const label = (copy: Copy) => null;`,
+      `type Translate = AdminMessageAccessor;
+      const label = (translate: Translate) => null;`,
+      // Typed as what the functions that resolve it answer.
+      "const label = (t: Awaited<ReturnType<typeof getMessages>>) => null;",
+      "const label = (t: Awaited<ReturnType<typeof getMessagesFor>>) => null;",
+      "const label = (t: ReturnType<typeof useClientMessages>) => null;",
+      "const label = (messages: ReturnType<typeof getMessages>) => null;",
+      // A prop, taken apart or not.
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const Price = ({ t }: PriceProps) => null;`,
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const Price = (props: Readonly<PriceProps>) => null;`,
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      interface SaleProps extends PriceProps { until: string }
+      const Sale = (props: SaleProps) => null;`,
+      `import type { PriceProps } from "./price";
+      const Price = ({ t }: PriceProps) => <p title={t("a.b")} />;`,
+      `import type { PriceProps } from "./price";
+      const Price = ({ t: translate }: PriceProps) => translate("a.b");`,
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const label = (translate: PriceProps["t"]) => null;`,
+      `const label = (props: { "t": AdminMessageAccessor }) => null;`,
+      `import type { PriceProps } from "./price";
+      const Price = ({ "t": translate }: PriceProps) => translate("a.b");`,
+      "const label = <T extends AdminMessageAccessor>(translate: T) => null;",
+      `const outer = () => {
+        interface PriceProps { t: StorefrontMessageAccessor }
+        return (props: PriceProps) => null;
+      };`,
+      `type Box<T> = { value: T };
+      const label = (box: Box<AdminMessageAccessor>) => null;`,
+      `type Box<T> = { value: T };
+      const label = (box: Box<Box<AdminMessageAccessor>>) => null;`,
+      `interface Base<T> { value: T }
+      interface Props extends Base<AdminMessageAccessor> { id: string }
+      const label = (props: Props) => null;`,
+      `type Props = { copy: AdminMessageAccessor } | { copy: string };
+      const label = (copy: Props["copy"]) => null;`,
+      `type Props = { copy: string } | { copy: AdminMessageAccessor };
+      const label = (props: Pick<Props, "copy">) => null;`,
+      `type Failed<T> = (copy: T) => string;
+      const configure = (failed: Failed<AdminMessageAccessor>) => null;`,
+      `interface Rpc<T> { failed(copy: T): string }
+      const configure = (rpc: Rpc<AdminMessageAccessor>) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (props: { [K in keyof PriceProps]: PriceProps[K] }) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      type Shown = "id" | "t";
+      const label = (props: Pick<PriceProps, Shown>) => null;`,
+      "const label = (copy: Exclude<string | AdminMessageAccessor, string>) => null;",
+      "const label = (copy: Extract<string | AdminMessageAccessor, Function>) => null;",
+      "const label = (copy: Extract<string | AdminMessageAccessor, (key: Key) => string>) => null;",
+      "const label = (copy: Exclude<AdminMessageAccessor, () => number>) => null;",
+      "const label = (copy: Exclude<AdminMessageAccessor, (key: Key) => number>) => null;",
+      `import type { Label } from "./label";
+      const label = (copy: Exclude<string | AdminMessageAccessor, Label>) => null;`,
+      `type Copy = string | AdminMessageAccessor;
+      const label = (copy: Exclude<Copy, string>) => null;`,
+      `type Key<T> = T;
+      interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (props: Pick<PriceProps, Key<"t">>) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (props: Pick<PriceProps, Exclude<keyof PriceProps, "id">>) => null;`,
+      'const label = (copy: import("#lib/messages").AdminMessageAccessor) => null;',
+      'const label = (props: Pick<Record<string, AdminMessageAccessor>, "primary">) => null;',
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const label = (copy: Copy<number>) => null;`,
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const label = (copy: Copy<string | number>) => null;`,
+      `type Text<T> = T extends string ? never : T;
+      const label = (copy: Text<string | AdminMessageAccessor>) => null;`,
+      `type Box<T> = { value: T };
+      const label = (box: Exclude<Box<AdminMessageAccessor>, Box<string>>) => null;`,
+      "const label = (t = defaultAccessor) => format(t);",
+      'const label = ({ t = defaultAccessor } = {}) => t("a.b");',
+      `type Copy<T> = string extends T ? string : AdminMessageAccessor;
+      const label = (copy: Copy<number>) => null;`,
+      "const label = (translate: [AdminMessageAccessor][0]) => null;",
+      `type Copies = readonly [kind: Kind, t: AdminMessageAccessor];
+      const label = (translate: Copies[1]) => null;`,
+      "const label = (translate: AdminMessageAccessor[][number]) => null;",
+      "const label = (props: { id: string } & { t: AdminMessageAccessor }) => null;",
+      "const label = (translate: AdminMessageAccessor & { brand: true }) => null;",
+      "const label = (translate: [string, ...AdminMessageAccessor[]][2]) => null;",
+      "const label = (translate: [string, ...string[], AdminMessageAccessor][1]) => null;",
+      'const labels = pairs.map(([t]) => t("a.b"));',
+      'const labels = pairs.map(([, { t }]) => t("a.b"));',
+      "const labels = pairs.map(([kind, t = defaultAccessor]) => format(kind, t));",
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const label = (copy: Copy<1>) => null;`,
+      `type Text<T> = T extends AdminMessageAccessor ? T : string;
+      const label = (copy: Text<string | AdminMessageAccessor>) => null;`,
+      "const label = (translate: AdminMessageAccessor & (() => number)) => null;",
+      "const label = (props: { t: AdminMessageAccessor } & { t: { brand: true } }) => null;",
+      "const label = (named: Extract<AdminMessageAccessor, { name: string }>) => null;",
+      `type Copy<T> = T extends "translated" ? AdminMessageAccessor : string;
+      const label = (copy: Copy<"plain" | "translated">) => null;`,
+      `type Copy<T> = T extends true ? AdminMessageAccessor : string;
+      const label = (copy: Copy<boolean>) => null;`,
+      "const label = (translate: NonNullable<AdminMessageAccessor | undefined>) => null;",
+      "const label = (translate: Exclude<AdminMessageAccessor, Extract<AdminMessageAccessor, Kind>>) => null;",
+      "const label = (translate: { 0: AdminMessageAccessor; id: string }[0]) => null;",
+      "const label = (props: { [KEY]: AdminMessageAccessor }) => null;",
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      type Without<T> = { [K in keyof T as Exclude<K, "id">]: T[K] };
+      const label = (props: Without<PriceProps>) => null;`,
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      type Renamed<T> = { [K in keyof T as Capitalize<K>]: T[K] };
+      const label = (props: Renamed<PriceProps>) => null;`,
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      const label = (props: { [K in keyof PriceProps & string]: PriceProps[K] }) => null;`,
+      'const label = (props: Record<"t" | "id", AdminMessageAccessor>) => null;',
+      `type Copy<T> = T extends unknown[] ? string : AdminMessageAccessor;
+      const label = (copy: Copy<readonly string[]>) => null;`,
+      `interface Labelled { label?: string }
+      type Copy<T> = T extends { label: string } ? string : AdminMessageAccessor;
+      const label = (copy: Copy<Labelled>) => null;`,
+      `interface Labelled extends Labels { id: string }
+      type Copy<T> = T extends { label: string } ? AdminMessageAccessor : string;
+      const label = (copy: Copy<Labelled>) => null;`,
+      "const label = (props: Record<keyof Labels, AdminMessageAccessor>) => null;",
+      `interface Named extends Labels {}
+      const label = (props: Record<keyof Named, AdminMessageAccessor>) => null;`,
+      `type Copy = (string | number) extends string ? string : AdminMessageAccessor;
+      const label = (copy: Copy) => null;`,
+      "const label = (props: Record<keyof ({ a: string; t: string } | { t: number }), AdminMessageAccessor>) => null;",
+      `type Value = string;
+      type Box = { value: Value };
+      const setUp = () => {
+        type Value = AdminMessageAccessor;
+        type OtherBox = { value: Value };
+        const label = (box: Exclude<OtherBox, Box>) => null;
+      };`,
+      "const label = <K extends string | number,>(copy: K extends 1 ? AdminMessageAccessor : null) => null;",
+      "const label = (props: Pick<{ id: string; t: AdminMessageAccessor }, Shown>) => null;",
+      "const label = (props: Omit<{ id: string; t: AdminMessageAccessor }, Hidden>) => null;",
+      'const label = (props: Pick<{ id: string; t: AdminMessageAccessor }, Exclude<"id" | "t", "id" | number>>) => null;',
+      "const label = (props: Omit<{ t: AdminMessageAccessor }, number>) => null;",
+      `type Copy<T> = T extends string ? AdminMessageAccessor : string;
+      const label = (copy: Copy<never | "a">) => null;`,
+      `type Copy<T> = T extends Array<string> ? string : AdminMessageAccessor;
+      const label = (copy: Copy<ReadonlyArray<string>>) => null;`,
+      `type Copies = { [K in "0" | "1"]: [string, AdminMessageAccessor][K] };
+      const label = (props: Pick<Copies, "1">) => null;`,
+      "const label = (props: Record<Exclude<1, '1'>, AdminMessageAccessor>) => null;",
+      "const label = (translate: ReturnType<() => AdminMessageAccessor>) => null;",
+      `const load = (locale: string): Promise<Copy> => read(locale);
+      interface Copy { id: string; t: AdminMessageAccessor }
+      const label = (copy: Awaited<ReturnType<typeof load>>) => null;`,
+      `function load(locale: string): { t: AdminMessageAccessor } { return read(locale); }
+      const label = (translate: ReturnType<typeof load>["t"]) => null;`,
+      `type Load<T> = (locale: string) => T;
+      const label = (translate: ReturnType<Load<AdminMessageAccessor>>) => null;`,
+      `type Shown<T> = T extends Kind ? string : number;
+      type Copy<T> = T extends Shown<Kind[]> ? string : AdminMessageAccessor;
+      const label = (copy: Copy<string>) => null;`,
+      `type Copy<T> = T extends { kind: "a" } | { kind: "b" } ? AdminMessageAccessor : string;
+      const label = (copy: Copy<{ kind: "a" | "b" }>) => null;`,
+      `type Copy<T> = T extends string[] ? string : AdminMessageAccessor;
+      const label = (copy: Copy<(string | number)[]>) => null;`,
+      "const label = (copy: Exclude<{ id: string } | AdminMessageAccessor, Kind> & { brand: true }) => null;",
+      "const label = (translate: [string, ...AdminMessageAccessor[]][1]) => null;",
+      "const label = (translate: [string, ...Array<AdminMessageAccessor>][1]) => null;",
+      `type Copy = { value: { id: string } } extends { value: { id: "x" } } ? string : AdminMessageAccessor;
+      const label = (copy: Copy) => null;`,
+      `type Copy<T> = T extends { length: number } ? AdminMessageAccessor : string;
+      const label = (copy: Copy<string>) => null;`,
+      `type Copy<T> = T extends {} ? AdminMessageAccessor : string;
+      const label = (copy: Copy<"a" | null>) => null;`,
+      "const label = (props: ({ id: string } | { t: string }) & { t: AdminMessageAccessor }) => null;",
+      "const label = (translate: [...[string, AdminMessageAccessor]][1]) => null;",
+      "const label = (translate: [...string[], ...[string, AdminMessageAccessor]][0]) => null;",
+      `type Copy<T> = T extends ["a"] | ["b"] ? AdminMessageAccessor : string;
+      const label = (copy: Copy<["a" | "b"]>) => null;`,
+      `type Tree<T> = T | Tree<T>[];
+      const label = (tree: Tree<AdminMessageAccessor>) => null;`,
+      "const label = (props: PropsWithChildren<{ t: AdminMessageAccessor }>) => null;",
+      "const label = (props: { [name: string]: AdminMessageAccessor }) => null;",
+      "const label = (props: Record<string, AdminMessageAccessor>) => null;",
+      'const label = (props: { [K in "t"]: AdminMessageAccessor }) => null;',
+      "const label = <K,>(copy: K extends string ? AdminMessageAccessor : null) => null;",
+      'const label = ({ copy: { t } }: { copy: Copy }) => t("a.b");',
+      'const label = ({ translate: t }: Copy) => t("a.b");',
+      // An element of an array or a tuple.
+      "const label = (args: readonly AdminMessageAccessor[]) => null;",
+      "const label = (args: [AdminMessageAccessor]) => null;",
+      "const label = (...args: [kind: Kind, t?: AdminMessageAccessor]) => null;",
+      "const label = (args: [Kind, ...AdminMessageAccessor[]]) => null;",
+      // A selection of props that keeps the accessor.
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const Price = (props: Pick<PriceProps, "id" | "t">) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const Price = (props: Omit<PriceProps, "id">) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      interface SaleProps extends Omit<PriceProps, "id"> { until: string }
+      const Sale = (props: SaleProps) => null;`,
+      // A function type's parameter.
+      "type Failed = (t: AdminMessageAccessor) => string;",
+      "interface Rpc { failed: (t: AdminMessageAccessor) => string }",
+      "interface Rpc { failed(t: AdminMessageAccessor): string }",
+      // Reported once, where the parameter is written.
+      "const configure = (failed: (t: AdminMessageAccessor) => string) => null;",
+      `interface Rpc<T> { data: T; failed: (t: AdminMessageAccessor) => string }
+      const configure = (rpc: Rpc<string>) => null;`,
+      // A callback's parameter, which takes its type from the call.
+      'readSettings({ failed: (t) => t("a.b") });',
+      'readSettings({ refused: (error, t) => ({ message: t("a.b") }) });',
+      "readSettings({ refused: (error, t) => refusedField(error, t) });",
+      "readSettings({ failed: (t) => <Price t={t} /> });",
+      'const label = (t: (key: "a.b") => string) => t("a.b");',
+    ].map((code) => ({ code, errors: [{ messageId: "parameter" }] })),
+    valid: [
+      'const label = async (locale: Locale) => { const t = await getMessagesFor(locale); return t("a.b"); };',
+      'const Price = () => { const t = useClientMessages(); return t("a.b"); };',
+      "export const getMessages: () => Promise<AdminMessageAccessor> = load;",
+      "const load = (read: () => Promise<AdminMessageAccessor>) => null;",
+      "const label = (key: AdminMessageKey) => null;",
+      // A `t` that is something else.
+      "tags.map((t) => t.name);",
+      'const run = (t: (name: string) => void) => t("adds a tag");',
+      "tags.map((t) => ({ id: t.id, label: format(t) }));",
+      "tags.filter((t) => t !== current);",
+      "const ease = (t: number) => Math.min(t, 1);",
+      "const name = (t: Tag) => format(t);",
+      `interface TagProps { t: Tag }
+      const TagName = ({ t }: TagProps) => format(t);`,
+      "const label = ({ locale }: Omit<PriceProps, 't'>) => locale;",
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const Price = (props: Omit<PriceProps, "t">) => null;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const Price = (props: Pick<PriceProps, "id">) => null;`,
+      "const label = (text: ReturnType<AdminMessageAccessor>) => text;",
+      "const label = (args: Parameters<AdminMessageAccessor>) => args;",
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const outer = () => {
+        interface PriceProps { id: string }
+        return (props: PriceProps) => props.id;
+      };`,
+      `interface Base<T> { value: T }
+      interface Props extends Base<string> { id: string }
+      const label = (props: Props) => props.value;`,
+      `interface Base<T, U = T> { load: () => T; value: U }
+      const label = (props: Base<AdminMessageAccessor, string>) => null;`,
+      `interface Props { position: { t: number } }
+      const ease = ({ t }: Props["position"]) => Math.min(t, 1);`,
+      // A type that leads back to itself, which TypeScript reports.
+      `interface Loop { a: Loop["b"]; b: Loop["a"] }
+      const label = (loop: Loop) => null;`,
+      "const label = <T extends U, U extends T>(value: T) => null;",
+      `interface Loop extends Loop { id: string }
+      const label = ({ id }: Loop) => id;`,
+      `type Failed<T> = (copy: T) => string;
+      const configure = (failed: Failed<string>) => null;`,
+      'const ease = ({ t }: { [K in "t"]: number }) => Math.min(t, 1);',
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (props: { [K in "id"]: PriceProps[K] }) => null;`,
+      `import type { PropsWithChildren } from "react";
+      const ease = ({ t }: PropsWithChildren<{ t: number }>) => Math.min(t, 1);`,
+      "const label = <K extends K>(key: K) => null;",
+      "type Key = Key; const label = (props: Pick<Props, Key>) => null;",
+      "const display = (text: Exclude<string | AdminMessageAccessor, AdminMessageAccessor>) => text;",
+      "const display = (text: Extract<string | AdminMessageAccessor, string>) => text;",
+      "const display = (text: Extract<AdminMessageAccessor, () => number>) => text;",
+      "const display = (text: Exclude<string | AdminMessageAccessor, object>) => text;",
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const display = (text: Extract<string | PriceProps, string>) => text;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      type Copy = { [K in keyof PriceProps]: PriceProps[K] };
+      const label = (props: Pick<Copy, "id">) => null;`,
+      `interface PriceProps { t: StorefrontMessageAccessor }
+      const display = (text: Exclude<string | PriceProps, PriceProps>) => text;`,
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (props: Pick<PriceProps, Exclude<keyof PriceProps, "t">>) => null;`,
+      "const ease = ({ t }: Exclude<{ t: number } | null, null>) => Math.min(t, 1);",
+      `interface Base { t: number | AdminMessageAccessor }
+      interface EaseProps extends Base { t: number }
+      const ease = ({ t }: EaseProps) => Math.min(t, 1);`,
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const display = (text: Copy<string>) => text;`,
+      `type Text<T> = T extends string ? T : never;
+      const display = (text: Text<string | AdminMessageAccessor>) => text;`,
+      `type Box<T> = { value: T };
+      const display = (box: Extract<Box<AdminMessageAccessor>, Box<string>>) => box;`,
+      `type Box<T> = { value: T };
+      const display = (box: Exclude<Box<AdminMessageAccessor>, Box<AdminMessageAccessor>>) => box;`,
+      "const ease = (t = 0) => Math.min(t, 1);",
+      "const ease = ({ t = -1 }) => Math.min(t, 1);",
+      "const ease = ({ t } = { t: 0 }) => Math.min(t, 1);",
+      `type Copy<T> = string extends T ? string : AdminMessageAccessor;
+      const display = (text: Copy<string>) => text;`,
+      `type Copy<T> = "a" extends T ? string : AdminMessageAccessor;
+      const display = (text: Copy<"a">) => text;`,
+      `type EaseProps = { t: number | AdminMessageAccessor } & { t: number };
+      const ease = ({ t }: EaseProps) => Math.min(t, 1);`,
+      "const display = (text: (string | AdminMessageAccessor) & string) => text;",
+      "const display = (kind: [Kind, AdminMessageAccessor][0]) => kind;",
+      'const count = (length: AdminMessageAccessor[]["length"]) => length;',
+      `interface Loop extends Checked<Loop> { id: string }
+      type Checked<T> = T extends { id: 1 } ? { a: 1 } : { b: 1 };
+      const label = (loop: Loop) => null;`,
+      `interface Loop extends Narrowed { id: string }
+      type Narrowed = { t: Loop } & { t: { id: string } };
+      const label = (loop: Loop) => null;`,
+      "const display = (text: [string, ...AdminMessageAccessor[]][0]) => text;",
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const display = (text: Copy<"hello">) => text;`,
+      `type Copy<T> = T extends number ? string : AdminMessageAccessor;
+      const display = (text: Copy<-1>) => text;`,
+      `type Copy<T> = T extends boolean ? string : AdminMessageAccessor;
+      const display = (text: Copy<true>) => text;`,
+      `type Copy<T> = T extends string ? string : AdminMessageAccessor;
+      const display = (text: Copy<[id: "hello"][0]>) => text;`,
+      `type Copy<T> = T extends AdminMessageAccessor ? T : string;
+      const display = (text: Copy<"hello">) => text;`,
+      "const ease = ([t]: [number]) => Math.min(t, 1);",
+      "const ease = ([t] = [0]) => Math.min(t, 1);",
+      "const ease = ([, t = 0]) => Math.min(t, 1);",
+      "const display = (kind: Extract<Kind | AdminMessageAccessor, { id: string }>) => kind;",
+      "const display = (kinds: Extract<AdminMessageAccessor, readonly string[] | [Kind]>) => kinds;",
+      `type Copy<T> = T extends "translated" ? AdminMessageAccessor : string;
+      const display = (text: Copy<"plain">) => text;`,
+      `type Copy<T> = T extends "translated" ? AdminMessageAccessor : string;
+      const display = (text: Copy<string>) => text;`,
+      `type Copy<T> = T extends 'plain' ? string : AdminMessageAccessor;
+      const display = (text: Copy<"plain">) => text;`,
+      "const display = (text: Extract<string | AdminMessageAccessor, NonNullable<string | null>>) => text;",
+      "const display = (text: Exclude<string | AdminMessageAccessor, NonNullable<AdminMessageAccessor | null>>) => text;",
+      "const display = (value: { 0: string; t: AdminMessageAccessor }[0]) => value;",
+      'const display = (props: { [K in "t" as never]: AdminMessageAccessor }) => null;',
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      type Without<T> = { [K in keyof T as Exclude<K, "t">]: T[K] };
+      const display = (props: Without<PriceProps>) => null;`,
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      type Without<T> = { [K in keyof T as K extends "t" ? never : K]: T[K] };
+      const display = (props: Without<PriceProps>) => null;`,
+      `interface PriceProps { id: string; t: AdminMessageAccessor }
+      const display = (props: Pick<PriceProps, Extract<keyof PriceProps, string> & "id">) => null;`,
+      "const display = (props: Record<never, AdminMessageAccessor>) => null;",
+      'const display = (props: Record<Exclude<"t", "t">, AdminMessageAccessor>) => null;',
+      `type Copy<T> = T extends object ? string : AdminMessageAccessor;
+      const display = (text: Copy<string[] | { id: string } | (() => void)>) => text;`,
+      `type Copy<T> = T extends object ? AdminMessageAccessor : string;
+      const display = (text: Copy<string>) => text;`,
+      `type Copy<T> = T extends readonly unknown[] ? string : AdminMessageAccessor;
+      const display = (text: Copy<string[] | [Kind]>) => text;`,
+      `interface Labelled { label: string }
+      type Copy<T> = T extends { label: string } ? string : AdminMessageAccessor;
+      const display = (text: Copy<Labelled>) => text;`,
+      `type Copy<T> = T extends { label: string } ? AdminMessageAccessor : string;
+      const display = (text: Copy<{ id: string }>) => text;`,
+      "const display = (props: { [K in keyof {}]: AdminMessageAccessor }) => null;",
+      "const display = (props: Record<keyof {}, AdminMessageAccessor>) => null;",
+      'const display = (props: Record<keyof Omit<{ t: string }, "t">, AdminMessageAccessor>) => null;',
+      `type Rows = Rows[];
+      type Lists = Lists[];
+      type Copy = Rows extends Lists ? string : string[];
+      const display = (text: Copy) => text;`,
+      `type Copy = (string | number) extends string ? AdminMessageAccessor : string;
+      const display = (text: Copy) => text;`,
+      "const display = (props: Record<keyof ({ a: string } | { b: number }), AdminMessageAccessor>) => null;",
+      'const display = (props: Record<Exclude<"t", string>, AdminMessageAccessor>) => null;',
+      'const display = (props: Pick<{ id: string; t: AdminMessageAccessor }, Exclude<"id" | "t", "t">>) => null;',
+      "const display = (props: Omit<{ t: AdminMessageAccessor }, string>) => null;",
+      `type Copy<T> = T extends string ? AdminMessageAccessor : string;
+      const display = (text: Copy<never>) => text;`,
+      `type Copy<T> = T extends { id?: string } ? string : AdminMessageAccessor;
+      const display = (text: Copy<{}>) => text;`,
+      `type Copy<T> = T extends { id?: string } ? AdminMessageAccessor : string;
+      const display = (text: Copy<{ label: string }>) => text;`,
+      `type Copy<T> = T extends Array<string> ? string : AdminMessageAccessor;
+      const display = (text: Copy<string[]>) => text;`,
+      `type Copies = { [K in "0" | "1"]: [string, AdminMessageAccessor][K] };
+      const display = (props: Pick<Copies, "0">) => null;`,
+      `const load = (locale: string): Promise<{ locale: string }> => read(locale);
+      const display = (copy: Awaited<ReturnType<typeof load>>) => copy;`,
+      `const load = (locale: string): Promise<Copy> => read(locale);
+      interface Copy { id: string; t: AdminMessageAccessor }
+      const display = (id: Awaited<ReturnType<typeof load>>["id"]) => id;`,
+      `type Copy<T> = T extends { value: string | number } ? string : AdminMessageAccessor;
+      const display = (text: Copy<{ value: string }>) => text;`,
+      `type Copy<T> = T extends (string | number)[] ? string : AdminMessageAccessor;
+      const display = (text: Copy<string[]>) => text;`,
+      `type Copy = [number, ...string[]][1] extends string ? string : AdminMessageAccessor;
+      const display = (text: Copy) => text;`,
+      `type Copy = { value: { id: "x" } } extends { value: { id: string } } ? string : AdminMessageAccessor;
+      const display = (text: Copy) => text;`,
+      `type Nest = { value: Nest };
+      type Rest = [...Rest];
+      type Copy = Nest extends { value: { value: Rest } } ? string : string[];
+      const display = (text: Copy | Rest[0]) => text;`,
+      `type Copy<T> = T extends unknown[] ? AdminMessageAccessor : string;
+      const display = (text: Copy<{ id: string }>) => text;`,
+      `type Copy<T> = T extends { id: string } ? AdminMessageAccessor : string;
+      const display = (text: Copy<string | number[]>) => text;`,
+      `type Copy<T> = T extends {} ? AdminMessageAccessor : string;
+      const display = (text: Copy<null | undefined>) => text;`,
+      `type Copy = never extends string ? string : AdminMessageAccessor;
+      const display = (text: Copy) => text;`,
+      `type Copy = string extends never ? AdminMessageAccessor : string;
+      const display = (text: Copy) => text;`,
+      "const display = (text: [...[string, AdminMessageAccessor]][0]) => text;",
+      `type Copy = undefined extends void ? string : AdminMessageAccessor;
+      const display = (text: Copy) => text;`,
+      `type Copy<T> = T extends [string, number] ? string : AdminMessageAccessor;
+      const display = (text: Copy<["a", 1]>) => text;`,
+      `type Copy<T> = T extends [string, number] ? AdminMessageAccessor : string;
+      const display = (text: Copy<[string] | string[]>) => text;`,
+      `type Grow<T> = { t: Grow<{ t: T }> } & { t: Grow<T> };
+      const label = ({ t }: Grow<string>) => t;`,
+      `type Loader<T> = () => T;
+      const label = (read: Loader<AdminMessageAccessor>) => null;`,
+      "const ease = ({ position: { t } }: { position: { t: number } }) => Math.min(t, 1);",
+      "const ease = ({ t }: { [name: string]: number }) => Math.min(t, 1);",
+      "const ease = ({ t }: Record<string, number>) => Math.min(t, 1);",
+      "const field = (key: keyof { t: AdminMessageAccessor }) => key;",
+      `interface PriceProps { id: string; t: StorefrontMessageAccessor }
+      const label = (id: PriceProps["id"]) => null;`,
+      `interface Base { t: number }
+      interface EaseProps extends Base { from: number }
+      const ease = ({ t }: EaseProps) => Math.min(t, 1);`,
+      `interface EaseProps { t: number }
+      const ease = ({ t }: Readonly<EaseProps>) => Math.min(t, 1);`,
+      'const run = (t) => { it("a", () => { t(); }); };',
+      // Another function's `t`, not the one the callback is handed.
+      'const all = async (locale: Locale) => { const t = await getMessagesFor(locale); return kinds.map((kind) => t("a.b")); };',
     ],
   });
 });
