@@ -22,7 +22,7 @@ import {
   WEB_ADMIN_SUBSCRIPTION_LIFECYCLE_BASE_URL,
   WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas, lockedMessage } from "../src/viewer";
+import { episodePageImage, lockedMessage } from "../src/viewer";
 
 /**
  * What becomes of a reader's subscription after its first payment, against
@@ -111,7 +111,7 @@ const expectEpisodeOpen = async (page: Page) => {
     storefrontUrl(episodePath, WEB_STOREFRONT_SUBSCRIPTION_LIFECYCLE_BASE_URL)
   );
   await expect(
-    episodePageCanvas(page, SUBSCRIPTION_LIFECYCLE_EPISODE.title, 1)
+    episodePageImage(page, SUBSCRIPTION_LIFECYCLE_EPISODE.title, 1)
   ).toBeVisible();
   await expect(lockedMessage(page)).toHaveCount(0);
 };

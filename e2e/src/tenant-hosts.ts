@@ -60,6 +60,7 @@ export const SCENARIO_TENANTS = [
   "review",
   "royalty",
   "shared-consent",
+  "shuffled",
   "sign-in",
   "social",
   "social-consent",

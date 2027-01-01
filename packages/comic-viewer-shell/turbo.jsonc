@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      // `src/page-puzzle.test.ts` holds the layout of a page to the examples the
+      // server and the other clients are tested against.
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/crates/image-codec/fixtures/puzzle/contract.json",
+      ],
+    },
+  },
+}

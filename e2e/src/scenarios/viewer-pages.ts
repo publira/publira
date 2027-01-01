@@ -62,7 +62,7 @@ export const FREE_LAST_EPISODE_PATH =
 export const LAST_EPISODE_PRICE_LABEL = "¥500";
 
 /**
- * The accessible name the viewer gives one page's canvas, from
+ * The accessible name the viewer gives one page's image, from
  * `storefront.episode.viewer.page_title` in the seed tenant's default locale.
  */
 export const episodePageLabel = (episodeTitle: string, page: number): string =>

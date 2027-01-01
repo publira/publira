@@ -26,7 +26,7 @@ import {
   WEB_ADMIN_AGE_VERIFICATION_BASE_URL,
   WEB_STOREFRONT_AGE_VERIFICATION_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas } from "../src/viewer";
+import { episodePageImage } from "../src/viewer";
 
 /**
  * Choosing which ratings demand a proven age, from the tenant settings console,
@@ -42,9 +42,9 @@ const episodeUrl = `${WEB_STOREFRONT_AGE_VERIFICATION_BASE_URL}${storefrontPath(
 
 const AGE_GATE_MESSAGE = "This work is not available for your age.";
 
-/** The canvas the viewer lays out for the episode's first page. */
+/** The image the viewer lays out for the episode's first page. */
 const firstPage = (page: Page) =>
-  episodePageCanvas(page, AGE_VERIFICATION_EPISODE.title, 1);
+  episodePageImage(page, AGE_VERIFICATION_EPISODE.title, 1);
 
 /** The browser's own interstitial, which the tenant's rule is answered before. */
 const ratingConfirmation = (page: Page) =>

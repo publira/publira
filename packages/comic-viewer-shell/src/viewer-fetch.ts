@@ -1,16 +1,15 @@
-import { definePlugin } from "@publira/comic-viewer";
-import type { PageLoadContext, ViewerPage } from "@publira/comic-viewer";
+import type { ViewerPage } from "@publira/comic-viewer";
 import { decodeBase64Url } from "@publira/utils";
 
+import { parsePagePuzzle } from "./page-puzzle";
+import type { PagePuzzle } from "./page-puzzle";
 import { atRenditionWidth, renditionWidthOf } from "./page-renditions";
 
 /**
  * What the viewer will accept for a page, mirroring what a browser sends for an
- * `img` element. The viewer fetches pages with `fetch()`, which defaults to
- * accepting anything, and the image processing service only resizes a page while
- * it is converting it to a format this names. Without this header the `w` on a
- * placeholder URL therefore does nothing, and the blurred stand-in downloads the
- * full-size original a second time.
+ * `img` element. Pages are fetched with `fetch()`, which defaults to accepting
+ * anything, and the image processing service only converts a page to a format
+ * this names.
  */
 const IMAGE_ACCEPT = "image/avif,image/webp,image/*,*/*;q=0.8";
 
@@ -18,6 +17,7 @@ const IMAGE_ENCRYPTION_ALGORITHM = "xor-hmac-sha256-v1";
 const IMAGE_ENCRYPTION_HEADER = "X-Publira-Image-Encryption";
 const IMAGE_CONTENT_TYPE_HEADER = "X-Publira-Image-Content-Type";
 const IMAGE_KEY_ID_HEADER = "X-Publira-Image-Key-Id";
+const IMAGE_PUZZLE_HEADER = "X-Publira-Image-Puzzle";
 const IMAGE_ENCRYPTION_DOMAIN = "publira:image:xor-hmac-sha256:v1\0";
 const MEDIA_TOKEN_QUERY_PARAM = "t";
 const STREAM_BLOCK_BYTES = 32;
@@ -156,7 +156,7 @@ const decryptStreamBlocks = async (
 /**
  * Reverses image-server's `xor-hmac-sha256-v1` stream. This is delivery-layer
  * obfuscation, not DRM: the reader necessarily has the media token and can
- * reproduce the pixels this function hands to the canvas viewer.
+ * reproduce the image this function answers.
  *
  * `token` and `subject` are whatever the page's own URL carried, and nothing
  * here tells the two kinds apart. An entitled body's token names the reader it
@@ -194,11 +194,14 @@ export const decryptImageBuffer = async (
 const decryptImageResponse = async (
   response: Response,
   url: string
-): Promise<{ buffer: ArrayBuffer; contentType?: string }> => {
+): Promise<{ body: ArrayBuffer; contentType?: string }> => {
   const algorithm = response.headers.get(IMAGE_ENCRYPTION_HEADER);
 
   if (algorithm === null) {
-    return { buffer: await response.arrayBuffer() };
+    return {
+      body: await response.arrayBuffer(),
+      contentType: response.headers.get("Content-Type") ?? undefined,
+    };
   }
 
   if (algorithm !== IMAGE_ENCRYPTION_ALGORITHM) {
@@ -213,13 +216,13 @@ const decryptImageResponse = async (
   if (!contentType?.startsWith("image/") || !keyID || !token || !subject) {
     // Throwing here reaches the viewer as this page's own load failure, which
     // draws the reload control over it and leaves the rest of the body alone.
-    // Drawing the ciphertext instead would put a broken page on the canvas
-    // with nothing to retry from.
+    // Drawing the ciphertext instead would put a broken page on screen with
+    // nothing to retry from.
     throw new Error("encrypted image response is missing decryption metadata");
   }
 
   return {
-    buffer: await decryptImageBuffer(
+    body: await decryptImageBuffer(
       await response.arrayBuffer(),
       keyID,
       subject,
@@ -235,23 +238,46 @@ const decryptImageResponse = async (
  */
 export type RenewPageUrl = (page: ViewerPage) => Promise<string | undefined>;
 
+/** One rendition of a page to fetch. */
+export interface PageRequest {
+  page: ViewerPage;
+  priority?: RequestPriority;
+  signal: AbortSignal;
+  /** The candidate of the page's `srcset` to fetch. */
+  url: string;
+}
+
+/** What image-server delivered of a page, decrypted. */
+export interface FetchedPage {
+  body: ArrayBuffer;
+  contentType?: string;
+  /** Set when `body` is an atlas, which goes together as this says. */
+  puzzle?: PagePuzzle;
+}
+
+export type FetchPage = (request: PageRequest) => Promise<FetchedPage>;
+
 /**
  * The statuses image-server refuses a URL with once the media token it
  * carries has expired, or no longer admits the viewer.
  */
 const RENEWABLE_STATUSES = new Set([401, 403]);
 
-const requestPage = (url: string, signal: AbortSignal): Promise<Response> =>
+const requestPage = (
+  url: string,
+  { priority, signal }: PageRequest
+): Promise<Response> =>
   fetch(url, {
     headers: { Accept: IMAGE_ACCEPT },
+    priority,
     signal,
   });
 
 /**
  * `renewed`, a page's fresh URL, asked for at the width `candidate` asks for.
- * The viewer hands the plugin one `srcset` candidate at a time and moves to a
- * wider one as the page's slot grows, while a renewal answers the page's
- * stored image, so the width has to come from the candidate on every fetch.
+ * The viewer asks for one `srcset` candidate at a time and moves to a wider one
+ * as the page's slot grows, while a renewal answers the page's stored image, so
+ * the width has to come from the candidate on every fetch.
  */
 const renewedAtWidthOf = (candidate: string, renewed: string): string => {
   const width = renditionWidthOf(candidate);
@@ -275,69 +301,50 @@ const renewOrNothing = async (
   }
 };
 
-/** The viewer plugin {@link createImageFetchPlugin} builds. */
-interface ImageFetchPlugin {
-  customFetch: (context: PageLoadContext) => Promise<ArrayBuffer>;
-  name: string;
-}
-
 /**
- * The plugin every page is fetched through: it sends the `Accept` header
- * image-server resizes by, and decrypts a page delivered encrypted.
+ * What every page is fetched through: it sends the `Accept` header image-server
+ * resizes by, decrypts a page delivered encrypted, and tells an atlas from a page
+ * that is whole by the response alone, since a URL that asks for the one can be
+ * answered with the other.
  *
  * A media token in a page's URL expires a while after the page list was read,
  * so a page the viewer reaches only later can be refused. Given
  * `renewPageUrl`, a refused page is asked for once more at the URL it answers,
- * and the plugin fetches that page from there from then on, so the reload
- * control a failed page offers retries the fresh URL rather than the one
- * already refused. What it keeps is the page's renewed URL, which every
- * candidate of the page's `srcset` is then fetched from at its own width. The
- * page's own `src` is left alone: the viewer keys a page's load by it, and a
- * load whose key changed under it would be dropped.
+ * and that page is fetched from there from then on, so the reload control a
+ * failed page offers retries the fresh URL rather than the one already refused.
+ * What is kept is the page's renewed URL, which every candidate of the page's
+ * `srcset` is then fetched from at its own width. The page's own `src` is left
+ * alone: the page's load is keyed by it, and would be lost if it changed.
  */
-export const createImageFetchPlugin = (
-  renewPageUrl?: RenewPageUrl
-): ImageFetchPlugin => {
+export const createPageFetcher = (renewPageUrl?: RenewPageUrl): FetchPage => {
   const renewedUrls = new Map<string, string>();
 
-  return definePlugin({
-    customFetch: async ({ page, signal, url }) => {
-      const kept = renewedUrls.get(page.id);
-      let source = kept === undefined ? url : renewedAtWidthOf(url, kept);
-      let response = await requestPage(source, signal);
+  return async (request) => {
+    const { page, url } = request;
+    const kept = renewedUrls.get(page.id);
+    let source = kept === undefined ? url : renewedAtWidthOf(url, kept);
+    let response = await requestPage(source, request);
 
-      if (renewPageUrl && RENEWABLE_STATUSES.has(response.status)) {
-        const renewed = await renewOrNothing(renewPageUrl, page);
+    if (renewPageUrl && RENEWABLE_STATUSES.has(response.status)) {
+      const renewed = await renewOrNothing(renewPageUrl, page);
 
-        const sized =
-          renewed === undefined ? source : renewedAtWidthOf(url, renewed);
+      const sized =
+        renewed === undefined ? source : renewedAtWidthOf(url, renewed);
 
-        if (renewed !== undefined && sized !== source) {
-          renewedUrls.set(page.id, renewed);
-          source = sized;
-          response = await requestPage(source, signal);
-        }
+      if (renewed !== undefined && sized !== source) {
+        renewedUrls.set(page.id, renewed);
+        source = sized;
+        response = await requestPage(source, request);
       }
+    }
 
-      if (!response.ok) {
-        throw new Error(`page request failed with ${response.status}`);
-      }
+    if (!response.ok) {
+      throw new Error(`page request failed with ${response.status}`);
+    }
 
-      const image = await decryptImageResponse(response, source);
+    const header = response.headers.get(IMAGE_PUZZLE_HEADER);
+    const puzzle = header === null ? undefined : parsePagePuzzle(header);
 
-      // The server may have converted a JPEG/PNG source to WebP or AVIF. The viewer
-      // decodes its buffer using this page metadata, so make its MIME type agree
-      // with the post-decryption response rather than the original upload.
-      if (image.contentType) {
-        page.mimeType = image.contentType;
-      }
-
-      return image.buffer;
-    },
-    name: "decrypt-and-accept-negotiated-images",
-  });
+    return { ...(await decryptImageResponse(response, source)), puzzle };
+  };
 };
-
-/** {@link createImageFetchPlugin} for pages whose URLs nothing renews. */
-export const acceptNegotiatedImages: ImageFetchPlugin =
-  createImageFetchPlugin();

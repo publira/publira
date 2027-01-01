@@ -5,13 +5,13 @@ import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import { signInAsSeedMember } from "../src/storefront";
 import { storefrontPath } from "../src/urls";
-import { episodeBody, episodePageCanvas, lockedMessage } from "../src/viewer";
+import { episodeBody, episodePageImage, lockedMessage } from "../src/viewer";
 
 const paidEpisodePath = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.paidEpisodeId}`;
 
-/** The canvas the viewer lays out for the paid episode's first page. */
+/** The image the viewer lays out for the paid episode's first page. */
 const firstPage = (page: Page) =>
-  episodePageCanvas(page, SEED_TENANT.series.paidEpisodeTitle, 1);
+  episodePageImage(page, SEED_TENANT.series.paidEpisodeTitle, 1);
 
 /**
  * Public episode access gate. Paid Seed Episode 001-10 is locked

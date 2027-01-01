@@ -9,7 +9,7 @@ import {
 } from "../src/offline";
 import { VIEWER_EPISODE_PATH } from "../src/scenarios/viewer-pages";
 import { storefrontPath } from "../src/urls";
-import { drawnPageCanvas, revealViewerControls } from "../src/viewer";
+import { drawnPageImage, revealViewerControls } from "../src/viewer";
 
 /** Whether the reader has any part of the page in full screen. */
 const isFullscreen = (page: Page): Promise<boolean> =>
@@ -31,7 +31,7 @@ test.describe("web-storefront connectivity notice", () => {
     page,
   }) => {
     await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
-    const firstPage = drawnPageCanvas(page);
+    const firstPage = drawnPageImage(page);
     await expect(firstPage).toBeVisible();
     const toolbar = page.locator(".pcv-toolbar");
     const toolbarBefore = await toolbar.boundingBox();
@@ -52,7 +52,7 @@ test.describe("web-storefront connectivity notice", () => {
     page,
   }) => {
     await page.goto(storefrontPath(VIEWER_EPISODE_PATH));
-    await expect(drawnPageCanvas(page)).toBeVisible();
+    await expect(drawnPageImage(page)).toBeVisible();
     await revealViewerControls(page);
 
     await page.getByRole("button", { name: "Enter full screen" }).click();

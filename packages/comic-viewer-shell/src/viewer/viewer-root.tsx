@@ -5,26 +5,23 @@ import type { ReadingDirection, ViewerPage } from "@publira/comic-viewer";
 import { useMemo } from "react";
 import type { JSX, ReactNode } from "react";
 
-import {
-  acceptNegotiatedImages,
-  createImageFetchPlugin,
-} from "../viewer-fetch";
+import { createPageStore } from "../page-store";
+import { createPageFetcher } from "../viewer-fetch";
 import type { RenewPageUrl } from "../viewer-fetch";
-
-const VIEWER_PLUGINS = [acceptNegotiatedImages];
+import { PageStoreContext } from "./page-context";
 
 /**
  * The viewer root, painted in the colours the app names (see `styles.css`)
- * and fetching every page through {@link createImageFetchPlugin}, so a page
- * reaches the canvas resized and, where it was delivered encrypted, decrypted.
+ * and holding the pages the rail draws, which {@link createPageFetcher} fetches
+ * resized and, where they were delivered encrypted, decrypts.
  *
  * `readingDirection` and `spreadStartIndex` are the episode's own layout,
  * already resolved by the caller, so the shell does not pick a default.
  *
  * `renewPageUrl` answers a fresh URL for a page image-server refused, for a
  * viewer that stays open longer than the media tokens in its URLs last (see
- * {@link createImageFetchPlugin}). Pass a stable function: a new one rebuilds
- * the fetch plugin.
+ * {@link createPageFetcher}). Pass a stable function: with a new one every page
+ * is loaded again.
  */
 export const ViewerRoot = ({
   children,
@@ -42,24 +39,22 @@ export const ViewerRoot = ({
   renewPageUrl?: RenewPageUrl;
   spreadStartIndex: number;
 }): JSX.Element => {
-  const plugins = useMemo(
-    () =>
-      renewPageUrl === undefined
-        ? VIEWER_PLUGINS
-        : [createImageFetchPlugin(renewPageUrl)],
+  const store = useMemo(
+    () => createPageStore(createPageFetcher(renewPageUrl)),
     [renewPageUrl]
   );
 
   return (
-    <Root
-      className="relative flex size-full min-h-0 min-w-0 touch-pan-y overflow-hidden bg-viewer-mat text-viewer-ink"
-      initialIndex={initialPageIndex}
-      initialReadingDirection={readingDirection}
-      pages={pages}
-      plugins={plugins}
-      spreadStartIndex={spreadStartIndex}
-    >
-      {children}
-    </Root>
+    <PageStoreContext value={store}>
+      <Root
+        className="relative flex size-full min-h-0 min-w-0 touch-pan-y overflow-hidden bg-viewer-mat text-viewer-ink"
+        initialIndex={initialPageIndex}
+        initialReadingDirection={readingDirection}
+        pages={pages}
+        spreadStartIndex={spreadStartIndex}
+      >
+        {children}
+      </Root>
+    </PageStoreContext>
   );
 };

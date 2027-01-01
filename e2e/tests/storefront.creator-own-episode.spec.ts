@@ -11,15 +11,15 @@ import { SEED_MEMBER } from "../src/scenarios/seed-users";
 import { VIEWER_EPISODE_PATH } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";
-import { episodePageCanvas, turnToEndPage } from "../src/viewer";
+import { episodePageImage, turnToEndPage } from "../src/viewer";
 
 const paidEpisodePath = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.paidEpisodeId}`;
 
 const CREATOR_ACCESS = "Open to you as its author";
 
-/** The canvas the viewer lays out for the paid episode's first page. */
+/** The image the viewer lays out for the paid episode's first page. */
 const paidFirstPage = (page: Page) =>
-  episodePageCanvas(page, SEED_TENANT.series.paidEpisodeTitle, 1);
+  episodePageImage(page, SEED_TENANT.series.paidEpisodeTitle, 1);
 
 const endPage = (page: Page) =>
   page.getByRole("region", { exact: true, name: "The end" });

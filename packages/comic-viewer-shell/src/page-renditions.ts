@@ -1,3 +1,4 @@
+import type { ViewerPage } from "@publira/comic-viewer";
 import { imageServerLoader } from "@publira/utils/image-loader";
 
 /**
@@ -67,4 +68,24 @@ export const renditionWidthOf = (url: string): number | undefined => {
   return value !== null && Number.isInteger(width) && width > 0
     ? width
     : undefined;
+};
+
+/**
+ * The URL `page` is fetched from to be drawn `width` device pixels wide: the
+ * narrowest candidate of its {@link pageSrcset} that is as wide, or the widest.
+ */
+export const pageRenditionUrl = (
+  { src, srcset }: ViewerPage,
+  width: number
+): string => {
+  const candidates = (srcset?.split(", ") ?? []).map((candidate) => {
+    const [url, descriptor] = candidate.split(" ");
+
+    return { url, width: Number(descriptor.slice(0, -1)) };
+  });
+
+  const candidate =
+    candidates.find((offered) => offered.width >= width) ?? candidates.at(-1);
+
+  return candidate?.url ?? src;
 };

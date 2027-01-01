@@ -24,7 +24,7 @@ import {
   WEB_ADMIN_PAYPAY_BASE_URL,
   WEB_STOREFRONT_PAYPAY_BASE_URL,
 } from "../src/urls";
-import { episodePageCanvas, lockedMessage } from "../src/viewer";
+import { episodePageImage, lockedMessage } from "../src/viewer";
 
 /**
  * A reader buying an episode through PayPay, against the stack's stand-in for
@@ -137,7 +137,7 @@ test.describe("web-storefront PayPay checkout", () => {
         url.searchParams.get("checkout") === "success"
     );
     await expect(
-      episodePageCanvas(page, PAYPAY_CHECKOUT_EPISODE.title, 1)
+      episodePageImage(page, PAYPAY_CHECKOUT_EPISODE.title, 1)
     ).toBeVisible();
     await expect(lockedMessage(page)).toHaveCount(0);
     expect(purchasesOf(PAYPAY_CHECKOUT_READER.publicId)).toBe(1);

@@ -11,7 +11,7 @@ import {
 } from "../src/scenarios/viewer-pages";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";
-import { episodePageCanvas, revealViewerControls } from "../src/viewer";
+import { episodePageImage, revealViewerControls } from "../src/viewer";
 
 const paidEpisodePath = `/series/${SEED_TENANT.series.publicId}/episodes/${SEED_TENANT.series.paidEpisodeId}`;
 
@@ -100,7 +100,7 @@ test.describe("web-storefront controls for a reader with records", () => {
       EPISODE_PATH,
       WEB_STOREFRONT_BASE_URL
     );
-    await expect(episodePageCanvas(page, EPISODE_TITLE, 1)).toHaveAttribute(
+    await expect(episodePageImage(page, EPISODE_TITLE, 1)).toHaveAttribute(
       "data-page-status",
       "loaded"
     );

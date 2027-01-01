@@ -15,7 +15,7 @@ const TURN_SETTLE_MS = 1000;
 /**
  * The region the viewer lays its pages out in. React streams the episode body
  * into a hidden `<div>` before it moves it into place, and a search of the
- * whole page finds the canvases of that copy as well. A role locator leaves
+ * whole page finds the pages of that copy as well. A role locator leaves
  * hidden elements out, so what is looked for inside the region is found once.
  * The class tells the region apart instead of its name, which is translated.
  */
@@ -38,23 +38,27 @@ export const episodeBody = (page: Page): Locator =>
 export const lockedMessage = (page: Page): Locator =>
   episodeBody(page).getByText("You cannot read this episode");
 
-/** The canvas the viewer lays out for one page of an episode. */
-export const episodePageCanvas = (
+/**
+ * The image the viewer lays out for one page of an episode. It is found by the
+ * status it reports rather than by its role, since `rolling.upgrade.spec.ts`
+ * opens the previous release's storefront, whose page has no role of its own.
+ */
+export const episodePageImage = (
   page: Page,
   episodeTitle: string,
   pageNumber: number
 ): Locator =>
   viewerPages(page).locator(
-    `canvas[aria-label="${episodePageLabel(episodeTitle, pageNumber)}"]`
+    `[data-page-status][aria-label="${episodePageLabel(episodeTitle, pageNumber)}"]`
   );
 
 /** The same, for the episode the viewer suites open. */
-export const viewerPageCanvas = (page: Page, pageNumber: number): Locator =>
-  episodePageCanvas(page, VIEWER_EPISODE_TITLE, pageNumber);
+export const viewerPageImage = (page: Page, pageNumber: number): Locator =>
+  episodePageImage(page, VIEWER_EPISODE_TITLE, pageNumber);
 
-/** The first canvas the viewer has drawn, whichever page it holds. */
-export const drawnPageCanvas = (page: Page): Locator =>
-  viewerPages(page).locator('canvas[data-page-status="loaded"]').first();
+/** The first page the viewer has drawn, whichever page it holds. */
+export const drawnPageImage = (page: Page): Locator =>
+  viewerPages(page).locator('[data-page-status="loaded"]').first();
 
 /**
  * Bring the viewer's controls out, which is what makes the toolbar reachable:
@@ -97,7 +101,7 @@ export const turnToEndPage = async (
     // The reader fetches and draws its pages in the browser, so a drawn page is
     // also the proof that the key presses below reach a listener at all. On a
     // cold first navigation they would otherwise be spent before it hydrates.
-    await expect(drawnPageCanvas(page)).toBeVisible();
+    await expect(drawnPageImage(page)).toBeVisible();
   }
 
   try {

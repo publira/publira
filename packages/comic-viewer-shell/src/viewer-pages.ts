@@ -16,9 +16,9 @@ export interface ViewerPageImage {
 
 /**
  * A stored dimension of `0` means the record predates the size columns, not
- * that the page is zero pixels wide. The viewer sizes its canvas from the
- * decoded image when the page carries no dimensions, so drop them instead of
- * handing it a canvas that would draw nothing.
+ * that the page is zero pixels wide. The viewer sizes a page from the
+ * image it loads when the page carries no dimensions, so drop them instead of
+ * handing it a page with no area.
  */
 const positiveOrUndefined = (value: number): number | undefined =>
   value > 0 ? value : undefined;
@@ -33,11 +33,10 @@ const positiveOrUndefined = (value: number): number | undefined =>
  * by.
  *
  * No `placeholder`: image-server resizes a page only while converting it, and
- * it decides to convert from the request's `Accept`. The viewer loads a
- * placeholder outside the plugin pipeline that sets that header, so a narrow
- * `w` on a placeholder URL is ignored and the stand-in downloads the
- * full-size original a second time. A page with nothing on screen yet shows
- * the viewer's own loading state instead.
+ * it decides to convert from the request's `Accept`. A browser
+ * loads a placeholder without that header, so a narrow `w` on a placeholder URL
+ * is ignored and the stand-in downloads the full-size original a second time. A
+ * page with nothing on screen yet shows the viewer's own loading state instead.
  */
 export const toViewerPages = (
   episodeTitle: string,
