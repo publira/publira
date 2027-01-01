@@ -1,6 +1,6 @@
 {
   "name": "@publira/scripts-claude",
-  "version": "0.10.4",
+  "version": "0.11.0",
   "private": true,
   "description": "The hooks .claude/settings.json runs",
   "type": "module",
