@@ -1,6 +1,6 @@
 {
   "name": "@publira/disposable-email-domains-emulator",
-  "version": "0.10.4",
+  "version": "0.11.0",
   "private": true,
   "description": "Stands in for a maintained list of disposable email domains in the E2E stack",
   "repository": {

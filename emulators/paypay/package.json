@@ -1,6 +1,6 @@
 {
   "name": "@publira/paypay-emulator",
-  "version": "0.10.4",
+  "version": "0.11.0",
   "private": true,
   "description": "Stands in for PayPay in the E2E stack",
   "repository": {
