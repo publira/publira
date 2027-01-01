@@ -844,6 +844,16 @@ export const WEB_STOREFRONT_SHUFFLED_PAGES_BASE_URL = siteBaseUrl("shuffled");
 export const WEB_ADMIN_SHUFFLED_PAGES_BASE_URL = adminBaseUrl("shuffled");
 
 /**
+ * Public site of the tenant whose staff choose how episode pages are
+ * delivered, from the scenario seed `db/seeds/scenarios/980_page_delivery.sql`.
+ */
+export const WEB_STOREFRONT_PAGE_DELIVERY_BASE_URL =
+  siteBaseUrl("page-delivery");
+
+/** Admin console of the same tenant. */
+export const WEB_ADMIN_PAGE_DELIVERY_BASE_URL = adminBaseUrl("page-delivery");
+
+/**
  * A public ID no record has and no run has requested, so no `"use cache"` entry
  * can answer it and the render has to reach the API. It is twelve Base58
  * characters because the storefront answers any other shape with 404 without

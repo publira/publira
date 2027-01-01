@@ -8,7 +8,7 @@ import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 
 import { updateTenantEpisodeReviewSettingsAction } from "../_lib/episode-review-settings-actions";
-import * as EpisodeReviewSwitch from "./episode-review-switch";
+import * as SettingSwitch from "./setting-switch";
 import * as SettingsCard from "./settings-card";
 
 const FORM_ID = "tenant-episode-review-settings-form";
@@ -62,13 +62,11 @@ export const TenantEpisodeReviewSettingsForm = ({
         <input name="tenant_id" type="hidden" value={tenantId} />
 
         <StoredFields stored={initialEpisodeReviewRequired}>
-          <EpisodeReviewSwitch.Root
-            saved={initialEpisodeReviewRequired ?? false}
-          >
+          <SettingSwitch.Root saved={initialEpisodeReviewRequired ?? false}>
             <SettingsCard.Fieldset>
               <Field.Root>
                 <div className="flex items-center gap-2">
-                  <EpisodeReviewSwitch.Checkbox
+                  <SettingSwitch.Checkbox
                     name="episode_review_required"
                     value="on"
                   />
@@ -93,11 +91,11 @@ export const TenantEpisodeReviewSettingsForm = ({
             </SettingsCard.Notices>
 
             <SettingsCard.Actions>
-              <EpisodeReviewSwitch.WhenChanging change="none">
+              <SettingSwitch.WhenChanging change="none">
                 <SettingsCard.Submit>{submitLabel}</SettingsCard.Submit>
-              </EpisodeReviewSwitch.WhenChanging>
+              </SettingSwitch.WhenChanging>
 
-              <EpisodeReviewSwitch.WhenChanging change="turnOn">
+              <SettingSwitch.WhenChanging change="turnOn">
                 <SettingsCard.Fieldset>
                   <ConfirmButton.Dialog form={FORM_ID}>
                     <ConfirmButton.Trigger variant="default">
@@ -132,9 +130,9 @@ export const TenantEpisodeReviewSettingsForm = ({
                     </ConfirmButton.Content>
                   </ConfirmButton.Dialog>
                 </SettingsCard.Fieldset>
-              </EpisodeReviewSwitch.WhenChanging>
+              </SettingSwitch.WhenChanging>
 
-              <EpisodeReviewSwitch.WhenChanging change="turnOff">
+              <SettingSwitch.WhenChanging change="turnOff">
                 <SettingsCard.Fieldset>
                   <ConfirmButton.Dialog form={FORM_ID}>
                     <ConfirmButton.Trigger variant="default">
@@ -169,9 +167,9 @@ export const TenantEpisodeReviewSettingsForm = ({
                     </ConfirmButton.Content>
                   </ConfirmButton.Dialog>
                 </SettingsCard.Fieldset>
-              </EpisodeReviewSwitch.WhenChanging>
+              </SettingSwitch.WhenChanging>
             </SettingsCard.Actions>
-          </EpisodeReviewSwitch.Root>
+          </SettingSwitch.Root>
         </StoredFields>
       </SettingsCard.Form>
     </SettingsCard.Root>

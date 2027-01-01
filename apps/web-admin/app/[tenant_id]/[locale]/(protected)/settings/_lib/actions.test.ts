@@ -15,6 +15,7 @@ const {
   mockUpdateTenantCrawlerSettings,
   mockUpdateTenantCreatorPageSettings,
   mockUpdateTenantEmailRejectionSettings,
+  mockUpdateTenantEpisodeImageSettings,
   mockUpdateTenantEpisodeReviewSettings,
   mockUpdateTenantLegalPages,
   mockUpdateTenantLocales,
@@ -34,6 +35,7 @@ const {
   mockUpdateTenantCrawlerSettings: vi.fn(),
   mockUpdateTenantCreatorPageSettings: vi.fn(),
   mockUpdateTenantEmailRejectionSettings: vi.fn(),
+  mockUpdateTenantEpisodeImageSettings: vi.fn(),
   mockUpdateTenantEpisodeReviewSettings: vi.fn(),
   mockUpdateTenantLegalPages: vi.fn(),
   mockUpdateTenantLocales: vi.fn(),
@@ -126,6 +128,12 @@ vi.mock("#lib/tenant-crawler-settings", () => ({
   updateTenantCrawlerSettings: mockUpdateTenantCrawlerSettings,
 }));
 
+vi.mock("#lib/tenant-episode-image-settings", () => ({
+  tenantEpisodeImageSettingsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:episode-image-settings`,
+  updateTenantEpisodeImageSettings: mockUpdateTenantEpisodeImageSettings,
+}));
+
 vi.mock("#lib/tenant-episode-review-settings", () => ({
   tenantEpisodeReviewSettingsCacheTag: (tenantId: string) =>
     `tenant:${tenantId}:episode-review-settings`,
@@ -193,6 +201,7 @@ const importActions = async () => ({
   ...(await import("./creator-page-settings-actions")),
   ...(await import("./email-change-actions")),
   ...(await import("./email-rejection-actions")),
+  ...(await import("./episode-image-settings-actions")),
   ...(await import("./episode-review-settings-actions")),
   ...(await import("./legal-pages-actions")),
   ...(await import("./locales-actions")),
@@ -1723,6 +1732,85 @@ const taxFormData = (
     ...values,
   });
 
+describe("updateTenantEpisodeImageSettingsAction", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each([
+    ["on", { pages_shuffled: "on" }, true],
+    ["off", {}, false],
+  ])(
+    "turns the setting %s over the revision the card was read at, then clears the tag",
+    async (_, box, pagesShuffled) => {
+      mockUpdateTenantEpisodeImageSettings.mockResolvedValueOnce({
+        ok: true,
+        settings: { pagesShuffled, revision: 4n },
+      });
+
+      const { updateTenantEpisodeImageSettingsAction } =
+        await import("./episode-image-settings-actions");
+
+      await expect(
+        updateTenantEpisodeImageSettingsAction(
+          null,
+          textFormData({ ...box, revision: "3", tenant_id: TENANT_ID })
+        )
+      ).resolves.toEqual({
+        message: "The page delivery setting was saved.",
+        ok: true,
+      });
+      expect(mockUpdateTenantEpisodeImageSettings).toHaveBeenCalledWith(
+        { pagesShuffled, expectedRevision: 3n, tenantId: TENANT_ID },
+        "en"
+      );
+      expect(mockUpdateTag).toHaveBeenCalledExactlyOnceWith(
+        `tenant:${TENANT_ID}:episode-image-settings`
+      );
+    }
+  );
+
+  it("refuses a form without the revision instead of saving over any", async () => {
+    const { updateTenantEpisodeImageSettingsAction } =
+      await import("./episode-image-settings-actions");
+
+    const result = await updateTenantEpisodeImageSettingsAction(
+      null,
+      textFormData({ pages_shuffled: "on", tenant_id: TENANT_ID })
+    );
+
+    expect(result?.ok).toBe(false);
+    expect(mockUpdateTenantEpisodeImageSettings).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes on the API's refusal and leaves the cache tag alone", async () => {
+    const message =
+      "The page delivery setting changed elsewhere while this page was open. Reload the page and try again.";
+
+    mockUpdateTenantEpisodeImageSettings.mockResolvedValueOnce({
+      message,
+      ok: false,
+    });
+
+    const { updateTenantEpisodeImageSettingsAction } =
+      await import("./episode-image-settings-actions");
+
+    await expect(
+      updateTenantEpisodeImageSettingsAction(
+        null,
+        textFormData({
+          pages_shuffled: "on",
+          revision: "3",
+          tenant_id: TENANT_ID,
+        })
+      )
+    ).resolves.toEqual({ message, ok: false });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
 describe("updateTenantTaxSettingsAction", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -2192,6 +2280,7 @@ const expectNothingSent = () => {
     mockUpdateTenantLocales,
     mockUpdateTenantCommentSettings,
     mockUpdateTenantEpisodeReviewSettings,
+    mockUpdateTenantEpisodeImageSettings,
     mockUpdateTenantCreatorPageSettings,
     mockUpdateTenantAgeVerification,
     mockUpdateTenantLegalPages,
@@ -2270,6 +2359,18 @@ describe("a write the request may not make", () => {
         await actions.updateTenantEpisodeReviewSettingsAction(
           null,
           episodeReviewFormData("on")
+        ),
+    ],
+    [
+      "updateTenantEpisodeImageSettingsAction",
+      async (actions: Actions) =>
+        await actions.updateTenantEpisodeImageSettingsAction(
+          null,
+          textFormData({
+            pages_shuffled: "on",
+            revision: "3",
+            tenant_id: TENANT_ID,
+          })
         ),
     ],
     [

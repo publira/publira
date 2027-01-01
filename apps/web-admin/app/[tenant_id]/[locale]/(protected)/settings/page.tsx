@@ -30,6 +30,8 @@ import { getTenantCrawlerSettings } from "#lib/tenant-crawler-settings";
 import { getTenantCreatorPageSettings } from "#lib/tenant-creator-page-settings";
 import { getTenantEmailRejectionSettings } from "#lib/tenant-email-rejection-settings";
 import type { GetTenantEmailRejectionSettingsResult } from "#lib/tenant-email-rejection-settings";
+import { getTenantEpisodeImageSettings } from "#lib/tenant-episode-image-settings";
+import type { GetTenantEpisodeImageSettingsResult } from "#lib/tenant-episode-image-settings";
 import { getTenantEpisodeReviewSettings } from "#lib/tenant-episode-review-settings";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantLegalPages } from "#lib/tenant-legal-pages";
@@ -53,6 +55,7 @@ import { TenantCommentSettingsForm } from "./_components/tenant-comment-settings
 import { TenantCrawlerSettingsForm } from "./_components/tenant-crawler-settings-form";
 import { TenantCreatorPageSettingsForm } from "./_components/tenant-creator-page-settings-form";
 import { TenantEmailRejectionForm } from "./_components/tenant-email-rejection-form";
+import { TenantEpisodeImageSettingsForm } from "./_components/tenant-episode-image-settings-form";
 import { TenantEpisodeReviewSettingsForm } from "./_components/tenant-episode-review-settings-form";
 import { TenantLegalPagesForm } from "./_components/tenant-legal-pages-form";
 import { TenantLocalesForm } from "./_components/tenant-locales-form";
@@ -128,6 +131,10 @@ const SettingsFormsSkeleton = () => (
     <ConsoleSection.Root>
       <SkeletonLine className="h-5 w-40" />
       <Skeleton className="h-10" />
+    </ConsoleSection.Root>
+    <ConsoleSection.Root>
+      <SkeletonLine className="h-5 w-40" />
+      <Skeleton className="h-24" />
     </ConsoleSection.Root>
     <ConsoleSection.Root>
       <SkeletonLine className="h-5 w-32" />
@@ -222,6 +229,16 @@ const timezoneFormState = (result: GetTenantTimezoneResult) =>
     ? { initialTimezone: result.timezone }
     : { loadErrorMessage: result.message };
 
+const episodeImageSettingsFormState = (
+  result: GetTenantEpisodeImageSettingsResult
+) =>
+  result.ok
+    ? {
+        initialSettings: result.settings,
+        pageShufflingAvailable: result.pageShufflingAvailable,
+      }
+    : { loadErrorMessage: result.message };
+
 const taxSettingsFormState = (result: TenantTaxSettingsResult) =>
   result.ok
     ? { initialSettings: result.settings }
@@ -240,6 +257,7 @@ const SettingsForms = async ({
     localesResult,
     commentSettingsResult,
     episodeReviewSettingsResult,
+    episodeImageSettingsResult,
     creatorPageSettingsResult,
     ageVerificationResult,
     legalPagesResult,
@@ -257,6 +275,7 @@ const SettingsForms = async ({
     localesPromise,
     getTenantCommentSettings(),
     getTenantEpisodeReviewSettings(),
+    getTenantEpisodeImageSettings(),
     getTenantCreatorPageSettings(),
     getTenantAgeVerification(),
     getTenantLegalPages(),
@@ -338,6 +357,12 @@ const SettingsForms = async ({
             : episodeReviewSettingsResult.message
         }
         tenantId={tenantId}
+      />
+
+      <TenantEpisodeImageSettingsForm
+        canEdit={canEdit}
+        tenantId={tenantId}
+        {...episodeImageSettingsFormState(episodeImageSettingsResult)}
       />
 
       <TenantCreatorPageSettingsForm

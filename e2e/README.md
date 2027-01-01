@@ -45,7 +45,7 @@ This always tears down app processes and compose volumes, including on failure o
 | `pnpm up:e2e` | Start Postgres, Redis, RustFS, Mailpit, the Traefik edge, and the screenshot browser only, with OpenSearch or Jaeger beside them when the search backend or tracing is selected. |
 | `pnpm setup:e2e:db` | Migrate, apply development seed, point the seeded SMTP settings at the E2E Mailpit, name the disposable-domain list a stand-in serves in the platform policy, create the S3 bucket and upload the seed's images (`pnpm seed:storage`), and pin the timestamps the screenshot baseline records. |
 | `pnpm start:e2e:apps` | Start the stand-ins for outside services, the server, the image processing service, email-renderer, the worker, and the three web apps in the background. |
-| `bash e2e/scripts/server.sh <start\|start-wait\|stop>` | Operate the server for outage scenarios. One process carries all three namespaces and the images, so this takes every console down with the tenant site. |
+| `bash e2e/scripts/server.sh <start\|start-wait\|stop>` | Operate the server for outage scenarios. One process carries all three namespaces and the images, so this takes every console down with the tenant site. `PUBLIRA_E2E_WITHOUT_IMAGE_PROCESSOR=1` starts it without the address of the image processing service. |
 | `bash e2e/scripts/image-processor.sh <start\|start-wait\|stop>` | Operate the image processing service for its outage scenario. The server stays up and delivers originals unconverted while it is stopped. |
 | `bash e2e/scripts/email-renderer.sh <start\|start-wait\|stop>` | Operate email-renderer on its own. |
 | `bash e2e/scripts/stand-in.sh <name> <start\|start-wait\|stop>` | Operate one stand-in on its own. `E2E_STAND_INS` in `scripts/lib.sh` lists the names. |

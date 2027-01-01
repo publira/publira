@@ -46,6 +46,7 @@ export const SCENARIO_TENANTS = [
   "neighbour.rentals",
   "notify",
   "other",
+  "page-delivery",
   "paidy",
   "payjp",
   "payment",

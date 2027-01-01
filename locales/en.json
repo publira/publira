@@ -3777,6 +3777,26 @@
         "load_failed": "Could not load the review setting. Please try again later.",
         "save_failed": "Could not save the review setting. Please try again later."
       },
+      "episode_images": {
+        "title": "Episode page delivery",
+        "description": "Whether the pages of this site's episodes are sent to readers as shuffled tiles, which makes them harder to save.",
+        "shuffled_label": "Deliver episode pages as shuffled tiles",
+        "shuffled_description": "The site and the app put the tiles back together as they show a page, so saving an image from the reader yields only shuffled tiles. It does not prevent a screenshot, or stop a reader from putting together the tiles their browser received.",
+        "shuffled_app_description": "A reader whose installed app is too old to put the tiles together sees broken pages. Turn this on once your readers have an app that can.",
+        "unavailable_while_on": "This is on, but pages are delivered whole because the platform has no image processing service set up. Ask a platform operator to set it up. Once turned off, this cannot be turned on again until then.",
+        "load_error_hint": "Saving now would overwrite the stored setting, so reload the page before changing it.",
+        "confirm_title": "Deliver episode pages as shuffled tiles?",
+        "confirm_description": "After you save, a reader whose installed app is too old to put the tiles together sees broken pages until they update the app.",
+        "confirm_action": "Save and shuffle pages",
+        "submit": "Save the page delivery setting",
+        "saved": "The page delivery setting was saved.",
+        "load_failed": "Could not load the page delivery setting. Please try again later.",
+        "save_failed": "Could not save the page delivery setting. Please try again later.",
+        "errors": {
+          "conflict": "The page delivery setting changed elsewhere while this page was open. Reload the page and try again.",
+          "processor_not_configured": "Episode pages cannot be delivered as shuffled tiles, because the platform has no image processing service set up. Ask a platform operator to set it up."
+        }
+      },
       "creator_pages": {
         "title": "Author pages",
         "description": "Whether a reader linked to an Author can open that Author's pages, and whether those pages include statements and sales figures.",
