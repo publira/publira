@@ -20,35 +20,45 @@ export const PromotionCodeDiscountLabel = ({
 }: {
   code: Pick<PromotionCodeItem, "discount">;
   locale: Locale;
-}) => (
-  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-    {discount.kind === "percent" ? (
-      <Message
-        message="admin.promotion_codes.discount_percent"
-        values={{ percent: discount.percent }}
-      />
-    ) : (
-      <Message
-        message="admin.promotion_codes.discount_amount"
-        values={{
-          amount: formatTenantAmount(discount.amount, {
-            currency: readCurrency(discount.currency),
-            locale,
-          }),
-        }}
-      />
-    )}
-  </Suspense>
-);
+}) =>
+  discount.kind === "percent" ? (
+    <Message
+      message="admin.promotion_codes.discount_percent"
+      values={{ percent: discount.percent }}
+    />
+  ) : (
+    <Message
+      message="admin.promotion_codes.discount_amount"
+      values={{
+        amount: formatTenantAmount(discount.amount, {
+          currency: readCurrency(discount.currency),
+          locale,
+        }),
+      }}
+    />
+  );
 
-const WindowLabel = ({
-  endsAt,
-  startsAt,
+/**
+ * When a code works, in the tenant's time zone: both bounds, one of them, or
+ * neither.
+ */
+export const PromotionCodeWindowLabel = ({
+  code,
+  locale,
+  timeZone,
 }: {
-  /** The bounds as they are shown, blank for none. */
-  endsAt: string;
-  startsAt: string;
+  code: Pick<PromotionCodeItem, "endsAt" | "startsAt">;
+  locale: Locale;
+  timeZone: string;
 }) => {
+  const startsAt = code.startsAt
+    ? formatDateTime(code.startsAt, { locale, timeZone })
+    : "";
+
+  const endsAt = code.endsAt
+    ? formatDateTime(code.endsAt, { locale, timeZone })
+    : "";
+
   if (startsAt && endsAt) {
     return (
       <Message
@@ -79,51 +89,23 @@ const WindowLabel = ({
   return <Message message="admin.promotion_codes.window.always" />;
 };
 
-/**
- * When a code works, in the tenant's time zone: both bounds, one of them, or
- * neither.
- */
-export const PromotionCodeWindowLabel = ({
-  code,
-  locale,
-  timeZone,
-}: {
-  code: Pick<PromotionCodeItem, "endsAt" | "startsAt">;
-  locale: Locale;
-  timeZone: string;
-}) => (
-  <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-    <WindowLabel
-      endsAt={
-        code.endsAt ? formatDateTime(code.endsAt, { locale, timeZone }) : ""
-      }
-      startsAt={
-        code.startsAt ? formatDateTime(code.startsAt, { locale, timeZone }) : ""
-      }
-    />
-  </Suspense>
-);
-
 /** How many purchases a code has discounted, against its limit if it has one. */
 export const PromotionCodeRedemptionsLabel = ({
   code,
 }: {
   code: Pick<PromotionCodeItem, "maxRedemptions" | "redemptionCount">;
-}) => (
-  <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-    {code.maxRedemptions > 0 ? (
-      <Message
-        message="admin.promotion_codes.redemptions_of_limit"
-        values={{ count: code.redemptionCount, limit: code.maxRedemptions }}
-      />
-    ) : (
-      <Message
-        message="admin.promotion_codes.redemptions_unlimited"
-        values={{ count: code.redemptionCount }}
-      />
-    )}
-  </Suspense>
-);
+}) =>
+  code.maxRedemptions > 0 ? (
+    <Message
+      message="admin.promotion_codes.redemptions_of_limit"
+      values={{ count: code.redemptionCount, limit: code.maxRedemptions }}
+    />
+  ) : (
+    <Message
+      message="admin.promotion_codes.redemptions_unlimited"
+      values={{ count: code.redemptionCount }}
+    />
+  );
 
 /** The kind of what a code applies to. */
 const TargetKindLabel = ({ target }: { target: PromotionCodeTarget }) => {

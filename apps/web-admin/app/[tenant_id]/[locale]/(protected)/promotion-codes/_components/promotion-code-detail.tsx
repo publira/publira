@@ -126,7 +126,9 @@ export const PromotionCodeDetail = async ({
             </Suspense>
           </dt>
           <dd className={`${valueClassName} tabular-nums`}>
-            <PromotionCodeDiscountLabel code={code} locale={locale} />
+            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              <PromotionCodeDiscountLabel code={code} locale={locale} />
+            </Suspense>
           </dd>
 
           <dt className={labelClassName}>
@@ -144,11 +146,13 @@ export const PromotionCodeDetail = async ({
             </Suspense>
           </dt>
           <dd className={`${valueClassName} tabular-nums`}>
-            <PromotionCodeWindowLabel
-              code={code}
-              locale={locale}
-              timeZone={displayTimeZone}
-            />
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <PromotionCodeWindowLabel
+                code={code}
+                locale={locale}
+                timeZone={displayTimeZone}
+              />
+            </Suspense>
           </dd>
 
           <dt className={labelClassName}>
@@ -157,7 +161,9 @@ export const PromotionCodeDetail = async ({
             </Suspense>
           </dt>
           <dd className={`${valueClassName} tabular-nums`}>
-            <PromotionCodeRedemptionsLabel code={code} />
+            <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+              <PromotionCodeRedemptionsLabel code={code} />
+            </Suspense>
           </dd>
 
           <dt className={labelClassName}>

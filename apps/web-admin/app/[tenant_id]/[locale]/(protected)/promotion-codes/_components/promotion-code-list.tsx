@@ -162,20 +162,28 @@ export const PromotionCodeList = async ({
                 {code.code.toUpperCase()}
               </Table.Cell>
               <Table.Cell className="tabular-nums">
-                <PromotionCodeDiscountLabel code={code} locale={locale} />
+                <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+                  <PromotionCodeDiscountLabel code={code} locale={locale} />
+                </Suspense>
               </Table.Cell>
               <Table.Cell>
                 <PromotionCodeTargetName target={code.target} />
               </Table.Cell>
               <Table.Cell className="text-sm tabular-nums">
-                <PromotionCodeWindowLabel
-                  code={code}
-                  locale={locale}
-                  timeZone={timeZone}
-                />
+                <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                  <PromotionCodeWindowLabel
+                    code={code}
+                    locale={locale}
+                    timeZone={timeZone}
+                  />
+                </Suspense>
               </Table.Cell>
               <Table.Cell className="text-right tabular-nums">
-                <PromotionCodeRedemptionsLabel code={code} />
+                <Suspense
+                  fallback={<SkeletonLine className="ml-auto h-4 w-12" />}
+                >
+                  <PromotionCodeRedemptionsLabel code={code} />
+                </Suspense>
               </Table.Cell>
               <Table.Cell>
                 <PromotionCodeStatusChip code={code} now={now} />
