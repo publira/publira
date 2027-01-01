@@ -8,10 +8,7 @@ import {
   startEmulator,
 } from "@publira/emulator-shared/testing";
 
-const origin = await startEmulator(
-  path.join(import.meta.dirname, "server.ts"),
-  "PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT"
-);
+const origin = await startEmulator(path.join(import.meta.dirname, "server.ts"));
 
 interface RecordedRequest {
   body: string;

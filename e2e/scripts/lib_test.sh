@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Fast checks for PUBLIRA_E2E_RUN_DIR isolation, the stand-ins, the
-# compose-project lock, and the retry of the image pulls.
+# Fast checks for PUBLIRA_E2E_RUN_DIR isolation, the table of the emulators,
+# the processes the scripts start, the compose-project lock, and the images
+# up.sh pulls and builds.
 # No Docker, no compiled binaries. Invoked from run.sh so a regression cannot
 # ship as "two stacks share server.pid" again.
 set -euo pipefail
@@ -19,14 +20,12 @@ pass() {
   printf '[e2e] lib_test ok: %s\n' "$*"
 }
 
-# The rows of E2E_STAND_INS, `<name> <port variable>=<default port>...`.
-stand_in_rows="$(bash -c 'source "$1"; printf "%s\n" "${E2E_STAND_INS[@]}"' bash "${LIB}")"
-unset_stand_in_ports=()
-while read -r _ ports; do
-  for port in ${ports}; do
-    unset_stand_in_ports+=(-u "${port%%=*}")
-  done
-done <<< "${stand_in_rows}"
+# The rows of E2E_EMULATORS, `<name> <port variable>=<default port>`.
+emulator_rows="$(bash -c 'source "$1"; printf "%s\n" "${E2E_EMULATORS[@]}"' bash "${LIB}")"
+unset_emulator_ports=()
+while read -r _ port; do
+  unset_emulator_ports+=(-u "${port%%=*}")
+done <<< "${emulator_rows}"
 
 # Drop inherited stack knobs so each child sees a clean default, then apply
 # only the overrides passed as NAME=value arguments.
@@ -48,7 +47,9 @@ stack_env() {
     -u PUBLIRA_E2E_WORKER_PORT \
     -u PUBLIRA_E2E_IMAGE_PROCESSOR_PORT \
     -u PUBLIRA_E2E_EMAIL_RENDERER_PORT \
-    "${unset_stand_in_ports[@]}" \
+    -u PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT \
+    -u PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT \
+    "${unset_emulator_ports[@]}" \
     -u PUBLIRA_E2E_EDGE_PORT \
     -u PUBLIRA_E2E_BROWSER_PORT \
     -u PUBLIRA_E2E_BROWSER_WS_ENDPOINT \
@@ -60,6 +61,7 @@ stack_env() {
     -u PUBLIRA_E2E_JAEGER_BASE_URL \
     -u PUBLIRA_E2E_TRACING \
     -u COMPOSE_PROFILES \
+    -u PUBLIRA_E2E_PREBUILT_EMULATORS \
     -u PUBLIRA_E2E_LOCK_HELD \
     "$@"
 }
@@ -145,20 +147,41 @@ else
   pass "PUBLIRA_E2E_IMAGE_PROCESSOR_PORT override isolates RUN_DIR"
 fi
 
-while read -r _ ports; do
-  for port in ${ports}; do
-    variable="${port%%=*}"
-    override=$((${port#*=} + 1000))
-    override_dir="$(compute_run_dir "${variable}=${override}")"
-    if [[ "${override_dir}" == "${default_run_dir}" ]]; then
-      fail "${variable} override still uses ${override_dir}"
-    elif [[ "${override_dir}" == "$(compute_run_dir "${variable}=$((override + 1))")" ]]; then
-      fail "${variable} overrides ${override} and $((override + 1)) share ${override_dir}"
-    else
-      pass "${variable} override isolates RUN_DIR"
-    fi
-  done
-done <<< "${stand_in_rows}"
+while read -r port; do
+  variable="${port%%=*}"
+  override=$((${port#*=} + 1000))
+  override_dir="$(compute_run_dir "${variable}=${override}")"
+  if [[ "${override_dir}" == "${default_run_dir}" ]]; then
+    fail "${variable} override still uses ${override_dir}"
+  elif [[ "${override_dir}" == "$(compute_run_dir "${variable}=$((override + 1))")" ]]; then
+    fail "${variable} overrides ${override} and $((override + 1)) share ${override_dir}"
+  else
+    pass "${variable} override isolates RUN_DIR"
+  fi
+done < <(
+  printf '%s\n' PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT=8700 PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT=8701
+  cut -d ' ' -f 2 <<< "${emulator_rows}"
+)
+
+# The table, the packages, and compose.yaml name the same emulators, and each
+# service takes its port from the variable of its row.
+emulator_packages="$(find "${PUBLIRA_E2E_DIR}/../emulators" -mindepth 2 -maxdepth 2 -name package.json -printf '%h\n' | xargs -n 1 basename | sort)"
+emulator_services="$(sed -n 's|^ *APP_PATH: emulators/||p' "${PUBLIRA_E2E_DIR}/compose.yaml" | sort)"
+emulator_names="$(cut -d ' ' -f 1 <<< "${emulator_rows}" | sort)"
+if [[ "${emulator_names}" == "${emulator_packages}" && "${emulator_names}" == "${emulator_services}" ]]; then
+  pass "E2E_EMULATORS, emulators/, and compose.yaml name the same emulators"
+else
+  fail "E2E_EMULATORS names $(paste -sd ' ' <<< "${emulator_names}"), emulators/ holds $(paste -sd ' ' <<< "${emulator_packages}"), and compose.yaml builds $(paste -sd ' ' <<< "${emulator_services}")"
+fi
+while read -r name port; do
+  service="$(sed -n "/^  ${name}:\$/,/^\$/p" "${PUBLIRA_E2E_DIR}/compose.yaml")"
+  if grep -qF "PORT: \"\${${port%%=*}:-}\"" <<< "${service}" &&
+    grep -qF "com.publira.e2e.host-port: \"\${${port%%=*}:-}\"" <<< "${service}"; then
+    pass "the ${name} service takes its port from ${port%%=*}"
+  else
+    fail "the ${name} service does not take its port and its label from ${port%%=*}"
+  fi
+done <<< "${emulator_rows}"
 
 # The longest name a stack gets: a Compose project name of its own, and every
 # port of five digits.
@@ -544,9 +567,10 @@ cat > "${stub_dir}/docker" << 'STUB'
 # PUBLIRA_STUB_STACK_PRESENT=1 gives the compose project containers, whose
 # run-directory label is PUBLIRA_STUB_STACK_RUN_DIR — empty for containers these
 # scripts did not create. PUBLIRA_STUB_PORT_PROJECT is the compose project
-# publishing the queried port, and PUBLIRA_STUB_SERVICE_COMMAND the command line
-# of the project's container for the queried service. Any other command, such as the `compose down`
-# and `rm` of a teardown, is appended to PUBLIRA_STUB_LOG and does nothing.
+# publishing the queried port, and PUBLIRA_STUB_SERVICE_PORT the port the
+# project's container for the queried service is labelled with. Any other
+# command, such as the `compose down` of a teardown, is appended to
+# PUBLIRA_STUB_LOG and does nothing.
 # The first PUBLIRA_STUB_FAILURES runs of the compose command
 # PUBLIRA_STUB_FAILING_COMMAND fail.
 set -euo pipefail
@@ -571,9 +595,9 @@ for arg in "$@"; do
     fi
     exit 0
   fi
-  if [[ "${arg}" == label=com.docker.compose.service=* ]]; then
-    if [[ -n "${PUBLIRA_STUB_SERVICE_COMMAND:-}" ]]; then
-      printf '%s\n' "${PUBLIRA_STUB_SERVICE_COMMAND}"
+  if [[ "${arg}" == label=com.publira.e2e.host-port=* ]]; then
+    if [[ "${arg##*=}" == "${PUBLIRA_STUB_SERVICE_PORT:-}" ]]; then
+      echo 0123456789ab
     fi
     exit 0
   fi
@@ -944,89 +968,48 @@ else
   fail "down refused containers these scripts did not create: $(cat "${lock_err}") $(cat "${teardown_log}")"
 fi
 
-# Every row of the table as start-apps.sh and stop-apps.sh take it, on ports
+# The webhook receiver as start-apps.sh and stop-apps.sh run it, on ports
 # nothing else uses.
-stand_in_names=()
-stand_in_ports=()
-while read -r name ports; do
-  stand_in_names+=("${name}")
-  for port in ${ports}; do
-    stand_in_ports+=("${port%%=*}")
-  done
-done <<< "${stand_in_rows}"
-free_ports="$(python3 -c '
-import socket, sys
-sockets = [socket.socket() for _ in range(int(sys.argv[1]))]
+read -r receiver_port receiver_https_port < <(python3 -c '
+import socket
+sockets = [socket.socket() for _ in range(2)]
 for s in sockets:
     s.bind(("127.0.0.1", 0))
-print(*(s.getsockname()[1] for s in sockets))' "${#stand_in_ports[@]}")"
-stand_in_env=()
-index=0
-for port in ${free_ports}; do
-  stand_in_env+=("${stand_in_ports[index]}=${port}")
-  index=$((index + 1))
-done
-cleanup_stand_ins() {
+print(*(s.getsockname()[1] for s in sockets))')
+receiver_env=(
+  PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT="${receiver_port}"
+  PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT="${receiver_https_port}"
+)
+cleanup_receiver() {
   teardown_with_stub stop-apps.sh "${lease_a}" > /dev/null 2>&1 || true
   cleanup_stack_checks
 }
-trap cleanup_stand_ins EXIT
-
-run_stand_in() {
-  stack_env \
-    PUBLIRA_E2E_RUN_DIR="${lease_a}" \
-    "${stand_in_env[@]}" \
-    bash "${PUBLIRA_E2E_SCRIPTS_DIR}/stand-in.sh" "$@"
-}
+trap cleanup_receiver EXIT
 
 # The second start comes before the first process answers its readiness URL.
-for name in "${stand_in_names[@]}"; do
-  for action in start start start-wait; do
-    run_stand_in "${name}" "${action}" > "${lock_err}" 2>&1 ||
-      fail "stand-in.sh ${name} ${action} failed: $(cat "${lock_err}" "${lease_a}/logs/${name}.log")"
-  done
+for action in start start start-wait; do
+  stack_env PUBLIRA_E2E_RUN_DIR="${lease_a}" "${receiver_env[@]}" \
+    bash "${PUBLIRA_E2E_SCRIPTS_DIR}/webhook-receiver.sh" "${action}" > "${lock_err}" 2>&1 ||
+    fail "webhook-receiver.sh ${action} failed: $(cat "${lock_err}" "${lease_a}/logs/webhook-receiver.log")"
 done
-for port in ${free_ports}; do
-  port_listening "${port}" || fail "no stand-in listens on ${port} (${stand_in_env[*]})"
-done
-pass "stand-in.sh starts every stand-in on the ports its row names"
-
-name="${stand_in_names[0]}"
-run_stand_in "${name}" stop > /dev/null 2>&1 || true
-if [[ -e "${lease_a}/pids/${name}.pid" ]]; then
-  fail "stand-in.sh ${name} stop left its pid file"
-elif [[ ! -e "${lease_a}/pids/${stand_in_names[1]}.pid" ]]; then
-  fail "stand-in.sh ${name} stop also stopped ${stand_in_names[1]}"
+if port_listening "${receiver_port}" && port_listening "${receiver_https_port}"; then
+  pass "webhook-receiver.sh starts the receiver on both of its ports"
 else
-  pass "stand-in.sh stops the stand-in it is given and no other"
+  fail "the webhook receiver does not listen on ${receiver_port} and ${receiver_https_port}"
 fi
 
 teardown_with_stub stop-apps.sh "${lease_a}" > "${lock_err}" 2>&1 ||
   fail "stop-apps failed: $(cat "${lock_err}")"
-still_listening=()
-for port in ${free_ports}; do
-  if port_listening "${port}"; then
-    still_listening+=("${port}")
-  fi
-done
-if ((${#still_listening[@]} == 0)); then
-  pass "stop-apps stops every stand-in"
+if port_listening "${receiver_port}" || port_listening "${receiver_https_port}"; then
+  fail "stop-apps left the webhook receiver listening"
 else
-  fail "stop-apps left ports ${still_listening[*]} of ${stand_in_env[*]} listening"
-fi
-
-if run_stand_in no-such-stand-in start > "${lock_err}" 2>&1; then
-  fail "stand-in.sh accepted a name no row has"
-elif grep -q "usage: stand-in.sh <.*${stand_in_names[0]}" "${lock_err}"; then
-  pass "stand-in.sh refuses a name no row has and lists the ones it takes"
-else
-  fail "stand-in.sh does not list the names it takes: $(cat "${lock_err}")"
+  pass "stop-apps stops the webhook receiver"
 fi
 trap cleanup_stack_checks EXIT
 rm -f "${teardown_log}"
 
-# The edge and the browser listen on the host's network, where docker reports no
-# published port: up.sh reads the listening sockets instead.
+# The edge, the browser, and the emulators listen on the host's network, where
+# docker reports no published port: up.sh reads the listening sockets instead.
 held_port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
 python3 -c "import socket, time; s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(('127.0.0.1', ${held_port})); s.listen(); time.sleep(300)" &
 held_port_pid=$!
@@ -1077,7 +1060,7 @@ up_with_stub() {
     bash "${PUBLIRA_E2E_SCRIPTS_DIR}/up.sh" "$@"
 }
 
-for host_service in traefik:PUBLIRA_E2E_EDGE_PORT browser:PUBLIRA_E2E_BROWSER_PORT; do
+for host_service in traefik:PUBLIRA_E2E_EDGE_PORT browser:PUBLIRA_E2E_BROWSER_PORT stripe:PUBLIRA_E2E_STRIPE_PORT; do
   service="${host_service%%:*}"
   variable="${host_service#*:}"
 
@@ -1095,7 +1078,7 @@ for host_service in traefik:PUBLIRA_E2E_EDGE_PORT browser:PUBLIRA_E2E_BROWSER_PO
     fail "${service} port refusal does not name the port and its variable: $(cat "${lock_err}")"
   fi
 
-  if up_with_stub "${variable}=${held_port}" PUBLIRA_STUB_SERVICE_COMMAND="${service} --port ${held_port}" -- "${service}" \
+  if up_with_stub "${variable}=${held_port}" PUBLIRA_STUB_SERVICE_PORT="${held_port}" -- "${service}" \
     > "${lock_err}" 2>&1 && grep -q "compose .* up -d" "${up_log}"; then
     pass "up joins this stack's own ${service}"
   else
@@ -1115,6 +1098,31 @@ done
 up_steps() {
   sed -E 's/^compose -f [^ ]+ -p [^ ]+ ([a-z]+).*/\1/' "${up_log}" | paste -sd ' '
 }
+
+# What the last up_with_stub built.
+up_built() {
+  sed -nE 's/^compose -f [^ ]+ -p [^ ]+ build ?//p' "${up_log}"
+}
+
+up_with_stub PUBLIRA_E2E_PREBUILT_EMULATORS=1 -- stripe > "${lock_err}" 2>&1 ||
+  fail "up of a prebuilt emulator alone failed: $(cat "${lock_err}")"
+release_stack_lease "${lease_a}"
+if [[ "$(up_steps)" == "pull up" ]]; then
+  pass "up builds nothing for a prebuilt emulator alone"
+else
+  fail "up of a prebuilt emulator alone ran: $(up_steps)"
+fi
+
+for prebuilt in "0:postgres stripe" "1:postgres"; do
+  up_with_stub PUBLIRA_E2E_PREBUILT_EMULATORS="${prebuilt%%:*}" -- postgres stripe > "${lock_err}" 2>&1 ||
+    fail "up with PUBLIRA_E2E_PREBUILT_EMULATORS=${prebuilt%%:*} failed: $(cat "${lock_err}")"
+  release_stack_lease "${lease_a}"
+  if [[ "$(up_built)" == "${prebuilt#*:}" ]]; then
+    pass "up builds ${prebuilt#*:} with PUBLIRA_E2E_PREBUILT_EMULATORS=${prebuilt%%:*}"
+  else
+    fail "up with PUBLIRA_E2E_PREBUILT_EMULATORS=${prebuilt%%:*} built $(up_built), want ${prebuilt#*:}"
+  fi
+done
 
 for image_step in pull build; do
   case "${image_step}" in
@@ -1150,8 +1158,8 @@ done
 
 if up_with_stub PUBLIRA_STUB_FAILING_COMMAND=up PUBLIRA_STUB_FAILURES=1 -- postgres > "${lock_err}" 2>&1; then
   fail "up succeeded although its containers did not start"
-elif [[ "$(up_steps)" == "pull build up" ]]; then
-  pass "containers that do not start fail up on the first attempt"
+elif [[ "$(up_steps)" == "pull build up logs" ]]; then
+  pass "containers that do not start fail up on the first attempt, with their logs"
 else
   fail "containers that do not start ran: $(up_steps)"
 fi

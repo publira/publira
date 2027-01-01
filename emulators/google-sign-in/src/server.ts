@@ -9,5 +9,4 @@ import { serveSignInProvider } from "@publira/emulator-shared/sign-in";
 
 serveSignInProvider({
   keyFileVariable: "PUBLIRA_E2E_GOOGLE_SIGN_IN_KEY_FILE",
-  portVariable: "PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT",
 });

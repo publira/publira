@@ -1,6 +1,6 @@
 # emulators
 
-The processes that stand in for the outside services publira calls, one workspace package each. The [E2E stack](../e2e/README.md) runs them in place of the services, and nothing here is part of a release.
+What stands in for the outside services publira calls, one workspace package each. The [E2E stack](../e2e/README.md) runs each in a container of its own in place of the service, and nothing here is part of a release.
 
 ## Packages
 
@@ -26,17 +26,18 @@ The system a tenant runs behind a webhook endpoint is not an outside service, so
 
 `src/app.ts` is the emulator: its `createApp()` answers a [Hono](https://hono.dev/) application that holds its own state, so each call of it starts an emulator that has seen nothing. `src/server.ts` reads the variables and serves one on a port. The sign-in providers' emulators have no `src/app.ts`, since [`@publira/emulator-shared`](../packages/emulator-shared/README.md) holds the one application they share.
 
-Node.js runs `src/server.ts` as it is, without a build. The process listens on `127.0.0.1`, on the port its `PUBLIRA_E2E_*_PORT` variable names, and exits at startup when the variable is unset. `GET /readyz` answers `{"status":"ok"}` once it serves.
+tsdown compiles `src/server.ts` into `dist/index.mjs`, which `start` runs. The process listens on `127.0.0.1`, on the port `PORT` names, and exits at startup when it is empty. `GET /readyz` answers `{"status":"ok"}` once it serves.
 
-`E2E_STAND_INS` in [`e2e/scripts/lib.sh`](../e2e/scripts/lib.sh) is the one table of the emulators the stack starts and of their default ports. Each README below gives the command that starts one on its own. With a stack running, `bash e2e/scripts/stand-in.sh <name> <start|start-wait|stop>` operates one on the stack's ports.
+In the stack, each emulator is a service of [`e2e/compose.yaml`](../e2e/compose.yaml) named as its directory is, on the host's network, from an image of its own that [`infra/docker/node/Dockerfile`](../infra/docker/node/Dockerfile) builds. An image carries the compiled output and its runtime dependencies, so a change here reaches the stack when `pnpm up:e2e` builds the image again. `E2E_EMULATORS` in [`e2e/scripts/lib.sh`](../e2e/scripts/lib.sh) is the one table of the emulators and of their default ports. [Operating one emulator](../e2e/README.md#operating-one-emulator) is how to start, stop, and read one of a running stack, and each README above gives the commands that run one on its own, without Docker.
 
 ## Working rules
 
 - An emulator answers the calls publira makes and the ones a spec makes, and nothing else.
 - What it answers comes from the provider's documentation, not from how the code under test reads it: a misreading both sides share passes every spec.
 - Import nothing but Node.js built-in modules, Hono, its Node.js adapter, and `@publira/emulator-shared`.
-- Route, read a request, and answer it with Hono. A page is drawn with `hono/html`, which escapes what it quotes; JSX needs a build, which an emulator has not.
+- Route, read a request, and answer it with Hono. A page is drawn with `hono/html`, which escapes what it quotes; the tests run the sources as they are, which JSX does not allow.
 - An application starts from `standIn()`, which answers `/readyz`, and keeps its state inside `createApp()`.
 - A signature is checked and a body is parsed from `c.req.text()`, the body as it was sent.
 - Tests are `node --test` suites. `src/app.test.ts` calls the application without a port, and covers the behaviour specs rely on: signatures, refusals, and amounts. `src/server.test.ts` starts the process and calls it over HTTP, and covers what only the process shows: the origin it names in its answers, the files its variables name, a restart, and headers and bodies as they cross the wire.
-- A new emulator is a package here for one outside service, and a row of `E2E_STAND_INS` under the package's directory name.
+- What the process imports at runtime is in `dependencies`: the image installs nothing else.
+- A new emulator is a package here for one outside service, with a row of `E2E_EMULATORS` and a service of `e2e/compose.yaml` under the package's directory name. `pnpm test:e2e:lib` fails when the three differ.

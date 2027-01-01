@@ -14,9 +14,9 @@ A key of `sk_live_` takes live payments, and any other test ones. Everything is 
 
 ## Variables
 
-| Variable                 | Purpose                                        |
-| ------------------------ | ---------------------------------------------- |
-| `PUBLIRA_E2E_PAYJP_PORT` | The port to listen on; `8900` in the E2E stack |
+| Variable | Purpose                                        |
+| -------- | ---------------------------------------------- |
+| `PORT`   | The port to listen on; `8900` in the E2E stack |
 
 publira server and the worker call it in place of PAY.JP's API through `PUBLIRA_PAYJP_API_URL`. Specs call it through `e2e/src/payjp.ts`.
 
@@ -25,5 +25,6 @@ publira server and the worker call it in place of PAY.JP's API through `PUBLIRA_
 From the repository root:
 
 ```bash
-PUBLIRA_E2E_PAYJP_PORT=8900 pnpm --filter @publira/payjp-emulator start
+pnpm build --filter @publira/payjp-emulator
+PORT=8900 pnpm --filter @publira/payjp-emulator start
 ```

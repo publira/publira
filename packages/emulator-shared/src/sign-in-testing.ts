@@ -28,21 +28,21 @@ const publishedKeyOf = async (origin: string): Promise<SignInKey> => {
 };
 
 /**
- * Start the emulator whose process is the file `entry` and whose variables
- * begin with `prefix`, register the tests it shares with the others, and
- * answer how to read its key for the test of what is its own.
+ * Start the emulator whose process is the file `entry` and whose key is in the
+ * file `keyFileVariable` names, register the tests it shares with the others,
+ * and answer how to read its key for the test of what is its own.
  */
 export const testSignInProvider = async (
   entry: string,
-  prefix: string
+  keyFileVariable: string
 ): Promise<{ publishedKey: () => Promise<SignInKey> }> => {
   const directory = await mkdtemp(path.join(tmpdir(), "sign-in-"));
 
   after(() => rm(directory, { recursive: true }));
 
   const start = (): Promise<string> =>
-    startEmulator(entry, `${prefix}_PORT`, {
-      [`${prefix}_KEY_FILE`]: path.join(directory, "key.pem"),
+    startEmulator(entry, {
+      [keyFileVariable]: path.join(directory, "key.pem"),
     });
 
   const origin = await start();

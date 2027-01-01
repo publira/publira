@@ -868,6 +868,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -884,6 +887,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -906,6 +912,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -928,6 +937,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -944,6 +956,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -966,6 +981,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -982,6 +1000,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -1004,6 +1025,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -1026,6 +1050,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -1048,6 +1075,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -1070,6 +1100,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -1265,9 +1298,15 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@publira/tsdown-config':
+        specifier: workspace:*
+        version: link:../tsdown-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(typescript@7.1.2)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

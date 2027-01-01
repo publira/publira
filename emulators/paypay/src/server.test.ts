@@ -5,10 +5,7 @@ import { describe, it } from "node:test";
 
 import { callText, startEmulator } from "@publira/emulator-shared/testing";
 
-const origin = await startEmulator(
-  path.join(import.meta.dirname, "server.ts"),
-  "PUBLIRA_E2E_PAYPAY_PORT"
-);
+const origin = await startEmulator(path.join(import.meta.dirname, "server.ts"));
 
 describe("the PayPay process", () => {
   it("takes the signature over the body as it was sent, and serves the code's page", async () => {

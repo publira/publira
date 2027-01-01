@@ -8,16 +8,38 @@
     "url": "https://github.com/publira/publira.git",
     "directory": "packages/emulator-shared"
   },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "exports": {
-    "./jws": "./src/jws.ts",
-    "./sign-in": "./src/sign-in.ts",
-    "./sign-in-testing": "./src/sign-in-testing.ts",
-    "./signing-key": "./src/signing-key.ts",
-    "./stand-in": "./src/stand-in.ts",
-    "./testing": "./src/testing.ts"
+    "./jws": {
+      "types": "./dist/jws.d.mts",
+      "default": "./dist/jws.mjs"
+    },
+    "./sign-in": {
+      "types": "./dist/sign-in.d.mts",
+      "default": "./dist/sign-in.mjs"
+    },
+    "./sign-in-testing": {
+      "types": "./dist/sign-in-testing.d.mts",
+      "default": "./dist/sign-in-testing.mjs"
+    },
+    "./signing-key": {
+      "types": "./dist/signing-key.d.mts",
+      "default": "./dist/signing-key.mjs"
+    },
+    "./stand-in": {
+      "types": "./dist/stand-in.d.mts",
+      "default": "./dist/stand-in.mjs"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "default": "./dist/testing.mjs"
+    }
   },
   "scripts": {
+    "build": "rm -rf dist && tsdown",
     "test": "node --test --test-concurrency=1 \"src/*.test.ts\"",
     "typecheck": "tsc"
   },
@@ -27,7 +49,9 @@
   },
   "devDependencies": {
     "@publira/tsconfig": "workspace:*",
+    "@publira/tsdown-config": "workspace:*",
     "@types/node": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:"
   }
 }

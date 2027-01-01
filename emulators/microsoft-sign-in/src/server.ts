@@ -11,5 +11,4 @@ import { serveSignInProvider } from "@publira/emulator-shared/sign-in";
 serveSignInProvider({
   issuer: "https://login.microsoftonline.com/{tenantid}/v2.0",
   keyFileVariable: "PUBLIRA_E2E_MICROSOFT_SIGN_IN_KEY_FILE",
-  portVariable: "PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT",
 });

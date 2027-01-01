@@ -189,19 +189,19 @@ describe("CI path filters", () => {
     });
   }
 
-  // The stack starts the emulators and no image contains one or what they
-  // share, so a change to either runs its unit tests, the stack's own check, and
-  // the suite. What the scripts share is in no image and no stack, so a
+  // The stack runs the emulators from images of its own and no published image
+  // contains one or what they share, so a change to either runs its unit tests
+  // and the suite. What the scripts share is in no image and no stack, so a
   // change to it runs its unit tests and the jobs of the scripts importing it.
   for (const [file, expected] of [
     [
       "emulators/stripe/src/server.ts",
-      ["check", "format", "test_bash", "test_e2e", "test_ts"],
+      ["check", "format", "test_e2e", "test_ts"],
     ],
     ["emulators/stripe/src/server.test.ts", ["check", "format", "test_ts"]],
     [
       "packages/emulator-shared/src/stand-in.ts",
-      ["check", "format", "test_bash", "test_e2e", "test_ts"],
+      ["check", "format", "test_e2e", "test_ts"],
     ],
     [
       "packages/scripts-shared/src/half-width-parentheses.ts",

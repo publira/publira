@@ -13,7 +13,7 @@ This page answers three questions for a first-time contributor: what to install,
 │   └── email-renderer/ # Node service that renders React Email over ConnectRPC
 ├── packages/           # [Node.js] Shared UI and utilities
 ├── e2e/                # [Playwright] Cross-app E2E foundation
-├── emulators/          # [Node.js] Stand-ins for the outside services, run by the E2E stack
+├── emulators/          # [Node.js] Emulators of the outside services, run by the E2E stack
 ├── server/             # [Go] Backend system (single module)
 │   ├── cmd/
 │   │   ├── publira/          # The long-lived processes (`publira server` serves the API and image delivery, `publira worker` runs the Outbox drain and every scheduled job)

@@ -16,11 +16,9 @@ const directory = await mkdtemp(path.join(tmpdir(), "google-play-"));
 after(() => rm(directory, { recursive: true }));
 
 const start = (): Promise<string> =>
-  startEmulator(
-    path.join(import.meta.dirname, "server.ts"),
-    "PUBLIRA_E2E_GOOGLE_PLAY_PORT",
-    { PUBLIRA_E2E_GOOGLE_PLAY_KEY_FILE: path.join(directory, "key.pem") }
-  );
+  startEmulator(path.join(import.meta.dirname, "server.ts"), {
+    PUBLIRA_E2E_GOOGLE_PLAY_KEY_FILE: path.join(directory, "key.pem"),
+  });
 
 const origin = await start();
 

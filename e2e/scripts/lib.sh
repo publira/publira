@@ -28,51 +28,50 @@ export PUBLIRA_E2E_PUBLIC_API_PORT="${PUBLIRA_E2E_PUBLIC_API_PORT:-8000}"
 export PUBLIRA_E2E_WORKER_PORT="${PUBLIRA_E2E_WORKER_PORT:-8003}"
 export PUBLIRA_E2E_IMAGE_PROCESSOR_PORT="${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT:-8090}"
 export PUBLIRA_E2E_EMAIL_RENDERER_PORT="${PUBLIRA_E2E_EMAIL_RENDERER_PORT:-8300}"
-# The processes that stand in for the services outside the stack, one row each:
+# The stand-in for the system a tenant runs behind a webhook endpoint, over
+# plain HTTP and over https.
+export PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT="${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT:-8700}"
+export PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT="${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT:-8701}"
+# The emulators of the services outside the stack, one row each:
 #
-#   <name> <port variable>=<default port>...
+#   <name> <port variable>=<default port>
 #
-# `<name>` is the process's package under `emulators/`, or `scripts/<name>.ts`
-# when there is none, and names its pid file and its log. Its first port answers
-# `/readyz`. start-apps.sh, wait-ready.sh, and stop-apps.sh take every row, and
-# stand-in.sh one by its name.
-E2E_STAND_INS=(
+# `<name>` is the emulator's service in compose.yaml, which takes the port from
+# the variable alone, so the default is written here and nowhere else.
+E2E_EMULATORS=(
   "disposable-email-domains PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT=8400"
   "apple-sign-in PUBLIRA_E2E_APPLE_SIGN_IN_PORT=8410"
   "google-sign-in PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT=8420"
   "microsoft-sign-in PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT=8430"
   "stripe PUBLIRA_E2E_STRIPE_PORT=8500"
+  "google-tag-gateway PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT=8600"
   "paidy PUBLIRA_E2E_PAIDY_PORT=8800"
   "payjp PUBLIRA_E2E_PAYJP_PORT=8900"
   "paypay PUBLIRA_E2E_PAYPAY_PORT=8910"
   "app-store PUBLIRA_E2E_APP_STORE_PORT=8920"
   "google-play PUBLIRA_E2E_GOOGLE_PLAY_PORT=8930"
-  "google-tag-gateway PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT=8600"
-  "webhook-receiver PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT=8700 PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT=8701"
 )
 
-# Exports the port variables of E2E_STAND_INS, and sets what the scripts read
-# off the table: the names, every port, and whether all of them are the
+# Exports the port variables of E2E_EMULATORS, and sets what the scripts read
+# off the table: the names, the ports, and whether all of them are the
 # defaults.
-_e2e_read_stand_ins() {
-  local row name ports port variable
-  E2E_STAND_IN_NAMES=()
-  E2E_STAND_IN_PORTS=()
-  _e2e_stand_in_ports_are_default=1
-  for row in "${E2E_STAND_INS[@]}"; do
-    read -r name ports <<< "${row}"
-    E2E_STAND_IN_NAMES+=("${name}")
-    for port in ${ports}; do
-      variable="${port%%=*}"
-      export "${variable}=${!variable:-${port#*=}}"
-      E2E_STAND_IN_PORTS+=("${!variable}")
-      if [[ "${!variable}" != "${port#*=}" ]]; then
-        _e2e_stand_in_ports_are_default=0
-      fi
-    done
+_e2e_read_emulators() {
+  local row name port variable
+  E2E_EMULATOR_NAMES=()
+  E2E_EMULATOR_PORTS=()
+  _e2e_emulator_ports_are_default=1
+  for row in "${E2E_EMULATORS[@]}"; do
+    read -r name port <<< "${row}"
+    variable="${port%%=*}"
+    export "${variable}=${!variable:-${port#*=}}"
+    E2E_EMULATOR_NAMES+=("${name}")
+    E2E_EMULATOR_PORTS+=("${!variable}")
+    if [[ "${!variable}" != "${port#*=}" ]]; then
+      _e2e_emulator_ports_are_default=0
+    fi
   done
 }
-_e2e_read_stand_ins
+_e2e_read_emulators
 # Traefik entrypoint. `/images` belongs to the server and everything else to
 # web-storefront, so the browser can reach both from one origin the way the Dev
 # Container edge serves them.
@@ -127,26 +126,26 @@ export PUBLIRA_E2E_PUBLIC_API_BASE_URL="${PUBLIRA_E2E_PUBLIC_API_BASE_URL:-http:
 # Mailpit's HTTP API. A spec reads the confirmation link out of the message a
 # flow mailed, because the database keeps only the token's hash.
 export PUBLIRA_E2E_MAILPIT_BASE_URL="${PUBLIRA_E2E_MAILPIT_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_MAILPIT_HTTP_PORT}}"
-# The sign-in providers' stand-ins, which a spec signs the ID tokens it posts
+# The sign-in providers' emulators, which a spec signs the ID tokens it posts
 # with, and the one that serves the disposable email domain list.
 export PUBLIRA_E2E_APPLE_SIGN_IN_BASE_URL="${PUBLIRA_E2E_APPLE_SIGN_IN_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_APPLE_SIGN_IN_PORT}}"
 export PUBLIRA_E2E_GOOGLE_SIGN_IN_BASE_URL="${PUBLIRA_E2E_GOOGLE_SIGN_IN_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_SIGN_IN_PORT}}"
 export PUBLIRA_E2E_MICROSOFT_SIGN_IN_BASE_URL="${PUBLIRA_E2E_MICROSOFT_SIGN_IN_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_MICROSOFT_SIGN_IN_PORT}}"
 export PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_BASE_URL="${PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_DISPOSABLE_EMAIL_DOMAINS_PORT}}"
-# The Stripe stand-in, which a spec registers the storefront's webhook with.
+# The Stripe emulator, which a spec registers the storefront's webhook with.
 export PUBLIRA_E2E_STRIPE_BASE_URL="${PUBLIRA_E2E_STRIPE_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_STRIPE_PORT}}"
-# The Paidy stand-in, which serves the fake of Paidy Checkout a spec routes the
+# The Paidy emulator, which serves the fake of Paidy Checkout a spec routes the
 # storefront's request for the script to.
 export PUBLIRA_E2E_PAIDY_BASE_URL="${PUBLIRA_E2E_PAIDY_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_PAIDY_PORT}}"
-# The PAY.JP and PayPay stand-ins, which a spec registers the storefront's
+# The PAY.JP and PayPay emulators, which a spec registers the storefront's
 # webhook URL with.
 export PUBLIRA_E2E_PAYJP_BASE_URL="${PUBLIRA_E2E_PAYJP_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_PAYJP_PORT}}"
 export PUBLIRA_E2E_PAYPAY_BASE_URL="${PUBLIRA_E2E_PAYPAY_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_PAYPAY_PORT}}"
-# The App Store and Google Play stand-ins, which a spec asks for the keys a
+# The App Store and Google Play emulators, which a spec asks for the keys a
 # tenant stores and for what the store hands the app once a reader has paid.
 export PUBLIRA_E2E_APP_STORE_BASE_URL="${PUBLIRA_E2E_APP_STORE_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_APP_STORE_PORT}}"
 export PUBLIRA_E2E_GOOGLE_PLAY_BASE_URL="${PUBLIRA_E2E_GOOGLE_PLAY_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_PLAY_PORT}}"
-# The stand-in for Google's tag gateway, which a spec reads what the storefront
+# The emulator of Google's tag gateway, which a spec reads what the storefront
 # forwarded from.
 export PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_BASE_URL="${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_BASE_URL:-http://127.0.0.1:${PUBLIRA_E2E_GOOGLE_TAG_GATEWAY_PORT}}"
 # The image processing service, which a spec sends conversions of its own to.
@@ -363,7 +362,9 @@ else
     [[ "${PUBLIRA_E2E_WORKER_PORT}" != "8003" ]] ||
     [[ "${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}" != "8090" ]] ||
     [[ "${PUBLIRA_E2E_EMAIL_RENDERER_PORT}" != "8300" ]] ||
-    [[ "${_e2e_stand_in_ports_are_default}" -eq 0 ]] ||
+    [[ "${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}" != "8700" ]] ||
+    [[ "${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}" != "8701" ]] ||
+    [[ "${_e2e_emulator_ports_are_default}" -eq 0 ]] ||
     [[ "${PUBLIRA_E2E_OPENSEARCH_PORT}" != "9201" ]] ||
     [[ "${PUBLIRA_E2E_JAEGER_OTLP_PORT}" != "4319" ]] ||
     [[ "${PUBLIRA_E2E_JAEGER_QUERY_PORT}" != "16687" ]] ||
@@ -376,29 +377,31 @@ else
   else
     # Directory name encodes the override set so start/stop/wait in one session
     # share state, while a different port set gets its own directory. The
-    # stand-ins' ports are a checksum in it, since a file name may have 255
+    # emulators' ports are a checksum in it, since a file name may have 255
     # bytes and the table of them grows.
-    _e2e_stand_in_ports_sum="$(cksum <<< "${E2E_STAND_IN_PORTS[*]}")"
-    export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run/${COMPOSE_PROJECT_NAME}-pg${PUBLIRA_E2E_POSTGRES_PORT}-rd${PUBLIRA_E2E_REDIS_PORT}-s3${PUBLIRA_E2E_RUSTFS_PORT}-mp${PUBLIRA_E2E_MAILPIT_SMTP_PORT}-${PUBLIRA_E2E_MAILPIT_HTTP_PORT}-h${PUBLIRA_E2E_WEB_STOREFRONT_PORT}-a${PUBLIRA_E2E_WEB_ADMIN_PORT}-p${PUBLIRA_E2E_WEB_PLATFORM_PORT}-api${PUBLIRA_E2E_PUBLIC_API_PORT}-w${PUBLIRA_E2E_WORKER_PORT}-ip${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}-er${PUBLIRA_E2E_EMAIL_RENDERER_PORT}-si${_e2e_stand_in_ports_sum%% *}-os${PUBLIRA_E2E_OPENSEARCH_PORT}-jg${PUBLIRA_E2E_JAEGER_OTLP_PORT}-${PUBLIRA_E2E_JAEGER_QUERY_PORT}-br${PUBLIRA_E2E_BROWSER_PORT}-edge${PUBLIRA_E2E_EDGE_PORT}"
+    _e2e_emulator_ports_sum="$(cksum <<< "${E2E_EMULATOR_PORTS[*]}")"
+    export PUBLIRA_E2E_RUN_DIR="${PUBLIRA_E2E_DIR}/.run/${COMPOSE_PROJECT_NAME}-pg${PUBLIRA_E2E_POSTGRES_PORT}-rd${PUBLIRA_E2E_REDIS_PORT}-s3${PUBLIRA_E2E_RUSTFS_PORT}-mp${PUBLIRA_E2E_MAILPIT_SMTP_PORT}-${PUBLIRA_E2E_MAILPIT_HTTP_PORT}-h${PUBLIRA_E2E_WEB_STOREFRONT_PORT}-a${PUBLIRA_E2E_WEB_ADMIN_PORT}-p${PUBLIRA_E2E_WEB_PLATFORM_PORT}-api${PUBLIRA_E2E_PUBLIC_API_PORT}-w${PUBLIRA_E2E_WORKER_PORT}-ip${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}-er${PUBLIRA_E2E_EMAIL_RENDERER_PORT}-wr${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}-${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}-em${_e2e_emulator_ports_sum%% *}-os${PUBLIRA_E2E_OPENSEARCH_PORT}-jg${PUBLIRA_E2E_JAEGER_OTLP_PORT}-${PUBLIRA_E2E_JAEGER_QUERY_PORT}-br${PUBLIRA_E2E_BROWSER_PORT}-edge${PUBLIRA_E2E_EDGE_PORT}"
   fi
   unset _e2e_uses_default_stack
 fi
-unset _E2E_RUN_DIR_FROM_ENV _e2e_stand_in_ports_are_default _e2e_stand_in_ports_sum
+unset _E2E_RUN_DIR_FROM_ENV _e2e_emulator_ports_are_default _e2e_emulator_ports_sum
 
 RUN_DIR="${PUBLIRA_E2E_RUN_DIR}"
 LOG_DIR="${RUN_DIR}/logs"
 
 # Where ensure_app_store_chain keeps the certificate chain the App Store
-# stand-in signs with, whose root publira server and publira worker trust in
+# emulator signs with, whose root publira server and publira worker trust in
 # place of Apple's. Kept with the run, since the server reads the root once.
 export PUBLIRA_E2E_APP_STORE_DIR="${RUN_DIR}/app-store"
 export PUBLIRA_APP_STORE_ROOT_CERT_FILE="${PUBLIRA_E2E_APP_STORE_DIR}/root.pem"
-# The key each of these stand-ins makes when it first starts, and the
-# certificate ensure_webhook_receiver_cert makes.
-export PUBLIRA_E2E_APPLE_SIGN_IN_KEY_FILE="${RUN_DIR}/apple-sign-in-key.pem"
-export PUBLIRA_E2E_GOOGLE_SIGN_IN_KEY_FILE="${RUN_DIR}/google-sign-in-key.pem"
-export PUBLIRA_E2E_MICROSOFT_SIGN_IN_KEY_FILE="${RUN_DIR}/microsoft-sign-in-key.pem"
-export PUBLIRA_E2E_GOOGLE_PLAY_KEY_FILE="${RUN_DIR}/google-play-key.pem"
+# Where the emulators that make a signing key when they first start keep it, in
+# a directory each, which compose.yaml mounts into that emulator alone.
+export PUBLIRA_E2E_EMULATOR_KEYS_DIR="${RUN_DIR}/emulator-keys"
+# The user the emulators run as: the one whose run directory the keys and the
+# App Store chain are kept in, since each file is readable by its owner alone.
+PUBLIRA_E2E_EMULATOR_USER="$(id -u):$(id -g)"
+export PUBLIRA_E2E_EMULATOR_USER
+# The certificate ensure_webhook_receiver_cert makes.
 export PUBLIRA_E2E_WEBHOOK_RECEIVER_CERT_FILE="${RUN_DIR}/webhook-receiver-cert.pem"
 export PUBLIRA_E2E_WEBHOOK_RECEIVER_KEY_FILE="${RUN_DIR}/webhook-receiver-key.pem"
 PID_DIR="${RUN_DIR}/pids"
@@ -429,6 +432,9 @@ compose() {
 
 ensure_run_dirs() {
   mkdir -p "${LOG_DIR}" "${PID_DIR}" "${PUBLIRA_E2E_TRAEFIK_DYNAMIC_DIR}"
+  # Made here because Docker makes the directory of a mount that is missing as
+  # root, where the emulator could not write its key.
+  mkdir -p "${E2E_EMULATOR_NAMES[@]/#/${PUBLIRA_E2E_EMULATOR_KEYS_DIR}/}"
 }
 
 is_pid_running() {
@@ -516,10 +522,10 @@ require_no_foreign_owned_stack() {
 # another compose project already publishes, and returns 0. Such a stack touches
 # neither this project's lease nor its containers, yet `pnpm setup:e2e:db` would still
 # migrate and re-seed the Postgres behind PUBLIRA_E2E_POSTGRES_PORT. Only the
-# services that publish a port are covered. Docker lists no port for the edge
-# and the browser, which use the host's network, nor for the apps, which are
-# host processes: up.sh and start-apps.sh check those against the listening
-# sockets.
+# services that publish a port are covered. Docker lists no port for the edge,
+# the browser, and the emulators, which use the host's network, nor for the
+# apps, which are host processes: up.sh and start-apps.sh check those against
+# the listening sockets.
 e2e_find_foreign_port_publisher() {
   local port project
   local -a ports
@@ -583,29 +589,29 @@ e2e_port_is_listening() {
 }
 
 # True while this compose project's container for the service runs on the port,
-# which its command line names.
+# which compose.yaml labels it with.
 e2e_host_service_is_running() {
   local service="$1" port="$2"
-  docker ps --no-trunc \
+  docker ps --quiet \
     --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" \
     --filter "label=com.docker.compose.service=${service}" \
-    --format '{{.Command}}' 2> /dev/null | grep -E "\\b${port}\\b" > /dev/null
+    --filter "label=com.publira.e2e.host-port=${port}" 2> /dev/null | grep . > /dev/null
 }
 
-# Refuse to start the edge or the browser on a port something else listens on.
-# The browser's healthcheck only opens a connection to the port, so another
-# stack's browser would pass it and render this run's screenshots. Takes the
-# services up.sh was given, none meaning every one of them.
+# Refuse to start a service that uses the host's network on a port something
+# else listens on. A healthcheck asks the port, so another stack's browser or
+# emulator would pass it and answer this run. Takes the services up.sh was
+# given, none meaning every one of them.
 require_free_host_service_ports() {
-  local service variable port
-  for service in traefik browser; do
+  local row service variable port
+  for row in \
+    "traefik PUBLIRA_E2E_EDGE_PORT" \
+    "browser PUBLIRA_E2E_BROWSER_PORT" \
+    "${E2E_EMULATORS[@]%=*}"; do
+    read -r service variable <<< "${row}"
     if [[ $# -gt 0 && " $* " != *" ${service} "* ]]; then
       continue
     fi
-    case "${service}" in
-      traefik) variable=PUBLIRA_E2E_EDGE_PORT ;;
-      browser) variable=PUBLIRA_E2E_BROWSER_PORT ;;
-    esac
     port="${!variable}"
     if e2e_port_is_listening "${port}" && ! e2e_host_service_is_running "${service}" "${port}"; then
       e2e_err "port ${port}, which the ${service} service listens on, is already in use; free it or override ${variable}"
@@ -932,14 +938,13 @@ stop_pid_file() {
   rm -f "${file}"
 }
 
-# The chain the App Store stand-in signs with, of the shape Apple's is: a root,
+# The chain the App Store emulator signs with, of the shape Apple's is: a root,
 # an intermediate carrying the marker extension of Apple's Worldwide Developer
 # Relations CA - G6, and a leaf carrying the receipt signer's. publira server
 # and publira worker read the root when they start, so the files are written
-# once for the run directory and kept, by whichever of them or the stand-in
-# starts first: a stack that runs no stand-in for the App Store, as the mobile
-# app's does, still has a root to read, and a restarted stand-in signs with the
-# chain the running server trusts.
+# once for the run directory and kept: up.sh writes them before it starts the
+# emulator, and a stack brought up without one, as the mobile app's is, still
+# has a root to read.
 ensure_app_store_chain() {
   local dir="${PUBLIRA_E2E_APP_STORE_DIR}"
   if [[ -s "${dir}/root.pem" && -s "${dir}/leaf.pem" ]]; then
@@ -1002,25 +1007,31 @@ ensure_webhook_receiver_cert() {
     -addext "subjectAltName=IP:127.0.0.1" 2> /dev/null
 }
 
-# The file that starts the stand-in with the name.
-stand_in_entry() {
-  if [[ -d "${REPO_ROOT}/emulators/$1" ]]; then
-    printf '%s/emulators/%s/src/server.ts' "${REPO_ROOT}" "$1"
-  else
-    printf '%s/%s.ts' "${PUBLIRA_E2E_SCRIPTS_DIR}" "$1"
-  fi
+# Keep the log of every emulator this stack has run beside the apps' logs, where
+# a failed run is read from.
+save_emulator_logs() {
+  local service
+  while read -r service; do
+    if [[ " ${E2E_EMULATOR_NAMES[*]} " == *" ${service} "* ]]; then
+      compose logs --no-color --no-log-prefix "${service}" > "${LOG_DIR}/${service}.log" 2>&1 || true
+    fi
+  done < <(compose ps --all --services 2> /dev/null)
 }
 
-# The `/readyz` of the stand-in with the name. Fails when no row has it.
-stand_in_readyz_url() {
-  local row name ports variable
-  for row in "${E2E_STAND_INS[@]}"; do
-    read -r name ports <<< "${row}"
-    if [[ "${name}" == "$1" ]]; then
-      variable="${ports%%=*}"
-      printf 'http://127.0.0.1:%s/readyz' "${!variable}"
-      return 0
+readonly E2E_RETRY_ATTEMPTS=3
+
+# Runs the command after $1 until it succeeds, at most E2E_RETRY_ATTEMPTS
+# times, backing off between attempts; $1 says what it does, for the messages.
+e2e_retry() {
+  local what="$1" attempt
+  shift
+  for ((attempt = 1; ; attempt++)); do
+    "$@" && return 0
+    if ((attempt == E2E_RETRY_ATTEMPTS)); then
+      e2e_err "failed to ${what} after ${E2E_RETRY_ATTEMPTS} attempts"
+      exit 1
     fi
+    e2e_log "failed to ${what} (attempt ${attempt} of ${E2E_RETRY_ATTEMPTS}); trying again in $((attempt * 5))s"
+    sleep $((attempt * 5))
   done
-  return 1
 }

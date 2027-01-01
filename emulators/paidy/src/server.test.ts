@@ -4,10 +4,7 @@ import { describe, it } from "node:test";
 
 import { callText, startEmulator } from "@publira/emulator-shared/testing";
 
-const origin = await startEmulator(
-  path.join(import.meta.dirname, "server.ts"),
-  "PUBLIRA_E2E_PAIDY_PORT"
-);
+const origin = await startEmulator(path.join(import.meta.dirname, "server.ts"));
 
 describe("the Paidy process", () => {
   it("serves a fake that calls the process itself", async () => {

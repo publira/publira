@@ -49,17 +49,14 @@ export interface SignInProvider {
   issuer?: string;
   /** The variable that names the file the provider's key is kept in. */
   keyFileVariable: string;
-  /** The variable that names the port to listen on. */
-  portVariable: string;
 }
 
 /** Serve the key set and the ID tokens of the provider described. */
 export const serveSignInProvider = ({
   issuer,
   keyFileVariable,
-  portVariable,
 }: SignInProvider): void => {
-  const port = portFromEnv(portVariable);
+  const port = portFromEnv();
   const app = createSignInApp(signingKeyFromEnv(keyFileVariable), issuer);
 
   serve({ fetch: app.fetch, hostname: "127.0.0.1", port });

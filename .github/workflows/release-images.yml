@@ -70,7 +70,7 @@ jobs:
             version: false
           - name: email-renderer
             dockerfile: infra/docker/node/Dockerfile
-            args: "APP_NAME=email-renderer PORT=8080"
+            args: "APP_PATH=apps/email-renderer PORT=8080"
             version: false
           - name: image-processor
             dockerfile: infra/docker/image-processor/Dockerfile

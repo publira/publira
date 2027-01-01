@@ -47,7 +47,6 @@ await copyFile(file("leaf.pem"), file("root.pem"));
 
 const origin = await startEmulator(
   path.join(import.meta.dirname, "server.ts"),
-  "PUBLIRA_E2E_APP_STORE_PORT",
   { PUBLIRA_E2E_APP_STORE_DIR: directory }
 );
 

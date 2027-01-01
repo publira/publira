@@ -84,7 +84,8 @@ for port in \
   "${PUBLIRA_E2E_WORKER_PORT}" \
   "${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}" \
   "${PUBLIRA_E2E_EMAIL_RENDERER_PORT}" \
-  "${E2E_STAND_IN_PORTS[@]}" \
+  "${PUBLIRA_E2E_WEBHOOK_RECEIVER_PORT}" \
+  "${PUBLIRA_E2E_WEBHOOK_RECEIVER_HTTPS_PORT}" \
   "${PUBLIRA_E2E_WEB_STOREFRONT_PORT}" \
   "${PUBLIRA_E2E_WEB_ADMIN_PORT}" \
   "${PUBLIRA_E2E_WEB_PLATFORM_PORT}"; do
@@ -100,15 +101,11 @@ done
 : > "${LOG_DIR}/image-processor.log"
 : > "${LOG_DIR}/email-renderer.log"
 : > "${LOG_DIR}/worker.log"
-for stand_in in "${E2E_STAND_IN_NAMES[@]}"; do
-  : > "${LOG_DIR}/${stand_in}.log"
-done
+: > "${LOG_DIR}/webhook-receiver.log"
 
 # Before the worker, which trusts the certificate the webhook receiver's start
 # writes.
-for stand_in in "${E2E_STAND_IN_NAMES[@]}"; do
-  bash "${PUBLIRA_E2E_SCRIPTS_DIR}/stand-in.sh" "${stand_in}" start
-done
+bash "${PUBLIRA_E2E_SCRIPTS_DIR}/webhook-receiver.sh" start
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/image-processor.sh" start
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/server.sh" start
 bash "${PUBLIRA_E2E_SCRIPTS_DIR}/email-renderer.sh" start

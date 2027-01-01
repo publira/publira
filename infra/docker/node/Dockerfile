@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
-# Long-running Node.js service image for apps/* that are not Next.js
-# (turbo prune + pnpm production install).
+# Long-running Node.js service image for a workspace package that is not a
+# Next.js app (turbo prune + pnpm production install).
 # Build on Debian (glibc); run on distroless — same split as web/api/publiractl.
 # https://turborepo.dev/docs/guides/tools/docker
 #
@@ -9,14 +9,15 @@
 #
 #   docker build \
 #     -f infra/docker/node/Dockerfile \
-#     --build-arg APP_NAME=email-renderer \
+#     --build-arg APP_PATH=apps/email-renderer \
 #     --build-arg PORT=8080 \
 #     -t publira/email-renderer:local \
 #     .
 #
-# APP_NAME is the directory name under apps/ (e.g. email-renderer).
-# Package name is derived as @publira/${APP_NAME}, and the entrypoint is its
-# dist/index.mjs. Next.js apps use infra/docker/web/Dockerfile instead.
+# APP_PATH is the package's directory from the repository root, one directory
+# deep in a workspace group (e.g. apps/email-renderer, emulators/stripe). Its
+# name is read from its package.json, and the entrypoint is its dist/index.mjs.
+# Next.js apps use infra/docker/web/Dockerfile instead.
 
 # -----------------------------------------------------------------------------
 FROM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
@@ -36,9 +37,6 @@ FROM base AS prepare
 
 COPY . .
 
-ARG APP_NAME
-RUN test -n "${APP_NAME}" || (echo "ERROR: APP_NAME is required (e.g. email-renderer)" >&2 && exit 1)
-
 # turbo is a devDependency of the root package.json, so pnpm installs it from
 # the lockfile, which records the integrity of every tarball it fetches; the
 # filter leaves the workspace packages' dependencies out. The store sits in a
@@ -48,8 +46,12 @@ RUN test -n "${APP_NAME}" || (echo "ERROR: APP_NAME is required (e.g. email-rend
 RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
   pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --no-runtime --filter @publira/monorepo
 
+# Below the install, which is the same for every package.
+ARG APP_PATH
+RUN test -f "${APP_PATH}/package.json" || (echo "ERROR: APP_PATH must name a package's directory (e.g. apps/email-renderer)" >&2 && exit 1)
+
 # Generate a partial monorepo with a pruned lockfile for the target workspace.
-RUN pnpm turbo prune "@publira/${APP_NAME}" --docker
+RUN pnpm turbo prune "$(node -p 'require(`./${process.env.APP_PATH}/package.json`).name')" --docker
 
 # -----------------------------------------------------------------------------
 # Runtime dependency tree. Installed from the manifests alone, so the layer is
@@ -70,7 +72,7 @@ RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
 # -----------------------------------------------------------------------------
 FROM base AS builder
 
-ARG APP_NAME
+ARG APP_PATH
 
 # Install dependencies first (they change less often than source)
 COPY --from=prepare /app/out/json/ .
@@ -86,28 +88,29 @@ COPY --from=prepare /app/out/full/ .
 # needed at build time.
 COPY --from=prepare /app/locales ./locales
 
-RUN pnpm turbo run build --filter="@publira/${APP_NAME}"
+RUN pnpm turbo run build --filter="./${APP_PATH}"
 
 # Collect the compiled output of every workspace package in the pruned graph, so
 # the runner gets each dist/ without the sources that produced it.
 RUN set -eux; \
-  find apps packages -mindepth 2 -maxdepth 2 -type d -name dist \
+  find "${APP_PATH%/*}" packages -mindepth 2 -maxdepth 2 -type d -name dist \
     -exec sh -c 'mkdir -p "/dist/$(dirname "$1")" && cp -a "$1" "/dist/$1"' _ {} \;
 
 # -----------------------------------------------------------------------------
 # Normalize layout so the distroless CMD can be a fixed path (no shell / no ARG in CMD).
 FROM base AS pack
 
-ARG APP_NAME
+ARG APP_PATH
 
 WORKDIR /pack
 
 COPY --from=deps /app/ ./
 COPY --from=builder /dist/ ./
 
-# Always expose the app as apps/node for a stable entrypoint under distroless.
-# The depth stays the same, so the relative symlinks pnpm created still resolve.
-RUN if [ "${APP_NAME}" != "node" ]; then mv "apps/${APP_NAME}" apps/node; fi
+# Always expose the package as apps/node for a stable entrypoint under
+# distroless. The depth stays the same, so the relative symlinks pnpm created
+# still resolve.
+RUN mkdir -p apps && mv "${APP_PATH}" apps/node
 
 # -----------------------------------------------------------------------------
 # nonroot uid/gid 65532 (matches gcr.io/distroless/*:nonroot)
