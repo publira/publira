@@ -202,16 +202,16 @@ private struct HdrPuzzle {
     else { return nil }
     size = CGSize(width: width, height: height)
     atlasSize = CGSize(width: atlasWidth, height: atlasHeight)
-    let numbers = data.withUnsafeBytes { bytes in
-      stride(from: 0, to: bytes.count, by: 4).map {
-        CGFloat(bytes.loadUnaligned(fromByteOffset: $0, as: Int32.self))
+    let numbers: [CGFloat] = data.withUnsafeBytes { bytes in
+      stride(from: 0, to: bytes.count, by: 4).map { (at: Int) -> CGFloat in
+        CGFloat(bytes.loadUnaligned(fromByteOffset: at, as: Int32.self))
       }
     }
-    tiles = stride(from: 0, to: numbers.count, by: 6).map {
-      Tile(
-        frame: CGRect(
-          x: numbers[$0], y: numbers[$0 + 1], width: numbers[$0 + 2], height: numbers[$0 + 3]),
-        origin: CGPoint(x: numbers[$0 + 4], y: numbers[$0 + 5]))
+    tiles = stride(from: 0, to: numbers.count, by: 6).map { (at: Int) -> Tile in
+      let place = CGPoint(x: numbers[at], y: numbers[at + 1])
+      let size = CGSize(width: numbers[at + 2], height: numbers[at + 3])
+      let origin = CGPoint(x: numbers[at + 4], y: numbers[at + 5])
+      return Tile(frame: CGRect(origin: place, size: size), origin: origin)
     }
   }
 }
