@@ -52,8 +52,11 @@ object HdrBitmap {
     /** Thrown for an image that is no AVIF libavif reads, or in a color space Android has no name for. */
     class UnreadableException(message: String) : Exception(message)
 
+    /** A [bitmap], and the size of the image before it was scaled down to it. */
+    class Decoded(val bitmap: Bitmap, val width: Int, val height: Int)
+
     /** Decodes [avif] no wider than [maxWidth], which null leaves to the image. */
-    fun decode(avif: ByteArray, maxWidth: Int?): Bitmap {
+    fun decode(avif: ByteArray, maxWidth: Int?): Decoded {
         val encoded = ByteBuffer.allocateDirect(avif.size).apply { put(avif).rewind() }
         val info = AvifDecoder.Info()
         if (!AvifDecoder.getInfo(encoded, avif.size, info)) {
@@ -92,7 +95,7 @@ object HdrBitmap {
             }
         // A page is drawn smaller than it is until the reader zooms in.
         bitmap.setHasMipMap(true)
-        return bitmap
+        return Decoded(bitmap, info.width, info.height)
     }
 
     private fun unknown(color: AvifColor) =

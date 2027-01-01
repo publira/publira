@@ -378,6 +378,8 @@ jobs:
             test_mobile:
               - *docs_excluded
               - 'mobile/**'
+              # The contract test/image_puzzle_test.dart reads.
+              - 'crates/image-codec/fixtures/puzzle/**'
               # What mobile/LICENSE links to.
               - 'LICENSE'
               - '.github/workflows/ci.yml'

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -6,17 +8,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
-import 'package:publira/hdr/hdr_image_stream.dart';
 import 'package:publira/hdr/hdr_images.dart';
+import 'package:publira/hdr/hdr_network_image.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/l10n/localizations.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
+import 'package:publira/pictures/picture_overlay.dart';
 import 'package:publira/viewer/episode_reader.dart';
 
 import 'support/connect_fixture_server.dart';
 import 'support/fake_offline_library.dart';
 import 'support/hdr_rendition.dart';
+import 'support/puzzle_rendition.dart';
 
 const _channel = MethodChannel('dev.publira.app/hdr_images');
 
@@ -36,12 +40,18 @@ void main() {
   /// What the app asked the platform for, and the views it created.
   late List<MethodCall> calls;
   late List<Object?> views;
+  late List<Object?> params;
   late bool showsHdr;
   late bool decodes;
+
+  /// The size the platform reads from an image.
+  late (int, int) decodedSize;
 
   setUp(() {
     calls = [];
     views = [];
+    params = [];
+    decodedSize = (64, 96);
     showsHdr = true;
     decodes = true;
     var id = 0;
@@ -50,14 +60,27 @@ void main() {
         calls.add(call);
         return switch (call.method) {
           'showsHdr' => showsHdr,
-          'decode' when decodes => {'id': id++, 'byteCount': 1000},
+          'decode' when decodes => {
+            'id': id++,
+            'byteCount': 1000,
+            'width': decodedSize.$1,
+            'height': decodedSize.$2,
+          },
           'decode' => throw PlatformException(code: 'undecodable'),
           _ => null,
         };
       })
       ..setMockMethodCallHandler(SystemChannels.platform_views, (call) async {
         if (call.method == 'create') {
-          views.add((call.arguments as Map)['viewType']);
+          final arguments = call.arguments as Map;
+          views.add(arguments['viewType']);
+          // A copy of its own begins where a list of numbers may.
+          final encoded = Uint8List.fromList(arguments['params'] as Uint8List);
+          params.add(
+            const StandardMessageCodec().decodeMessage(
+              ByteData.sublistView(encoded),
+            ),
+          );
         }
         return null;
       });
@@ -119,9 +142,9 @@ void main() {
     });
 
     test('is asked for in HDR with the rest of its URL as it is', () async {
-      final bytes = await client(hdr: true).fetch(_page.url);
+      final image = await client(hdr: true).fetch(_page.url);
 
-      expect(bytes, pqRendition);
+      expect(image.bytes, pqRendition);
       expect(requests.single.url.path, _page.url.path);
       expect(requests.single.url.queryParameters, {'token': 't', 'hdr': '1'});
       // An SDR answer is made in the format named first.
@@ -169,6 +192,67 @@ void main() {
         TargetPlatform.iOS,
       }),
     );
+
+    group('delivered as shuffled tiles', () {
+      /// A client whose server has an atlas of every page, in HDR and in SDR.
+      EpisodeImageClient shuffling() => EpisodeImageClient(
+        hdr: true,
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          final atlas = request.url.queryParameters['hdr'] == '1'
+              ? shuffledPqRendition
+              : shuffledPage;
+          return http.Response.bytes(
+            atlas.bytes,
+            200,
+            headers: {imagePuzzleHeader: atlas.puzzle!.header},
+          );
+        }),
+      );
+
+      testWidgets(
+        'is composed by the platform',
+        (tester) async {
+          decodedSize = (128, 192);
+
+          await pumpReader(tester, shuffling());
+          await _pumpUntil(tester, () => views.isNotEmpty);
+
+          final layout = (params.single as Map)['puzzle'] as Map;
+          expect((layout['width'], layout['height']), (64, 96));
+          expect((layout['atlasWidth'], layout['atlasHeight']), (128, 192));
+          final tiles = layout['tiles'] as Int32List;
+          expect(tiles, hasLength(24 * 6));
+          expect(tiles.sublist(6, 12), [16, 0, 16, 16, 72, 136]);
+
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump();
+          expect(methods(), ['decode', 'release']);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        }),
+      );
+
+      testWidgets('of another size is asked for again in SDR', (tester) async {
+        decodedSize = (64, 96);
+
+        await pumpReader(tester, shuffling());
+        await _pumpUntilDrawn(tester);
+
+        expect(requests, hasLength(2));
+        expect(methods(), ['decode', 'release']);
+        expect(views, isEmpty);
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint && widget.painter is PuzzlePainter,
+          ),
+          findsOneWidget,
+        );
+      });
+    });
 
     testWidgets('with no HDR rendition is drawn by Flutter', (tester) async {
       final sdr = EpisodeImageClient(

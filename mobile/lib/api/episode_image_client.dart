@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:publira/api/episode_page_store.dart';
 import 'package:publira/api/image_cipher.dart';
 import 'package:publira/api/origin.dart';
 import 'package:publira/api/retry_after.dart';
-import 'package:publira/hdr/hdr_image_stream.dart';
 import 'package:publira/hdr/hdr_images.dart';
+import 'package:publira/hdr/hdr_network_image.dart';
+import 'package:publira/pictures/encoded_image.dart';
+import 'package:publira/pictures/image_puzzle.dart';
 
 /// Why a body page could not be turned into image bytes.
 enum EpisodeImageFailureKind {
@@ -45,6 +48,9 @@ class EpisodeImageException implements Exception {
   String toString() => 'EpisodeImageException(${kind.name}, $message)';
 }
 
+/// Names how the page is composed of the atlas in the body: see [ImagePuzzle].
+const imagePuzzleHeader = 'x-publira-image-puzzle';
+
 /// Fetches one body page from image-server, decrypting it when the response
 /// says it is encrypted.
 ///
@@ -59,6 +65,11 @@ class EpisodeImageException implements Exception {
 /// page still decrypts with the bearer. A response with no such header is
 /// passed through untouched, so a reader a rolling deploy still routes to a
 /// server instance it has not replaced yet keeps reading.
+///
+/// A tenant may have its pages delivered as shuffled tiles, in which case what
+/// comes back is an atlas to draw the page from. [imagePuzzleHeader] alone tells
+/// it from a page that is whole: image-server answers by the setting of the
+/// tenant, whatever the URL says.
 class EpisodeImageClient {
   EpisodeImageClient({
     http.Client? httpClient,
@@ -76,7 +87,7 @@ class EpisodeImageClient {
   /// HDR takes [hdrRenditionAccept] instead.
   static const imageAccept = 'image/webp,image/*;q=0.8,*/*;q=0.5';
 
-  /// Where a page is kept once it has been turned into displayable bytes, and
+  /// Where a page is kept once it has been turned into decodable bytes, and
   /// where one is read from when image-server cannot be reached. `null` on a
   /// run with nowhere to save, which reads online only.
   final EpisodePageStore? pages;
@@ -110,16 +121,16 @@ class EpisodeImageClient {
   /// [hdr] is that of the client unless it says otherwise. The page is saved
   /// under one name in either rendition, and what is on the device is told
   /// apart by its bytes.
-  Future<Uint8List> fetch(
+  Future<EncodedImage> fetch(
     Uri url, {
     Map<String, String> headers = const {},
     bool? hdr,
   }) async {
-    final (bytes, saving) = await _load(url, headers, hdr: hdr ?? this.hdr);
+    final (image, saving) = await _load(url, headers, hdr: hdr ?? this.hdr);
     // Saving is not what the reader is waiting for, and a device that cannot
     // save still has the page in hand.
     unawaited(saving);
-    return bytes;
+    return image;
   }
 
   /// Loads [url] the way [fetch] does, and finishes once the page is on the
@@ -150,10 +161,10 @@ class EpisodeImageClient {
     }
   }
 
-  /// The page's bytes, and the save of them to [pages] when they came off the
-  /// network. With [onlyDecodable], a page the device does not decode in HDR is
-  /// loaded in SDR instead.
-  Future<(Uint8List, Future<void>)> _load(
+  /// The page, and the save of it to [pages] when it came off the network. With
+  /// [onlyDecodable], a page the device does not decode in HDR is loaded in SDR
+  /// instead.
+  Future<(EncodedImage, Future<void>)> _load(
     Uri url,
     Map<String, String> requested, {
     required bool hdr,
@@ -196,18 +207,73 @@ class EpisodeImageClient {
         'image request failed with ${response.statusCode}',
       );
     }
-    final bytes = await _decrypt(url, headers, response);
-    if (onlyDecodable &&
-        hdr &&
-        isHdrRendition(bytes) &&
-        !await HdrPicture.decodes(bytes)) {
-      return _load(url, requested, hdr: false);
+    final puzzle = _puzzleOf(response);
+    final image = EncodedImage(
+      await _decrypt(url, headers, response),
+      puzzle: puzzle,
+    );
+    if (isHdrRendition(image.bytes)) {
+      if (onlyDecodable && hdr && !await HdrPicture.decodes(image)) {
+        return _load(url, requested, hdr: false);
+      }
+    } else if (puzzle != null) {
+      await _requireAtlasOf(puzzle, image.bytes);
     }
     final store = pages;
     return (
-      bytes,
-      store == null ? _nothing : _save(store, episodePageKey(url), bytes),
+      image,
+      store == null ? _nothing : _save(store, episodePageKey(url), image),
     );
+  }
+
+  /// The puzzle [response] states, or `null` when its page is whole.
+  ImagePuzzle? _puzzleOf(http.Response response) {
+    final header = response.headers[imagePuzzleHeader];
+    if (header == null) {
+      return null;
+    }
+    try {
+      return ImagePuzzle.parse(header);
+    } on FormatException catch (error) {
+      throw EpisodeImageException(
+        EpisodeImageFailureKind.response,
+        'the page cannot be composed: $error',
+      );
+    }
+  }
+
+  /// Refuses [bytes] that are not an atlas of the size [puzzle] states, before
+  /// they are kept on the device as a page that never opens.
+  ///
+  /// On the web, which keeps none and reads no size ahead of decoding, the
+  /// viewer finds out as it decodes them.
+  Future<void> _requireAtlasOf(ImagePuzzle puzzle, Uint8List bytes) async {
+    if (kIsWeb) {
+      return;
+    }
+    final int width;
+    final int height;
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    try {
+      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+      width = descriptor.width;
+      height = descriptor.height;
+      descriptor.dispose();
+    } catch (error) {
+      throw EpisodeImageException(
+        EpisodeImageFailureKind.response,
+        'the atlas is no image: $error',
+      );
+    } finally {
+      buffer.dispose();
+    }
+    if (width != puzzle.atlasWidth || height != puzzle.atlasHeight) {
+      throw EpisodeImageException(
+        EpisodeImageFailureKind.response,
+        'an atlas of ${width}x$height is not the one of its puzzle: '
+        '${puzzle.header}',
+      );
+    }
   }
 
   static final Future<void> _nothing = Future<void>.value();
@@ -224,7 +290,7 @@ class EpisodeImageClient {
     };
   }
 
-  /// Hands [bytes] to [store] without letting a refusal reach the zone.
+  /// Hands [image] to [store] without letting a refusal reach the zone.
   ///
   /// [fetch] does not await this, so an escaping error would surface as a
   /// crash for a save the reader is not waiting on — and the store is an
@@ -233,10 +299,10 @@ class EpisodeImageClient {
   Future<void> _save(
     EpisodePageStore store,
     String key,
-    Uint8List bytes,
+    EncodedImage image,
   ) async {
     try {
-      await store.writePage(key, bytes);
+      await store.writePage(key, image.toStored());
     } catch (_) {
       return;
     }
@@ -244,7 +310,7 @@ class EpisodeImageClient {
 
   /// The saved page for [url], or the network failure [message] describes when
   /// this device holds none.
-  Future<Uint8List> _saved(Uri url, String message) async {
+  Future<EncodedImage> _saved(Uri url, String message) async {
     final saved = await _read(pages, episodePageKey(url));
     if (saved != null) {
       return saved;
@@ -253,14 +319,16 @@ class EpisodeImageClient {
   }
 
   /// The page [store] holds under [key], or `null` when it holds none, holds an
-  /// empty one, or fails to read it.
+  /// empty one or an atlas this build cannot compose, or fails to read it.
   ///
   /// Callers handle [EpisodeImageException] alone, so what a store throws stops
   /// here for the reason [_save] gives.
-  Future<Uint8List?> _read(EpisodePageStore? store, String key) async {
+  Future<EncodedImage?> _read(EpisodePageStore? store, String key) async {
     try {
       final page = await store?.readPage(key);
-      return page == null || page.isEmpty ? null : page;
+      return page == null || page.isEmpty
+          ? null
+          : EncodedImage.fromStored(page);
     } catch (_) {
       return null;
     }

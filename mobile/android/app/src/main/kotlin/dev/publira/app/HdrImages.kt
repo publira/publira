@@ -72,7 +72,7 @@ class HdrImages(private val activity: Activity) : MethodChannel.MethodCallHandle
             return
         }
         decoding.execute {
-            val decoded =
+            val outcome =
                 try {
                     Result.success(HdrBitmap.decode(image, maxWidth))
                 } catch (error: Exception) {
@@ -81,12 +81,18 @@ class HdrImages(private val activity: Activity) : MethodChannel.MethodCallHandle
                     Result.failure(error)
                 }
             main.post {
-                decoded.fold({ bitmap ->
+                outcome.fold({ decoded ->
+                    val bitmap = decoded.bitmap
                     val id = nextId++
                     bitmaps[id] = bitmap
                     val gains = bitmap.gainmap?.gainmapContents?.allocationByteCount ?: 0
                     result.success(
-                        mapOf("id" to id, "byteCount" to bitmap.allocationByteCount + gains),
+                        mapOf(
+                            "id" to id,
+                            "byteCount" to bitmap.allocationByteCount + gains,
+                            "width" to decoded.width,
+                            "height" to decoded.height,
+                        ),
                     )
                 }, { result.error("undecodable", it.toString(), null) })
             }
@@ -94,8 +100,9 @@ class HdrImages(private val activity: Activity) : MethodChannel.MethodCallHandle
     }
 
     /**
-     * One image, drawn as `Image` draws it with the `BoxFit` in `fit`. The window
-     * is in HDR for as long as one is in it, which costs power.
+     * One image, or the page `puzzle` composes of it, drawn as `Image` draws it
+     * with the `BoxFit` in `fit`. The window is in HDR for as long as one is in it,
+     * which costs power.
      */
     private inner class HdrImageView(context: Context, arguments: Map<*, *>) : PlatformView {
         private val view =
@@ -119,12 +126,18 @@ class HdrImages(private val activity: Activity) : MethodChannel.MethodCallHandle
                 } else {
                     ImageView.ScaleType.FIT_CENTER
                 }
-            view.setImageBitmap(bitmaps[arguments["id"] as Int])
+            val bitmap = bitmaps[arguments["id"] as Int]
+            val puzzle = arguments["puzzle"] as Map<*, *>?
+            if (bitmap != null && puzzle != null) {
+                view.setImageDrawable(PuzzleDrawable(bitmap, puzzle))
+            } else {
+                view.setImageBitmap(bitmap)
+            }
         }
 
         override fun getView(): View = view
 
-        override fun dispose() = view.setImageBitmap(null)
+        override fun dispose() = view.setImageDrawable(null)
     }
 
     private fun countVisible(change: Int) {

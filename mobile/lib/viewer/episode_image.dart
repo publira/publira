@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:publira/api/episode_image_client.dart';
-import 'package:publira/hdr/hdr_image_stream.dart';
+import 'package:publira/pictures/encoded_image.dart';
+import 'package:publira/pictures/picture_stream.dart';
 
 /// An [ImageProvider] for one body page, fetched and decrypted by
 /// [EpisodeImageClient] instead of read straight off the network.
@@ -34,7 +35,7 @@ class EpisodeImage extends ImageProvider<EpisodeImage> {
     EpisodeImage key,
     ImageDecoderCallback decode,
   ) {
-    return HdrImageStreamCompleter(
+    return PictureStreamCompleter(
       load: key._load,
       hdr: key.client.hdr,
       decode: decode,
@@ -59,15 +60,15 @@ class EpisodeImage extends ImageProvider<EpisodeImage> {
         ).toString()
       : url.toString();
 
-  Future<Uint8List> _load({required bool hdr}) async {
-    final bytes = await client.fetch(url, headers: headers, hdr: hdr);
-    if (bytes.isEmpty) {
+  Future<EncodedImage> _load({required bool hdr}) async {
+    final image = await client.fetch(url, headers: headers, hdr: hdr);
+    if (image.bytes.isEmpty) {
       throw const EpisodeImageException(
         EpisodeImageFailureKind.response,
         'image response carried no bytes',
       );
     }
-    return bytes;
+    return image;
   }
 
   @override

@@ -258,7 +258,7 @@ mobile/
 │   ├── csv/                      # The CSV the app exports: its encoding, line endings, and quoting
 │   ├── follow/                   # FollowRepository and the control a series or an author is followed with
 │   ├── forms/                    # Input shapes the forms share, such as what an email address looks like
-│   ├── hdr/                      # Images in HDR: whether the device shows them, asking for one, and the platform view that draws it
+│   ├── hdr/                      # Images in HDR: whether the device shows them, asking for one, and having the platform decode it
 │   ├── l10n/                     # Locale resolution, delegates, and the catalog compiled into gen/
 │   ├── layout/                   # The window width a tablet layout starts at, and the QR code
 │   ├── library/                  # The library's lists: continue reading, follows, and downloads
@@ -266,6 +266,7 @@ mobile/
 │   ├── navigation/               # The bottom navigation bar, its tabs, and navigation onto a tab's stack
 │   ├── offline/                  # Encrypted library of saved catalog, episodes, and pages
 │   ├── pages/                    # PageRepository: the tenant's published pages
+│   ├── pictures/                 # What Flutter's Image cannot draw: the platform view of an image in HDR, and a page composed of the shuffled tiles of its atlas
 │   ├── models/                   # Series / author / label / episode body / episode comment / follow / inbox notification / announcement
 │   ├── notifications/            # NotificationInbox: the inbox, its unread count, and what a row says and opens
 │   ├── purchase/                 # A paid episode bought through the web checkout in the browser or the store's in-app purchase, and the plans that open one
@@ -416,6 +417,7 @@ PUBLIRA_MOBILE_SCREENSHOT_READER= pnpm screenshot:mobile /sign-in
 - An unreachable API
 - A free episode read online turning again once the API is gone, and the catalog opening from the device
 - An episode the device never saved saying so instead of failing blankly
+- A page delivered as shuffled tiles composed by the renderer of the device, online and once the API is gone
 - A paid episode saved by a member closing again once they sign out, and leaving the device once the API takes the grant back
 - An episode opening on the page the API already held for the member, and the page they turn to reaching the API
 - An episode in progress in the reading history opening on the page it names

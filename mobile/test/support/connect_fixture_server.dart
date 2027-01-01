@@ -17,8 +17,10 @@ import 'package:publira/api/gen/publira/v1/notification.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/page.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/subscription.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/tenant.pb.dart' as pb;
+import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/api/image_cipher.dart';
 import 'package:publira/auth/reader_age.dart';
+import 'package:publira/pictures/encoded_image.dart';
 
 /// In-process Connect server that speaks the public catalog/domain RPCs in
 /// the binary protobuf codec, as the app does.
@@ -1403,7 +1405,11 @@ class ConnectFixtureServer {
 
   /// What an image is answered with to a client that shows HDR, or `null` for
   /// images that have no HDR rendition.
-  Uint8List? hdrRendition;
+  EncodedImage? hdrRendition;
+
+  /// What an image is answered with otherwise, which an episode page is as an
+  /// atlas where the tenant has its pages shuffled.
+  EncodedImage sdrRendition = EncodedImage(pageBytes);
 
   /// The path of every `GET /images/...` request, in order, so a test can
   /// assert which artwork the app asked image-server for.
@@ -5723,11 +5729,15 @@ class ConnectFixtureServer {
             accept.contains('image/avif')
         ? hdrRendition
         : null;
-    final image = hdr ?? pageBytes;
+    final image = hdr ?? sdrRendition;
+    final puzzle = image.puzzle;
+    if (puzzle != null) {
+      request.response.headers.set(imagePuzzleHeader, puzzle.header);
+    }
     final contentType = ContentType('image', hdr == null ? 'png' : 'avif');
     if (!encryptImages) {
       request.response.headers.contentType = contentType;
-      request.response.add(image);
+      request.response.add(image.bytes);
       await request.response.close();
       return;
     }
@@ -5742,7 +5752,7 @@ class ConnectFixtureServer {
     // reader makes to decrypt.
     request.response.add(
       decryptImageBytes(
-        ciphertext: image,
+        ciphertext: image.bytes,
         keyId: imageKeyId,
         subject: subject,
         token: token,

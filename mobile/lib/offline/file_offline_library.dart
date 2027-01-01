@@ -28,8 +28,9 @@ typedef OfflineRootResolver = Future<Directory> Function();
 ///
 /// Everything is encrypted with [sealOfflineBytes] under the key
 /// [SecureDeviceKeyStore] keeps. A page is kept as the bytes the viewer
-/// decoded, re-encrypted under that key, so neither the reader's bearer token
-/// nor the media token in a page's URL is written down.
+/// decodes, with what it composes them by, re-encrypted under that key, so
+/// neither the reader's bearer token nor the media token in a page's URL is
+/// written down.
 ///
 /// The directory is kept out of the device's backups with [BackupExcluder]:
 /// a saved page is one the reader can fetch again, so a copy is not worth the
