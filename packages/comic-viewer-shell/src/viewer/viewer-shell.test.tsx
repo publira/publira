@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { useViewerContext } from "@publira/comic-viewer";
+import { EndPage, useViewerContext } from "@publira/comic-viewer";
 import type {
   PageStatusValue,
   ViewerPage as Page,
@@ -307,6 +307,174 @@ describe("Viewer.Page of an atlas", () => {
     ).resolves.toHaveLength(1);
     expect(pageImage("Page 1").dataset.pageStatus).toBe("error");
     expect(pageImage("Page 1").querySelector("image")).toBeNull();
+  });
+});
+
+const zoomablePages: Page[] = pages.map((page) => ({
+  ...page,
+  srcset: [480, 720, 1080, 1440]
+    .map((width) => `${page.src}?w=${width} ${width}w`)
+    .join(", "),
+}));
+
+/** Two fingers on the viewer, `distance` apart. */
+const fingers = (distance: number) => ({
+  touches: [
+    { clientX: 0, clientY: 0, identifier: 0 },
+    { clientX: distance, clientY: 0, identifier: 1 },
+  ],
+});
+
+/** Pinches the page through each scale of `scales`, without lifting a finger. */
+const pinch = (scales: number[]) => {
+  const viewer = screen.getByRole("region", { name: "Episode pages" });
+  fireEvent.touchStart(viewer, fingers(100));
+
+  for (const scale of scales) {
+    fireEvent.touchMove(viewer, fingers(100 * scale));
+  }
+
+  return {
+    release: () =>
+      fireEvent.touchEnd(viewer, { changedTouches: [], touches: [] }),
+  };
+};
+
+/** Turns to the next spread, through the slide that jsdom does not run. */
+const turnPage = async () => {
+  const viewer = screen.getByRole("region", { name: "Episode pages" });
+  const track = viewer.querySelector<HTMLElement>(".pcv-viewport-track");
+
+  if (track === null) {
+    throw new Error("Expected the rail to render its track");
+  }
+
+  fireEvent.keyDown(viewer, { key: "ArrowLeft" });
+  await vi.waitFor(() => {
+    expect(track.dataset.transitionState).toBe("active");
+  });
+  fireEvent.transitionEnd(track, { propertyName: "transform" });
+};
+
+/** Lets what a gesture set off reach the store and the page be drawn again. */
+const settle = () =>
+  act(async () => {
+    const { promise, resolve } = Promise.withResolvers<null>();
+    setTimeout(resolve, 0, null);
+    await promise;
+  });
+
+describe.each([
+  {
+    delivery: "whole",
+    drawing: "canvas",
+    headers: new Headers({ "Content-Type": "image/webp" }),
+  },
+  {
+    delivery: "as an atlas",
+    drawing: "image",
+    headers: new Headers({
+      "Content-Type": "image/webp",
+      "X-Publira-Image-Puzzle":
+        "v1;w=40;h=20;tile=16;bleed=8;columns=3;slots=1,2,3,4,5,0",
+    }),
+  },
+])("Viewer.Page delivered $delivery, zoomed", ({ drawing, headers }) => {
+  /** Opens the viewer on spreads of pages 400 pixels wide, and waits for the first. */
+  const openViewer = async () => {
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(new Response(Uint8Array.from([1]), { headers }))
+    );
+
+    vi.stubGlobal("fetch", fetchMock);
+    stubPageImages({ height: 64, width: 96 });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(
+      function clientWidth(this: Element) {
+        return this.getAttribute("role") === "img" ? 400 : 1000;
+      }
+    );
+
+    render(
+      <Shell pages={zoomablePages}>
+        <EndPage>The end</EndPage>
+      </Shell>
+    );
+    await vi.waitFor(() => {
+      expect(pageImage("Page 1").dataset.pageStatus).toBe("loaded");
+    });
+
+    /** The widths page `number` has been asked for at, in order. */
+    const widthsOf = (number: number) =>
+      fetchMock.mock.calls
+        .map(([url]) => new URL(String(url)))
+        .filter(({ pathname }) => pathname === `/${number}.avif`)
+        .map(({ searchParams }) => Number(searchParams.get("w")));
+
+    return { fetchMock, widthsOf };
+  };
+
+  it("is asked for once, at the narrowest rendition that covers it, when the pinch ends", async () => {
+    const { widthsOf } = await openViewer();
+
+    const gesture = pinch([1.5, 2, 2.5]);
+    await settle();
+    expect(widthsOf(1)).toEqual([480]);
+
+    gesture.release();
+    await settle();
+    expect(widthsOf(1)).toEqual([480, 1080]);
+    expect(widthsOf(2)).toEqual([480]);
+  });
+
+  it("is asked for at the widest rendition where none covers it", async () => {
+    const { widthsOf } = await openViewer();
+
+    pinch([4]).release();
+    await settle();
+
+    expect(widthsOf(1)).toEqual([480, 1440]);
+  });
+
+  it("is asked for when it shares the spread with the end page, which the rail moves as it is", async () => {
+    const { widthsOf } = await openViewer();
+
+    await turnPage();
+    await settle();
+    expect(widthsOf(4)).toEqual([480]);
+
+    await turnPage();
+    pinch([2.5]).release();
+    await settle();
+    expect(widthsOf(4)).toEqual([480, 1080]);
+  });
+
+  it("keeps the wider rendition when the reader zooms out", async () => {
+    const { widthsOf } = await openViewer();
+
+    pinch([2.5]).release();
+    await settle();
+    pinch([0.5]).release();
+    await settle();
+
+    expect(widthsOf(1)).toEqual([480, 1080]);
+  });
+
+  it("stays drawn while the wider rendition loads, and when it fails to", async () => {
+    const { fetchMock, widthsOf } = await openViewer();
+    const wider = Promise.withResolvers<Response>();
+    fetchMock.mockImplementation(() => wider.promise);
+
+    pinch([2.5]).release();
+    await settle();
+    expect(widthsOf(1)).toEqual([480, 1080]);
+    expect(pageImage("Page 1").dataset.pageStatus).toBe("loaded");
+    expect(pageImage("Page 1").querySelector(drawing)).not.toBeNull();
+
+    wider.resolve(new Response(null, { status: 503 }));
+    await settle();
+    expect(pageImage("Page 1").dataset.pageStatus).toBe("loaded");
+    expect(pageImage("Page 1").querySelector(drawing)).not.toBeNull();
   });
 });
 

@@ -12,6 +12,16 @@ import { usePageState, usePageStore } from "./page-context";
 import { PageDrawing } from "./page-drawing";
 
 /**
+ * How many times its laid-out size the reader has zoomed `spread` to. It is `1`
+ * while they still move it, so that one pinch does not ask for every width it
+ * passes through.
+ */
+const settledZoomOf = (spread: HTMLElement): number =>
+  spread.closest("[data-panning]") === null
+    ? Number(spread.style.getPropertyValue("--pcv-zoom-scale")) || 1
+    : 1;
+
+/**
  * The page template the rail renders for every page: the page, as one image
  * named by its title, and over it the `children` that say what the image cannot
  * show on its own, {@link ViewerPageLoading} and {@link ViewerPageError}.
@@ -37,11 +47,34 @@ export const ViewerPage = ({
       return;
     }
 
-    const isAhead = box.closest('[data-rail-slot="current"]') === null;
+    let drawnWidth = 0;
 
-    return watchDrawnWidth(box, (width) => {
-      store.load(page, width, isAhead);
+    const request = (): void => {
+      // Looked up each time, because the spread that holds the end page moves
+      // along the rail without being mounted anew.
+      const spread = box.closest<HTMLElement>('[data-rail-slot="current"]');
+      const zoom = spread === null ? 1 : settledZoomOf(spread);
+
+      store.load(page, drawnWidth * zoom, spread === null);
+    };
+
+    const unwatchWidth = watchDrawnWidth(box, (width) => {
+      drawnWidth = width;
+      request();
     });
+
+    // A zoom is a transform, which changes no width that is laid out.
+    const gestures = new MutationObserver(request);
+    const viewport = box.closest(".pcv-viewport");
+
+    if (viewport !== null) {
+      gestures.observe(viewport, { attributeFilter: ["data-panning"] });
+    }
+
+    return () => {
+      gestures.disconnect();
+      unwatchWidth();
+    };
   }, [page, store]);
 
   const size = sizeOfPage(page, load.image);
