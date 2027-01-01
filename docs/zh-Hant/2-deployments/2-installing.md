@@ -2,8 +2,8 @@
 title: 安裝
 description: 讓一個空的安裝實例開始提供服務，從它依賴的服務到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-31
-source_updated: 2026-12-31
+updated: 2027-01-01
+source_updated: 2027-01-01
 ---
 
 本頁帶您將安裝實例從零開始，建置到第一位管理員能登入租戶主控台為止。內容依照步驟必須執行的順序排列，並說明每個步驟決定了什麼；各處理程序讀取的完整環境變數清單，以及`publiractl`的所有旗標，則留在各步驟所連結的參考文件中。
@@ -159,7 +159,7 @@ docker run --rm -it \
 
 ### 使用`image-processor`的圖片處理服務
 
-`image-processor`在獨立的處理程序中將圖片轉換為檔案小於JPEG與PNG的WebP與AVIF，讓解碼上傳檔案的原生編解碼器與`publira server`分開執行。只有`publira server`會呼叫它：以`PUBLIRA_IMAGE_PROCESSOR_URL`提供此服務的位址後，伺服器就會開始呼叫。沒有這個變數，安裝實例同樣可以運作：無論此服務是否執行，伺服器都會自行產生上傳圖片的各種尺寸，並將每張圖片縮小到頁面要求的尺寸，以JPEG或PNG傳送。若要執行此服務：
+`image-processor`在獨立的處理程序中將圖片轉換為檔案小於JPEG與PNG的WebP與AVIF，讓解碼上傳檔案的原生編解碼器與`publira server`分開執行。只有`publira server`會呼叫它：以`PUBLIRA_IMAGE_PROCESSOR_URL`提供此服務的位址後，伺服器就會開始呼叫。沒有這個變數，安裝實例同樣可以運作：無論此服務是否執行，伺服器都會自行產生上傳圖片的各種尺寸，並將每張圖片縮小到頁面要求的尺寸，以JPEG或PNG傳送。只有使用此服務時，租戶才能[以打亂的圖塊傳輸章節頁面](../4-console/3-setup/1-settings.md#章節頁面的傳輸方式)。若要執行此服務：
 
 - 不帶引數啟動`ghcr.io/publira/image-processor:<tag>`。它監聽連接埠`8090`。
 - 只讓`publira server`能連到它。它不會確認傳送者是誰，收到什麼就轉換什麼，因此請把它留在私人網路內，切勿讓邊緣路由到它。

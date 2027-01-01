@@ -88,6 +88,7 @@ const consoleTenantSubjects = [
   "console-mobile-app-association",
   "console-pages",
   "creator-page-settings",
+  "episode-image-settings",
   "episode-review-settings",
   "legal-pages",
   "purchase-settings",

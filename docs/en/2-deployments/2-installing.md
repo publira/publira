@@ -2,7 +2,7 @@
 title: Installing
 description: Bring an empty install into service, from the services it depends on to the first sign-in to the tenant console.
 published: 2026-10-06
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 This page takes an install from nothing to a tenant console its first administrator signs in to. It follows the order the steps have to run in and explains what each one decides; the full list of variables each process reads, and every flag of `publiractl`, stay in the reference linked from each step.
@@ -158,7 +158,7 @@ Open it and create its first operator on the setup screen. That operator is sepa
 
 ### The image processing service with `image-processor`
 
-`image-processor` converts images to WebP and AVIF, which take fewer bytes than JPEG and PNG, in a process of its own, so that the native codecs that decode the files people upload run apart from `publira server`. The server is its only caller, and calls it once `PUBLIRA_IMAGE_PROCESSOR_URL` gives it the service's address. An install works without that variable, whether the service runs or not: the server then makes the sizes of an uploaded image itself, and scales each image down to the size a page asks for and sends it as a JPEG or a PNG. To run the service:
+`image-processor` converts images to WebP and AVIF, which take fewer bytes than JPEG and PNG, in a process of its own, so that the native codecs that decode the files people upload run apart from `publira server`. The server is its only caller, and calls it once `PUBLIRA_IMAGE_PROCESSOR_URL` gives it the service's address. An install works without that variable, whether the service runs or not: the server then makes the sizes of an uploaded image itself, and scales each image down to the size a page asks for and sends it as a JPEG or a PNG. Only with the service can a tenant [deliver its episode pages as shuffled tiles](../4-console/3-setup/1-settings.md#episode-page-delivery). To run the service:
 
 - Start `ghcr.io/publira/image-processor:<tag>` with no argument. It listens on port `8090`.
 - Let `publira server` reach it, and nothing else. It converts whatever it is sent without asking who sent it, so keep it on the private network and never route the edge to it.

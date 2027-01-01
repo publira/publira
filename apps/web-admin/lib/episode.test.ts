@@ -686,8 +686,10 @@ describe("listEpisodeImages", () => {
       ok: true,
     });
     expect(mockCacheLife).not.toHaveBeenCalled();
+    // The second is the setting the URLs of the pages change with.
     expect(mockCacheTag).toHaveBeenCalledExactlyOnceWith(
-      episodeCacheTag("TENANT001", "EPISODE001-ID")
+      episodeCacheTag("TENANT001", "EPISODE001-ID"),
+      "tenant:TENANT001:episode-image-settings"
     );
   });
 

@@ -535,8 +535,20 @@ const exclusiveProjects: PlaywrightTestProject[] = [
       baseURL: WEB_STOREFRONT_BASE_URL,
     },
   },
+  // Restarts the server without the URL of the image processing service.
   {
     dependencies: ["image-delivery-outage"],
+    fullyParallel: false,
+    name: "admin-page-delivery-outage",
+    testMatch: [/admin\.page-delivery\.outage\./u],
+    timeout: 120_000,
+    use: {
+      ...desktopChrome,
+      baseURL: WEB_ADMIN_BASE_URL,
+    },
+  },
+  {
+    dependencies: ["admin-page-delivery-outage"],
     fullyParallel: false,
     name: "admin-error-boundary",
     testMatch: [/admin\.error-boundary\./u],

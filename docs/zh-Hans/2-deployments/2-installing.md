@@ -2,8 +2,8 @@
 title: 安装
 description: 让一个空的安装实例投入使用，从它依赖的服务一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-31
-source_updated: 2026-12-31
+updated: 2027-01-01
+source_updated: 2027-01-01
 ---
 
 本页将一个安装实例从零开始，带到第一位管理员可以登录的租户控制台。它按照各步骤必须执行的顺序展开，并说明每一步决定了什么；每个进程读取的完整变量列表以及`publiractl`的所有参数，仍保留在各步骤所链接的参考文档中。
@@ -159,7 +159,7 @@ docker run --rm -it \
 
 ### 使用`image-processor`提供图片处理服务
 
-`image-processor`在独立的进程中把图片转换为体积小于JPEG和PNG的WebP与AVIF，使解码上传文件的原生编解码器与`publira server`分开运行。只有`publira server`会调用它：通过`PUBLIRA_IMAGE_PROCESSOR_URL`提供该服务的地址后，服务器就会开始调用。没有该变量，安装实例同样可以工作：无论该服务是否运行，服务器都会自行生成上传图片的各种尺寸，并把每张图片缩小到页面请求的尺寸，以JPEG或PNG发送。运行该服务需要：
+`image-processor`在独立的进程中把图片转换为体积小于JPEG和PNG的WebP与AVIF，使解码上传文件的原生编解码器与`publira server`分开运行。只有`publira server`会调用它：通过`PUBLIRA_IMAGE_PROCESSOR_URL`提供该服务的地址后，服务器就会开始调用。没有该变量，安装实例同样可以工作：无论该服务是否运行，服务器都会自行生成上传图片的各种尺寸，并把每张图片缩小到页面请求的尺寸，以JPEG或PNG发送。只有使用该服务时，租户才能[以打乱的图块传输章节页面](../4-console/3-setup/1-settings.md#章节页面的传输方式)。运行该服务需要：
 
 - 不带参数启动`ghcr.io/publira/image-processor:<tag>`。它监听端口`8090`。
 - 只允许`publira server`访问它。它不会确认发送者是谁，收到什么就转换什么，因此请把它留在私有网络内，切勿让边缘路由到它。

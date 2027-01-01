@@ -48,10 +48,19 @@ start_server() {
   # which a tenant's connection test reaches only once it is allowed. The
   # disposable email domain list db-setup.sh names in the policy is served by a
   # stand-in on the loopback address too.
+  #
+  # PUBLIRA_E2E_WITHOUT_IMAGE_PROCESSOR starts it as an install without the
+  # image processing service does, for admin.page-delivery.outage.spec.ts.
+  local image_processor_url="${PUBLIRA_IMAGE_PROCESSOR_URL}"
+  if [[ -n "${PUBLIRA_E2E_WITHOUT_IMAGE_PROCESSOR:-}" ]]; then
+    image_processor_url=""
+  fi
+
   e2e_log "starting server (:${PUBLIRA_E2E_PUBLIC_API_PORT})"
   start_process_group "server" "${REPO_ROOT}/server" "${LOG_DIR}/server.log" \
     env \
     PUBLIRA_PUBLIC_API_ADDR=":${PUBLIRA_E2E_PUBLIC_API_PORT}" \
+    PUBLIRA_IMAGE_PROCESSOR_URL="${image_processor_url}" \
     PUBLIRA_SMTP_ALLOWED_ADDRESSES="127.0.0.1" \
     PUBLIRA_DISPOSABLE_EMAIL_DOMAINS_ALLOWED_ADDRESSES="127.0.0.1" \
     "${bin}" server

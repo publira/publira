@@ -74,6 +74,7 @@ import {
   toSurfaceAvailabilityOverrideEnum,
   toSurfaceAvailabilityValue,
 } from "./surface-availability-enum";
+import { tenantEpisodeImageSettingsCacheTag } from "./tenant-episode-image-settings";
 
 export interface EpisodeItem {
   id: string;
@@ -1484,7 +1485,10 @@ const listEpisodeImagesForSession = async (
   sessionId: string
 ): Promise<CachedRead<ListEpisodeImagesResult>> => {
   "use cache: private";
-  cacheTag(episodeCacheTag(input.tenantId, input.episodeId));
+  cacheTag(
+    episodeCacheTag(input.tenantId, input.episodeId),
+    tenantEpisodeImageSettingsCacheTag(input.tenantId)
+  );
 
   const t = await getMessagesFor(locale);
 

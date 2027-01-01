@@ -1,8 +1,8 @@
 ---
 title: Settings
-description: Set the site's copy, time zone, languages, reader comments, review before publishing, author pages, age verification, legal pages, reader sign-up, refused email addresses, crawler exclusions, search engine verification codes, and the tax and invoice details, tighten the platform's limits for the tenant, and choose what readers can show as their icon.
+description: Set the site's copy, time zone, languages, reader comments, review before publishing, episode page delivery, author pages, age verification, legal pages, reader sign-up, refused email addresses, crawler exclusions, search engine verification codes, and the tax and invoice details, tighten the platform's limits for the tenant, and choose what readers can show as their icon.
 published: 2026-10-07
-updated: 2026-12-24
+updated: 2027-01-01
 ---
 
 **Settings**, under **Administration**, has three tabs. **General** holds what the tenant decides about its own site. **Limits and retention** holds the values the operator sets for every tenant, which a tenant may change within bounds. **Reader icons** holds what readers can show as their icon, and the icons the tenant offers them to pick from.
@@ -77,6 +77,18 @@ A series can set its own **Comments** choice on its form, which then applies to 
 **Require review before publishing**, off on a new tenant, makes every episode wait for a Tenant admin's approval before it is published. With it on, saving an episode's publication time submits the episode for review, and it is published at that time only once a Tenant admin approves it; a Tenant admin can also return it with a comment saying what to fix. While it is on, only a Tenant admin can change a published episode's pages, title, price, layout, cover image, credits, or **Shown on** and **Sold on**. [Review before publishing](../1-catalog/2-episodes.md#review-before-publishing) describes the round on the episode's edit screen.
 
 Turning it on submits every scheduled episode for review, so none of them goes out until it is approved. Turning it off lets every scheduled episode be published at its time, whether it was in review, returned, or approved. Choose **Save the review setting** to save. Either way the console asks first, saying what happens to the scheduled episodes: choose **Save and require review** or **Save and stop requiring review** to go ahead.
+
+### Episode page delivery
+
+**Deliver episode pages as shuffled tiles**, off on a new tenant, cuts every episode page into tiles and sends readers the tiles in a shuffled order. The site, the app, and the console's preview put them back together as they show the page, so an image saved from the reader holds only shuffled tiles. It makes pages harder to save, not impossible: it does not prevent a screenshot, or stop a reader from putting together the tiles their browser received.
+
+An app from before the site could shuffle pages does not put the tiles together, and shows its reader broken pages. Publish a version of your app that does, and turn this on once your readers have updated to it.
+
+Choose **Save the page delivery setting** to save. Before turning it on, the console warns about older apps and asks first: choose **Save and shuffle pages** to go ahead. It covers every episode of the tenant, the published ones included, and turning it off sends the pages whole again.
+
+Shuffling takes the platform's [image processing service](../../2-deployments/2-installing.md#the-image-processing-service-with-image-processor). Where the operator has not set one up, the card says so and the setting cannot be turned on. If the service is taken away while the setting is on, pages are sent whole, and the setting can still be turned off.
+
+![The Episode page delivery card: Deliver episode pages as shuffled tiles, what it does not prevent, the notice about older apps, and Save the page delivery setting.](./settings-episode-page-delivery.png)
 
 ### Author pages
 
