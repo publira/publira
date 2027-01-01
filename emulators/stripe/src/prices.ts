@@ -1,8 +1,7 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { Hono } from "hono";
 
-import { answerJSON, readBody } from "@publira/emulator-shared/stand-in";
-
-import { answerError, randomId, secretKeyOf } from "./api.ts";
+import { answerError, formOf, randomId } from "./api.ts";
+import type { StripeEnv } from "./api.ts";
 
 /** A recurring Price of one fixed amount, the only kind a plan can bill. */
 export interface Price {
@@ -14,9 +13,6 @@ export interface Price {
   /** The product it is a Price of, which heads its checkout page. */
   name: string;
 }
-
-/** The Prices each secret key made, by secret key and id. */
-export const prices = new Map<string, Price>();
 
 const priceObject = (price: Price) => ({
   active: true,
@@ -35,68 +31,6 @@ const priceObject = (price: Price) => ({
   unit_amount: price.amount,
 });
 
-/**
- * A recurring Price billed `recurring[interval_count]` (1 when omitted)
- * `recurring[interval]`s, at `unit_amount` in `currency`, of the product
- * `product_data[name]` names. A Price that bills once is not made here: no
- * plan can name one.
- */
-export const createPrice = async (
-  request: IncomingMessage,
-  response: ServerResponse
-): Promise<void> => {
-  const form = new URLSearchParams(await readBody(request));
-  const amount = Number(form.get("unit_amount"));
-  const currency = (form.get("currency") ?? "").toLowerCase();
-  const interval = form.get("recurring[interval]") ?? "";
-  const intervalCount = Number(form.get("recurring[interval_count]") ?? "1");
-
-  if (
-    !Number.isInteger(amount) ||
-    amount < 0 ||
-    !currency ||
-    !["day", "week", "month", "year"].includes(interval) ||
-    !Number.isInteger(intervalCount) ||
-    intervalCount < 1
-  ) {
-    answerError(
-      response,
-      400,
-      "A Price needs a unit_amount, a currency, and a recurring interval."
-    );
-
-    return;
-  }
-
-  const price: Price = {
-    amount,
-    currency,
-    interval,
-    intervalCount,
-    id: randomId("price_test_"),
-    name: form.get("product_data[name]") ?? "Subscription",
-  };
-
-  prices.set(`${secretKeyOf(request)}\n${price.id}`, price);
-  answerJSON(response, 200, priceObject(price));
-};
-
-export const getPrice = (
-  id: string,
-  request: IncomingMessage,
-  response: ServerResponse
-): void => {
-  const price = prices.get(`${secretKeyOf(request)}\n${id}`);
-
-  if (!price) {
-    answerError(response, 404, `No such price: '${id}'`, "resource_missing");
-
-    return;
-  }
-
-  answerJSON(response, 200, priceObject(price));
-};
-
 /** The end of one period of `price` that starts at `start`, both in Unix seconds. */
 export const periodAfter = (
   start: number,
@@ -111,3 +45,56 @@ export const periodAfter = (
       .add({ [`${unit}s`]: count }).epochMilliseconds / 1000
   );
 };
+
+export const priceRoutes = new Hono<StripeEnv>()
+  /**
+   * A recurring Price billed `recurring[interval_count]` (1 when omitted)
+   * `recurring[interval]`s, at `unit_amount` in `currency`, of the product
+   * `product_data[name]` names. A Price that bills once is not made here: no
+   * plan can name one.
+   */
+  .post("/v1/prices", async (c) => {
+    const { secretKey, state } = c.var;
+    const form = await formOf(c.req);
+    const amount = Number(form.get("unit_amount"));
+    const currency = (form.get("currency") ?? "").toLowerCase();
+    const interval = form.get("recurring[interval]") ?? "";
+    const intervalCount = Number(form.get("recurring[interval_count]") ?? "1");
+
+    if (
+      !Number.isInteger(amount) ||
+      amount < 0 ||
+      !currency ||
+      !["day", "week", "month", "year"].includes(interval) ||
+      !Number.isInteger(intervalCount) ||
+      intervalCount < 1
+    ) {
+      return answerError(
+        c,
+        400,
+        "A Price needs a unit_amount, a currency, and a recurring interval."
+      );
+    }
+
+    const price: Price = {
+      amount,
+      currency,
+      interval,
+      intervalCount,
+      id: randomId("price_test_"),
+      name: form.get("product_data[name]") ?? "Subscription",
+    };
+
+    state.prices.set(`${secretKey}\n${price.id}`, price);
+
+    return c.json(priceObject(price));
+  })
+  .get("/v1/prices/:id", (c) => {
+    const { secretKey, state } = c.var;
+    const id = c.req.param("id");
+    const price = state.prices.get(`${secretKey}\n${id}`);
+
+    return price
+      ? c.json(priceObject(price))
+      : answerError(c, 404, `No such price: '${id}'`, "resource_missing");
+  });

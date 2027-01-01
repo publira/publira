@@ -15,7 +15,9 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@publira/emulator-shared": "workspace:*"
+    "@hono/node-server": "catalog:",
+    "@publira/emulator-shared": "workspace:*",
+    "hono": "catalog:"
   },
   "devDependencies": {
     "@publira/tsconfig": "workspace:*",

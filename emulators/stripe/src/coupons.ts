@@ -1,64 +1,53 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { Hono } from "hono";
 
-import { answerJSON, readBody } from "@publira/emulator-shared/stand-in";
+import { answerError, formOf, randomId, replayKeyOf } from "./api.ts";
+import type { StripeEnv } from "./api.ts";
 
-import {
-  answerError,
-  idempotent,
-  randomId,
-  replayKeyOf,
-  secretKeyOf,
-} from "./api.ts";
+export const couponRoutes = new Hono<StripeEnv>()
+  /**
+   * A fixed-amount coupon, which is the only kind publira server makes: one
+   * for each discounted checkout, applied to the session it is made for.
+   */
+  .post("/v1/coupons", async (c) => {
+    const { secretKey, state } = c.var;
+    const form = await formOf(c.req);
+    const replayKey = replayKeyOf(c.req, secretKey);
+    const replayed = state.idempotent.get(replayKey);
 
-/** The fixed amount each coupon takes off, by secret key and coupon id. */
-export const coupons = new Map<string, number>();
+    if (replayed) {
+      return c.json(replayed);
+    }
 
-/**
- * A fixed-amount coupon, which is the only kind publira server makes: one for
- * each discounted checkout, applied to the session it is made for.
- */
-export const createCoupon = async (
-  request: IncomingMessage,
-  response: ServerResponse
-): Promise<void> => {
-  const form = new URLSearchParams(await readBody(request));
-  const secretKey = secretKeyOf(request);
-  const replayKey = replayKeyOf(request, secretKey);
+    const amountOff = Number(form.get("amount_off"));
+    const currency = form.get("currency") ?? "";
 
-  if (idempotent.has(replayKey)) {
-    answerJSON(response, 200, idempotent.get(replayKey));
+    if (!Number.isInteger(amountOff) || amountOff <= 0 || !currency) {
+      return answerError(
+        c,
+        400,
+        "A coupon needs an amount_off and a currency."
+      );
+    }
 
-    return;
-  }
+    const id = randomId("coupon_test_");
+    state.coupons.set(`${secretKey}\n${id}`, amountOff);
 
-  const amountOff = Number(form.get("amount_off"));
-  const currency = form.get("currency") ?? "";
+    const created = {
+      currency,
+      id,
+      amount_off: amountOff,
+      duration: form.get("duration") ?? "once",
+      livemode: false,
+      max_redemptions: Number(form.get("max_redemptions")) || null,
+      name: form.get("name"),
+      object: "coupon",
+      percent_off: null,
+      valid: true,
+    };
 
-  if (!Number.isInteger(amountOff) || amountOff <= 0 || !currency) {
-    answerError(response, 400, "A coupon needs an amount_off and a currency.");
+    if (replayKey) {
+      state.idempotent.set(replayKey, created);
+    }
 
-    return;
-  }
-
-  const id = randomId("coupon_test_");
-  coupons.set(`${secretKey}\n${id}`, amountOff);
-
-  const created = {
-    currency,
-    id,
-    amount_off: amountOff,
-    duration: form.get("duration") ?? "once",
-    livemode: false,
-    max_redemptions: Number(form.get("max_redemptions")) || null,
-    name: form.get("name"),
-    object: "coupon",
-    percent_off: null,
-    valid: true,
-  };
-
-  if (replayKey) {
-    idempotent.set(replayKey, created);
-  }
-
-  answerJSON(response, 200, created);
-};
+    return c.json(created);
+  });

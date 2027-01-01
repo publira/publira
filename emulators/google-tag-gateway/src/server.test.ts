@@ -28,22 +28,9 @@ const recorded = async (): Promise<RecordedRequest[]> => {
   return body;
 };
 
-describe("the tag gateway emulator", () => {
+describe("the tag gateway process", () => {
   beforeEach(async () => {
     await callText(`${origin}/__e2e/requests`, { method: "DELETE" });
-  });
-
-  it("answers a loader that names its tag", async () => {
-    const { body, headers, status } = await callText(
-      `${origin}/metrics/?id=G-TEST`
-    );
-
-    assert.equal(status, 200);
-    assert.match(
-      headers.get("content-type") ?? "",
-      /^application\/javascript/u
-    );
-    assert.match(body, /state\.loaded\.push\("G-TEST"\)/u);
   });
 
   it("answers a hit with Google's cookies beside the ones a storefront drops", async () => {
@@ -91,11 +78,5 @@ describe("the tag gateway emulator", () => {
     await callText(`${origin}/__e2e/requests`, { method: "DELETE" });
 
     assert.deepEqual(await recorded(), []);
-  });
-
-  it("answers 404 for a path the gateway has not", async () => {
-    const { status } = await callText(`${origin}/metrics/unknown`);
-
-    assert.equal(status, 404);
   });
 });

@@ -1,15 +1,9 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { Hono } from "hono";
 
-import { answerJSON } from "@publira/emulator-shared/stand-in";
-
-import {
-  answerError,
-  isLiveKey,
-  nowSeconds,
-  randomId,
-  secretKeyOf,
-} from "./api.ts";
-import { periodAfter, prices } from "./prices.ts";
+import { answerError, isLiveKey, nowSeconds, randomId } from "./api.ts";
+import type { StripeEnv } from "./api.ts";
+import { periodAfter } from "./prices.ts";
+import type { State } from "./state.ts";
 
 /** A subscription a paid subscription checkout started. */
 export interface Subscription {
@@ -29,22 +23,19 @@ export interface Subscription {
   status: "active" | "canceled" | "past_due";
 }
 
-/** The subscriptions each secret key's checkouts started, by secret key and id. */
-export const subscriptions = new Map<string, Subscription>();
-
 /** Start an active subscription, billed for its first period, and answer its id. */
-export const startSubscription = ({
-  customer,
-  metadata,
-  price,
-  secretKey,
-}: Pick<
-  Subscription,
-  "customer" | "metadata" | "price" | "secretKey"
->): string => {
+export const startSubscription = (
+  state: State,
+  {
+    customer,
+    metadata,
+    price,
+    secretKey,
+  }: Pick<Subscription, "customer" | "metadata" | "price" | "secretKey">
+): string => {
   const id = randomId("sub_test_");
 
-  subscriptions.set(`${secretKey}\n${id}`, {
+  state.subscriptions.set(`${secretKey}\n${id}`, {
     customer,
     id,
     metadata,
@@ -54,7 +45,7 @@ export const startSubscription = ({
     cancelAtPeriodEnd: false,
     currentPeriodEnd: periodAfter(
       nowSeconds(),
-      prices.get(`${secretKey}\n${price}`)
+      state.prices.get(`${secretKey}\n${price}`)
     ),
     endedAt: 0,
     status: "active",
@@ -90,23 +81,20 @@ export const subscriptionObject = (subscription: Subscription) => ({
   status: subscription.status,
 });
 
-export const getSubscription = (
-  id: string,
-  request: IncomingMessage,
-  response: ServerResponse
-): void => {
-  const subscription = subscriptions.get(`${secretKeyOf(request)}\n${id}`);
+export const subscriptionRoutes = new Hono<StripeEnv>().get(
+  "/v1/subscriptions/:id",
+  (c) => {
+    const { secretKey, state } = c.var;
+    const id = c.req.param("id");
+    const subscription = state.subscriptions.get(`${secretKey}\n${id}`);
 
-  if (!subscription) {
-    answerError(
-      response,
-      404,
-      `No such subscription: '${id}'`,
-      "resource_missing"
-    );
-
-    return;
+    return subscription
+      ? c.json(subscriptionObject(subscription))
+      : answerError(
+          c,
+          404,
+          `No such subscription: '${id}'`,
+          "resource_missing"
+        );
   }
-
-  answerJSON(response, 200, subscriptionObject(subscription));
-};
+);

@@ -4,20 +4,14 @@
  * it with `POST /subscription-changes`. Each change is made to the
  * subscription and its invoices, and delivers the events Stripe sends for it.
  */
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { isRefused } from "@publira/emulator-shared/stand-in";
+import { Hono } from "hono";
 
-import { answerJSON, readBody } from "@publira/emulator-shared/stand-in";
-
-import {
-  answerError,
-  isLiveKey,
-  nowSeconds,
-  randomId,
-  secretKeyOf,
-} from "./api.ts";
+import { answerError, isLiveKey, nowSeconds, randomId } from "./api.ts";
+import type { StripeEnv } from "./api.ts";
 import { billNextPeriod, invoiceObject, openInvoiceOf } from "./invoices.ts";
-import { paymentIntents } from "./payment-intents.ts";
-import { subscriptionObject, subscriptions } from "./subscriptions.ts";
+import type { State } from "./state.ts";
+import { subscriptionObject } from "./subscriptions.ts";
 import type { Subscription } from "./subscriptions.ts";
 import { deliverEvent } from "./webhooks.ts";
 
@@ -96,18 +90,19 @@ const endSubscription = (subscription: Subscription): void => {
  * for it, in the order it sends them.
  */
 const applyChange = (
+  state: State,
   subscription: Subscription,
   change: SubscriptionChange
 ): ChangeEvent[] => {
   switch (change) {
     case "renew": {
-      const invoice = billNextPeriod(subscription);
+      const invoice = billNextPeriod(state, subscription);
       const now = nowSeconds();
 
       invoice.status = "paid";
       invoice.paidAt = now;
       invoice.paymentIntent = randomId("pi_test_");
-      paymentIntents.set(
+      state.paymentIntents.set(
         `${subscription.secretKey}\n${invoice.paymentIntent}`,
         {
           amount: invoice.amount,
@@ -127,7 +122,7 @@ const applyChange = (
     }
 
     case "fail_payment": {
-      const invoice = openInvoiceOf(subscription);
+      const invoice = openInvoiceOf(state, subscription);
       const behind = subscription.status !== "past_due";
 
       invoice.nextPaymentAttempt = nowSeconds() + 3 * 24 * 60 * 60;
@@ -150,7 +145,7 @@ const applyChange = (
     }
 
     case "fail_last_payment": {
-      const invoice = openInvoiceOf(subscription);
+      const invoice = openInvoiceOf(state, subscription);
 
       invoice.nextPaymentAttempt = 0;
       endSubscription(subscription);
@@ -181,71 +176,62 @@ const applyChange = (
   }
 };
 
-/**
- * Bring about what a spec asks of the subscription `id` names, and deliver the
- * events Stripe sends for it to the secret key's endpoints, one after another.
- * A subscription that has ended changes no more. An endpoint that refuses an
- * event is answered as a 502 with what it said, so a spec fails on the
- * delivery rather than on a change that never shows.
- */
-export const changeSubscription = async (
-  request: IncomingMessage,
-  response: ServerResponse
-): Promise<void> => {
-  const body: unknown = JSON.parse(await readBody(request));
-  const secretKey = secretKeyOf(request);
+export const subscriptionChangeRoutes = new Hono<StripeEnv>()
+  /**
+   * Bring about what a spec asks of the subscription `id` names, and deliver
+   * the events Stripe sends for it to the secret key's endpoints, one after
+   * another. A subscription that has ended changes no more. An endpoint that
+   * refuses an event is answered as a 502 with what it said, so a spec fails on
+   * the delivery rather than on a change that never shows.
+   */
+  .post("/subscription-changes", async (c) => {
+    const { secretKey, state } = c.var;
+    const body: unknown = await c.req.json();
 
-  if (!isSubscriptionChangeRequest(body)) {
-    answerError(
-      response,
-      400,
-      `A subscription change needs a subscription id and one of ${subscriptionChanges.join(", ")}.`
-    );
-
-    return;
-  }
-
-  const subscription = subscriptions.get(`${secretKey}\n${body.id}`);
-
-  if (!subscription) {
-    answerError(
-      response,
-      404,
-      `No such subscription: '${body.id}'`,
-      "resource_missing"
-    );
-
-    return;
-  }
-
-  if (subscription.status === "canceled") {
-    answerError(response, 400, `The subscription '${body.id}' has ended.`);
-
-    return;
-  }
-
-  let delivered = 0;
-
-  for (const [type, object] of applyChange(subscription, body.change)) {
-    // oxlint-disable-next-line no-await-in-loop -- the server takes them in the order Stripe sends them
-    const deliveries = await deliverEvent(secretKey, type, object);
-
-    const refused = deliveries.find(
-      ({ status }) => status < 200 || status >= 300
-    );
-
-    if (refused) {
-      answerError(
-        response,
-        502,
-        `${refused.url} answered ${type} with ${refused.status}: ${refused.body}`
+    if (!isSubscriptionChangeRequest(body)) {
+      return answerError(
+        c,
+        400,
+        `A subscription change needs a subscription id and one of ${subscriptionChanges.join(", ")}.`
       );
-
-      return;
     }
 
-    delivered += deliveries.length;
-  }
+    const subscription = state.subscriptions.get(`${secretKey}\n${body.id}`);
 
-  answerJSON(response, 200, { delivered });
-};
+    if (!subscription) {
+      return answerError(
+        c,
+        404,
+        `No such subscription: '${body.id}'`,
+        "resource_missing"
+      );
+    }
+
+    if (subscription.status === "canceled") {
+      return answerError(c, 400, `The subscription '${body.id}' has ended.`);
+    }
+
+    let delivered = 0;
+
+    for (const [type, object] of applyChange(
+      state,
+      subscription,
+      body.change
+    )) {
+      // oxlint-disable-next-line no-await-in-loop -- the server takes them in the order Stripe sends them
+      const deliveries = await deliverEvent(state, secretKey, type, object);
+      const refused = deliveries.find(isRefused);
+
+      if (refused) {
+        return answerError(
+          c,
+          502,
+          `${refused.url} answered ${type} with ${refused.status}: ${refused.body}`
+        );
+      }
+
+      delivered += deliveries.length;
+    }
+
+    return c.json({ delivered });
+  });

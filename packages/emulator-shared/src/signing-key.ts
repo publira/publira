@@ -23,6 +23,23 @@ export interface SigningKey {
   published: PublishedKey;
 }
 
+/** `privateKey`, and the public half of it as a key set names it. */
+export const signingKeyOf = (privateKey: KeyObject): SigningKey => {
+  const publicKey = createPublicKey(privateKey);
+
+  return {
+    privateKey,
+    published: {
+      ...publicKey.export({ format: "jwk" }),
+      alg: "RS256",
+      kid: createHash("sha256")
+        .update(publicKey.export({ format: "der", type: "spki" }))
+        .digest("base64url"),
+      use: "sig",
+    },
+  };
+};
+
 /**
  * The key in the file the variable `variable` names, made when the file does
  * not exist. It is kept in a file because publira server keeps the key set it
@@ -43,18 +60,5 @@ export const signingKeyFromEnv = (variable: string): SigningKey => {
     });
   }
 
-  const privateKey = createPrivateKey(readFileSync(file, "utf-8"));
-  const publicKey = createPublicKey(privateKey);
-
-  return {
-    privateKey,
-    published: {
-      ...publicKey.export({ format: "jwk" }),
-      alg: "RS256",
-      kid: createHash("sha256")
-        .update(publicKey.export({ format: "der", type: "spki" }))
-        .digest("base64url"),
-      use: "sig",
-    },
-  };
+  return signingKeyOf(createPrivateKey(readFileSync(file, "utf-8")));
 };

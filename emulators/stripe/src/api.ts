@@ -4,13 +4,20 @@
  * request that repeats its idempotency key.
  */
 import { randomBytes } from "node:crypto";
-import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { answerJSON, portFromEnv } from "@publira/emulator-shared/stand-in";
+import type { Context, HonoRequest } from "hono";
+import { createMiddleware } from "hono/factory";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
 
-export const port = portFromEnv("PUBLIRA_E2E_STRIPE_PORT");
+import type { State } from "./state.ts";
 
-export const origin = `http://127.0.0.1:${port}`;
+export interface StripeEnv {
+  Variables: {
+    /** The secret key a call is made under, which {@link underSecretKey} sets. */
+    secretKey: string;
+    state: State;
+  };
+}
 
 export const randomId = (prefix: string): string =>
   `${prefix}${randomBytes(12).toString("hex")}`;
@@ -23,19 +30,33 @@ export const nowSeconds = (): number =>
  * Stripe's error shape, which the client in publira server decodes. The code
  * is what the provider tells a refund already made from a refused one by.
  */
-export const answerError = (
-  response: ServerResponse,
-  status: number,
+export const answerError = <AppEnv extends StripeEnv>(
+  c: Context<AppEnv>,
+  status: ContentfulStatusCode,
   message: string,
   code = "",
   type = "invalid_request_error"
-): void =>
-  answerJSON(response, status, {
-    error: code ? { code, message, type } : { message, type },
-  });
+) =>
+  c.json({ error: code ? { code, message, type } : { message, type } }, status);
 
-export const secretKeyOf = (request: IncomingMessage): string =>
-  (request.headers.authorization ?? "").replace(/^Bearer /u, "").trim();
+/** Take the secret key a call is made under, and refuse a call without one. */
+export const underSecretKey = createMiddleware<StripeEnv>(async (c, next) => {
+  const secretKey = (c.req.header("authorization") ?? "")
+    .replace(/^Bearer /u, "")
+    .trim();
+
+  if (!secretKey) {
+    return answerError(c, 401, "You did not provide an API key.");
+  }
+
+  c.set("secretKey", secretKey);
+
+  return await next();
+});
+
+/** The form-encoded body every call under `/v1/` carries. */
+export const formOf = async (request: HonoRequest): Promise<URLSearchParams> =>
+  new URLSearchParams(await request.text());
 
 /**
  * Whether `secretKey` is a live-mode key, which is what Stripe sets
@@ -67,29 +88,21 @@ export const hashOf = (
   );
 
 /** An object a create request answered, as Stripe's API names its kind. */
-interface CreatedObject {
+export interface CreatedObject {
   object: string;
   /** The payment intent a refund was made from, or a checkout paid. */
   payment_intent?: string | null;
 }
 
 /**
- * What each secret key's idempotency key was first answered, which Stripe
- * answers again however the session has moved on since.
- */
-export const idempotent = new Map<string, CreatedObject>();
-
-/**
  * The key a request's `Idempotency-Key` is answered under, which is the secret
  * key's own: empty when the request carries none.
  */
 export const replayKeyOf = (
-  request: IncomingMessage,
+  request: HonoRequest,
   secretKey: string
 ): string => {
-  const idempotencyKey = request.headers["idempotency-key"];
+  const idempotencyKey = request.header("idempotency-key");
 
-  return idempotencyKey === undefined || Array.isArray(idempotencyKey)
-    ? ""
-    : `${secretKey}\n${idempotencyKey}`;
+  return idempotencyKey === undefined ? "" : `${secretKey}\n${idempotencyKey}`;
 };
