@@ -1,13 +1,13 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { Hono } from "hono";
 
-import { answerJSON } from "@publira/emulator-shared/stand-in";
-
-import { isLiveKey, nowSeconds, origin, randomId, secretKeyOf } from "./api.ts";
-import { periodAfter, prices } from "./prices.ts";
+import { isLiveKey, nowSeconds, randomId } from "./api.ts";
+import type { StripeEnv } from "./api.ts";
+import { periodAfter } from "./prices.ts";
+import type { State } from "./state.ts";
 import type { Subscription } from "./subscriptions.ts";
 
 /** An invoice Stripe raised to bill a subscription for one of its periods. */
-interface Invoice {
+export interface Invoice {
   amount: number;
   /** Unix seconds; when Stripe raised it, which dates a past-due grace. */
   created: number;
@@ -25,9 +25,6 @@ interface Invoice {
   status: "open" | "paid";
   subscription: Subscription;
 }
-
-/** The invoices of each secret key's subscriptions, oldest first. */
-const invoices: Invoice[] = [];
 
 /**
  * An invoice in the shape Stripe answers it: the subscription it bills under
@@ -94,7 +91,10 @@ export const invoiceObject = (invoice: Invoice) => {
  * subscription on to it, as Stripe does at the end of a period whether or not
  * the invoice is then paid.
  */
-export const billNextPeriod = (subscription: Subscription): Invoice => {
+export const billNextPeriod = (
+  { invoices, prices }: State,
+  subscription: Subscription
+): Invoice => {
   const price = prices.get(`${subscription.secretKey}\n${subscription.price}`);
   const periodStart = subscription.currentPeriodEnd;
   const periodEnd = periodAfter(periodStart, price);
@@ -120,17 +120,21 @@ export const billNextPeriod = (subscription: Subscription): Invoice => {
 };
 
 /** The oldest invoice of the subscription still open, or the next period's. */
-export const openInvoiceOf = (subscription: Subscription): Invoice =>
-  invoices.find(
+export const openInvoiceOf = (
+  state: State,
+  subscription: Subscription
+): Invoice =>
+  state.invoices.find(
     (invoice) =>
       invoice.subscription === subscription && invoice.status === "open"
-  ) ?? billNextPeriod(subscription);
+  ) ?? billNextPeriod(state, subscription);
 
 /**
  * The secret key's invoices that match a list request's filters, newest first
  * as Stripe lists them.
  */
 const invoicesOf = (
+  { invoices }: State,
   secretKey: string,
   matches: (invoice: Invoice) => boolean
 ): Invoice[] =>
@@ -141,69 +145,68 @@ const invoicesOf = (
     )
     .toReversed();
 
-/**
- * The invoices of the subscription `subscription` names, in the `status` it
- * names if any, in one page: publira server dates the grace of a past-due
- * subscription from the oldest of those still open.
- */
-export const listInvoices = (
-  request: IncomingMessage,
-  response: ServerResponse
-): void => {
-  const { searchParams } = new URL(request.url ?? "/", origin);
-  const subscription = searchParams.get("subscription");
-  const status = searchParams.get("status");
+export const invoiceRoutes = new Hono<StripeEnv>()
+  /**
+   * The invoices of the subscription `subscription` names, in the `status` it
+   * names if any, in one page: publira server dates the grace of a past-due
+   * subscription from the oldest of those still open.
+   */
+  .get("/v1/invoices", (c) => {
+    const { secretKey, state } = c.var;
+    const subscription = c.req.query("subscription");
+    const status = c.req.query("status");
 
-  answerJSON(response, 200, {
-    data: invoicesOf(
-      secretKeyOf(request),
+    const data = invoicesOf(
+      state,
+      secretKey,
       (invoice) =>
-        (subscription === null || invoice.subscription.id === subscription) &&
-        (status === null || invoice.status === status)
-    ).map(invoiceObject),
-    has_more: false,
-    object: "list",
-    url: "/v1/invoices",
+        (subscription === undefined ||
+          invoice.subscription.id === subscription) &&
+        (status === undefined || invoice.status === status)
+    ).map(invoiceObject);
+
+    return c.json({
+      data,
+      has_more: false,
+      object: "list",
+      url: "/v1/invoices",
+    });
+  })
+  /**
+   * The payments of the paid invoices `invoice` names, or of those paid
+   * through the payment intent `payment[payment_intent]` names, in one page:
+   * publira server reads the payment a renewal was paid through, and a
+   * reconciliation asks whether a payment no purchase names paid an invoice. A
+   * subscription checkout here starts its subscription without an invoice to
+   * pay, so only a renewal's payment is among them.
+   */
+  .get("/v1/invoice_payments", (c) => {
+    const { secretKey, state } = c.var;
+    const invoice = c.req.query("invoice");
+    const paymentIntent = c.req.query("payment[payment_intent]");
+    const status = c.req.query("status");
+
+    const data = invoicesOf(
+      state,
+      secretKey,
+      (paid) =>
+        paid.status === "paid" &&
+        (status === undefined || status === "paid") &&
+        (invoice === undefined || paid.id === invoice) &&
+        (paymentIntent === undefined || paid.paymentIntent === paymentIntent)
+    ).map((paid) => ({
+      id: `inpay_${paid.id}`,
+      invoice: paid.id,
+      is_default: true,
+      object: "invoice_payment",
+      payment: { payment_intent: paid.paymentIntent, type: "payment_intent" },
+      status: "paid",
+    }));
+
+    return c.json({
+      data,
+      has_more: false,
+      object: "list",
+      url: "/v1/invoice_payments",
+    });
   });
-};
-
-/**
- * The payments of the paid invoices `invoice` names, or of those paid through
- * the payment intent `payment[payment_intent]` names, in one page: publira
- * server reads the payment a renewal was paid through, and a reconciliation
- * asks whether a payment no purchase names paid an invoice. A subscription
- * checkout here starts its subscription without an invoice to pay, so only a
- * renewal's payment is among them.
- */
-export const listInvoicePayments = (
-  request: IncomingMessage,
-  response: ServerResponse
-): void => {
-  const { searchParams } = new URL(request.url ?? "/", origin);
-  const invoice = searchParams.get("invoice");
-  const paymentIntent = searchParams.get("payment[payment_intent]");
-  const status = searchParams.get("status");
-
-  const data = invoicesOf(
-    secretKeyOf(request),
-    (paid) =>
-      paid.status === "paid" &&
-      (status === null || status === "paid") &&
-      (invoice === null || paid.id === invoice) &&
-      (paymentIntent === null || paid.paymentIntent === paymentIntent)
-  ).map((paid) => ({
-    id: `inpay_${paid.id}`,
-    invoice: paid.id,
-    is_default: true,
-    object: "invoice_payment",
-    payment: { payment_intent: paid.paymentIntent, type: "payment_intent" },
-    status: "paid",
-  }));
-
-  answerJSON(response, 200, {
-    data,
-    has_more: false,
-    object: "list",
-    url: "/v1/invoice_payments",
-  });
-};

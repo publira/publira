@@ -8,18 +8,21 @@
  * registered without `api_version` is on {@link DEFAULT_ENDPOINT_API_VERSION}.
  */
 import { createHmac } from "node:crypto";
-import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { answerJSON, post, readBody } from "@publira/emulator-shared/stand-in";
+import { post } from "@publira/emulator-shared/stand-in";
+import type { Delivery } from "@publira/emulator-shared/stand-in";
+import { Hono } from "hono";
 
 import {
   answerError,
+  formOf,
   isLiveKey,
   listOf,
   nowSeconds,
   randomId,
-  secretKeyOf,
 } from "./api.ts";
+import type { StripeEnv } from "./api.ts";
+import type { State } from "./state.ts";
 
 /**
  * The API version an endpoint registered without `api_version` renders its
@@ -30,7 +33,7 @@ import {
  */
 const DEFAULT_ENDPOINT_API_VERSION = "2025-03-31.basil";
 
-interface WebhookEndpoint {
+export interface WebhookEndpoint {
   /** The API version every event delivered to it is rendered in. */
   apiVersion: string;
   enabledEvents: string[];
@@ -39,50 +42,49 @@ interface WebhookEndpoint {
   url: string;
 }
 
-/** The endpoints each secret key registered, one per URL. */
-const endpoints = new Map<string, WebhookEndpoint[]>();
+export const webhookRoutes = new Hono<StripeEnv>().post(
+  "/v1/webhook_endpoints",
+  async (c) => {
+    const {
+      secretKey,
+      state: { endpoints },
+    } = c.var;
 
-export const createWebhookEndpoint = async (
-  request: IncomingMessage,
-  response: ServerResponse
-): Promise<void> => {
-  const form = new URLSearchParams(await readBody(request));
-  const url = form.get("url") ?? "";
+    const form = await formOf(c.req);
+    const url = form.get("url") ?? "";
 
-  if (!URL.canParse(url)) {
-    answerError(response, 400, "Invalid URL: url must be an absolute URL.");
+    if (!URL.canParse(url)) {
+      return answerError(c, 400, "Invalid URL: url must be an absolute URL.");
+    }
 
-    return;
+    const endpoint: WebhookEndpoint = {
+      apiVersion: form.get("api_version") || DEFAULT_ENDPOINT_API_VERSION,
+      enabledEvents: listOf(form, "enabled_events"),
+      id: randomId("we_test_"),
+      secret: randomId("whsec_"),
+      url,
+    };
+
+    // A suite that starts over registers its URL again under a secret key it
+    // stored again, so the newer endpoint replaces the one it left behind
+    // rather than delivering a second time with a secret nobody holds.
+    endpoints.set(secretKey, [
+      ...(endpoints.get(secretKey) ?? []).filter((other) => other.url !== url),
+      endpoint,
+    ]);
+
+    return c.json({
+      api_version: endpoint.apiVersion,
+      enabled_events: endpoint.enabledEvents,
+      id: endpoint.id,
+      livemode: false,
+      object: "webhook_endpoint",
+      secret: endpoint.secret,
+      status: "enabled",
+      url: endpoint.url,
+    });
   }
-
-  const secretKey = secretKeyOf(request);
-
-  const endpoint: WebhookEndpoint = {
-    apiVersion: form.get("api_version") || DEFAULT_ENDPOINT_API_VERSION,
-    enabledEvents: listOf(form, "enabled_events"),
-    id: randomId("we_test_"),
-    secret: randomId("whsec_"),
-    url,
-  };
-
-  // A suite that starts over registers its URL again under a secret key it
-  // stored again, so the newer endpoint replaces the one it left behind
-  // rather than delivering a second time with a secret nobody holds.
-  endpoints.set(secretKey, [
-    ...(endpoints.get(secretKey) ?? []).filter((other) => other.url !== url),
-    endpoint,
-  ]);
-  answerJSON(response, 200, {
-    api_version: endpoint.apiVersion,
-    enabled_events: endpoint.enabledEvents,
-    id: endpoint.id,
-    livemode: false,
-    object: "webhook_endpoint",
-    secret: endpoint.secret,
-    status: "enabled",
-    url: endpoint.url,
-  });
-};
+);
 
 /** What Stripe puts in `Stripe-Signature`: a timestamp and its HMAC. */
 const signature = (payload: string, secret: string): string => {
@@ -102,10 +104,11 @@ const signature = (payload: string, secret: string): string => {
  * version.
  */
 export const deliverEvent = async <Body>(
+  { endpoints }: State,
   secretKey: string,
   type: string,
   object: Body
-): Promise<{ body: string; status: number; url: string }[]> => {
+): Promise<(Delivery & { url: string })[]> => {
   const event = {
     created: nowSeconds(),
     data: { object },

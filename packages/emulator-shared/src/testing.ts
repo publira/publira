@@ -12,10 +12,9 @@ import { createServer } from "node:http";
 import type { IncomingHttpHeaders } from "node:http";
 import { createServer as createSocketServer } from "node:net";
 import type { AddressInfo, Server } from "node:net";
+import { text } from "node:stream/consumers";
 import { after } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-
-import { readBody } from "./stand-in.ts";
 
 /** How often a start is tried again when another process takes its port. */
 const START_ATTEMPTS = 3;
@@ -135,41 +134,53 @@ export interface Call {
   method?: string;
 }
 
-/** Call `url` and answer its body as text, following no redirect. */
-export const callText = async (
-  url: string,
-  { form, headers = {}, json, method }: Call = {}
-): Promise<Answer<string>> => {
-  const body = json ? JSON.stringify(json) : form && new URLSearchParams(form);
+/** What answers a call: `fetch`, or the `request` of an emulator's application. */
+type Send = (url: string, init: RequestInit) => Promise<Response> | Response;
 
-  // A refusal is an answer a test reads, so no status is an error here.
-  // oxlint-disable-next-line react-doctor/no-fetch-response-used-without-status-check
-  const response = await fetch(url, {
-    body: body ?? null,
-    headers: json
-      ? { "content-type": "application/json", ...headers }
-      : headers,
-    method: method ?? (body === undefined ? "GET" : "POST"),
-    redirect: "manual",
-  });
+/** The ways to call an emulator through `send`. */
+export const callsThrough = (send: Send) => {
+  /** Call `url` and answer its body as text, following no redirect. */
+  const callText = async (
+    url: string,
+    { form, headers = {}, json, method }: Call = {}
+  ): Promise<Answer<string>> => {
+    const body = json
+      ? JSON.stringify(json)
+      : form && new URLSearchParams(form);
 
-  return {
-    body: await response.text(),
-    headers: response.headers,
-    status: response.status,
+    // A refusal is an answer a test reads, so no status is an error here.
+    const response = await send(url, {
+      body: body ?? null,
+      headers: json
+        ? { "content-type": "application/json", ...headers }
+        : headers,
+      method: method ?? (body === undefined ? "GET" : "POST"),
+      redirect: "manual",
+    });
+
+    return {
+      body: await response.text(),
+      headers: response.headers,
+      status: response.status,
+    };
   };
+
+  /** Call `url` and answer its JSON body, which the caller names the type of. */
+  const callJSON = async <Body>(
+    url: string,
+    call: Call = {}
+  ): Promise<Answer<Body>> => {
+    const answer = await callText(url, call);
+
+    // SAFETY: the test names the body the emulator answers, and asserts on it.
+    return { ...answer, body: JSON.parse(answer.body) as Body };
+  };
+
+  return { callJSON, callText };
 };
 
-/** Call `url` and answer its JSON body, which the caller names the type of. */
-export const callJSON = async <Body>(
-  url: string,
-  call: Call = {}
-): Promise<Answer<Body>> => {
-  const answer = await callText(url, call);
-
-  // SAFETY: the test names the body the emulator answers, and asserts on it.
-  return { ...answer, body: JSON.parse(answer.body) as Body };
-};
+/** The calls that reach a process {@link startEmulator} started. */
+export const { callJSON, callText } = callsThrough(fetch);
 
 /** A notification an emulator sent. */
 export interface Notification {
@@ -193,7 +204,7 @@ export const startStorefront = async (): Promise<{
 
   const server = createServer(async (request, response) => {
     notifications.push({
-      body: await readBody(request),
+      body: await text(request),
       headers: request.headers,
       path: request.url ?? "",
     });

@@ -14,8 +14,12 @@
     "test": "node --test --test-concurrency=1 \"src/*.test.ts\"",
     "typecheck": "tsc"
   },
-  "devDependencies": {
+  "dependencies": {
+    "@hono/node-server": "catalog:",
     "@publira/emulator-shared": "workspace:*",
+    "hono": "catalog:"
+  },
+  "devDependencies": {
     "@publira/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"

@@ -23,6 +23,7 @@ catalog:
   "@connectrpc/connect": 2.4.2
   "@connectrpc/connect-node": 2.4.2
   "@connectrpc/connect-web": 2.4.2
+  "@hono/node-server": 2.2.0
   "@next/playwright": 16.5.3
   "@opentelemetry/api": 1.10.0
   "@opentelemetry/semantic-conventions": 1.45.0
@@ -38,6 +39,7 @@ catalog:
   "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   fflate: 0.8.4
+  hono: 5.0.7
   jose: 6.3.1
   jsdom: 31.3.0
   lru-cache: 11.6.8

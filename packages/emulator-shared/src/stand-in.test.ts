@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  escapeHTML,
   formatYen,
+  isRefused,
   isString,
   parseJSON,
   portFromEnv,
   post,
   refusedPage,
+  standIn,
 } from "./stand-in.ts";
-import { startStorefront } from "./testing.ts";
+import { callsThrough, startStorefront } from "./testing.ts";
 
 const storefront = await startStorefront();
 
@@ -43,15 +44,53 @@ describe("parseJSON", () => {
   });
 });
 
-describe("pages", () => {
-  it("escapes what a page quotes", () => {
-    assert.equal(
-      escapeHTML('<a href="&">'),
-      "&lt;a href=&quot;&amp;&quot;&gt;"
+describe("standIn", () => {
+  const app = standIn().get("/broken", () => {
+    throw new Error("no such thing");
+  });
+
+  const { callText } = callsThrough(app.request);
+
+  it("answers that it is ready", async () => {
+    const { body, status } = await callText("http://stand-in.test/readyz");
+
+    assert.equal(status, 200);
+    assert.equal(body, '{"status":"ok"}');
+  });
+
+  it("answers a call it does not know with 404, and one that throws with why", async () => {
+    const unknown = await callText("http://stand-in.test/unknown");
+    const broken = await callText("http://stand-in.test/broken");
+
+    assert.deepEqual([unknown.status, unknown.body], [404, "not found"]);
+    assert.deepEqual(
+      [broken.status, broken.body],
+      [500, "Error: no such thing"]
     );
+  });
+});
+
+describe("isRefused", () => {
+  it("takes every status but a 2xx as a refusal", () => {
+    assert.deepEqual(
+      [200, 204, 303, 404, 500].map((status) =>
+        isRefused({ status, body: "" })
+      ),
+      [false, false, true, true, true]
+    );
+  });
+});
+
+describe("pages", () => {
+  it("escapes what a page quotes", async () => {
+    const page = await refusedPage("http://tenant.localhost/?a&b", {
+      body: '<b title="no">no</b>',
+      status: 500,
+    });
+
     assert.match(
-      refusedPage("http://tenant.localhost/", 500, "<b>no</b>"),
-      /answered 500\.<\/p>\n<pre>&lt;b&gt;no&lt;\/b&gt;<\/pre>/u
+      String(page),
+      /<p>http:\/\/tenant\.localhost\/\?a&amp;b answered 500\.<\/p>\s*<pre>&lt;b title=&quot;no&quot;&gt;no&lt;\/b&gt;<\/pre>/u
     );
   });
 

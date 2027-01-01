@@ -2,33 +2,28 @@
  * Checkout Sessions: what one sells, and the page a reader pays on, which
  * reports the payment to the storefront before it sends the reader back.
  */
-import type { IncomingMessage, ServerResponse } from "node:http";
-
 import {
-  answer,
-  answerJSON,
-  escapeHTML,
+  isRefused,
   page,
-  readBody,
-  redirect,
   refusedPage,
 } from "@publira/emulator-shared/stand-in";
+import { Hono } from "hono";
+import type { Context } from "hono";
+import { createMiddleware } from "hono/factory";
+import { html } from "hono/html";
 
 import {
   answerError,
+  formOf,
   hashOf,
-  idempotent,
   isLiveKey,
   nowSeconds,
-  origin,
   randomId,
   replayKeyOf,
-  secretKeyOf,
 } from "./api.ts";
-import { coupons } from "./coupons.ts";
-import { paymentIntents } from "./payment-intents.ts";
-import { prices } from "./prices.ts";
+import type { StripeEnv } from "./api.ts";
 import type { Price } from "./prices.ts";
+import type { State } from "./state.ts";
 import { startSubscription } from "./subscriptions.ts";
 import { deliverEvent } from "./webhooks.ts";
 
@@ -37,7 +32,7 @@ interface LineItem {
   name: string;
 }
 
-interface CheckoutSession {
+export interface CheckoutSession {
   /**
    * Whether the page takes a promotion code of the account's own, which
    * `allow_promotion_codes=true` asks for and the page offers a field for.
@@ -67,9 +62,7 @@ interface CheckoutSession {
   successURL: string;
 }
 
-const sessions = new Map<string, CheckoutSession>();
-
-const sessionObject = (session: CheckoutSession) => ({
+const sessionObject = ({ origin }: State, session: CheckoutSession) => ({
   amount_subtotal: session.amount + session.discount,
   amount_total: session.amount,
   cancel_url: session.cancelURL,
@@ -122,6 +115,7 @@ const lineItemsOf = (form: URLSearchParams): LineItems => {
  * subscription checkout of a Price the account does not hold.
  */
 const checkoutItemsOf = (
+  { prices }: State,
   form: URLSearchParams,
   secretKey: string
 ): {
@@ -148,145 +142,6 @@ const checkoutItemsOf = (
     : null;
 };
 
-export const createCheckoutSession = async (
-  request: IncomingMessage,
-  response: ServerResponse
-): Promise<void> => {
-  const form = new URLSearchParams(await readBody(request));
-  const secretKey = secretKeyOf(request);
-  const replayKey = replayKeyOf(request, secretKey);
-
-  if (idempotent.has(replayKey)) {
-    answerJSON(response, 200, idempotent.get(replayKey));
-
-    return;
-  }
-
-  const sold = checkoutItemsOf(form, secretKey);
-
-  if (!sold) {
-    answerError(
-      response,
-      400,
-      `No such price: '${form.get("line_items[0][price]") ?? ""}'`,
-      "resource_missing"
-    );
-
-    return;
-  }
-
-  const { currency, items, mode, price: subscriptionPrice } = sold;
-  const couponId = form.get("discounts[0][coupon]");
-  const discount = couponId ? coupons.get(`${secretKey}\n${couponId}`) : 0;
-
-  if (discount === undefined) {
-    answerError(response, 400, `No such coupon: '${couponId}'`);
-
-    return;
-  }
-
-  const subtotal = items.reduce((sum, { amount }) => sum + amount, 0);
-
-  const session: CheckoutSession = {
-    currency,
-    discount,
-    mode,
-    secretKey,
-    allowPromotionCodes: form.get("allow_promotion_codes") === "true",
-    amount: subtotal - discount,
-    cancelURL: form.get("cancel_url") ?? "",
-    customer: form.get("customer") ?? "",
-    id: randomId("cs_test_"),
-    lineItems: items,
-    metadata: hashOf(form, "metadata"),
-    paymentIntent: randomId("pi_test_"),
-    status: "open",
-    subscription: "",
-    subscriptionMetadata: hashOf(form, "subscription_data\\[metadata\\]"),
-    subscriptionPrice: subscriptionPrice?.id ?? "",
-    successURL: form.get("success_url") ?? "",
-  };
-
-  if (
-    items.length === 0 ||
-    items.some(({ amount }) => !Number.isInteger(amount) || amount <= 0) ||
-    session.amount <= 0 ||
-    !session.currency ||
-    !URL.canParse(session.successURL)
-  ) {
-    answerError(
-      response,
-      400,
-      "Line items with a price and a success URL are required."
-    );
-
-    return;
-  }
-
-  sessions.set(session.id, session);
-  const created = sessionObject(session);
-
-  if (replayKey) {
-    idempotent.set(replayKey, created);
-  }
-
-  answerJSON(response, 200, created);
-};
-
-export const getCheckoutSession = (
-  id: string,
-  request: IncomingMessage,
-  response: ServerResponse
-): void => {
-  const session = sessions.get(id);
-
-  if (!session || session.secretKey !== secretKeyOf(request)) {
-    answerError(
-      response,
-      404,
-      `No such checkout.session: '${id}'`,
-      "resource_missing"
-    );
-
-    return;
-  }
-
-  answerJSON(response, 200, sessionObject(session));
-};
-
-/** Close an open session, which Stripe refuses for one that is not open. */
-export const expireCheckoutSession = (
-  id: string,
-  request: IncomingMessage,
-  response: ServerResponse
-): void => {
-  const session = sessions.get(id);
-
-  if (!session || session.secretKey !== secretKeyOf(request)) {
-    answerError(
-      response,
-      404,
-      `No such checkout.session: '${id}'`,
-      "resource_missing"
-    );
-
-    return;
-  }
-
-  if (session.status !== "open") {
-    answerError(
-      response,
-      400,
-      'Only Checkout Sessions with a status in ["open"] can be expired.'
-    );
-
-    return;
-  }
-
-  session.status = "expired";
-  answerJSON(response, 200, sessionObject(session));
-};
-
 /** An amount in the currency's minor unit, as the reader would read it. */
 const formatAmount = (amount: number, currency: string): string => {
   const format = new Intl.NumberFormat("en", {
@@ -304,46 +159,46 @@ const formatAmount = (amount: number, currency: string): string => {
  * with it, or several under a count, each with its own price, and the coupon's
  * amount below them.
  */
-const itemsHTML = (session: CheckoutSession): string => {
-  const [first] = session.lineItems;
+const itemsHTML = ({ currency, discount, lineItems }: CheckoutSession) => {
+  const [first] = lineItems;
 
-  if (session.lineItems.length === 1 && first) {
-    return `<h1>${escapeHTML(first.name)}</h1>`;
+  if (lineItems.length === 1 && first) {
+    return html`<h1>${first.name}</h1>`;
   }
 
-  const items = session.lineItems
-    .map(
-      ({ amount, name }) =>
-        `<li>${escapeHTML(name)} ${escapeHTML(formatAmount(amount, session.currency))}</li>`
-    )
-    .join("\n");
-
-  const discount =
-    session.discount > 0
-      ? `\n<p>Discount ${escapeHTML(formatAmount(-session.discount, session.currency))}</p>`
-      : "";
-
-  return `<h1>${session.lineItems.length} items</h1>
-<ul>
-${items}
-</ul>${discount}`;
+  return html`<h1>${lineItems.length} items</h1>
+    <ul>
+      ${lineItems.map(
+        ({ amount, name }) =>
+          html`<li>${name} ${formatAmount(amount, currency)}</li>`
+      )}
+    </ul>
+    ${
+      discount > 0 && html`<p>Discount ${formatAmount(-discount, currency)}</p>`
+    }`;
 };
 
-const checkoutPage = (session: CheckoutSession): string =>
+const checkoutPage = (session: CheckoutSession) =>
   page(
     "Checkout",
-    `${itemsHTML(session)}
-<p>${escapeHTML(formatAmount(session.amount, session.currency))}</p>
-<form method="post" action="/checkout/${escapeHTML(session.id)}">${
-      session.allowPromotionCodes
-        ? `
-  <label>Add promotion code <input name="promotion_code"></label>`
-        : ""
-    }
-  <button type="submit">Pay</button>
-</form>
-<a href="${escapeHTML(session.cancelURL)}">Cancel</a>`
+    html`${itemsHTML(session)}
+      <p>${formatAmount(session.amount, session.currency)}</p>
+      <form method="post" action="/checkout/${session.id}">
+        ${
+          session.allowPromotionCodes &&
+          html`<label
+            >Add promotion code <input name="promotion_code"
+          /></label>`
+        }
+        <button type="submit">Pay</button>
+      </form>
+      <a href="${session.cancelURL}">Cancel</a>`
   );
+
+/** A call about the session its path names. */
+interface SessionEnv {
+  Variables: StripeEnv["Variables"] & { session: CheckoutSession };
+}
 
 /**
  * Pay for the session: complete it, deliver `checkout.session.completed` to
@@ -352,18 +207,15 @@ const checkoutPage = (session: CheckoutSession): string =>
  * refuses stops here with what it answered, so a spec fails on the page that
  * says why rather than on an episode that never opened.
  */
-const pay = async (
-  session: CheckoutSession,
-  response: ServerResponse
-): Promise<void> => {
-  const type = "checkout.session.completed";
+const pay = async (c: Context<SessionEnv>) => {
+  const { session, state } = c.var;
   // A subscription checkout starts its subscription before the event that
   // names it is delivered, as the server reads it back on receiving it.
   const paid = { ...session, status: "complete" as const };
 
   if (session.mode === "subscription") {
     paid.customer ||= randomId("cus_test_");
-    paid.subscription = startSubscription({
+    paid.subscription = startSubscription(state, {
       customer: paid.customer,
       metadata: session.subscriptionMetadata,
       price: session.subscriptionPrice,
@@ -372,28 +224,22 @@ const pay = async (
   }
 
   const deliveries = await deliverEvent(
+    state,
     session.secretKey,
-    type,
-    sessionObject(paid)
+    "checkout.session.completed",
+    sessionObject(state, paid)
   );
 
-  for (const delivered of deliveries) {
-    if (delivered.status < 200 || delivered.status >= 300) {
-      answer(
-        response,
-        502,
-        "text/html; charset=utf-8",
-        refusedPage(delivered.url, delivered.status, delivered.body)
-      );
+  const refused = deliveries.find(isRefused);
 
-      return;
-    }
+  if (refused) {
+    return c.html(refusedPage(refused.url, refused), 502);
   }
 
   Object.assign(session, paid);
 
   if (session.mode === "payment") {
-    paymentIntents.set(`${session.secretKey}\n${session.paymentIntent}`, {
+    state.paymentIntents.set(`${session.secretKey}\n${session.paymentIntent}`, {
       amount: session.amount,
       created: nowSeconds(),
       currency: session.currency,
@@ -403,43 +249,151 @@ const pay = async (
     });
   }
 
-  redirect(
-    response,
-    session.successURL.replaceAll("{CHECKOUT_SESSION_ID}", session.id)
+  return c.redirect(
+    session.successURL.replaceAll("{CHECKOUT_SESSION_ID}", session.id),
+    303
   );
 };
 
-/** The checkout page a session's `url` names: shown with GET, paid with POST. */
-export const handleCheckout = async (
-  id: string,
-  request: IncomingMessage,
-  response: ServerResponse
-): Promise<void> => {
-  const session = sessions.get(id);
+/** Take the session the path names, which the call's secret key has to hold. */
+const ownSession = createMiddleware<SessionEnv>(async (c, next) => {
+  const { secretKey, state } = c.var;
+  const id = c.req.param("id") ?? "";
+  const session = state.sessions.get(id);
+
+  if (session?.secretKey !== secretKey) {
+    return answerError(
+      c,
+      404,
+      `No such checkout.session: '${id}'`,
+      "resource_missing"
+    );
+  }
+
+  c.set("session", session);
+
+  return await next();
+});
+
+/** Take the session whose page the path names, which shows while it is open. */
+const payableSession = createMiddleware<SessionEnv>(async (c, next) => {
+  const session = c.var.state.sessions.get(c.req.param("id") ?? "");
 
   if (!session) {
-    answer(response, 404, "text/plain", "no such checkout session");
-
-    return;
+    return c.text("no such checkout session", 404);
   }
 
   if (session.status !== "open") {
-    answer(response, 410, "text/plain", "the checkout session is complete");
-
-    return;
+    return c.text("the checkout session is complete", 410);
   }
 
-  if (request.method === "GET") {
-    answer(response, 200, "text/html; charset=utf-8", checkoutPage(session));
+  c.set("session", session);
 
-    return;
-  }
+  return await next();
+});
 
-  if (request.method === "POST") {
-    await pay(session, response);
+export const checkoutSessionRoutes = new Hono<StripeEnv>()
+  .post("/v1/checkout/sessions", async (c) => {
+    const { secretKey, state } = c.var;
+    const form = await formOf(c.req);
+    const replayKey = replayKeyOf(c.req, secretKey);
+    const replayed = state.idempotent.get(replayKey);
 
-    return;
-  }
+    if (replayed) {
+      return c.json(replayed);
+    }
 
-  answer(response, 405, "text/plain", "method not allowed");
-};
+    const sold = checkoutItemsOf(state, form, secretKey);
+
+    if (!sold) {
+      return answerError(
+        c,
+        400,
+        `No such price: '${form.get("line_items[0][price]") ?? ""}'`,
+        "resource_missing"
+      );
+    }
+
+    const { currency, items, mode, price: subscriptionPrice } = sold;
+    const couponId = form.get("discounts[0][coupon]");
+
+    const discount = couponId
+      ? state.coupons.get(`${secretKey}\n${couponId}`)
+      : 0;
+
+    if (discount === undefined) {
+      return answerError(c, 400, `No such coupon: '${couponId}'`);
+    }
+
+    const subtotal = items.reduce((sum, { amount }) => sum + amount, 0);
+
+    const session: CheckoutSession = {
+      currency,
+      discount,
+      mode,
+      secretKey,
+      allowPromotionCodes: form.get("allow_promotion_codes") === "true",
+      amount: subtotal - discount,
+      cancelURL: form.get("cancel_url") ?? "",
+      customer: form.get("customer") ?? "",
+      id: randomId("cs_test_"),
+      lineItems: items,
+      metadata: hashOf(form, "metadata"),
+      paymentIntent: randomId("pi_test_"),
+      status: "open",
+      subscription: "",
+      subscriptionMetadata: hashOf(form, "subscription_data\\[metadata\\]"),
+      subscriptionPrice: subscriptionPrice?.id ?? "",
+      successURL: form.get("success_url") ?? "",
+    };
+
+    if (
+      items.length === 0 ||
+      items.some(({ amount }) => !Number.isInteger(amount) || amount <= 0) ||
+      session.amount <= 0 ||
+      !session.currency ||
+      !URL.canParse(session.successURL)
+    ) {
+      return answerError(
+        c,
+        400,
+        "Line items with a price and a success URL are required."
+      );
+    }
+
+    state.sessions.set(session.id, session);
+    const created = sessionObject(state, session);
+
+    if (replayKey) {
+      state.idempotent.set(replayKey, created);
+    }
+
+    return c.json(created);
+  })
+  .get("/v1/checkout/sessions/:id", ownSession, (c) =>
+    c.json(sessionObject(c.var.state, c.var.session))
+  )
+  /** Close an open session, which Stripe refuses for one that is not open. */
+  .post("/v1/checkout/sessions/:id/expire", ownSession, (c) => {
+    const { session, state } = c.var;
+
+    if (session.status !== "open") {
+      return answerError(
+        c,
+        400,
+        'Only Checkout Sessions with a status in ["open"] can be expired.'
+      );
+    }
+
+    session.status = "expired";
+
+    return c.json(sessionObject(state, session));
+  })
+  /** The page a session's `url` names: shown with GET, paid with POST. */
+  .get("/checkout/:id", payableSession, (c) =>
+    c.html(checkoutPage(c.var.session))
+  )
+  .post("/checkout/:id", payableSession, pay)
+  .all("/checkout/:id", payableSession, (c) =>
+    c.text("method not allowed", 405)
+  );

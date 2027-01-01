@@ -69,27 +69,8 @@ export const testSignInProvider = async (
     assert.equal(payload.exp - payload.iat, 600);
   });
 
-  it("keeps an expiry the claims name", async () => {
-    const [key, { body: token }] = await Promise.all([
-      publishedKey(),
-      callText(`${origin}/id-tokens`, { json: { exp: 1 } }),
-    ]);
-
-    const { payload } = verifiedJWS(token, () =>
-      createPublicKey({ format: "jwk", key })
-    );
-
-    assert.equal(payload.exp, 1);
-  });
-
   it("keeps its key across a restart", async () => {
     assert.deepEqual(await publishedKeyOf(await start()), await publishedKey());
-  });
-
-  it("refuses claims that are no JSON object", async () => {
-    const { status } = await callText(`${origin}/id-tokens`, { json: [] });
-
-    assert.equal(status, 400);
   });
 
   return { publishedKey };

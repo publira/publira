@@ -3,14 +3,13 @@
  * paid, and those a spec registered with `POST /payment-intents` for the
  * payment ID a scenario seeds, which Stripe's own API has no call for.
  */
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { Hono } from "hono";
 
-import { answerJSON, readBody } from "@publira/emulator-shared/stand-in";
-
-import { answerError, nowSeconds, origin, secretKeyOf } from "./api.ts";
+import { answerError, nowSeconds } from "./api.ts";
+import type { StripeEnv } from "./api.ts";
 
 /** A payment intent paid in full, and what has been refunded of it since. */
-interface PaymentIntent {
+export interface PaymentIntent {
   amount: number;
   /** Unix seconds; when it was paid, which dates its balance transaction. */
   created: number;
@@ -25,9 +24,6 @@ interface PaymentIntent {
   livemode: boolean;
   refunded: number;
 }
-
-/** The payment intents each secret key paid, by secret key and id. */
-export const paymentIntents = new Map<string, PaymentIntent>();
 
 /** The one charge a payment intent paid in full was settled by. */
 export const chargeObject = (intent: PaymentIntent) => ({
@@ -80,108 +76,96 @@ const isPaymentIntentRequest = (body: unknown): body is PaymentIntentRequest =>
   (!("created" in body) || typeof body.created === "string") &&
   (!("livemode" in body) || typeof body.livemode === "boolean");
 
-/**
- * Make `id` a payment intent the secret key was paid `amount` on at `created`,
- * with nothing refunded of it, as the payment a scenario seeds for a purchase
- * stands for. It replaces whatever the secret key held under the id.
- */
-export const registerPaymentIntent = async (
-  request: IncomingMessage,
-  response: ServerResponse
-): Promise<void> => {
-  const body: unknown = JSON.parse(await readBody(request));
+export const paymentIntentRoutes = new Hono<StripeEnv>()
+  /**
+   * Make `id` a payment intent the secret key was paid `amount` on at
+   * `created`, with nothing refunded of it, as the payment a scenario seeds for
+   * a purchase stands for. It replaces whatever the secret key held under the
+   * id.
+   */
+  .post("/payment-intents", async (c) => {
+    const { secretKey, state } = c.var;
+    const body: unknown = await c.req.json();
 
-  if (!isPaymentIntentRequest(body)) {
-    answerError(
-      response,
-      400,
-      "A payment intent needs an id, an amount, and a currency."
+    if (!isPaymentIntentRequest(body)) {
+      return answerError(
+        c,
+        400,
+        "A payment intent needs an id, an amount, and a currency."
+      );
+    }
+
+    const { amount, created, currency, id, livemode } = body;
+
+    const intent: PaymentIntent = {
+      amount,
+      id,
+      created: created
+        ? Math.floor(Temporal.Instant.from(created).epochMilliseconds / 1000)
+        : nowSeconds(),
+      currency: currency.toLowerCase(),
+      livemode: livemode ?? false,
+      refunded: 0,
+    };
+
+    state.paymentIntents.set(`${secretKey}\n${id}`, intent);
+
+    return c.json(paymentIntentObject(intent));
+  })
+  .get("/v1/payment_intents/:id", (c) => {
+    const { secretKey, state } = c.var;
+    const id = c.req.param("id");
+    const intent = state.paymentIntents.get(`${secretKey}\n${id}`);
+
+    return intent
+      ? c.json(paymentIntentObject(intent))
+      : answerError(
+          c,
+          404,
+          `No such payment_intent: '${id}'`,
+          "resource_missing"
+        );
+  })
+  /**
+   * The balance transactions of `type` the secret key's payments left in the
+   * period `created[gte]` and `created[lt]` bound, each with its charge
+   * expanded, in one page. Every payment the stand-in holds was paid by card,
+   * so each left a `charge` and none a `payment`.
+   */
+  .get("/v1/balance_transactions", (c) => {
+    const { secretKey, state } = c.var;
+    const prefix = `${secretKey}\n`;
+    const from = Number(c.req.query("created[gte]") ?? "0");
+
+    const to = Number(
+      c.req.query("created[lt]") ?? `${Number.MAX_SAFE_INTEGER}`
     );
 
-    return;
-  }
+    const data =
+      c.req.query("type") === "charge"
+        ? [...state.paymentIntents].flatMap(([key, intent]) =>
+            key.startsWith(prefix) &&
+            intent.created >= from &&
+            intent.created < to
+              ? [
+                  {
+                    amount: intent.amount,
+                    created: intent.created,
+                    currency: intent.currency,
+                    id: `txn_${intent.id}`,
+                    object: "balance_transaction",
+                    source: chargeObject(intent),
+                    type: "charge",
+                  },
+                ]
+              : []
+          )
+        : [];
 
-  const { amount, created, currency, id, livemode } = body;
-
-  const intent: PaymentIntent = {
-    amount,
-    id,
-    created: created
-      ? Math.floor(Temporal.Instant.from(created).epochMilliseconds / 1000)
-      : nowSeconds(),
-    currency: currency.toLowerCase(),
-    livemode: livemode ?? false,
-    refunded: 0,
-  };
-
-  paymentIntents.set(`${secretKeyOf(request)}\n${id}`, intent);
-  answerJSON(response, 200, paymentIntentObject(intent));
-};
-
-export const getPaymentIntent = (
-  id: string,
-  request: IncomingMessage,
-  response: ServerResponse
-): void => {
-  const intent = paymentIntents.get(`${secretKeyOf(request)}\n${id}`);
-
-  if (!intent) {
-    answerError(
-      response,
-      404,
-      `No such payment_intent: '${id}'`,
-      "resource_missing"
-    );
-
-    return;
-  }
-
-  answerJSON(response, 200, paymentIntentObject(intent));
-};
-
-/**
- * The balance transactions of `type` the secret key's payments left in the
- * period `created[gte]` and `created[lt]` bound, each with its charge
- * expanded, in one page. Every payment the stand-in holds was paid by card,
- * so each left a `charge` and none a `payment`.
- */
-export const listBalanceTransactions = (
-  request: IncomingMessage,
-  response: ServerResponse
-): void => {
-  const { searchParams } = new URL(request.url ?? "/", origin);
-  const prefix = `${secretKeyOf(request)}\n`;
-  const from = Number(searchParams.get("created[gte]") ?? "0");
-
-  const to = Number(
-    searchParams.get("created[lt]") ?? `${Number.MAX_SAFE_INTEGER}`
-  );
-
-  const data =
-    searchParams.get("type") === "charge"
-      ? [...paymentIntents].flatMap(([key, intent]) =>
-          key.startsWith(prefix) &&
-          intent.created >= from &&
-          intent.created < to
-            ? [
-                {
-                  amount: intent.amount,
-                  created: intent.created,
-                  currency: intent.currency,
-                  id: `txn_${intent.id}`,
-                  object: "balance_transaction",
-                  source: chargeObject(intent),
-                  type: "charge",
-                },
-              ]
-            : []
-        )
-      : [];
-
-  answerJSON(response, 200, {
-    data,
-    has_more: false,
-    object: "list",
-    url: "/v1/balance_transactions",
+    return c.json({
+      data,
+      has_more: false,
+      object: "list",
+      url: "/v1/balance_transactions",
+    });
   });
-};
