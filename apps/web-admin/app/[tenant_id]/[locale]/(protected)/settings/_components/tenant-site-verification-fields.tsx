@@ -7,12 +7,15 @@ import { Input } from "@publira/ui-components/input";
 import { createContext, use, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import { ClientMessage, useClientMessages } from "#components/client-message";
+import { ClientMessage } from "#components/client-message";
 import type { TenantSiteVerification } from "#lib/tenant-site-verification";
-import type { SiteVerificationService } from "#lib/tenant-site-verification-shared";
+import type {
+  SiteVerificationCodeRefusal,
+  SiteVerificationService,
+} from "#lib/tenant-site-verification-shared";
 import {
   parseSiteVerificationCode,
-  siteVerificationCodeMessage,
+  SITE_VERIFICATION_META_NAMES,
 } from "#lib/tenant-site-verification-shared";
 
 import type { TenantSiteVerificationActionState } from "../settings-types";
@@ -22,9 +25,10 @@ type SettledState = NonNullable<TenantSiteVerificationActionState>;
 interface CodeFieldContextValue {
   value: string;
   /** Why the value cannot be saved, once the operator has left the field. */
-  error: string | undefined;
+  refusal: SiteVerificationCodeRefusal | undefined;
   /** The name the code posts as, which the Action's refusal of it comes under. */
   name: string;
+  service: SiteVerificationService;
   setValue: (value: string) => void;
   /** Called as the operator leaves the field. */
   leave: () => void;
@@ -58,7 +62,6 @@ const CodeField = ({
   name: string;
   service: SiteVerificationService;
 }) => {
-  const t = useClientMessages();
   const [value, setValue] = useState(initialValue);
   const [touched, setTouched] = useState(false);
   const state = ActionForm.useState<SettledState>();
@@ -66,10 +69,7 @@ const CodeField = ({
 
   const result = parseSiteVerificationCode(service, value);
 
-  const error =
-    touched && !result.ok
-      ? siteVerificationCodeMessage(t, service, result.reason)
-      : undefined;
+  const refusal = touched && !result.ok ? result.reason : undefined;
 
   const context = useMemo(
     () => ({
@@ -82,17 +82,18 @@ const CodeField = ({
 
         setTouched(true);
       },
-      error,
       name,
+      refusal,
+      service,
       setValue,
       value,
     }),
-    [error, name, service, value]
+    [name, refusal, service, value]
   );
 
   return (
     <CodeFieldContext value={context}>
-      <Field.Root invalid={error !== undefined || Boolean(refused)}>
+      <Field.Root invalid={refusal !== undefined || Boolean(refused)}>
         {children}
       </Field.Root>
     </CodeFieldContext>
@@ -122,12 +123,23 @@ const CodeInput = () => {
  * it, so one message is never shown twice.
  */
 const CodeError = () => {
-  const { error, name } = useCodeField();
+  const { name, refusal, service } = useCodeField();
 
-  return error === undefined ? (
-    <ActionForm.FieldError name={name} />
-  ) : (
-    <FormMessage variant="destructive">{error}</FormMessage>
+  if (refusal === undefined) {
+    return <ActionForm.FieldError name={name} />;
+  }
+
+  return (
+    <FormMessage variant="destructive">
+      {refusal === "other_service" ? (
+        <ClientMessage
+          message="admin.settings.site_verification.validation.other_service"
+          values={{ name: SITE_VERIFICATION_META_NAMES[service] }}
+        />
+      ) : (
+        <ClientMessage message="admin.settings.site_verification.validation.invalid" />
+      )}
+    </FormMessage>
   );
 };
 

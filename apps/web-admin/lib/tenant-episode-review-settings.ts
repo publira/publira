@@ -3,6 +3,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -35,9 +36,11 @@ const getTenantEpisodeReviewSettingsForTenant = async (
 ): Promise<CachedRead<GetTenantEpisodeReviewSettingsResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.episode_review.load_failed"),
+    failed: t("admin.settings.episode_review.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantEpisodeReviewSettings(
         { tenant: { tenantId } },
@@ -55,13 +58,15 @@ export const getTenantEpisodeReviewSettings =
   (): Promise<GetTenantEpisodeReviewSettingsResult> =>
     settleSharedSettingsRead(getTenantEpisodeReviewSettingsForTenant);
 
-export const updateTenantEpisodeReviewSettings = (
+export const updateTenantEpisodeReviewSettings = async (
   input: { tenantId: string; episodeReviewRequired: boolean },
   locale: Locale
-): Promise<UpdateTenantEpisodeReviewSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantEpisodeReviewSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.episode_review.save_failed"),
+    failed: t("admin.settings.episode_review.save_failed"),
     request: (options) =>
       apiClient.tenantSettings.updateTenantEpisodeReviewSettings(
         {
@@ -74,3 +79,4 @@ export const updateTenantEpisodeReviewSettings = (
       episodeReviewRequired: response.episodeReviewRequired,
     }),
   });
+};

@@ -17,7 +17,7 @@ import {
   mentionsAnimatedImage,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -134,10 +134,12 @@ const toTenantBrandMark = (
  * separates a rejected image from a bad kind or terms URL, which the console
  * never sends.
  */
-const brandMarkOverrides = (
+const brandMarkOverrides = async (
   cause: unknown,
-  t: AdminMessageAccessor
-): RpcErrorMessageOverrides => {
+  locale: Locale
+): Promise<RpcErrorMessageOverrides> => {
+  const t = await getMessagesFor(locale);
+
   let precondition: string | undefined;
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.brandMarkTermsNotAccepted)) {
@@ -169,9 +171,11 @@ const getTenantBrandMarksForTenant = async (
   // renamed on the storefront, which clears no tag of the console's.
   cacheLife("minutes");
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.brand_marks.load_failed"),
+    failed: t("admin.settings.brand_marks.load_failed"),
     request: (options) =>
       apiClient.brandMarks.listTenantBrandMarks(
         { tenant: { tenantId } },
@@ -203,14 +207,16 @@ export const getTenantBrandMarks = (): Promise<TenantBrandMarksResult> =>
  * the guidelines the administrator accepted. Only the Action that has checked
  * that acceptance calls it, so it always sends `termsAccepted`.
  */
-export const uploadTenantBrandMark = (
+export const uploadTenantBrandMark = async (
   input: UploadTenantBrandMarkInput,
   locale: Locale
-): Promise<TenantBrandMarkResult> =>
-  requestSettings({
+): Promise<TenantBrandMarkResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.brand_marks.upload_failed"),
-    overrides: brandMarkOverrides,
+    failed: t("admin.settings.brand_marks.upload_failed"),
+    overrides: (error) => brandMarkOverrides(error, locale),
     request: (options) =>
       apiClient.brandMarks.uploadTenantBrandMark(
         {
@@ -225,17 +231,20 @@ export const uploadTenantBrandMark = (
       ),
     toData: (response) => ({ mark: toTenantBrandMark(response.brandMark) }),
   });
+};
 
 /** Deletes the tenant's mark of a kind together with its consent record. */
-export const deleteTenantBrandMark = (
+export const deleteTenantBrandMark = async (
   tenantId: string,
   kind: BrandMarkKind,
   locale: Locale
-): Promise<TenantBrandMarkResult> =>
-  requestSettings({
+): Promise<TenantBrandMarkResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.brand_marks.delete_failed"),
-    overrides: brandMarkOverrides,
+    failed: t("admin.settings.brand_marks.delete_failed"),
+    overrides: (error) => brandMarkOverrides(error, locale),
     request: (options) =>
       apiClient.brandMarks.deleteTenantBrandMark(
         {
@@ -246,3 +255,4 @@ export const deleteTenantBrandMark = (
       ),
     toData: () => ({ mark: null }),
   });
+};

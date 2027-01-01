@@ -3,6 +3,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -39,9 +40,11 @@ const getTenantCreatorPageSettingsForTenant = async (
 ): Promise<CachedRead<GetTenantCreatorPageSettingsResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.creator_pages.load_failed"),
+    failed: t("admin.settings.creator_pages.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantCreatorPageSettings(
         { tenant: { tenantId } },
@@ -59,15 +62,17 @@ export const getTenantCreatorPageSettings =
   (): Promise<GetTenantCreatorPageSettingsResult> =>
     settleSharedSettingsRead(getTenantCreatorPageSettingsForTenant);
 
-export const updateTenantCreatorPageSettings = (
+export const updateTenantCreatorPageSettings = async (
   input: {
     tenantId: string;
   } & TenantCreatorPageSettings,
   locale: Locale
-): Promise<UpdateTenantCreatorPageSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantCreatorPageSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.creator_pages.save_failed"),
+    failed: t("admin.settings.creator_pages.save_failed"),
     request: (options) =>
       apiClient.tenantSettings.updateTenantCreatorPageSettings(
         {
@@ -82,3 +87,4 @@ export const updateTenantCreatorPageSettings = (
       creatorPagesShowSales: response.creatorPagesShowSales,
     }),
   });
+};

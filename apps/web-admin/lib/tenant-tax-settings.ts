@@ -5,6 +5,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -86,9 +87,11 @@ const getTenantTaxSettingsForTenant = async (
 ): Promise<CachedRead<TenantTaxSettingsResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.tax.load_failed"),
+    failed: t("admin.settings.tax.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantTaxSettings(
         { tenant: { tenantId } },
@@ -129,14 +132,16 @@ const refusedField = (
   )?.[0];
 
 /** Writes every field; an empty one clears it, and an unset rate sets none. */
-export const updateTenantTaxSettings = (
+export const updateTenantTaxSettings = async (
   input: { tenantId: string } & TenantTaxSettingsInput,
   locale: Locale
-): Promise<UpdateTenantTaxSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantTaxSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.tax.save_failed"),
-    refused: (error, t) => {
+    failed: t("admin.settings.tax.save_failed"),
+    refused: (error) => {
       const refused = refusedField(error);
 
       if (refused) {
@@ -160,3 +165,4 @@ export const updateTenantTaxSettings = (
       settings: toTenantTaxSettings(response.settings),
     }),
   });
+};

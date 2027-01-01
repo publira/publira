@@ -2,7 +2,6 @@ import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import {
   settingsFieldViolation,
   unstructuredSettingsError,
@@ -36,6 +35,8 @@ vi.mock("./api-client", () => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
 }));
+
+const t = await getMessagesFor("ja");
 
 describe("tenant-timezone", () => {
   beforeEach(() => {
@@ -106,27 +107,24 @@ describe("tenant-timezone", () => {
     [
       "a time zone field violation",
       settingsFieldViolation("timezone"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.timezone.validation.invalid"),
+      t("admin.settings.timezone.validation.invalid"),
     ],
     [
       "an unstructured validation error",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
+      t("errors.rpc.invalid_argument"),
     ],
   ] as const)("localizes %s", async (_name, error, message) => {
     mockUpdateTenantTimezoneApi.mockRejectedValueOnce(error);
 
     const { updateTenantTimezone } = await import("./tenant-timezone");
 
-    const t = await getMessagesFor("ja");
-
     await expect(
       updateTenantTimezone(
         { tenantId: "TENANT001", timezone: "Asia/Nowhere" },
         "ja"
       )
-    ).resolves.toEqual({ message: message(t), ok: false });
+    ).resolves.toEqual({ message, ok: false });
   });
 
   it("returns the shared permission error message without the permission", async () => {

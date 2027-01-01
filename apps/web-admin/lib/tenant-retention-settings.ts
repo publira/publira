@@ -8,6 +8,7 @@ import { cacheLife } from "next/cache";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -91,9 +92,11 @@ const getTenantRetentionSettingsForTenant = async (
   // clears this tag when they are.
   cacheLife("minutes");
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.policy.retention.load_failed"),
+    failed: t("admin.settings.policy.retention.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantRetentionSettings(
         { tenant: { tenantId } },
@@ -112,18 +115,20 @@ export const getTenantRetentionSettings =
   (): Promise<GetTenantRetentionSettingsResult> =>
     settleSharedSettingsRead(getTenantRetentionSettingsForTenant);
 
-export const updateTenantRetentionSettings = (
+export const updateTenantRetentionSettings = async (
   input: {
     expectedRevision: bigint;
     overrides: TenantRetentionOverrides;
     tenantId: string;
   },
   locale: Locale
-): Promise<UpdateTenantRetentionSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantRetentionSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.policy.retention.save_failed"),
-    overrides: (_, t) => ({
+    failed: t("admin.settings.policy.retention.save_failed"),
+    overrides: () => ({
       precondition: t("admin.settings.policy.errors.save_conflict"),
     }),
     request: (options) =>
@@ -144,3 +149,4 @@ export const updateTenantRetentionSettings = (
       ),
     toData: () => ({}),
   });
+};

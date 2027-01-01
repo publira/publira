@@ -20,7 +20,7 @@ import { cacheLife } from "next/cache";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import { readCurrency } from "./price";
 import {
   readSharedSettings,
@@ -260,9 +260,11 @@ const getCoinSettingsForTenant = async (
   // change, and nothing clears this tag when it does.
   cacheLife("minutes");
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.coins.load_failed"),
+    failed: t("admin.coins.load_failed"),
     request: (options) =>
       apiClient.coins.getTenantCoinSettings({ tenant: { tenantId } }, options),
     tags: [coinsCacheTag(tenantId)],
@@ -282,9 +284,11 @@ const listCoinPacksForTenant = async (
   // this tag when it does.
   cacheLife("minutes");
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.coins.packs.list_failed"),
+    failed: t("admin.coins.packs.list_failed"),
     request: (options) =>
       apiClient.coins.listCoinPacks({ tenant: { tenantId } }, options),
     tags: [coinsCacheTag(tenantId)],
@@ -300,12 +304,14 @@ export const listCoinPacks = (): Promise<ListCoinPacksResult> =>
  * them by. Only the server's checks are authoritative, so a value the form
  * passed can still come back here.
  */
-const refusedSettingsFieldErrors = (
+const refusedSettingsFieldErrors = async (
   cause: unknown,
   names: readonly CoinName[],
   defaultLocale: Locale,
-  t: AdminMessageAccessor
-): CoinSettingsFieldErrors | undefined => {
+  locale: Locale
+): Promise<CoinSettingsFieldErrors | undefined> => {
+  const t = await getMessagesFor(locale);
+
   const fieldErrors: CoinSettingsFieldErrors = {};
 
   const fields = [
@@ -374,12 +380,13 @@ const refusedSettingsFieldErrors = (
  */
 const cannotTurnOnMessage = async (
   tenantId: string,
-  locale: Locale,
-  t: AdminMessageAccessor
+  locale: Locale
 ): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   const current = await requestSettings({
     locale,
-    failed: () => t("admin.coins.load_failed"),
+    failed: t("admin.coins.load_failed"),
     request: (options) =>
       apiClient.coins.getTenantCoinSettings({ tenant: { tenantId } }, options),
     toData: toCoinSettingsRead,
@@ -390,7 +397,7 @@ const cannotTurnOnMessage = async (
     : t("admin.coins.settings.errors.cannot_sell");
 };
 
-export const updateCoinSettings = (
+export const updateCoinSettings = async (
   input: {
     tenantId: string;
     settings: CoinSettings;
@@ -404,11 +411,12 @@ export const updateCoinSettings = (
   locale: Locale
 ): Promise<UpdateCoinSettingsResult> => {
   const { settings } = input;
+  const t = await getMessagesFor(locale);
 
   return requestSettings({
     locale,
-    failed: (t) => t("admin.coins.settings.save_failed"),
-    refused: async (error, t) => {
+    failed: t("admin.coins.settings.save_failed"),
+    refused: async (error) => {
       const coinName = { coin_name: input.coinName };
 
       if (rpcErrorHasFieldViolation(error, "currency")) {
@@ -420,11 +428,11 @@ export const updateCoinSettings = (
         };
       }
 
-      const fieldErrors = refusedSettingsFieldErrors(
+      const fieldErrors = await refusedSettingsFieldErrors(
         error,
         settings.names,
         input.defaultLocale,
-        t
+        locale
       );
 
       if (fieldErrors) {
@@ -467,7 +475,7 @@ export const updateCoinSettings = (
       if (rpcErrorDisposition(error) === "precondition") {
         return {
           fieldErrors: {
-            enabled: await cannotTurnOnMessage(input.tenantId, locale, t),
+            enabled: await cannotTurnOnMessage(input.tenantId, locale),
           },
           message: t("errors.validation"),
         };
@@ -500,11 +508,13 @@ export const updateCoinSettings = (
 };
 
 /** The wording of a refused pack write, for the rule it broke. */
-const packRefusal = (
+const packRefusal = async (
   cause: unknown,
   coinName: string,
-  t: AdminMessageAccessor
-): { message: string } | undefined => {
+  locale: Locale
+): Promise<{ message: string } | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasFieldViolation(cause, "pack.currency")) {
     return { message: t("admin.price.errors.currency_changed") };
   }
@@ -526,11 +536,13 @@ const packRefusal = (
   return undefined;
 };
 
-const packOverrides = (
+const packOverrides = async (
   cause: unknown,
   coinName: string,
-  t: AdminMessageAccessor
-): RpcErrorMessageOverrides => {
+  locale: Locale
+): Promise<RpcErrorMessageOverrides> => {
+  const t = await getMessagesFor(locale);
+
   let invalidArgument = t("errors.validation");
 
   if (rpcErrorHasFieldViolation(cause, "pack.coins")) {
@@ -560,15 +572,17 @@ const toPackInput = (pack: CoinPackInput) => ({
   sortOrder: pack.sortOrder,
 });
 
-export const createCoinPack = (
+export const createCoinPack = async (
   input: { tenantId: string; pack: CoinPackInput; coinName: string },
   locale: Locale
-): Promise<SaveCoinPackResult> =>
-  requestSettings({
+): Promise<SaveCoinPackResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.coins.packs.save_failed"),
-    overrides: (error, t) => packOverrides(error, input.coinName, t),
-    refused: (error, t) => packRefusal(error, input.coinName, t),
+    failed: t("admin.coins.packs.save_failed"),
+    overrides: (error) => packOverrides(error, input.coinName, locale),
+    refused: (error) => packRefusal(error, input.coinName, locale),
     request: (options) =>
       apiClient.coins.createCoinPack(
         { pack: toPackInput(input.pack), tenant: { tenantId: input.tenantId } },
@@ -582,8 +596,9 @@ export const createCoinPack = (
       return { pack: toCoinPack(response.pack) };
     },
   });
+};
 
-export const updateCoinPack = (
+export const updateCoinPack = async (
   input: {
     tenantId: string;
     id: string;
@@ -591,12 +606,14 @@ export const updateCoinPack = (
     coinName: string;
   },
   locale: Locale
-): Promise<SaveCoinPackResult> =>
-  requestSettings({
+): Promise<SaveCoinPackResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.coins.packs.save_failed"),
-    overrides: (error, t) => packOverrides(error, input.coinName, t),
-    refused: (error, t) => packRefusal(error, input.coinName, t),
+    failed: t("admin.coins.packs.save_failed"),
+    overrides: (error) => packOverrides(error, input.coinName, locale),
+    refused: (error) => packRefusal(error, input.coinName, locale),
     request: (options) =>
       apiClient.coins.updateCoinPack(
         {
@@ -614,24 +631,28 @@ export const updateCoinPack = (
       return { pack: toCoinPack(response.pack) };
     },
   });
+};
 
 /**
  * The packs as the API holds them now, read past every cache: a write that
  * keeps a sold pack's price or places a pack after the others decides from
  * this, never from the list the screen was rendered from.
  */
-export const readCoinPacksForWrite = (
+export const readCoinPacksForWrite = async (
   tenantId: string,
   locale: Locale
-): Promise<SettingsRequestResult<{ packs: CoinPackItem[] }>> =>
-  requestSettings({
+): Promise<SettingsRequestResult<{ packs: CoinPackItem[] }>> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.coins.packs.list_failed"),
+    failed: t("admin.coins.packs.list_failed"),
 
     request: (options) =>
       apiClient.coins.listCoinPacks({ tenant: { tenantId } }, options),
     toData: (response) => ({ packs: (response.packs ?? []).map(toCoinPack) }),
   });
+};
 
 /**
  * Puts the packs in the order `ids` names, in one write that changes only
@@ -640,14 +661,16 @@ export const readCoinPacksForWrite = (
  * precondition when it no longer matches, so a list someone else has changed
  * in the meantime is reported rather than merged.
  */
-export const reorderCoinPacks = (
+export const reorderCoinPacks = async (
   input: { tenantId: string; ids: string[]; expectedIds: string[] },
   locale: Locale
-): Promise<RetireCoinPackResult> =>
-  requestSettings({
+): Promise<RetireCoinPackResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.coins.packs.reorder_failed"),
-    overrides: (_, t) => ({
+    failed: t("admin.coins.packs.reorder_failed"),
+    overrides: () => ({
       precondition: t("admin.coins.packs.errors.reorder_changed"),
     }),
     request: (options) =>
@@ -661,15 +684,18 @@ export const reorderCoinPacks = (
       ),
     toData: () => ({}),
   });
+};
 
-export const retireCoinPack = (
+export const retireCoinPack = async (
   input: { tenantId: string; id: string },
   locale: Locale
-): Promise<RetireCoinPackResult> =>
-  requestSettings({
+): Promise<RetireCoinPackResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.coins.packs.retire_failed"),
-    overrides: (_, t) => ({
+    failed: t("admin.coins.packs.retire_failed"),
+    overrides: () => ({
       "not-found": t("admin.coins.packs.validation.not_found"),
     }),
     request: (options) =>
@@ -679,3 +705,4 @@ export const retireCoinPack = (
       ),
     toData: () => ({}),
   });
+};

@@ -5,6 +5,7 @@ import { findEnumValue } from "@publira/utils/enum-table";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -55,9 +56,11 @@ const getTenantAgeVerificationForTenant = async (
 ): Promise<CachedRead<GetTenantAgeVerificationResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.age_verification.load_failed"),
+    failed: t("admin.settings.age_verification.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantAgeVerification(
         {
@@ -82,13 +85,15 @@ export const getTenantAgeVerification =
   (): Promise<GetTenantAgeVerificationResult> =>
     settleSharedSettingsRead(getTenantAgeVerificationForTenant);
 
-export const updateTenantAgeVerification = (
+export const updateTenantAgeVerification = async (
   input: { tenantId: string; ageVerification: TenantAgeVerification },
   locale: Locale
-): Promise<UpdateTenantAgeVerificationResult> =>
-  requestSettings({
+): Promise<UpdateTenantAgeVerificationResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.age_verification.save_failed"),
+    failed: t("admin.settings.age_verification.save_failed"),
     request: (options) =>
       apiClient.tenantSettings.updateTenantAgeVerification(
         {
@@ -107,3 +112,4 @@ export const updateTenantAgeVerification = (
       return { ageVerification: saved };
     },
   });
+};

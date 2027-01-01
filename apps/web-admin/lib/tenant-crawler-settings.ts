@@ -14,7 +14,7 @@ import { findEnumValue } from "@publira/utils/enum-table";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -106,9 +106,11 @@ const getTenantCrawlerSettingsForTenant = async (
 ): Promise<CachedRead<TenantCrawlerSettingsResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.crawlers.load_failed"),
+    failed: t("admin.settings.crawlers.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantCrawlerSettings(
         { tenant: { tenantId } },
@@ -133,13 +135,15 @@ export const getTenantCrawlerSettings =
  * differently, and a refused crawler is one the server stopped offering while
  * the page was open; the server's answer is the one that stands.
  */
-const refusedField = (
+const refusedField = async (
   cause: unknown,
   input: Pick<TenantCrawlerSettings, "excludedPaths" | "excludedUserAgents">,
-  t: AdminMessageAccessor
-):
-  | { field: keyof TenantCrawlerSettingsFieldErrors; message: string }
-  | undefined => {
+  locale: Locale
+): Promise<
+  { field: keyof TenantCrawlerSettingsFieldErrors; message: string } | undefined
+> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasFieldViolation(cause, "settings.excluded_paths")) {
     return {
       field: "excludedPaths",
@@ -177,24 +181,26 @@ const refusedField = (
 };
 
 /** Replaces the whole setting: the lists sent are the lists stored. */
-export const updateTenantCrawlerSettings = (
+export const updateTenantCrawlerSettings = async (
   input: { expectedRevision: bigint; tenantId: string } & Omit<
     TenantCrawlerSettings,
     "revision"
   >,
   locale: Locale
-): Promise<UpdateTenantCrawlerSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantCrawlerSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.crawlers.save_failed"),
-    refused: (error, t) => {
+    failed: t("admin.settings.crawlers.save_failed"),
+    refused: async (error) => {
       if (rpcErrorHasReason(error, RPC_ERROR_REASON.tenantSettingsChanged)) {
         return {
           message: t("admin.settings.crawlers.errors.conflict"),
         };
       }
 
-      const refused = refusedField(error, input, t);
+      const refused = await refusedField(error, input, locale);
 
       if (refused) {
         return {
@@ -219,3 +225,4 @@ export const updateTenantCrawlerSettings = (
       settings: toTenantCrawlerSettings(response.settings, response.revision),
     }),
   });
+};

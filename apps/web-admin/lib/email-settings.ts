@@ -11,7 +11,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { TenantSmtpSettings } from "./email-settings-shared";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import type { SettingsRefusalCopy } from "./settings-error";
 import {
   secretEncryptionUnavailableCopy,
@@ -89,29 +89,33 @@ export type TenantSmtpTestResult = SettingsRequestResult<{
 export const tenantEmailSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "email-settings");
 
-const smtpPasswordServerChanged = (t: AdminMessageAccessor) =>
-  ({
-    field: "password",
-    fieldReason: RPC_FIELD_VIOLATION_REASON.smtpPasswordServerChanged,
-    message: t("admin.settings.email.errors.password_server_changed"),
-  }) satisfies SettingsRefusalCopy;
+const SMTP_PASSWORD_SERVER_CHANGED = {
+  field: "password",
+  fieldReason: RPC_FIELD_VIOLATION_REASON.smtpPasswordServerChanged,
+} as const;
 
-const smtpUsernameRequiresTLS = (t: AdminMessageAccessor) =>
-  ({
-    field: "encryption",
-    fieldReason: RPC_FIELD_VIOLATION_REASON.smtpUsernameRequiresTLS,
-    message: t("admin.settings.email.errors.username_requires_tls"),
-  }) satisfies SettingsRefusalCopy;
+const SMTP_USERNAME_REQUIRES_TLS = {
+  field: "encryption",
+  fieldReason: RPC_FIELD_VIOLATION_REASON.smtpUsernameRequiresTLS,
+} as const;
 
-const smtpSettingsRefusals = (t: AdminMessageAccessor) =>
-  [
-    secretEncryptionUnavailableCopy(t),
+const smtpSettingsRefusals = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return [
+    await secretEncryptionUnavailableCopy(locale),
     {
       message: t("admin.settings.email.errors.save_conflict"),
       reason: RPC_ERROR_REASON.tenantSettingsChanged,
     },
-    smtpPasswordServerChanged(t),
-    smtpUsernameRequiresTLS(t),
+    {
+      ...SMTP_PASSWORD_SERVER_CHANGED,
+      message: t("admin.settings.email.errors.password_server_changed"),
+    },
+    {
+      ...SMTP_USERNAME_REQUIRES_TLS,
+      message: t("admin.settings.email.errors.username_requires_tls"),
+    },
     {
       field: "username",
       message: t("admin.settings.email.errors.username_required_with_password"),
@@ -143,19 +147,22 @@ const smtpSettingsRefusals = (t: AdminMessageAccessor) =>
     },
     { field: "expected_revision", message: t("errors.validation") },
   ] satisfies readonly SettingsRefusalCopy[];
+};
 
-const smtpStoredPasswordRefusal = (t: AdminMessageAccessor) =>
-  ({
-    field: "password",
-    fieldReason: RPC_FIELD_VIOLATION_REASON.smtpStoredPasswordUnavailable,
-    message: t("admin.settings.email.errors.stored_password_unavailable"),
-  }) satisfies SettingsRefusalCopy;
+const smtpTestRefusals = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
 
-const smtpTestRefusals = (t: AdminMessageAccessor) =>
-  [
-    smtpStoredPasswordRefusal(t),
-    ...smtpSettingsRefusals(t),
-    { ...secretEncryptionUnavailableCopy(t), disposition: "invalid-argument" },
+  return [
+    {
+      field: "password",
+      fieldReason: RPC_FIELD_VIOLATION_REASON.smtpStoredPasswordUnavailable,
+      message: t("admin.settings.email.errors.stored_password_unavailable"),
+    },
+    ...(await smtpSettingsRefusals(locale)),
+    {
+      ...(await secretEncryptionUnavailableCopy(locale)),
+      disposition: "invalid-argument",
+    },
     {
       disposition: "precondition",
       field: "smtp_override_enabled",
@@ -170,6 +177,7 @@ const smtpTestRefusals = (t: AdminMessageAccessor) =>
       message: t("admin.settings.email.errors.test_recipient_invalid"),
     },
   ] satisfies readonly SettingsRefusalCopy[];
+};
 
 /**
  * The generated `TenantEmailSettings` fields {@link toTenantSmtpSettings}
@@ -213,10 +221,12 @@ const getTenantEmailSettingsForSession = async (
 ): Promise<CachedRead<GetTenantEmailSettingsResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.email.failed"),
+    failed: t("admin.settings.email.failed"),
     request: (options) =>
       apiClient.emailSettings.getTenantEmailSettings(
         {
@@ -251,10 +261,12 @@ const getTenantEmailSenderForSession = async (
 ): Promise<CachedRead<TenantEmailSenderResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.email.sender_load_failed"),
+    failed: t("admin.settings.email.sender_load_failed"),
     request: (options) =>
       apiClient.emailSettings.getTenantEmailSender(
         { tenant: { tenantId } },
@@ -284,14 +296,16 @@ export const getTenantEmailSender = (
     getTenantEmailSenderForSession(tenantId, locale, sessionId)
   );
 
-export const updateTenantEmailSettings = (
+export const updateTenantEmailSettings = async (
   input: UpdateTenantSmtpSettingsInput,
   locale: Locale
-): Promise<UpdateTenantEmailSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantEmailSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.email.failed"),
-    refused: (error, t) => {
+    failed: t("admin.settings.email.failed"),
+    refused: async (error) => {
       // The one refusal naming the username is a password, entered or kept from
       // the stored settings, with no username to authenticate it.
       if (rpcErrorHasFieldViolation(error, "username")) {
@@ -305,40 +319,40 @@ export const updateTenantEmailSettings = (
         };
       }
 
-      const usernameRequiresTLS = smtpUsernameRequiresTLS(t);
-
       if (
         rpcErrorHasFieldViolation(
           error,
-          usernameRequiresTLS.field,
-          usernameRequiresTLS.fieldReason
+          SMTP_USERNAME_REQUIRES_TLS.field,
+          SMTP_USERNAME_REQUIRES_TLS.fieldReason
         ) ||
         (input.encryption === "none" &&
           input.username.trim() !== "" &&
           rpcErrorHasFieldViolation(error, "encryption"))
       ) {
         return {
-          fieldErrors: { encryption: usernameRequiresTLS.message },
+          fieldErrors: {
+            encryption: t("admin.settings.email.errors.username_requires_tls"),
+          },
           message: t("errors.validation"),
         };
       }
-
-      const passwordServerChanged = smtpPasswordServerChanged(t);
 
       if (
         rpcErrorHasFieldViolation(
           error,
-          passwordServerChanged.field,
-          passwordServerChanged.fieldReason
+          SMTP_PASSWORD_SERVER_CHANGED.field,
+          SMTP_PASSWORD_SERVER_CHANGED.fieldReason
         )
       ) {
         return {
-          fieldErrors: { password: passwordServerChanged.message },
+          fieldErrors: {
+            password: t("admin.settings.email.errors.password_server_changed"),
+          },
           message: t("errors.validation"),
         };
       }
 
-      return settingsRefusal(error, smtpSettingsRefusals(t));
+      return settingsRefusal(error, await smtpSettingsRefusals(locale));
     },
     request: (options) =>
       apiClient.emailSettings.updateTenantEmailSettings(
@@ -363,15 +377,18 @@ export const updateTenantEmailSettings = (
       settings: toTenantSmtpSettings(response.settings),
     }),
   });
+};
 
-export const sendTenantSmtpTestEmail = (
+export const sendTenantSmtpTestEmail = async (
   input: SendTenantSmtpTestInput,
   locale: Locale
-): Promise<TenantSmtpTestResult> =>
-  requestSettings({
+): Promise<TenantSmtpTestResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.email.failed"),
-    refused: (error, t) => {
+    failed: t("admin.settings.email.failed"),
+    refused: async (error) => {
       const failure = smtpTestFailureErrorMessage(error, locale);
 
       if (failure) {
@@ -383,11 +400,11 @@ export const sendTenantSmtpTestEmail = (
           ? [
               {
                 field: "encryption",
-                message: smtpUsernameRequiresTLS(t).message,
+                message: t("admin.settings.email.errors.username_requires_tls"),
               },
             ]
           : []),
-        ...smtpTestRefusals(t),
+        ...(await smtpTestRefusals(locale)),
       ]);
     },
     request: (options) =>
@@ -411,3 +428,4 @@ export const sendTenantSmtpTestEmail = (
       ),
     toData: (response) => ({ recipientEmail: response.recipientEmail }),
   });
+};

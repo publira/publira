@@ -17,7 +17,6 @@ import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import type {
   PaymentProvider,
   TenantPaymentProviders,
@@ -75,9 +74,11 @@ export type PaymentProviderResult = SettingsRequestResult<{
 export const tenantPaymentSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "payment-settings");
 
-const paymentSaveRefusals = (t: AdminMessageAccessor) =>
-  [
-    secretEncryptionUnavailableCopy(t),
+const paymentSaveRefusals = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return [
+    await secretEncryptionUnavailableCopy(locale),
     {
       message: t("admin.settings.payment.errors.currency_locked"),
       reason: RPC_ERROR_REASON.tenantCurrencyLocked,
@@ -100,15 +101,19 @@ const paymentSaveRefusals = (t: AdminMessageAccessor) =>
       message: t("admin.settings.payment.errors.credentials_invalid"),
     },
   ] satisfies readonly SettingsRefusalCopy[];
+};
 
-const paymentRemoveRefusals = (t: AdminMessageAccessor) =>
-  [
+const paymentRemoveRefusals = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return [
     {
       disposition: "not-found",
       field: "provider",
       message: t("admin.settings.payment.errors.provider_not_held"),
     },
   ] satisfies readonly SettingsRefusalCopy[];
+};
 
 type RawFieldState = Pick<
   RpcTenantPaymentProviderSettings["fields"][number],
@@ -204,10 +209,12 @@ const listTenantPaymentProvidersForSession = async (
   // again once its copy is a minute old.
   cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.payment.load_failed"),
+    failed: t("admin.settings.payment.load_failed"),
     request: (options) =>
       apiClient.paymentSettings.listTenantPaymentProviders(
         { tenant: { tenantId } },
@@ -234,10 +241,12 @@ const listPaymentProvidersForSession = async (
 ): Promise<CachedRead<PaymentProvidersResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.payment.load_failed"),
+    failed: t("admin.settings.payment.load_failed"),
     request: (options) => requestPaymentProviders(tenantId, options),
     tags: [tenantPaymentSettingsCacheTag(tenantId)],
     toData: toPaymentProviders,
@@ -263,10 +272,13 @@ export const getPaymentProvider = async (
   providerId: string,
   locale: Locale
 ): Promise<PaymentProviderResult> => {
+  const t = await getMessagesFor(locale);
+
   const result = await requestSettings({
     locale,
-    failed: (t) => t("admin.settings.payment.save_failed"),
-    refused: (error, t) => settingsRefusal(error, paymentSaveRefusals(t)),
+    failed: t("admin.settings.payment.save_failed"),
+    refused: async (error) =>
+      settingsRefusal(error, await paymentSaveRefusals(locale)),
     request: (options) => requestPaymentProviders(tenantId, options),
     toData: toPaymentProviders,
   });
@@ -283,8 +295,6 @@ export const getPaymentProvider = async (
     return { ok: true, provider };
   }
 
-  const t = await getMessagesFor(locale);
-
   return {
     message: t("admin.settings.payment.validation.provider_invalid"),
     ok: false,
@@ -292,7 +302,7 @@ export const getPaymentProvider = async (
 };
 
 /** Adds `input.provider` beside the others, or saves the one the tenant holds. */
-export const upsertTenantPaymentProvider = (
+export const upsertTenantPaymentProvider = async (
   input: {
     tenantId: string;
     provider: string;
@@ -302,11 +312,14 @@ export const upsertTenantPaymentProvider = (
     currency: string;
   },
   locale: Locale
-): Promise<UpsertTenantPaymentProviderResult> =>
-  requestSettings({
+): Promise<UpsertTenantPaymentProviderResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.payment.save_failed"),
-    refused: (error, t) => settingsRefusal(error, paymentSaveRefusals(t)),
+    failed: t("admin.settings.payment.save_failed"),
+    refused: async (error) =>
+      settingsRefusal(error, await paymentSaveRefusals(locale)),
     request: (options) =>
       apiClient.paymentSettings.upsertTenantPaymentProvider(
         {
@@ -321,20 +334,24 @@ export const upsertTenantPaymentProvider = (
     stepUp: true,
     toData: (response) => ({ held: toTenantPaymentProviders(response) }),
   });
+};
 
 /**
  * Removes a provider the tenant holds: the first time it is kept, removed, for
  * what it already took, and again it is deleted once nothing it sold in the
  * last year can still be refunded.
  */
-export const removeTenantPaymentProvider = (
+export const removeTenantPaymentProvider = async (
   input: { tenantId: string; provider: string },
   locale: Locale
-): Promise<RemoveTenantPaymentProviderResult> =>
-  requestSettings({
+): Promise<RemoveTenantPaymentProviderResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.payment.remove_failed"),
-    refused: (error, t) => settingsRefusal(error, paymentRemoveRefusals(t)),
+    failed: t("admin.settings.payment.remove_failed"),
+    refused: async (error) =>
+      settingsRefusal(error, await paymentRemoveRefusals(locale)),
     request: (options) =>
       apiClient.paymentSettings.removeTenantPaymentProvider(
         { provider: input.provider, tenant: { tenantId: input.tenantId } },
@@ -345,3 +362,4 @@ export const removeTenantPaymentProvider = (
       retired: Boolean(response.retired),
     }),
   });
+};

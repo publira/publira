@@ -19,7 +19,7 @@ import { findEnumValue } from "@publira/utils/enum-table";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import type { SecretKeyUpdate } from "./secret-key-form";
 import {
   readSettings,
@@ -206,10 +206,12 @@ const getTenantStorePaymentSettingsForSession = async (
 ): Promise<CachedRead<GetTenantStorePaymentSettingsResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.store_payment.load_failed"),
+    failed: t("admin.settings.store_payment.load_failed"),
     request: (options) =>
       apiClient.paymentSettings.getTenantStorePaymentSettings(
         { tenant: { tenantId } },
@@ -231,10 +233,12 @@ export const getTenantStorePaymentSettings = (
   );
 
 /** The fields the API refused, in the words the form uses for them. */
-const refusedFieldErrors = (
+const refusedFieldErrors = async (
   cause: unknown,
-  t: AdminMessageAccessor
-): StorePaymentSettingsFieldErrors | undefined => {
+  locale: Locale
+): Promise<StorePaymentSettingsFieldErrors | undefined> => {
+  const t = await getMessagesFor(locale);
+
   const fieldErrors: StorePaymentSettingsFieldErrors = {};
 
   if (rpcErrorHasFieldViolation(cause, "app_store.issuer_id")) {
@@ -266,10 +270,12 @@ const refusedFieldErrors = (
  * The refusal of removing the key of a store that still bills subscriptions,
  * placed on that store's key with how many it bills.
  */
-const outstandingSubscriptionsFieldErrors = (
+const outstandingSubscriptionsFieldErrors = async (
   cause: unknown,
-  t: AdminMessageAccessor
-): StorePaymentSettingsFieldErrors | undefined => {
+  locale: Locale
+): Promise<StorePaymentSettingsFieldErrors | undefined> => {
+  const t = await getMessagesFor(locale);
+
   const appStore = RPC_ERROR_REASON.appStoreSubscriptionsOutstanding;
 
   if (rpcErrorHasReason(cause, appStore)) {
@@ -307,17 +313,19 @@ const outstandingSubscriptionsFieldErrors = (
   return undefined;
 };
 
-export const updateTenantStorePaymentSettings = (
+export const updateTenantStorePaymentSettings = async (
   input: UpdateTenantStorePaymentSettingsInput,
   locale: Locale
-): Promise<UpdateTenantStorePaymentSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantStorePaymentSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.store_payment.save_failed"),
-    refused: (error, t) => {
+    failed: t("admin.settings.store_payment.save_failed"),
+    refused: async (error) => {
       const fieldErrors =
-        refusedFieldErrors(error, t) ??
-        outstandingSubscriptionsFieldErrors(error, t);
+        (await refusedFieldErrors(error, locale)) ??
+        (await outstandingSubscriptionsFieldErrors(error, locale));
 
       if (fieldErrors) {
         return { fieldErrors, message: t("errors.validation") };
@@ -361,19 +369,22 @@ export const updateTenantStorePaymentSettings = (
       settings: toTenantStorePaymentSettings(response.settings),
     }),
   });
+};
 
 /**
  * The store products the catalog and the subscription plans need. Read
  * uncached: it follows every price change of every episode, and no episode
  * write clears a tag for it.
  */
-export const listTenantStoreProducts = (
+export const listTenantStoreProducts = async (
   tenantId: string,
   locale: Locale
-): Promise<TenantStoreProductsResult> =>
-  readSettingsUncached({
+): Promise<TenantStoreProductsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return readSettingsUncached({
     locale,
-    failed: (t) => t("admin.settings.store_products.load_failed"),
+    failed: t("admin.settings.store_products.load_failed"),
     request: (options) =>
       apiClient.paymentSettings.listTenantStoreProducts(
         { tenant: { tenantId } },
@@ -388,3 +399,4 @@ export const listTenantStoreProducts = (
       ),
     }),
   });
+};

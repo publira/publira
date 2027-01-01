@@ -77,8 +77,7 @@ const reauthenticationRequired = settingsErrorInfo(
 );
 
 const rpc = {
-  failed: (t: (key: "admin.settings.episode_review.load_failed") => string) =>
-    t("admin.settings.episode_review.load_failed"),
+  failed: LOAD_FAILED,
   locale: "en" as const,
   request: mockRequest,
   toData: (response: { value?: string }) =>
@@ -110,13 +109,12 @@ describe("readSettings", () => {
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 
-  it("files the tags before anything is awaited", () => {
+  it("files the tags before the request is sent", async () => {
     mockRequest.mockResolvedValueOnce({ value: "stored" });
 
-    void read("session-token");
+    await read("session-token");
 
-    expect(mockCacheTag).toHaveBeenCalledOnce();
-    expect(mockRequest).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledBefore(mockRequest);
   });
 
   it("asks for a sign-in without calling the API when there is no session", async () => {
@@ -220,13 +218,12 @@ describe("readSharedSettings", () => {
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 
-  it("files the tags before anything is awaited", () => {
+  it("files the tags before the request is sent", async () => {
     mockRequest.mockResolvedValueOnce({ value: "stored" });
 
-    void readShared();
+    await readShared();
 
-    expect(mockCacheTag).toHaveBeenCalledOnce();
-    expect(mockRequest).not.toHaveBeenCalled();
+    expect(mockCacheTag).toHaveBeenCalledBefore(mockRequest);
   });
 
   it.each([

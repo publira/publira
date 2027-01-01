@@ -18,7 +18,7 @@ import {
 } from "./image-rejection";
 import { toIconVariants } from "./image-variant";
 import type { IconVariantItem } from "./image-variant";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import { READER_ICON_PRESET_LIMIT } from "./reader-icon-settings-shared";
 import type { TenantReaderIconPolicy } from "./reader-icon-settings-shared";
 import {
@@ -100,9 +100,11 @@ const getTenantReaderIconPolicyForTenant = async (
 ): Promise<CachedRead<GetTenantReaderIconPolicyResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.reader_icons.policy.load_failed"),
+    failed: t("admin.settings.reader_icons.policy.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantReaderIconPolicy(
         { tenant: { tenantId } },
@@ -131,9 +133,11 @@ const listReaderIconPresetsForTenant = async (
 ): Promise<CachedRead<ListReaderIconPresetsResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.reader_icons.presets.load_failed"),
+    failed: t("admin.settings.reader_icons.presets.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.listReaderIconPresets(
         { tenant: { tenantId } },
@@ -149,13 +153,15 @@ const listReaderIconPresetsForTenant = async (
 export const listReaderIconPresets = (): Promise<ListReaderIconPresetsResult> =>
   settleSharedSettingsRead(listReaderIconPresetsForTenant);
 
-export const updateTenantReaderIconPolicy = (
+export const updateTenantReaderIconPolicy = async (
   input: { policy: TenantReaderIconPolicy; tenantId: string },
   locale: Locale
-): Promise<UpdateTenantReaderIconPolicyResult> =>
-  requestSettings({
+): Promise<UpdateTenantReaderIconPolicyResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.reader_icons.policy.save_failed"),
+    failed: t("admin.settings.reader_icons.policy.save_failed"),
 
     request: (options) =>
       apiClient.tenantSettings.updateTenantReaderIconPolicy(
@@ -175,16 +181,19 @@ export const updateTenantReaderIconPolicy = (
       return { policy: saved };
     },
   });
+};
 
 /**
  * A `failed_precondition` refusal of a preset upload names one of two causes,
  * each only someone else can clear: the platform has no object store, or the
  * tenant holds as many presets as it may.
  */
-const uploadPreconditionMessage = (
+const uploadPreconditionMessage = async (
   cause: unknown,
-  t: AdminMessageAccessor
-): string | undefined => {
+  locale: Locale
+): Promise<string | undefined> => {
+  const t = await getMessagesFor(locale);
+
   if (mentionsStorageNotConfigured(cause)) {
     return t("admin.errors.storage_not_configured");
   }
@@ -204,14 +213,16 @@ const uploadPreconditionMessage = (
  * square from is refused on `icon_data`, or on `icon_crop` when the rectangle
  * is at fault; the console sends no rectangle, so both mean the image itself.
  */
-export const uploadReaderIconPreset = (
+export const uploadReaderIconPreset = async (
   input: { iconContentType: string; iconData: Uint8Array; tenantId: string },
   locale: Locale
-): Promise<ReaderIconPresetWriteResult> =>
-  requestSettings({
+): Promise<ReaderIconPresetWriteResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.reader_icons.presets.upload_failed"),
-    overrides: (error, t) => {
+    failed: t("admin.settings.reader_icons.presets.upload_failed"),
+    overrides: async (error) => {
       let invalidArgument: string | undefined;
 
       if (mentionsAnimatedImage(error)) {
@@ -227,7 +238,7 @@ export const uploadReaderIconPreset = (
 
       return {
         "invalid-argument": invalidArgument,
-        precondition: uploadPreconditionMessage(error, t),
+        precondition: await uploadPreconditionMessage(error, locale),
       };
     },
     request: (options) =>
@@ -241,15 +252,18 @@ export const uploadReaderIconPreset = (
       ),
     toData: () => ({}),
   });
+};
 
-export const deleteReaderIconPreset = (
+export const deleteReaderIconPreset = async (
   input: { presetId: string; tenantId: string },
   locale: Locale
-): Promise<ReaderIconPresetWriteResult> =>
-  requestSettings({
+): Promise<ReaderIconPresetWriteResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.reader_icons.presets.delete_failed"),
-    overrides: (_, t) => ({
+    failed: t("admin.settings.reader_icons.presets.delete_failed"),
+    overrides: () => ({
       "not-found": t(
         "admin.settings.reader_icons.presets.errors.already_deleted"
       ),
@@ -261,3 +275,4 @@ export const deleteReaderIconPreset = (
       ),
     toData: () => ({}),
   });
+};

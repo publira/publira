@@ -6,7 +6,6 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import {
   settingsErrorInfo,
   settingsFieldViolation,
@@ -162,6 +161,8 @@ const publicHeld = {
 const leakedSecretKey = "leak-secret-key-value";
 const leakedWebhookSecret = "leak-webhook-secret-value";
 
+const t = await getMessagesFor("ja");
+
 describe("payment-settings", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -174,8 +175,6 @@ describe("payment-settings", () => {
     );
 
     const { listTenantPaymentProviders } = await import("./payment-settings");
-    const t = await getMessagesFor("ja");
-
     await expect(
       listTenantPaymentProviders("TENANT001", "ja")
     ).resolves.toMatchObject({
@@ -303,48 +302,42 @@ describe("payment-settings", () => {
     [
       "missing credentials",
       settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.payment.errors.credentials_required"),
+      t("admin.settings.payment.errors.credentials_required"),
     ],
     [
       "invalid credentials",
       settingsFieldViolation("fields"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.payment.errors.credentials_invalid"),
+      t("admin.settings.payment.errors.credentials_invalid"),
     ],
     [
       "invalid provider",
       settingsFieldViolation("provider"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.payment.validation.provider_invalid"),
+      t("admin.settings.payment.validation.provider_invalid"),
     ],
     [
       "unsupported currency",
       settingsFieldViolation("currency"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.payment.validation.currency_invalid"),
+      t("admin.settings.payment.validation.currency_invalid"),
     ],
     [
       "locked currency",
       settingsErrorInfo("TENANT_CURRENCY_LOCKED"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.payment.errors.currency_locked"),
+      t("admin.settings.payment.errors.currency_locked"),
     ],
     [
       "unavailable encryption",
       settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE"),
-      (t: AdminMessageAccessor) =>
-        t("admin.errors.secret_encryption_unavailable"),
+      t("admin.errors.secret_encryption_unavailable"),
     ],
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
+      t("errors.rpc.invalid_argument"),
     ],
     [
       "unstructured precondition",
       unstructuredSettingsError(Code.FailedPrecondition),
-      (t: AdminMessageAccessor) => t("admin.settings.payment.save_failed"),
+      t("admin.settings.payment.save_failed"),
     ],
   ] as const)(
     "localizes a refused payment settings save for %s",
@@ -353,8 +346,6 @@ describe("payment-settings", () => {
 
       const { upsertTenantPaymentProvider } =
         await import("./payment-settings");
-
-      const t = await getMessagesFor("ja");
 
       await expect(
         upsertTenantPaymentProvider(
@@ -367,7 +358,7 @@ describe("payment-settings", () => {
           },
           "ja"
         )
-      ).resolves.toEqual({ message: message(t), ok: false });
+      ).resolves.toEqual({ message, ok: false });
     }
   );
 
@@ -554,8 +545,6 @@ describe("payment-settings", () => {
       settingsFieldViolation("provider", "", Code.NotFound)
     );
     const { removeTenantPaymentProvider } = await import("./payment-settings");
-
-    const t = await getMessagesFor("ja");
 
     await expect(
       removeTenantPaymentProvider(

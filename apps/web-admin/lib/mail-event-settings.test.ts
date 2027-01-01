@@ -8,7 +8,6 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
 import {
   settingsErrorInfo,
   settingsFieldViolation,
@@ -108,6 +107,8 @@ const updateInput = {
   tenantId: "TENANT001",
 };
 
+const t = await getMessagesFor("ja");
+
 describe("mail-event-settings", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -121,8 +122,6 @@ describe("mail-event-settings", () => {
 
     const { getTenantMailEventSettings } =
       await import("./mail-event-settings");
-
-    const t = await getMessagesFor("ja");
 
     await expect(
       getTenantMailEventSettings("TENANT001", "ja")
@@ -315,48 +314,42 @@ describe("mail-event-settings", () => {
     [
       "missing credentials",
       settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.mail_events.errors.credentials_required"),
+      t("admin.settings.mail_events.errors.credentials_required"),
     ],
     [
       "short credentials",
       settingsFieldViolation("fields", "CREDENTIAL_TOO_SHORT"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.mail_events.errors.credentials_too_short"),
+      t("admin.settings.mail_events.errors.credentials_too_short"),
     ],
     [
       "invalid credentials",
       settingsFieldViolation("fields"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.mail_events.errors.credentials_invalid"),
+      t("admin.settings.mail_events.errors.credentials_invalid"),
     ],
     [
       "invalid provider",
       settingsFieldViolation("provider"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.mail_events.validation.provider_invalid"),
+      t("admin.settings.mail_events.validation.provider_invalid"),
     ],
     [
       "a revision another save moved past",
       settingsErrorInfo("TENANT_SETTINGS_CHANGED"),
-      (t: AdminMessageAccessor) =>
-        t("admin.settings.mail_events.errors.save_conflict"),
+      t("admin.settings.mail_events.errors.save_conflict"),
     ],
     [
       "unavailable encryption",
       settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE"),
-      (t: AdminMessageAccessor) =>
-        t("admin.errors.secret_encryption_unavailable"),
+      t("admin.errors.secret_encryption_unavailable"),
     ],
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      (t: AdminMessageAccessor) => t("errors.rpc.invalid_argument"),
+      t("errors.rpc.invalid_argument"),
     ],
     [
       "unstructured precondition",
       unstructuredSettingsError(Code.FailedPrecondition),
-      (t: AdminMessageAccessor) => t("admin.settings.mail_events.save_failed"),
+      t("admin.settings.mail_events.save_failed"),
     ],
   ] as const)(
     "localizes a refused mail event settings save for %s",
@@ -366,11 +359,9 @@ describe("mail-event-settings", () => {
       const { updateTenantMailEventSettings } =
         await import("./mail-event-settings");
 
-      const t = await getMessagesFor("ja");
-
       await expect(
         updateTenantMailEventSettings(updateInput, "ja")
-      ).resolves.toEqual({ message: message(t), ok: false });
+      ).resolves.toEqual({ message, ok: false });
     }
   );
 });

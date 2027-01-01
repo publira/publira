@@ -5,6 +5,7 @@ import type { CachedRead } from "@publira/utils/cached-read";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -69,9 +70,11 @@ const getTenantSignUpSettingsForTenant = async (
 ): Promise<CachedRead<GetTenantSignUpSettingsResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.sign_up.load_failed"),
+    failed: t("admin.settings.sign_up.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantSignUpSettings(
         { tenant: { tenantId } },
@@ -94,14 +97,16 @@ export const getTenantSignUpSettings =
   (): Promise<GetTenantSignUpSettingsResult> =>
     settleSharedSettingsRead(getTenantSignUpSettingsForTenant);
 
-export const updateTenantSignUpSettings = (
+export const updateTenantSignUpSettings = async (
   input: { tenantId: string } & TenantSignUpSettings,
   locale: Locale
-): Promise<UpdateTenantSignUpSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantSignUpSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.sign_up.save_failed"),
-    refused: (error, t) => {
+    failed: t("admin.settings.sign_up.save_failed"),
+    refused: (error) => {
       if (rpcErrorHasFieldViolation(error, "settings.closed_message")) {
         const closedMessageError = t(
           "admin.settings.sign_up.validation.message_too_long",
@@ -132,3 +137,4 @@ export const updateTenantSignUpSettings = (
       return { settings };
     },
   });
+};

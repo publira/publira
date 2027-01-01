@@ -21,7 +21,7 @@ import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import { cursorPageRequest, cursorPageTokens } from "./cursor-page";
-import type { AdminMessageAccessor } from "./messages";
+import { getMessagesFor } from "./messages";
 import {
   readSettings,
   requestSettings,
@@ -236,10 +236,12 @@ const listWebhookEndpointsForSession = async (
 ): Promise<CachedRead<ListWebhookEndpointsResult>> => {
   "use cache: private";
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.webhooks.load_failed"),
+    failed: t("admin.settings.webhooks.load_failed"),
     request: (options) =>
       apiClient.webhooks.listWebhookEndpoints(
         { tenant: { tenantId } },
@@ -275,10 +277,12 @@ const listWebhookDeliveriesForSession = async (
   "use cache: private";
   cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 
+  const t = await getMessagesFor(locale);
+
   return await readSettings({
     locale,
     sessionId,
-    failed: (t) => t("admin.settings.webhooks.deliveries.load_failed"),
+    failed: t("admin.settings.webhooks.deliveries.load_failed"),
     request: (callOptions) =>
       apiClient.webhooks.listWebhookDeliveries(
         {
@@ -325,10 +329,12 @@ const toRpcEventTypes = (input: WebhookEndpointInput): WebhookEventType[] => [
 ];
 
 /** The wording of an `invalid_argument`, by the field the server names. */
-const endpointInvalidArgument = (
+const endpointInvalidArgument = async (
   cause: unknown,
-  t: AdminMessageAccessor
-): string => {
+  locale: Locale
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
   if (rpcErrorHasFieldViolation(cause, "url")) {
     return t("admin.settings.webhooks.validation.url_https");
   }
@@ -341,15 +347,17 @@ const endpointInvalidArgument = (
 };
 
 /** Saves a new endpoint and answers its signing secret, this once. */
-export const createWebhookEndpoint = (
+export const createWebhookEndpoint = async (
   input: WebhookEndpointInput,
   locale: Locale
-): Promise<WebhookSecretResult> =>
-  requestSettings({
+): Promise<WebhookSecretResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.webhooks.create_failed"),
-    overrides: (error, t) => ({
-      "invalid-argument": endpointInvalidArgument(error, t),
+    failed: t("admin.settings.webhooks.create_failed"),
+    overrides: async (error) => ({
+      "invalid-argument": await endpointInvalidArgument(error, locale),
       precondition: rpcErrorHasReason(
         error,
         RPC_ERROR_REASON.webhookEndpointLimit
@@ -381,18 +389,21 @@ export const createWebhookEndpoint = (
       };
     },
   });
+};
 
 /** Replaces an endpoint's URL, events, and whether it is enabled. */
-export const updateWebhookEndpoint = (
+export const updateWebhookEndpoint = async (
   endpointId: string,
   input: WebhookEndpointInput,
   locale: Locale
-): Promise<SaveWebhookEndpointResult> =>
-  requestSettings({
+): Promise<SaveWebhookEndpointResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.webhooks.save_failed"),
-    overrides: (error, t) => ({
-      "invalid-argument": endpointInvalidArgument(error, t),
+    failed: t("admin.settings.webhooks.save_failed"),
+    overrides: async (error) => ({
+      "invalid-argument": await endpointInvalidArgument(error, locale),
       "not-found": t("admin.settings.webhooks.errors.already_gone"),
     }),
     request: (options) =>
@@ -415,17 +426,20 @@ export const updateWebhookEndpoint = (
       return { endpoint: toWebhookEndpointItem(response.endpoint) };
     },
   });
+};
 
 /** Replaces an endpoint's signing secret and answers the new one, this once. */
-export const rotateWebhookSecret = (
+export const rotateWebhookSecret = async (
   tenantId: string,
   endpointId: string,
   locale: Locale
-): Promise<WebhookSecretResult> =>
-  requestSettings({
+): Promise<WebhookSecretResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.webhooks.rotate_failed"),
-    overrides: (_, t) => ({
+    failed: t("admin.settings.webhooks.rotate_failed"),
+    overrides: () => ({
       "not-found": t("admin.settings.webhooks.errors.already_gone"),
       precondition: t("admin.settings.webhooks.errors.encryption_unavailable"),
     }),
@@ -446,17 +460,20 @@ export const rotateWebhookSecret = (
       };
     },
   });
+};
 
 /** Deletes an endpoint and every delivery owed to it. */
-export const deleteWebhookEndpoint = (
+export const deleteWebhookEndpoint = async (
   tenantId: string,
   endpointId: string,
   locale: Locale
-): Promise<DeleteWebhookEndpointResult> =>
-  requestSettings({
+): Promise<DeleteWebhookEndpointResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.webhooks.delete_failed"),
-    overrides: (_, t) => ({
+    failed: t("admin.settings.webhooks.delete_failed"),
+    overrides: () => ({
       "not-found": t("admin.settings.webhooks.errors.already_gone"),
     }),
     request: (options) =>
@@ -466,17 +483,20 @@ export const deleteWebhookEndpoint = (
       ),
     toData: () => ({}),
   });
+};
 
 /** Owes the endpoint a `webhook.test` event, listed with the other deliveries. */
-export const sendTestWebhook = (
+export const sendTestWebhook = async (
   tenantId: string,
   endpointId: string,
   locale: Locale
-): Promise<WebhookDeliveryResult> =>
-  requestSettings({
+): Promise<WebhookDeliveryResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.webhooks.test_failed"),
-    overrides: (_, t) => ({
+    failed: t("admin.settings.webhooks.test_failed"),
+    overrides: () => ({
       "not-found": t("admin.settings.webhooks.errors.already_gone"),
     }),
     request: (options) =>
@@ -492,17 +512,20 @@ export const sendTestWebhook = (
       return { delivery: toWebhookDeliveryItem(response.delivery) };
     },
   });
+};
 
 /** Owes a dead delivery again, with a budget of attempts of its own. */
-export const resendWebhookDelivery = (
+export const resendWebhookDelivery = async (
   tenantId: string,
   deliveryId: string,
   locale: Locale
-): Promise<WebhookDeliveryResult> =>
-  requestSettings({
+): Promise<WebhookDeliveryResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.webhooks.deliveries.resend_failed"),
-    overrides: (_, t) => ({
+    failed: t("admin.settings.webhooks.deliveries.resend_failed"),
+    overrides: () => ({
       "not-found": t("admin.settings.webhooks.deliveries.errors.already_gone"),
       precondition: t("admin.settings.webhooks.deliveries.errors.not_dead"),
     }),
@@ -519,3 +542,4 @@ export const resendWebhookDelivery = (
       return { delivery: toWebhookDeliveryItem(response.delivery) };
     },
   });
+};

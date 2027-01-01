@@ -5,6 +5,7 @@ import { findEnumValue } from "@publira/utils/enum-table";
 
 import { apiClient } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
+import { getMessagesFor } from "./messages";
 import {
   readSharedSettings,
   requestSettings,
@@ -55,9 +56,11 @@ const getTenantCommentSettingsForTenant = async (
 ): Promise<CachedRead<GetTenantCommentSettingsResult>> => {
   "use cache";
 
+  const t = await getMessagesFor(locale);
+
   return await readSharedSettings({
     locale,
-    failed: (t) => t("admin.settings.comments.load_failed"),
+    failed: t("admin.settings.comments.load_failed"),
     request: (options) =>
       apiClient.tenantSettings.getTenantCommentSettings(
         {
@@ -85,15 +88,17 @@ export const getTenantCommentSettings =
   (): Promise<GetTenantCommentSettingsResult> =>
     settleSharedSettingsRead(getTenantCommentSettingsForTenant);
 
-export const updateTenantCommentSettings = (
+export const updateTenantCommentSettings = async (
   input: {
     tenantId: string;
   } & TenantCommentSettings,
   locale: Locale
-): Promise<UpdateTenantCommentSettingsResult> =>
-  requestSettings({
+): Promise<UpdateTenantCommentSettingsResult> => {
+  const t = await getMessagesFor(locale);
+
+  return requestSettings({
     locale,
-    failed: (t) => t("admin.settings.comments.save_failed"),
+    failed: t("admin.settings.comments.save_failed"),
     request: (options) =>
       apiClient.tenantSettings.updateTenantCommentSettings(
         {
@@ -116,3 +121,4 @@ export const updateTenantCommentSettings = (
       };
     },
   });
+};
